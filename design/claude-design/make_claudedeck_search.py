@@ -37,7 +37,8 @@ CSS = """
 .stabs{display:flex;align-items:center;gap:7px;height:30px;padding:0 8px;border-bottom:2px solid var(--accent);
   background:var(--panel);font-size:13px;color:var(--text)}
 .stabs .sh{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
-.qm{background:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--text);border-radius:2px;padding:0 1px;margin:0 -1px}
+.qm{background:color-mix(in srgb,var(--accent) 32%,transparent);color:var(--text)}
+.pal .p1 u{text-decoration:underline;text-underline-offset:2px}
 .nomatch{padding:22px 16px 26px;text-align:center;font-size:13px;color:var(--text2)}
 .nomatch b{color:var(--text);font-weight:600}
 .ntag{flex:none;font-size:12px;color:var(--text2);padding:0 5px;border:1px solid var(--border);border-radius:4px;height:16px;
@@ -226,21 +227,29 @@ def none_deck(theme):
 def palette(theme):
     q = "verd"
     rows = [
-        ("VerdictAI - UA Legal AI platform", "working", "verdict_ai_code · working · 4 days", "Bring to front", True),
-        ("VerdictAI - Design Chat", "done", "verdict_ai_code · done · 1 day", "Bring to front", False),
-        ("Verdict law search", "cold", "Cold chat · 2 days · its window is closed", "Opens the chat", False),
+        ("VerdictAI - UA Legal AI platform", "win", "verdict_ai_code · working · 4 days", "Bring to front", True),
+        ("VerdictAI - Design Chat", "win", "verdict_ai_code · done · 1 day", "Bring to front", False),
+        ("Verdict law search", "spark", "Cold chats · idle · 2 days", "Opens the chat", False),
     ]
+    win = ('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><rect x="1.5" y="1.5" width="13" '
+           'height="13" rx="3" fill="#d97757"/><path d="M8 4.2v7.6M4.7 6.1l6.6 3.8M4.7 9.9l6.6-3.8" stroke="#fff" '
+           'stroke-width="1.3" stroke-linecap="round"/></svg>')
+    spark = ('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none"><path d="M8 2l1.3 3.7L13 7'
+             'l-3.7 1.3L8 12l-1.3-3.7L3 7l3.7-1.3z" fill="none" stroke="var(--text2)" stroke-width="1.3" stroke-linejoin="round"/>'
+             '<path d="M12.5 11.5l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="var(--text2)"/></svg>')
+    def ul(t):
+        return re.sub("(" + re.escape(q) + ")", r"<u>\1</u>", t, flags=re.I)
     out = []
-    for name, st, line2, act, sel in rows:
+    for name, ic, line2, act, sel in rows:
         key = '<span class="kc">Enter</span>' if sel else ""
-        out.append(f'<div class="pr{" sel" if sel else ""}">{MK[st]}<div class="pt"><div class="p1">{hi(name, q)}</div>'
+        out.append(f'<div class="pr{" sel" if sel else ""}">{win if ic == "win" else spark}<div class="pt"><div class="p1">{ul(name)}</div>'
                    f'<div class="p2">{line2}</div></div><span class="pa">{act}{key}</span></div>')
     return (f'<div class="{theme} pal" style="width:520px"><div class="pin">{LOUPE}<span>{q}</span>'
             '<span class="cr" style="width:1px;height:17px;background:var(--text);margin-left:-8px"></span></div>'
             '<div class="pgh">Best match</div>'
             '<div class="pr"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" '
             'fill="none" stroke="var(--text2)" stroke-width="1.4"/></svg><div class="pt"><div class="p1">'
-            + hi("Verdict AI – Edge", q) + '</div><div class="p2">Window · Microsoft Edge</div></div><span class="pa">Switch to window</span></div>'
+            + ul("Verdict AI – Edge") + '</div><div class="p2">Window · Microsoft Edge</div></div><span class="pa">Switch to window</span></div>'
             '<div class="pgh">ClaudeDeck chats</div>' + "".join(out) + "</div>")
 
 
@@ -291,16 +300,22 @@ section = (
     "(“Court data import” matches only by its project “verdict-data”).</li>"
     "<li>Case does not matter, and the match can start anywhere in a word. Groups and the cold area shrink to their "
     "matches and keep their fold state; a group with no match is not shown. Group counts show the matches.</li>"
-    "<li>Hidden chats and server chats are not searched.</li></ul>"
+    "<li>Hidden chats and server chats are not searched. While there is text in the box, the server lines and "
+    "server chats are left out of the list.</li>"
+    "<li><b>Forks:</b> folded forks open, so a matching fork shows. A fork whose parent chat does not match shows at "
+    "the top level of its group.</li>"
+    "<li>The amber behind marked letters has square corners (as built in 0.20.147).</li></ul>"
 
     + '<h3 style="margin-top:28px">The keyboard</h3><ul>'
-    "<li><b>Ctrl+F</b> opens the box and puts the keyboard in it. With the box open, Ctrl+F selects its text.</li>"
+    "<li><b>Ctrl+F</b> opens the box and puts the keyboard in it. On another tab it switches to Chats first. With "
+    "the box open, Ctrl+F selects its text.</li>"
     "<li><b>Typing a letter</b> while ClaudeDeck is in front opens the box with that letter in it. Two keys keep "
     "their job: <b>N</b> still adds a note to the picked chat, and <b>1–9</b> still jump to a chat. The empty box "
     "says so in its hint: “N and 1–9 keep their keys”. To search for a word that starts with N, press Ctrl+F first.</li>"
     "<li>Inside the box every key types, N and digits too.</li>"
     "<li><b>↑ ↓</b> move through the matches while the keyboard stays in the box. The first match is picked when the "
-    "text changes. <b>Enter</b> opens the picked chat, as Enter on a row does today.</li>"
+    "text changes. <b>Enter</b> opens the picked chat, as Enter on a row does today, and the search stays "
+    "open so you can open the next match.</li>"
     "<li><b>Esc</b> clears the text and closes the box; the full list comes back with the same chat picked. "
     "The × does the same with the mouse.</li>"
     "<li>The search is not saved: after a restart the box is closed.</li></ul>"
@@ -314,9 +329,11 @@ section = (
     "after Esc, ClaudeDeck goes back to mini mode.</p>"
 
     + '<h3 style="margin-top:28px">The palette (Alt+Space)</h3>'
-    "<p>A new group <b>ClaudeDeck chats</b>, after the windows and before the files. It searches the same things as "
-    "the box (names, notes, projects and groups). Each row has the chat's status mark, its name with the letters "
-    "marked, and a second line with the group, the status and the time. Enter on an open chat brings its window to "
+    "<p>A new group <b>ClaudeDeck chats</b>. The palette orders its groups by the best match, as it does for every "
+    "group. It searches the same things as the box (names, notes, projects and groups). Each row has the window's own "
+    "icon for an open chat, or the palette's sparkles mark for a closed chat. The typed letters are underlined, as on "
+    "every palette row. The second line is “group · status · time” for every chat, for example “Cold chats · idle · "
+    "2 days”. Enter on an open chat brings its window to "
     "the front (“Bring to front”). Enter on a chat whose window is closed opens it in the Claude app (“Opens the "
     "chat”, as QuickJump says for a closed Claude chat). A chat that is also an open window shows once, in this "
     "group. Rows show only while ClaudeDeck is switched on.</p>"
