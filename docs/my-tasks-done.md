@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 66. Try the ClaudeDeck "Cold after" setting (added 2026-11-28, done 2026-11-29): works on 0.20.146.
 - 67. Restore WinCraft from Defender and report the false alarm (added 2026-11-29, done 2026-11-29): 0.20.146 restored and running; exe, shortcut and sign-in task back, SHA-256 matches the release.
 - 65. Check that the ClaudeDeck pin no longer blinks (added 2026-11-28, done 2026-11-29): works on 0.20.146.
 - 64. Look at the new ClaudeDeck groups and cold chats (added 2026-11-26, done 2026-11-29): works on 0.20.146.
