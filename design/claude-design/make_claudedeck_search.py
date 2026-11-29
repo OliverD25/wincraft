@@ -169,9 +169,25 @@ def box(q, hint=None, idle=False):
             f'{XBTN if q else ""}</div>')
 
 
-def tabs():
+def tabs(icon="on", tip=False):
+    if icon is None:
+        btn = ""
+    else:
+        st = ("background:color-mix(in srgb,var(--accent) 18%,transparent)" if icon == "on"
+              else "background:var(--hover)" if icon == "hover" else "")
+        tipbox = ('<span style="position:absolute;right:0;top:30px;z-index:2;white-space:nowrap;font-size:12px;'
+                  'padding:3px 8px;border:1px solid var(--border);border-radius:4px;background:var(--raised);'
+                  'color:var(--text)">Search chats (Ctrl+F)</span>') if tip else ""
+        btn = (f'<span title="Search chats (Ctrl+F)" style="position:relative;margin-left:auto;align-self:center;width:26px;'
+               f'height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;{st}">'
+               f'{LOUPE}{tipbox}</span>')
     return ('<div class="tabs"><span class="tab on">Chats</span><span class="tab">News</span>'
-            '<span class="tab">Servers</span><span class="tab">Stats</span></div>')
+            f'<span class="tab">Servers</span><span class="tab">Stats</span>{btn}</div>')
+
+
+def closed_deck(theme, hover=False):
+    lst, _ = chats_list("", cold_open=False, first_sel=False)
+    return deck(theme, tabs("hover" if hover else "off", tip=hover) + f'<div class="list">{lst}</div>')
 
 
 def deck(theme, body, width=380):
@@ -231,19 +247,29 @@ def palette(theme):
 REC = '<span class="rec">Recommended</span>'
 
 section = (
-    '<section><h2>19. Search in ClaudeDeck (options for review 2026-11-29)</h2>'
+    '<section><h2>19. Search in ClaudeDeck (for review 2026-11-29: Option A with a search icon)</h2>'
     "<p>Asked on 2026-11-29: “so I can click ctrl+f there and find session I have in mind and not look for it by eyes”. "
     "Decided in the Q&amp;A of 2026-11-29: the search looks at chat names, your notes on chats, and project and group "
     "names (not the text inside chats, not server chats). The results filter the Chats list in place. Ctrl+F or just "
     "typing opens a search box at the top of the Chats tab; Esc clears it. The palette (Alt+Space) finds ClaudeDeck "
     "chats too. The drawings search for “ver” in a list of 10 chats.</p>"
 
+    + '<h3 style="margin-top:24px">Your pick: a small search icon, then the box of Option A</h3>'
+    "<p>Asked on 2026-11-29: “lets make it small search icon but only when it opens it works like option A”. "
+    "A small magnifier sits at the right end of the tab bar (26 × 24 px, in the grey of the tab names), so the list "
+    "keeps its full height while you do not search. Resting the mouse on it lights it up and shows the tooltip "
+    "<b>Search chats (Ctrl+F)</b>. A click on it, Ctrl+F, or typing a letter opens the box. While the box is open the "
+    "icon stays lit in amber; a second click on it closes the box, as Esc does. The icon shows on the Chats tab only.</p>"
+    '<div class="side">'
+    f'<div>{cap("Closed: the icon at the right of the tabs")}{closed_deck("dark")}</div>'
+    f'<div>{cap("Mouse on the icon, light")}{closed_deck("light", hover=True)}</div>'
+    "</div>"
     + f'<h3 style="margin-top:24px">Option A: a search box under the tabs {REC}</h3>'
     "<p>The box opens as a new 30 px row under the tabs and pushes the list down. It has the Windows 11 text box look: "
     "a magnifier, an amber line at the bottom while it has the keyboard, the count of matches at the right (“5 of 10”) "
     "and a × that clears it. The tabs stay visible, so you still see where you are.</p>"
     '<div class="side">'
-    f'<div>{cap("Ctrl+F: the empty box with its hint")}{empty_deck("dark")}</div>'
+    f'<div>{cap("Ctrl+F or a click on the icon: the empty box with its hint")}{empty_deck("dark")}</div>'
     f'<div>{cap("“ver”, dark, cold chats open")}{search_deck("dark", "ver")}</div>'
     f'<div>{cap("“ver”, light, cold chats folded")}{search_deck("light", "ver", cold_open=False)}</div>'
     "</div>"
@@ -297,7 +323,7 @@ section = (
     f'<div class="side"><div>{cap("Dark")}{palette("dark")}</div><div>{cap("Light")}{palette("light")}</div></div>'
 
     + '<h3 style="margin-top:28px">My recommendation</h3>'
-    "<p>Option A. The box under the tabs is where Windows apps put a search, the tabs stay in view, and the note "
+    "<p>The icon of your pick, then Option A. The box under the tabs is where Windows apps put a search, the tabs stay in view, and the note "
     "line tells you why a chat matched. The 30 px it takes is there only while you search.</p></section>"
 )
 
