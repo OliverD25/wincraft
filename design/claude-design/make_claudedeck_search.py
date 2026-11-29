@@ -247,7 +247,7 @@ def palette(theme):
 REC = '<span class="rec">Recommended</span>'
 
 section = (
-    '<section><h2>19. Search in ClaudeDeck (for review 2026-11-29: Option A with a search icon)</h2>'
+    '<section><h2>19. Search in ClaudeDeck (decided 2026-11-29: a search icon, then Option A)</h2>'
     "<p>Asked on 2026-11-29: “so I can click ctrl+f there and find session I have in mind and not look for it by eyes”. "
     "Decided in the Q&amp;A of 2026-11-29: the search looks at chat names, your notes on chats, and project and group "
     "names (not the text inside chats, not server chats). The results filter the Chats list in place. Ctrl+F or just "
@@ -323,7 +323,8 @@ section = (
     f'<div class="side"><div>{cap("Dark")}{palette("dark")}</div><div>{cap("Light")}{palette("light")}</div></div>'
 
     + '<h3 style="margin-top:28px">My recommendation</h3>'
-    "<p>The icon of your pick, then Option A. The box under the tabs is where Windows apps put a search, the tabs stay in view, and the note "
+    "<p>Approved by you on 2026-11-29 (“Approved, build it”): the icon of your pick, then Option A. Option B stays "
+    "here only as the option not taken. The box under the tabs is where Windows apps put a search, the tabs stay in view, and the note "
     "line tells you why a chat matched. The 30 px it takes is there only while you search.</p></section>"
 )
 
