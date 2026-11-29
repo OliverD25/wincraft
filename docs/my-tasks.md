@@ -3,10 +3,47 @@
 Updated: 2026-11-28. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 67
+Next number: 68
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
+
+### 67. Restore WinCraft from Defender and report the false alarm
+
+- **State:** Ready now.
+- **Kind:** security · **Added:** 2026-11-29 (PC)
+- **Why:** on 2026-11-29 at 09:35 Microsoft Defender removed WinCraft
+  0.20.146 as `Trojan:Win32/Bearfoos.B!ml`. This is a guess by its
+  machine-learning model, the same false alarm as on 2026-10-26. It took
+  the exe, the Start menu shortcut and the sign-in task, and stopped the
+  running WinCraft. That is why WinCraft and ClaudeDeck are gone. Only you
+  may restore it: it is a security setting.
+- **Agent can check:** yes. `Get-MpThreat` shows the threat as restored,
+  and `wincraft.exe` is back in `%LOCALAPPDATA%\Programs\WinCraft`.
+
+**Steps**
+
+1. Press `Win`, type "Windows Security", press `Enter`.
+2. Click **Virus & threat protection**, then **Protection history**.
+3. Click the entry **Trojan:Win32/Bearfoos.B!ml** of 2026-11-29 (there
+   may be two; start with the newer one). Check that "Affected items"
+   names `...\Programs\WinCraft\wincraft.exe`.
+4. Click **Actions**, then **Allow on device** (it restores the files and
+   stops Defender from removing this exe again). Answer "Yes" in the
+   Windows question. If only **Restore** is offered, click it. Repeat for
+   the second entry if it is still listed.
+5. Start WinCraft: press `Win`, type "WinCraft", press `Enter`. The tray
+   icon comes back. Press `Win+Alt+X`: ClaudeDeck opens.
+6. Report the false alarm to Microsoft: open
+   https://www.microsoft.com/wdsi/filesubmission, choose "Home customer",
+   upload `%LOCALAPPDATA%\Programs\WinCraft\wincraft.exe`, choose
+   "Incorrectly detected as malware/malicious", detection name
+   `Trojan:Win32/Bearfoos.B!ml`. As the comment, paste the text that the
+   chat put on your clipboard (version 0.20.146, its SHA-256, the GitHub
+   release link).
+7. Tell this chat "done 67".
+
+**Done when:** WinCraft runs again and the report is sent.
 
 ### 66. Try the ClaudeDeck "Cold after" setting
 
