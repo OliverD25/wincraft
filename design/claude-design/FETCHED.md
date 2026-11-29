@@ -430,3 +430,10 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 - Built on the live page (same as the repo copy, sha 64d25f25…) by `make_claudedeck_sections.py`. Waits for the user's pick; no code yet.
 - Later on 2026-11-26, artifact v63 (531055 bytes): the user picked Option A ("Option A, approved"). Section 18's heading now says "decided 2026-11-26: Option A"; Option B stays on the page as the option not taken. Ready to build.
 - Later on 2026-11-26, artifact v64 (531267 bytes): section 18 matches 0.20.144. The shelf colour is the window colour 29% toward black in dark and 6% in light. The 4 px padding under the shelf is gone. The Servers tab keeps a 24 px Cold chats header with no shelf. The CODE-CHANGES row of 2026-11-26 is marked in design.
+
+## 2026-11-29: ClaudeDeck, search (options)
+
+- Asked by the WinCraft Rust session for the user ("so I can click ctrl+f there and find session I have in mind"), with the user's Q&A decisions of 2026-11-29.
+- Artifact v66. Changed: `ClaudeDeck.dc.html` (566401 bytes), new section 19 "Search in ClaudeDeck (options for review 2026-11-29)", built on the v64 page by `make_claudedeck_search.py`.
+- Option A (recommended): a 30 px search box under the tabs; a match in a note shows the note line. Option B: the box takes the place of the tabs; a note match shows an "in the note" tag.
+- Also drawn: the empty box with the hint "N and 1–9 keep their keys", "no matches", mini mode (opens the full list), and the palette group "ClaudeDeck chats". Waits for the user's pick; no code yet.
