@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 68. Try the ClaudeDeck search
 
-- **State:** Wait: 0.20.147 is being built by GitHub.
+- **State:** Ready to test. 0.20.147 is released (checked 2026-11-29).
 - **Kind:** test · **Added:** 2026-11-29 (PC)
 - **Why:** you asked for a search in ClaudeDeck "so I can click ctrl+f
   there and find session I have in mind", and approved the design
