@@ -27,11 +27,15 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 2. Click **Virus & threat protection**, then **Protection history**.
 3. Click the entry **Trojan:Win32/Bearfoos.B!ml** of 2026-11-29 (there
    may be two; start with the newer one). Check that "Affected items"
-   names `...\Programs\WinCraft\wincraft.exe`.
+   names `...\Programs\WinCraft\wincraft.exe`. The popup "What happened"
+   that opens from a Defender notice has only **Close**: it is not this
+   page. Close it and use the Protection history list.
 4. Click **Actions**, then **Allow on device** (it restores the files and
    stops Defender from removing this exe again). Answer "Yes" in the
    Windows question. If only **Restore** is offered, click it. Repeat for
    the second entry if it is still listed.
+   If neither button is there, Defender deleted the file for good. Then
+   ask this chat for the reinstall steps instead.
 5. Start WinCraft: press `Win`, type "WinCraft", press `Enter`. The tray
    icon comes back. Press `Win+Alt+X`: ClaudeDeck opens.
 6. Report the false alarm to Microsoft: open
