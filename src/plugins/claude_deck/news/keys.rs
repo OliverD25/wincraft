@@ -16,6 +16,7 @@ use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::find;
 use super::super::keys::{self, Asked};
 use super::super::model::Line as ChatLine;
 use super::super::window::DeckUi;
@@ -45,7 +46,7 @@ pub(in crate::plugins::claude_deck) fn keys(
     state: &mut DeckUi,
     to_host: &HostChannel,
     menu_was_open: bool,
-    now: u64,
+    (now, mini): (u64, bool),
 ) -> Asked {
     let busy = menu_was_open
         || egui::Popup::is_any_open(ui.ctx())
@@ -68,6 +69,9 @@ pub(in crate::plugins::claude_deck) fn keys(
         state.news.tab = tabs[next % tabs.len()];
         state.keyboard = true;
         return Asked::default();
+    }
+    if let Some(asked) = find::keys(ui, state, busy, mini) {
+        return asked;
     }
     match state.news.tab {
         Tab::Chats => keys::keys(ui, lines, state, to_host, menu_was_open),

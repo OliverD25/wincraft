@@ -115,8 +115,14 @@ fn chip_rect(room: Rect, width: f32) -> Rect {
     Rect::from_min_size(pos2(room.left(), top), vec2(width.min(room.width()), CHIP))
 }
 
-fn words_galley(painter: &Painter, words: &str, colour: Color32, width: f32) -> Arc<Galley> {
-    let mut job: LayoutJob = text::job(words, theme::regular(SIZE), colour, None);
+fn words_galley(
+    painter: &Painter,
+    (words, needle): (&str, &str),
+    tokens: &Tokens,
+    width: f32,
+) -> Arc<Galley> {
+    let font = theme::regular(SIZE);
+    let mut job: LayoutJob = super::find::marked(words, font, tokens.text_primary, needle, tokens);
     job.wrap = TextWrapping {
         max_width: width.max(0.0),
         max_rows: 1,
@@ -129,13 +135,13 @@ fn words_galley(painter: &Painter, words: &str, colour: Color32, width: f32) -> 
 fn laid(
     painter: &Painter,
     room: Rect,
-    words: &str,
+    words: (&str, &str),
     tokens: &Tokens,
     cross: bool,
 ) -> (Chip, Arc<Galley>) {
     let cross_room = if cross { CROSS_GAP + CROSS } else { 0.0 };
     let fixed = PAD + ICON + ICON_GAP + cross_room + PAD;
-    let galley = words_galley(painter, words, tokens.text_primary, room.width() - fixed);
+    let galley = words_galley(painter, words, tokens, room.width() - fixed);
     let rect = chip_rect(room, fixed + galley.size().x);
     let cross = cross.then(|| {
         Rect::from_center_size(
@@ -148,11 +154,18 @@ fn laid(
 
 /// Where the note and its × are, without painting.
 pub fn hit(painter: &Painter, room: Rect, words: &str, tokens: &Tokens, cross: bool) -> Chip {
-    laid(painter, room, words, tokens, cross).0
+    laid(painter, room, (words, ""), tokens, cross).0
 }
 
-/// Paints the note in `room` (from `rows::note_room`); `cross` adds the ×.
-pub fn paint(painter: &Painter, room: Rect, words: &str, tokens: &Tokens, cross: bool) -> Chip {
+/// Paints the note in `room` (from `rows::note_room`), with the letters of
+/// the search text (the second word) marked; `cross` adds the ×.
+pub fn paint(
+    painter: &Painter,
+    room: Rect,
+    words: (&str, &str),
+    tokens: &Tokens,
+    cross: bool,
+) -> Chip {
     let (chip, galley) = laid(painter, room, words, tokens, cross);
     painter.rect_filled(chip.rect, 4.0, tokens.accent.gamma_multiply(TINT));
     icon(

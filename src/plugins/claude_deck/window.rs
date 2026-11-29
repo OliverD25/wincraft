@@ -165,6 +165,8 @@ pub(super) struct DeckUi {
     pub(super) news: news::NewsUi,
     /// The Stats tab and the token bars.
     pub(super) stats: super::stats::StatsUi,
+    /// The search box and what it found.
+    pub(super) find: super::find::Find,
 }
 
 pub struct DeckWindow {
@@ -290,7 +292,8 @@ impl PluginWindow for DeckWindow {
             let settings = shared.settings.clone();
             let now = claude_sessions::now_ms();
             build(&mut state, &settings, now);
-            let lines = Arc::clone(&state.cache.lines);
+            let lines = super::find::lines(&mut state, &settings, now);
+            let needle = state.find.needle();
             let counts = state.cache.counts.clone();
             if state.select_on_open && !state.chats.is_empty() {
                 state.select_on_open = false;
@@ -315,6 +318,7 @@ impl PluginWindow for DeckWindow {
                         now,
                         turn,
                         shares: &shares,
+                        find: &needle,
                     };
                     if settings.mini {
                         if mini::show(ui, &lines, &look, &mut state, &to_host) {
@@ -336,7 +340,14 @@ impl PluginWindow for DeckWindow {
             if ui.ctx().input(|i| i.pointer.any_click() || !i.focused) {
                 state.keyboard = false;
             }
-            let asked = news::keys::keys(ui, &lines, &mut state, &to_host, menu_was_open, now);
+            let asked = news::keys::keys(
+                ui,
+                &lines,
+                &mut state,
+                &to_host,
+                menu_was_open,
+                (now, settings.mini),
+            );
             if asked.give_back {
                 give_back(&mut state, &to_host);
             }

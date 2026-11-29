@@ -297,6 +297,11 @@ pub struct ResultItem {
     /// The plugin a command belongs to, for the inspector's source line.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<String>,
+    /// The open window this row stands for, such as a plugin's row for a
+    /// chat shown in that window. The blended list then leaves out the
+    /// window's own row, so the window shows once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stands_for: Option<isize>,
     /// The id of the provider that made the row; the router fills it in.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub provider: String,
@@ -895,6 +900,7 @@ impl Router {
             }
             items.extend(timed(slot.provider.as_mut(), &query, context));
         }
+        let items = drop_stood_for(items);
         let items = self.rank_by_use(items, text.is_empty(), context.search);
         let mut items = lift_commands(items, text);
         let mut best_match = false;
@@ -1138,6 +1144,17 @@ fn timed(provider: &mut dyn SearchProvider, query: &Query, context: &Context) ->
         started.elapsed().as_secs_f64() * 1000.0
     );
     found
+}
+
+/// Leaves out a window's own row when another row stands for that window.
+fn drop_stood_for(mut items: Vec<ResultItem>) -> Vec<ResultItem> {
+    let stood: Vec<isize> = items.iter().filter_map(|item| item.stands_for).collect();
+    if !stood.is_empty() {
+        items.retain(|item| {
+            item.stands_for.is_some() || item.window().is_none_or(|hwnd| !stood.contains(&hwnd))
+        });
+    }
+    items
 }
 
 fn plugin_is_on(plugin: Option<&str>, plugins: &[PluginInfo]) -> bool {

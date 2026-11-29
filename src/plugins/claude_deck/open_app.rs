@@ -69,6 +69,15 @@ pub(super) fn open_chat(window: Option<isize>, id: &str, title: &str, to_host: &
     }
 }
 
+/// Opens a chat the palette found with no window of its own, as a click
+/// on its row would.
+pub(super) fn open_without_window(id: &str, title: &str) {
+    match open_way(None, id) {
+        OpenWay::Link => open_in_app(id, title),
+        _ => say(no_link_notice(title.trim())),
+    }
+}
+
 /// The words of the notice when the app has no chat to open. It names
 /// ClaudeDeck, so the user knows who is talking.
 pub fn no_link_notice(title: &str) -> String {

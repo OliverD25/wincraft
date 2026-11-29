@@ -12,6 +12,7 @@ use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
+use super::super::find;
 use super::super::list;
 use super::super::model::Line as ChatLine;
 use super::super::open_app::open_chat;
@@ -56,7 +57,15 @@ pub(in crate::plugins::claude_deck) fn body(
 ) {
     let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
     tabs(ui, strip, state, look.tokens);
-    let below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
+    let mut below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
+    if state.news.tab == Tab::Chats {
+        find::icon(ui, strip, state, look.tokens);
+    }
+    if state.news.tab == Tab::Chats && state.find.open {
+        let room = Rect::from_min_size(below.min, vec2(below.width(), find::ROOM));
+        find::field(ui, room, lines, state, to_host);
+        below.min.y = room.bottom();
+    }
     let mut list_ui = ui.new_child(egui::UiBuilder::new().max_rect(below));
     if state.news.tab == Tab::Servers && !state.servers.is_on() {
         state.news.tab = Tab::Chats;
@@ -66,6 +75,9 @@ pub(in crate::plugins::claude_deck) fn body(
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),
+        Tab::Chats if state.find.active() && lines.is_empty() => {
+            find::no_match(&mut list_ui, &state.find.text, look.tokens);
+        }
         Tab::Chats if !servers::draw::has_lines(lines, state) => {
             empty(&mut list_ui, look.tokens, !state.chats.is_empty());
         }

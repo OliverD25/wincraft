@@ -1,0 +1,256 @@
+//! The palette's group "ClaudeDeck chats" (design section 19): the same
+//! search as the box, over chat names, notes, projects and groups. Enter
+//! brings an open chat's window to the front, or opens a closed chat in
+//! the Claude app. The row of an open chat stands for its window, so the
+//! palette leaves that window out of "Windows" (`ResultItem::stands_for`).
+//! The palette asks this provider only while ClaudeDeck is on.
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use crate::core::claude_sessions;
+use crate::search::{Action, Choice, Context, Glyph, IconRef, Query, ResultItem, SearchProvider};
+use crate::ui::fuzzy;
+
+use super::super::labels::{status_words, time_label};
+use super::super::model::{self, Archived, Chat, Line, Mark, View};
+use super::super::open_app;
+use super::super::store::{self, Saved};
+use super::super::window::DeckUi;
+use super::super::{Handle, ID};
+use super::{hits, needle, parts, project_of, unfolded, Head, COLD_GROUP};
+
+pub const GROUP: &str = "ClaudeDeck chats";
+pub const BRING: &str = "Bring to front";
+pub const OPENS: &str = "Opens the chat";
+const OPEN_COMMAND: &str = "open:";
+/// A match outside the name ranks a little below one in it.
+const NOT_IN_NAME: i32 = 5;
+
+/// One chat as the palette searches it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Searched {
+    pub id: String,
+    pub title: String,
+    pub note: Option<String>,
+    pub project: Option<String>,
+    /// The group's name, or "Cold chats".
+    pub group: String,
+    pub mark: Mark,
+    pub since: Option<u64>,
+    pub window: Option<isize>,
+}
+
+/// The chats that can be searched, from lines built with nothing folded.
+pub fn searched(lines: &[Line]) -> Vec<Searched> {
+    let mut out = Vec::new();
+    for (head, chats) in parts(lines) {
+        let group = match head {
+            Head::Group(group) => group.name.clone(),
+            Head::Cold => COLD_GROUP.to_string(),
+            Head::Loose => String::new(),
+        };
+        for line in chats.into_iter().filter(|line| !line.stand_in) {
+            out.push(Searched {
+                id: line.chat.id.clone(),
+                title: line.chat.title.clone(),
+                note: line.note.clone(),
+                project: project_of(line),
+                group: group.clone(),
+                mark: line.chat.mark,
+                since: line.chat.since,
+                window: line.chat.window,
+            });
+        }
+    }
+    out
+}
+
+/// The chats as the list would show them, unfolded.
+pub fn from_chats(
+    chats: &[Chat],
+    archived: &Archived,
+    saved: &Saved,
+    settings: &super::super::Settings,
+    now: u64,
+) -> Vec<Searched> {
+    let view = View {
+        only_open: false,
+        fold_cold: settings.fold_cold,
+        hidden_open: false,
+        saved: unfolded(saved),
+        cold_ms: settings.cold_ms(),
+    };
+    searched(&model::lines(chats, archived, &view, now))
+}
+
+/// How well a chat matches, or None when it does not.
+pub fn score(chat: &Searched, text: &str, needle: &str) -> Option<i32> {
+    if hits(&chat.title, needle) {
+        return Some(fuzzy::score(text.trim(), &chat.title).unwrap_or(1));
+    }
+    let other = [
+        chat.note.as_deref(),
+        chat.project.as_deref(),
+        Some(&chat.group),
+    ];
+    other
+        .into_iter()
+        .flatten()
+        .find(|words| hits(words, needle))
+        .map(|words| fuzzy::score(text.trim(), words).unwrap_or(1) - NOT_IN_NAME)
+}
+
+/// The palette's row for a chat.
+pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
+    let mut parts = Vec::new();
+    if !chat.group.is_empty() {
+        parts.push(chat.group.clone());
+    }
+    parts.push(status_words(chat.mark).to_string());
+    parts.push(time_label(chat.since, now));
+    let (icon, choice) = match chat.window {
+        Some(hwnd) => (
+            IconRef::Window {
+                hwnd,
+                exe: PathBuf::new(),
+            },
+            Choice {
+                label: BRING.to_string(),
+                action: Action::Activate(hwnd),
+            },
+        ),
+        None => (
+            IconRef::Glyph(Glyph::Sparkles),
+            Choice {
+                label: OPENS.to_string(),
+                action: Action::Provider {
+                    provider: ID.to_string(),
+                    command: format!("{OPEN_COMMAND}{}", chat.id),
+                },
+            },
+        ),
+    };
+    ResultItem {
+        group: GROUP.to_string(),
+        title: chat.title.clone(),
+        subtitle: parts.join(" \u{b7} "),
+        icon,
+        score,
+        enter: Some(choice),
+        usage_key: Some(format!("chat/{}", chat.id)),
+        open: chat.window.is_some(),
+        stands_for: chat.window,
+        ..Default::default()
+    }
+}
+
+/// The rows for what is typed, best first.
+pub fn rows(chats: &[Searched], text: &str, limit: usize, now: u64) -> Vec<ResultItem> {
+    let needle = needle(text);
+    if needle.is_empty() {
+        return Vec::new();
+    }
+    let mut found: Vec<(i32, &Searched)> = chats
+        .iter()
+        .filter_map(|chat| score(chat, text, &needle).map(|score| (score, chat)))
+        .collect();
+    found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    found
+        .into_iter()
+        .take(limit.max(1))
+        .map(|(score, chat)| row(chat, score, now))
+        .collect()
+}
+
+pub struct Chats {
+    shared: Handle,
+    state: Arc<Mutex<DeckUi>>,
+    chats: Vec<Searched>,
+    /// The arrangement read from its file, while the window has none.
+    saved: Option<Saved>,
+}
+
+impl Chats {
+    pub fn new(shared: Handle, state: Arc<Mutex<DeckUi>>) -> Self {
+        Self {
+            shared,
+            state,
+            chats: Vec::new(),
+            saved: None,
+        }
+    }
+
+    /// Takes the chats the window has. With the window closed (it keeps
+    /// no chats then), builds them from the sessions read last, each
+    /// without its window, so Enter opens it in the Claude app.
+    fn take(&mut self) {
+        let now = claude_sessions::now_ms();
+        let settings = match self.shared.try_lock() {
+            Ok(shared) => shared.settings.clone(),
+            Err(_) => return,
+        };
+        let Ok(state) = self.state.try_lock() else {
+            return;
+        };
+        if !state.chats.is_empty() {
+            self.chats = from_chats(&state.chats, &state.archived, &state.saved, &settings, now);
+            return;
+        }
+        drop(state);
+        claude_sessions::read_soon();
+        let saved = self
+            .saved
+            .get_or_insert_with(|| store::load(&store::path()).start().0);
+        let (sessions, _) = claude_sessions::sessions();
+        let chats: Vec<Chat> = sessions
+            .iter()
+            .map(|session| model::chat(session, None, (0, None), (now, settings.cold_ms())))
+            .collect();
+        self.chats = from_chats(&chats, &Archived::new(), saved, &settings, now);
+    }
+}
+
+impl SearchProvider for Chats {
+    fn id(&self) -> &'static str {
+        ID
+    }
+
+    fn name(&self) -> &'static str {
+        GROUP
+    }
+
+    fn description(&self) -> &'static str {
+        "Find a ClaudeDeck chat by its name, note, project or group"
+    }
+
+    fn blended(&self) -> bool {
+        true
+    }
+
+    fn opened(&mut self) {
+        self.saved = None;
+        self.take();
+    }
+
+    fn query(&mut self, query: &Query, _context: &Context) -> Vec<ResultItem> {
+        if self.chats.is_empty() {
+            self.take();
+        }
+        rows(
+            &self.chats,
+            &query.text,
+            query.limit,
+            claude_sessions::now_ms(),
+        )
+    }
+
+    fn act(&mut self, command: &str, _context: &Context) -> crate::search::Reply {
+        let id = command.strip_prefix(OPEN_COMMAND);
+        let chat = id.and_then(|id| self.chats.iter().find(|chat| chat.id == id));
+        if let Some(chat) = chat {
+            open_app::open_without_window(&chat.id, &chat.title);
+        }
+        crate::search::Reply::Hide
+    }
+}

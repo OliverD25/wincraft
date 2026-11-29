@@ -273,6 +273,27 @@ it stays after a restart, when the chat goes cold and when it moves. It
 changes nothing in the real chat. Mini mode, the Board, News and Stats do
 not show notes.
 
+## Search
+
+Find a chat by typing instead of looking for it. On the **Chats** tab,
+press `Ctrl+F`, click the small magnifier at the right of the tabs, or just
+type a letter: a box opens under the tabs with that letter in it. `N` and
+the digits `1`–`9` keep their jobs (a note, a jump), so for a word that
+starts with N press `Ctrl+F` first. The list then shows only the chats
+whose name, note, project folder or group name holds the text; case does
+not matter, and the text can be anywhere in a word. A group whose name
+matches shows whole. Groups and Cold chats keep their fold and count only
+the matches, and the matching letters are marked in amber. The box says
+how many chats match ("5 of 10"). `↑` `↓` move over the matches, `Enter`
+opens the picked chat, and `Esc` (or the ×) clears the box; the same chat
+stays picked. Hidden chats and server chats are not searched. In mini mode
+`Ctrl+F` or a letter opens the full list with the box, and `Enter` or `Esc`
+goes back to mini mode. The search is not kept after a restart.
+
+The palette (`Alt+Space` or your palette hotkey) finds the same chats under
+**ClaudeDeck chats**: `Enter` brings an open chat's window to the front, or
+opens a closed chat in the Claude app.
+
 ## Quick access numbers
 
 ClaudeDeck can give a chat a QuickJump number, so `` Win+` `` and a digit

@@ -12,6 +12,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::context;
+use super::find;
 use super::labels::{chats_label, forks_label, hidden_label, jobs_label, model_label, time_label};
 use super::marks;
 use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line};
@@ -64,6 +65,8 @@ pub struct Look<'a> {
     pub turn: f32,
     /// Each chat's token mark.
     pub shares: &'a RowShares,
+    /// The search text, trimmed and in lower case: its letters are marked.
+    pub find: &'a str,
 }
 
 /// The height a line takes, its gap above included. `two` is the setting
@@ -273,7 +276,7 @@ pub fn chat(
     }
     if let Some(note) = &line.note {
         let room = note_room(row, line, settings, key);
-        super::note::paint(&painter, room, note, tokens, hovered);
+        super::note::paint(&painter, room, (note, look.find), tokens, hovered);
     }
     let mark_bottom = row.top() + MARK_TOP + marks::SIZE;
     bar::over(
@@ -353,7 +356,10 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         _ => None,
     };
     let mut tags: Vec<String> = Vec::new();
-    if settings.project {
+    let project = find::project_tag(line, look.find);
+    if project.is_some() {
+        tags.extend(project);
+    } else if settings.project {
         tags.extend(chat.branch.clone());
     }
     if settings.model {
@@ -366,7 +372,8 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         } else {
             tokens.text_primary
         };
-        let mut job = text::job(&chat.title, theme::regular(NAME_SIZE), colour, None);
+        let font = theme::regular(NAME_SIZE);
+        let mut job = find::marked(&chat.title, font, colour, look.find, tokens);
         if line.stand_in {
             for section in &mut job.sections {
                 section.format.italics = true;
@@ -380,7 +387,13 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         .chain(roll.iter())
         .map(|g| g.size().x + PART_GAP)
         .sum();
-    let tag_job = text::job(&tag, theme::regular(SMALL), tokens.text_disabled, None);
+    let tag_job = find::marked(
+        &tag,
+        theme::regular(SMALL),
+        tokens.text_disabled,
+        look.find,
+        tokens,
+    );
     let tag_natural = if tag.is_empty() {
         0.0
     } else {
@@ -545,11 +558,12 @@ pub fn group(
         );
         return room;
     }
-    let job = text::job(
+    let job = find::marked(
         &line.name,
         theme::semibold(GROUP_NAME),
         tokens.text_primary,
-        None,
+        look.find,
+        tokens,
     );
     put(
         painter,

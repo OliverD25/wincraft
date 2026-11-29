@@ -171,7 +171,8 @@ fn window_frame(
 ) {
     let tokens = crate::core::theme::Tokens::get(ui.ctx());
     window::build(state, settings, NOW);
-    let lines = Arc::clone(&state.cache.lines);
+    let lines = crate::plugins::claude_deck::find::lines(state, settings, NOW);
+    let needle = state.find.needle();
     let counts = state.cache.counts.clone();
     let turn = window::ring_turn(state);
     let shares = std::sync::Arc::clone(&state.stats.rows);
@@ -187,6 +188,7 @@ fn window_frame(
                 now: NOW,
                 turn,
                 shares: &shares,
+                find: &needle,
             };
             if settings.mini {
                 if mini::show(ui, &lines, &look, state, &bridge.to_host) {
@@ -213,7 +215,14 @@ fn window_frame(
     if ui.ctx().input(|i| i.pointer.any_click() || !i.focused) {
         state.keyboard = false;
     }
-    let got = news::keys::keys(ui, &lines, state, &bridge.to_host, menu_was_open, NOW);
+    let got = news::keys::keys(
+        ui,
+        &lines,
+        state,
+        &bridge.to_host,
+        menu_was_open,
+        (NOW, settings.mini),
+    );
     if got != keys::Asked::default() {
         asked.push(got);
     }

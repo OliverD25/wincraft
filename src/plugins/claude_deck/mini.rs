@@ -306,6 +306,7 @@ fn panel(ctx: &egui::Context, cell: Rect, chat: &Chat, look: &Look, reveal: &mut
             now,
             turn,
             shares: &Default::default(),
+            find: "",
         };
         let rect = ui.ctx().content_rect();
         let painter = ui.painter().clone();

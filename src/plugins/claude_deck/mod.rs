@@ -17,6 +17,7 @@ mod edit;
 mod emit;
 mod fade;
 mod fields;
+mod find;
 mod fork;
 mod forks;
 mod front;
@@ -583,6 +584,14 @@ impl WinCraftPlugin for ClaudeDeck {
 
     fn page_action(&self) -> Option<u32> {
         Some(ACTION_OPEN)
+    }
+
+    fn search_providers(&self) -> Vec<Box<dyn crate::search::SearchProvider>> {
+        let state = self.home.state.clone();
+        vec![Box::new(find::palette::Chats::new(
+            self.shared.clone(),
+            state,
+        ))]
     }
 
     fn windows(&self) -> Vec<Box<dyn PluginWindow>> {
