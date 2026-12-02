@@ -444,3 +444,8 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 ## 2026-11-29: ClaudeDeck, the cold time setting (0.20.146)
 
 - Artifact v70 (589578 bytes), built from v69 by `make_claudedeck_coldtime.py`. Section 10's settings drawing: "Fold idle chats" plus the number row "Cold after (hours)" (48, with its help line). Section 18: a new part "The cold time is a setting (built in 0.20.146)" with the quick settings row ("Fold chats idle for over 2 days", "… 36 h") and the idle mark stages (cooling until 48 h, cold from 48 h, frozen from 4 days). The CODE-CHANGES row of 2026-11-28 is marked in design.
+
+## 2026-12-02: ClaudeDeck, a notice when a chat needs you (for review)
+
+- Asked by the WinCraft Rust session for the user (approved to design on 2026-12-02). Q&A answers of 2026-12-02: Asks you and Needs approval only; WinCraft's own notice card; quiet when the chat's window is in front, once per question, and during Do not disturb; on by default.
+- Artifact v71 (598345 bytes), built from v70 by `make_claudedeck_notice.py`: new section 20 with three cards, the behaviour, the palette command and hotkey, the settings switch "Notify when a chat needs you". Waits for the user's approval.
