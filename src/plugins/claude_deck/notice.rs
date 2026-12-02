@@ -19,25 +19,15 @@
 //!   nothing reads (the window closed and Live in the tray off), no card.
 
 use std::collections::{BTreeSet, HashSet};
-use std::sync::Mutex;
-
-use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
 
 use crate::core::canvas::{Area, Canvas};
-use crate::core::notice::card::{Card, CardNotice, Part};
-use crate::core::notice::listen::{Heard, Listener};
-use crate::core::notice::quiet;
+use crate::core::notice::card::Card;
 use crate::core::theme::Tokens;
 use crate::core::traits::{Hotkey, HotkeyAction, PaletteCommand};
-use crate::core::{claude_app, claude_sessions, claude_windows, host, instance, window_actions};
 
 use super::model::{Chat, Mark};
-use super::open_app::{self, OpenWay};
 use super::select::waits;
-use super::servers::{self, HostView};
-use super::window::{self, DeckUi};
-use super::{may_activate, ClaudeDeck};
+use super::servers::HostView;
 
 pub(super) const KEY: &str = "notify_waiting";
 pub(super) const LABEL: &str = "Notify when a chat needs you";
@@ -47,11 +37,6 @@ pub(super) const NONE_WAITS: &str = "ClaudeDeck: no chat needs you now.";
 pub(super) const ACTION: u32 = 5;
 pub(super) const COMMAND_ID: u32 = 6;
 
-const TIMER_ID: usize = 0xC1A0_DEC4;
-const POST_ID: usize = 0xC1A0_DEC4;
-const EVERY_MS: u32 = 1000;
-const LISTEN_CLASS: &str = "WinCraftClaudeDeckNoticeListen";
-const CARD_CLASS: &str = "WinCraftClaudeDeckNotice";
 /// Waits seen this soon after the watch starts count as old.
 const SETTLE_MS: u64 = 10_000;
 
@@ -398,215 +383,8 @@ pub fn run_command(
     }
 }
 
-/// The plugin's side of the card, on the host thread.
-#[derive(Default)]
-pub(super) struct NoticeSide {
-    rules: Rules,
-    card: Option<CardNotice>,
-    listener: Option<Listener>,
-    timer: bool,
-    hover: bool,
-}
-
-/// The waiting chats as read last; None when the list is busy now.
-fn gather(state: &Mutex<DeckUi>) -> Option<Vec<Waiting>> {
-    // Never waits: the UI thread may hold the lock for a whole frame.
-    let state = state.try_lock().ok()?;
-    let chats = window::listed(&state);
-    let views = state.servers.views();
-    Some(collect(&chats, &views, &state.saved.hidden))
-}
-
-/// Opens a waiting chat as Enter on its row does. A test copy only says
-/// so (Principle 1).
-fn open(wait: &Waiting) {
-    if instance::is_test() {
-        log::info!(
-            "read-only test instance: opening \"{}\" skipped",
-            wait.title
-        );
-        return;
-    }
-    match &wait.way {
-        Way::App(window) => match open_app::open_way(*window, &wait.id) {
-            OpenWay::Window(hwnd) => {
-                if may_activate(hwnd, &claude_windows::latest(), false) {
-                    window_actions::activate(hwnd as HWND);
-                }
-            }
-            _ => open_app::open_without_window(&wait.id, &wait.title),
-        },
-        Way::Server { server, folder } => servers::open_terminal(server, folder.as_deref()),
-    }
-}
-
-impl ClaudeDeck {
-    fn notify_on(&self) -> bool {
-        self.shared
-            .lock()
-            .is_ok_and(|shared| shared.settings.notify)
-    }
-
-    /// The setting changed or the plugin started: the timer runs while
-    /// the setting is on.
-    pub(super) fn notice_settings_changed(&mut self) {
-        let on = self.notify_on() && self.home_hwnd() != 0;
-        if on != self.notice.timer {
-            self.notice.timer = on;
-            let hwnd = self.home_hwnd() as HWND;
-            unsafe {
-                if on {
-                    SetTimer(hwnd, TIMER_ID, EVERY_MS, None);
-                } else {
-                    KillTimer(hwnd, TIMER_ID);
-                }
-            }
-        }
-        if !on {
-            self.close_card();
-        }
-    }
-
-    pub(super) fn notice_stop(&mut self) {
-        if self.notice.timer {
-            unsafe { KillTimer(self.home_hwnd() as HWND, TIMER_ID) };
-            self.notice.timer = false;
-        }
-        self.close_card();
-        self.notice.listener = None;
-    }
-
-    fn close_card(&mut self) {
-        self.notice.card = None;
-        self.notice.hover = false;
-        self.notice.rules.closed();
-    }
-
-    pub(super) fn on_notice_message(&mut self, msg: u32, wparam: usize) {
-        if msg == WM_TIMER && wparam == TIMER_ID {
-            self.notice_look();
-        }
-        if msg == host::PLUGIN_POST && wparam == POST_ID {
-            let heard = self
-                .notice
-                .listener
-                .as_ref()
-                .map(Listener::take)
-                .unwrap_or_default();
-            for what in heard {
-                self.on_heard(what);
-            }
-        }
-    }
-
-    fn notice_look(&mut self) {
-        let Some(waiting) = gather(&self.home.state) else {
-            return;
-        };
-        let front = claude_windows::foreground();
-        let home = claude_app::home_chat();
-        let look = Look {
-            on: self.notify_on(),
-            now: claude_sessions::now_ms(),
-            front,
-            home: home.as_ref().map(|(hwnd, id)| (*hwnd, id.as_str())),
-            hover: self.notice.hover,
-        };
-        match self.notice.rules.step(&waiting, &look, quiet::now) {
-            Step::Nothing => {}
-            Step::Show(wait, others) => self.show_card(&wait, others),
-            Step::More(others) => {
-                let wait = self.notice.rules.shown().cloned();
-                if let Some(wait) = wait {
-                    self.show_card(&wait, others);
-                }
-            }
-            Step::Close => {
-                self.notice.card = None;
-                self.notice.hover = false;
-            }
-        }
-    }
-
-    fn show_card(&mut self, wait: &Waiting, others: usize) {
-        self.notice.card = None;
-        self.notice.hover = false;
-        if self.notice.listener.is_none() {
-            match Listener::new(&instance::name(LISTEN_CLASS), POST_ID) {
-                Ok(listener) => self.notice.listener = Some(listener),
-                Err(reason) => log::warn!("the ClaudeDeck card cannot hear the mouse: {reason}"),
-            }
-        }
-        let Some(target) = self.notice.listener.as_ref().map(Listener::hwnd) else {
-            return;
-        };
-        self.notice.card =
-            CardNotice::show(card(wait, others), &instance::name(CARD_CLASS), target);
-        log::info!("ClaudeDeck: card for \"{}\" ({others} more)", wait.title);
-    }
-
-    fn on_heard(&mut self, what: Heard) {
-        match what {
-            Heard::Hover(on) => {
-                self.notice.hover = on;
-                if let Some(card) = self.notice.card.as_mut() {
-                    card.set_hover(on);
-                }
-            }
-            Heard::Click(x, y) => {
-                let Some(part) = self.notice.card.as_ref().map(|card| card.hit(x, y)) else {
-                    return;
-                };
-                let shown = self.notice.rules.shown().cloned();
-                let first_other = match part {
-                    Part::Link => gather(&self.home.state).and_then(|waiting| {
-                        self.notice
-                            .rules
-                            .first_other(&waiting)
-                            .map(|wait| wait.id.clone())
-                    }),
-                    _ => None,
-                };
-                self.close_card();
-                match part {
-                    Part::Close => {}
-                    Part::Button | Part::Body => {
-                        if let Some(wait) = shown {
-                            open(&wait);
-                        }
-                    }
-                    Part::Link => self.open_with_pick(first_other),
-                }
-            }
-        }
-    }
-
-    /// Opens ClaudeDeck with this chat picked.
-    fn open_with_pick(&mut self, id: Option<String>) {
-        if let Ok(mut shared) = self.shared.lock() {
-            shared.pick_wanted = id;
-            shared.keep_open = true;
-        }
-        self.open();
-    }
-
-    /// The palette command and its hotkey: opens the newest chat that
-    /// waits, and closes the card.
-    pub(super) fn open_waiting(&mut self) {
-        let waiting = match self.home.state.lock() {
-            Ok(state) => collect(
-                &window::listed(&state),
-                &state.servers.views(),
-                &state.saved.hidden,
-            ),
-            Err(_) => Vec::new(),
-        };
-        self.close_card();
-        run_command(&mut self.notice.rules, &waiting, open, |text| {
-            host::notify("ClaudeDeck", text);
-        });
-    }
-}
+mod side;
+pub(super) use side::NoticeSide;
 
 #[cfg(test)]
 mod tests;
