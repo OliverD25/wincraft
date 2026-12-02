@@ -62,7 +62,7 @@ settings = ('<div class="dark settings" style="width:520px"><div class="shead">S
             'or waits for your approval. A click opens the chat.</span></span>' + SW + '</div></div>')
 
 section = (
-    '<section><h2>20. A notice when a chat needs you (for review 2026-12-02)</h2>'
+    '<section><h2>20. A notice when a chat needs you (approved 2026-12-02)</h2>'
     "<p>Asked on 2026-12-02: the Claude app's own Windows notification opens the main Claude window when clicked, "
     "not the chat's own window. WinCraft cannot change where that click goes. So ClaudeDeck shows its own notice "
     "at the moment a chat needs you, and a click on it does what <b>Open the chat</b> (Enter on a row) does: the "
@@ -70,7 +70,8 @@ section = (
     "that you can turn off the Claude app's notifications, so you do not get two.</p>"
     "<p>Decided in the Q&amp;A of 2026-12-02: a notice for <b>Asks you</b> and <b>Needs approval</b> only; WinCraft's "
     "own notice card above the taskbar (the one QuickJump uses for Undo); quiet when the chat's window is in front, "
-    "once per question, and while Windows Do not disturb is on; on by default.</p>"
+    "once per question, and while Windows Do not disturb is on; on by default. Approved by you on 2026-12-02 "
+    "(“Approved, build it”).</p>"
 
     '<h3 style="margin-top:24px">The card</h3>'
     "<p>The same card as WinCraft's other notices, 360 px wide, above the taskbar at the right, on the monitor "
