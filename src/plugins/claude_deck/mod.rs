@@ -34,6 +34,7 @@ mod model;
 mod modes;
 mod news;
 mod note;
+mod notice;
 mod open_app;
 mod place;
 mod quick;
@@ -100,6 +101,7 @@ const FADE_KEY: &str = "fade_when_away";
 const TRAY_KEY: &str = "tray_count";
 const LIVE_KEY: &str = "live_in_tray";
 const SERVERS_KEY: &str = "servers";
+const NOTIFY_KEY: &str = notice::KEY;
 /// Not on the settings page: the window's mini mode, kept across restarts.
 pub(crate) const MINI_KEY: &str = "mini_mode";
 
@@ -147,6 +149,8 @@ pub struct Settings {
     pub text: bool,
     pub fade: bool,
     pub tray_count: bool,
+    /// A card when a chat starts to need the user.
+    pub notify: bool,
     /// Live in the tray: its own tray icon, no taskbar button.
     pub tray_home: bool,
     /// The narrow column of marks instead of the list.
@@ -174,6 +178,7 @@ impl Default for Settings {
             text: true,
             fade: true,
             tray_count: true,
+            notify: true,
             tray_home: true,
             mini: false,
             servers: Vec::new(),
@@ -218,6 +223,7 @@ impl Settings {
             text: flag(TEXT_KEY, defaults.text),
             fade: flag(FADE_KEY, defaults.fade),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
+            notify: flag(NOTIFY_KEY, defaults.notify),
             tray_home: flag(LIVE_KEY, defaults.tray_home),
             mini: flag(MINI_KEY, defaults.mini),
             servers: servers::parse_servers(
@@ -248,6 +254,8 @@ pub struct Shared {
     /// The chat picked in the list that the Claude app can show: its id and
     /// name. The window keeps it up to date for the palette command.
     pub picked: Option<(String, String)>,
+    /// The next `open` picks this chat (the card's "more" words).
+    pub pick_wanted: Option<String>,
 }
 
 pub type Handle = Arc<Mutex<Shared>>;
@@ -256,6 +264,7 @@ pub type Handle = Arc<Mutex<Shared>>;
 pub struct ClaudeDeck {
     shared: Handle,
     home: tray_home::PluginSide,
+    notice: notice::NoticeSide,
 }
 
 impl ClaudeDeck {
@@ -292,6 +301,7 @@ impl ClaudeDeck {
             shared.settings = fresh;
         }
         self.tray_settings_changed();
+        self.notice_settings_changed();
     }
 }
 
@@ -356,6 +366,7 @@ impl WinCraftPlugin for ClaudeDeck {
             TEXT_KEY: true,
             FADE_KEY: true,
             TRAY_KEY: true,
+            NOTIFY_KEY: true,
             LIVE_KEY: true,
             SERVERS_KEY: "",
         })
@@ -400,6 +411,7 @@ impl WinCraftPlugin for ClaudeDeck {
             self.open();
         }
         self.start_tray(ctx.hwnd);
+        self.notice_settings_changed();
         Ok(())
     }
 
@@ -435,6 +447,7 @@ impl WinCraftPlugin for ClaudeDeck {
                 label: token_mark::COUNTS_COMMAND,
                 default: Hotkey::NONE,
             },
+            notice::hotkey(),
         ]
     }
 
@@ -464,6 +477,7 @@ impl WinCraftPlugin for ClaudeDeck {
             }
             ACTION_TOKEN_MARK => token_mark::run(&self.shared, token_mark::Asked::Flip),
             ACTION_TOKEN_COUNTS => token_mark::run(&self.shared, token_mark::Asked::Counts),
+            notice::ACTION => self.open_waiting(),
             _ => {}
         }
     }
@@ -483,6 +497,7 @@ impl WinCraftPlugin for ClaudeDeck {
             self.publish_tray();
         }
         self.on_tray_timer(msg, wparam);
+        self.on_notice_message(msg, wparam);
         if msg == host::PLUGIN_POST && wparam == open_app::NOTICE_POST_ID {
             open_app::show_pending();
         }
@@ -544,12 +559,17 @@ impl WinCraftPlugin for ClaudeDeck {
             },
             token_mark::command(token_mark::Asked::Flip),
             token_mark::command(token_mark::Asked::Counts),
+            notice::command(),
         ]
     }
 
     fn on_palette_command(&mut self, id: u32) {
         if let Some(asked) = token_mark::asked_by(id) {
             token_mark::run(&self.shared, asked);
+            return;
+        }
+        if id == notice::COMMAND_ID {
+            self.open_waiting();
             return;
         }
         if id == COMMAND_SHOW {
@@ -626,6 +646,7 @@ impl WinCraftPlugin for ClaudeDeck {
             shared.open = false;
         }
         self.stop_tray();
+        self.notice_stop();
         front::stop();
     }
 }

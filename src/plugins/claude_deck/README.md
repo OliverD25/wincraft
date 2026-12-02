@@ -390,6 +390,9 @@ a job's command line as the server reports it.
   replies". With **Live in the tray (no taskbar button)** off, WinCraft's
   tray icon says it in its tooltip instead ("WinCraft — 2 chats wait for
   you"), and only while ClaudeDeck is open.
+- **Notify when a chat needs you**: a card above the taskbar when a chat
+  asks you something or waits for your approval (on by default; see
+  Notice).
 - Under **View** (called "On each row" before 2026-11-18; the saved
   settings stayed): **Status mark**, **A line of text (the question, or
   what it does)**, **Time in the status**, **Project and branch**, **Job
@@ -398,6 +401,31 @@ a job's command line as the server reports it.
   **Off**; it was the on/off **Token bar**, and a saved Token bar on
   reads as Line, off as Off), **Token mark counts** (**Today** or **The
   last 7 days**).
+
+## Notice
+
+When a chat gets **Asks you** or **Needs approval**, a card shows above
+the taskbar at the bottom right: "WinCraft · ClaudeDeck", the status mark,
+"{chat name} asks you" or "{chat name} needs your approval", the question
+or the command (two lines at most) and an amber **Open** button. A click
+on the card or on **Open** opens the chat as `Enter` on its row does: its
+own window, the main Claude window with that chat, or a terminal on its
+server. The × closes the card; the mark and the tray count stay.
+
+- One card at a time, for the newest wait. While other chats wait, the
+  bottom left says "1 more chat needs you" or "3 more chats need you"; a
+  click there opens ClaudeDeck with the chat that waited longest picked.
+- Each question shows once. No card when the chat's window is in front,
+  while Windows asks for quiet (a full-screen app or game, presentation
+  mode, quiet time, or notifications off in Windows settings), or for a
+  wait that began before WinCraft started.
+- The card goes when the chat no longer waits or its window comes to the
+  front. It never takes the keyboard.
+- From the keyboard: **ClaudeDeck: Open the chat that needs you** in the
+  palette, also a hotkey with no keys until you set some.
+- It needs the **Claude Code hook** (Settings → ClaudeDeck → **Claude
+  Code**) for app chats, and ClaudeDeck must be reading: living in the
+  tray (the default) or open.
 
 ## Stats
 

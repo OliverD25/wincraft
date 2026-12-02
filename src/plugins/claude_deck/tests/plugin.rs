@@ -96,6 +96,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Cold after (hours)",
             "Live in the tray (no taskbar button)",
             "Show a count on the tray icon",
+            "Notify when a chat needs you",
             "Status mark",
             "A line of text (the question, or what it does)",
             "Time in the status",

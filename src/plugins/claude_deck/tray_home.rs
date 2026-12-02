@@ -78,6 +78,11 @@ impl ClaudeDeck {
         self.tray_settings_changed();
     }
 
+    /// WinCraft's host window, where the timers run; 0 before `init`.
+    pub(super) fn home_hwnd(&self) -> isize {
+        self.home.hwnd
+    }
+
     pub(super) fn stop_tray(&mut self) {
         self.home.running = false;
         self.set_timer(false);

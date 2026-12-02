@@ -221,6 +221,10 @@ impl PluginWindow for DeckWindow {
                 }
                 state.focus_wanted = true;
             }
+            if let Some(id) = shared.pick_wanted.take() {
+                state.selected = Some(Pick::Chat(id));
+                state.scroll_to_selected = true;
+            }
             if let Some(before) = by_hotkey.filter(|_| !in_front) {
                 state.before = Some(before).filter(|hwnd| *hwnd != state.window);
                 state.select_on_open = true;

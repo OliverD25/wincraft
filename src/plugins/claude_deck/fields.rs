@@ -62,6 +62,12 @@ pub(super) fn fields() -> Vec<SettingField> {
             kind: FieldKind::Toggle,
         },
         SettingField {
+            key: NOTIFY_KEY,
+            label: notice::LABEL,
+            help: notice::HELP,
+            kind: FieldKind::Toggle,
+        },
+        SettingField {
             key: MARK_KEY,
             label: "Status mark",
             help: "A shape for each status, a shape and a short word, or no mark.",
