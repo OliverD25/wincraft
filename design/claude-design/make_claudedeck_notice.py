@@ -59,7 +59,7 @@ settings = ('<div class="dark settings" style="width:520px"><div class="shead">S
             '<div class="srow"><span>Show a count on the tray icon</span>' + SW + '</div>'
             '<div class="srow" style="align-items:flex-start"><span>Notify when a chat needs you<br>'
             '<span style="font-size:12px;color:var(--text2)">A card above the taskbar when a chat asks you something '
-            'or waits for your approval. A click opens the chat.</span></span>' + SW + '</div></div>')
+            'or waits for your approval. A click opens the chat. Needs the Claude Code hook.</span></span>' + SW + '</div></div>')
 
 section = (
     '<section><h2>20. A notice when a chat needs you (approved 2026-12-02)</h2>'
@@ -74,8 +74,8 @@ section = (
     "(“Approved, build it”).</p>"
 
     '<h3 style="margin-top:24px">The card</h3>'
-    "<p>The same card as WinCraft's other notices, 360 px wide, above the taskbar at the right, on the monitor "
-    "with the taskbar. First line: the ClaudeDeck tile and “WinCraft · ClaudeDeck”, so you know who talks "
+    "<p>The same card as WinCraft's other notices, 360 px wide, 12 px from the right and bottom edges of the main "
+    "monitor's work area (just above the taskbar). First line: the ClaudeDeck tile and “WinCraft · ClaudeDeck”, so you know who talks "
     "(Principle 1), and a ×. Then the chat's status mark, the line “{chat name} asks you” or “{chat name} needs "
     "your approval” in semibold, and under it the question or the command, cut after two lines. At the bottom "
     "right the amber <b>Open</b> button.</p>"
@@ -90,26 +90,33 @@ section = (
     "chat it brings the terminal to the front; for a server chat it does what Enter on a server chat does. The card "
     "closes.</li>"
     "<li><b>×:</b> closes the card. The chat keeps its mark in ClaudeDeck and the tray count.</li>"
-    "<li><b>How long:</b> the card stays until you click it, close it, or the chat no longer waits (you answered it "
-    "somewhere else). While the mouse rests on it, nothing changes under it.</li>"
+    "<li><b>How long:</b> the card stays until you click it, close it, the chat no longer waits (you answered it "
+    "somewhere else), or the chat's own window comes to the front. While the mouse rests on it, nothing changes "
+    "under it.</li>"
     "<li><b>Several chats:</b> one card at a time, for the newest chat that needs you. While others still wait, "
-    "the bottom left says “1 more chat needs you” (or “3 more chats need you”); a click on those words opens "
-    "ClaudeDeck with the first of them picked.</li>"
+    "the bottom left says “1 more chat needs you” (or “3 more chats need you”); a click on those words closes the "
+    "card and opens ClaudeDeck with the chat that has waited longest picked.</li>"
     "<li><b>Quiet:</b> no card when the chat's own window is in front; one card per question, so the same question "
-    "never shows twice; none while Windows Do not disturb is on (the mark and the tray count still show it). "
-    "Every chat ClaudeDeck lists counts: Claude app chats, terminal chats and server chats.</li>"
+    "never shows twice. No card while a full-screen app, a game or a presentation runs, during Windows quiet time, "
+    "or when Settings → System → Notifications is off (the mark and the tray count still show it). Windows 11 has "
+    "no public way to read the Do not disturb switch itself, so it may not be seen (not checked yet). Every chat "
+    "ClaudeDeck lists counts: Claude app chats, terminal chats and server chats.</li>"
+    "<li><b>After a start:</b> no card for a question that began before WinCraft started or in its first 10 "
+    "seconds, so a restart after an update does not show old questions again.</li>"
+    "<li>No card while ClaudeDeck reads no chats (its window is closed and <b>Live in the tray</b> is off).</li>"
     "<li>The card never takes the keyboard, so typing in another app is not stopped.</li></ul>"
 
     + '<h3 style="margin-top:28px">The keyboard (Principle 4)</h3><ul>'
     "<li>A palette command <b>ClaudeDeck: Open the chat that needs you</b> opens the newest chat that asks you or "
     "waits for approval, and closes the card. With none, a balloon says “ClaudeDeck: no chat needs you now.”</li>"
-    "<li>The same command is a hotkey in Settings → Hotkeys, with no keys until you set some.</li></ul>"
+    "<li>The same command is a hotkey in Settings → Hotkeys, with no keys until you set some.</li>"
+    "<li>The command and the hotkey work also when the setting is off.</li></ul>"
 
     + '<h3 style="margin-top:28px">The setting</h3>'
     "<p>Settings → Plugins → ClaudeDeck: a new switch <b>Notify when a chat needs you</b>, right after "
     "<b>Show a count on the tray icon</b>, on by default. It needs the <b>Claude Code hook</b> row to say "
-    "connected; without the hook ClaudeDeck does not know when a chat asks, and the help line says “Needs the "
-    "Claude Code hook.”</p>"
+    "connected; without the hook ClaudeDeck does not know when a chat asks. The help line is fixed and always "
+    "ends with “Needs the Claude Code hook.”</p>"
     f'<div class="side"><div>{cap("Settings → Plugins → ClaudeDeck")}{settings}</div></div>'
 
     + '<h3 style="margin-top:28px">Not done, on purpose</h3><ul>'
