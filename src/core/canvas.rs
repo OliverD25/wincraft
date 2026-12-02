@@ -219,6 +219,42 @@ impl Canvas {
         }
     }
 
+    /// A filled convex shape through `points`, in either turning order,
+    /// with soft edges. A status mark's triangle uses it.
+    pub fn convex(&mut self, points: &[(f32, f32)], colour: Color32) {
+        if points.len() < 3 {
+            return;
+        }
+        let area: f32 = points
+            .iter()
+            .zip(points.iter().cycle().skip(1))
+            .map(|(a, b)| a.0 * b.1 - b.0 * a.1)
+            .sum();
+        let turn = if area < 0.0 { -1.0 } else { 1.0 };
+        let xs = points.iter().map(|point| point.0);
+        let ys = points.iter().map(|point| point.1);
+        let (min_x, max_x) = xs.fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        let (min_y, max_y) = ys.fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
+        let bounds = Area::new(min_x, min_y, max_x - min_x, max_y - min_y);
+        let (left, top, right, bottom) = self.span(bounds, 1.0);
+        for y in top..bottom {
+            for x in left..right {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                // How far outside the furthest edge the pixel is.
+                let outside = points
+                    .iter()
+                    .zip(points.iter().cycle().skip(1))
+                    .map(|(a, b)| {
+                        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                        let length = (dx * dx + dy * dy).sqrt().max(f32::EPSILON);
+                        turn * ((px - a.0) * dy - (py - a.1) * dx) / length
+                    })
+                    .fold(f32::MIN, f32::max);
+                self.blend(x, y, colour, 0.5 - outside);
+            }
+        }
+    }
+
     /// A Lucide icon in a square of `side` at (x, y), with its usual line.
     pub fn glyph(&mut self, icon: Icon, x: f32, y: f32, side: f32, colour: Color32) {
         for line in icons::outline(icon, side) {
@@ -401,6 +437,22 @@ mod tests {
         shadowed.shadow(Area::new(10.0, 10.0, 10.0, 10.0), 2.0, 8.0, RED);
         assert!(alpha(shadowed.pixel(9, 15)) > alpha(shadowed.pixel(4, 15)));
         assert_eq!(alpha(shadowed.pixel(15, 15)), 0, "nothing under the box");
+    }
+
+    #[test]
+    fn a_convex_shape_fills_inside_in_either_order() {
+        let triangle = [(2.0, 2.0), (18.0, 2.0), (10.0, 18.0)];
+        let mut reversed = triangle;
+        reversed.reverse();
+        for points in [triangle, reversed] {
+            let mut canvas = Canvas::new(20, 20);
+            canvas.convex(&points, RED);
+            assert_eq!(alpha(canvas.pixel(10, 6)), 255, "inside");
+            assert_eq!(alpha(canvas.pixel(2, 16)), 0, "outside");
+        }
+        let mut canvas = Canvas::new(5, 5);
+        canvas.convex(&[(0.0, 0.0), (4.0, 4.0)], RED);
+        assert_eq!(alpha(canvas.pixel(2, 2)), 0, "two points are no shape");
     }
 
     #[test]

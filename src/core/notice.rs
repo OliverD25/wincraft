@@ -5,6 +5,13 @@
 //! sits above the taskbar, takes the mouse but never the keyboard, and its
 //! clock stops while the mouse rests on it. QuickJump, QuickActions and
 //! LayoutKeeper use it; the plugin keeps the clock and a hidden window that hears the mouse.
+//! `card` is the taller card that stays until answered; `listen` is a
+//! hidden window any plugin can use to hear a notice's mouse; `quiet`
+//! says whether Windows asks apps to keep quiet now.
+
+pub mod card;
+pub mod listen;
+pub mod quiet;
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
