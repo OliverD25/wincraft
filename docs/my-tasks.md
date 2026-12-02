@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 69. Try the ClaudeDeck card when a chat needs you
 
-- **State:** Wait: 0.20.148 is being built by GitHub.
+- **State:** Ready to test. 0.20.148 is released (checked 2026-12-02).
 - **Kind:** test · **Added:** 2026-12-02 (PC)
 - **Why:** you asked that a click on a Claude notification opens the
   chat's own window. The Claude app's notification cannot do that, so
