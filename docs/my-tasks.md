@@ -22,7 +22,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's bottom line should
-   say v0.20.148.
+   say v0.20.149 (it has the card and the sign-in fix).
 2. Wait until a chat asks you something or needs your approval, while
    that chat's window is NOT in front. A card shows at the bottom right,
    above the taskbar: "WinCraft · ClaudeDeck", then
