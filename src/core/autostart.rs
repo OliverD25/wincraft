@@ -25,6 +25,7 @@ use crate::core::session::StartKind;
 use crate::core::{decode_console, install, instance, wide};
 
 mod health;
+mod never_ran;
 
 pub use health::note_instance_lock;
 use health::Queried;
@@ -503,6 +504,10 @@ fn sync(wanted: bool, start: StartKind) {
             log::info!("WinCraft did not start at sign-in; re-creating the start task");
             "WinCraft did not start at sign-in".to_string()
         }
+        Check::Ok if never_ran_since_sign_in(&name) => {
+            log::info!("the logon task never ran, though Windows signed in after it was made; re-creating it");
+            "it never ran at sign-in".to_string()
+        }
         Check::Ok => {
             let old = remove_run_value().unwrap_or(false);
             log::info!(
@@ -524,6 +529,16 @@ fn sync(wanted: bool, start: StartKind) {
         Ok(Installed::RunKey) => log::info!("fell back to the Run key"),
         Err(err) => log::error!("could not set up start at sign-in: {err}"),
     }
+}
+
+fn never_ran_since_sign_in(name: &str) -> bool {
+    let Some(task_age) = never_ran::task_file_age(name) else {
+        return false;
+    };
+    let last = run_schtasks(&["/Query", "/TN", name, "/V", "/FO", "CSV", "/NH"])
+        .ok()
+        .and_then(|ran| never_ran::last_result_in_csv(&ran.text));
+    never_ran::stale(last, task_age, crate::core::session::sign_in_age().0)
 }
 
 /// Asks Windows to start WinCraft again when an installer or Windows Update
