@@ -6,6 +6,10 @@ use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 use windows_sys::Win32::System::Time::FileTimeToSystemTime;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 
+/// After this long with no key or mouse input, moving things on screen
+/// stand still: nobody is watching them.
+pub const WATCHED_MS: u64 = 60_000;
+
 /// How long ago the user last pressed a key or moved the mouse, in ms.
 /// 0 when Windows cannot tell, so nothing waits on a failed call.
 pub fn input_idle_ms() -> u64 {

@@ -276,3 +276,12 @@ fn board_background_rows_follow_the_real_working_rows() {
     assert_eq!(numbers(&columns[2]), [5]);
     assert!(columns[3].is_empty());
 }
+
+#[test]
+fn the_ring_stops_turning_after_a_minute_without_input() {
+    let watched = crate::core::clock::WATCHED_MS;
+    assert_eq!(repaint_every(true, 0), Duration::from_millis(40));
+    assert_eq!(repaint_every(true, watched - 1), Duration::from_millis(40));
+    assert_eq!(repaint_every(true, watched), Duration::from_secs(1));
+    assert_eq!(repaint_every(false, 0), Duration::from_secs(1));
+}

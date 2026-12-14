@@ -296,10 +296,19 @@ pub(super) fn tick(ctx: &egui::Context, shared: &mut Shared, group: &ArrangeGrou
             c.status == Some(Status::Working) || c.server_job.as_ref().is_some_and(|job| job.busy)
         })
     });
-    if animate && working && shared.claude.board.is_none() {
-        ctx.request_repaint_after(Duration::from_millis(40));
+    let moving = animate && working && shared.claude.board.is_none();
+    ctx.request_repaint_after(repaint_every(moving, crate::core::clock::input_idle_ms()));
+}
+
+/// How soon the strip paints again: a frame each 40 ms while the Working
+/// ring turns and the user touched the PC in the last minute (`idle_ms`
+/// since the last input), else once a second for the times. Same rule as
+/// ClaudeDeck's moving marks, so a strip left open costs little.
+pub(super) fn repaint_every(moving: bool, idle_ms: u64) -> Duration {
+    if moving && idle_ms < crate::core::clock::WATCHED_MS {
+        Duration::from_millis(40)
     } else {
-        ctx.request_repaint_after(Duration::from_secs(1));
+        Duration::from_secs(1)
     }
 }
 

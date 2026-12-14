@@ -31,7 +31,7 @@ pub const NEVER: &str = "Never";
 /// One frame while a mark moves: 20 a second.
 pub const STEP: Duration = Duration::from_millis(50);
 /// After this long with no key or mouse input, the marks stand still.
-pub const WATCHED_MS: u64 = 60_000;
+pub const WATCHED_MS: u64 = crate::core::clock::WATCHED_MS;
 /// The breathing of Asks you and Needs approval.
 pub const BREATHE_S: f32 = 1.2;
 /// One turn of the Working ring.
