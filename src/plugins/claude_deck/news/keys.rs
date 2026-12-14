@@ -1,6 +1,7 @@
 //! The keyboard on the tabs (design sections 13 and 14). Ctrl+Tab and
-//! Ctrl+Shift+Tab go round Chats, News, Servers (while a server is
-//! listed) and Stats on any tab; on Stats, Left and Right pick Today or
+//! Ctrl+Shift+Tab go round Chats, Waits for you, News, Servers (while a
+//! server is listed) and Stats on any tab; Waits for you has the keys of
+//! the Chats tab; on Stats, Left and Right pick Today or
 //! 7 days; the Servers tab's own keys are in `servers::tab`. On News:
 //! Up and Down move over the group lines, the chats' block lines and the
 //! replies ("N earlier replies" is skipped), Home and End go to the first
@@ -75,6 +76,10 @@ pub(in crate::plugins::claude_deck) fn keys(
     }
     match state.news.tab {
         Tab::Chats => keys::keys(ui, lines, state, to_host, menu_was_open),
+        Tab::Waits => {
+            let waits = std::sync::Arc::clone(&state.waits.lines);
+            keys::keys(ui, &waits, state, to_host, menu_was_open)
+        }
         Tab::News if busy => Asked::default(),
         Tab::News => news_keys(ui, state, to_host, now),
         Tab::Servers => crate::plugins::claude_deck::servers::tab::keys::keys(ui, state, busy),
@@ -90,9 +95,9 @@ pub(in crate::plugins::claude_deck) fn keys(
 /// The tabs in their order: Servers only while a server is listed.
 pub fn tabs(servers_on: bool) -> &'static [Tab] {
     if servers_on {
-        &[Tab::Chats, Tab::News, Tab::Servers, Tab::Stats]
+        &[Tab::Chats, Tab::Waits, Tab::News, Tab::Servers, Tab::Stats]
     } else {
-        &[Tab::Chats, Tab::News, Tab::Stats]
+        &[Tab::Chats, Tab::Waits, Tab::News, Tab::Stats]
     }
 }
 

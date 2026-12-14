@@ -99,6 +99,8 @@ fn the_strip_shows_both_tabs_with_the_unseen_count_and_ctrl_tab_switches() {
     );
     assert_eq!(deck.state.news.tab, Tab::Chats);
     ctrl_tab(&mut deck);
+    assert_eq!(deck.state.news.tab, Tab::Waits);
+    ctrl_tab(&mut deck);
     assert_eq!(deck.state.news.tab, Tab::News);
     let painted = deck.settle();
     assert!(painted.has(view::WAITS) && painted.has(view::RECENT) && painted.has(view::OLDER));
@@ -200,7 +202,7 @@ fn older_unfolds_with_a_click_and_the_extras_mark_and_filter() {
 #[test]
 fn the_keys_move_open_fold_and_enter_opens_the_chat() {
     let mut deck = news_deck(Settings::default(), "keys");
-    ctrl_tab(&mut deck);
+    deck.state.news.tab = Tab::News;
     deck.settle();
     deck.key(Key::Home);
     assert_eq!(

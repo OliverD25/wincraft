@@ -170,6 +170,8 @@ pub(super) struct DeckUi {
     pub(super) stats: super::stats::StatsUi,
     /// The search box and what it found.
     pub(super) find: super::find::Find,
+    /// The Waits for you tab's chats, built with the list.
+    pub(super) waits: super::waits::Waits,
 }
 
 pub struct DeckWindow {
@@ -452,6 +454,7 @@ pub(super) fn build(state: &mut DeckUi, settings: &super::Settings, now: u64) {
     };
     open_app::show_opening(&mut state.chats);
     let lines = model::lines(&state.chats, &state.archived, &view, now);
+    state.waits = super::waits::build(&state.chats, &state.archived, &view, now);
     let listed = listed(state);
     state.cache = Cache {
         built: state.built,
@@ -594,7 +597,11 @@ pub(super) fn next_frame(state: &DeckUi, lines: &[Line], now: u64, drawn: bool) 
 }
 
 pub(super) fn empty(ui: &mut Ui, tokens: &Tokens, filtered: bool) {
-    let words = if filtered { NONE_OPEN } else { EMPTY };
+    empty_words(ui, tokens, if filtered { NONE_OPEN } else { EMPTY });
+}
+
+/// Words in the middle of an empty list, as the Chats tab draws them.
+pub(super) fn empty_words(ui: &mut Ui, tokens: &Tokens, words: &str) {
     let mut job = text::job(
         words,
         theme::regular(EMPTY_SIZE),

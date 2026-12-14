@@ -53,6 +53,8 @@ const VERSION: u32 = 1;
 pub enum Tab {
     #[default]
     Chats,
+    /// The chats that wait for the user (`waits`).
+    Waits,
     News,
     Servers,
     Stats,

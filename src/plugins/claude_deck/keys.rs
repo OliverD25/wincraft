@@ -187,7 +187,9 @@ pub fn keys(
             .selected
             .as_ref()
             .is_some_and(|pick| state.servers.target(pick).is_some());
-        if !on_server {
+        // Waits for you keeps its own order.
+        let waits_tab = state.news.tab == super::news::Tab::Waits;
+        if !on_server && !waits_tab {
             move_picked(lines, state, pressed.up);
         }
         return asked;

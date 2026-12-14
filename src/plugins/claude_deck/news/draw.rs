@@ -56,7 +56,8 @@ pub(in crate::plugins::claude_deck) fn body(
     to_host: &HostChannel,
 ) {
     let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
-    tabs(ui, strip, state, look.tokens);
+    let waiting = super::super::waits::count(state, look);
+    tabs(ui, strip, state, look.tokens, waiting);
     let mut below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
     if state.news.tab == Tab::Chats {
         find::icon(ui, strip, state, look.tokens);
@@ -77,6 +78,7 @@ pub(in crate::plugins::claude_deck) fn body(
     match state.news.tab {
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
+        Tab::Waits => super::super::waits::show(&mut list_ui, look, state, to_host, waiting),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),
         Tab::Chats if state.find.active() && lines.is_empty() => {
             find::no_match(&mut list_ui, &state.find.text, look.tokens);
@@ -117,9 +119,10 @@ pub(super) fn put(painter: &Painter, left: f32, middle: f32, galley: Arc<Galley>
     size.x
 }
 
-/// The strip: "Chats", "News" with its amber count of unseen replies, and
-/// "Servers" with its red count of problems while a server is listed.
-fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
+/// The strip: "Chats", "Waits for you" with the count of chats that wait,
+/// "News" with its amber count of unseen replies, and "Servers" with its
+/// red count of problems while a server is listed.
+fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: usize) {
     let painter = ui.painter_at(strip);
     painter.rect_filled(strip, 0.0, tokens.window_bg);
     painter.hline(
@@ -136,6 +139,11 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     for &tab in super::keys::tabs(state.servers.is_on()) {
         let (name, number, badge_colour) = match tab {
             Tab::Chats => (view::CHATS, 0, tokens.accent),
+            Tab::Waits => (
+                super::super::waits::TAB,
+                waiting,
+                super::super::marks::colour(super::super::model::Mark::AsksYou, tokens),
+            ),
             Tab::News => (view::NEWS, state.news.count, tokens.accent),
             Tab::Servers => (servers::tab::view::TAB, problems.len(), tokens.danger),
             Tab::Stats => (stats::view::TAB, 0, tokens.accent),

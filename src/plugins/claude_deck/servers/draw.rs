@@ -96,6 +96,18 @@ pub fn section(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
         return;
     }
     let (views, lines) = lines_of(state, look);
+    draw_lines(ui, look, state, &views, &lines);
+}
+
+/// Draws server lines below what the list drew so far, and keeps their
+/// picks for the keys.
+pub fn draw_lines(
+    ui: &mut Ui,
+    look: &Look,
+    state: &mut DeckUi,
+    views: &[(String, super::HostView)],
+    lines: &[ServerLine],
+) {
     let two = look.settings.text;
     let width = ui.available_width();
     let total: f32 = lines.iter().map(|line| height(line, two)).sum::<f32>() + GAP;

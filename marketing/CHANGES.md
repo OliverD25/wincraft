@@ -32,3 +32,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-14 | claudedeck | fix: the names no longer jump right and back for a moment when Win+Alt+X brings ClaudeDeck to the front; the row digits stay while the keyboard reaches the window | open
 - 2026-12-14 | claudedeck | fix: a chat whose turn took under 3 seconds (a quick answer, /compact) no longer shows Working for ever, in ClaudeDeck and in WindowDeck | open
 - 2026-12-14 | claudedeck | fix: a chat shows Working while /compact runs, not Idle, in ClaudeDeck and in WindowDeck | open
+- 2026-12-14 | claudedeck | feat: a Waits for you tab, right after Chats, lists only the chats that need your OK, ask you or have a reply you have not opened (also from folded groups and servers), the longest wait first, with a count on the tab | open

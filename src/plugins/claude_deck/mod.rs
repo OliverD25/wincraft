@@ -57,6 +57,7 @@ mod taskbar;
 mod token_mark;
 mod tray_home;
 mod tree;
+mod waits;
 mod window;
 
 use std::sync::{Arc, Mutex};

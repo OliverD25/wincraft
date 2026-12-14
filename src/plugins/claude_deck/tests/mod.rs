@@ -128,3 +128,4 @@ mod servers_keys;
 mod servers_tab;
 mod stats_tab;
 mod store;
+mod waits;

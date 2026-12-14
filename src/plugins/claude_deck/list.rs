@@ -68,6 +68,9 @@ pub(super) fn show(
     to_host: &HostChannel,
 ) {
     let kinds = kinds(lines);
+    // Waits for you: a flat list that cannot be dragged, with each chat's
+    // own group for its menu.
+    let waits_tab = state.news.tab == super::news::Tab::Waits;
     let groups: Vec<(String, String)> = state
         .saved
         .groups
@@ -167,6 +170,10 @@ pub(super) fn show(
                         }
                     }
                     Line::Chat(c) => {
+                        let home = waits_tab
+                            .then(|| state.waits.groups.get(&c.chat.id).cloned())
+                            .flatten();
+                        let group = home.as_deref().or(group);
                         let others: Vec<(String, String)> = groups
                             .iter()
                             .filter(|(id, _)| Some(id.as_str()) != group)
@@ -185,7 +192,7 @@ pub(super) fn show(
                             rect,
                             line: c,
                             group,
-                            family,
+                            family: family.filter(|_| !waits_tab),
                             cold,
                             key: key.filter(|_| state.keyboard),
                         };
@@ -220,7 +227,9 @@ pub(super) fn show(
                 apply(act, state, to_host);
             }
             // Server chats are not searched.
-            if !state.find.active() {
+            if waits_tab {
+                super::waits::server_rows(ui, look, state);
+            } else if !state.find.active() {
                 super::servers::draw::section(ui, look, state);
             }
         });
@@ -657,6 +666,8 @@ fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Choice::FoldForks => edit::fold_chat(saved, &id),
         Choice::MoveTo(group) => edit::place_chat(saved, &id, &edit::Spot::End(group)),
         Choice::NewWith => {
+            // The new group's name field is on the Chats tab.
+            state.news.tab = super::news::Tab::Chats;
             let new = edit::new_group(saved, act.group.as_deref(), Some(&id));
             start_rename(state, &new, edit::NEW_GROUP_NAME);
         }
