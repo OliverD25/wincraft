@@ -35,3 +35,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-14 | claudedeck | feat: a Waits for you tab, right after Chats, lists only the chats that need your OK, ask you or have a reply you have not opened (also from folded groups and servers), the longest wait first, with a count on the tab | open
 - 2026-12-14 | claudedeck | fix: the Waits for you tab also lists waiting chats whose window you closed, even while Only open windows is on | open
 - 2026-12-15 | claudedeck | perf: the moving status marks stand still after a minute with no key or mouse input, so ClaudeDeck uses no CPU while you are away | open
+- 2026-12-15 | core | perf: while nobody uses the PC, WinCraft reads chats, servers and usage less often and wakes its threads only when there is work, so it uses less CPU in the tray | open
+- 2026-12-15 | claudedeck | fix: a submenu that opens under its row starts folded the next time you open the menu | open
