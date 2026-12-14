@@ -174,6 +174,16 @@ pub(in crate::plugins::claude_deck) fn mark_clock(
     )
 }
 
+/// The longest wait before the list looks again which window is in front:
+/// slower after a minute without input (`idle_ms` since the last input).
+pub(in crate::plugins::claude_deck) fn front_every(idle_ms: u64) -> Duration {
+    if idle_ms < crate::core::clock::WATCHED_MS {
+        super::FRONT_EVERY
+    } else {
+        super::FRONT_IDLE_EVERY
+    }
+}
+
 /// When to paint next: 20 times a second while a moving mark was `drawn`
 /// in view and the user touched the PC `idle_ms` ago, less than a minute;
 /// each second while a time counts seconds, else when fresh data is due.

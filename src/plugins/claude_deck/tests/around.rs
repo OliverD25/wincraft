@@ -339,3 +339,11 @@ fn a_chat_request_from_the_window_reaches_the_host_channel() {
         }
     ));
 }
+
+#[test]
+fn the_front_window_is_looked_at_less_often_after_a_minute_without_input() {
+    let watched = crate::core::clock::WATCHED_MS;
+    assert_eq!(window::front_every(0), Duration::from_millis(400));
+    assert_eq!(window::front_every(watched - 1), Duration::from_millis(400));
+    assert_eq!(window::front_every(watched), Duration::from_secs(2));
+}

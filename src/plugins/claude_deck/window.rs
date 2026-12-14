@@ -43,7 +43,9 @@ use super::store::Saved;
 use super::taskbar;
 use super::tray_home::{self, rules::hides};
 use super::{Handle, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
-pub(super) use upkeep::{build, commit, forget, keep_place, listed, mark_clock, next_frame};
+pub(super) use upkeep::{
+    build, commit, forget, front_every, keep_place, listed, mark_clock, next_frame,
+};
 use upkeep::{picked_chat, refresh, save};
 
 pub const WINDOW_ID: &str = "deck";
@@ -55,8 +57,14 @@ pub(super) const MIN_SIZE: [f32; 2] = [220.0, 90.0];
 const ASK_EVERY: Duration = claude_sessions::READ_EVERY;
 /// How often the list is built again from what was read.
 const BUILD_EVERY: Duration = Duration::from_secs(1);
-/// How often the list looks which window is in front.
+/// How often the list looks which window is in front. `front_watch` wakes
+/// the window when another window comes to the front; this timer is for
+/// what it cannot see: the same window showing another chat, and a read
+/// that names a window's chat a moment later.
 const FRONT_EVERY: Duration = Duration::from_millis(400);
+/// The same look while nobody touched the PC for a minute: the window in
+/// front does not change then, so a slower look saves the frames.
+const FRONT_IDLE_EVERY: Duration = Duration::from_secs(2);
 const EMPTY_SIZE: f32 = 13.0;
 const EMPTY_PAD: f32 = 28.0;
 
@@ -416,17 +424,12 @@ impl PluginWindow for DeckWindow {
             tell_tray(&mut shared, &mut state, counts);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
             let drawn = super::motion::take_drawn(ui.ctx());
-            let next = next_frame(
-                &state,
-                &lines,
-                now,
-                drawn,
-                crate::core::clock::input_idle_ms(),
-            );
+            let idle_ms = crate::core::clock::input_idle_ms();
+            let next = next_frame(&state, &lines, now, drawn, idle_ms);
             ui.ctx().request_repaint_after(
                 fade_next
                     .map_or(next, |fade| fade.min(next))
-                    .min(FRONT_EVERY),
+                    .min(front_every(idle_ms)),
             );
         });
     }
