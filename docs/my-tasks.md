@@ -39,7 +39,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
    **ClaudeDeck: Open the chat that needs you**. The waiting chat opens.
    With no chat waiting, a balloon says
    "ClaudeDeck: no chat needs you now."
-7. Optional, to stop getting two notices for one question: in the Claude
+7. Done on 2026-12-14 (Claude notifications are off in Windows; the
+   main switch stays on, checked). Was: to stop getting two notices for one question: in the Claude
    app, turn off its own notifications (Claude's settings, the
    Notifications part), or in Windows: Settings → System →
    Notifications → "Claude" → switch it off. Leave the main
