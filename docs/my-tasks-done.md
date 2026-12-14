@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 72. Check four ClaudeDeck fixes: /compact, submenus, statuses after a start, Win+Alt+X (added 2026-12-14, done 2026-12-14): works on 0.20.157.
 - 68. Try the ClaudeDeck search (added 2026-11-29, done 2026-11-29): works on 0.20.147.
 - 66. Try the ClaudeDeck "Cold after" setting (added 2026-11-28, done 2026-11-29): works on 0.20.146.
 - 67. Restore WinCraft from Defender and report the false alarm (added 2026-11-29, done 2026-11-29): 0.20.146 restored and running; exe, shortcut and sign-in task back, SHA-256 matches the release.
