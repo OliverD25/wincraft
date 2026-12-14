@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Instant, SystemTime};
 
 use super::{now_ms, parse_fast, parse_popouts, Popout, Session, READ_EVERY};
@@ -14,7 +14,10 @@ use crate::core::claude_jobs;
 #[derive(Default)]
 struct Cache {
     files: HashMap<PathBuf, (SystemTime, Option<Session>)>,
-    popouts: Vec<Popout>,
+    /// The sessions of `files` without archived ones, built once per read
+    /// that changed something, so callers share it instead of cloning.
+    live: Arc<Vec<Session>>,
+    popouts: Arc<Vec<Popout>>,
     read_at: Option<Instant>,
 }
 
@@ -28,20 +31,16 @@ fn app_folder() -> Option<PathBuf> {
 
 /// The sessions read last, without archived ones, and the popped-out
 /// windows. Empty until the first read has finished.
-pub fn sessions() -> (Vec<Session>, Vec<Popout>) {
-    let Ok(cache) = CACHE.lock() else {
-        return (Vec::new(), Vec::new());
-    };
-    let Some(cache) = cache.as_ref() else {
-        return (Vec::new(), Vec::new());
-    };
-    let sessions = cache
-        .files
-        .values()
-        .filter_map(|(_, session)| session.clone())
-        .filter(|session| !session.archived)
-        .collect();
-    (sessions, cache.popouts.clone())
+pub fn sessions() -> (Arc<Vec<Session>>, Arc<Vec<Popout>>) {
+    CACHE
+        .lock()
+        .ok()
+        .and_then(|cache| {
+            cache
+                .as_ref()
+                .map(|cache| (Arc::clone(&cache.live), Arc::clone(&cache.popouts)))
+        })
+        .unwrap_or_default()
 }
 
 /// Every session read last, archived ones too: ClaudeDeck names the
@@ -143,7 +142,18 @@ fn read_all(folder: &Path) {
         };
         cache.files.insert(path, (modified, session));
     }
-    cache.popouts = popouts;
+    // `old` now holds only the files that are gone.
+    if parsed > 0 || !old.is_empty() || cache.read_at.is_none() {
+        cache.live = Arc::new(
+            cache
+                .files
+                .values()
+                .filter_map(|(_, session)| session.clone())
+                .filter(|session| !session.archived)
+                .collect(),
+        );
+    }
+    cache.popouts = Arc::new(popouts);
     cache.read_at = Some(Instant::now());
     if parsed > 0 {
         log::info!(
