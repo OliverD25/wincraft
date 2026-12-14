@@ -88,6 +88,15 @@ fn it_lists_the_waiting_chats_of_folded_groups_and_forks_but_not_hidden_ones() {
     );
 }
 
+#[test]
+fn it_ignores_only_open_windows_so_a_closed_chat_still_waits() {
+    let (chats, mut view) = listed();
+    view.only_open = true;
+    assert!(chats.iter().all(|chat| chat.window.is_none()));
+    let waits = build(&chats, &Default::default(), &view, NOW);
+    assert_eq!(ids(&waits.lines), ["p 0", "fk 0", "q 0", "d 0"]);
+}
+
 fn row(id: &str, mark: Mark, hidden: bool) -> Line {
     Line::Chat(Box::new(ChatLine {
         chat: waiting(id, r"E:\a\Alpha", mark, MIN),

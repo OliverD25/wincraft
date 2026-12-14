@@ -49,11 +49,13 @@ fn order(chat: &Chat) -> (u8, u64) {
 }
 
 /// The tab's PC chats from the chats as the Chats tab lists them, with
-/// every group, fork and the cold chats unfolded.
+/// every group, fork and the cold chats unfolded. It ignores **Only open
+/// windows**: a chat whose window is closed still waits for the user.
 pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Waits {
     let open = View {
         saved: unfolded(&view.saved),
         hidden_open: false,
+        only_open: false,
         ..view.clone()
     };
     of_lines(&model::lines(chats, archived, &open, now))
