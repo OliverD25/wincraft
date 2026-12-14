@@ -116,7 +116,7 @@ busy and waiting chats move.
 
 ### 72. Check four ClaudeDeck fixes: /compact, submenus, statuses after a start, Win+Alt+X
 
-- **State:** Partly ready: steps 1, 2, 4, 5. Step 3 waits.
+- **State:** Ready to test. 0.20.157 is released (checked 2026-12-14).
 - **Kind:** test · **Added:** 2026-12-14 (PC)
 - **Why:** the "Betterform activity tracker" chat showed Working and
   Thinking for an hour after /compact, though it was idle. Fixed in
@@ -134,8 +134,8 @@ busy and waiting chats move.
   0acafd0): the transcript now shows that the turn ended.
   Then you saw this chat stay on Idle the whole time /compact ran.
   /compact writes nothing to the transcript until it ends, and it does
-  not move the time of your last message. Fixed in commit c8c5f46, not released
-  yet: the chat is Working while
+  not move the time of your last message. Fixed in 0.20.157 (commit c8c5f46):
+  the chat is Working while
   the Claude app marks its turn as open (`turnOpenAt`), or while a prompt
   it took has written nothing yet.
 - **Agent can check:** after the update, wincraft.log has the line "first
@@ -145,12 +145,11 @@ busy and waiting chats move.
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's bottom line should
-   say v0.20.156.
+   say v0.20.157.
    Right after the update, chats that work show **Working** within a
    few seconds, and each row has its "Last:" line.
 2. Press `Win+Alt+X`. "Betterform activity tracker" now shows **Idle**.
-3. Wait: the fix for Idle during /compact is not released yet.
-   The next time you run /compact in a chat, check that its row shows
+3. The next time you run /compact in a chat, check that its row shows
    **Working** while it runs, and goes back to Idle within a few
    seconds of "Compacted". A chat that answers in under 3 seconds goes
    Idle too.
