@@ -114,9 +114,9 @@ busy and waiting chats move.
 
 **Done when:** ClaudeDeck is never empty while chats exist.
 
-### 72. Check three ClaudeDeck fixes: /compact, submenus, statuses after a start
+### 72. Check four ClaudeDeck fixes: /compact, submenus, statuses after a start, Win+Alt+X
 
-- **State:** Ready to test. 0.20.154 is released (checked 2026-12-14).
+- **State:** Ready to test. 0.20.155 is released (checked 2026-12-14).
 - **Kind:** test · **Added:** 2026-12-14 (PC)
 - **Why:** the "Betterform activity tracker" chat showed Working and
   Thinking for an hour after /compact, though it was idle. Fixed in
@@ -125,7 +125,9 @@ busy and waiting chats move.
   Fixed in 0.20.153 (commit f636f83). Nobody has seen it on screen yet.
   And after a WinCraft start every chat showed Idle for minutes, because
   WinCraft read all chat histories (3.4 GB) first. Fixed in 0.20.154
-  (commit 615c94d): it reads only their ends.
+  (commit 615c94d): it reads only their ends. Last, the names jumped
+  right and back for a moment on Win+Alt+X. Fixed in 0.20.155 (commit
+  977931b).
 - **Agent can check:** after the update, wincraft.log has the line "first
   look at the end of N chat transcripts took M ms" (step 1's timing).
 
@@ -133,7 +135,7 @@ busy and waiting chats move.
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's bottom line should
-   say v0.20.154.
+   say v0.20.155.
    Right after the update, chats that work show **Working** within a
    few seconds, and each row has its "Last:" line.
 2. Press `Win+Alt+X`. "Betterform activity tracker" now shows **Idle**.
@@ -143,7 +145,11 @@ busy and waiting chats move.
    the narrow window, the row now has a small arrow. Click it: the
    numbers open under the row, and the other items stay visible. In a
    wide window the numbers open to the side, as before.
-5. Tell this chat "done 72", or what looked wrong.
+5. Click another window, then press `Win+Alt+X` a few times. The
+   first nine rows get their number boxes once, and the names do not
+   jump back and forth.
+6. Tell this chat "done 72", or what looked wrong.
 
 **Done when:** no chat shows Working after /compact, no submenu covers
-the menu, and statuses are right within seconds of a start.
+the menu, statuses are right within seconds of a start, and the names
+stay still on Win+Alt+X.
