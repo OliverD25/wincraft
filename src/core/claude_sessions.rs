@@ -276,10 +276,35 @@ pub struct Card {
 /// `waiting_since` when the attention hook marked it as waiting, and
 /// `jobs`, its running background jobs (how many, the oldest's start).
 /// Priority: Waiting, Working, Background, Idle.
+#[cfg(test)]
 pub fn card(
     session: Option<&Session>,
     waiting_since: Option<u64>,
     jobs: (usize, Option<u64>),
+) -> Card {
+    card_after(session, waiting_since, jobs, None)
+}
+
+/// `status`, corrected by the transcript. `ended` is when the transcript's
+/// last turn ended (`Turn::ended_at`). A turn shorter than `START_EDGE_MS`
+/// leaves an end edge that reads as a start, so the chat showed Working for
+/// ever (seen on 2026-12-14: a 3-second answer to another session's note,
+/// and `/compact`). A turn that ended at or after the user's last message
+/// is over.
+pub fn status_after(session: &Session, ended: Option<u64>) -> Option<Status> {
+    let status = status(session)?;
+    Some(match (status, session.latest_user, ended) {
+        (Status::Working, Some(user), Some(end)) if end >= user => Status::Idle,
+        _ => status,
+    })
+}
+
+/// `card`, with `ended` from the transcript (see `status_after`).
+pub fn card_after(
+    session: Option<&Session>,
+    waiting_since: Option<u64>,
+    jobs: (usize, Option<u64>),
+    ended: Option<u64>,
 ) -> Card {
     let last_activity = session.and_then(|s| s.last_activity);
     if let Some(since) = waiting_since {
@@ -290,7 +315,7 @@ pub fn card(
             ..Card::default()
         };
     }
-    let mut status = session.and_then(status);
+    let mut status = session.and_then(|s| status_after(s, ended));
     let mut since = match status {
         Some(Status::Working) => session.and_then(|s| s.latest_user),
         _ => None,

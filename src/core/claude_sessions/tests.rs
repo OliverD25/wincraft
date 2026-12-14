@@ -420,3 +420,29 @@ fn waiting_and_working_win_over_background() {
 fn the_session_file_gives_the_cli_session_id() {
     assert_eq!(parse_fast(FULL).expect("parses").cli_session_id, "cli-1");
 }
+
+#[test]
+fn a_turn_shorter_than_the_start_edge_ends_by_the_transcript() {
+    // NewsroomCMS on 2026-12-14: the answer took 2.97 s, so the end edge
+    // looked like the start of a turn.
+    let mut s = session("Chat", &[], 10);
+    s.latest_user = Some(1_797_265_860_125);
+    s.last_turn_edge = Some(1_797_265_863_096);
+    assert_eq!(status(&s), Some(Status::Working));
+    assert_eq!(status_after(&s, None), Some(Status::Working));
+    // The transcript's last reply is older than the message: still working.
+    assert_eq!(
+        status_after(&s, Some(1_797_265_000_000)),
+        Some(Status::Working)
+    );
+    assert_eq!(
+        status_after(&s, Some(1_797_265_863_058)),
+        Some(Status::Idle)
+    );
+    // With a background job it is Background, as any idle chat.
+    let got = card_after(Some(&s), None, (1, Some(5)), Some(1_797_265_863_058));
+    assert_eq!(got.status, Some(Status::Background));
+    // A waiting mark still wins.
+    let got = card_after(Some(&s), Some(9), (0, None), Some(1_797_265_863_058));
+    assert_eq!(got.status, Some(Status::Waiting));
+}

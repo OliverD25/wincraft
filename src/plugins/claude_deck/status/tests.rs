@@ -48,6 +48,7 @@ fn turn(end: End, text: Option<&str>) -> Turn {
         tool: None,
         ssh: None,
         context: Default::default(),
+        newest_at: None,
     }
 }
 

@@ -33,7 +33,8 @@ pub fn chats(
             let jobs = claude_jobs::running(&session.cli_session_id, now);
             let turn = claude_jobs::turn(&session.cli_session_id);
             let wait = window.or_else(|| claude_windows::of(&windowless, &session.id));
-            let mut chat = model::chat(session, wait, jobs, (now, cold_ms));
+            let ended = turn.as_ref().and_then(Turn::ended_at);
+            let mut chat = model::chat_after(session, wait, jobs, (now, cold_ms), ended);
             chat.window = window.map(|w| w.hwnd);
             chat.context = turn.as_ref().and_then(|turn| {
                 context::fill(&turn.context, setting, session.lineage.model.as_deref())

@@ -139,13 +139,27 @@ const QUIET_MEANS_IDLE_MS: u64 = 60 * 60 * 1000;
 /// background jobs (how many, and the start of the oldest). The status is
 /// WindowDeck's card, so both show the same; the age of an idle chat
 /// follows the cold time `cold_ms`.
+#[cfg(test)]
 pub fn chat(
     session: &Session,
     window: Option<&ChatWindow>,
     jobs: (usize, Option<u64>),
-    (now, cold_ms): (u64, u64),
+    times: (u64, u64),
 ) -> Chat {
-    let card = claude_sessions::card(Some(session), window.and_then(|w| w.waiting_since), jobs);
+    chat_after(session, window, jobs, times, None)
+}
+
+/// `chat`, with `ended`, when the transcript says the last turn ended
+/// (`claude_sessions::status_after`).
+pub fn chat_after(
+    session: &Session,
+    window: Option<&ChatWindow>,
+    jobs: (usize, Option<u64>),
+    (now, cold_ms): (u64, u64),
+    ended: Option<u64>,
+) -> Chat {
+    let waiting = window.and_then(|w| w.waiting_since);
+    let card = claude_sessions::card_after(Some(session), waiting, jobs, ended);
     let (mark, since) = match card.status {
         Some(Status::Waiting) if window.is_some_and(|w| w.approval) => {
             (Mark::NeedsApproval, card.since)

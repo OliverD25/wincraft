@@ -85,6 +85,20 @@ pub struct Turn {
     pub ssh: Option<SshCall>,
     /// How full the chat's context is.
     pub context: Context,
+    /// When the chat's newest record was written, in Unix ms. Records the
+    /// status passes over (a command's output, the summary of `/compact`)
+    /// count here.
+    pub newest_at: Option<u64>,
+}
+
+impl Turn {
+    /// When the turn ended: the newest record's time, when the last record
+    /// closes the turn (a reply, the user's stop, a failed request).
+    pub fn ended_at(&self) -> Option<u64> {
+        matches!(self.end, End::Replied | End::Interrupted | End::Failed)
+            .then_some(self.newest_at)
+            .flatten()
+    }
 }
 
 /// A shell command that runs ssh and that the chat waits on.
@@ -106,6 +120,7 @@ pub struct Tail {
     /// The newest assistant record that holds text.
     text_line: Option<String>,
     context: Context,
+    newest_at: Option<u64>,
 }
 
 impl Tail {
@@ -117,6 +132,9 @@ impl Tail {
         match kind {
             Kind::Assistant => self.context.assistant(line),
             Kind::User => self.context.user(line),
+        }
+        if let Some(at) = crate::core::claude_jobs::timestamp_ms(line) {
+            self.newest_at = Some(self.newest_at.map_or(at, |was| was.max(at)));
         }
         if kind == Kind::Assistant
             && line.len() <= MOST_TEXT_LINE
@@ -143,6 +161,7 @@ impl Tail {
     pub fn turn(&self) -> Turn {
         let mut turn = Turn {
             context: self.context,
+            newest_at: self.newest_at,
             ..Turn::default()
         };
         let last = last_of_chat(

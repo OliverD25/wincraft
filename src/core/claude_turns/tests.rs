@@ -305,3 +305,61 @@ fn an_error_from_a_command_is_passed_over_too() {
     .turn();
     assert_eq!(turn.end, End::Replied);
 }
+
+fn at(line: String, stamp: &str) -> String {
+    line.replacen(
+        "\"isSidechain\":false,",
+        &format!("\"isSidechain\":false,\"timestamp\":\"2026-12-14T{stamp}Z\","),
+        1,
+    )
+}
+
+fn ms(stamp: &str) -> Option<u64> {
+    crate::core::claude_jobs::timestamp_ms(&at(said(""), stamp))
+}
+
+#[test]
+fn a_turn_ends_when_its_newest_record_was_written() {
+    // NewsroomCMS on 2026-12-14: a note from another session, answered in
+    // 3 seconds.
+    let turn = tail(&[
+        at(
+            typed("The session you started finished a turn."),
+            "16:31:00.125",
+        ),
+        at(said("It is done."), "16:31:03.058"),
+    ])
+    .turn();
+    assert_eq!(turn.ended_at(), ms("16:31:03.058"));
+}
+
+#[test]
+fn a_compact_ends_the_turn_when_its_output_is_written() {
+    let turn = tail(&[
+        at(said("Stage 5 is done."), "17:00:00.000"),
+        at(compact_summary(), "15:50:55.000"),
+        at(
+            typed("<command-name>/compact</command-name>"),
+            "17:08:15.000",
+        ),
+        at(
+            typed("<local-command-stdout>Compacted </local-command-stdout>"),
+            "17:08:16.000",
+        ),
+    ])
+    .turn();
+    assert_eq!(turn.end, End::Replied);
+    assert_eq!(turn.ended_at(), ms("17:08:16.000"));
+}
+
+#[test]
+fn an_open_turn_has_no_end() {
+    let turn = tail(&[
+        at(said("Done."), "10:00:00.000"),
+        at(typed("Next one"), "10:01:00.000"),
+    ])
+    .turn();
+    assert_eq!(turn.newest_at, ms("10:01:00.000"));
+    assert_eq!(turn.ended_at(), None);
+    assert_eq!(tail(&[said("No time")]).turn().ended_at(), None);
+}
