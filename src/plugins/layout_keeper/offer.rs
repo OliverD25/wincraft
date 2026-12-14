@@ -16,6 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::*;
+use crate::core::clock::tick_ms;
 use crate::core::notice::{self as shared, Clock, Glyph, Message, Notice};
 
 /// How long the offer stays, not counting the time the mouse rests on it.
@@ -100,7 +101,7 @@ impl Offers {
     /// Shows `message`, in place of any notice shown before. `put_back`
     /// names the groups the button restores.
     pub(super) fn show(&mut self, message: Message, put_back: Vec<Offered>, length: u64) {
-        self.show_at(message, put_back, false, length, now_ms());
+        self.show_at(message, put_back, false, length, tick_ms());
     }
 
     /// Shows the offer to put the whole saved layout back.
@@ -154,7 +155,7 @@ impl Offers {
 
     /// Handles what the notice heard, then lets an expired notice go.
     pub(super) fn step(&mut self) -> Outcome {
-        self.step_at(now_ms())
+        self.step_at(tick_ms())
     }
 
     fn step_at(&mut self, now: u64) -> Outcome {
@@ -220,10 +221,6 @@ impl Offers {
         }
         HEARD.with(|heard| heard.borrow_mut().clear());
     }
-}
-
-fn now_ms() -> u64 {
-    unsafe { GetTickCount64() }
 }
 
 unsafe extern "system" fn listen_proc(
@@ -306,7 +303,7 @@ impl LayoutKeeper {
             label: label.clone(),
             windows: mine.len(),
         };
-        let groups = self.offers.offer(entry, key.as_deref(), now_ms());
+        let groups = self.offers.offer(entry, key.as_deref(), tick_ms());
         if groups.len() == 1 {
             log::info!(
                 "offered to put the {} windows of \"{label}\" back after its restart",
@@ -355,7 +352,7 @@ impl LayoutKeeper {
             stored_restore_key()
         };
         self.offers
-            .offer_layout(late_start_message(key.as_deref()), now_ms());
+            .offer_layout(late_start_message(key.as_deref()), tick_ms());
         log::info!(
             "offered to put the saved layout of {apps} apps back; it shows for {} s",
             LATE_START_MS / 1000

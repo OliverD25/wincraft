@@ -1,6 +1,6 @@
 //! How old a chat is: the age buckets, the time texts and the clock.
 
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
 const MINUTE: u64 = 60_000;
 const HOUR: u64 = 60 * MINUTE;
@@ -84,12 +84,7 @@ fn span_text(elapsed_ms: u64) -> String {
     }
 }
 
-/// Now in Unix milliseconds.
-pub fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_millis() as u64)
-}
+pub use crate::core::clock::now_ms;
 
 /// An `Instant` in the past as Unix milliseconds.
 pub fn instant_ms(at: Instant) -> u64 {

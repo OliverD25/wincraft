@@ -21,7 +21,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::core::{clock, config, write_later};
+use crate::core::clock::{self, now_ms};
+use crate::core::{config, write_later};
 
 use files::{Book, FileState, Slot, BOOK_VERSION};
 pub use parse::Tokens;
@@ -305,12 +306,6 @@ impl Drop for Reader {
         self.inner.stop.store(true, Ordering::SeqCst);
         self.inner.poke();
     }
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as u64)
 }
 
 fn run(inner: &Inner, projects: &Path, book_file: &Path) {

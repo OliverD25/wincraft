@@ -10,7 +10,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows_sys::Win32::Foundation::{
     GetLastError, ERROR_ACCESS_DENIED, ERROR_TIMEOUT, HWND, LPARAM, RECT, WPARAM,
 };
-use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, MOD_WIN};
@@ -21,6 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_SETTEXT, WM_TIMER,
 };
 
+use crate::core::clock::tick_ms;
 use crate::core::desktop_manager::{self, DesktopManager};
 use crate::core::traits::{
     FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, SettingField,
@@ -219,10 +219,6 @@ fn unix_now() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|elapsed| elapsed.as_secs())
         .unwrap_or(0)
-}
-
-fn now_ms() -> u64 {
-    unsafe { GetTickCount64() }
 }
 
 /// One line, no longer than a title bar can reasonably show.
@@ -656,7 +652,7 @@ impl WindowNamer {
             unsafe { KillTimer(hwnd, CHANGE_TIMER) };
         }
         let changed = CHANGED.with(|changed| std::mem::take(&mut *changed.borrow_mut()));
-        let now = now_ms();
+        let now = tick_ms();
         for hwnd in changed {
             self.check_title(hwnd, now);
         }
@@ -666,7 +662,7 @@ impl WindowNamer {
         self.ticks += 1;
         self.forget_closed();
         // A title change the hook missed, or the end of a pause.
-        let now = now_ms();
+        let now = tick_ms();
         let named: Vec<isize> = self.live.keys().copied().collect();
         for hwnd in named {
             self.check_title(hwnd, now);

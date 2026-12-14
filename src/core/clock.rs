@@ -2,7 +2,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows_sys::Win32::Storage::FileSystem::FileTimeToLocalFileTime;
-use windows_sys::Win32::System::SystemInformation::GetLocalTime;
+use windows_sys::Win32::System::SystemInformation::{GetLocalTime, GetTickCount64};
 use windows_sys::Win32::System::Time::FileTimeToSystemTime;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 
@@ -22,6 +22,19 @@ pub fn input_idle_ms() -> u64 {
     }
     let now = unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount() };
     u64::from(now.wrapping_sub(info.dwTime))
+}
+
+/// Now in Unix milliseconds.
+pub fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+}
+
+/// Milliseconds since Windows started, for timing that must not jump when
+/// the user changes the clock.
+pub fn tick_ms() -> u64 {
+    unsafe { GetTickCount64() }
 }
 
 const MONTHS: [&str; 12] = [
