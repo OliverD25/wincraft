@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 73. Try the ClaudeDeck "Waits for you" tab (added 2026-12-14, done 2026-12-14): works on 0.20.158.
 - 69. Try the ClaudeDeck card when a chat needs you (added 2026-12-02, done 2026-12-14): works on 0.20.157.
 - 72. Check four ClaudeDeck fixes: /compact, submenus, statuses after a start, Win+Alt+X (added 2026-12-14, done 2026-12-14): works on 0.20.157.
 - 68. Try the ClaudeDeck search (added 2026-11-29, done 2026-11-29): works on 0.20.147.

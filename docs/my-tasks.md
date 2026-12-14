@@ -71,35 +71,3 @@ busy and waiting chats move.
 5. Tell this chat "done 71", or what looked wrong.
 
 **Done when:** ClaudeDeck is never empty while chats exist.
-
-### 73. Try the ClaudeDeck "Waits for you" tab
-
-- **State:** Ready to test. 0.20.158 is released (checked 2026-12-14).
-- **Kind:** test · **Added:** 2026-12-14 (PC)
-- **Why:** you asked for a tab with only the chats that wait for you.
-  You chose (2026-12-14): chats that need your OK, ask you, or have a
-  reply you have not opened; second, after **Chats**; server chats too.
-  Built in commit 4631f7c, released in 0.20.158.
-- **Agent can check:** the tests only; only you can see the tab.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`. The palette's last line then shows
-   v0.20.158.
-2. Press `Win+Alt+X`. ClaudeDeck comes to the front.
-3. Look at the tabs under the header: **Chats**, **Waits for you**,
-   **News**, then **Servers** and **Stats**. **Waits for you** has an
-   amber count when a chat waits.
-4. Click **Waits for you**. You see one flat list, no group headers: the
-   chats marked **Approve** first, then **Asks**, then **Done**; in each,
-   the one that waits longest on top. Chats from folded groups are there too.
-5. Click a **Done** chat. Its window opens. Come back: the chat is gone
-   from the tab, and the count is one lower.
-6. Press `Ctrl+Tab` a few times. The tabs go round in the order of step 3.
-7. With no chat waiting, the tab says **Nothing waits for you.**
-8. Tell this chat "done 73", or what looked wrong.
-
-**Done when:** the tab lists exactly the chats that wait for you, in
-that order, and a click opens the chat.
-
