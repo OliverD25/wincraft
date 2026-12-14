@@ -50,7 +50,7 @@ busy and waiting chats move.
 
 ### 71. See ClaudeDeck show all chats when no chat window is open
 
-- **State:** Ready to test. 0.20.151 is released (checked 2026-12-14).
+- **State:** Wait: put aside. You parked it on 2026-12-14: closing every chat window would stop important running jobs. 0.20.151 and later have the change.
 - **Kind:** test · **Added:** 2026-12-14 (PC)
 - **Why:** you saw ClaudeDeck go empty when all Claude chat windows
   closed at once, because **Only open windows** is on. Design section 23
