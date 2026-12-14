@@ -248,10 +248,18 @@ fn popup(
     let set = opens.then_some(SetOpenCommand::Bool(true));
     let at = state.menu_at.unwrap_or(response.rect.center());
     let mut chosen = None;
+    // Only a pick closes the menu: a submenu shown under its row opens
+    // and folds with a click (`side_menu`).
     egui::Popup::menu(response)
         .open_memory(set)
         .at_position(at)
-        .show(|ui| chosen = menu::show(ui, items, menu));
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show(|ui| {
+            chosen = menu::show(ui, items, menu);
+            if chosen.is_some() {
+                ui.close();
+            }
+        });
     chosen
 }
 

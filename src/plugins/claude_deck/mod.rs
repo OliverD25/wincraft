@@ -49,6 +49,7 @@ mod rows;
 mod sections;
 mod select;
 mod servers;
+mod side_menu;
 mod stats;
 mod status;
 mod store;

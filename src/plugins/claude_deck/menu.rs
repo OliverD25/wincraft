@@ -10,6 +10,7 @@ use crate::core::quick_pins;
 
 use super::keep;
 use super::model::{ChatLine, Fold};
+use super::side_menu;
 use super::store::Colour;
 
 pub const OPEN: &str = "Open the chat";
@@ -326,9 +327,7 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::RemoveNote => button(ui, REMOVE_NOTE, "").then_some(Choice::RemoveNote),
             Item::Quick(own) => {
                 let title = own.map_or_else(|| GIVE_NUMBER.to_string(), has_number);
-                let mut pick = None;
-                ui.menu_button(title, |ui| pick = numbers(ui, *own));
-                pick
+                side_menu::show(ui, &title, |ui| numbers(ui, *own))
             }
             Item::RemoveQuick => button(ui, REMOVE_NUMBER, "").then_some(Choice::RemoveQuick),
             Item::Hide => button(ui, HIDE, "").then_some(Choice::Hide(true)),
@@ -339,17 +338,18 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::FoldForks => button(ui, FOLD_FORKS, "").then_some(Choice::FoldForks),
             Item::UnfoldForks => button(ui, UNFOLD_FORKS, "").then_some(Choice::FoldForks),
             Item::MoveTo => {
-                let mut pick = None;
                 ui.add_enabled_ui(!context.groups.is_empty(), |ui| {
-                    ui.menu_button(MOVE_TO, |ui| {
+                    side_menu::show(ui, MOVE_TO, |ui| {
+                        let mut pick = None;
                         for (id, name) in context.groups {
                             if ui.button(name).clicked() {
                                 pick = Some(Choice::MoveTo(id.clone()));
                             }
                         }
-                    });
-                });
-                pick
+                        pick
+                    })
+                })
+                .inner
             }
             Item::NewWith => button(ui, NEW_WITH, "").then_some(Choice::NewWith),
             Item::Rename => button(ui, RENAME, "F2").then_some(Choice::Rename),
@@ -358,8 +358,8 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::FoldAll => button(ui, FOLD_ALL, "").then_some(Choice::FoldAll(true)),
             Item::UnfoldAll => button(ui, UNFOLD_ALL, "").then_some(Choice::FoldAll(false)),
             Item::Colour => {
-                let mut pick = None;
-                ui.menu_button(COLOUR, |ui| {
+                side_menu::show(ui, COLOUR, |ui| {
+                    let mut pick = None;
                     if ui.button(NO_COLOUR).clicked() {
                         pick = Some(Choice::Colour(None));
                     }
@@ -376,8 +376,8 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                             pick = Some(Choice::Colour(Some(colour)));
                         }
                     }
-                });
-                pick
+                    pick
+                })
             }
             Item::NewGroup => button(ui, NEW_GROUP, "").then_some(Choice::NewGroup),
             Item::MoveUp => button(ui, MOVE_UP, "Alt+Up").then_some(Choice::Step(true)),
