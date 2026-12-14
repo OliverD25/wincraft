@@ -6,6 +6,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     VK_RIGHT, VK_UP,
 };
 
+use crate::core::key_state::digit_key;
 use crate::core::ui_bridge::ArrangeKey;
 
 const NONE: u32 = 0;
@@ -71,22 +72,6 @@ pub fn deck_key(vk: u32, modifiers: u32) -> Option<ArrangeKey> {
         modifiers: egui_modifiers(modifiers),
         repeat: false,
     })
-}
-
-fn digit_key(digit: u32) -> egui::Key {
-    use egui::Key;
-    [
-        Key::Num0,
-        Key::Num1,
-        Key::Num2,
-        Key::Num3,
-        Key::Num4,
-        Key::Num5,
-        Key::Num6,
-        Key::Num7,
-        Key::Num8,
-        Key::Num9,
-    ][digit.min(9) as usize]
 }
 
 /// The modifiers as egui reports them from a real key on Windows, where

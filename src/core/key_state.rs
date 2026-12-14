@@ -27,3 +27,20 @@ pub fn modifiers_now() -> u32 {
     }
     modifiers
 }
+
+/// The key of a top-row digit.
+pub fn digit_key(digit: impl Into<u32>) -> egui::Key {
+    use egui::Key;
+    [
+        Key::Num0,
+        Key::Num1,
+        Key::Num2,
+        Key::Num3,
+        Key::Num4,
+        Key::Num5,
+        Key::Num6,
+        Key::Num7,
+        Key::Num8,
+        Key::Num9,
+    ][digit.into().min(9) as usize]
+}

@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::key_state::digit_key;
 
 impl Arrange {
     pub fn new(to_host: Arc<HostChannel>, palette_hwnd: isize) -> Self {
@@ -547,23 +548,6 @@ impl Arrange {
             }
         });
     }
-}
-
-/// The key of a top-row digit.
-pub(super) fn digit_key(digit: u8) -> egui::Key {
-    use egui::Key;
-    [
-        Key::Num0,
-        Key::Num1,
-        Key::Num2,
-        Key::Num3,
-        Key::Num4,
-        Key::Num5,
-        Key::Num6,
-        Key::Num7,
-        Key::Num8,
-        Key::Num9,
-    ][digit.min(9) as usize]
 }
 
 /// Takes Shift and a top-row digit out of this frame's input and gives the

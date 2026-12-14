@@ -99,7 +99,7 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
 
 /// The pick after (or before, `up`) the current one; the first or the last
 /// when nothing is picked.
-pub fn step(picks: &[Pick], current: Option<&Pick>, up: bool) -> Option<Pick> {
+pub fn step<T: PartialEq + Clone>(picks: &[T], current: Option<&T>, up: bool) -> Option<T> {
     if picks.is_empty() {
         return None;
     }

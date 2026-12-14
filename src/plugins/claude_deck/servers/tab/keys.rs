@@ -11,28 +11,12 @@
 
 use egui::{Key, Ui};
 
-use crate::plugins::claude_deck::keys::Asked;
+use crate::plugins::claude_deck::keys::{step, Asked};
 use crate::plugins::claude_deck::window::DeckUi;
 
 use super::super::draw::{copy, toggle};
 use super::super::terminal;
 use super::{Enter, Pick};
-
-/// The key after (or before, `up`) the current one; the first or the
-/// last when none is picked.
-pub fn step(picks: &[Pick], current: Option<&Pick>, up: bool) -> Option<Pick> {
-    if picks.is_empty() {
-        return None;
-    }
-    let at = current.and_then(|pick| picks.iter().position(|p| p == pick));
-    let next = match (up, at) {
-        (false, Some(at)) => (at + 1).min(picks.len() - 1),
-        (false, None) => 0,
-        (true, Some(at)) => at.saturating_sub(1),
-        (true, None) => picks.len() - 1,
-    };
-    picks.get(next).cloned()
-}
 
 /// The keys of one frame on the tab. `busy`: a menu or a rename has them.
 pub fn keys(ui: &Ui, state: &mut DeckUi, busy: bool) -> Asked {

@@ -271,7 +271,7 @@ fn up_and_down_walk_groups_and_chats() {
     assert_eq!(step(&all, Some(&c("b")), false), Some(all[2].clone()));
     assert_eq!(step(&all, Some(&c("a")), false), Some(c("a")));
     assert_eq!(step(&all, Some(&g("new")), true), Some(g("new")));
-    assert!(step(&[], None, false).is_none());
+    assert!(step::<Pick>(&[], None, false).is_none());
 }
 
 #[test]
