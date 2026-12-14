@@ -89,9 +89,8 @@ pub fn archived(chats: &[Chat]) -> Archived {
     if missing.is_empty() {
         return Archived::new();
     }
-    claude_sessions::sessions_with_archived()
+    claude_sessions::sessions_where(|session| missing.contains(session.id.as_str()))
         .into_iter()
-        .filter(|session| missing.contains(session.id.as_str()))
         .map(|session| (session.id, session.title))
         .collect()
 }
