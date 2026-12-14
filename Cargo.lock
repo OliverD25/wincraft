@@ -2785,7 +2785,7 @@ dependencies = [
 
 [[package]]
 name = "wincraft"
-version = "0.20.157"
+version = "0.20.158"
 dependencies = [
  "eframe",
  "egui",
