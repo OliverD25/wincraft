@@ -452,3 +452,9 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 - Correction: the review page above was artifact v75, not v71 (other pages had new versions in between).
 - Later on 2026-12-02 (598401 bytes): the user approved it ("Approved, build it"). Section 20's heading now says "approved 2026-12-02". Ready to build.
 - 2026-12-02, artifact v77 (599131 bytes): section 20 matches the build (commit 2c6499e, 0.20.148): fixed help line ending "Needs the Claude Code hook."; the card also closes when the chat's window comes to the front; the "more" words close the card and pick the chat that waited longest; no card for questions from before the start or its first 10 seconds; 12 px from the work area's right and bottom edges; quiet during full-screen, games, presentations, quiet time and with notifications off (the Do not disturb switch itself is not checked yet); no card while ClaudeDeck reads no chats; the palette command and hotkey work with the setting off. The CODE-CHANGES row for it is on the coding branch; the coding session marks it.
+
+## 2026-12-14: ClaudeDeck, an "Always keep" mark
+
+- Asked by the WinCraft Rust session for the user on 2026-12-14 ("I want be able to mark some chats so they never go away from the list"). Q&A answers of 2026-12-14: a grey bookmark after the name; a normal row with an "archived" tag after the Claude app archives it; the menu words "Always keep" / "Stop keeping" with K; Claude app and server chats can be kept (terminal forks cannot).
+- Artifact v79 (617204 bytes), built from v77 by `make_claudedeck_keep.py`: new section 21 with the list in dark and light, both menus, the hover panel, and the behaviour. Defaults named on the page: a deleted kept chat keeps its row with a "not found" tag; the palette always lists kept chats; mini mode shows no bookmark.
+- Artifact v80 (617233 bytes): the user approved it ("Approved, build it"). The heading now says "approved 2026-12-14". Ready to build.
