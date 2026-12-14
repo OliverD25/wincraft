@@ -117,10 +117,7 @@ fn read_all(folder: &Path) {
         .unwrap_or_default();
     let mut files: HashMap<PathBuf, (SystemTime, Option<Option<Session>>)> = HashMap::new();
     let mut parsed = 0usize;
-    for path in session_files(&folder.join("claude-code-sessions")) {
-        let Some(modified) = std::fs::metadata(&path).and_then(|m| m.modified()).ok() else {
-            continue;
-        };
+    for (path, modified) in session_files(&folder.join("claude-code-sessions")) {
         if known.get(&path) == Some(&modified) {
             files.insert(path, (modified, None));
             continue;
@@ -157,8 +154,10 @@ fn read_all(folder: &Path) {
     }
 }
 
-/// `<root>\*\*\local_*.json`.
-fn session_files(root: &Path) -> Vec<PathBuf> {
+/// `<root>\*\*\local_*.json`, with the modified time of each. The time
+/// comes from the folder listing, so the about 200 files need no call
+/// each to read it.
+fn session_files(root: &Path) -> Vec<(PathBuf, SystemTime)> {
     let folders = |dir: &Path| -> Vec<PathBuf> {
         std::fs::read_dir(dir)
             .map(|entries| {
@@ -179,8 +178,16 @@ fn session_files(root: &Path) -> Vec<PathBuf> {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
-                if name.starts_with("local_") && name.ends_with(".json") {
-                    found.push(entry.path());
+                if !(name.starts_with("local_") && name.ends_with(".json")) {
+                    continue;
+                }
+                let path = entry.path();
+                let modified = entry
+                    .metadata()
+                    .or_else(|_| std::fs::metadata(&path))
+                    .and_then(|m| m.modified());
+                if let Ok(modified) = modified {
+                    found.push((path, modified));
                 }
             }
         }
