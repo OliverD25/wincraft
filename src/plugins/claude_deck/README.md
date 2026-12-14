@@ -106,7 +106,9 @@ setting **Animate status marks** decides it: **Follow Windows** (the
 default: only while Windows' animation effects are on), **Always** or
 **Never**. While a moving mark is in view, the window paints 20 times a
 second; hidden in the tray, minimized, or with every moving chat folded or
-scrolled away, it paints no extra frames.
+scrolled away, it paints no extra frames. After a minute with no key or
+mouse input the marks stand still too, so a night of working chats costs no
+CPU; they move again after the next input, within a few seconds.
 
 How WinCraft tells each status:
 

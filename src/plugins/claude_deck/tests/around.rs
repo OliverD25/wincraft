@@ -137,21 +137,21 @@ fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_
     let mut state = DeckUi::default();
     let none: Vec<Line> = Vec::new();
     assert_eq!(
-        window::next_frame(&state, &none, NOW, false),
+        window::next_frame(&state, &none, NOW, false, 0),
         Duration::from_secs(1),
         "before the first read"
     );
     state.chats = sample();
-    let slow = window::next_frame(&state, &none, NOW, false);
+    let slow = window::next_frame(&state, &none, NOW, false, 0);
     assert!(slow >= Duration::from_secs(1));
     state.saved = arrange(&state.saved, &state.chats, NOW, DAY_MS);
     let settings = Settings::default();
     window::build(&mut state, &settings, NOW);
     let lines = std::sync::Arc::clone(&state.cache.lines);
-    let quiet = window::next_frame(&state, &lines, NOW, false);
+    let quiet = window::next_frame(&state, &lines, NOW, false, 0);
     assert!(quiet >= Duration::from_secs(1), "a Working chat not drawn");
     assert_eq!(
-        window::next_frame(&state, &lines, NOW, true),
+        window::next_frame(&state, &lines, NOW, true, 0),
         Duration::from_millis(50),
         "a moving mark was drawn in view"
     );
@@ -163,7 +163,7 @@ fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_
     window::build(&mut state, &settings, NOW);
     let lines = std::sync::Arc::clone(&state.cache.lines);
     assert_eq!(
-        window::next_frame(&state, &lines, NOW, false),
+        window::next_frame(&state, &lines, NOW, false, 0),
         Duration::from_secs(1)
     );
     state.started = Some(std::time::Instant::now());

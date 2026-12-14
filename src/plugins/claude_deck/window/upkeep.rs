@@ -175,15 +175,16 @@ pub(in crate::plugins::claude_deck) fn mark_clock(
 }
 
 /// When to paint next: 20 times a second while a moving mark was `drawn`
-/// in view, each second while a time counts seconds, else when fresh data
-/// is due.
+/// in view and the user touched the PC `idle_ms` ago, less than a minute;
+/// each second while a time counts seconds, else when fresh data is due.
 pub(in crate::plugins::claude_deck) fn next_frame(
     state: &DeckUi,
     lines: &[Line],
     now: u64,
     drawn: bool,
+    idle_ms: u64,
 ) -> Duration {
-    if let Some(step) = super::super::motion::next_step(drawn, true) {
+    if let Some(step) = super::super::motion::next_step(drawn, true, idle_ms) {
         return step;
     }
     let shown = lines.iter().filter_map(|line| match line {

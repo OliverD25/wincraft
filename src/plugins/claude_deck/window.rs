@@ -416,7 +416,13 @@ impl PluginWindow for DeckWindow {
             tell_tray(&mut shared, &mut state, counts);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
             let drawn = super::motion::take_drawn(ui.ctx());
-            let next = next_frame(&state, &lines, now, drawn);
+            let next = next_frame(
+                &state,
+                &lines,
+                now,
+                drawn,
+                crate::core::clock::input_idle_ms(),
+            );
             ui.ctx().request_repaint_after(
                 fade_next
                     .map_or(next, |fade| fade.min(next))

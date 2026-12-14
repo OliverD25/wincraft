@@ -86,10 +86,21 @@ fn working_turns_in_2_seconds_and_background_in_4() {
 
 #[test]
 fn frames_are_asked_only_while_a_moving_mark_shows_in_a_shown_window() {
-    assert_eq!(next_step(true, true), Some(Duration::from_millis(50)));
-    assert_eq!(next_step(false, true), None, "folded or scrolled away");
-    assert_eq!(next_step(true, false), None, "hidden in the tray");
-    assert_eq!(next_step(false, false), None);
+    assert_eq!(next_step(true, true, 0), Some(Duration::from_millis(50)));
+    assert_eq!(next_step(false, true, 0), None, "folded or scrolled away");
+    assert_eq!(next_step(true, false, 0), None, "hidden in the tray");
+    assert_eq!(next_step(false, false, 0), None);
+}
+
+#[test]
+fn the_marks_stand_still_while_nobody_uses_the_pc() {
+    assert_eq!(next_step(true, true, WATCHED_MS - 1), Some(STEP));
+    assert_eq!(
+        next_step(true, true, WATCHED_MS),
+        None,
+        "a minute with no input: no frames for the marks"
+    );
+    assert_eq!(next_step(true, true, 8 * 3_600_000), None, "a night away");
 }
 
 fn painter(ctx: &Context, clip: Rect) -> Painter {

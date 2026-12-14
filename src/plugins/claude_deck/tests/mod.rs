@@ -116,6 +116,7 @@ mod draw_rows;
 mod drop;
 mod edit;
 mod find;
+mod frame_cost;
 mod keyboard;
 mod list;
 mod modes;

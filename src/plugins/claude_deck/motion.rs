@@ -6,7 +6,10 @@
 //! with Windows' animation effects on), Always or Never. While they move,
 //! the window paints 20 times a second, but only while a moving mark was
 //! drawn in view in the last frame: a hidden window or a list with every
-//! moving chat folded or scrolled away paints no extra frames.
+//! moving chat folded or scrolled away paints no extra frames. Nor does a
+//! PC nobody uses: after a minute with no key or mouse input the marks
+//! stand still, so a night of working chats costs no CPU; the next input
+//! and the next fresh data set them moving again.
 
 use std::time::{Duration, Instant};
 
@@ -27,6 +30,8 @@ pub const NEVER: &str = "Never";
 
 /// One frame while a mark moves: 20 a second.
 pub const STEP: Duration = Duration::from_millis(50);
+/// After this long with no key or mouse input, the marks stand still.
+pub const WATCHED_MS: u64 = 60_000;
 /// The breathing of Asks you and Needs approval.
 pub const BREATHE_S: f32 = 1.2;
 /// One turn of the Working ring.
@@ -120,7 +125,8 @@ pub fn take_drawn(ctx: &Context) -> bool {
 }
 
 /// When to paint next for the moving marks: a frame step while one was
-/// drawn in view in a shown window, else nothing extra.
-pub fn next_step(drawn: bool, shown: bool) -> Option<Duration> {
-    (drawn && shown).then_some(STEP)
+/// drawn in view in a shown window and the user touched the PC in the last
+/// minute (`idle_ms` since the last input), else nothing extra.
+pub fn next_step(drawn: bool, shown: bool, idle_ms: u64) -> Option<Duration> {
+    (drawn && shown && idle_ms < WATCHED_MS).then_some(STEP)
 }
