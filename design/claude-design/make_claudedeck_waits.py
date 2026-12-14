@@ -23,15 +23,9 @@ MK = {
     "done": mark('fill="var(--ok)"/><path d="M4 7.2'),
 }
 
-s11 = page[page.index("<h2>11."):page.index("<h2>12.")]
-m = re.search(r'<div class="ghead"[^>]*>(<svg.*?</svg>)(<svg.*?</svg>)<span class="gname">home2', s11, re.S)
-assert m
-SERVER = m.group(2)
 
 CSS = """
 .wtn{min-width:18px;height:16px;padding:0 5px;border-radius:8px;background:var(--warn);color:var(--win);font-size:12px;font-weight:700;line-height:16px;text-align:center}
-.wsrv{display:inline-flex;align-items:center;gap:3px;flex:none;margin-left:6px;font-size:12px;color:var(--text2)}
-.wsrv svg{width:12px;height:12px}
 .wempty{padding:30px 20px;text-align:center}
 .wempty b{display:block;font-size:13px;color:var(--text);font-weight:600;margin-bottom:6px}
 .wempty span{font-size:12px;color:var(--text2);line-height:1.45}
@@ -58,10 +52,10 @@ def tabs(count):
 
 
 def row(k, n, b, t, line, srv):
-    where = f'<span class="wsrv">{SERVER}{srv}</span>' if srv else ""
+    tag = f"{srv} \u00b7 {b}" if srv else b
     return (f'<div class="row two"><span style="width:10px;flex:none"></span>{MK[k]}'
-            f'<div class="body" style="min-width:0;flex:1"><div class="l1"><span class="nm">{n}</span>{where}'
-            f'<span class="tag">{b}</span><span class="tm">{t}</span></div><div class="t2">{line}</div></div></div>')
+            f'<div class="body" style="min-width:0;flex:1"><div class="l1"><span class="nm">{n}</span>'
+            f'<span class="tag">{tag}</span><span class="tm">{t}</span></div><div class="t2">{line}</div></div></div>')
 
 
 def deck(theme, rows, width=400):
@@ -90,7 +84,9 @@ SECTION = (
     "wherever it sits on <b>Chats</b>: in a folded group, under <b>Cold chats</b>, or as a fork under a folded chat. "
     "Hidden chats are left out.</li>"
     "<li>Order: needs approval, then asks you, then done; in each, the longest wait first. Then the server chats "
-    "that need approval or ask you, in the same order, with the server icon and name, without the server lines.</li>"
+    "that need approval or ask you, in the same order, without the server lines. A server chat has no server icon: the name of its "
+    "server comes first in the grey tag after the chat name, <b>home2 \u00b7 main</b> (just <b>home2</b> "
+    "with no branch), while <b>Project and branch</b> is on (commit 246812e).</li>"
     "<li>One flat list: no group headers, no fold arrows, no tree lines and no drag (<code>Alt+↑</code> and "
     "<code>Alt+↓</code> move nothing here).</li>"
     "<li>Each row is the row of <b>Chats</b>: mark, line of text, time, project and branch, token mark, Quick access "
