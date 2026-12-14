@@ -458,3 +458,10 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 - Asked by the WinCraft Rust session for the user on 2026-12-14 ("I want be able to mark some chats so they never go away from the list"). Q&A answers of 2026-12-14: a grey bookmark after the name; a normal row with an "archived" tag after the Claude app archives it; the menu words "Always keep" / "Stop keeping" with K; Claude app and server chats can be kept (terminal forks cannot).
 - Artifact v79 (617204 bytes), built from v77 by `make_claudedeck_keep.py`: new section 21 with the list in dark and light, both menus, the hover panel, and the behaviour. Defaults named on the page: a deleted kept chat keeps its row with a "not found" tag; the palette always lists kept chats; mini mode shows no bookmark.
 - Artifact v80 (617233 bytes): the user approved it ("Approved, build it"). The heading now says "approved 2026-12-14". Ready to build.
+
+## 2026-12-14: ClaudeDeck, status marks that move
+
+- Asked by the WinCraft Rust session for the user on 2026-12-14 ("not idle session would have animated statuses"), with the coding session's Q&A: the setting "Animate status marks" (Follow Windows, Always, Never; default Follow Windows); Working keeps its ring, Background turns slowly, Asks you and Needs approval pulse; the other marks stay still.
+- Artifact v81 (648459 bytes), built from v80 by `make_claudedeck_motion.py`: new section 22 with live CSS motion, three pulse options (breathe, halo, fade), the frame rates side by side, the list, the setting.
+- Artifact v82 (650388 bytes), after the Q&A of 2026-12-14: Option A (breathe: 115% and 60% every 1.2 s), Background one turn in 4 s, 20 frames a second only while a moving mark is in view, mini mode moves too (notice card, tray badge and header counts stay still), the setting under View right after Status mark as drawn.
+- Artifact v83 (650415 bytes): the user approved it ("Approved, build it"). Ready to build.
