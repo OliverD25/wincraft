@@ -13,6 +13,7 @@ use crate::core::{host, instance};
 use super::fade;
 use super::mini;
 use super::model::Line;
+use super::no_windows;
 use super::place;
 use super::select;
 use super::window::{keep_place, DeckUi, MIN_SIZE, SIZE};
@@ -32,8 +33,8 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
     if state.window == 0 {
         return;
     }
-    let size =
-        mini.then(|| mini::size(&mini::items(lines)) + vec2(0.0, mini::counted(state.news.count)));
+    let top = mini::counted(state.news.count) + no_windows::mini_room(state.cache.all_shown);
+    let size = mini.then(|| mini::size(&mini::items(lines)) + vec2(0.0, top));
     if state.mini_on == Some(mini) && state.mini_size == size {
         return;
     }

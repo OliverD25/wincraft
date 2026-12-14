@@ -337,7 +337,7 @@ fn tree(found: &[&ChatLine]) -> Vec<ChatLine> {
 /// The view the search builds its lines from: the user's, unfolded.
 fn view(state: &DeckUi, settings: &Settings) -> View {
     View {
-        only_open: settings.only_open,
+        only_open: super::no_windows::only_open(settings.only_open, state.cache.all_shown),
         fold_cold: settings.fold_cold,
         hidden_open: false,
         saved: unfolded(&state.saved),

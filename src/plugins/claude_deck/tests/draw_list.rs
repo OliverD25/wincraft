@@ -469,7 +469,12 @@ fn the_empty_states_say_why_nothing_is_listed() {
         },
     );
     let words = filtered.settle();
-    assert!(words.has("No chat has a window open."), "{:?}", words.texts);
+    assert!(
+        words.has("No chat windows are open. Showing all chats."),
+        "no window open shows all chats (design section 23): {:?}",
+        words.texts
+    );
+    assert!(words.has("Chat a"), "{:?}", words.texts);
 }
 
 #[test]

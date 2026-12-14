@@ -34,6 +34,7 @@ use super::mini;
 use super::model::{self, Archived, Chat, Line, Mark, View};
 use super::modes::{fade_step, give_back, keep_min_size, min_size, switch_mode, tell_tray};
 use super::news;
+use super::no_windows;
 use super::open_app;
 use super::place::{self, Place};
 use super::quick;
@@ -94,6 +95,8 @@ pub(super) struct Cache {
     pub(super) counts: Vec<(Mark, usize)>,
     pub(super) waiting: usize,
     pub(super) waiting_ids: Vec<String>,
+    /// No chat window is open, so all chats show (design section 23).
+    pub(super) all_shown: bool,
 }
 
 #[derive(Default)]
@@ -417,8 +420,10 @@ impl PluginWindow for DeckWindow {
 /// Builds the lines again when the chats, the arrangement or the view
 /// changed since they were built last.
 pub(super) fn build(state: &mut DeckUi, settings: &super::Settings, now: u64) {
+    let all_shown = no_windows::all_shown(state, settings.only_open);
+    let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (
-        settings.only_open,
+        only_open,
         settings.fold_cold,
         state.hidden_open,
         settings.cold_ms(),
@@ -429,7 +434,7 @@ pub(super) fn build(state: &mut DeckUi, settings: &super::Settings, now: u64) {
         return;
     }
     let view = View {
-        only_open: settings.only_open,
+        only_open,
         fold_cold: settings.fold_cold,
         hidden_open: state.hidden_open,
         saved: state.saved.clone(),
@@ -443,9 +448,10 @@ pub(super) fn build(state: &mut DeckUi, settings: &super::Settings, now: u64) {
         saved: view.saved,
         view: view_now,
         lines: Arc::new(lines),
-        counts: model::counts(&listed, settings.only_open),
-        waiting: select::waiting(&listed, settings.only_open),
+        counts: model::counts(&listed, only_open),
+        waiting: select::waiting(&listed, only_open),
         waiting_ids: select::waiting_ids(&listed),
+        all_shown,
     };
 }
 

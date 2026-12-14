@@ -35,6 +35,7 @@ mod model;
 mod modes;
 mod motion;
 mod news;
+mod no_windows;
 mod note;
 mod notice;
 mod open_app;

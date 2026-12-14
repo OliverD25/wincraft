@@ -120,6 +120,7 @@ mod keyboard;
 mod list;
 mod modes;
 mod news;
+mod no_windows;
 mod note;
 mod plugin;
 mod screen;

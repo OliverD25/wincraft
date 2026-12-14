@@ -409,7 +409,12 @@ a job's command line as the server reports it.
 
 - **Stay on top**: keep ClaudeDeck above other windows (the pin does the
   same).
-- **Only open windows**: list only the chats that have a window open.
+- **Only open windows**: list only the chats that have a window open. When no
+  chat window is open at all (for example after the Claude app restarted),
+  ClaudeDeck shows all chats under the blue line "No chat windows are open.
+  Showing all chats." (in mini mode, a blue info icon with that tooltip). It
+  goes back to only open windows as soon as one opens; the setting stays on.
+  A click opens a chat in the main Claude window, as with the setting off.
 - **Fade when the mouse is away**: 3 seconds after the mouse leaves,
   ClaudeDeck turns half see-through. It is solid again when the mouse comes
   back, when it has the keyboard, or when a chat starts to wait.

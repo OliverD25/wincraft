@@ -18,6 +18,7 @@ use super::hover;
 use super::marks;
 use super::model::{Chat, Line, Mark};
 use super::news;
+use super::no_windows;
 use super::open_app::open_chat;
 use super::rows::Look;
 use super::window::{DeckUi, Pick};
@@ -139,11 +140,17 @@ pub(super) fn show(
         painter.rect_filled(button, 4.0, tokens.hover_bg);
     }
     paint_full_icon(&painter, button, tokens);
+    let mut below = strip.bottom();
+    if state.cache.all_shown {
+        let info = Rect::from_min_size(
+            pos2(full.left(), below),
+            vec2(full.width(), no_windows::MINI),
+        );
+        no_windows::mini_icon(ui, info, tokens);
+        below = info.bottom();
+    }
     let count = state.news.count;
-    let badge = Rect::from_min_size(
-        pos2(full.left(), strip.bottom()),
-        vec2(full.width(), counted(count)),
-    );
+    let badge = Rect::from_min_size(pos2(full.left(), below), vec2(full.width(), counted(count)));
     let news_clicked = news::draw::mini_count(ui, badge, count, tokens);
     if news_clicked {
         state.news.tab = news::Tab::News;
