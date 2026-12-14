@@ -79,17 +79,22 @@ impl BookmarksView {
         }
         let (sender, receiver) = channel();
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let results = places
-                .into_iter()
-                .map(|place| {
-                    let found = Path::new(&place).exists();
-                    (place.to_lowercase(), found)
-                })
-                .collect();
-            let _ = sender.send(results);
-            ctx.request_repaint_of(page::viewport_id());
-        });
+        let spawned = std::thread::Builder::new()
+            .name("settings-bookmarks".into())
+            .spawn(move || {
+                let results = places
+                    .into_iter()
+                    .map(|place| {
+                        let found = Path::new(&place).exists();
+                        (place.to_lowercase(), found)
+                    })
+                    .collect();
+                let _ = sender.send(results);
+                ctx.request_repaint_of(page::viewport_id());
+            });
+        if let Err(err) = spawned {
+            log::warn!("could not start the settings-bookmarks thread: {err}");
+        }
         self.pending = Some(receiver);
     }
 

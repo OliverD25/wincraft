@@ -24,11 +24,16 @@ pub fn write_later(path: PathBuf, text: String, what: &'static str) {
     if let Ok(mut pending) = PENDING.lock() {
         pending.insert(path.clone(), text);
     }
-    std::thread::spawn(move || {
-        if let Err(err) = flush(&path) {
-            log::error!("could not save {what}: {err}");
-        }
-    });
+    let spawned = std::thread::Builder::new()
+        .name("write-later".into())
+        .spawn(move || {
+            if let Err(err) = flush(&path) {
+                log::error!("could not save {what}: {err}");
+            }
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the write-later thread: {err}");
+    }
 }
 
 /// Writes `text` to `path` now, after any write already under way, and

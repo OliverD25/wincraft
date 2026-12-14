@@ -341,19 +341,24 @@ pub(crate) fn on_com_thread(
     say: impl FnOnce(String) + Send + 'static,
     work: impl FnOnce(&str) -> Result<Option<String>, String> + Send + 'static,
 ) {
-    std::thread::spawn(move || {
-        let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
-        if hr < 0 {
-            log::warn!("ClaudeDeck: COM did not start ({})", com::hex(hr));
-            say(failed);
-            return;
-        }
-        let outcome = work(&title);
-        unsafe { CoUninitialize() };
-        if let Some(text) = outcome.unwrap_or_else(Some) {
-            say(text);
-        }
-    });
+    let spawned = std::thread::Builder::new()
+        .name("claude-app-work".into())
+        .spawn(move || {
+            let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+            if hr < 0 {
+                log::warn!("ClaudeDeck: COM did not start ({})", com::hex(hr));
+                say(failed);
+                return;
+            }
+            let outcome = work(&title);
+            unsafe { CoUninitialize() };
+            if let Some(text) = outcome.unwrap_or_else(Some) {
+                say(text);
+            }
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the claude-app-work thread: {err}");
+    }
 }
 
 /// `--claude-app-find=<title>`: the check a rename makes for the chat's

@@ -55,11 +55,16 @@ impl LogView {
         }
         let (sender, receiver) = channel();
         let (path, ctx) = (path.to_path_buf(), ctx.clone());
-        std::thread::spawn(move || {
-            let entries = log_tail::tail(&path, LOG_TARGET, LOG_LINES);
-            let _ = sender.send(entries);
-            ctx.request_repaint_of(crate::ui::settings::viewport_id());
-        });
+        let spawned = std::thread::Builder::new()
+            .name("settings-layout-log".into())
+            .spawn(move || {
+                let entries = log_tail::tail(&path, LOG_TARGET, LOG_LINES);
+                let _ = sender.send(entries);
+                ctx.request_repaint_of(crate::ui::settings::viewport_id());
+            });
+        if let Err(err) = spawned {
+            log::warn!("could not start the settings-layout-log thread: {err}");
+        }
         self.pending = Some(receiver);
     }
 

@@ -100,10 +100,15 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
     }
     note_home(0, id);
     let id = id.to_string();
-    std::thread::spawn(move || {
-        bring_home_forward(&id);
-        finished();
-    });
+    let spawned = std::thread::Builder::new()
+        .name("claude-home-forward".into())
+        .spawn(move || {
+            bring_home_forward(&id);
+            finished();
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the claude-home-forward thread: {err}");
+    }
     true
 }
 

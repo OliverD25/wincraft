@@ -271,11 +271,16 @@ pub fn run(host: &str, script: &str) -> Result<String, String> {
     }
     let mut stdout = child.stdout.take().ok_or("no output pipe")?;
     let (send, receive) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let read = stdout.read_to_end(&mut bytes);
-        let _ = send.send(read.map(|_| bytes));
-    });
+    let spawned = std::thread::Builder::new()
+        .name("deck-ssh-output".into())
+        .spawn(move || {
+            let mut bytes = Vec::new();
+            let read = stdout.read_to_end(&mut bytes);
+            let _ = send.send(read.map(|_| bytes));
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the deck-ssh-output thread: {err}");
+    }
     let reply = receive.recv_timeout(KILL_AFTER);
     if reply.is_err() {
         let _ = child.kill();

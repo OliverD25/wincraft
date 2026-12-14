@@ -82,9 +82,14 @@ pub fn lookup(x: i32, y: i32) -> Option<Lookup> {
     // processes on a thread of its own means a slow explorer only costs the
     // caller what it chooses to wait, never a hung host.
     let (sender, receiver) = mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = sender.send(on_worker(point));
-    });
+    let spawned = std::thread::Builder::new()
+        .name("taskbar-point".into())
+        .spawn(move || {
+            let _ = sender.send(on_worker(point));
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the taskbar-point thread: {err}");
+    }
     Some(receiver)
 }
 
@@ -155,16 +160,21 @@ pub fn main_buttons_later(
     done: impl FnOnce() + Send + 'static,
 ) -> mpsc::Receiver<Result<Vec<Button>, String>> {
     let (sender, receiver) = mpsc::channel();
-    std::thread::spawn(move || {
-        let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
-        if hr < 0 {
-            let _ = sender.send(Err(format!("COM did not start ({})", com::hex(hr))));
-        } else {
-            let _ = sender.send(list_buttons());
-            unsafe { CoUninitialize() };
-        }
-        done();
-    });
+    let spawned = std::thread::Builder::new()
+        .name("taskbar-buttons".into())
+        .spawn(move || {
+            let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+            if hr < 0 {
+                let _ = sender.send(Err(format!("COM did not start ({})", com::hex(hr))));
+            } else {
+                let _ = sender.send(list_buttons());
+                unsafe { CoUninitialize() };
+            }
+            done();
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the taskbar-buttons thread: {err}");
+    }
     receiver
 }
 

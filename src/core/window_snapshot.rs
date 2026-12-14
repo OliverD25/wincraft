@@ -87,16 +87,21 @@ pub fn desktop_of(hwnd: isize) -> Option<Option<DesktopId>> {
 /// as before.
 pub fn read_later(done: impl FnOnce() + Send + 'static) -> mpsc::Receiver<Snapshot> {
     let (sender, receiver) = mpsc::channel();
-    std::thread::spawn(move || {
-        let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
-        if hr >= 0 {
-            if let Some(snapshot) = read_now() {
-                let _ = sender.send(snapshot);
+    let spawned = std::thread::Builder::new()
+        .name("layout-window-read".into())
+        .spawn(move || {
+            let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+            if hr >= 0 {
+                if let Some(snapshot) = read_now() {
+                    let _ = sender.send(snapshot);
+                }
+                unsafe { CoUninitialize() };
             }
-            unsafe { CoUninitialize() };
-        }
-        done();
-    });
+            done();
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the layout-window-read thread: {err}");
+    }
     receiver
 }
 

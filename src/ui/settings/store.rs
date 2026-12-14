@@ -69,11 +69,16 @@ impl Store {
         self.status = Some(Status::Loading);
         let tx = self.tx.clone();
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let result = index::fetch_index().map(|fetched| (fetched.value, fetched.source));
-            let _ = tx.send(Message::Index(result));
-            ctx.request_repaint_of(super::viewport_id());
-        });
+        let spawned = std::thread::Builder::new()
+            .name("store-index".into())
+            .spawn(move || {
+                let result = index::fetch_index().map(|fetched| (fetched.value, fetched.source));
+                let _ = tx.send(Message::Index(result));
+                ctx.request_repaint_of(super::viewport_id());
+            });
+        if let Err(err) = spawned {
+            log::warn!("could not start the store-index thread: {err}");
+        }
     }
 
     fn load_readme(&mut self, ctx: &egui::Context, id: String, path: String) {
@@ -81,11 +86,16 @@ impl Store {
         self.readme_note = "Loading\u{2026}".to_string();
         let tx = self.tx.clone();
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let result = index::fetch_readme(&path).map(|fetched| fetched.value);
-            let _ = tx.send(Message::Readme(id, result));
-            ctx.request_repaint_of(super::viewport_id());
-        });
+        let spawned = std::thread::Builder::new()
+            .name("store-readme".into())
+            .spawn(move || {
+                let result = index::fetch_readme(&path).map(|fetched| fetched.value);
+                let _ = tx.send(Message::Readme(id, result));
+                ctx.request_repaint_of(super::viewport_id());
+            });
+        if let Err(err) = spawned {
+            log::warn!("could not start the store-readme thread: {err}");
+        }
     }
 
     fn drain(&mut self) {

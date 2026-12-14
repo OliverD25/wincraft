@@ -150,12 +150,17 @@ pub fn start(hotkey: Hotkey, own_window: isize) -> Result<Run, &'static str> {
     }
     let done = Arc::new(Mutex::new(None));
     let writer = Arc::clone(&done);
-    std::thread::spawn(move || {
-        let seen = watch(hotkey, own_window);
-        if let Ok(mut done) = writer.lock() {
-            *done = Some(seen);
-        }
-    });
+    let spawned = std::thread::Builder::new()
+        .name("shortcut-press-watch".into())
+        .spawn(move || {
+            let seen = watch(hotkey, own_window);
+            if let Ok(mut done) = writer.lock() {
+                *done = Some(seen);
+            }
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the shortcut-press-watch thread: {err}");
+    }
     Ok(Run { hotkey, done })
 }
 
