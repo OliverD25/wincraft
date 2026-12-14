@@ -119,6 +119,7 @@ fn alt_arrows_move_a_chat_past_its_neighbour_and_across_groups() {
 
 fn line(depth: usize, fold: Fold) -> ChatLine {
     ChatLine {
+        kept: false,
         chat: chat("a", Some(r"E:\code\WinCraft"), 1),
         stand_in: false,
         depth,
@@ -136,12 +137,24 @@ fn the_chat_menu_offers_what_fits_the_row() {
     use Item::*;
     assert_eq!(
         chat_items(&line(0, Fold::Open), true),
-        [Open, Pin, AddNote, Hide, Copy, RenameChat, Separator, FoldForks, MoveTo, NewWith]
+        [
+            Open,
+            Pin,
+            Keep(true),
+            AddNote,
+            Hide,
+            Copy,
+            RenameChat,
+            Separator,
+            FoldForks,
+            MoveTo,
+            NewWith
+        ]
     );
     // A fork stays under its chat: no pin, no move; it has its own note.
     assert_eq!(
         chat_items(&line(1, Fold::None), true),
-        [Open, AddNote, Hide, Copy, RenameChat]
+        [Open, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
     let pinned = ChatLine {
         pinned: true,
@@ -152,6 +165,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
         [
             Open,
             Unpin,
+            Keep(true),
             AddNote,
             Hide,
             Copy,
@@ -166,7 +180,10 @@ fn the_chat_menu_offers_what_fits_the_row() {
         hidden: true,
         ..line(0, Fold::None)
     };
-    assert_eq!(chat_items(&hidden, false), [Open, Show, Copy, RenameChat]);
+    assert_eq!(
+        chat_items(&hidden, false),
+        [Open, Show, Keep(true), Copy, RenameChat]
+    );
     let stand_in = ChatLine {
         stand_in: true,
         ..line(0, Fold::Open)
@@ -178,7 +195,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
     // Under the cold line: no pin and no move.
     assert_eq!(
         chat_items(&line(0, Fold::None), false),
-        [Open, AddNote, Hide, Copy, RenameChat]
+        [Open, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
 }
 
@@ -191,7 +208,19 @@ fn a_chat_with_a_note_can_edit_or_remove_it_and_stand_ins_and_hidden_chats_have_
     };
     assert_eq!(
         chat_items(&noted, true),
-        [Open, Pin, EditNote, RemoveNote, Hide, Copy, RenameChat, Separator, MoveTo, NewWith]
+        [
+            Open,
+            Pin,
+            Keep(true),
+            EditNote,
+            RemoveNote,
+            Hide,
+            Copy,
+            RenameChat,
+            Separator,
+            MoveTo,
+            NewWith
+        ]
     );
     let no_note = |items: Vec<Item>| {
         !items
@@ -254,7 +283,19 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
     forkable.chat.fork = Fork::new(id, Some(r"E:\code\WinCraft"));
     assert_eq!(
         chat_items(&forkable, true),
-        [Open, Pin, AddNote, Hide, Copy, RenameChat, Fork, Separator, MoveTo, NewWith]
+        [
+            Open,
+            Pin,
+            Keep(true),
+            AddNote,
+            Hide,
+            Copy,
+            RenameChat,
+            Fork,
+            Separator,
+            MoveTo,
+            NewWith
+        ]
     );
     assert!(!chat_items(&line(0, Fold::None), true).contains(&Fork));
     let stand_in = ChatLine {
@@ -268,7 +309,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
     };
     assert_eq!(
         chat_items(&hidden, false),
-        [Open, Show, Copy, RenameChat, Fork]
+        [Open, Show, Keep(true), Copy, RenameChat, Fork]
     );
 }
 
@@ -304,9 +345,10 @@ fn the_quick_access_items_follow_pin_and_need_quickjump_and_a_desktop_chat() {
     let plain = chat_items(&desktop, true);
     assert_eq!(items(None), plain, "QuickJump off: no items");
     let free = items(Some(None));
-    // After Pin to the top and the note item, as on the design page.
+    // After Pin to the top, Always keep and the note item, as on the
+    // design page.
     let at = free.iter().position(|item| *item == Item::AddNote).unwrap();
-    assert_eq!(free[at - 1], Item::Pin);
+    assert_eq!(free[at - 2..at], [Item::Pin, Item::Keep(true)]);
     assert_eq!(free[at + 1], Item::Quick(None));
     assert!(!free.contains(&Item::RemoveQuick));
     let held = items(Some(Some(2)));
@@ -325,10 +367,11 @@ fn the_quick_access_items_follow_pin_and_need_quickjump_and_a_desktop_chat() {
     fork.chat.id = "local_ab".to_string();
     let fork_items = with_quick(chat_items(&fork, true), &fork, Some(None));
     assert_eq!(
-        &fork_items[..4],
+        &fork_items[..5],
         &[
             Item::Open,
             Item::ShowInApp,
+            Item::Keep(true),
             Item::AddNote,
             Item::Quick(None)
         ]

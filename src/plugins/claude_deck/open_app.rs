@@ -146,7 +146,23 @@ static OPENING: Mutex<Opening> = Mutex::new(Opening {
     entries: Vec::new(),
 });
 
+/// Opens a kept chat the Claude app archived or no longer has: an archived
+/// one through the app's link, as any chat without a window; for one the
+/// app no longer has, a notice says so.
+pub(super) fn open_away(away: super::keep::Away, id: &str, title: &str) {
+    match away {
+        super::keep::Away::Archived => open_in_app_or(id, title, super::keep::archived_notice),
+        super::keep::Away::NotFound => say(super::keep::not_found_notice(title.trim())),
+    }
+}
+
 fn open_in_app(id: &str, title: &str) {
+    open_in_app_or(id, title, show_failed_notice);
+}
+
+/// Opens the chat through the app's link; `failed` words the notice when
+/// Windows could not open it.
+fn open_in_app_or(id: &str, title: &str, failed: fn(&str) -> String) {
     let allowed = OPENING
         .lock()
         .map(|mut opening| opening.begin(title, Instant::now()))
@@ -162,7 +178,7 @@ fn open_in_app(id: &str, title: &str) {
         }
     });
     if !shown {
-        say(show_failed_notice(title.trim()));
+        say(failed(title.trim()));
     }
 }
 
@@ -345,6 +361,7 @@ mod tests {
     fn plain(title: &str) -> crate::plugins::claude_deck::model::Chat {
         use crate::plugins::claude_deck::model::{Chat, Mark};
         Chat {
+            away: None,
             id: title.to_string(),
             title: title.to_string(),
             folder: None,

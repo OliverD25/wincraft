@@ -48,7 +48,8 @@ pub const KILL_AFTER: Duration = Duration::from_secs(20);
 /// or `READY dir mtime` for a Remote Control folder with no transcript yet
 /// (an idle service writes nothing until a chat starts; the time is its
 /// `bridge-pointer.json`'s); `DONE` last. `HOME` names the home folder, so
-/// a Remote Control unit's folder is `$HOME/projects/<name>`.
+/// a Remote Control unit's folder is `$HOME/projects/<name>`. A folder
+/// named in `kept` (a kept chat's) is sent however old its transcript is.
 /// `TOP` skips the probe's own processes (its `ps` and `awk`).
 const BODY: &str = r#"export LC_ALL=C
 now=$(date +%s)
@@ -148,6 +149,7 @@ for d in */; do
   m=$(stat -c %Y -- "$f") || continue
   s=$(stat -c %s -- "$f") || continue
   [ $((now - m)) -le "$window" ] && keep=1
+  case " $kept " in *" $d "*) keep=1;; esac
   [ -n "$keep" ] || continue
   case " $known " in *" $d:$m:$s "*) echo "SAME $d ${f##*/} $m $s"; continue;; esac
   echo "CHAT $d ${f##*/} $m $s"
@@ -182,7 +184,19 @@ pub fn window_s(cold_ms: u64) -> u64 {
 
 /// The same, also told which user units to print systemd's data of and
 /// the cold time `cold_ms`.
+#[cfg(test)]
 pub fn script_with(known: &[(String, u64, u64)], units: &[String], cold_ms: u64) -> String {
+    script_keeping(known, units, &[], cold_ms)
+}
+
+/// The same, also told the transcript folders of the kept chats, which
+/// are listed however old they are.
+pub fn script_keeping(
+    known: &[(String, u64, u64)],
+    units: &[String],
+    kept: &[String],
+    cold_ms: u64,
+) -> String {
     let names: Vec<String> = known
         .iter()
         .filter(|(dir, _, _)| plain_dir(dir))
@@ -194,10 +208,16 @@ pub fn script_with(known: &[(String, u64, u64)], units: &[String], cold_ms: u64)
         .filter(|unit| super::jobs::load::plain_unit(unit))
         .take(40)
         .collect();
+    let kept: Vec<&str> = kept
+        .iter()
+        .map(String::as_str)
+        .filter(|dir| plain_dir(dir))
+        .collect();
     format!(
-        "known='{}'\nunits='{}'\nwindow={}\n{BODY}",
+        "known='{}'\nunits='{}'\nkept='{}'\nwindow={}\n{BODY}",
         names.join(" "),
         units.join(" "),
+        kept.join(" "),
         window_s(cold_ms)
     )
 }

@@ -4,7 +4,7 @@
 //! full (`lines`). Also the words on a server's line and in its hover
 //! panel.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::core::claude_sessions::duration_text;
 use crate::plugins::claude_deck::emit::is_cold;
@@ -25,6 +25,8 @@ pub enum ServerLine {
         greyed: bool,
         pinned: bool,
         hidden: bool,
+        /// Marked "Always keep".
+        kept: bool,
     },
     /// The chats idle for over a day: how many, youngest and oldest in
     /// days, and whether they are listed.
@@ -45,6 +47,8 @@ pub enum ServerLine {
 pub struct Shape<'a> {
     pub pinned: &'a BTreeSet<String>,
     pub hidden: &'a BTreeSet<String>,
+    /// The kept chats: never folded into the cold chats.
+    pub kept: &'a BTreeMap<String, String>,
     pub quiet_open: &'a BTreeSet<String>,
     pub hidden_open: &'a BTreeSet<String>,
     pub fold_cold: bool,
@@ -63,7 +67,7 @@ pub fn lines(views: &[(String, HostView)], shape: &Shape) -> Vec<ServerLine> {
         for chat in &view.chats {
             if shape.hidden.contains(&chat.id) {
                 hidden.push(chat);
-            } else if shape.fold_cold && is_cold(chat) {
+            } else if shape.fold_cold && is_cold(chat) && !shape.kept.contains_key(&chat.id) {
                 quiet.push(chat);
             } else {
                 shown.push(chat);
@@ -77,6 +81,7 @@ pub fn lines(views: &[(String, HostView)], shape: &Shape) -> Vec<ServerLine> {
             greyed: offline || hidden,
             pinned: shape.pinned.contains(&chat.id),
             hidden,
+            kept: shape.kept.contains_key(&chat.id),
         };
         lines.extend(shown.iter().map(|chat| row(chat, false)));
         if !quiet.is_empty() {
@@ -142,6 +147,7 @@ pub fn short_lines(views: &[(String, HostView)], shape: &Shape) -> Vec<ServerLin
             greyed: offline,
             pinned: shape.pinned.contains(&chat.id),
             hidden: false,
+            kept: shape.kept.contains_key(&chat.id),
         }));
     }
     lines

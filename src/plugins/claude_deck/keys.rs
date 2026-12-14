@@ -3,7 +3,8 @@
 //! with that digit, Left and Right fold and unfold. Enter opens the chat
 //! (or folds the group or the cold chats; Space does that too), Ctrl+Enter shows the chat in the Claude app's main
 //! window, Alt+Up and Alt+Down move the picked chat or group,
-//! F2 renames the picked group, N opens the picked chat's note box,
+//! F2 renames the picked group, N opens the picked chat's note box, K
+//! keeps the picked chat always listed (or stops keeping it),
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, and
@@ -19,11 +20,12 @@ use crate::core::ui_bridge::HostChannel;
 
 use super::drop::{self, kinds, Placed};
 use super::edit;
+use super::keep;
 use super::list::start_rename;
 use super::menu;
 use super::model::{Fold, Line};
 use super::note;
-use super::open_app::{self, open_chat};
+use super::open_app;
 use super::select::DIGITS;
 use super::servers;
 use super::window::{DeckUi, Pick};
@@ -39,6 +41,7 @@ struct Pressed {
     alt: bool,
     rename: bool,
     note: bool,
+    keep: bool,
     copy: bool,
     menu: bool,
     home: bool,
@@ -130,6 +133,7 @@ fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
             alt: i.modifiers.alt,
             rename: i.key_pressed(Key::F2),
             note: i.key_pressed(Key::N) && !i.modifiers.any(),
+            keep: i.key_pressed(Key::K) && !i.modifiers.any(),
             copy: i.events.iter().any(|e| matches!(e, egui::Event::Copy)),
             menu: (menu_pressed && i.focused) || shift_f10,
             home: i.key_pressed(Key::Home),
@@ -225,6 +229,9 @@ pub fn keys(
         if pressed.copy {
             let _ = clipboard::put_text(state.window as HWND, &target.title);
         }
+        if let (true, Pick::Chat(id)) = (pressed.keep, &picked) {
+            keep::toggle(&mut state.saved, id, &target.title);
+        }
         return asked;
     }
     match picked {
@@ -256,15 +263,19 @@ pub fn keys(
                 if line.stand_in {
                     edit::fold_chat(&mut state.saved, &id);
                 } else {
-                    open_chat(line.chat.window, &line.chat.id, &line.chat.title, to_host);
+                    keep::open(&line.chat, to_host);
                 }
             }
             if pressed.show_in_app && menu::can_show_in_app(line) {
                 open_app::show_in_app(&line.chat.id, &line.chat.title);
             }
-            let app_chat = !line.stand_in && line.chat.terminal.is_none();
+            let app_chat =
+                !line.stand_in && line.chat.terminal.is_none() && line.chat.away.is_none();
             if pressed.rename && app_chat {
                 open_app::ask_rename(&line.chat.id, &line.chat.title, line.chat.window);
+            }
+            if pressed.keep && keep::can_keep(line) {
+                keep::toggle(&mut state.saved, &id, &line.chat.title);
             }
             if pressed.note && note::can_note(line) {
                 note::start(state, &id);

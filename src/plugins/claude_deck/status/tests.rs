@@ -7,6 +7,7 @@ const NOW: u64 = 1_000 * 24 * 60 * MIN;
 
 fn chat(mark: Mark) -> Chat {
     Chat {
+        away: None,
         id: "local_a".into(),
         title: "A chat".into(),
         folder: None,

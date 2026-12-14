@@ -8,6 +8,7 @@ use egui::{Color32, Ui};
 
 use crate::core::quick_pins;
 
+use super::keep;
 use super::model::{ChatLine, Fold};
 use super::store::Colour;
 
@@ -51,6 +52,8 @@ pub enum Item {
     ShowInApp,
     Pin,
     Unpin,
+    /// "Always keep", or "Stop keeping" on a kept chat.
+    Keep(bool),
     AddNote,
     EditNote,
     RemoveNote,
@@ -86,6 +89,8 @@ pub enum Choice {
     /// The Claude app's main window shows the chat.
     ShowInApp,
     Pin(bool),
+    /// Keep the chat always listed (true), or stop keeping it.
+    Keep(bool),
     /// Open the note box on the row (to add or to edit).
     Note,
     RemoveNote,
@@ -117,6 +122,7 @@ pub enum Choice {
 pub fn can_show_in_app(line: &ChatLine) -> bool {
     !line.stand_in
         && line.chat.terminal.is_none()
+        && line.chat.away.is_none()
         && crate::core::claude_app::chat_link(&line.chat.id).is_some()
 }
 
@@ -137,8 +143,9 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     }
     if line.hidden {
         items.push(Item::Show);
+        items.extend(keep_item(line));
         if !line.stand_in {
-            items.extend([Item::Copy, Item::RenameChat]);
+            items.extend(copy_rename(line));
             items.extend(fork_item(line));
         }
         return items;
@@ -147,6 +154,7 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     if top {
         items.push(if line.pinned { Item::Unpin } else { Item::Pin });
     }
+    items.extend(keep_item(line));
     if super::note::can_note(line) {
         if line.note.is_some() {
             items.extend([Item::EditNote, Item::RemoveNote]);
@@ -156,7 +164,7 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     }
     items.push(Item::Hide);
     if !line.stand_in {
-        items.extend([Item::Copy, Item::RenameChat]);
+        items.extend(copy_rename(line));
         items.extend(fork_item(line));
     }
     let mut more = Vec::new();
@@ -193,7 +201,12 @@ pub fn with_quick(
         .rposition(|item| {
             matches!(
                 item,
-                Item::Pin | Item::Unpin | Item::AddNote | Item::EditNote | Item::RemoveNote
+                Item::Pin
+                    | Item::Unpin
+                    | Item::Keep(_)
+                    | Item::AddNote
+                    | Item::EditNote
+                    | Item::RemoveNote
             )
         })
         .or_else(|| items.iter().position(|item| *item == Item::ShowInApp));
@@ -232,6 +245,18 @@ fn numbers(ui: &mut Ui, own: Option<usize>) -> Option<Choice> {
         }
     }
     pick
+}
+
+/// Copy, and Rename for a chat the app still lists.
+fn copy_rename(line: &ChatLine) -> Vec<Item> {
+    match line.chat.away {
+        None => vec![Item::Copy, Item::RenameChat],
+        Some(_) => vec![Item::Copy],
+    }
+}
+
+fn keep_item(line: &ChatLine) -> Option<Item> {
+    super::keep::can_keep(line).then_some(Item::Keep(!line.kept))
 }
 
 fn fork_item(line: &ChatLine) -> Option<Item> {
@@ -292,6 +317,10 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::ShowInApp => button(ui, SHOW_IN_APP, "Ctrl+Enter").then_some(Choice::ShowInApp),
             Item::Pin => button(ui, PIN, "").then_some(Choice::Pin(true)),
             Item::Unpin => button(ui, UNPIN, "").then_some(Choice::Pin(false)),
+            Item::Keep(on) => {
+                let label = if *on { keep::KEEP } else { keep::STOP };
+                button(ui, label, "K").then_some(Choice::Keep(*on))
+            }
             Item::AddNote => button(ui, ADD_NOTE, "N").then_some(Choice::Note),
             Item::EditNote => button(ui, EDIT_NOTE, "N").then_some(Choice::Note),
             Item::RemoveNote => button(ui, REMOVE_NOTE, "").then_some(Choice::RemoveNote),

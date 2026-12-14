@@ -16,6 +16,7 @@ const NOW: u64 = 100 * DAY_MS;
 
 fn chat(id: &str, folder: Option<&str>, created: u64) -> Chat {
     Chat {
+        away: None,
         id: id.to_string(),
         title: format!("Chat {id}"),
         folder: folder.map(str::to_string),

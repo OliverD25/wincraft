@@ -79,6 +79,7 @@ fn the_server_line_counts_the_jobs_and_their_chats() {
 fn tab_lines(views: &[(String, HostView)], jobs: &[Job], history: &History) -> Vec<Line> {
     let none = BTreeSet::new();
     let shape = Shape {
+        kept: &Default::default(),
         pinned: &none,
         hidden: &none,
         quiet_open: &none,

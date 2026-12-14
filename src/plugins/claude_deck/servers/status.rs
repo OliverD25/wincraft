@@ -172,6 +172,7 @@ pub fn ready_chats(
         let quiet = since.map_or(0, |at| now.saturating_sub(at));
         let mark = if failed { Mark::Failed } else { rc_idle(quiet) };
         rows.push(Chat {
+            away: None,
             id: format!("{server}/{dir}"),
             title: name.clone(),
             folder,
@@ -260,6 +261,7 @@ pub fn chat(
         .or_else(|| parsed.cwd.as_deref().map(|cwd| base_name(cwd).to_string()))
         .unwrap_or_else(|| raw.dir.clone());
     Chat {
+        away: None,
         id: format!("{server}/{}", raw.dir),
         title,
         folder,

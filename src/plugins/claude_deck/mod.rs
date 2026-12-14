@@ -24,6 +24,7 @@ mod front;
 mod header;
 mod hook_link;
 mod hover;
+mod keep;
 mod keys;
 mod labels;
 mod list;

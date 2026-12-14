@@ -252,6 +252,7 @@ fn a_cut_first_line_is_skipped() {
 
 fn working(id: &str) -> Chat {
     Chat {
+        away: None,
         id: id.to_string(),
         title: "Verdict deploy check".to_string(),
         folder: None,
@@ -384,6 +385,7 @@ fn shape_lines(views: &[(String, HostView)], hidden: &BTreeSet<String>) -> Vec<S
     view::lines(
         views,
         &Shape {
+            kept: &Default::default(),
             pinned: &none,
             hidden,
             quiet_open: &none,
@@ -596,7 +598,7 @@ fn an_unchanged_transcript_is_not_sent_again_and_a_failed_call_keeps_the_chats()
         (NOW, DAY_MS),
     );
     assert_eq!(host.chats.len(), 2);
-    let script = poll::script_for(&cache, &[], 0);
+    let script = poll::script_for(&cache, &[], &[], 0);
     assert!(
         script.contains("-home-rde-projects-verdict-ai:"),
         "{script}"

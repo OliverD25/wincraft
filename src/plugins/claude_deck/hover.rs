@@ -69,6 +69,15 @@ pub fn place_line(chat: &Chat) -> String {
     }
 }
 
+/// The project line, with "Always kept · archived in the Claude app"
+/// under it for a kept chat the app archived (or no longer has).
+pub fn with_away(place: String, chat: &Chat) -> String {
+    match chat.away {
+        Some(away) => format!("{place}\n{}", away.hover_line()),
+        None => place,
+    }
+}
+
 fn wrapped(painter: &Painter, words: &str, size: f32, colour: Color32, width: f32) -> Arc<Galley> {
     let line = (size == BODY_SIZE).then_some(BODY_LINE);
     let mut job = text::job(words, theme::regular(size), colour, line);
@@ -107,7 +116,7 @@ pub fn layout(
     );
     let place = wrapped(
         painter,
-        &place_line(chat),
+        &with_away(place_line(chat), chat),
         HEAD_SIZE,
         tokens.text_secondary,
         inner,

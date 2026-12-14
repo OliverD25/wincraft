@@ -226,6 +226,7 @@ fn row(
         .find(|chat| on_pc && chat.id == record.parent)
         .map(|chat| chat.id.clone());
     let mut chat = Chat {
+        away: None,
         id: format!("{ID_PREFIX}{}", record.id),
         title: record.title.clone(),
         folder: record

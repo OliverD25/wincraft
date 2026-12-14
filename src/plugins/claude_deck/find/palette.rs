@@ -3,7 +3,9 @@
 //! brings an open chat's window to the front, or opens a closed chat in
 //! the Claude app. The row of an open chat stands for its window, so the
 //! palette leaves that window out of "Windows" (`ResultItem::stands_for`).
-//! The palette asks this provider only while ClaudeDeck is on.
+//! The palette asks this provider only while ClaudeDeck is on. Kept chats
+//! are listed also after the app archived them: "· archived" ends their
+//! second line.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -12,6 +14,7 @@ use crate::core::claude_sessions;
 use crate::search::{Action, Choice, Context, Glyph, IconRef, Query, ResultItem, SearchProvider};
 use crate::ui::fuzzy;
 
+use super::super::keep::{self, Away};
 use super::super::labels::{status_words, time_label};
 use super::super::model::{self, Archived, Chat, Line, Mark, View};
 use super::super::open_app;
@@ -39,6 +42,8 @@ pub struct Searched {
     pub mark: Mark,
     pub since: Option<u64>,
     pub window: Option<isize>,
+    /// A kept chat the app archived or no longer has.
+    pub away: Option<Away>,
 }
 
 /// The chats that can be searched, from lines built with nothing folded.
@@ -60,6 +65,7 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
                 mark: line.chat.mark,
                 since: line.chat.since,
                 window: line.chat.window,
+                away: line.chat.away,
             });
         }
     }
@@ -109,6 +115,7 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
     }
     parts.push(status_words(chat.mark).to_string());
     parts.push(time_label(chat.since, now));
+    parts.extend(chat.away.map(|away| away.tag().to_string()));
     let (icon, choice) = match chat.window {
         Some(hwnd) => (
             IconRef::Window {
@@ -203,10 +210,16 @@ impl Chats {
             .saved
             .get_or_insert_with(|| store::load(&store::path()).start().0);
         let (sessions, _) = claude_sessions::sessions();
-        let chats: Vec<Chat> = sessions
-            .iter()
-            .map(|session| model::chat(session, None, (0, None), (now, settings.cold_ms())))
-            .collect();
+        let cold_ms = settings.cold_ms();
+        let row = |session: &claude_sessions::Session| {
+            model::chat(session, None, (0, None), (now, cold_ms))
+        };
+        let mut chats: Vec<Chat> = sessions.iter().map(row).collect();
+        let missing = keep::missing(&chats, &saved.kept);
+        if !sessions.is_empty() && !missing.is_empty() {
+            let archived = keep::archived_sessions(&missing).iter().map(row).collect();
+            keep::add_rows(&mut chats, archived, &missing, &saved.kept);
+        }
         self.chats = from_chats(&chats, &Archived::new(), saved, &settings, now);
     }
 }
@@ -248,8 +261,10 @@ impl SearchProvider for Chats {
     fn act(&mut self, command: &str, _context: &Context) -> crate::search::Reply {
         let id = command.strip_prefix(OPEN_COMMAND);
         let chat = id.and_then(|id| self.chats.iter().find(|chat| chat.id == id));
-        if let Some(chat) = chat {
-            open_app::open_without_window(&chat.id, &chat.title);
+        match chat.map(|chat| (chat, chat.away)) {
+            Some((chat, Some(away))) => open_app::open_away(away, &chat.id, &chat.title),
+            Some((chat, None)) => open_app::open_without_window(&chat.id, &chat.title),
+            None => {}
         }
         crate::search::Reply::Hide
     }

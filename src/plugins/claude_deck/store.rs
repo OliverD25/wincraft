@@ -86,6 +86,9 @@ pub struct Saved {
     /// The user's one-line note on a chat, by chat id. Older versions
     /// ignore the field.
     pub notes: BTreeMap<String, String>,
+    /// Chats marked "Always keep", with their last known name, by chat
+    /// id. They never go cold, and nothing of theirs is ever dropped.
+    pub kept: BTreeMap<String, String>,
 }
 
 /// How long a chat that is no longer listed keeps its place.

@@ -19,10 +19,11 @@ use super::arrange::families_of;
 use super::drop::{self, kinds, Placed};
 use super::edit;
 use super::hover;
+use super::keep;
 use super::menu::{self, Choice, Context, Item};
 use super::model::{Chat, ChatLine, Fold, GroupLine, Line};
 use super::note;
-use super::open_app::{self, open_chat};
+use super::open_app;
 use super::quick_number;
 use super::rows::{self, GroupState, Look};
 use super::sections;
@@ -52,6 +53,7 @@ struct Act {
     /// The chat's window and name, for Open and Copy.
     window: Option<isize>,
     title: String,
+    away: Option<super::keep::Away>,
     fork: Option<super::fork::Fork>,
     /// The group the line is in.
     group: Option<String>,
@@ -299,6 +301,7 @@ fn group_line(
             pick,
             window: None,
             title: line.name.clone(),
+            away: None,
             fork: None,
             group: Some(line.key.clone()),
         });
@@ -484,10 +487,11 @@ fn chat_line(
             edit::fold_chat(&mut state.saved, &line.chat.id);
         } else {
             state.selected = Some(pick.clone());
-            open_chat(line.chat.window, &line.chat.id, &line.chat.title, to_host);
+            keep::open(&line.chat, to_host);
         }
     }
     quick_number::tip(&response, quick_box, &line.chat.id);
+    keep::tip(&response, line);
     let items = menu::chat_items(line, row.group.is_some());
     let items = menu::with_quick(items, line, quick_number::state(&line.chat.id));
     if let Some(choice) = popup(&response, state, &pick, &items, draw.menu) {
@@ -496,6 +500,7 @@ fn chat_line(
             pick,
             window: line.chat.window,
             title: line.chat.title.clone(),
+            away: line.chat.away,
             fork: line.chat.fork.clone(),
             group: row.group.map(str::to_string),
         });
@@ -622,9 +627,10 @@ fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Pick::Cold => return,
     };
     match act.choice {
-        Choice::Open => open_chat(act.window, &id, &act.title, to_host),
+        Choice::Open => keep::open_by(act.away, act.window, &id, &act.title, to_host),
         Choice::ShowInApp => open_app::show_in_app(&id, &act.title),
         Choice::Pin(on) => edit::pin(saved, &id, on),
+        Choice::Keep(on) => keep::set(saved, &id, &act.title, on),
         Choice::Note => note::start(state, &id),
         Choice::RemoveNote => note::remove(saved, &id),
         Choice::QuickAt(at) => quick_number::put(&id, &act.title, act.window, at),

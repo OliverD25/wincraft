@@ -24,6 +24,7 @@ fn record(id: &str, server: Option<&str>, started: u64) -> Record {
 
 fn parent() -> Chat {
     Chat {
+        away: None,
         id: "local_a".into(),
         title: "Parent".into(),
         folder: Some("E:/code/app".into()),
@@ -218,6 +219,7 @@ fn the_menu_of_a_terminal_fork_is_open_and_copy_only() {
         &no_transcript,
     );
     let line = ChatLine {
+        kept: false,
         chat: shown[0].clone(),
         stand_in: false,
         depth: 1,

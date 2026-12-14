@@ -28,6 +28,7 @@ const ALL_MARKS: [Mark; 11] = [
 
 fn line_of(chat: Chat) -> ChatLine {
     ChatLine {
+        kept: false,
         chat,
         stand_in: false,
         depth: 0,

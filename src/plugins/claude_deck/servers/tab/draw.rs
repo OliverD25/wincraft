@@ -100,6 +100,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
     let shape = Shape {
         pinned: &state.saved.pinned,
         hidden: &state.saved.hidden,
+        kept: &state.saved.kept,
         quiet_open: &state.servers.quiet_open,
         hidden_open: &state.servers.hidden_open,
         fold_cold: look.settings.fold_cold,

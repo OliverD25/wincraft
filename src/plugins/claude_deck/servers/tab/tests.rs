@@ -17,6 +17,7 @@ const NOW: u64 = 1_794_490_000_000;
 
 fn chat(id: &str, folder: &str, mark: Mark) -> Chat {
     Chat {
+        away: None,
         id: id.to_string(),
         title: format!("Chat {id}"),
         folder: Some(folder.to_string()),
@@ -100,6 +101,7 @@ fn host(online: bool) -> HostView {
 fn lines_of(views: &[(String, HostView)], folded: &BTreeSet<String>) -> Vec<Line> {
     let none = BTreeSet::new();
     let shape = Shape {
+        kept: &Default::default(),
         pinned: &none,
         hidden: &none,
         quiet_open: &none,
@@ -314,6 +316,7 @@ fn the_chats_tab_has_one_short_line_per_server_and_its_chats_that_wait_for_you()
     let none = BTreeSet::new();
     let hidden: BTreeSet<String> = ["s/hidden".to_string()].into();
     let shape = Shape {
+        kept: &Default::default(),
         pinned: &none,
         hidden: &hidden,
         quiet_open: &none,

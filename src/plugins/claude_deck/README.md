@@ -273,6 +273,30 @@ it stays after a restart, when the chat goes cold and when it moves. It
 changes nothing in the real chat. Mini mode, the Board, News and Stats do
 not show notes.
 
+## Always keep
+
+Some chats should never go away from the list. Right-click a chat and pick
+**Always keep**, or pick it and press `K`. A small grey bookmark shows
+after its name. **Stop keeping** (or `K` again) takes the mark away.
+
+- A kept chat never goes into **Cold chats**: it stays in its group
+  however long it is idle. Its status mark and time still show the real
+  state.
+- Its note, group, pin, Quick access number and hidden state are never
+  dropped, also after 30 days out of the Claude app's list.
+- When the Claude app archives a kept chat, it stays in its group with a
+  small grey **archived** tag. A click opens it with the app's link.
+- When the app no longer has a kept chat at all, its row stays with its
+  last name and a grey **not found** tag, until you stop keeping it.
+- Server chats can be kept too: they stay on the **Servers** tab and under
+  their server, read however long ago they were written, and never fold
+  into the server's cold chats.
+- The palette always lists kept chats under **ClaudeDeck chats**, archived
+  ones too ("· archived" at the end of the second line).
+- Pin and keep can both be on. **Hide this chat** still works on a kept
+  chat. Terminal forks and grey stand-ins cannot be kept. Mini mode shows
+  no bookmark.
+
 ## Search
 
 Find a chat by typing instead of looking for it. On the **Chats** tab,

@@ -10,6 +10,7 @@ use crate::core::{animations, claude_sessions, claude_windows};
 use super::arrange::arrange;
 use super::data;
 use super::forks;
+use super::keep;
 use super::news;
 use super::servers;
 use super::store;
@@ -37,19 +38,47 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     servers::jobs::refresh(&mut state.servers, &mut state.chats, &sessions, now);
     forks::add_rows(&mut state.chats, now, cold_ms);
     servers::busy::warn_pc(&mut state.chats, &state.servers.views());
-    state.archived = data::archived(&state.chats);
-    news::refresh(state, &sessions, now);
-    let stats_open = state.news.tab == news::Tab::Stats;
-    state.stats.tick(&sessions, stats_open);
     if state.written.is_none() {
         let (saved, writable) = store::load(&store::path()).start();
         state.written = Some(saved.clone());
         state.saved = saved;
         state.writable = writable;
     }
+    // Before the first read every kept chat would look deleted.
+    if !sessions.is_empty() {
+        add_kept(state, &windows, (now, cold_ms));
+    }
+    state.archived = data::archived(&state.chats);
+    news::refresh(state, &sessions, now);
+    let stats_open = state.news.tab == news::Tab::Stats;
+    state.stats.tick(&sessions, stats_open);
     // Before the first read there are no chats yet; arranging then would
     // count every saved chat as gone.
     if !state.chats.is_empty() {
         state.saved = arrange(&state.saved, &state.chats, now, cold_ms);
+        keep::note_names(&mut state.saved, &state.chats);
     }
+    keep::share(&state.saved.kept);
+}
+
+/// The rows of the kept chats the Claude app archived or no longer has.
+/// The archived sessions are read only when a kept chat is missing.
+fn add_kept(
+    state: &mut DeckUi,
+    windows: &[claude_windows::ChatWindow],
+    (now, cold_ms): (u64, u64),
+) {
+    let missing = keep::missing(&state.chats, &state.saved.kept);
+    if missing.is_empty() {
+        return;
+    }
+    let archived = keep::archived_sessions(&missing);
+    let (rows, _) = data::chats(
+        &archived,
+        windows,
+        &state.seen,
+        state.servers.aliases(),
+        (now, cold_ms),
+    );
+    keep::add_rows(&mut state.chats, rows, &missing, &state.saved.kept);
 }

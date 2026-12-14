@@ -129,6 +129,8 @@ pub struct Chat {
     pub job_on: Option<String>,
     /// How full its context is, for the context ring; None when not known.
     pub context: Option<super::context::Fill>,
+    /// A kept chat the Claude app archived or no longer has (`keep`).
+    pub away: Option<super::keep::Away>,
 }
 
 const QUIET_MEANS_IDLE_MS: u64 = 60 * 60 * 1000;
@@ -197,6 +199,7 @@ pub fn chat(
         news: false,
         job_on: None,
         context: None,
+        away: None,
     }
 }
 
@@ -297,6 +300,8 @@ pub struct ChatLine {
     pub fold: Fold,
     /// Kept at the top of its group by the user.
     pub pinned: bool,
+    /// Marked "Always keep" by the user.
+    pub kept: bool,
     /// Listed under the "hidden chats" line.
     pub hidden: bool,
     /// The user's note on the chat, shown as a third line.
@@ -357,7 +362,11 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
     for family in families(&tree) {
         let all_cold = family.members.iter().all(|at| is_cold(&shown[*at]));
         let warm = saved.warm.contains_key(&key_of(&tree, &family));
-        if view.fold_cold && all_cold && !warm {
+        let kept = family
+            .members
+            .iter()
+            .any(|at| saved.kept.contains_key(&shown[*at].id));
+        if view.fold_cold && all_cold && !warm && !kept {
             cold.push(family);
         } else {
             by_key.insert(key_of(&tree, &family), family);
@@ -367,6 +376,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         tree: &tree,
         folded: &saved.folded_chats,
         pinned: &saved.pinned,
+        kept: &saved.kept,
         notes: &saved.notes,
         archived,
         lines: Vec::new(),
@@ -471,6 +481,7 @@ fn hidden_lines(
             last: false,
             fold: Fold::None,
             pinned: false,
+            kept: !stand_in && saved.kept.contains_key(&id),
             hidden: true,
             note: None,
         })));
@@ -498,6 +509,7 @@ pub fn stand_in(archived: &Archived, id: &str, folder: Option<String>, created: 
         news: false,
         job_on: None,
         context: None,
+        away: None,
     }
 }
 

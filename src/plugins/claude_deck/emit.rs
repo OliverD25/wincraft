@@ -38,6 +38,7 @@ pub(super) struct Emit<'a> {
     /// Chats whose forks are folded.
     pub folded: &'a BTreeSet<String>,
     pub pinned: &'a BTreeSet<String>,
+    pub kept: &'a BTreeMap<String, String>,
     /// The user's notes, by chat id. A stand-in has none.
     pub notes: &'a BTreeMap<String, String>,
     pub archived: &'a Archived,
@@ -78,6 +79,7 @@ impl Emit<'_> {
             chat: stand_in,
             stand_in: true,
             pinned: self.pinned.contains(&family.missing),
+            kept: false,
             hidden: false,
             note: None,
             depth: 0,
@@ -129,6 +131,7 @@ impl Emit<'_> {
             chat: shown,
             stand_in: false,
             pinned: depth == 0 && self.pinned.contains(&chat.id),
+            kept: chat.terminal.is_none() && self.kept.contains_key(&chat.id),
             hidden: false,
             note: self.notes.get(&chat.id).cloned(),
             depth,

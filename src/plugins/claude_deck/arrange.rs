@@ -187,7 +187,9 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
     let expired: HashSet<String> = saved
         .gone
         .iter()
-        .filter(|(_, since)| now.saturating_sub(**since) >= KEEP_GONE_MS)
+        .filter(|(id, since)| {
+            now.saturating_sub(**since) >= KEEP_GONE_MS && !saved.kept.contains_key(*id)
+        })
         .map(|(id, _)| id.clone())
         .collect();
     if expired.is_empty() {

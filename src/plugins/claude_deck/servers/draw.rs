@@ -16,6 +16,7 @@ use windows_sys::Win32::Foundation::HWND;
 use crate::core::clipboard;
 use crate::core::theme;
 use crate::plugins::claude_deck::hover;
+use crate::plugins::claude_deck::keep;
 use crate::plugins::claude_deck::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
 use crate::plugins::claude_deck::model::{ChatLine, ColdLine, Fold, HiddenLine, Line};
 use crate::plugins::claude_deck::rows::{self, Look, FOLD_GAP, FOLD_LINE, ROW, ROW_TWO};
@@ -53,6 +54,7 @@ pub fn lines_of(state: &DeckUi, look: &Look) -> (Vec<(String, super::HostView)>,
     let shape = Shape {
         pinned: &state.saved.pinned,
         hidden: &state.saved.hidden,
+        kept: &state.saved.kept,
         quiet_open: &state.servers.quiet_open,
         hidden_open: &state.servers.hidden_open,
         fold_cold: look.settings.fold_cold,
@@ -218,6 +220,7 @@ pub(super) fn row(
             greyed,
             pinned,
             hidden,
+            kept,
         } => {
             let mut row = ChatLine {
                 chat: (**chat).clone(),
@@ -227,6 +230,7 @@ pub(super) fn row(
                 last: false,
                 fold: Fold::None,
                 pinned: *pinned,
+                kept: *kept,
                 hidden: false,
                 note: None,
             };
@@ -247,7 +251,8 @@ pub(super) fn row(
             if response.clicked() {
                 terminal::open(server, chat.folder.as_deref());
             }
-            chat_menu(&response, state, server, chat, *pinned, *hidden);
+            keep::tip(&response, &row);
+            chat_menu(&response, state, server, chat, (*pinned, *hidden, *kept));
         }
         ServerLine::Quiet {
             server,
@@ -298,8 +303,7 @@ fn chat_menu(
     state: &mut DeckUi,
     server: &str,
     chat: &crate::plugins::claude_deck::model::Chat,
-    pinned: bool,
-    hidden: bool,
+    (pinned, hidden, kept): (bool, bool, bool),
 ) {
     let window = state.window;
     let saved = &mut state.saved;
@@ -327,6 +331,10 @@ fn chat_menu(
             } else {
                 saved.pinned.insert(chat.id.clone());
             }
+            ui.close();
+        }
+        if item(ui, if kept { keep::STOP } else { keep::KEEP }, "K") {
+            keep::set(saved, &chat.id, &chat.title, !kept);
             ui.close();
         }
         if item(ui, if hidden { SHOW } else { HIDE }, "") {
