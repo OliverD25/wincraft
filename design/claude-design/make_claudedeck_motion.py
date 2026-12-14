@@ -43,7 +43,7 @@ CSS = """
 .mv.slow>svg{animation:mvturn 4s linear infinite}
 .mv.slow.f10>svg{animation-timing-function:steps(40)}
 .mv.slow.f20>svg{animation-timing-function:steps(80)}
-.mv.breathe>svg{animation:mvbreathe 1.2s ease-in-out infinite}
+.mv.breathe>svg{animation:mvbreathe 1.2s cubic-bezier(.37,0,.63,1) infinite}
 .mv.breathe.f10>svg{animation-timing-function:steps(6)}
 .mv.breathe.f20>svg{animation-timing-function:steps(12)}
 .mv.fade>svg{animation:mvfade 1.2s ease-in-out infinite}
@@ -177,7 +177,7 @@ section = (
 
     '<h3 style="margin-top:24px">The pulse: three options</h3><ul>'
     f"<li><b>Option A, breathe</b> <span class=\"rec\">Picked 2026-12-14</span>: the mark grows to 115% and fades to 60%, then back, once every 1.2 s, "
-    "soft at both ends (ease in and out). It is clearly alive, but it stays inside its own place on the row.</li>"
+    "soft at both ends (a cosine curve, exact at 0, 0.6 s and 1.2 s). It is clearly alive, but it stays inside its own place on the row.</li>"
     "<li><b>Option B, halo</b>: the mark stays still; a thin amber ring grows out of it and fades, once every "
     "1.4 s. The strongest call for attention, but the ring reaches into the space around the mark.</li>"
     "<li><b>Option C, fade</b>: the mark only fades to 40% and back, once every 1.2 s, no size change. The calmest; "
@@ -203,8 +203,7 @@ section = (
     "</div>"
 
     '<h3 style="margin-top:24px">The setting</h3>'
-    "<p>Under <b>View</b>, right after <b>Status mark</b>: the dropdown <b>Animate status marks</b>. With "
-    "<b>Status mark</b> set to <b>Off</b> there are no marks, so the row is greyed.</p>"
+    "<p>Under <b>View</b>, right after <b>Status mark</b>: the dropdown <b>Animate status marks</b>. The row is never greyed: while <b>Status mark</b> is <b>Off</b>, it changes nothing.</p>"
     '<div class="side">'
     f'<div>{cap("Settings → ClaudeDeck → View")}{settings("dark")}</div>'
     f'<div>{cap("The dropdown open")}{dmenu("dark")}</div>'
@@ -218,7 +217,11 @@ section = (
     "<li><b>Never</b> (and <b>Follow Windows</b> with Windows animation effects off) draws every mark still, as "
     "today.</li>"
     "<li><b>Mini mode</b> moves its marks the same way. The chat notice card (section 20), the tray badge and the "
-    "header counts stay still.</li></ul>"
+    "header counts stay still; the header's <b>Working</b> ring stands still too (it used to turn with Windows "
+    "animation effects on).</li>"
+    "<li>The mark in the hover panel moves like the row's mark.</li>"
+    "<li>The pulse of a busy job on a server follows the setting too: <b>Always</b> makes it pulse, <b>Never</b> "
+    "keeps it still.</li></ul>"
     "<p>Decided on 2026-12-14 in a Q&amp;A: Option A (breathe), 20 frames a second, mini mode moves too, and the "
     "setting under <b>View</b> right after <b>Status mark</b>, as drawn. Approved on 2026-12-14: \"Approved, build it\".</p>"
     "</section>"

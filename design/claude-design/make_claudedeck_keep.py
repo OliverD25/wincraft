@@ -51,7 +51,7 @@ def chev(open_, size=12):
 GROUPS = [
     ("F1os-Agentic Systems", [
         ("F1os Fable Session", "f1-code-review", "working", "3 min", "Last: bringing the home1 work back to the PC", False, False),
-        ("F1OS design", "vibrant-gates", "done", "6 days", "Last: I fixed the task list in docs/my-tasks.md", True, False),
+        ("F1OS design", "vibrant-gates", "cold", "6 days", "Last: I fixed the task list in docs/my-tasks.md", True, False),
     ]),
     ("verdict_ai_code", [
         ("VerdictAI - UA Legal AI platform", "main", "working", "4 h", "Runs 4 jobs on home1", False, False),
@@ -137,23 +137,31 @@ section = (
     "<li><b>Turn it on and off:</b> <b>Always keep</b> (<b>K</b>) in the chat's right-click menu, right after "
     "<b>Pin to the top</b> (or <b>Unpin</b>). On a kept chat the item reads <b>Stop keeping</b> (<b>K</b>). "
     "<b>K</b> on the picked chat does the same. No notice: the bookmark shows or goes at once.</li>"
+    "<li><b>Where the item is:</b> also on forks of Claude app chats (after the open items, as forks have no "
+    "Pin), on rows under the cold line, and on hidden chats (after <b>Show this chat</b>). <b>K</b> and the item "
+    "work on server chats too, on the <b>Chats</b> and the <b>Servers</b> tab. The search hint stays "
+    "\"N and 1–9 keep their keys\"; <b>K</b> keeps its key too.</li>"
     "<li><b>Never cold:</b> a kept chat stays in its group however long it is idle. <b>Cold after (hours)</b> does "
-    "not apply to it. Its status mark and time still show the real state (idle, 6 days). When you stop keeping a "
+    "not apply to it. Its status mark and time still show the real state: past the cold time the mark turns blue, then gets the "
+    "snowflake (in the drawing, 6 days). When you stop keeping a "
     "chat that is idle for longer than <b>Cold after (hours)</b>, it moves into <b>Cold chats</b> at the next refresh.</li>"
     "<li><b>Archived in the Claude app:</b> the chat stays listed, with the <b>archived</b> tag. The hover panel "
     "adds the line <b>Always kept · archived in the Claude app</b> after the project line. A click or <b>Enter</b> "
     "opens it with the Claude app's own link, the same as <b>Open the chat</b>. If it cannot be opened, a WinCraft "
     "balloon says: ClaudeDeck could not open \"{chat name}\": the Claude app archived it. Open it from the app's "
     "archive. When the app brings the chat back from the archive, the tag goes.</li>"
+    "<li><b>Fewer menu items:</b> an archived or not-found chat has no <b>Show in the Claude app</b>, no Quick "
+    "access items and no <b>Rename the chat…</b>.</li>"
     "<li><b>Gone completely</b> (default, say if wrong): when the Claude app deletes a kept chat, the row stays, with "
     "a grey <b>not found</b> tag in place of <b>archived</b>, so it never disappears without your word. A click shows "
-    "the balloon: ClaudeDeck cannot find \"{chat name}\" in the Claude app. <b>Stop keeping</b> removes the row.</li>"
+    "the balloon: ClaudeDeck cannot find \"{chat name}\" in the Claude app. <b>Stop keeping</b> removes the row. The hover panel says <b>Always kept · not found in the Claude app</b>, "
+    "and the palette line ends with <b>· not found</b>.</li>"
     "<li><b>Saved data is kept too:</b> the note, the group, the pin and the Quick access number of a kept chat are "
     "never dropped, also after 30 days out of the app's list.</li>"
     "<li><b>Which chats:</b> Claude app chats on this PC and chats on a server. A kept server chat stays on the "
     "<b>Servers</b> tab under its server's <b>Chats</b>, with the bookmark, and skips the 24 h drop and the cold "
-    "fold there. A chat that runs only in a terminal (no window) also skips the 24 h drop. Terminal forks and the "
-    "grey stand-ins show no <b>Always keep</b> item: they live only while their window or their forks are there.</li>"
+    "fold there. Chats that run only in a terminal cannot be kept. Terminal forks and the grey stand-ins show no "
+    "<b>Always keep</b> item; terminal forks are the only PC chats that still drop after 24 h.</li>"
     "<li><b>With Pin:</b> both can be on. A pinned kept chat sits at the top of its group with the bookmark.</li>"
     "<li><b>Hidden:</b> <b>Hide this chat</b> still works on a kept chat; it goes to the <b>{n} hidden chats</b> "
     "line and stays kept there.</li>"
