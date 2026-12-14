@@ -349,3 +349,20 @@ fn the_list_leaves_out_old_transcripts_but_finds_new_subagents_of_old_chats() {
     assert_eq!(found, [("new".into(), false), ("old".into(), true)]);
     std::fs::remove_dir_all(&projects).ok();
 }
+
+#[test]
+fn a_reader_nobody_wants_sleeps_until_asked_and_then_answers() {
+    let projects = scratch("reader");
+    let book = projects.join("book.json");
+    let reader = Reader::start_with(projects.clone(), book);
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    assert!(reader.latest().is_none());
+    reader.want();
+    let asked = std::time::Instant::now();
+    while reader.latest().is_none() && asked.elapsed() < std::time::Duration::from_secs(5) {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(reader.latest().is_some());
+    drop(reader);
+    std::fs::remove_dir_all(&projects).ok();
+}

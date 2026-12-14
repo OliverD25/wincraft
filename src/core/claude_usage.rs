@@ -18,7 +18,7 @@ pub mod tally;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::core::{clock, config, write_later};
@@ -34,7 +34,6 @@ const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 pub const EVERY: Duration = Duration::from_secs(60);
 /// A pass runs only while the numbers were asked for this recently.
 pub const WANTED_FOR: Duration = Duration::from_secs(90);
-const STEP: Duration = Duration::from_millis(200);
 
 /// How far the first pass has got.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -184,11 +183,55 @@ struct Inner {
     asked_now: AtomicBool,
     latest: Mutex<Option<Arc<Snapshot>>>,
     started: Instant,
+    /// Set when the worker must look again; it sleeps on `wake` till then.
+    poked: Mutex<bool>,
+    wake: Condvar,
 }
 
 impl Inner {
     fn since_start(&self) -> u64 {
         self.started.elapsed().as_millis() as u64
+    }
+
+    /// Whether the numbers were asked for within `WANTED_FOR`.
+    fn wanted(&self) -> bool {
+        let at = self.wanted_at.load(Ordering::SeqCst);
+        at > 0 && self.since_start().saturating_sub(at) < WANTED_FOR.as_millis() as u64
+    }
+
+    /// Wakes the worker.
+    fn poke(&self) {
+        if let Ok(mut poked) = self.poked.lock() {
+            *poked = true;
+        }
+        self.wake.notify_one();
+    }
+
+    /// Sleeps until poked, or for `most` when given.
+    fn sleep(&self, most: Option<Duration>) {
+        let Ok(mut poked) = self.poked.lock() else {
+            return;
+        };
+        let until = most.map(|most| Instant::now() + most);
+        while !*poked {
+            let woke = match until {
+                None => self.wake.wait(poked).ok(),
+                Some(until) => {
+                    let Some(left) = until.checked_duration_since(Instant::now()) else {
+                        break;
+                    };
+                    self.wake
+                        .wait_timeout(poked, left)
+                        .ok()
+                        .map(|(guard, _)| guard)
+                }
+            };
+            let Some(guard) = woke else {
+                return;
+            };
+            poked = guard;
+        }
+        *poked = false;
     }
 
     fn publish(&self, snapshot: Snapshot) {
@@ -217,6 +260,8 @@ impl Reader {
             asked_now: AtomicBool::new(true),
             latest: Mutex::new(None),
             started: Instant::now(),
+            poked: Mutex::new(false),
+            wake: Condvar::new(),
         });
         let worker = Arc::clone(&inner);
         let spawned = std::thread::Builder::new()
@@ -230,15 +275,22 @@ impl Reader {
 
     /// Someone looks at the numbers: passes go on for `WANTED_FOR`.
     pub fn want(&self) {
-        self.inner
-            .wanted_at
-            .store(self.inner.since_start().max(1), Ordering::SeqCst);
+        // ClaudeDeck calls this every second; the worker needs waking only
+        // when it may have slept because nobody wanted the numbers. Half of
+        // `WANTED_FOR` leaves room for the worker's clock to read later
+        // than this one.
+        let now = self.inner.since_start().max(1);
+        let before = self.inner.wanted_at.swap(now, Ordering::SeqCst);
+        if before == 0 || now.saturating_sub(before) >= WANTED_FOR.as_millis() as u64 / 2 {
+            self.inner.poke();
+        }
     }
 
     /// Asks for a pass now, not at the next minute.
     pub fn now_please(&self) {
         self.want();
         self.inner.asked_now.store(true, Ordering::SeqCst);
+        self.inner.poke();
     }
 
     /// The newest summary, without waiting: None while the worker holds
@@ -251,6 +303,7 @@ impl Reader {
 impl Drop for Reader {
     fn drop(&mut self) {
         self.inner.stop.store(true, Ordering::SeqCst);
+        self.inner.poke();
     }
 }
 
@@ -266,15 +319,15 @@ fn run(inner: &Inner, projects: &Path, book_file: &Path) {
     let mut first = true;
     let mut last_pass: Option<Instant> = None;
     while !inner.stop.load(Ordering::SeqCst) {
-        let wanted = inner
-            .since_start()
-            .saturating_sub(inner.wanted_at.load(Ordering::SeqCst))
-            < WANTED_FOR.as_millis() as u64
-            && inner.wanted_at.load(Ordering::SeqCst) > 0;
+        if !inner.wanted() {
+            inner.sleep(None);
+            continue;
+        }
         let due = last_pass.is_none_or(|at| at.elapsed() >= EVERY)
             || inner.asked_now.swap(false, Ordering::SeqCst);
-        if !(wanted && due) {
-            std::thread::sleep(STEP);
+        if !due {
+            let next = last_pass.map_or(Duration::ZERO, |at| EVERY.saturating_sub(at.elapsed()));
+            inner.sleep(Some(next));
             continue;
         }
         let started = Instant::now();
