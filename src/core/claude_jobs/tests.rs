@@ -137,10 +137,10 @@ fn a_shorter_file_starts_over() {
     let path = dir.join("t.jsonl");
     std::fs::write(&path, format!("{}{}", start("b1"), start("b2"))).unwrap();
     let mut entry = Entry::default();
-    read_new(&path, &mut entry, NOW).unwrap();
+    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
     assert_eq!(entry.scan.running(NOW).0, 2);
     std::fs::write(&path, start("b3")).unwrap();
-    read_new(&path, &mut entry, NOW).unwrap();
+    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
     assert_eq!(entry.scan.running(NOW).0, 1);
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -179,6 +179,7 @@ fn windowdeck_and_claudedeck_want_their_chats_side_by_side() {
 fn the_job_count_stays_while_a_read_runs() {
     let entry = Entry {
         scan: scan(&start("keep1")),
+        caught_up: true,
         ..Entry::default()
     };
     let mut entries = HashMap::new();
@@ -206,7 +207,7 @@ fn a_transcript_longer_than_one_chunk_is_read_whole() {
         std::env::temp_dir().join(format!("wincraft-jobs-chunk-{}.jsonl", std::process::id()));
     std::fs::write(&path, &text).unwrap();
     let mut entry = Entry::default();
-    let read = read_new(&path, &mut entry, NOW);
+    let read = read_new(&path, &mut entry, NOW, &mut no_limit());
     let _ = std::fs::remove_file(&path);
     read.unwrap();
     assert_eq!(entry.scan.offset(), text.len() as u64);
@@ -246,4 +247,59 @@ fn a_request_copy_is_known_by_its_head_only() {
 fn a_task_id_in_a_request_copy_starts_no_job() {
     let copy = "{\"type\":\"api-request-blob\",\"hash\":\"h\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"{\\\"backgroundTaskId\\\":\\\"b9\\\"}\"}]}}\n";
     assert_eq!(scan(copy).running(NOW), (0, None));
+}
+
+#[test]
+fn a_first_read_stops_at_its_budget_and_goes_on_later() {
+    let dir = std::env::temp_dir().join(format!("wincraft-budget-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("t.jsonl");
+    let line = format!("{}\n", "x".repeat(READ_CHUNK - 1));
+    std::fs::write(&path, line.repeat(3)).unwrap();
+    let mut entry = Entry::default();
+    let mut budget = READ_CHUNK as u64;
+    read_new(&path, &mut entry, NOW, &mut budget).unwrap();
+    assert_eq!(budget, 0);
+    assert!(!entry.caught_up);
+    assert_eq!(entry.scan.offset(), READ_CHUNK as u64);
+    // A spent budget reads nothing more of a file not caught up.
+    read_new(&path, &mut entry, NOW, &mut budget).unwrap();
+    assert_eq!(entry.scan.offset(), READ_CHUNK as u64);
+    let mut more = u64::MAX;
+    read_new(&path, &mut entry, NOW, &mut more).unwrap();
+    assert!(entry.caught_up);
+    // Once caught up, what is appended is read even with no budget left.
+    std::fs::write(&path, line.repeat(4)).unwrap();
+    let mut none = 0;
+    read_new(&path, &mut entry, NOW, &mut none).unwrap();
+    assert_eq!(entry.scan.offset(), 4 * READ_CHUNK as u64);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+fn no_limit() -> u64 {
+    u64::MAX
+}
+
+#[test]
+fn a_first_read_starts_at_a_line_near_the_end() {
+    let dir = std::env::temp_dir().join(format!("wincraft-window-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("t.jsonl");
+    let filler = format!(
+        "{{\"type\":\"progress\",\"text\":\"{}\"}}\n",
+        "x".repeat(4000)
+    );
+    let mut text = start("too-old");
+    while (text.len() as u64) < FIRST_WINDOW + 10_000 {
+        text.push_str(&filler);
+    }
+    text.push_str(&start("recent"));
+    std::fs::write(&path, &text).unwrap();
+    let mut entry = Entry::default();
+    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
+    assert!(entry.caught_up);
+    assert_eq!(entry.scan.offset(), text.len() as u64);
+    // Only the job in the window is seen; the old one was never read.
+    assert_eq!(entry.scan.running(NOW).0, 1);
+    std::fs::remove_dir_all(&dir).ok();
 }

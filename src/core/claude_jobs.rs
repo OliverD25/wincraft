@@ -13,8 +13,8 @@
 //! The same pass keeps the chat's last records for ClaudeDeck
 //! (`claude_turns`): how its last turn ended and what Claude said last.
 //!
-//! The transcript can be 20 MB or more, so it is read once and then only
-//! what was appended (Principle 5). Text is searched, not parsed as JSON,
+//! The transcript can be hundreds of MB, so only its last `FIRST_WINDOW` is
+//! read at first, and then only what was appended (Principle 5). Text is searched, not parsed as JSON,
 //! so a line of an unknown shape means "no job", never a wrong status.
 
 use std::collections::{HashMap, HashSet};
@@ -24,6 +24,8 @@ use std::sync::{Arc, Mutex};
 
 use crate::core::claude_launches::{Launch, Launches};
 use crate::core::claude_turns::{Replies, Reply, Tail, Turn};
+
+mod quick;
 
 /// A job that started this long ago and never ended is ignored: the app may
 /// have been closed while it ran, and then no end notice is ever written.
@@ -79,6 +81,15 @@ impl Scan {
 
     pub fn offset(&self) -> u64 {
         self.offset
+    }
+
+    /// Starts a first read at `offset`, the start of a line, instead of at
+    /// the file's first byte.
+    fn start_at(&mut self, offset: u64) {
+        *self = Scan {
+            offset,
+            ..Scan::default()
+        };
     }
 
     fn line(&mut self, line: &str, seen_ms: u64) {
@@ -248,7 +259,23 @@ struct Entry {
     /// taken at an offset.
     launches: Launches,
     sent: Option<(u64, Arc<Vec<Launch>>)>,
+    /// The transcript has been read to its end. Until then its jobs,
+    /// replies and turn are not shown: they would be those of an old part.
+    caught_up: bool,
 }
+
+/// How much one refresh reads of transcripts not read to the end yet. The
+/// session files are read again only after a refresh, so a first read of
+/// all transcripts (3.4 GB on 2026-12-14) must not hold them for minutes.
+const FIRST_READ_BUDGET: u64 = 64 * 1024 * 1024;
+
+/// A first read starts this far before a transcript's end. Nothing older
+/// is shown: a job is ignored after 3 hours (`MAX_JOB_AGE_MS`), News keeps
+/// the last 21 replies, Servers the last week of ssh calls, and the status
+/// needs the last few lines. Reading whole transcripts from the first byte
+/// meant 3.4 GB after each start (2026-12-14); this window makes it about
+/// 600 MB, and a busy chat writes far less than this in 3 hours.
+pub const FIRST_WINDOW: u64 = 8 * 1024 * 1024;
 
 /// What the reader thread has read so far. Only `refresh` touches it.
 static READ: Mutex<Option<HashMap<String, Entry>>> = Mutex::new(None);
@@ -328,6 +355,8 @@ pub fn refresh(now: u64) {
         .and_then(|mut cache| cache.take())
         .unwrap_or_default();
     entries.retain(|id, _| ids.contains(id));
+    first_look(&projects, &mut entries);
+    let mut budget = FIRST_READ_BUDGET;
     for id in ids.iter().filter(|id| !id.is_empty()) {
         let entry = entries.entry(id.clone()).or_default();
         if entry.path.as_ref().is_none_or(|path| !path.is_file()) {
@@ -339,11 +368,12 @@ pub fn refresh(now: u64) {
             entry.shown = None;
             entry.launches.reset();
             entry.sent = None;
+            entry.caught_up = false;
         }
         let Some(path) = entry.path.clone() else {
             continue;
         };
-        if let Err(err) = read_new(&path, entry, now) {
+        if let Err(err) = read_new(&path, entry, now, &mut budget) {
             log::debug!("Custom WindowDeck: could not read a chat transcript: {err}");
         }
     }
@@ -358,6 +388,12 @@ pub fn refresh(now: u64) {
         let Some(entry) = entries.get_mut(id) else {
             continue;
         };
+        if !entry.caught_up {
+            if let Some(quick) = turn(id) {
+                turns.insert(id.clone(), quick);
+            }
+            continue;
+        }
         let offset = entry.scan.offset();
         if entry.turn.as_ref().is_none_or(|(at, _)| *at != offset) {
             entry.turn = Some((offset, entry.tail.turn()));
@@ -393,9 +429,47 @@ pub fn refresh(now: u64) {
     }
 }
 
+/// Shows the last turn of each of ClaudeDeck's chats not read yet, from
+/// the end of its transcript (`quick`), before the full read starts. A
+/// turn already shown is kept.
+fn first_look(projects: &Path, entries: &mut HashMap<String, Entry>) {
+    let deck = WANTED_BY_DECK
+        .lock()
+        .map(|wanted| wanted.clone())
+        .unwrap_or_default();
+    let started = std::time::Instant::now();
+    let mut found = HashMap::new();
+    for id in deck.iter().filter(|id| !id.is_empty()) {
+        let entry = entries.entry(id.clone()).or_default();
+        if entry.scan.offset() > 0 || turn(id).is_some() {
+            continue;
+        }
+        if entry.path.as_ref().is_none_or(|path| !path.is_file()) {
+            entry.path = find_transcript(projects, id);
+        }
+        if let Some(path) = &entry.path {
+            if let Ok(turn) = quick::last_turn(path) {
+                found.insert(id.clone(), turn);
+            }
+        }
+    }
+    if found.is_empty() {
+        return;
+    }
+    log::info!(
+        "ClaudeDeck: first look at the end of {} chat transcripts took {} ms",
+        found.len(),
+        started.elapsed().as_millis()
+    );
+    if let Ok(mut latest) = TURNS.lock() {
+        latest.get_or_insert_with(HashMap::new).extend(found);
+    }
+}
+
 fn publish_open(entries: &HashMap<String, Entry>) {
     let open = entries
         .iter()
+        .filter(|(_, entry)| entry.caught_up)
         .map(|(id, entry)| {
             let scan = Scan {
                 open: entry.scan.open.clone(),
@@ -409,7 +483,10 @@ fn publish_open(entries: &HashMap<String, Entry>) {
     }
 }
 
-fn read_new(path: &Path, entry: &mut Entry, now: u64) -> std::io::Result<()> {
+/// Reads what was appended to `path`. A transcript not read to the end yet
+/// takes its bytes from `budget` and stops when it is used up; the next
+/// refresh goes on from there.
+fn read_new(path: &Path, entry: &mut Entry, now: u64, budget: &mut u64) -> std::io::Result<()> {
     let mut file = std::fs::File::open(path)?;
     let len = file.metadata()?.len();
     if len < entry.scan.offset() {
@@ -417,9 +494,19 @@ fn read_new(path: &Path, entry: &mut Entry, now: u64) -> std::io::Result<()> {
         entry.tail.reset();
         entry.replies.reset();
         entry.launches.reset();
+        entry.caught_up = false;
     }
     if len == entry.scan.offset() {
+        entry.caught_up = true;
         return Ok(());
+    }
+    let limited = !entry.caught_up;
+    if limited && *budget == 0 {
+        return Ok(());
+    }
+    if entry.scan.offset() == 0 && len > FIRST_WINDOW {
+        let at = line_start_after(&mut file, len - FIRST_WINDOW, len)?;
+        entry.scan.start_at(at);
     }
     let from = entry.scan.offset();
     file.seek(SeekFrom::Start(from))?;
@@ -431,14 +518,40 @@ fn read_new(path: &Path, entry: &mut Entry, now: u64) -> std::io::Result<()> {
     loop {
         let got = rest.read(&mut chunk)?;
         if got == 0 {
+            entry.caught_up = true;
             return Ok(());
+        }
+        if limited {
+            *budget = budget.saturating_sub(got as u64);
         }
         entry.scan.feed_with(&chunk[..got], now, |line| {
             tail.line(line);
             replies.line(line);
             launches.line(line, now);
         });
+        if limited && *budget == 0 {
+            return Ok(());
+        }
     }
+}
+
+/// The offset of the first line that starts after `from`, or `len` when
+/// no line does.
+fn line_start_after(file: &mut std::fs::File, from: u64, len: u64) -> std::io::Result<u64> {
+    file.seek(SeekFrom::Start(from))?;
+    let mut chunk = vec![0u8; 64 * 1024];
+    let mut at = from;
+    while at < len {
+        let got = file.read(&mut chunk)?;
+        if got == 0 {
+            break;
+        }
+        if let Some(end) = chunk[..got].iter().position(|b| *b == b'\n') {
+            return Ok(at + end as u64 + 1);
+        }
+        at += got as u64;
+    }
+    Ok(len)
 }
 
 /// How the last turn of ClaudeDeck's chat with this `cliSessionId` ended,
