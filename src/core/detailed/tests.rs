@@ -1,6 +1,7 @@
 use std::cell::Cell;
 use std::fmt;
 use std::fs;
+use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 
 use super::writer::{self, Writer};
@@ -260,6 +261,7 @@ fn a_call_line_names_the_call_its_window_and_a_failure() {
 fn the_summary_script_reads_the_sample_log() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let output = std::process::Command::new("powershell")
+        .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(root.join("tools").join("detailed-log.ps1"))
         .arg(

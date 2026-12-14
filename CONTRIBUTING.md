@@ -504,6 +504,10 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   Do not reach for `#[allow]`; fix the cause. CI runs on pull requests and by
   hand (Actions → CI → Run workflow), not on pushes to `main`: run the same
   four checks locally before you push. Releases build on `v*` tags.
+- **A test that starts a console program sets `CREATE_NO_WINDOW`.** A test
+  that runs `cmd`, `attrib`, `powershell` or a similar program calls
+  `.creation_flags(CREATE_NO_WINDOW)`. Without it, each run opens a terminal
+  window on the tester's screen, and that window takes the keyboard focus.
 - **`tools\check.ps1` runs all of it.** `tools\check.ps1` (or `tools/check.sh`
   from Git Bash or WSL) runs fmt, the tests, clippy, the release build with
   warnings as errors in `target\verify`, and the line-coverage floor in

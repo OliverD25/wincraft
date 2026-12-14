@@ -241,6 +241,7 @@ impl Deep {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::process::CommandExt;
 
     fn scratch(name: &str) -> PathBuf {
         let base =
@@ -295,6 +296,7 @@ mod tests {
         std::fs::create_dir_all(base.join("shown")).unwrap();
         std::fs::write(base.join("shown").join("y.txt"), b"y").unwrap();
         let hide = std::process::Command::new("attrib")
+            .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
             .arg("+h")
             .arg(base.join("secret"))
             .status()
@@ -304,6 +306,7 @@ mod tests {
         let found = all(&base, &Limits::default());
         assert_eq!(rels(&found), ["shown", r"shown\y.txt"]);
         let _ = std::process::Command::new("attrib")
+            .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
             .arg("-h")
             .arg(base.join("secret"))
             .status();
@@ -316,6 +319,7 @@ mod tests {
         std::fs::create_dir_all(base.join("real")).unwrap();
         std::fs::write(base.join("real").join("file.txt"), b"x").unwrap();
         let made = std::process::Command::new("cmd")
+            .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
             .arg("/C")
             .arg("mklink")
             .arg("/J")
