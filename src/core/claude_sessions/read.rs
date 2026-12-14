@@ -43,24 +43,6 @@ pub fn sessions() -> (Arc<Vec<Session>>, Arc<Vec<Popout>>) {
         .unwrap_or_default()
 }
 
-/// Every session read last, archived ones too: ClaudeDeck names the
-/// archived chat a fork came from.
-pub fn sessions_with_archived() -> Vec<Session> {
-    CACHE
-        .lock()
-        .ok()
-        .and_then(|cache| {
-            cache.as_ref().map(|cache| {
-                cache
-                    .files
-                    .values()
-                    .filter_map(|(_, session)| session.clone())
-                    .collect()
-            })
-        })
-        .unwrap_or_default()
-}
-
 /// The sessions read last, archived ones too, that `wanted` picks. Only
 /// those are cloned: ClaudeDeck asks every second for kept chats that may
 /// stay missing for good.

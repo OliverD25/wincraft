@@ -107,7 +107,7 @@ pub fn is_shown(hwnd: HWND) -> bool {
 }
 
 pub fn digit_down() -> bool {
-    (b'0'..=b'9').any(|key| key_down(key))
+    (b'0'..=b'9').any(key_down)
 }
 
 /// The keys and mouse buttons as they are now.
