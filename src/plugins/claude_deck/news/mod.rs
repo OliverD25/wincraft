@@ -24,6 +24,7 @@
 pub mod collect;
 pub mod draw;
 mod groups;
+mod head;
 pub mod keys;
 pub mod view;
 
