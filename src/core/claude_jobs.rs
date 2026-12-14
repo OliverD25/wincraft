@@ -396,7 +396,7 @@ pub fn refresh(now: u64) {
         }
         let offset = entry.scan.offset();
         if entry.turn.as_ref().is_none_or(|(at, _)| *at != offset) {
-            entry.turn = Some((offset, entry.tail.turn()));
+            entry.turn = Some((offset, turn_or_known(&entry.tail, turn(id))));
         }
         if let Some((_, turn)) = &entry.turn {
             turns.insert(id.clone(), turn.clone());
@@ -448,7 +448,7 @@ fn first_look(projects: &Path, entries: &mut HashMap<String, Entry>) {
             entry.path = find_transcript(projects, id);
         }
         if let Some(path) = &entry.path {
-            if let Ok(turn) = quick::last_turn(path) {
+            if let Ok(Some(turn)) = quick::last_turn(path) {
                 found.insert(id.clone(), turn);
             }
         }
@@ -532,6 +532,17 @@ fn read_new(path: &Path, entry: &mut Entry, now: u64, budget: &mut u64) -> std::
         if limited && *budget == 0 {
             return Ok(());
         }
+    }
+}
+
+/// The turn `tail` tells, or `known` while the tail has seen no line. That
+/// happens when the transcript's last line is bigger than `FIRST_WINDOW`:
+/// the read then starts at the file's end, and an empty turn would show
+/// the chat as idle with no last line.
+fn turn_or_known(tail: &Tail, known: Option<Turn>) -> Turn {
+    match known {
+        Some(known) if tail.is_empty() => known,
+        _ => tail.turn(),
     }
 }
 

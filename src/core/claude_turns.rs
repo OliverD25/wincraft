@@ -176,6 +176,11 @@ impl Tail {
         *self = Tail::default();
     }
 
+    /// No line of the transcript was seen yet.
+    pub fn is_empty(&self) -> bool {
+        *self == Tail::default()
+    }
+
     /// The last turn, as far as the kept lines tell.
     pub fn turn(&self) -> Turn {
         let mut turn = Turn {

@@ -16,7 +16,9 @@ use crate::core::claude_turns::{Tail, Turn};
 pub const QUICK_BYTES: u64 = 1024 * 1024;
 
 /// The last turn of the transcript at `path`, from its last `QUICK_BYTES`.
-pub fn last_turn(path: &Path) -> std::io::Result<Turn> {
+/// None when those bytes hold no whole line: the full read tells the turn
+/// later, and an empty turn shown meanwhile would look like an idle chat.
+pub fn last_turn(path: &Path) -> std::io::Result<Option<Turn>> {
     let mut file = std::fs::File::open(path)?;
     let len = file.metadata()?.len();
     let from = len.saturating_sub(QUICK_BYTES);
@@ -26,9 +28,9 @@ pub fn last_turn(path: &Path) -> std::io::Result<Turn> {
     Ok(turn_of(&bytes, from > 0))
 }
 
-/// The turn the lines in `bytes` tell. `cut` says the bytes start inside a
-/// line, which is then left out.
-pub fn turn_of(bytes: &[u8], cut: bool) -> Turn {
+/// The turn the lines in `bytes` tell, None when they hold no line. `cut`
+/// says the bytes start inside a line, which is then left out.
+pub fn turn_of(bytes: &[u8], cut: bool) -> Option<Turn> {
     let mut lines = bytes.split(|byte| *byte == b'\n');
     if cut {
         lines.next();
@@ -39,7 +41,7 @@ pub fn turn_of(bytes: &[u8], cut: bool) -> Turn {
             tail.line(text.trim_end_matches('\r'));
         }
     }
-    tail.turn()
+    (!tail.is_empty()).then(|| tail.turn())
 }
 
 #[cfg(test)]
@@ -67,7 +69,7 @@ mod tests {
             said("Done now."),
             typed("Next please")
         );
-        let turn = turn_of(text.as_bytes(), false);
+        let turn = turn_of(text.as_bytes(), false).unwrap();
         assert_eq!(turn.end, End::UserMessage);
         assert_eq!(turn.text.as_deref(), Some("Done now."));
     }
@@ -75,7 +77,7 @@ mod tests {
     #[test]
     fn a_line_cut_at_the_start_is_left_out() {
         let text = format!("{}\n{}\n", said("Cut off here."), said("Whole."));
-        let turn = turn_of(&text.as_bytes()[20..], true);
+        let turn = turn_of(&text.as_bytes()[20..], true).unwrap();
         assert_eq!(turn.end, End::Replied);
         assert_eq!(turn.text.as_deref(), Some("Whole."));
     }
@@ -86,9 +88,20 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("chat.jsonl");
         std::fs::write(&path, format!("{}\r\n{}\r\n", typed("Go"), said("Gone."))).unwrap();
-        let turn = last_turn(&path).unwrap();
+        let turn = last_turn(&path).unwrap().unwrap();
         assert_eq!(turn.end, End::Replied);
         assert_eq!(turn.text.as_deref(), Some("Gone."));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_last_line_bigger_than_the_quick_look_gives_no_turn() {
+        let dir = std::env::temp_dir().join(format!("wincraft-quick-big-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("chat.jsonl");
+        let big = said(&"x".repeat(QUICK_BYTES as usize + 10));
+        std::fs::write(&path, format!("{}\n{big}\n", typed("Go"))).unwrap();
+        assert_eq!(last_turn(&path).unwrap(), None);
         std::fs::remove_dir_all(&dir).ok();
     }
 }

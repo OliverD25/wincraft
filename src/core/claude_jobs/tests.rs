@@ -303,3 +303,29 @@ fn a_first_read_starts_at_a_line_near_the_end() {
     assert_eq!(entry.scan.running(NOW).0, 1);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_last_line_bigger_than_the_window_keeps_the_known_turn() {
+    use crate::core::claude_turns::End;
+    let dir = std::env::temp_dir().join(format!("wincraft-big-line-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("t.jsonl");
+    let big = format!(
+        "{{\"type\":\"progress\",\"text\":\"{}\"}}\n",
+        "x".repeat(FIRST_WINDOW as usize + 10)
+    );
+    std::fs::write(&path, format!("{}{big}", start("old"))).unwrap();
+    let mut entry = Entry::default();
+    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
+    assert!(entry.caught_up);
+    assert!(entry.tail.is_empty());
+    let known = Turn {
+        end: End::Replied,
+        text: Some("Done.".into()),
+        ..Turn::default()
+    };
+    assert_eq!(turn_or_known(&entry.tail, Some(known.clone())), known);
+    // With nothing known, the empty turn is all there is.
+    assert_eq!(turn_or_known(&entry.tail, None), Turn::default());
+    std::fs::remove_dir_all(&dir).ok();
+}
