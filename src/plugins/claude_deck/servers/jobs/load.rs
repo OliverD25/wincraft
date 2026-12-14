@@ -3,6 +3,7 @@
 //! of a unit the PC asked about). A line of a broken form is skipped, and
 //! nothing here can panic.
 
+use crate::plugins::claude_deck::servers::load::{clean, tenths};
 /// The longest command line kept, in characters.
 const ARGS_MAX: usize = 300;
 const NAME_MAX: usize = 120;
@@ -56,23 +57,6 @@ impl UnitInfo {
     pub fn ended_well(&self) -> bool {
         self.active != "failed" && self.result == "success" && self.status.unwrap_or(0) == 0
     }
-}
-
-fn clean(text: &str, max: usize) -> String {
-    text.chars()
-        .filter(|c| !c.is_control())
-        .take(max)
-        .collect::<String>()
-        .trim()
-        .to_string()
-}
-
-/// "12.3" as 123; None when it is not a number.
-fn tenths(text: &str) -> Option<u32> {
-    let (whole, part) = text.split_once('.').unwrap_or((text, "0"));
-    let whole: u32 = whole.parse().ok()?;
-    let first = part.chars().next().unwrap_or('0').to_digit(10)?;
-    whole.checked_mul(10)?.checked_add(first)
 }
 
 /// A unit name the probe may print and be asked about.

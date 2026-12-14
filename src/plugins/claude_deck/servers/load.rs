@@ -69,7 +69,7 @@ pub struct Service {
     pub detail: String,
 }
 
-fn clean(text: &str, max: usize) -> String {
+pub(super) fn clean(text: &str, max: usize) -> String {
     text.chars()
         .filter(|c| !c.is_control())
         .take(max)
@@ -79,7 +79,7 @@ fn clean(text: &str, max: usize) -> String {
 }
 
 /// "12.3" as 123; None when it is not a number.
-fn tenths(text: &str) -> Option<u32> {
+pub(super) fn tenths(text: &str) -> Option<u32> {
     let (whole, part) = text.split_once('.').unwrap_or((text, "0"));
     let whole: u32 = whole.parse().ok()?;
     let first = part.chars().next().unwrap_or('0').to_digit(10)?;
