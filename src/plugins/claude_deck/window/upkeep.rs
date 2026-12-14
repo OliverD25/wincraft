@@ -137,12 +137,20 @@ pub(in crate::plugins::claude_deck) fn commit(state: &mut DeckUi) {
 
 /// The chats that are not hidden, for the header's counts.
 pub(in crate::plugins::claude_deck) fn listed(state: &DeckUi) -> Vec<Chat> {
+    listed_where(state, |_| true)
+}
+
+/// The listed chats that pass `keep`; only those are copied.
+pub(in crate::plugins::claude_deck) fn listed_where(
+    state: &DeckUi,
+    keep: impl Fn(&Chat) -> bool,
+) -> Vec<Chat> {
     let hidden = hidden_chats(&state.chats, &state.saved.hidden);
     state
         .chats
         .iter()
         .enumerate()
-        .filter(|(at, _)| !hidden.contains(at))
+        .filter(|(at, chat)| !hidden.contains(at) && keep(chat))
         .map(|(_, chat)| chat.clone())
         .collect()
 }

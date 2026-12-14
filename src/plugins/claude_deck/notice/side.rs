@@ -11,7 +11,9 @@ use crate::core::notice::listen::{Heard, Listener};
 use crate::core::notice::quiet;
 use crate::core::{claude_app, claude_sessions, claude_windows, host, instance, window_actions};
 
+use super::super::model::Chat;
 use super::super::open_app::{self, OpenWay};
+use super::super::select::waits;
 use super::super::servers;
 use super::super::window::{self, DeckUi};
 use super::super::{may_activate, ClaudeDeck};
@@ -37,9 +39,19 @@ pub(in crate::plugins::claude_deck) struct NoticeSide {
 fn gather(state: &Mutex<DeckUi>) -> Option<Vec<Waiting>> {
     // Never waits: the UI thread may hold the lock for a whole frame.
     let state = state.try_lock().ok()?;
-    let chats = window::listed(&state);
-    let views = state.servers.views();
-    Some(collect(&chats, &views, &state.saved.hidden))
+    Some(waiting_now(&state))
+}
+
+/// The chats that wait. Runs each second, also while ClaudeDeck is
+/// hidden, so it copies only the chats that wait, not every chat and
+/// every server's replies.
+fn waiting_now(state: &DeckUi) -> Vec<Waiting> {
+    let wait = |chat: &Chat| waits(chat.mark);
+    collect(
+        &window::listed_where(state, wait),
+        &state.servers.views_with(wait),
+        &state.saved.hidden,
+    )
 }
 
 /// Opens a waiting chat as Enter on its row does. A test copy only says
@@ -219,11 +231,7 @@ impl ClaudeDeck {
     /// waits, and closes the card.
     pub(in crate::plugins::claude_deck) fn open_waiting(&mut self) {
         let waiting = match self.home.state.lock() {
-            Ok(state) => collect(
-                &window::listed(&state),
-                &state.servers.views(),
-                &state.saved.hidden,
-            ),
+            Ok(state) => waiting_now(&state),
             Err(_) => Vec::new(),
         };
         self.close_card();

@@ -1129,3 +1129,29 @@ fn a_waiting_reader_ends_at_once_when_stopped() {
     assert!(started.elapsed() < Duration::from_secs(5));
     assert!(stop.is_set());
 }
+
+#[test]
+fn the_notice_copies_only_the_chats_it_keeps() {
+    let mut deck = Deck::with_runner(fake());
+    assert!(deck.views_with(|_| true).is_empty(), "nothing read yet");
+    let woken = Arc::new(AtomicUsize::new(0));
+    let counter = woken.clone();
+    deck.tick(
+        &["test-views-with-host".to_string()],
+        Arc::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    assert!(wait_for(|| woken.load(Ordering::SeqCst) >= 1));
+    let all = deck.views();
+    let kept = deck.views_with(|_| true);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].0, "test-views-with-host");
+    let ids = |view: &HostView| view.chats.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(&kept[0].1), ids(&all[0].1));
+    assert!(kept[0].1.replies.is_empty(), "the replies are not copied");
+    let first = all[0].1.chats[0].id.clone();
+    let one = deck.views_with(|chat| chat.id == first);
+    assert_eq!(ids(&one[0].1), vec![first]);
+    assert!(deck.views_with(|_| false).is_empty());
+}

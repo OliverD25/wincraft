@@ -44,7 +44,7 @@ use super::taskbar;
 use super::tray_home::{self, rules::hides};
 use super::{Handle, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
 pub(super) use upkeep::{
-    build, commit, forget, front_every, keep_place, listed, mark_clock, next_frame,
+    build, commit, forget, front_every, keep_place, listed, listed_where, mark_clock, next_frame,
 };
 use upkeep::{picked_chat, refresh, save};
 

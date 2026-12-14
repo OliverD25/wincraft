@@ -209,6 +209,38 @@ impl Deck {
     }
 
     /// Each listed server with what is known of it, in the setting's order.
+    /// The servers that have chats for which `keep` holds, with only those
+    /// chats. Copies far less than `views`, for a look made each second.
+    pub fn views_with(
+        &self,
+        keep: impl Fn(&crate::plugins::claude_deck::model::Chat) -> bool,
+    ) -> Vec<(String, HostView)> {
+        let Some(known) = self
+            .poller
+            .as_ref()
+            .and_then(|poller| poller.views.lock().ok())
+        else {
+            return Vec::new();
+        };
+        self.servers
+            .iter()
+            .filter_map(|server| {
+                let chats: Vec<_> = known
+                    .get(server)?
+                    .chats
+                    .iter()
+                    .filter(|chat| keep(chat))
+                    .cloned()
+                    .collect();
+                let view = HostView {
+                    chats,
+                    ..HostView::default()
+                };
+                (!view.chats.is_empty()).then(|| (server.clone(), view))
+            })
+            .collect()
+    }
+
     pub fn views(&self) -> Vec<(String, HostView)> {
         let known = self
             .poller
