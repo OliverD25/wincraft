@@ -113,7 +113,6 @@ pub(super) fn refresh(state: &mut DeckUi, to_host: &HostChannel, cold_ms: u64) {
     keep_place(state);
 }
 
-/// Writes the arrangement when it changed.
 /// The id and name of the picked chat, when the Claude app can show it.
 pub(super) fn picked_chat(lines: &[Line], state: &DeckUi) -> Option<(String, String)> {
     let Some(Pick::Chat(id)) = &state.selected else {
@@ -127,6 +126,7 @@ pub(super) fn picked_chat(lines: &[Line], state: &DeckUi) -> Option<(String, Str
     })
 }
 
+/// Writes the arrangement when it changed.
 pub(in crate::plugins::claude_deck) fn commit(state: &mut DeckUi) {
     if !state.writable || state.written.as_ref() == Some(&state.saved) || state.written.is_none() {
         return;
