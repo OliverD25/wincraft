@@ -17,13 +17,13 @@ use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetWindowThreadProcessId, MsgWaitForMultipleObjects, PeekMessageW,
     PostThreadMessageW, TranslateMessage, EVENT_SYSTEM_FOREGROUND, MSG, PM_NOREMOVE, PM_REMOVE,
     QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WM_QUIT,
 };
 
+use crate::core::key_state;
 use crate::core::windows_list;
 
 const POLL_MS: u32 = 5;
@@ -116,22 +116,18 @@ fn run(ready: std::sync::mpsc::Sender<u32>) {
     }
 }
 
-fn down(vk: u32) -> bool {
-    (unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000) != 0
-}
-
 /// The Windows keys, and the digits while one of them is down.
 fn read_keys() -> u32 {
     let mut state = 0;
-    if down(0x5B) {
+    if key_state::key_down(0x5B_u16) {
         state |= LWIN;
     }
-    if down(0x5C) {
+    if key_state::key_down(0x5C_u16) {
         state |= RWIN;
     }
     if state != 0 {
         for digit in 0..10u32 {
-            if down(0x30 + digit) {
+            if key_state::key_down(0x30 + digit) {
                 state |= 1 << (DIGIT_SHIFT + digit);
             }
         }

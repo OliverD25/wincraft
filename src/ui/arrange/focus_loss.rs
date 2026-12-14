@@ -18,11 +18,12 @@ use std::time::Duration;
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LWIN, VK_RWIN};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_LWIN, VK_RWIN};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetAncestor, GetForegroundWindow, GetWindowThreadProcessId, GA_ROOT,
 };
 
+use crate::core::key_state::key_down;
 use crate::core::{ui_bridge, windows_list};
 
 /// How long the strip waits after losing the keyboard before it closes.
@@ -111,11 +112,10 @@ pub fn is_shell(class: &str, exe: &str) -> bool {
 
 /// The Windows keys now.
 pub fn win_keys() -> WinKeys {
-    let down = |vk: u16| (unsafe { GetAsyncKeyState(i32::from(vk)) } as u16 & 0x8000) != 0;
     let now = unsafe { GetTickCount64() };
     let (down_at, up_at) = ui_bridge::win_key_times();
     WinKeys {
-        down_now: down(VK_LWIN) || down(VK_RWIN),
+        down_now: key_down(VK_LWIN) || key_down(VK_RWIN),
         since_down: down_at.map(|at| now.saturating_sub(at)),
         since_up: up_at.map(|at| now.saturating_sub(at)),
         took_digit: ui_bridge::win_took_digit(),

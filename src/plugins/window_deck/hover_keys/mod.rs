@@ -24,12 +24,12 @@ use std::sync::{mpsc, Mutex, MutexGuard, PoisonError};
 
 use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, KBDLLHOOKSTRUCT, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN,
     WM_SYSKEYUP,
 };
 
+use crate::core::key_state::{self, key_down};
 use crate::core::ll_hook::HookThread;
 use crate::core::ui_bridge::ArrangeKey;
 use crate::core::{host, mask_key};
@@ -186,10 +186,6 @@ fn hand_off(key: ArrangeKey) {
     }
 }
 
-fn key_down(vk: u32) -> bool {
-    (unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000) != 0
-}
-
 unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code < 0 {
         return unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) };
@@ -206,7 +202,7 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
     let ours = mask_key::is_ours(info.dwExtraInfo) || vk == mask_key::VK;
     let step = ROUTER.with(|cell| match cell.try_borrow_mut() {
         Ok(mut router) => {
-            let modifiers = super::win_digit::modifiers_now();
+            let modifiers = key_state::modifiers_now();
             let routing = rule::routes(MODE.load(Ordering::Relaxed), vk, modifiers);
             let was_down = is_down && key_down(vk);
             let step = router.step(vk, is_down, modifiers, routing, was_down, ours);

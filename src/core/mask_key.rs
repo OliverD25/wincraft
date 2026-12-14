@@ -9,9 +9,10 @@
 //! Every key sent here carries `TAG`, so a hook of WinCraft's own can tell
 //! it from a key the user pressed and let it through.
 
+use crate::core::key_state::key_down;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
-    VIRTUAL_KEY, VK_LWIN, VK_RWIN,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_LWIN,
+    VK_RWIN,
 };
 
 /// Unassigned by Windows, so no keyboard sends it and no app binds it.
@@ -88,9 +89,7 @@ pub fn send_keys(keys: &[(u32, bool)]) -> bool {
 /// Sends Win+`vk` to Windows again, for a Win+number a hook kept and then
 /// found it should not have.
 pub fn replay_win_digit(vk: u32) {
-    let down =
-        |key: VIRTUAL_KEY| (unsafe { GetAsyncKeyState(i32::from(key)) } as u16 & 0x8000) != 0;
-    let held = down(VK_LWIN) || down(VK_RWIN);
+    let held = key_down(VK_LWIN) || key_down(VK_RWIN);
     let inputs: Vec<INPUT> = win_digit_keys(vk, held)
         .into_iter()
         .map(|(vk, up)| input(vk, up))

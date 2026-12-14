@@ -18,8 +18,8 @@ use windows_sys::Win32::UI::Accessibility::{
     SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK, WINEVENTPROC,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, VK_DOWN, VK_ESCAPE, VK_LBUTTON, VK_LEFT, VK_LWIN, VK_MBUTTON, VK_MENU,
-    VK_RBUTTON, VK_RETURN, VK_RIGHT, VK_RWIN, VK_SPACE, VK_TAB, VK_UP,
+    VK_DOWN, VK_ESCAPE, VK_LBUTTON, VK_LEFT, VK_LWIN, VK_MBUTTON, VK_MENU, VK_RBUTTON, VK_RETURN,
+    VK_RIGHT, VK_RWIN, VK_SPACE, VK_TAB, VK_UP,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, FindWindowW, GetSystemMetrics, GetWindowThreadProcessId, IsWindowVisible,
@@ -30,6 +30,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 pub mod keys;
 pub mod see_through;
 
+pub use crate::core::key_state::key_down;
 use crate::core::wide;
 use crate::core::windows_list::class_name;
 use keys::{KeyState, POPUP_CLASS};
@@ -105,12 +106,8 @@ pub fn is_shown(hwnd: HWND) -> bool {
     visible && cloak == 0
 }
 
-pub fn key_down(key: u16) -> bool {
-    (unsafe { GetAsyncKeyState(key as i32) } as u16) & 0x8000 != 0
-}
-
 pub fn digit_down() -> bool {
-    (b'0'..=b'9').any(|key| key_down(u16::from(key)))
+    (b'0'..=b'9').any(|key| key_down(key))
 }
 
 /// The keys and mouse buttons as they are now.

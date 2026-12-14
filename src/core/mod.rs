@@ -30,6 +30,7 @@ pub mod hotkeys;
 pub mod ico;
 pub mod install;
 pub mod instance;
+pub mod key_state;
 pub mod layered;
 pub mod live_windows;
 pub mod ll_hook;

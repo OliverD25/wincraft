@@ -14,16 +14,13 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, VK_CONTROL, VK_LWIN, VK_MENU,
-    VK_RWIN, VK_SHIFT,
-};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, KillTimer, PostMessageW, SetTimer, KBDLLHOOKSTRUCT, WH_KEYBOARD_LL,
     WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN,
     WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN,
 };
 
+use crate::core::key_state;
 use crate::core::ll_hook::HookThread;
 
 /// The timer on the owner window that ends a wait. The owner's window
@@ -276,28 +273,6 @@ pub fn take_for(owner: isize) -> News {
         })
 }
 
-fn down(vk: u16) -> bool {
-    (unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000) != 0
-}
-
-/// The modifiers held right now.
-fn modifiers_now() -> u32 {
-    let mut modifiers = 0;
-    if down(VK_LWIN) || down(VK_RWIN) {
-        modifiers |= MOD_WIN;
-    }
-    if down(VK_MENU) {
-        modifiers |= MOD_ALT;
-    }
-    if down(VK_CONTROL) {
-        modifiers |= MOD_CONTROL;
-    }
-    if down(VK_SHIFT) {
-        modifiers |= MOD_SHIFT;
-    }
-    modifiers
-}
-
 unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code < 0 {
         return unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) };
@@ -315,7 +290,12 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
         let mut slot = wait_slot();
         match slot.as_mut() {
             Some(wait) => {
-                let step = wait.key(info.vkCode, is_down, modifiers_now(), Instant::now());
+                let step = wait.key(
+                    info.vkCode,
+                    is_down,
+                    key_state::modifiers_now(),
+                    Instant::now(),
+                );
                 if matches!(step, Step::Take | Step::End) {
                     wait.tell_owner();
                 }
@@ -362,6 +342,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_WIN};
 
     fn take_all(_: Stroke) -> Verdict {
         Verdict::Take

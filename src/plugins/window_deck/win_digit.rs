@@ -22,14 +22,14 @@ use std::time::Instant;
 use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, VK_CONTROL, VK_LWIN, VK_MENU,
-    VK_RWIN, VK_SHIFT,
+    MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, VK_LWIN, VK_RWIN,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, KBDLLHOOKSTRUCT, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN,
     WM_SYSKEYUP,
 };
 
+use crate::core::key_state;
 use crate::core::ll_hook::HookThread;
 use crate::core::{chord, host, mask_key, open_timing, taskbar_number, ui_bridge};
 
@@ -244,27 +244,6 @@ pub fn is_running() -> bool {
     worker().is_some()
 }
 
-fn down(vk: u16) -> bool {
-    (unsafe { GetAsyncKeyState(i32::from(vk)) } as u16 & 0x8000) != 0
-}
-
-pub(super) fn modifiers_now() -> u32 {
-    let mut modifiers = 0;
-    if down(VK_LWIN) || down(VK_RWIN) {
-        modifiers |= MOD_WIN;
-    }
-    if down(VK_MENU) {
-        modifiers |= MOD_ALT;
-    }
-    if down(VK_CONTROL) {
-        modifiers |= MOD_CONTROL;
-    }
-    if down(VK_SHIFT) {
-        modifiers |= MOD_SHIFT;
-    }
-    modifiers
-}
-
 /// While Win+digit after another Win+digit is looked into: the Windows
 /// keys, and digits while a Windows key is down.
 /// Only at the debug level: the lines found the 2026-10-28 fault
@@ -305,7 +284,7 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
         let ours = mask_key::is_ours(info.dwExtraInfo);
         RULE.with(|cell| match cell.try_borrow_mut() {
             Ok(mut rule) => {
-                let modifiers = modifiers_now();
+                let modifiers = key_state::modifiers_now();
                 let step = rule.step(info.vkCode, is_down, modifiers, ours);
                 TOOK.store(rule.took(), Ordering::Relaxed);
                 let line = worth_logging(info.vkCode, modifiers, rule.win).then(|| {
