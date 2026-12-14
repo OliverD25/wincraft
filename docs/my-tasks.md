@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 72
+Next number: 73
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -113,3 +113,24 @@ busy and waiting chats move.
 5. Tell this chat "done 71", or what looked wrong.
 
 **Done when:** ClaudeDeck is never empty while chats exist.
+
+### 72. Check that a chat after /compact no longer shows Working
+
+- **State:** Ready to test. 0.20.152 is released (checked 2026-12-14).
+- **Kind:** test · **Added:** 2026-12-14 (PC)
+- **Why:** the "Betterform activity tracker" chat showed Working and
+  Thinking for an hour after /compact, though it was idle. Fixed in
+  0.20.152 (commit 1468856).
+- **Agent can check:** nothing; only you can see the window.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's bottom line should
+   say v0.20.152.
+2. Press `Win+Alt+X`. "Betterform activity tracker" now shows **Idle**.
+3. The next time you run /compact in a chat, check that its row goes
+   back to Idle when "Compacted" appears.
+4. Tell this chat "done 72", or what looked wrong.
+
+**Done when:** no chat shows Working after /compact.
