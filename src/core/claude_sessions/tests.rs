@@ -491,3 +491,16 @@ fn a_compact_is_working_until_its_records_are_written() {
     let got = card_after(Some(&s), None, (0, None), ended(1_797_265_265_184));
     assert_eq!(got.status, Some(Status::Idle));
 }
+
+#[test]
+fn the_reading_flag_is_cleared_when_the_read_panics() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static FLAG: AtomicBool = AtomicBool::new(true);
+    let result = std::thread::spawn(|| {
+        let _done = read::ClearOnDrop(&FLAG);
+        panic!("a bad session file");
+    })
+    .join();
+    assert!(result.is_err());
+    assert!(!FLAG.load(Ordering::Acquire));
+}

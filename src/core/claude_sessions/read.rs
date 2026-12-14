@@ -62,6 +62,15 @@ pub fn sessions_with_archived() -> Vec<Session> {
         .unwrap_or_default()
 }
 
+/// Clears the flag when dropped, also when the thread panics.
+pub(super) struct ClearOnDrop<'a>(pub(super) &'a AtomicBool);
+
+impl Drop for ClearOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 /// Starts reading the files again on a thread of its own, unless a read
 /// runs now or the last one is younger than `READ_EVERY`. Never waits.
 pub fn read_soon() {
@@ -80,9 +89,11 @@ pub fn read_soon() {
     let started = std::thread::Builder::new()
         .name("claude-sessions".into())
         .spawn(move || {
+            // Release builds unwind on a panic; without the guard a panic
+            // here would leave `READING` set and stop every later read.
+            let _done = ClearOnDrop(&READING);
             read_all(&folder);
             claude_jobs::refresh(now_ms());
-            READING.store(false, Ordering::Release);
         });
     if started.is_err() {
         READING.store(false, Ordering::Release);
