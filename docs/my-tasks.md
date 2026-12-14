@@ -101,7 +101,7 @@ click opens it.
 
 ### 76. Check that WinCraft rests while you are away (0.20.160)
 
-- **State:** Wait: the 0.20.160 release is being built (started 2026-12-15).
+- **State:** Ready to test. 0.20.160 is released (checked 2026-12-15).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** the full code check of 2026-12-15 found WinCraft using about
   10% of one CPU core while nobody used the PC: ClaudeDeck redrew its moving
