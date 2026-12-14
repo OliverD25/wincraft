@@ -114,23 +114,30 @@ busy and waiting chats move.
 
 **Done when:** ClaudeDeck is never empty while chats exist.
 
-### 72. Check that a chat after /compact no longer shows Working
+### 72. Check the /compact fix and the right-click submenus in ClaudeDeck
 
-- **State:** Ready to test. 0.20.152 is released (checked 2026-12-14).
+- **State:** Ready to test. 0.20.153 is released (checked 2026-12-14).
 - **Kind:** test · **Added:** 2026-12-14 (PC)
 - **Why:** the "Betterform activity tracker" chat showed Working and
   Thinking for an hour after /compact, though it was idle. Fixed in
-  0.20.152 (commit 1468856).
+  0.20.152 (commit 1468856). Also, the "Give a Quick access number"
+  submenu covered the chat's menu, so you could not pick its items.
+  Fixed in 0.20.153 (commit f636f83). Nobody has seen it on screen yet.
 - **Agent can check:** nothing; only you can see the window.
 
 **Steps**
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's bottom line should
-   say v0.20.152.
+   say v0.20.153.
 2. Press `Win+Alt+X`. "Betterform activity tracker" now shows **Idle**.
 3. The next time you run /compact in a chat, check that its row goes
    back to Idle when "Compacted" appears.
-4. Tell this chat "done 72", or what looked wrong.
+4. Right-click a chat and point at **Give a Quick access number**. In
+   the narrow window, the row now has a small arrow. Click it: the
+   numbers open under the row, and the other items stay visible. In a
+   wide window the numbers open to the side, as before.
+5. Tell this chat "done 72", or what looked wrong.
 
-**Done when:** no chat shows Working after /compact.
+**Done when:** no chat shows Working after /compact, and no submenu
+covers the menu.
