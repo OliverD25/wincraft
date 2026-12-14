@@ -134,8 +134,8 @@ busy and waiting chats move.
   0acafd0): the transcript now shows that the turn ended.
   Then you saw this chat stay on Idle the whole time /compact ran.
   /compact writes nothing to the transcript until it ends, and it does
-  not move the time of your last message. Fixed in commit after 0.20.156
-  (see `git log --grep "while /compact runs"`): the chat is Working while
+  not move the time of your last message. Fixed in commit c8c5f46, not released
+  yet: the chat is Working while
   the Claude app marks its turn as open (`turnOpenAt`), or while a prompt
   it took has written nothing yet.
 - **Agent can check:** after the update, wincraft.log has the line "first
