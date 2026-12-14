@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 75. Test how Alt+Shift switches the keyboard layout, with and without WinCraft (added 2026-12-15, done 2026-12-15): every switch worked both ways; the detailed log showed 17 Alt+Shift presses, every key reached the hook at once and none waited; the fault does not show while the PC has free memory.
 - 73. Try the ClaudeDeck "Waits for you" tab (added 2026-12-14, done 2026-12-14): works on 0.20.158.
 - 69. Try the ClaudeDeck card when a chat needs you (added 2026-12-02, done 2026-12-14): works on 0.20.157.
 - 72. Check four ClaudeDeck fixes: /compact, submenus, statuses after a start, Win+Alt+X (added 2026-12-14, done 2026-12-14): works on 0.20.157.

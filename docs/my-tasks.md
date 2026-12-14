@@ -98,39 +98,3 @@ busy and waiting chats move.
 
 **Done when:** a waiting chat with a closed window stays on the tab, and a
 click opens it.
-
-### 75. Test how Alt+Shift switches the keyboard layout, with and without WinCraft
-
-- **State:** Ready to test. 0.20.159 is installed (checked 2026-12-15).
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you said a quick Alt+Shift often does not switch the layout,
-  and only a longer press works. Nothing in WinCraft's keyboard code changed
-  since 2026-11-20, and its logs alone do not show the cause. WinCraft's
-  detailed log records every key press with its timing, so a short test
-  shows whether WinCraft, another program (PowerToys Keyboard Manager,
-  Stream Deck) or Windows delays the keys.
-- **Agent can check:** the detailed log, once you ran the steps.
-
-**Steps**
-
-1. Open Notepad: press `Win`, type "Notepad", press `Enter`. Look at the
-   language mark at the right end of the taskbar (for example "ENG").
-2. Press `Alt+Space`, type "detailed log", pick **Detailed log**, press
-   `Enter`. The detailed log is now on.
-3. Press `Alt+Space`, type "mark", pick **Detailed log: Mark this moment**,
-   press `Enter`.
-4. Click into Notepad. Tap `Alt+Shift` quickly 10 times, about one second
-   apart, the way you usually do. Count how many times the language mark
-   changed.
-5. Press `Alt+Space`, type "detailed log", pick **Detailed log**, press
-   `Enter`. The detailed log is off again.
-6. Press `Alt+Space`, type "quit", pick **Quit WinCraft**, press `Enter`.
-   The WinCraft tray icon disappears.
-7. In Notepad, tap `Alt+Shift` quickly 10 times again, and count again.
-8. Start WinCraft again: press `Win`, type "WinCraft", press `Enter`. The
-   tray icon comes back.
-9. Tell this chat the two counts, for example "75: 4 of 10 with WinCraft,
-   10 of 10 without".
-
-**Done when:** both counts are known and the detailed log of step 4 is
-saved.
