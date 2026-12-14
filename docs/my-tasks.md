@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 70
+Next number: 71
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -48,3 +48,41 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 8. Tell this chat "done 69", or what looked wrong.
 
 **Done when:** a click on the card opens the chat that asks you.
+
+### 70. Try "Always keep" and the moving status marks in ClaudeDeck
+
+- **State:** Ready to test. 0.20.150 is released (checked 2026-12-14).
+- **Kind:** test · **Added:** 2026-12-14 (PC)
+- **Why:** you asked that some chats never go away from ClaudeDeck, and
+  that busy and waiting chats have moving status marks. Both designs
+  were approved on 2026-12-14 (design sections 21 and 22). Built in
+  0.20.150.
+- **Agent can check:** nothing; only you can see the window.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's bottom line should
+   say v0.20.150.
+2. Press `Win+Alt+X` to bring ClaudeDeck to the front. Right-click a
+   chat you want to keep and pick **Always keep** (or pick the chat and
+   press `K`). A small grey bookmark shows right after its name; resting
+   the mouse on it shows **Always kept**.
+3. Over the next days, check that this chat never moves down into
+   **Cold chats**.
+4. Optional: archive that chat in the Claude app. It stays in
+   ClaudeDeck with a small grey **archived** tag. Click it and tell this
+   chat whether the Claude app opened the chat or an empty new one
+   (nobody could check this yet).
+5. Open the moving marks setting: click the WinCraft icon in the tray,
+   pick **Settings…**, click **Plugins** in the left list, click the
+   ClaudeDeck tile. Under **View**, set **Animate status marks** to
+   **Always**. (The default, **Follow Windows**, keeps them still on
+   this PC, because Windows animation effects are off.)
+6. Look at ClaudeDeck while a chat works: its ring turns. A chat that
+   asks you or needs approval: its mark grows and fades about once a
+   second. Idle and done chats stay still.
+7. Tell this chat "done 70", or what looked wrong.
+
+**Done when:** a kept chat stays out of Cold chats, and the marks of
+busy and waiting chats move.
