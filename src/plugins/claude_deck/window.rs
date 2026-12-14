@@ -137,6 +137,9 @@ pub(super) struct DeckUi {
     pub(super) seen: Seen,
     /// The keyboard is in use: the rows show their digits.
     pub keyboard: bool,
+    /// When the hotkey opened the window and the keyboard has not reached
+    /// it yet (`keeps_keyboard`).
+    pub(super) keyboard_coming: Option<Instant>,
     /// The chat ids the digits 1 to 9 pick, top to bottom.
     pub digit_rows: Vec<String>,
     /// The hotkey opened the window: select the row it should.
@@ -229,6 +232,7 @@ impl PluginWindow for DeckWindow {
                 state.before = Some(before).filter(|hwnd| *hwnd != state.window);
                 state.select_on_open = true;
                 state.keyboard = true;
+                state.keyboard_coming = Some(Instant::now());
             }
         }
     }
@@ -340,8 +344,14 @@ impl PluginWindow for DeckWindow {
             } else {
                 edges::resize(ui);
             }
-            if ui.ctx().input(|i| i.pointer.any_click() || !i.focused) {
+            let (any_click, focused) = ui.ctx().input(|i| (i.pointer.any_click(), i.focused));
+            if focused {
+                state.keyboard_coming = None;
+            }
+            let waited = state.keyboard_coming.map(|at| at.elapsed());
+            if !keeps_keyboard(any_click, focused, waited) {
                 state.keyboard = false;
+                state.keyboard_coming = None;
             }
             let asked = news::keys::keys(
                 ui,
@@ -600,6 +610,18 @@ pub(super) fn empty(ui: &mut Ui, tokens: &Tokens, filtered: bool) {
         galley,
         Color32::PLACEHOLDER,
     );
+}
+
+/// How long the keyboard may take to reach the window the hotkey opened.
+const KEYBOARD_COMING: Duration = Duration::from_secs(1);
+
+/// Whether the rows keep their digits this frame. A click or a window
+/// without the keyboard ends them, but not while the keyboard is still on
+/// its way to a window the hotkey just opened (`waited`): Windows hands it
+/// over a frame or more later, and the digits then went away and came
+/// back, so the names jumped to the right and back (2026-12-14).
+pub(super) fn keeps_keyboard(clicked: bool, focused: bool, waited: Option<Duration>) -> bool {
+    !clicked && (focused || waited.is_some_and(|waited| waited < KEYBOARD_COMING))
 }
 
 /// Brings a chat's window to the front through the plugin, which checks

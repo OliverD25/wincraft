@@ -254,3 +254,22 @@ fn ctrl_w_alone_hides_the_window() {
     };
     assert!(!hide_pressed(&[released]));
 }
+
+#[test]
+fn the_digits_wait_for_the_keyboard_to_reach_a_window_the_hotkey_opened() {
+    use std::time::Duration;
+
+    use crate::plugins::claude_deck::window::keeps_keyboard;
+
+    // Opened by the hotkey: the keyboard comes a frame later.
+    assert!(keeps_keyboard(
+        false,
+        false,
+        Some(Duration::from_millis(30))
+    ));
+    assert!(keeps_keyboard(false, true, None));
+    // It never came, or the window lost it, or the user clicked.
+    assert!(!keeps_keyboard(false, false, Some(Duration::from_secs(2))));
+    assert!(!keeps_keyboard(false, false, None));
+    assert!(!keeps_keyboard(true, true, None));
+}

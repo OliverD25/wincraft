@@ -29,3 +29,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-14 | claudedeck | fix: a chat no longer shows Working after /compact or another app command; ClaudeDeck now reads past the lines such commands write | open
 - 2026-12-14 | claudedeck | fix: in a narrow ClaudeDeck a chat's submenu (Quick access number, Move to group, Colour) no longer covers the menu; it opens under its row instead | open
 - 2026-12-14 | claudedeck | fix: right after WinCraft starts, chats show their real status within seconds; ClaudeDeck reads only the end of each chat's history (about 600 MB at first instead of 3.4 GB on the creator's PC) | open
+- 2026-12-14 | claudedeck | fix: the names no longer jump right and back for a moment when Win+Alt+X brings ClaudeDeck to the front; the row digits stay while the keyboard reaches the window | open
