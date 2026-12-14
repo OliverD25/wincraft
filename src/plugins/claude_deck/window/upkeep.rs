@@ -1,0 +1,205 @@
+//! Keeping the window's state: building the lines, forgetting on close, refreshing from the host, writing the arrangement and the place, and when to draw next.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use serde_json::Value;
+
+use crate::core::claude_jobs;
+use crate::core::claude_windows;
+use crate::core::ui_bridge::{HostChannel, HostRequest};
+
+use super::super::arrange::hidden_chats;
+use super::super::front;
+use super::super::model::{self, Chat, Line, View};
+use super::super::no_windows;
+use super::super::open_app;
+use super::super::place;
+use super::super::reading;
+use super::super::select;
+use super::super::store;
+use super::super::taskbar;
+use super::super::ID;
+use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY};
+
+/// Builds the lines again when the chats, the arrangement or the view
+/// changed since they were built last.
+pub(in crate::plugins::claude_deck) fn build(
+    state: &mut DeckUi,
+    settings: &super::super::Settings,
+    now: u64,
+) {
+    let all_shown = no_windows::all_shown(state, settings.only_open);
+    let only_open = no_windows::only_open(settings.only_open, all_shown);
+    let view_now = (
+        only_open,
+        settings.fold_cold,
+        state.hidden_open,
+        settings.cold_ms(),
+    );
+    let cache = &state.cache;
+    let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
+    if same && cache.saved == state.saved {
+        return;
+    }
+    let view = View {
+        only_open,
+        fold_cold: settings.fold_cold,
+        hidden_open: state.hidden_open,
+        saved: state.saved.clone(),
+        cold_ms: settings.cold_ms(),
+    };
+    open_app::show_opening(&mut state.chats);
+    let lines = model::lines(&state.chats, &state.archived, &view, now);
+    state.waits = super::super::waits::build(&state.chats, &state.archived, &view, now);
+    let listed = listed(state);
+    state.cache = Cache {
+        built: state.built,
+        saved: view.saved,
+        view: view_now,
+        lines: Arc::new(lines),
+        counts: model::counts(&listed, only_open),
+        waiting: select::waiting(&listed, only_open),
+        waiting_ids: select::waiting_ids(&listed),
+        all_shown,
+    };
+}
+
+/// Keeps the place, and stops what only an open window needs: the jobs
+/// it wanted read and the list of open chat windows.
+pub(in crate::plugins::claude_deck) fn forget(state: &mut DeckUi) {
+    front::stop();
+    if state.window != 0 {
+        keep_place(state);
+        taskbar::release(state.window);
+    }
+    claude_windows::set_wanted(false);
+    claude_jobs::want_for_deck(Vec::new());
+    claude_windows::publish(Vec::new());
+    commit(state);
+    *state = DeckUi {
+        kept: state.kept,
+        saved: std::mem::take(&mut state.saved),
+        written: state.written.take(),
+        writable: state.writable,
+        // The row used last is selected when the hotkey opens it again.
+        selected: state.selected.take(),
+        news: state.news.carry(),
+        ..DeckUi::default()
+    };
+}
+
+pub(super) fn save(to_host: &HostChannel, key: &str, on: bool) {
+    to_host.send(HostRequest::SetSetting {
+        plugin: ID.to_string(),
+        key: key.to_string(),
+        value: Value::Bool(on),
+    });
+}
+
+/// Asks the host for fresh data, and builds the chats again from what was
+/// read last.
+pub(super) fn refresh(state: &mut DeckUi, to_host: &HostChannel, cold_ms: u64) {
+    if state.asked.is_none_or(|at| at.elapsed() >= ASK_EVERY) {
+        state.asked = Some(Instant::now());
+        claude_windows::set_wanted(true);
+        to_host.send(HostRequest::ClaudeDeckRefresh);
+    }
+    if state.built.is_some_and(|at| at.elapsed() < BUILD_EVERY) {
+        return;
+    }
+    reading::read(state, cold_ms);
+    open_app::send_pending_clears(to_host);
+    keep_place(state);
+}
+
+/// Writes the arrangement when it changed.
+/// The id and name of the picked chat, when the Claude app can show it.
+pub(super) fn picked_chat(lines: &[Line], state: &DeckUi) -> Option<(String, String)> {
+    let Some(Pick::Chat(id)) = &state.selected else {
+        return None;
+    };
+    lines.iter().find_map(|line| match line {
+        Line::Chat(c) if &c.chat.id == id && super::super::menu::can_show_in_app(c) => {
+            Some((c.chat.id.clone(), c.chat.title.clone()))
+        }
+        _ => None,
+    })
+}
+
+pub(in crate::plugins::claude_deck) fn commit(state: &mut DeckUi) {
+    if !state.writable || state.written.as_ref() == Some(&state.saved) || state.written.is_none() {
+        return;
+    }
+    store::save(&store::path(), &state.saved);
+    state.written = Some(state.saved.clone());
+}
+
+/// The chats that are not hidden, for the header's counts.
+pub(in crate::plugins::claude_deck) fn listed(state: &DeckUi) -> Vec<Chat> {
+    let hidden = hidden_chats(&state.chats, &state.saved.hidden);
+    state
+        .chats
+        .iter()
+        .enumerate()
+        .filter(|(at, _)| !hidden.contains(at))
+        .map(|(_, chat)| chat.clone())
+        .collect()
+}
+
+/// Saves the window's place and size when they changed; never the
+/// column's, so the full place comes back after mini mode.
+pub(in crate::plugins::claude_deck) fn keep_place(state: &mut DeckUi) {
+    if state.mini_on == Some(true) {
+        return;
+    }
+    let Some(now) = place::read(state.window) else {
+        return;
+    };
+    if state.kept != Some(now) {
+        state.kept = Some(now);
+        place::save(&place::path(), now);
+    }
+}
+
+/// The time the moving marks follow, None while they stand still: the
+/// setting, with Windows' animation effects for Follow Windows.
+pub(in crate::plugins::claude_deck) fn mark_clock(
+    state: &DeckUi,
+    animate: super::super::motion::Animate,
+) -> Option<f32> {
+    super::super::motion::clock(
+        state.started,
+        super::super::motion::moving(animate, state.animate),
+    )
+}
+
+/// When to paint next: 20 times a second while a moving mark was `drawn`
+/// in view, each second while a time counts seconds, else when fresh data
+/// is due.
+pub(in crate::plugins::claude_deck) fn next_frame(
+    state: &DeckUi,
+    lines: &[Line],
+    now: u64,
+    drawn: bool,
+) -> Duration {
+    if let Some(step) = super::super::motion::next_step(drawn, true) {
+        return step;
+    }
+    let shown = lines.iter().filter_map(|line| match line {
+        Line::Chat(chat) => Some(&chat.chat),
+        _ => None,
+    });
+    // The first read takes a moment; look again soon until it is in.
+    let mut wait = if state.chats.is_empty() {
+        BUILD_EVERY
+    } else {
+        ASK_EVERY
+    };
+    for chat in shown {
+        if chat.since.is_some_and(|at| now.saturating_sub(at) < 60_000) {
+            wait = BUILD_EVERY;
+        }
+    }
+    wait
+}
