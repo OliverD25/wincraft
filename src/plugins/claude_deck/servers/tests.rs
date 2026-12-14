@@ -1100,3 +1100,32 @@ fn a_server_chats_replies_come_in_the_pcs_clock() {
         "ten minutes ago, by the PC"
     );
 }
+
+#[test]
+fn reads_come_every_30_s_and_every_2_min_after_5_min_without_input() {
+    let active = 0;
+    let away = poll::IDLE_MS;
+    assert!(!poll::due(Duration::from_secs(29), active));
+    assert!(poll::due(poll::EVERY, active));
+    assert!(!poll::due(poll::EVERY, away));
+    assert!(!poll::due(Duration::from_secs(119), away));
+    assert!(poll::due(poll::IDLE_EVERY, away));
+    assert!(
+        poll::due(poll::EVERY, poll::IDLE_MS - 1),
+        "the user is back"
+    );
+}
+
+#[test]
+fn a_waiting_reader_ends_at_once_when_stopped() {
+    let stop = Arc::new(poll::Stop::default());
+    assert!(!stop.wait(Duration::from_millis(10)));
+    let waiter = stop.clone();
+    let started = std::time::Instant::now();
+    let thread = std::thread::spawn(move || waiter.wait(Duration::from_secs(30)));
+    std::thread::sleep(Duration::from_millis(50));
+    stop.set();
+    assert!(thread.join().unwrap());
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert!(stop.is_set());
+}

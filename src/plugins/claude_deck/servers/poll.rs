@@ -1,14 +1,15 @@
 //! The thread that reads the servers while ClaudeDeck's window is open:
 //! one thread per server, one ssh call every 30 s, the first right away.
+//! After 5 minutes without key or mouse input the calls come every 2
+//! minutes; the first input brings the 30 s back within 5 s.
 //! It stops when the window closes (the `Poller` is dropped). A server is
 //! never read by two calls at once, even when the window was closed and
 //! opened again while a slow call still ran. The window only reads the
 //! results; it never waits on ssh.
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use crate::core::claude_sessions;
 use crate::core::claude_turns::Reply;
@@ -22,8 +23,50 @@ use super::status::{self, Parsed, Running};
 
 /// How often each server is read.
 pub const EVERY: Duration = Duration::from_secs(30);
-/// How often a waiting thread looks at the stop flag.
+/// How often each server is read after `IDLE_MS` without input.
+pub const IDLE_EVERY: Duration = Duration::from_secs(120);
+/// No key or mouse input for this long, in ms, and the reads slow down.
+pub const IDLE_MS: u64 = 5 * 60_000;
+/// How often a slowed-down thread looks whether the user is back.
+const LOOK: Duration = Duration::from_secs(5);
+/// How often a thread looks whether a call from before the window closed
+/// has ended.
 const STEP: Duration = Duration::from_millis(200);
+
+/// Whether the next read is due, `waited` after the last one ended and the
+/// user's last input `idle_ms` ago.
+pub fn due(waited: Duration, idle_ms: u64) -> bool {
+    waited >= EVERY && (idle_ms < IDLE_MS || waited >= IDLE_EVERY)
+}
+
+/// The stop signal of the reading threads. A thread waits on it, so it
+/// sleeps until the next read and still ends at once when the window closes.
+#[derive(Default)]
+pub struct Stop {
+    stopped: Mutex<bool>,
+    wake: Condvar,
+}
+
+impl Stop {
+    pub fn set(&self) {
+        *self.stopped.lock().unwrap_or_else(PoisonError::into_inner) = true;
+        self.wake.notify_all();
+    }
+
+    pub fn is_set(&self) -> bool {
+        *self.stopped.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits `time`, or less when the signal comes; true when stopped.
+    pub fn wait(&self, time: Duration) -> bool {
+        let stopped = self.stopped.lock().unwrap_or_else(PoisonError::into_inner);
+        let (stopped, _) = self
+            .wake
+            .wait_timeout_while(stopped, time, |stopped| !*stopped)
+            .unwrap_or_else(PoisonError::into_inner);
+        *stopped
+    }
+}
 
 /// Runs the probe on a server and returns what it printed. A trait, so
 /// the tests use a fake and never reach a real server.
@@ -214,7 +257,7 @@ fn in_pc_clock(replies: &[Reply], server_now: u64, now: u64) -> Vec<Reply> {
 
 /// Reads the servers on threads of their own until dropped.
 pub struct Poller {
-    stop: Arc<AtomicBool>,
+    stop: Arc<Stop>,
     pub views: Views,
     pub asks: Asks,
 }
@@ -227,7 +270,7 @@ impl Poller {
         wake: Arc<dyn Fn() + Send + Sync>,
         cold: &super::super::cold::Shared,
     ) -> Self {
-        let stop = Arc::new(AtomicBool::new(false));
+        let stop = Arc::new(Stop::default());
         let views: Views = Arc::default();
         let asks: Asks = Arc::default();
         for name in servers {
@@ -247,7 +290,7 @@ impl Poller {
 
 impl Drop for Poller {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::SeqCst);
+        self.stop.set();
     }
 }
 
@@ -255,14 +298,14 @@ fn poll(
     server: &str,
     runner: &dyn Runner,
     wake: &dyn Fn(),
-    stop: &AtomicBool,
+    stop: &Stop,
     (views, asks, cold): (&Views, &Asks, &super::super::cold::Shared),
 ) {
     let mut cache = Cache::new();
-    while !stop.load(Ordering::SeqCst) {
+    while !stop.is_set() {
         if !take_busy(server) {
             // A call from before the window closed still runs.
-            std::thread::sleep(STEP);
+            stop.wait(STEP);
             continue;
         }
         let units = asks
@@ -273,7 +316,7 @@ fn poll(
         let kept = crate::plugins::claude_deck::keep::server_dirs(server);
         let result = runner.run(server, &script_for(&cache, &units, &kept, cold.get()));
         end_busy(server);
-        if stop.load(Ordering::SeqCst) {
+        if stop.is_set() {
             return;
         }
         if let Ok(mut views) = views.lock() {
@@ -282,10 +325,15 @@ fn poll(
             take_reply(server, result, &mut cache, view, now);
         }
         wake();
-        let mut waited = Duration::ZERO;
-        while waited < EVERY && !stop.load(Ordering::SeqCst) {
-            std::thread::sleep(STEP);
-            waited += STEP;
+        let ended = Instant::now();
+        loop {
+            let waited = ended.elapsed();
+            if due(waited, crate::core::clock::input_idle_ms()) {
+                break;
+            }
+            if stop.wait(EVERY.saturating_sub(waited).max(LOOK)) {
+                return;
+            }
         }
     }
 }
