@@ -119,14 +119,32 @@ fn modified_ms(meta: &std::fs::Metadata) -> u64 {
         .map_or(0, |d| d.as_millis() as u64)
 }
 
-fn found(path: PathBuf, session: &str, folder: &str, subagent: bool) -> Option<Found> {
-    let meta = std::fs::metadata(&path).ok()?;
-    Some(Found {
+/// The entry's metadata, following a link the way `fs::metadata` does. On
+/// Windows the plain case comes from the folder listing itself, so the
+/// about 5,000 transcripts need no call each.
+fn meta_of(entry: &std::fs::DirEntry) -> Option<std::fs::Metadata> {
+    let meta = entry.metadata().ok()?;
+    if meta.file_type().is_symlink() {
+        std::fs::metadata(entry.path()).ok()
+    } else {
+        Some(meta)
+    }
+}
+
+/// The transcript at `path`, unless it was last changed before `since_ms`.
+fn found(
+    path: PathBuf,
+    meta: &std::fs::Metadata,
+    (session, folder, subagent): (&str, &str, bool),
+    since_ms: u64,
+) -> Option<Found> {
+    let modified_ms = modified_ms(meta);
+    (modified_ms >= since_ms).then(|| Found {
         session: session.to_string(),
         folder: folder.to_string(),
         subagent,
         size: meta.len(),
-        modified_ms: modified_ms(&meta),
+        modified_ms,
         path,
     })
 }
@@ -135,17 +153,22 @@ fn is_jsonl(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "jsonl")
 }
 
-/// Every `.jsonl` under a chat's `subagents` folder, at any depth.
-fn subagent_files(dir: &Path, session: &str, folder: &str, into: &mut Vec<Found>) {
+/// Every `.jsonl` under a chat's `subagents` folder, at any depth, changed
+/// since `since_ms`.
+fn subagent_files(dir: &Path, chat: (&str, &str), since_ms: u64, into: &mut Vec<Found>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
+    let (session, folder) = chat;
     for entry in entries.flatten() {
+        let Some(meta) = meta_of(&entry) else {
+            continue;
+        };
         let path = entry.path();
-        if path.is_dir() {
-            subagent_files(&path, session, folder, into);
+        if meta.is_dir() {
+            subagent_files(&path, chat, since_ms, into);
         } else if is_jsonl(&path) {
-            into.extend(found(path, session, folder, true));
+            into.extend(found(path, &meta, (session, folder, true), since_ms));
         }
     }
 }
@@ -159,28 +182,32 @@ pub fn list(projects: &Path, since_ms: u64) -> Vec<Found> {
         return all;
     };
     for folder in folders.flatten() {
-        let folder_path = folder.path();
-        if !folder_path.is_dir() {
+        if !meta_of(&folder).is_some_and(|meta| meta.is_dir()) {
             continue;
         }
+        let folder_path = folder.path();
         let name = folder.file_name().to_string_lossy().into_owned();
         let Ok(entries) = std::fs::read_dir(&folder_path) else {
             continue;
         };
         for entry in entries.flatten() {
+            let Some(meta) = meta_of(&entry) else {
+                continue;
+            };
             let path = entry.path();
             let stem = path
                 .file_stem()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            if path.is_dir() {
-                subagent_files(&path.join("subagents"), &stem, &name, &mut all);
+            if meta.is_dir() {
+                // A chat folder older than the cut can still hold a
+                // subagent written later, so it is always looked into.
+                subagent_files(&path.join("subagents"), (&stem, &name), since_ms, &mut all);
             } else if is_jsonl(&path) {
-                all.extend(found(path, &stem, &name, false));
+                all.extend(found(path, &meta, (&stem, &name, false), since_ms));
             }
         }
     }
-    all.retain(|file| file.modified_ms >= since_ms);
     all
 }
 

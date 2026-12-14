@@ -321,3 +321,31 @@ fn real_transcripts_timing() {
         saved
     );
 }
+
+#[test]
+fn the_list_leaves_out_old_transcripts_but_finds_new_subagents_of_old_chats() {
+    let projects = scratch("list");
+    let folder = projects.join("E--work");
+    std::fs::create_dir_all(folder.join("old").join("subagents")).unwrap();
+    let new = folder.join("new.jsonl");
+    let old = folder.join("old.jsonl");
+    let agent = folder.join("old").join("subagents").join("agent-1.jsonl");
+    for path in [&new, &old, &agent] {
+        std::fs::write(path, "{}\n").unwrap();
+    }
+    let long_ago = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    std::fs::File::options()
+        .write(true)
+        .open(&old)
+        .unwrap()
+        .set_modified(long_ago)
+        .unwrap();
+    let since = 1_500_000_000_000;
+    let mut found: Vec<(String, bool)> = files::list(&projects, since)
+        .into_iter()
+        .map(|f| (f.session, f.subagent))
+        .collect();
+    found.sort();
+    assert_eq!(found, [("new".into(), false), ("old".into(), true)]);
+    std::fs::remove_dir_all(&projects).ok();
+}
