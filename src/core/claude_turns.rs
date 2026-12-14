@@ -145,12 +145,12 @@ impl Tail {
             context: self.context,
             ..Turn::default()
         };
-        let last = self
-            .recent
-            .iter()
-            .rev()
-            .filter_map(|line| Some((line, serde_json::from_str::<Value>(line).ok()?)))
-            .find(|(_, record)| !is_meta(record));
+        let last = last_of_chat(
+            self.recent
+                .iter()
+                .rev()
+                .filter_map(|line| Some((line, serde_json::from_str::<Value>(line).ok()?))),
+        );
         let (last_line, last) = match last {
             Some((line, record)) => (Some(line), Some(record)),
             None => (None, None),
@@ -257,8 +257,49 @@ fn suffix(line: &str, most: usize) -> &str {
 }
 
 fn is_meta(record: &Value) -> bool {
-    record.get("isMeta").and_then(Value::as_bool) == Some(true)
-        || record.get("isSidechain").and_then(Value::as_bool) == Some(true)
+    let flag = |key| record.get(key).and_then(Value::as_bool) == Some(true);
+    flag("isMeta") || flag("isSidechain") || flag("isCompactSummary")
+}
+
+/// The last record that tells where the chat is, newest first in `records`.
+/// A command the app runs itself, such as `/compact`, writes "user" records
+/// (the command, then its output) after Claude's last reply; Claude is not
+/// asked anything, so they are passed over (seen on 2026-12-14: a chat
+/// showed Working for an hour after `/compact`). A command whose output is
+/// not there yet is still running, so it counts.
+fn last_of_chat<'a>(
+    records: impl Iterator<Item = (&'a String, Value)>,
+) -> Option<(&'a String, Value)> {
+    let mut command_done = false;
+    for (line, record) in records {
+        if is_meta(&record) {
+            continue;
+        }
+        let text = first_text(&record);
+        if LOCAL_OUTPUT.iter().any(|tag| text.starts_with(tag)) {
+            command_done = true;
+            continue;
+        }
+        if command_done && text.starts_with(COMMAND_TAG) {
+            command_done = false;
+            continue;
+        }
+        return Some((line, record));
+    }
+    None
+}
+
+const COMMAND_TAG: &str = "<command-name>";
+const LOCAL_OUTPUT: [&str; 2] = ["<local-command-stdout>", "<local-command-stderr>"];
+
+fn first_text(record: &Value) -> &str {
+    if record.get("type").and_then(Value::as_str) != Some("user") {
+        return "";
+    }
+    blocks(record)
+        .into_iter()
+        .find_map(block_text)
+        .map_or("", str::trim_start)
 }
 
 fn blocks(record: &Value) -> Vec<&Value> {

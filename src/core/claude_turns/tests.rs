@@ -258,3 +258,50 @@ fn a_long_ssh_command_is_cut_to_show() {
         .expect("an ssh call");
     assert!(ssh.command.chars().count() <= COMMAND_CAP);
 }
+
+fn compact_summary() -> String {
+    r#"{"parentUuid":"p","isSidechain":false,"promptId":"x","type":"user","message":{"role":"user","content":"This session is being continued"},"isVisibleInTranscriptOnly":true,"isCompactSummary":true,"uuid":"u"}"#.to_string()
+}
+
+fn caveat() -> String {
+    r#"{"parentUuid":"p","isSidechain":false,"promptId":"x","type":"user","message":{"role":"user","content":"<local-command-caveat>The command below</local-command-caveat>"},"isMeta":true,"uuid":"u"}"#.to_string()
+}
+
+#[test]
+fn a_compact_after_the_reply_does_not_open_the_turn() {
+    // The records /compact wrote in a real chat on 2026-12-14, which then
+    // showed Working for an hour.
+    let turn = tail(&[
+        typed("Check stage 5"),
+        said("Stage 5 is done."),
+        system(),
+        compact_summary(),
+        caveat(),
+        typed("<command-name>/compact</command-name>\n<command-message>compact</command-message>"),
+        typed("<local-command-stdout>Compacted </local-command-stdout>"),
+    ])
+    .turn();
+    assert_eq!(turn.end, End::Replied);
+    assert_eq!(turn.text.as_deref(), Some("Stage 5 is done."));
+}
+
+#[test]
+fn a_command_without_its_output_yet_still_counts() {
+    let turn = tail(&[
+        said("Done."),
+        typed("<command-name>/qa</command-name>\n<command-args>plan it</command-args>"),
+    ])
+    .turn();
+    assert_eq!(turn.end, End::UserMessage);
+}
+
+#[test]
+fn an_error_from_a_command_is_passed_over_too() {
+    let turn = tail(&[
+        said("Done."),
+        typed("<command-name>/model</command-name>"),
+        typed("<local-command-stderr>Unknown model</local-command-stderr>"),
+    ])
+    .turn();
+    assert_eq!(turn.end, End::Replied);
+}
