@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 76
+Next number: 78
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -98,3 +98,55 @@ busy and waiting chats move.
 
 **Done when:** a waiting chat with a closed window stays on the tab, and a
 click opens it.
+
+### 76. Check that WinCraft rests while you are away (0.20.160)
+
+- **State:** Wait: the 0.20.160 release is being built (started 2026-12-15).
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** the full code check of 2026-12-15 found WinCraft using about
+  10% of one CPU core while nobody used the PC: ClaudeDeck redrew its moving
+  status marks 20 times a second all night. 0.20.160 stops those frames after
+  a minute with no key or mouse input, and reads chats, servers and usage
+  less often while you are away.
+- **Agent can check:** the tests, and the CPU use of each WinCraft thread
+  after you update (ask this chat to measure it).
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's last line then shows
+   v0.20.160.
+2. Press `Win+Alt+X`. ClaudeDeck comes to the front. While a chat works,
+   its mark still moves as before.
+3. Leave the PC alone for two minutes, with ClaudeDeck open and a chat
+   working. Then move the mouse. Within a few seconds the mark moves again.
+4. Open a menu with a submenu under its row in ClaudeDeck, open the
+   submenu, close the menu, and open it again. The submenu starts folded.
+5. Tell this chat "done 76", or what looked wrong.
+
+**Done when:** the marks move while you work, start again after you come
+back, and the submenu starts folded.
+
+### 77. Decide how long a chat may show Working with no new output
+
+- **State:** Ready to decide.
+- **Kind:** decision · **Added:** 2026-12-15 (PC)
+- **Why:** the bug review of 2026-12-15 found that a chat can stay
+  **Working** for ever after a crash or a power cut: the "turn is open" mark
+  in Claude Code's files is never cleared, and ClaudeDeck trusts it with no
+  time limit (src/core/claude_sessions.rs, the `turn_open` check, and
+  src/core/claude_turns.rs, the `dequeue` record). A limit fixes it, but a
+  limit that is too short would show a long build that really runs as
+  finished.
+- **Agent can check:** nothing; this is your choice.
+
+**Options**
+
+1. (Recommended) Show **Working** only while the chat's transcript changed
+   in the last 30 minutes; after that show it as stopped. A real long job
+   writes to its transcript, so it keeps its mark.
+2. Keep it as it is: a stale **Working** stays until the chat gets a new
+   turn.
+3. Another limit you name.
+
+**Done when:** you picked an option; this chat then builds it.
