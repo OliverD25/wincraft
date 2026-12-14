@@ -61,6 +61,27 @@ pub fn sessions_with_archived() -> Vec<Session> {
         .unwrap_or_default()
 }
 
+/// The sessions read last, archived ones too, that `wanted` picks. Only
+/// those are cloned: ClaudeDeck asks every second for kept chats that may
+/// stay missing for good.
+pub fn sessions_where(wanted: impl Fn(&Session) -> bool) -> Vec<Session> {
+    CACHE
+        .lock()
+        .ok()
+        .and_then(|cache| {
+            cache.as_ref().map(|cache| {
+                cache
+                    .files
+                    .values()
+                    .filter_map(|(_, session)| session.as_ref())
+                    .filter(|session| wanted(session))
+                    .cloned()
+                    .collect()
+            })
+        })
+        .unwrap_or_default()
+}
+
 /// Clears the flag when dropped, also when the thread panics.
 pub(super) struct ClearOnDrop<'a>(pub(super) &'a AtomicBool);
 

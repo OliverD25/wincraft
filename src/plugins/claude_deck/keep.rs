@@ -122,10 +122,7 @@ pub fn missing(chats: &[Chat], kept: &BTreeMap<String, String>) -> HashSet<Strin
 
 /// The sessions the app archived among these missing kept chats.
 pub fn archived_sessions(missing: &HashSet<String>) -> Vec<Session> {
-    claude_sessions::sessions_with_archived()
-        .into_iter()
-        .filter(|session| session.archived && missing.contains(&session.id))
-        .collect()
+    claude_sessions::sessions_where(|session| session.archived && missing.contains(&session.id))
 }
 
 /// Adds the rows of the missing kept chats: `archived` are the rows the

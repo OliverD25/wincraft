@@ -25,7 +25,7 @@ mod tests;
 pub use age::*;
 pub use lineage::Lineage;
 pub use matching::*;
-pub use read::{read_soon, sessions, sessions_with_archived};
+pub use read::{read_soon, sessions, sessions_where, sessions_with_archived};
 
 use lineage::SpawnedFrom;
 
