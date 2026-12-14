@@ -117,6 +117,11 @@ section = (
     "own link.</li>"
     "<li>The Chats tab only. News, Servers and Stats do not change.</li>"
     "<li>With no chats at all, the list still says <b>No Claude chats yet.</b> as today.</li>"
+    "<li>While the fallback is on, the header counts count all the chats shown.</li>"
+    "<li>A hidden chat never counts as an open window, and hidden chats stay hidden. If every chat is hidden, there "
+    "is no fallback: the list still says <b>No chat has a window open.</b></li>"
+    "<li>With the search box open, the info line sits under the box, above the results. In mini mode the info "
+    "icon sits above the news count badge, and the mini window grows 22 px for it.</li>"
     "</ul>"
     '<h3 style="margin-top:24px">Not possible: reopening windows</h3>'
     "<p>Two more wishes from 2026-12-14 cannot be built: a button that reopens the closed chat windows, and a click "
@@ -127,6 +132,7 @@ section = (
     "Anthropic.</p>"
     "<p>Decided on 2026-12-14 in a Q&amp;A: the info line with no button; mini mode shows all chats with the info "
     "icon and its tooltip; no sign in the header. Approved on 2026-12-14: \"section 23 approved\".</p>"
+    "<p>Built in 0.20.151 (commit f5f627f) with no differences from this design.</p>"
     "</section>"
 )
 
