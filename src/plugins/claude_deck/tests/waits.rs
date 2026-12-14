@@ -154,6 +154,37 @@ fn server_chats_come_without_server_lines_in_the_same_order() {
     assert_eq!(order, ["approve", "asks old", "asks new"]);
 }
 
+#[test]
+fn a_server_chat_names_its_server_in_its_tag() {
+    let mut chat = waiting("asks", "/home/rde/x", Mark::AsksYou, MIN);
+    chat.branch = Some("main".into());
+    let line = |chat: Chat, server: &str| ServerLine::Chat {
+        chat: Box::new(chat),
+        server: server.into(),
+        greyed: false,
+        pinned: false,
+        hidden: false,
+        kept: false,
+    };
+    let mut bare = waiting("bare", "/home/rde/y", Mark::AsksYou, 2 * MIN);
+    bare.branch = None;
+    let tags: Vec<Option<String>> =
+        server_chats(vec![line(chat, "rdehome2"), line(bare, "office1")])
+            .iter()
+            .map(|line| match line {
+                ServerLine::Chat { chat, .. } => chat.branch.clone(),
+                _ => None,
+            })
+            .collect();
+    assert_eq!(
+        tags,
+        [
+            Some("office1".to_string()),
+            Some("home2 \u{b7} main".to_string())
+        ]
+    );
+}
+
 /// The badge on the tab: the words painted right after its name on the
 /// strip.
 fn badge(painted: &super::screen::Painted) -> Option<String> {

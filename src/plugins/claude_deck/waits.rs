@@ -17,6 +17,7 @@ use super::find::unfolded;
 use super::list;
 use super::model::{self, Archived, Chat, ChatLine, Fold, Line, Mark, View};
 use super::rows::Look;
+use super::servers::aliases::group_name;
 use super::servers::draw::{draw_lines, lines_of};
 use super::servers::view::ServerLine;
 use super::window::{empty_words, DeckUi};
@@ -95,11 +96,36 @@ pub fn of_lines(all: &[Line]) -> Waits {
 }
 
 /// The server chats of the Chats tab's server lines, without the server
-/// lines, in the tab's order.
+/// lines, in the tab's order. With no server line above it, a row names its
+/// server first in its project tag: "home2 · main".
 pub fn server_chats(lines: Vec<ServerLine>) -> Vec<ServerLine> {
     let mut chats: Vec<ServerLine> = lines
         .into_iter()
-        .filter(|line| matches!(line, ServerLine::Chat { .. }))
+        .filter_map(|line| match line {
+            ServerLine::Chat {
+                mut chat,
+                server,
+                greyed,
+                pinned,
+                hidden,
+                kept,
+            } => {
+                let name = group_name(&server);
+                chat.branch = Some(match chat.branch.take() {
+                    Some(branch) => format!("{name} \u{b7} {branch}"),
+                    None => name,
+                });
+                Some(ServerLine::Chat {
+                    chat,
+                    server,
+                    greyed,
+                    pinned,
+                    hidden,
+                    kept,
+                })
+            }
+            _ => None,
+        })
         .collect();
     chats.sort_by_key(|line| match line {
         ServerLine::Chat { chat, .. } => order(chat),
