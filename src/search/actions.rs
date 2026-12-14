@@ -8,11 +8,11 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, IsIconic, IsWindow, PostMessageW, ShowWindow, SW_MINIMIZE, SW_RESTORE,
-    SW_SHOWNORMAL, WM_CLOSE,
+    GetForegroundWindow, IsWindow, PostMessageW, ShowWindow, SW_MINIMIZE, SW_SHOWNORMAL, WM_CLOSE,
 };
 
 use crate::core::virtual_desktops::Pinner;
+use crate::core::window_actions::activate;
 use crate::core::{clipboard, host, instance, monitors, wide};
 use crate::search::Action;
 
@@ -207,17 +207,4 @@ fn reveal(path: &Path) {
         "explorer.exe",
         Some(&format!("/select,\"{target}\"")),
     );
-}
-
-fn activate(hwnd: HWND) {
-    if unsafe { IsIconic(hwnd) } != 0 {
-        let before = unsafe { ShowWindow(hwnd, SW_RESTORE) };
-        crate::core::detailed::call(
-            "ShowWindow SW_RESTORE (was visible)",
-            hwnd as isize,
-            i64::from(before),
-            false,
-        );
-    }
-    host::bring_to_front(hwnd);
 }
