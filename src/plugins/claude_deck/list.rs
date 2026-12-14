@@ -3,40 +3,33 @@
 //! group, a chat's note, and the hover panel. Every change goes to the saved arrangement
 //! of ClaudeDeck's own list; no real chat is ever changed.
 
+mod drag;
+mod pick;
+
 use std::time::Duration;
 
-use egui::epaint::Shadow;
-use egui::{
-    pos2, vec2, Id, Key, LayerId, Order, Painter, Pos2, Rect, Response, Sense, SetOpenCommand, Ui,
-};
-use windows_sys::Win32::Foundation::HWND;
+use egui::{pos2, vec2, Key, Painter, Rect, Sense, Ui};
 
-use crate::core::clipboard;
 use crate::core::theme;
 use crate::core::ui_bridge::HostChannel;
 
-use super::arrange::families_of;
-use super::drop::{self, kinds, Placed};
+use super::drop::{kinds, Placed};
 use super::edit;
 use super::hover;
 use super::keep;
-use super::menu::{self, Choice, Context, Item};
+use super::menu::{self, Context};
 use super::model::{Chat, ChatLine, Fold, GroupLine, Line};
 use super::note;
-use super::open_app;
 use super::quick_number;
 use super::rows::{self, GroupState, Look};
 use super::sections;
 use super::select;
 use super::window::{DeckUi, Pick, Rename};
+use drag::dragging;
+use pick::{apply, popup, Act};
 
 const LIST_TOP_PAD: f32 = 4.0;
 const LIST_BOTTOM_PAD: f32 = 6.0;
-/// A dragged row sits this far right of its place, as on the design page.
-const LIFT: f32 = 10.0;
-/// Near the top or bottom edge, a drag scrolls the list.
-const EDGE: f32 = 24.0;
-const EDGE_STEP: f32 = 8.0;
 const RENAME_LIMIT: usize = 60;
 
 /// What drawing a line needs besides the line.
@@ -44,19 +37,6 @@ struct Draw<'a> {
     painter: &'a Painter,
     look: &'a Look<'a>,
     menu: &'a Context<'a>,
-}
-
-/// A menu pick, with what applying it needs.
-struct Act {
-    choice: Choice,
-    pick: Pick,
-    /// The chat's window and name, for Open and Copy.
-    window: Option<isize>,
-    title: String,
-    away: Option<super::keep::Away>,
-    fork: Option<super::fork::Fork>,
-    /// The group the line is in.
-    group: Option<String>,
 }
 
 /// One frame of the list.
@@ -233,43 +213,6 @@ pub(super) fn show(
                 super::servers::draw::section(ui, look, state);
             }
         });
-}
-
-/// Opens the menu on a right-click or when the keyboard asked for it,
-/// keeps it where it opened, and returns the pick.
-fn popup(
-    response: &Response,
-    state: &mut DeckUi,
-    pick: &Pick,
-    items: &[Item],
-    menu: &Context,
-) -> Option<Choice> {
-    let by_key = state.menu_for.as_ref() == Some(pick);
-    let opens = response.secondary_clicked() || by_key;
-    if opens {
-        state.menu_for = None;
-        state.selected = Some(pick.clone());
-        state.menu_at = Some(match response.interact_pointer_pos() {
-            Some(at) if response.secondary_clicked() => at,
-            _ => pos2(response.rect.left() + 40.0, response.rect.bottom()),
-        });
-    }
-    let set = opens.then_some(SetOpenCommand::Bool(true));
-    let at = state.menu_at.unwrap_or(response.rect.center());
-    let mut chosen = None;
-    // Only a pick closes the menu: a submenu shown under its row opens
-    // and folds with a click (`side_menu`).
-    egui::Popup::menu(response)
-        .open_memory(set)
-        .at_position(at)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            chosen = menu::show(ui, items, menu);
-            if chosen.is_some() {
-                ui.close();
-            }
-        });
-    chosen
 }
 
 fn group_line(
@@ -523,166 +466,4 @@ fn chat_line(
         });
     }
     hovered && !line.stand_in
-}
-
-/// While a chat or group is dragged: the drop line where it would land,
-/// the row lifted under the mouse, scrolling at the edges, and the drop
-/// when the button is let go. Esc stops the drag.
-fn dragging(
-    ui: &Ui,
-    area: Rect,
-    lines: &[Line],
-    placed: &[Placed],
-    look: &Look,
-    state: &mut DeckUi,
-) {
-    let Some(pick) = state.drag.clone() else {
-        return;
-    };
-    let (down, at, esc) = ui.input(|i| {
-        (
-            i.pointer.primary_down(),
-            i.pointer.latest_pos(),
-            i.key_pressed(Key::Escape),
-        )
-    });
-    let Some(at) = at.filter(|_| !esc) else {
-        if esc || !down {
-            state.drag = None;
-            // The Esc that stopped the drag is not the list's.
-            state.renamed |= esc;
-        }
-        return;
-    };
-    let spot = match &pick {
-        Pick::Chat(_) => drop::chat_spot(placed, at.y).map(|(spot, y)| (Some(spot), None, y)),
-        Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), y)),
-        Pick::Cold => None,
-    };
-    if !down {
-        state.drag = None;
-        match (&pick, spot) {
-            (Pick::Chat(key), Some((Some(spot), _, _))) => {
-                edit::place_chat(&mut state.saved, key, &spot);
-                let now = crate::core::claude_sessions::now_ms();
-                state.saved.warm.insert(key.clone(), now);
-            }
-            (Pick::Group(id), Some((_, Some(spot), _))) => {
-                edit::place_group(&mut state.saved, id, &spot)
-            }
-            _ => {}
-        }
-        return;
-    }
-    let layer = LayerId::new(Order::Tooltip, Id::new("cd-drag"));
-    let painter = ui.ctx().layer_painter(layer).with_clip_rect(ui.clip_rect());
-    if let Some((_, _, y)) = spot {
-        rows::drop_line(&painter, area, y, look.tokens);
-    }
-    lifted(&painter, area, at, lines, &pick, look);
-    let clip = ui.clip_rect();
-    if at.y < clip.top() + EDGE {
-        ui.scroll_with_delta(vec2(0.0, EDGE_STEP));
-    } else if at.y > clip.bottom() - EDGE {
-        ui.scroll_with_delta(vec2(0.0, -EDGE_STEP));
-    }
-    ui.ctx().request_repaint();
-}
-
-/// The dragged line, drawn raised under the mouse.
-fn lifted(painter: &Painter, area: Rect, at: Pos2, lines: &[Line], pick: &Pick, look: &Look) {
-    let found = lines
-        .iter()
-        .enumerate()
-        .find(|(_, line)| match (line, pick) {
-            (Line::Chat(c), Pick::Chat(key)) => c.depth == 0 && !c.hidden && c.chat.id == *key,
-            (Line::Group(g), Pick::Group(id)) => g.key == *id,
-            _ => false,
-        });
-    let Some((index, line)) = found else {
-        return;
-    };
-    let height = rows::body(
-        line,
-        Rect::from_min_size(
-            Pos2::ZERO,
-            vec2(1.0, rows::height(line, index == 0, look.settings.text)),
-        ),
-    )
-    .height();
-    let rect = Rect::from_min_size(
-        pos2(area.left() + LIFT, at.y - height / 2.0),
-        vec2(area.width() - LIFT, height),
-    );
-    let tokens = look.tokens;
-    if tokens.shadows {
-        let shadow = Shadow {
-            offset: [0, 6],
-            blur: 18,
-            spread: 0,
-            color: tokens.palette_shadow,
-        };
-        painter.add(shadow.as_shape(rect, 4));
-    }
-    painter.rect_filled(rect, 4.0, tokens.elevated_bg);
-    match line {
-        Line::Chat(c) => {
-            rows::chat(painter, rect, c, look, false, false, None);
-        }
-        Line::Group(g) => {
-            rows::group(painter, rect, g, look, GroupState::default());
-        }
-        _ => {}
-    }
-}
-
-/// Does what a menu pick asks.
-fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
-    let saved = &mut state.saved;
-    let id = match &act.pick {
-        Pick::Chat(id) | Pick::Group(id) => id.clone(),
-        Pick::Cold => return,
-    };
-    match act.choice {
-        Choice::Open => keep::open_by(act.away, act.window, &id, &act.title, to_host),
-        Choice::ShowInApp => open_app::show_in_app(&id, &act.title),
-        Choice::Pin(on) => edit::pin(saved, &id, on),
-        Choice::Keep(on) => keep::set(saved, &id, &act.title, on),
-        Choice::Note => note::start(state, &id),
-        Choice::RemoveNote => note::remove(saved, &id),
-        Choice::QuickAt(at) => quick_number::put(&id, &act.title, act.window, at),
-        Choice::RemoveQuick => quick_number::remove(&id),
-        Choice::Hide(on) => edit::hide(saved, &id, on),
-        Choice::Copy => {
-            if !clipboard::put_text(state.window as HWND, &act.title) {
-                log::warn!("ClaudeDeck: could not open the clipboard");
-            }
-        }
-        Choice::RenameChat => open_app::ask_rename(&id, &act.title, act.window),
-        Choice::Fork => act
-            .fork
-            .iter()
-            .for_each(|fork| super::fork::open(fork, &id, &act.title)),
-        Choice::FoldForks => edit::fold_chat(saved, &id),
-        Choice::MoveTo(group) => edit::place_chat(saved, &id, &edit::Spot::End(group)),
-        Choice::NewWith => {
-            // The new group's name field is on the Chats tab.
-            state.news.tab = super::news::Tab::Chats;
-            let new = edit::new_group(saved, act.group.as_deref(), Some(&id));
-            start_rename(state, &new, edit::NEW_GROUP_NAME);
-        }
-        Choice::Rename => start_rename(state, &id, &act.title),
-        Choice::FoldGroup => edit::fold_group(saved, &id),
-        Choice::FoldAll(folded) => edit::fold_all(saved, folded),
-        Choice::Colour(colour) => edit::colour(saved, &id, colour),
-        Choice::NewGroup => {
-            let new = edit::new_group(saved, Some(&id), None);
-            start_rename(state, &new, edit::NEW_GROUP_NAME);
-        }
-        Choice::Step(up) => edit::step_group(saved, &id, up),
-        Choice::Ungroup => {
-            let families = families_of(&state.chats);
-            edit::ungroup(&mut state.saved, &id, &families);
-        }
-    }
 }
