@@ -51,7 +51,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** a click on the card opens the chat that asks you.
 
 ### 70. Try "Always keep" and the moving status marks in ClaudeDeck
-
+- **State:** In progress: you are watching your kept chats until about
+  2026-12-28 (said 2026-12-14). "Animate status marks" is set to Always.
+- **Wait:** until 2026-12-28
 - **State:** Ready to test. 0.20.150 is released (checked 2026-12-14).
 - **Kind:** test · **Added:** 2026-12-14 (PC)
 - **Why:** you asked that some chats never go away from ClaudeDeck, and
