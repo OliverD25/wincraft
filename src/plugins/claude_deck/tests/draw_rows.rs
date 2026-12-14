@@ -54,7 +54,14 @@ fn every_mark_paints_in_every_style_and_the_words_come_with_the_words_style() {
             for style in [MarkStyle::Off, MarkStyle::Shapes, MarkStyle::ShapesAndWords] {
                 let mut used = 0.0;
                 let painted = screen.frame(Vec::new(), |ui| {
-                    used = marks::paint(ui.painter(), pos2(10.0, 10.0), mark, style, &tokens, 0.4);
+                    used = marks::paint(
+                        ui.painter(),
+                        pos2(10.0, 10.0),
+                        mark,
+                        style,
+                        &tokens,
+                        Some(0.4),
+                    );
                 });
                 match style {
                     MarkStyle::Off => {
@@ -100,14 +107,14 @@ fn the_working_ring_turns_with_the_clock() {
     let mut screen = Screen::new(ThemeChoice::Dark);
     let tokens = screen.tokens();
     let mut count = Vec::new();
-    for turn in [0.0, 0.25, 0.9] {
+    for clock in [Some(0.0), Some(0.5), Some(1.8)] {
         let painted = screen.frame(Vec::new(), |ui| {
             marks::shape(
                 ui.painter(),
                 Rect::from_min_size(pos2(0.0, 0.0), vec2(14.0, 14.0)),
                 Mark::Working,
                 &tokens,
-                turn,
+                clock,
             );
         });
         count.push(painted.shapes);
@@ -141,7 +148,7 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
             tokens: &tokens,
             settings,
             now: NOW,
-            turn: 0.0,
+            clock: None,
             shares: &Default::default(),
             find: "",
         };
@@ -192,7 +199,7 @@ fn forks_stand_ins_and_folded_parents_are_drawn_differently() {
             tokens: &tokens,
             settings,
             now: NOW,
-            turn: 0.0,
+            clock: None,
             shares: &Default::default(),
             find: "",
         };
@@ -265,7 +272,7 @@ fn a_long_name_is_cut_and_a_narrow_row_does_not_panic() {
             tokens: &tokens,
             settings: &settings,
             now: NOW,
-            turn: 0.1,
+            clock: Some(0.1),
             shares: &Default::default(),
             find: "",
         };
@@ -304,7 +311,7 @@ fn group_headers_open_folded_coloured_and_being_renamed() {
             tokens: &tokens,
             settings: set,
             now: NOW,
-            turn: 0.0,
+            clock: None,
             shares: &Default::default(),
             find: "",
         };
@@ -374,7 +381,7 @@ fn the_cold_the_hidden_and_the_drop_lines() {
         tokens: &tokens,
         settings: &settings,
         now: NOW,
-        turn: 0.0,
+        clock: None,
         shares: &Default::default(),
         find: "",
     };
@@ -472,7 +479,7 @@ fn the_header_counts_and_the_five_buttons() {
     let mut gear_clicks = 0;
     let mut draw = |ui: &mut egui::Ui| {
         let mut quick = crate::plugins::claude_deck::quick::Quick::default();
-        let clicked = header::show(ui, rect, &counts[..2], &state, &tokens, 0.0, &mut quick);
+        let clicked = header::show(ui, rect, &counts[..2], &state, &tokens, &mut quick);
         if quick.toggle {
             gear_clicks += 1;
         }
@@ -518,7 +525,6 @@ fn the_header_counts_and_the_five_buttons() {
             &counts,
             &state,
             &tokens,
-            0.0,
             &mut Default::default(),
         );
     });
@@ -536,7 +542,6 @@ fn the_header_counts_and_the_five_buttons() {
             &counts,
             &off_state,
             &tokens,
-            0.5,
             &mut Default::default(),
         );
     });
@@ -553,7 +558,6 @@ fn the_header_counts_and_the_five_buttons() {
             &counts,
             &words,
             &tokens,
-            0.5,
             &mut Default::default(),
         );
     });

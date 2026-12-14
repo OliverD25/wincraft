@@ -96,6 +96,18 @@ too:
 The setting **Status mark** adds a short word after each shape, or hides
 the marks.
 
+The marks of chats that work or wait for you move: **Asks you** and
+**Needs approval** breathe (a little bigger and lighter, and back, in
+1.2 s), the **Working** ring turns once in 2 s, and the **Background** mark
+turns once in 4 s. A folded group or folded forks show their most urgent
+mark, and it moves too; mini mode moves its marks the same way. The
+header's counts, the notice card and the tray badge stay still. The
+setting **Animate status marks** decides it: **Follow Windows** (the
+default: only while Windows' animation effects are on), **Always** or
+**Never**. While a moving mark is in view, the window paints 20 times a
+second; hidden in the tray, minimized, or with every moving chat folded or
+scrolled away, it paints no extra frames.
+
 How WinCraft tells each status:
 
 - **Needs approval** and **Asks you**: a Claude Code hook said the chat
@@ -418,7 +430,7 @@ a job's command line as the server reports it.
   asks you something or waits for your approval (on by default; see
   Notice).
 - Under **View** (called "On each row" before 2026-11-18; the saved
-  settings stayed): **Status mark**, **A line of text (the question, or
+  settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
   what it does)**, **Time in the status**, **Project and branch**, **Job
   count**, **Model name**, **Quick access numbers** (the number box on a
   chat's row), **Token mark** (**Line**, **Fill**, **Signal bars** or

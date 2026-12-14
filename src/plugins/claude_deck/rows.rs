@@ -61,8 +61,9 @@ pub struct Look<'a> {
     pub tokens: &'a Tokens,
     pub settings: &'a Settings,
     pub now: u64,
-    /// Where the Working ring has got to, 0 to 1.
-    pub turn: f32,
+    /// The time the moving marks follow (`motion`); None while they stand
+    /// still.
+    pub clock: Option<f32>,
     /// Each chat's token mark.
     pub shares: &'a RowShares,
     /// The search text, trimmed and in lower case: its letters are marked.
@@ -248,7 +249,7 @@ pub fn chat(
             line.chat.mark,
             settings.mark,
             tokens,
-            look.turn,
+            look.clock,
         );
         if used > 0.0 {
             x += used + GAP;
@@ -537,7 +538,7 @@ pub fn group(
             ),
             line.roll,
             tokens,
-            look.turn,
+            look.clock,
         );
     }
     let mut name_left = left + CHEVRON + PART_GAP;

@@ -105,7 +105,7 @@ pub fn cold(
         ),
         Mark::Idle(Age::Frozen),
         tokens,
-        0.0,
+        None,
     );
     left += marks::SIZE + PART_GAP;
     let count = painter.layout_job(text::job(

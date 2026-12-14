@@ -98,6 +98,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Show a count on the tray icon",
             "Notify when a chat needs you",
             "Status mark",
+            "Animate status marks",
             "A line of text (the question, or what it does)",
             "Time in the status",
             "Project and branch",
@@ -123,6 +124,7 @@ fn the_row_fields_sit_under_view() {
         let row = matches!(
             field.key,
             "status_mark"
+                | "animate_marks"
                 | "show_text"
                 | "show_time"
                 | "show_project"

@@ -220,6 +220,8 @@ mod tests {
         let view: Vec<&str> = fields
             .iter()
             .filter(|field| deck.settings_group(field.key) == Some(VIEW))
+            // "Animate status marks" is on the settings page only.
+            .filter(|field| field.key != super::super::motion::KEY)
             .map(|field| field.label)
             .collect();
         let mut menu = vec![MARK];

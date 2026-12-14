@@ -14,6 +14,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::model::Mark;
+use super::motion;
 use super::MarkStyle;
 
 pub const SIZE: f32 = 14.0;
@@ -47,15 +48,16 @@ fn word_colour(mark: Mark, tokens: &Tokens) -> Color32 {
 }
 
 /// Paints a mark, with its word when the style asks, its top-left corner
-/// at `at` and its middle at `at.y + SIZE / 2`. `turn` (0 to 1) is where
-/// the Working ring has got to. Returns the width it took.
+/// at `at` and its middle at `at.y + SIZE / 2`. `clock` is the time the
+/// moving marks follow (`motion`), None while they stand still. Returns
+/// the width it took.
 pub fn paint(
     painter: &Painter,
     at: Pos2,
     mark: Mark,
     style: MarkStyle,
     tokens: &Tokens,
-    turn: f32,
+    clock: Option<f32>,
 ) -> f32 {
     if style == MarkStyle::Off {
         return 0.0;
@@ -65,7 +67,7 @@ pub fn paint(
         Rect::from_min_size(at, vec2(SIZE, SIZE)),
         mark,
         tokens,
-        turn,
+        clock,
     );
     if style == MarkStyle::Shapes {
         return SIZE;
@@ -138,8 +140,18 @@ fn question(painter: &Painter, rect: Rect, top: f32, colour: Color32) {
     painter.circle_filled(at(rect, 7.0, top + 5.5), 0.8, colour);
 }
 
-/// The shape alone, in a `SIZE` square.
-pub fn shape(painter: &Painter, rect: Rect, mark: Mark, tokens: &Tokens, turn: f32) {
+/// The shape alone, in a `SIZE` square, as it looks at `clock`.
+pub fn shape(painter: &Painter, rect: Rect, mark: Mark, tokens: &Tokens, clock: Option<f32>) {
+    motion::note_drawn(painter, rect, mark, clock);
+    if let Some(t) = clock.filter(|_| motion::breathes(mark)) {
+        // Grows around its centre, so it keeps its place.
+        let (scale, opacity) = motion::breathe(t);
+        let mut faded = painter.clone();
+        faded.multiply_opacity(opacity);
+        let grown = Rect::from_center_size(rect.center(), rect.size() * scale);
+        return shape(&faded, grown, mark, tokens, None);
+    }
+    let turn = |period| clock.map_or(0.0, |t| motion::turn(t, period));
     let colour = colour(mark, tokens);
     let hole = tokens.window_bg;
     let centre = at(rect, 7.0, 7.0);
@@ -187,7 +199,7 @@ pub fn shape(painter: &Painter, rect: Rect, mark: Mark, tokens: &Tokens, turn: f
                 5.0,
                 Stroke::new(2.0, theme::with_alpha(colour, 0.3)),
             );
-            let from = -FRAC_PI_2 + turn * TAU;
+            let from = -FRAC_PI_2 + turn(motion::TURN_S) * TAU;
             painter.add(Shape::line(
                 ring(rect, 5.0, from, from + FRAC_PI_2, 12),
                 Stroke::new(2.0, colour),
@@ -209,10 +221,18 @@ pub fn shape(painter: &Painter, rect: Rect, mark: Mark, tokens: &Tokens, turn: f
         Mark::ServerJob(busy) => {
             // The server of Waits on a server, as a thin outline with hollow
             // dots; it pulses slowly while the job uses CPU.
-            server_mark::paint(painter, rect, colour, busy, turn);
+            server_mark::paint(painter, rect, colour, busy, turn(motion::TURN_S));
         }
         Mark::Background => {
-            dashed_ring(painter, rect, 5.0, Stroke::new(1.6, colour), 2.2, 1.6);
+            // The whole mark turns: the dashes go round the still dot.
+            let from = turn(motion::SLOW_S) * TAU;
+            let points = ring(rect, 5.0, from, from + TAU, 48);
+            painter.extend(Shape::dashed_line(
+                &points,
+                Stroke::new(1.6, colour),
+                2.2,
+                1.6,
+            ));
             painter.circle_filled(centre, 2.0, colour);
         }
         Mark::Idle(Age::Frozen) => {

@@ -174,7 +174,7 @@ fn window_frame(
     let lines = crate::plugins::claude_deck::find::lines(state, settings, NOW);
     let needle = state.find.needle();
     let counts = state.cache.counts.clone();
-    let turn = window::ring_turn(state);
+    let clock = window::mark_clock(state, settings.animate);
     let shares = std::sync::Arc::clone(&state.stats.rows);
     let menu_was_open = egui::Popup::is_any_open(ui.ctx());
     let mut hit = None;
@@ -186,7 +186,7 @@ fn window_frame(
                 tokens: &tokens,
                 settings,
                 now: NOW,
-                turn,
+                clock,
                 shares: &shares,
                 find: &needle,
             };
@@ -197,15 +197,7 @@ fn window_frame(
                 return;
             }
             let top = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), header::HEIGHT));
-            hit = header::show(
-                ui,
-                top,
-                &counts,
-                settings,
-                &tokens,
-                turn,
-                &mut Default::default(),
-            );
+            hit = header::show(ui, top, &counts, settings, &tokens, &mut Default::default());
             let rest = egui::Rect::from_min_max(egui::pos2(full.left(), top.bottom()), full.max);
             news::draw::body(ui, rest, &lines, &look, state, &bridge.to_host);
         });

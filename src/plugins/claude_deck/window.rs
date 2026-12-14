@@ -57,11 +57,8 @@ pub(super) const MIN_SIZE: [f32; 2] = [220.0, 90.0];
 const ASK_EVERY: Duration = claude_sessions::READ_EVERY;
 /// How often the list is built again from what was read.
 const BUILD_EVERY: Duration = Duration::from_secs(1);
-/// The Working ring: one turn in this time, drawn in this many steps.
-const TURN: Duration = Duration::from_secs(2);
 /// How often the list looks which window is in front.
 const FRONT_EVERY: Duration = Duration::from_millis(400);
-const RING_STEP: Duration = Duration::from_millis(100);
 const EMPTY_SIZE: f32 = 13.0;
 const EMPTY_PAD: f32 = 28.0;
 
@@ -308,7 +305,7 @@ impl PluginWindow for DeckWindow {
             front::follow(&mut state, &lines);
             keep_min_size(ui.ctx(), &mut state, settings.mini);
             switch_mode(ui.ctx(), &mut state, settings.mini, &lines);
-            let turn = ring_turn(&state);
+            let clock = mark_clock(&state, settings.animate);
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());
             let mut clicked = None;
@@ -320,7 +317,7 @@ impl PluginWindow for DeckWindow {
                         tokens: &tokens,
                         settings: &settings,
                         now,
-                        turn,
+                        clock,
                         shares: &shares,
                         find: &needle,
                     };
@@ -331,8 +328,7 @@ impl PluginWindow for DeckWindow {
                         return;
                     }
                     let top = Rect::from_min_size(full.min, vec2(full.width(), header::HEIGHT));
-                    clicked =
-                        header::show(ui, top, &counts, &settings, &tokens, turn, &mut state.quick);
+                    clicked = header::show(ui, top, &counts, &settings, &tokens, &mut state.quick);
                     let rest = Rect::from_min_max(pos2(full.left(), top.bottom()), full.max);
                     news::draw::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
@@ -407,7 +403,8 @@ impl PluginWindow for DeckWindow {
             let counts = Some((state.cache.waiting, state.news.count));
             tell_tray(&mut shared, &mut state, counts);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
-            let next = next_frame(&state, &lines, now);
+            let drawn = super::motion::take_drawn(ui.ctx());
+            let next = next_frame(&state, &lines, now, drawn);
             ui.ctx().request_repaint_after(
                 fade_next
                     .map_or(next, |fade| fade.min(next))
@@ -549,18 +546,19 @@ pub(super) fn keep_place(state: &mut DeckUi) {
     }
 }
 
-pub(super) fn ring_turn(state: &DeckUi) -> f32 {
-    match state.started {
-        Some(at) if state.animate => {
-            (at.elapsed().as_secs_f32() % TURN.as_secs_f32()) / TURN.as_secs_f32()
-        }
-        _ => 0.0,
-    }
+/// The time the moving marks follow, None while they stand still: the
+/// setting, with Windows' animation effects for Follow Windows.
+pub(super) fn mark_clock(state: &DeckUi, animate: super::motion::Animate) -> Option<f32> {
+    super::motion::clock(state.started, super::motion::moving(animate, state.animate))
 }
 
-/// When to paint next: soon while a ring turns, each second while a time
-/// counts seconds, else when fresh data is due.
-pub(super) fn next_frame(state: &DeckUi, lines: &[Line], now: u64) -> Duration {
+/// When to paint next: 20 times a second while a moving mark was `drawn`
+/// in view, each second while a time counts seconds, else when fresh data
+/// is due.
+pub(super) fn next_frame(state: &DeckUi, lines: &[Line], now: u64, drawn: bool) -> Duration {
+    if let Some(step) = super::motion::next_step(drawn, true) {
+        return step;
+    }
     let shown = lines.iter().filter_map(|line| match line {
         Line::Chat(chat) => Some(&chat.chat),
         _ => None,
@@ -572,9 +570,6 @@ pub(super) fn next_frame(state: &DeckUi, lines: &[Line], now: u64) -> Duration {
         ASK_EVERY
     };
     for chat in shown {
-        if state.animate && matches!(chat.mark, Mark::Working | Mark::ServerJob(true)) {
-            return RING_STEP;
-        }
         if chat.since.is_some_and(|at| now.saturating_sub(at) < 60_000) {
             wait = BUILD_EVERY;
         }

@@ -43,7 +43,6 @@ pub fn show(
     counts: &[(Mark, usize)],
     settings: &Settings,
     tokens: &Tokens,
-    turn: f32,
     quick: &mut Quick,
 ) -> Option<Click> {
     let painter = ui.painter_at(rect);
@@ -92,7 +91,8 @@ pub fn show(
             *mark,
             style,
             tokens,
-            turn,
+            // The header's counts stand still (design section 22).
+            None,
         );
         x += used + COUNT_GAP;
         let size = number.size();

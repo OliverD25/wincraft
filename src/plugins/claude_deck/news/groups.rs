@@ -151,7 +151,7 @@ pub fn block_line(
         item.status,
         MarkStyle::Shapes,
         tokens,
-        look.turn,
+        look.clock,
     );
     x += marks::SIZE + GAP;
     let mut right = rect.right() - PAD;

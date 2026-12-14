@@ -33,6 +33,7 @@ mod menu;
 mod mini;
 mod model;
 mod modes;
+mod motion;
 mod news;
 mod note;
 mod notice;
@@ -134,6 +135,8 @@ pub struct Settings {
     /// Idle this many hours, a chat is cold ("Cold after").
     pub cold_hours: u32,
     pub mark: MarkStyle,
+    /// Whether the marks of chats that work or wait move.
+    pub animate: motion::Animate,
     pub time: bool,
     pub project: bool,
     pub jobs: bool,
@@ -168,6 +171,7 @@ impl Default for Settings {
             fold_cold: true,
             cold_hours: cold::DEFAULT_HOURS,
             mark: MarkStyle::Shapes,
+            animate: motion::Animate::Follow,
             time: true,
             project: true,
             jobs: true,
@@ -213,6 +217,7 @@ impl Settings {
             fold_cold: flag(FOLD_COLD_KEY, defaults.fold_cold),
             cold_hours: cold::read(settings),
             mark,
+            animate: motion::read(settings),
             time: flag(TIME_KEY, defaults.time),
             project: flag(PROJECT_KEY, defaults.project),
             jobs: flag(JOBS_KEY, defaults.jobs),
@@ -357,6 +362,7 @@ impl WinCraftPlugin for ClaudeDeck {
             FOLD_COLD_KEY: true,
             cold::KEY: cold::DEFAULT_HOURS,
             MARK_KEY: MARK_SHAPES,
+            motion::KEY: motion::FOLLOW,
             TIME_KEY: true,
             PROJECT_KEY: true,
             JOBS_KEY: true,

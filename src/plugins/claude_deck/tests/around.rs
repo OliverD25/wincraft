@@ -133,30 +133,28 @@ fn building_the_lines_is_cached_until_the_chats_or_the_view_change() {
 }
 
 #[test]
-fn the_next_paint_is_soon_while_a_ring_turns_and_each_second_for_a_young_time() {
+fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_time() {
     let mut state = DeckUi::default();
     let none: Vec<Line> = Vec::new();
     assert_eq!(
-        window::next_frame(&state, &none, NOW),
+        window::next_frame(&state, &none, NOW, false),
         Duration::from_secs(1),
         "before the first read"
     );
     state.chats = sample();
-    let slow = window::next_frame(&state, &none, NOW);
+    let slow = window::next_frame(&state, &none, NOW, false);
     assert!(slow >= Duration::from_secs(1));
     state.saved = arrange(&state.saved, &state.chats, NOW, DAY_MS);
     let settings = Settings::default();
     window::build(&mut state, &settings, NOW);
     let lines = std::sync::Arc::clone(&state.cache.lines);
-    let quiet = window::next_frame(&state, &lines, NOW);
-    assert!(quiet >= Duration::from_secs(1));
-    state.animate = true;
+    let quiet = window::next_frame(&state, &lines, NOW, false);
+    assert!(quiet >= Duration::from_secs(1), "a Working chat not drawn");
     assert_eq!(
-        window::next_frame(&state, &lines, NOW),
-        Duration::from_millis(100),
-        "a Working chat"
+        window::next_frame(&state, &lines, NOW, true),
+        Duration::from_millis(50),
+        "a moving mark was drawn in view"
     );
-    state.animate = false;
     let mut fresh = state.chats.clone();
     fresh[1].since = Some(NOW - 10_000);
     state.chats = fresh;
@@ -165,18 +163,21 @@ fn the_next_paint_is_soon_while_a_ring_turns_and_each_second_for_a_young_time() 
     window::build(&mut state, &settings, NOW);
     let lines = std::sync::Arc::clone(&state.cache.lines);
     assert_eq!(
-        window::next_frame(&state, &lines, NOW),
+        window::next_frame(&state, &lines, NOW, false),
         Duration::from_secs(1)
     );
-    assert_eq!(
-        window::ring_turn(&state),
-        0.0,
-        "no turning while animation is off"
-    );
-    state.animate = true;
     state.started = Some(std::time::Instant::now());
-    let turn = window::ring_turn(&state);
-    assert!((0.0..1.0).contains(&turn));
+    use crate::plugins::claude_deck::motion::Animate;
+    assert_eq!(
+        window::mark_clock(&state, Animate::Follow),
+        None,
+        "still while Windows animation effects are off"
+    );
+    assert!(window::mark_clock(&state, Animate::Always).is_some());
+    state.animate = true;
+    let clock = window::mark_clock(&state, Animate::Follow).unwrap();
+    assert!((0.0..12.0).contains(&clock));
+    assert_eq!(window::mark_clock(&state, Animate::Never), None);
 }
 
 #[test]

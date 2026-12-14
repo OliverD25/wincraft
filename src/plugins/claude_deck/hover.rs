@@ -224,7 +224,7 @@ pub fn paint(painter: &Painter, rect: Rect, radius: u8, panel: Panel, chat: &Cha
         chat.mark,
         MarkStyle::Shapes,
         tokens,
-        look.turn,
+        look.clock,
     );
     let head_height = head.size().y.max(marks::SIZE);
     painter.galley(pos2(x + marks::SIZE + GAP, y), head, Color32::PLACEHOLDER);

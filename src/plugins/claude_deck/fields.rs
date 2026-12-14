@@ -74,6 +74,12 @@ pub(super) fn fields() -> Vec<SettingField> {
             kind: FieldKind::Choice(&[MARK_SHAPES, MARK_WORDS, MARK_OFF]),
         },
         SettingField {
+            key: motion::KEY,
+            label: motion::LABEL,
+            help: motion::HELP,
+            kind: FieldKind::Choice(&[motion::FOLLOW, motion::ALWAYS, motion::NEVER]),
+        },
+        SettingField {
             key: TEXT_KEY,
             label: "A line of text (the question, or what it does)",
             help: "A second line under the name: the question when the chat waits, else what it does or what it said last. Resting the mouse on a chat shows all of it.",
@@ -138,6 +144,7 @@ pub(super) fn fields() -> Vec<SettingField> {
 pub(super) fn group(key: &str) -> Option<&'static str> {
     match key {
         MARK_KEY
+        | motion::KEY
         | TEXT_KEY
         | TIME_KEY
         | PROJECT_KEY

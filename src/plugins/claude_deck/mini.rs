@@ -252,7 +252,14 @@ fn paint_cell(painter: &Painter, cell: Rect, selected: bool, hovered: bool, toke
 
 fn mark(painter: &Painter, cell: Rect, mark: Mark, look: &Look) {
     let at = cell.center() - vec2(marks::SIZE / 2.0, marks::SIZE / 2.0);
-    marks::paint(painter, at, mark, MarkStyle::Shapes, look.tokens, look.turn);
+    marks::paint(
+        painter,
+        at,
+        mark,
+        MarkStyle::Shapes,
+        look.tokens,
+        look.clock,
+    );
 }
 
 /// The button's icon: the mini mode arrow turned round, pointing out.
@@ -297,14 +304,14 @@ fn panel(ctx: &egui::Context, cell: Rect, chat: &Chat, look: &Look, reveal: &mut
         .with_inner_size(size);
     let tokens = *look.tokens;
     let settings = look.settings.clone();
-    let (now, turn) = (look.now, look.turn);
+    let (now, clock) = (look.now, look.clock);
     let id = egui::ViewportId::from_hash_of("wincraft-claude-deck-mini-hover");
     ctx.show_viewport_immediate(id, builder, |ui, _class| {
         let look = Look {
             tokens: &tokens,
             settings: &settings,
             now,
-            turn,
+            clock,
             shares: &Default::default(),
             find: "",
         };
