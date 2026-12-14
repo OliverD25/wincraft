@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 74
+Next number: 75
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -71,3 +71,30 @@ busy and waiting chats move.
 5. Tell this chat "done 71", or what looked wrong.
 
 **Done when:** ClaudeDeck is never empty while chats exist.
+
+### 74. Check that the "Waits for you" tab keeps a chat whose window you closed
+
+- **State:** Ready to test. 0.20.159 is released (checked 2026-12-14).
+- **Kind:** test · **Added:** 2026-12-14 (PC)
+- **Why:** you decided (2026-12-14) that the tab ignores **Only open
+  windows**, so a waiting chat whose window is closed still shows. Built in
+  commit 63cfa6f, released in 0.20.159.
+- **Agent can check:** the tests only; only you can see the tab.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's last line then shows
+   v0.20.159.
+2. Press `Win+Alt+X`. ClaudeDeck comes to the front.
+3. Click the gear in ClaudeDeck's header. Make sure **Only open windows**
+   has a check mark; click it if it has none.
+4. Pick one chat with its own window that is marked **Done** or **Asks**
+   and has no job running. Close only that chat's window.
+5. Click the **Waits for you** tab. The chat is still in the list, and the
+   count on the tab did not drop.
+6. Click the chat. The Claude app shows it again.
+7. Tell this chat "done 74", or what looked wrong.
+
+**Done when:** a waiting chat with a closed window stays on the tab, and a
+click opens it.
