@@ -146,20 +146,20 @@ pub fn chat(
     jobs: (usize, Option<u64>),
     times: (u64, u64),
 ) -> Chat {
-    chat_after(session, window, jobs, times, None)
+    chat_after(session, window, jobs, times, Default::default())
 }
 
-/// `chat`, with `ended`, when the transcript says the last turn ended
+/// `chat`, corrected by what the transcript tells about the last turn
 /// (`claude_sessions::status_after`).
 pub fn chat_after(
     session: &Session,
     window: Option<&ChatWindow>,
     jobs: (usize, Option<u64>),
     (now, cold_ms): (u64, u64),
-    ended: Option<u64>,
+    transcript: claude_sessions::Transcript,
 ) -> Chat {
     let waiting = window.and_then(|w| w.waiting_since);
-    let card = claude_sessions::card_after(Some(session), waiting, jobs, ended);
+    let card = claude_sessions::card_after(Some(session), waiting, jobs, transcript);
     let (mark, since) = match card.status {
         Some(Status::Waiting) if window.is_some_and(|w| w.approval) => {
             (Mark::NeedsApproval, card.since)

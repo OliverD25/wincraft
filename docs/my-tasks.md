@@ -116,7 +116,7 @@ busy and waiting chats move.
 
 ### 72. Check four ClaudeDeck fixes: /compact, submenus, statuses after a start, Win+Alt+X
 
-- **State:** Ready to test. 0.20.156 is released (checked 2026-12-14).
+- **State:** Partly ready: steps 1, 2, 4, 5. Step 3 waits.
 - **Kind:** test · **Added:** 2026-12-14 (PC)
 - **Why:** the "Betterform activity tracker" chat showed Working and
   Thinking for an hour after /compact, though it was idle. Fixed in
@@ -132,6 +132,12 @@ busy and waiting chats move.
   0.20.155, and NewsroomCMS too after a 3-second answer. The Claude app's
   end-of-turn time looked like a start. Fixed in 0.20.156 (commit
   0acafd0): the transcript now shows that the turn ended.
+  Then you saw this chat stay on Idle the whole time /compact ran.
+  /compact writes nothing to the transcript until it ends, and it does
+  not move the time of your last message. Fixed in commit after 0.20.156
+  (see `git log --grep "while /compact runs"`): the chat is Working while
+  the Claude app marks its turn as open (`turnOpenAt`), or while a prompt
+  it took has written nothing yet.
 - **Agent can check:** after the update, wincraft.log has the line "first
   look at the end of N chat transcripts took M ms" (step 1's timing).
 
@@ -143,9 +149,11 @@ busy and waiting chats move.
    Right after the update, chats that work show **Working** within a
    few seconds, and each row has its "Last:" line.
 2. Press `Win+Alt+X`. "Betterform activity tracker" now shows **Idle**.
-3. The next time you run /compact in a chat,
-   check that its row goes back to Idle within a few seconds of
-   "Compacted". A chat that answers in under 3 seconds goes Idle too.
+3. Wait: the fix for Idle during /compact is not released yet.
+   The next time you run /compact in a chat, check that its row shows
+   **Working** while it runs, and goes back to Idle within a few
+   seconds of "Compacted". A chat that answers in under 3 seconds goes
+   Idle too.
 4. Right-click a chat and point at **Give a Quick access number**. In
    the narrow window, the row now has a small arrow. Click it: the
    numbers open under the row, and the other items stay visible. In a

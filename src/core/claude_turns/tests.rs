@@ -363,3 +363,40 @@ fn an_open_turn_has_no_end() {
     assert_eq!(turn.ended_at(), None);
     assert_eq!(tail(&[said("No time")]).turn().ended_at(), None);
 }
+
+fn taken(stamp: &str) -> String {
+    format!(
+        r#"{{"type":"queue-operation","operation":"dequeue","timestamp":"2026-12-14T{stamp}Z","sessionId":"s"}}"#
+    )
+}
+
+#[test]
+fn a_taken_prompt_with_no_record_yet_is_open() {
+    // `/compact` on 2026-12-14: the prompt was taken at 18:00:32, and its
+    // records came only when it ended at 18:01:05.
+    let running = tail(&[
+        at(said("Done."), "17:31:38.716"),
+        r#"{"type":"queue-operation","operation":"enqueue","timestamp":"2026-12-14T18:00:32.846Z"}"#
+            .to_string(),
+        taken("18:00:32.847"),
+        r#"{"type":"frame-link","timestamp":"2026-12-14T18:01:04.696Z"}"#.to_string(),
+    ])
+    .turn();
+    assert_eq!(running.taken_at, ms("18:00:32.847"));
+    assert_eq!(running.transcript().taken, ms("18:00:32.847"));
+    let done = tail(&[
+        at(said("Done."), "17:31:38.716"),
+        taken("18:00:32.847"),
+        at(
+            typed("<command-name>/compact</command-name>"),
+            "18:00:32.856",
+        ),
+        at(
+            typed("<local-command-stdout>Compacted </local-command-stdout>"),
+            "18:01:05.184",
+        ),
+    ])
+    .turn();
+    assert_eq!(done.taken_at, None);
+    assert_eq!(done.ended_at(), ms("18:01:05.184"));
+}

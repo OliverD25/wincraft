@@ -44,6 +44,9 @@ pub struct Session {
     pub last_turn_edge: Option<u64>,
     /// The last message the user sent.
     pub latest_user: Option<u64>,
+    /// When the open turn started, while the app marks one as open
+    /// (`turnOpenAt`). The app removes the mark when the turn ends.
+    pub turn_open: Option<u64>,
     pub archived: bool,
     /// Where the chat runs and where it came from, for ClaudeDeck.
     pub lineage: Lineage,
@@ -68,6 +71,8 @@ struct SessionFile {
     last_turn_edge_at: Option<f64>,
     #[serde(default)]
     latest_user_frame_at: Option<f64>,
+    #[serde(default)]
+    turn_open_at: Option<f64>,
     #[serde(default)]
     is_archived: Option<bool>,
     #[serde(default)]
@@ -120,6 +125,7 @@ pub fn parse(text: &str) -> Option<Session> {
         last_activity_at: number("lastActivityAt"),
         last_turn_edge_at: number("lastTurnEdgeAt"),
         latest_user_frame_at: number("latestUserFrameAt"),
+        turn_open_at: number("turnOpenAt"),
         is_archived: field("isArchived").as_bool(),
         cwd: field("cwd").as_str().map(str::to_string),
         origin_cwd: field("originCwd").as_str().map(str::to_string),
@@ -175,6 +181,7 @@ fn from_file(file: SessionFile) -> Session {
         last_activity: millis(file.last_activity_at),
         last_turn_edge: millis(file.last_turn_edge_at),
         latest_user: millis(file.latest_user_frame_at),
+        turn_open: millis(file.turn_open_at),
         archived: file.is_archived.unwrap_or(false),
         lineage,
     }
@@ -245,12 +252,17 @@ pub enum Status {
 /// took 5.6 s).
 pub const START_EDGE_MS: u64 = 3000;
 
-/// The status from the session's two times. `lastTurnEdgeAt` is written
+/// The status from the session file. A turn the app marks as open
+/// (`turnOpenAt`, seen on 2026-12-14 only in the files of working chats) is
+/// working. Otherwise the two times decide: `lastTurnEdgeAt` is written
 /// when a turn starts and again when it ends, so the chat is working while
 /// the last edge is the one that started the turn for the user's last
 /// message: not more than `START_EDGE_MS` after it. None when a time is
 /// missing.
 pub fn status(session: &Session) -> Option<Status> {
+    if session.turn_open.is_some() {
+        return Some(Status::Working);
+    }
     let user = session.latest_user?;
     let edge = session.last_turn_edge?;
     Some(if user + START_EDGE_MS > edge {
@@ -282,29 +294,46 @@ pub fn card(
     waiting_since: Option<u64>,
     jobs: (usize, Option<u64>),
 ) -> Card {
-    card_after(session, waiting_since, jobs, None)
+    card_after(session, waiting_since, jobs, Transcript::default())
 }
 
-/// `status`, corrected by the transcript. `ended` is when the transcript's
-/// last turn ended (`Turn::ended_at`). A turn shorter than `START_EDGE_MS`
-/// leaves an end edge that reads as a start, so the chat showed Working for
-/// ever (seen on 2026-12-14: a 3-second answer to another session's note,
-/// and `/compact`). A turn that ended at or after the user's last message
-/// is over.
-pub fn status_after(session: &Session, ended: Option<u64>) -> Option<Status> {
+/// What the chat's transcript tells about its last turn
+/// (`claude_turns::Turn::transcript`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Transcript {
+    /// When the last turn ended; None while it is open.
+    pub ended: Option<u64>,
+    /// When the app took a prompt that has written no record yet.
+    pub taken: Option<u64>,
+}
+
+/// `status`, corrected by the transcript.
+///
+/// A prompt the app took that has written nothing yet is working: `/compact`
+/// writes its records only when it ends, and does not move the user's last
+/// message, so it showed Idle while it ran (seen on 2026-12-14).
+///
+/// A turn shorter than `START_EDGE_MS` leaves an end edge that reads as a
+/// start, so the chat showed Working for ever (seen on 2026-12-14: a
+/// 3-second answer to another session's note, and the end of `/compact`).
+/// A turn that ended at or after the user's last message is over.
+pub fn status_after(session: &Session, transcript: Transcript) -> Option<Status> {
+    if session.turn_open.is_some() || transcript.taken.is_some() {
+        return Some(Status::Working);
+    }
     let status = status(session)?;
-    Some(match (status, session.latest_user, ended) {
+    Some(match (status, session.latest_user, transcript.ended) {
         (Status::Working, Some(user), Some(end)) if end >= user => Status::Idle,
         _ => status,
     })
 }
 
-/// `card`, with `ended` from the transcript (see `status_after`).
+/// `card`, corrected by the transcript (see `status_after`).
 pub fn card_after(
     session: Option<&Session>,
     waiting_since: Option<u64>,
     jobs: (usize, Option<u64>),
-    ended: Option<u64>,
+    transcript: Transcript,
 ) -> Card {
     let last_activity = session.and_then(|s| s.last_activity);
     if let Some(since) = waiting_since {
@@ -315,9 +344,12 @@ pub fn card_after(
             ..Card::default()
         };
     }
-    let mut status = session.and_then(|s| status_after(s, ended));
+    let mut status = session.and_then(|s| status_after(s, transcript));
     let mut since = match status {
-        Some(Status::Working) => session.and_then(|s| s.latest_user),
+        Some(Status::Working) => session
+            .and_then(|s| s.turn_open)
+            .or(transcript.taken)
+            .or_else(|| session.and_then(|s| s.latest_user)),
         _ => None,
     };
     let mut running = 0;

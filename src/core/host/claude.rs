@@ -57,10 +57,11 @@ pub(super) fn fill_claude_cards(groups: &mut [ArrangeGroup]) {
                 }
                 claude_jobs::running(&s.cli_session_id, now)
             });
-            let ended = session
+            let transcript = session
                 .and_then(|s| claude_jobs::turn(&s.cli_session_id))
-                .and_then(|turn| turn.ended_at());
-            let card = claude_sessions::card_after(session, waiting, jobs, ended);
+                .map(|turn| turn.transcript())
+                .unwrap_or_default();
+            let card = claude_sessions::card_after(session, waiting, jobs, transcript);
             window.claude = Some(server_jobs::with_job(card, session.map(|s| s.id.as_str())));
         }
     });

@@ -213,8 +213,8 @@ impl Chats {
         let cold_ms = settings.cold_ms();
         let row = |session: &claude_sessions::Session| {
             let turn = crate::core::claude_jobs::turn(&session.cli_session_id);
-            let ended = turn.as_ref().and_then(|turn| turn.ended_at());
-            model::chat_after(session, None, (0, None), (now, cold_ms), ended)
+            let transcript = turn.map(|turn| turn.transcript()).unwrap_or_default();
+            model::chat_after(session, None, (0, None), (now, cold_ms), transcript)
         };
         let mut chats: Vec<Chat> = sessions.iter().map(row).collect();
         let missing = keep::missing(&chats, &saved.kept);

@@ -421,6 +421,13 @@ fn the_session_file_gives_the_cli_session_id() {
     assert_eq!(parse_fast(FULL).expect("parses").cli_session_id, "cli-1");
 }
 
+fn ended(at: u64) -> Transcript {
+    Transcript {
+        ended: Some(at),
+        taken: None,
+    }
+}
+
 #[test]
 fn a_turn_shorter_than_the_start_edge_ends_by_the_transcript() {
     // NewsroomCMS on 2026-12-14: the answer took 2.97 s, so the end edge
@@ -429,20 +436,58 @@ fn a_turn_shorter_than_the_start_edge_ends_by_the_transcript() {
     s.latest_user = Some(1_797_265_860_125);
     s.last_turn_edge = Some(1_797_265_863_096);
     assert_eq!(status(&s), Some(Status::Working));
-    assert_eq!(status_after(&s, None), Some(Status::Working));
+    assert_eq!(
+        status_after(&s, Transcript::default()),
+        Some(Status::Working)
+    );
     // The transcript's last reply is older than the message: still working.
     assert_eq!(
-        status_after(&s, Some(1_797_265_000_000)),
+        status_after(&s, ended(1_797_265_000_000)),
         Some(Status::Working)
     );
     assert_eq!(
-        status_after(&s, Some(1_797_265_863_058)),
+        status_after(&s, ended(1_797_265_863_058)),
         Some(Status::Idle)
     );
     // With a background job it is Background, as any idle chat.
-    let got = card_after(Some(&s), None, (1, Some(5)), Some(1_797_265_863_058));
+    let got = card_after(Some(&s), None, (1, Some(5)), ended(1_797_265_863_058));
     assert_eq!(got.status, Some(Status::Background));
     // A waiting mark still wins.
-    let got = card_after(Some(&s), Some(9), (0, None), Some(1_797_265_863_058));
+    let got = card_after(Some(&s), Some(9), (0, None), ended(1_797_265_863_058));
     assert_eq!(got.status, Some(Status::Waiting));
+}
+
+#[test]
+fn a_turn_the_app_marks_open_is_working_from_its_start() {
+    // WinCraft Rust on 2026-12-14: only the working chat's file had
+    // `turnOpenAt`.
+    let text = r#"{"sessionId":"local_1","lastTurnEdgeAt":1797300107881,"turnOpenAt":1797300107883,"latestUserFrameAt":1797300000000}"#;
+    let s = parse(text).unwrap();
+    assert_eq!(s.turn_open, Some(1_797_300_107_883));
+    // The edge is far after the user's last message, which alone reads Idle.
+    assert_eq!(status(&s), Some(Status::Working));
+    // A transcript whose last turn ended does not override the app's mark.
+    let got = card_after(Some(&s), None, (0, None), ended(1_797_300_100_000));
+    assert_eq!(got.status, Some(Status::Working));
+    assert_eq!(got.since, Some(1_797_300_107_883));
+}
+
+#[test]
+fn a_compact_is_working_until_its_records_are_written() {
+    // WinCraft Rust on 2026-12-14: `/compact` moved the edge but not the
+    // user's last message, and wrote its records only when it ended.
+    let mut s = session("Chat", &[], 10);
+    s.latest_user = Some(1_797_263_300_000);
+    s.last_turn_edge = Some(1_797_265_232_846);
+    assert_eq!(status(&s), Some(Status::Idle));
+    let running = Transcript {
+        ended: Some(1_797_263_499_086),
+        taken: Some(1_797_265_232_847),
+    };
+    let got = card_after(Some(&s), None, (0, None), running);
+    assert_eq!(got.status, Some(Status::Working));
+    assert_eq!(got.since, Some(1_797_265_232_847));
+    // Once its records are written, nothing is taken any more: Idle.
+    let got = card_after(Some(&s), None, (0, None), ended(1_797_265_265_184));
+    assert_eq!(got.status, Some(Status::Idle));
 }

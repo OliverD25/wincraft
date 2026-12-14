@@ -89,9 +89,20 @@ pub struct Turn {
     /// status passes over (a command's output, the summary of `/compact`)
     /// count here.
     pub newest_at: Option<u64>,
+    /// When the app took the last prompt (a `dequeue` record), while no
+    /// record of the chat followed it.
+    pub taken_at: Option<u64>,
 }
 
 impl Turn {
+    /// What the status needs from this turn.
+    pub fn transcript(&self) -> crate::core::claude_sessions::Transcript {
+        crate::core::claude_sessions::Transcript {
+            ended: self.ended_at(),
+            taken: self.taken_at,
+        }
+    }
+
     /// When the turn ended: the newest record's time, when the last record
     /// closes the turn (a reply, the user's stop, a failed request).
     pub fn ended_at(&self) -> Option<u64> {
@@ -121,11 +132,19 @@ pub struct Tail {
     text_line: Option<String>,
     context: Context,
     newest_at: Option<u64>,
+    taken_at: Option<u64>,
 }
 
 impl Tail {
     /// Looks at one line of the transcript.
     pub fn line(&mut self, line: &str) {
+        if line.starts_with(TAKEN) {
+            self.taken_at = crate::core::claude_jobs::timestamp_ms(line);
+            return;
+        }
+        if line.starts_with("{\"parentUuid\"") {
+            self.taken_at = None;
+        }
         let Some(kind) = kind_of(line) else {
             return;
         };
@@ -162,6 +181,7 @@ impl Tail {
         let mut turn = Turn {
             context: self.context,
             newest_at: self.newest_at,
+            taken_at: self.taken_at,
             ..Turn::default()
         };
         let last = last_of_chat(
@@ -201,6 +221,9 @@ impl Tail {
         turn
     }
 }
+
+/// The record the app writes when it takes a prompt from its queue.
+const TAKEN: &str = r#"{"type":"queue-operation","operation":"dequeue""#;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
