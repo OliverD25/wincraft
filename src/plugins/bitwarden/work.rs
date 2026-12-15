@@ -6,6 +6,7 @@ use std::sync::MutexGuard;
 use std::time::{Duration, Instant};
 
 use super::card::{self, Full};
+use super::notes_card;
 use super::parse::{self, Kind, Status};
 use super::runner::{short_error, Bw, RunError};
 use super::secret::{wipe, wipe_bytes, Secret};
@@ -257,6 +258,24 @@ pub fn fetch(handle: &Handle, bw: &dyn Bw, what: Fetch, id: &str) -> Result<Secr
     Ok(text)
 }
 
+/// A card field found in the notes of the item with this id, read from
+/// memory at the time of the copy.
+pub fn notes_card_field(handle: &Handle, what: Fetch, id: &str) -> Result<Secret, String> {
+    let notes = lock(handle)
+        .items
+        .iter()
+        .find(|item| item.id == id)
+        .map(|item| item.notes.clone())
+        .unwrap_or_default();
+    let text = notes_card::find(notes.expose())
+        .map(|mut full| what.take_from(&mut full))
+        .unwrap_or_default();
+    if text.is_empty() {
+        return Err(format!("Bitwarden has no {} for this item.", what.arg()));
+    }
+    Ok(text)
+}
+
 /// Every field of the card with this id, from `bw get item <id>`.
 pub fn card(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Full, String> {
     let session = session_for(handle, id)?;
@@ -267,8 +286,8 @@ pub fn card(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Full, String> {
 }
 
 /// What the Show window shows for the item with this id: a card's fields
-/// read with `bw get item`, then its notes from memory; only the notes for
-/// a note or a login. Empty fields are left out.
+/// read with `bw get item`, or those of a card found in its notes, then its
+/// notes from memory. Empty fields are left out.
 pub fn shown(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Shown, String> {
     let item = lock(handle)
         .items
@@ -277,8 +296,12 @@ pub fn shown(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Shown, String> {
         .map(|item| (item.name.clone(), item.kind, item.notes.clone()));
     let (name, kind, notes) = item.ok_or("WinCraft cannot find this item any more.".to_string())?;
     let mut fields = Vec::new();
-    if kind == Kind::Card {
-        let mut full = card(handle, bw, id)?;
+    let found = if kind == Kind::Card {
+        Some(card(handle, bw, id)?)
+    } else {
+        notes_card::find(notes.expose())
+    };
+    if let Some(mut full) = found {
         for what in [
             Fetch::CardNumber,
             Fetch::CardExpiry,

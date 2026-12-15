@@ -7,7 +7,7 @@ use crate::search::{Context, Query, Reply, ResultItem, SearchProvider};
 use super::jobs::{self, Job};
 use super::rows::{self, Command, GROUP};
 use super::vault::{Clip, Handle, PasswordBox, Phase};
-use super::work::{lock, Fetch};
+use super::work::{self, lock, Fetch};
 use super::ID;
 
 /// The word that, with a space after it, sends a search here.
@@ -122,6 +122,20 @@ impl SearchProvider for VaultSearch {
             }
             Command::Card(what, id) => {
                 self.run(Job::Copy(what, id));
+                Reply::Hide
+            }
+            Command::NotesCard(what, id) => {
+                let found = work::notes_card_field(&self.handle, what, &id);
+                let mut vault = lock(&self.handle);
+                match found {
+                    Ok(text) => vault.copies.push(Clip::Secret(what, text)),
+                    Err(error) => vault.notices.push(format!(
+                        "WinCraft could not copy the {}: {error}",
+                        what.arg()
+                    )),
+                }
+                drop(vault);
+                jobs::wake(&self.handle);
                 Reply::Hide
             }
             Command::Notes(id) => {

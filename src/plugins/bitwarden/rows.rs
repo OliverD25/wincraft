@@ -3,6 +3,8 @@
 
 use crate::search::{Action, Choice, Glyph, IconRef, ResultItem};
 
+use super::card::Full;
+use super::notes_card;
 use super::parse::{host_of, web_address, Item, Kind};
 use super::search_words;
 use super::vault::Phase;
@@ -29,6 +31,7 @@ pub const COPY_EXPIRY: &str = "Copy expiry";
 pub const COPY_CODE: &str = "Copy security code";
 pub const COPY_HOLDER: &str = "Copy cardholder name";
 pub const NOTE_LINE: &str = "Secure note";
+pub const CARD_IN_NOTES: &str = "Card in notes";
 pub const SHOW: &str = "Show";
 
 /// What a row's `Action::Provider` asks the provider for.
@@ -42,6 +45,8 @@ pub enum Command {
     Notes(String),
     /// A card field: `Fetch::CardNumber` and the others.
     Card(Fetch, String),
+    /// A card field found in the item's notes, read from memory.
+    NotesCard(Fetch, String),
     /// Opens the Show window on the item.
     Show(String),
 }
@@ -54,6 +59,27 @@ const CARD_WORDS: [(&str, Fetch); 4] = [
     ("card-name", Fetch::CardName),
 ];
 
+const NOTES_CARD_WORDS: [(&str, Fetch); 4] = [
+    ("notes-card-number", Fetch::CardNumber),
+    ("notes-card-expiry", Fetch::CardExpiry),
+    ("notes-card-code", Fetch::CardCode),
+    ("notes-card-name", Fetch::CardName),
+];
+
+fn card_word(words: &[(&'static str, Fetch)], what: Fetch) -> &'static str {
+    words
+        .iter()
+        .find(|(_, field)| *field == what)
+        .map_or(words[0].0, |(word, _)| word)
+}
+
+fn card_field(words: &[(&str, Fetch)], word: &str) -> Option<Fetch> {
+    words
+        .iter()
+        .find(|(card, _)| *card == word)
+        .map(|(_, what)| *what)
+}
+
 impl Command {
     pub fn text(&self) -> String {
         match self {
@@ -64,12 +90,9 @@ impl Command {
             Command::Totp(id) => format!("totp:{id}"),
             Command::Notes(id) => format!("notes:{id}"),
             Command::Show(id) => format!("show:{id}"),
-            Command::Card(what, id) => {
-                let word = CARD_WORDS
-                    .iter()
-                    .find(|(_, field)| field == what)
-                    .map_or("card-number", |(word, _)| word);
-                format!("{word}:{id}")
+            Command::Card(what, id) => format!("{}:{id}", card_word(&CARD_WORDS, *what)),
+            Command::NotesCard(what, id) => {
+                format!("{}:{id}", card_word(&NOTES_CARD_WORDS, *what))
             }
         }
     }
@@ -81,10 +104,12 @@ impl Command {
             Some(("totp", id)) => Some(Command::Totp(id.to_string())),
             Some(("notes", id)) => Some(Command::Notes(id.to_string())),
             Some(("show", id)) => Some(Command::Show(id.to_string())),
-            Some((word, id)) => CARD_WORDS
-                .iter()
-                .find(|(card, _)| *card == word)
-                .map(|(_, what)| Command::Card(*what, id.to_string())),
+            Some((word, id)) => card_field(&CARD_WORDS, word)
+                .map(|what| Command::Card(what, id.to_string()))
+                .or_else(|| {
+                    card_field(&NOTES_CARD_WORDS, word)
+                        .map(|what| Command::NotesCard(what, id.to_string()))
+                }),
             None if text == "unlock" => Some(Command::Unlock),
             None if text == "retry" => Some(Command::Retry),
             None => None,
@@ -184,25 +209,62 @@ fn show_choice(item: &Item) -> Choice {
     provider(SHOW, Command::Show(item.id.clone()))
 }
 
+/// "Card in notes · •••• 4242".
+fn notes_card_line(card: &Full) -> String {
+    format!(
+        "{CARD_IN_NOTES} \u{b7} \u{2022}\u{2022}\u{2022}\u{2022} {}",
+        notes_card::last4(card)
+    )
+}
+
+/// The copies of a card found in the notes, the number only when it is
+/// not on Enter; fields the notes do not hold are left out.
+fn notes_card_choices(item: &Item, card: &Full, number: bool) -> Vec<Choice> {
+    [
+        (COPY_CARD_NUMBER, Fetch::CardNumber, &card.number, number),
+        (COPY_EXPIRY, Fetch::CardExpiry, &card.expiry, true),
+        (COPY_CODE, Fetch::CardCode, &card.code, true),
+        (COPY_HOLDER, Fetch::CardName, &card.holder, true),
+    ]
+    .into_iter()
+    .filter(|(_, _, text, wanted)| *wanted && !text.is_empty())
+    .map(|(label, what, _, _)| provider(label, Command::NotesCard(what, item.id.clone())))
+    .collect()
+}
+
 fn login_row(item: &Item, score: i32) -> ResultItem {
     let host = item.uri.as_deref().and_then(host_of);
-    let subtitle = [Some(item.username.clone()), host]
-        .into_iter()
-        .flatten()
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>()
-        .join(" \u{b7} ");
+    let in_notes = notes_card::find(item.notes.expose());
+    let subtitle = [
+        Some(item.username.clone()),
+        host,
+        in_notes.as_ref().map(notes_card_line),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|part| !part.is_empty())
+    .collect::<Vec<_>>()
+    .join(" \u{b7} ");
     let site = item.uri.as_deref().and_then(web_address);
     let notes = !item.notes.is_empty();
     // A login kept only for its notes copies those on Enter.
     let notes_first = notes && !item.password;
-    let enter = if notes_first {
+    let card_first = notes_first && in_notes.is_some();
+    let enter = if card_first {
+        provider(
+            COPY_CARD_NUMBER,
+            Command::NotesCard(Fetch::CardNumber, item.id.clone()),
+        )
+    } else if notes_first {
         notes_choice(item)
     } else {
         provider(COPY_PASSWORD, Command::Password(item.id.clone()))
     };
-    let mut more = Vec::new();
-    if notes && !notes_first {
+    let mut more = in_notes
+        .as_ref()
+        .map(|card| notes_card_choices(item, card, !card_first))
+        .unwrap_or_default();
+    if notes && (card_first || !notes_first) {
         more.push(notes_choice(item));
     }
     if notes {
@@ -233,10 +295,21 @@ fn with_folder(line: String, item: &Item) -> String {
 }
 
 fn note_row(item: &Item, score: i32) -> ResultItem {
-    let subtitle = with_folder(NOTE_LINE.to_string(), item);
+    let mut subtitle = with_folder(NOTE_LINE.to_string(), item);
+    let (enter, mut more) = match notes_card::find(item.notes.expose()) {
+        Some(card) => {
+            subtitle = format!("{subtitle} \u{b7} {}", notes_card_line(&card));
+            let number = Command::NotesCard(Fetch::CardNumber, item.id.clone());
+            let mut more = notes_card_choices(item, &card, false);
+            more.push(notes_choice(item));
+            (provider(COPY_CARD_NUMBER, number), more)
+        }
+        None => (notes_choice(item), Vec::new()),
+    };
+    more.push(show_choice(item));
     ResultItem {
-        enter: Some(notes_choice(item)),
-        more: vec![show_choice(item)],
+        enter: Some(enter),
+        more,
         ..row(item, subtitle, Glyph::Command, score)
     }
 }

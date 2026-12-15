@@ -54,6 +54,32 @@ palette.
 | `Enter` | **Copy card number** |
 | `→`, then pick | **Copy expiry** (MM/YYYY), **Copy security code**, **Copy cardholder name**, **Copy notes** (with notes), **Show** |
 
+### A card kept in notes
+
+A login or a secure note whose notes hold a card number (13 to 19 digits,
+with spaces or dashes or none, that pass the card check sum) gets "Card in
+notes · •••• 4242" at the end of its second line. `Enter` is **Copy card
+number** on a secure note or a login with no password; a login with a
+password keeps **Copy password** on `Enter` and puts **Copy card number**
+first after `→`. After `→` come **Copy expiry**, **Copy security code** and
+**Copy cardholder name**, each only when the notes hold it, then **Copy
+notes** and **Show**. The Show window lists the same fields before the
+notes.
+
+What WinCraft reads in the notes:
+
+- the expiry: MM/YY, MM/YYYY, MM-YY, MM.YY or MM-YYYY, copied as MM/YYYY;
+  a full date such as 12.05.2024 is not an expiry;
+- the security code: 3 or 4 digits after CVV, CVC, CVV2, CVC2, CID, CSC,
+  "code", "security code" or "код" (any case, with or without `:`), but
+  not after "PIN code"; with no label, the only 3-digit group outside the
+  number and the expiry;
+- the cardholder's name: the rest of a line that starts with Name, Holder,
+  Cardholder, "Ім'я" or "Власник".
+
+Nothing of this is kept: WinCraft reads the notes again when it draws the
+row, copies a field or opens the Show window.
+
 ### Copies
 
 Everything copied except a username is kept out of Windows clipboard
@@ -64,7 +90,8 @@ is still on the clipboard: anything you copied since stays.
 ### The Show window
 
 **Show** opens a small window titled "WinCraft · {item name}" with a
-card's number, expiry, security code and cardholder name, or the notes.
+card's number, expiry, security code and cardholder name, or the notes
+(after the card fields found in them, see "A card kept in notes").
 Each value can be selected, and each has a **Copy** button that copies it
 the same way. The window counts down and closes by itself after 60
 seconds; `Esc` or **Close** closes it at once, and it closes when the

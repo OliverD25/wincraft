@@ -5,6 +5,7 @@
 
 mod card;
 mod jobs;
+mod notes_card;
 mod parse;
 mod password_box;
 mod provider;

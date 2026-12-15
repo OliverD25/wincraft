@@ -551,4 +551,5 @@ fn the_clear_setting_stays_in_range() {
 }
 
 mod kinds;
+mod notes_card;
 mod search;
