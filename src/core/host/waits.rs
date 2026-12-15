@@ -3,9 +3,9 @@
 //! borrow, like the shell hook, because the marks live outside Host.
 
 use super::*;
-use crate::core::attention;
 use crate::core::claude_waits::{self, Ask, Kind};
 use crate::core::windows_list;
+use crate::core::{attention, claude_hold, clock};
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::UI::WindowsAndMessaging::{FlashWindowEx, FLASHWINFO, FLASHW_TRAY};
 
@@ -24,6 +24,9 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
     } else {
         unsafe { std::slice::from_raw_parts(data.lpData as *const u8, data.cbData as usize) }
     };
+    if data.dwData == claude_hold::HOLD_CODE {
+        return hold(bytes);
+    }
     let Some((kind, ask, title)) = claude_waits::decode_ask(data.dwData, bytes) else {
         return 0;
     };
@@ -35,6 +38,7 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
                     Kind::Waiting => attention.session_wait(session, ask),
                     Kind::Answered => {
                         attention.session_answered(session);
+                        claude_hold::note_answered(session, clock::now_ms());
                     }
                 }
             });
@@ -47,6 +51,38 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
         Kind::Answered => clear_answered(&title, &matched),
     };
     claude_waits::reply_for(touched)
+}
+
+/// The hook asks whether WinCraft holds a question or an approval on
+/// ClaudeDeck's card. Answers `claude_hold::reply_code` of the seconds;
+/// 1 is no hold.
+fn hold(bytes: &[u8]) -> LRESULT {
+    let hold_s = claude_hold::hold();
+    let request = claude_waits::decode_text(bytes).and_then(|id| {
+        let dir = claude_hold::dir_in(&crate::core::claude_hook::state_dir());
+        claude_hold::read_request(&dir, &id)
+    });
+    let Some(request) = request.filter(|_| hold_s > 0) else {
+        return claude_hold::reply_code(0);
+    };
+    let foreground = unsafe { GetForegroundWindow() } as isize;
+    let in_front = super::claude::windows_of_session(&request.session).contains(&foreground);
+    let fits = crate::core::claude_hook::settings::settings_path().is_some_and(|path| {
+        crate::core::claude_hook::settings::status_of(&path, hold_s).connected()
+    });
+    let secs = claude_hold::agree(hold_s, in_front, crate::core::notice::quiet::now(), fits);
+    log::info!(
+        "claude hold: {} for {} s ({}in front, hook {})",
+        request.id,
+        secs,
+        if in_front { "" } else { "not " },
+        if fits { "fits" } else { "too short or off" }
+    );
+    if secs > 0 {
+        claude_hold::push_new(&request.id);
+        crate::core::host::post_to_plugins(claude_hold::POST_ID);
+    }
+    claude_hold::reply_code(secs)
 }
 
 /// The visible Claude windows whose app title is `title`, or the one named

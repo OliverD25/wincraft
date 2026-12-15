@@ -68,6 +68,21 @@ pub(super) fn fields() -> Vec<SettingField> {
             kind: FieldKind::Toggle,
         },
         SettingField {
+            key: ANSWER_KEY,
+            label: answer::LABEL,
+            help: answer::HELP,
+            kind: FieldKind::Toggle,
+        },
+        SettingField {
+            key: HOLD_KEY,
+            label: answer::HOLD_LABEL,
+            help: answer::HOLD_HELP,
+            kind: FieldKind::Number {
+                min: answer::MIN_HOLD_S as f64,
+                max: answer::MAX_HOLD_S as f64,
+            },
+        },
+        SettingField {
             key: MARK_KEY,
             label: "Status mark",
             help: "A shape for each status, a shape and a short word, or no mark.",

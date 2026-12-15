@@ -7,6 +7,7 @@
 //! asks the host every few seconds to read the chats again
 //! (`HostRequest::ClaudeDeckRefresh`); when it is closed nothing runs.
 
+mod answer;
 mod arrange;
 mod cold;
 mod context;
@@ -111,6 +112,8 @@ const TRAY_KEY: &str = "tray_count";
 const LIVE_KEY: &str = "live_in_tray";
 const SERVERS_KEY: &str = "servers";
 const NOTIFY_KEY: &str = notice::KEY;
+const ANSWER_KEY: &str = answer::KEY;
+const HOLD_KEY: &str = answer::HOLD_KEY;
 /// Not on the settings page: the window's mini mode, kept across restarts.
 pub(crate) const MINI_KEY: &str = "mini_mode";
 
@@ -162,6 +165,10 @@ pub struct Settings {
     pub tray_count: bool,
     /// A card when a chat starts to need the user.
     pub notify: bool,
+    /// A question or approval waits on the card to be answered there.
+    pub answer: bool,
+    /// How long it waits there, in seconds.
+    pub hold_s: u64,
     /// Live in the tray: its own tray icon, no taskbar button.
     pub tray_home: bool,
     /// The narrow column of marks instead of the list.
@@ -191,6 +198,8 @@ impl Default for Settings {
             fade: true,
             tray_count: true,
             notify: true,
+            answer: true,
+            hold_s: answer::DEFAULT_HOLD_S,
             tray_home: true,
             mini: false,
             servers: Vec::new(),
@@ -237,6 +246,8 @@ impl Settings {
             fade: flag(FADE_KEY, defaults.fade),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
             notify: flag(NOTIFY_KEY, defaults.notify),
+            answer: flag(ANSWER_KEY, defaults.answer),
+            hold_s: answer::read_hold(settings),
             tray_home: flag(LIVE_KEY, defaults.tray_home),
             mini: flag(MINI_KEY, defaults.mini),
             servers: servers::parse_servers(
@@ -292,6 +303,13 @@ impl ClaudeDeck {
             shared.open = true;
         }
         host::show_window(ID, window::WINDOW_ID);
+    }
+
+    /// "Hold a question on the card", in seconds.
+    fn hold_s(&self) -> u64 {
+        self.shared
+            .lock()
+            .map_or(answer::DEFAULT_HOLD_S, |shared| shared.settings.hold_s)
     }
 
     fn servers(&self) -> Vec<String> {
@@ -381,6 +399,8 @@ impl WinCraftPlugin for ClaudeDeck {
             FADE_KEY: true,
             TRAY_KEY: true,
             NOTIFY_KEY: true,
+            ANSWER_KEY: true,
+            HOLD_KEY: answer::DEFAULT_HOLD_S,
             LIVE_KEY: true,
             SERVERS_KEY: "",
         })
@@ -399,12 +419,12 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn dynamic_fields(&self) -> Vec<DynamicField> {
-        vec![hook_link::field()]
+        vec![hook_link::field(self.hold_s())]
     }
 
     fn on_button(&mut self, key: &str) {
         if key == hook_link::KEY {
-            hook_link::press();
+            hook_link::press(self.hold_s());
         }
     }
 
@@ -462,6 +482,7 @@ impl WinCraftPlugin for ClaudeDeck {
                 default: Hotkey::NONE,
             },
             notice::hotkey(),
+            answer::hotkey(),
         ]
     }
 
@@ -492,6 +513,7 @@ impl WinCraftPlugin for ClaudeDeck {
             ACTION_TOKEN_MARK => token_mark::run(&self.shared, token_mark::Asked::Flip),
             ACTION_TOKEN_COUNTS => token_mark::run(&self.shared, token_mark::Asked::Counts),
             notice::ACTION => self.open_waiting(),
+            answer::ACTION => self.answer_on_card(),
             _ => {}
         }
     }
@@ -574,6 +596,7 @@ impl WinCraftPlugin for ClaudeDeck {
             token_mark::command(token_mark::Asked::Flip),
             token_mark::command(token_mark::Asked::Counts),
             notice::command(),
+            answer::command(),
         ]
     }
 
@@ -584,6 +607,10 @@ impl WinCraftPlugin for ClaudeDeck {
         }
         if id == notice::COMMAND_ID {
             self.open_waiting();
+            return;
+        }
+        if id == answer::COMMAND_ID {
+            self.answer_on_card();
             return;
         }
         if id == COMMAND_SHOW {

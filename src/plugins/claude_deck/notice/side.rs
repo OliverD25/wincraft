@@ -9,8 +9,13 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER}
 use crate::core::notice::card::{CardNotice, Part};
 use crate::core::notice::listen::{Heard, Listener};
 use crate::core::notice::quiet;
-use crate::core::{claude_app, claude_sessions, claude_windows, host, instance, window_actions};
+use crate::core::{
+    claude_app, claude_hold, claude_sessions, claude_windows, host, instance, window_actions,
+};
 
+use super::super::answer::card::Hit;
+use super::super::answer::held::Handle;
+use super::super::answer::window::AnswerWindow;
 use super::super::model::Chat;
 use super::super::open_app::{self, OpenWay};
 use super::super::select::waits;
@@ -20,19 +25,31 @@ use super::super::{may_activate, ClaudeDeck};
 use super::{card, collect, run_command, Look, Rules, Step, Waiting, Way};
 
 const TIMER_ID: usize = 0xC1A0_DEC4;
-const POST_ID: usize = 0xC1A0_DEC4;
+pub(super) const POST_ID: usize = 0xC1A0_DEC4;
 const EVERY_MS: u32 = 1000;
-const LISTEN_CLASS: &str = "WinCraftClaudeDeckNoticeListen";
+pub(super) const LISTEN_CLASS: &str = "WinCraftClaudeDeckNoticeListen";
 const CARD_CLASS: &str = "WinCraftClaudeDeckNotice";
 
 /// The plugin's side of the card, on the host thread.
 #[derive(Default)]
 pub(in crate::plugins::claude_deck) struct NoticeSide {
-    rules: Rules,
-    card: Option<CardNotice>,
-    listener: Option<Listener>,
+    pub(super) rules: Rules,
+    pub(super) card: Option<CardNotice>,
+    pub(super) listener: Option<Listener>,
     timer: bool,
-    hover: bool,
+    pub(super) hover: bool,
+    /// The held questions and approvals, shared with the Waits for you tab.
+    pub(super) answers: Handle,
+    /// The answer card, and the held question it shows.
+    pub(super) answer: Option<AnswerWindow>,
+    pub(super) answer_id: Option<String>,
+    pub(super) answer_hover: Option<Hit>,
+    /// The answer card has the keyboard, and the window that had it.
+    pub(super) keyboard: bool,
+    pub(super) keyboard_before: isize,
+    /// Chats answered from the card: no plain card for them until this
+    /// time, while their mark clears.
+    pub(super) hushed: Vec<(String, u64)>,
 }
 
 /// The waiting chats as read last; None when the list is busy now.
@@ -45,7 +62,7 @@ fn gather(state: &Mutex<DeckUi>) -> Option<Vec<Waiting>> {
 /// The chats that wait. Runs each second, also while ClaudeDeck is
 /// hidden, so it copies only the chats that wait, not every chat and
 /// every server's replies.
-fn waiting_now(state: &DeckUi) -> Vec<Waiting> {
+pub(super) fn waiting_now(state: &DeckUi) -> Vec<Waiting> {
     let wait = |chat: &Chat| waits(chat.mark);
     collect(
         &window::listed_where(state, wait),
@@ -56,7 +73,7 @@ fn waiting_now(state: &DeckUi) -> Vec<Waiting> {
 
 /// Opens a waiting chat as Enter on its row does. A test copy only says
 /// so (Principle 1).
-fn open(wait: &Waiting) {
+pub(super) fn open(wait: &Waiting) {
     if instance::is_test() {
         log::info!(
             "read-only test instance: opening \"{}\" skipped",
@@ -102,6 +119,7 @@ impl ClaudeDeck {
         if !on {
             self.close_card();
         }
+        self.answer_policy(on);
     }
 
     pub(in crate::plugins::claude_deck) fn notice_stop(&mut self) {
@@ -109,6 +127,7 @@ impl ClaudeDeck {
             unsafe { KillTimer(self.home_hwnd() as HWND, TIMER_ID) };
             self.notice.timer = false;
         }
+        self.answer_policy(false);
         self.close_card();
         self.notice.listener = None;
     }
@@ -122,6 +141,9 @@ impl ClaudeDeck {
     pub(in crate::plugins::claude_deck) fn on_notice_message(&mut self, msg: u32, wparam: usize) {
         if msg == WM_TIMER && wparam == TIMER_ID {
             self.notice_look();
+        }
+        if msg == host::PLUGIN_POST && wparam == claude_hold::POST_ID {
+            self.take_held();
         }
         if msg == host::PLUGIN_POST && wparam == POST_ID {
             let heard = self
@@ -137,9 +159,16 @@ impl ClaudeDeck {
     }
 
     fn notice_look(&mut self) {
-        let Some(waiting) = gather(&self.home.state) else {
+        // A held question on the answer card comes first; the plain card
+        // waits until it is gone.
+        if self.answer_look() {
+            return;
+        }
+        let Some(mut waiting) = gather(&self.home.state) else {
             return;
         };
+        let hushed = self.hushed(claude_sessions::now_ms());
+        waiting.retain(|wait| !hushed.contains(&wait.id));
         let front = claude_windows::foreground();
         let home = claude_app::home_chat();
         let look = Look {
@@ -183,6 +212,10 @@ impl ClaudeDeck {
     }
 
     fn on_heard(&mut self, what: Heard) {
+        if self.answer_up() {
+            self.on_answer_heard(what);
+            return;
+        }
         match what {
             Heard::Hover(on) => {
                 self.notice.hover = on;
@@ -215,6 +248,8 @@ impl ClaudeDeck {
                     Part::Link => self.open_with_pick(first_other),
                 }
             }
+            // Only the answer card tells where the mouse is and the keys.
+            Heard::Move(..) | Heard::Key(..) | Heard::Char(_) | Heard::Focus(_) => {}
         }
     }
 

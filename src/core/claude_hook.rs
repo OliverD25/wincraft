@@ -6,22 +6,29 @@
 //! with a `session:<id>` target (see `claude_waits`).
 //!
 //! It must stay quiet and fast: Claude Code waits for it, and the output
-//! or exit code of some hooks changes what Claude does. So it prints
-//! nothing, always exits 0, and does nothing when no WinCraft runs. It
-//! never starts WinCraft and never writes WinCraft's log.
+//! or exit code of some hooks changes what Claude does. So it always exits
+//! 0, does nothing when no WinCraft runs, never starts WinCraft and never
+//! writes WinCraft's log. It prints one thing only: the decision JSON
+//! after the user answered a question or an approval on ClaudeDeck's card
+//! (`hold`). Only then may it wait, and only as long as the running
+//! WinCraft agreed to hold it.
 //!
 //! One small file per chat under `%LOCALAPPDATA%\WinCraft\claude-hook\`
 //! remembers why the chat was marked, so that only the right event clears
 //! the mark.
 
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::core::claude_hold;
 use crate::core::claude_waits::{self, Ask, Kind};
 use crate::core::config;
 
+mod decision;
+mod hold;
 mod json;
 pub mod settings;
 mod turn;
@@ -38,6 +45,8 @@ const MOST_INPUT_BYTES: u64 = 4 << 20;
 const ASK_TOOL: &str = "AskUserQuestion";
 /// The `by` of a mark set when a turn ended with a question.
 const STOP_ASKS: &str = "Stop (reply asks)";
+/// How often a held hook looks for the user's answer.
+const HOLD_POLL: Duration = Duration::from_millis(150);
 
 /// The fields of the hook's input this command reads. Every other field is
 /// skipped.
@@ -51,6 +60,10 @@ pub struct Input {
     pub tool_use_id: Option<String>,
     pub notification_type: Option<String>,
     pub last_assistant_message: Option<String>,
+    /// The tool's input, its keys in their order (`updatedInput` must
+    /// give it back whole).
+    pub tool_input: Option<json::Json>,
+    pub cwd: Option<String>,
 }
 
 impl Input {
@@ -263,7 +276,8 @@ pub fn handle(input: &Input, dir: &Path, send: &mut dyn FnMut(Kind, Ask, &str)) 
 }
 
 /// The whole command: reads stdin and tells the running WinCraft. Quiet in
-/// every case.
+/// every case but one: a question or approval the user answered on the
+/// card prints its decision JSON.
 pub fn run() {
     let mut text = String::new();
     if std::io::stdin()
@@ -282,6 +296,12 @@ pub fn run() {
     handle(&input, &state_dir(), &mut |kind, ask, target| {
         let _ = claude_waits::run_as(kind, ask, target);
     });
+    let holds = claude_hold::dir_in(&state_dir());
+    if let Some(text) = hold::run(&input, &holds, claude_hold::ask_wincraft, HOLD_POLL) {
+        let mut out = std::io::stdout().lock();
+        let _ = writeln!(out, "{text}");
+        let _ = out.flush();
+    }
 }
 
 #[cfg(test)]

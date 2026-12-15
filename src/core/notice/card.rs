@@ -13,7 +13,7 @@ use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMA
 use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWLP_USERDATA};
 
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
-use crate::core::layered::Layered;
+use crate::core::layered::{Layered, Run};
 use crate::core::panel_look as look;
 use crate::core::theme::{self, Tokens};
 use crate::ui::taskbar_badges;
@@ -73,20 +73,20 @@ impl Parts {
 
 // Sizes in logical pixels, from the design (ClaudeDeck section 20).
 pub const WIDTH: f32 = 360.0;
-const PAD_TOP: f32 = 10.0;
-const PAD_X: f32 = 12.0;
-const PAD_BOTTOM: f32 = 12.0;
+pub const PAD_TOP: f32 = 10.0;
+pub const PAD_X: f32 = 12.0;
+pub const PAD_BOTTOM: f32 = 12.0;
 const TILE: f32 = 14.0;
 const CLOSE: f32 = 12.0;
 /// The ×'s click area, larger than its drawing.
 const CLOSE_HIT: f32 = 24.0;
-const MARK: f32 = 14.0;
-const BUTTON_H: f32 = 26.0;
-const BUTTON_PAD: f32 = 14.0;
+pub const MARK: f32 = 14.0;
+pub const BUTTON_H: f32 = 26.0;
+pub const BUTTON_PAD: f32 = 14.0;
 /// From the main monitor's work area edges.
 const EDGE: f32 = 12.0;
 /// The text on the amber button and tile, as in the design.
-const ON_ACCENT: Color32 = Color32::from_rgb(0x1c, 0x1a, 0x19);
+pub const ON_ACCENT: Color32 = Color32::from_rgb(0x1c, 0x1a, 0x19);
 
 const SMALL: usize = 0;
 const BODY_SEMI: usize = 1;
@@ -120,6 +120,72 @@ pub fn wrap(fonts: &Fonts, text: &str, index: usize, max: i32, lines: usize) -> 
     out
 }
 
+/// The header's height: the small line or the tile, whichever is taller.
+/// `fonts` has the small font first.
+pub fn header_height(fonts: &Fonts, scale: f32) -> f32 {
+    (fonts.measure("Ag", SMALL).1 as f32).max(TILE * scale)
+}
+
+/// Draws the first line of a card in `panel`: the WinCraft tile,
+/// "WinCraft · <app>" and the ×, so the user knows who talks (Principle
+/// 1). `fonts` has the small font first. Returns the ×'s click area.
+pub fn header(
+    canvas: &mut Canvas,
+    fonts: &Fonts,
+    runs: &mut Vec<Run>,
+    panel: Area,
+    tokens: &Tokens,
+    scale: f32,
+    app: &str,
+) -> Area {
+    let px = |logical: f32| logical * scale;
+    let small_h = fonts.measure("Ag", SMALL).1 as f32;
+    let header_h = header_height(fonts, scale);
+    let left = panel.x + px(PAD_X);
+    let right = panel.right() - px(PAD_X);
+    let header_mid = panel.y + px(PAD_TOP) + header_h / 2.0;
+    let tile = Area::new(left, header_mid - px(TILE) / 2.0, px(TILE), px(TILE));
+    canvas.fill(tile.inset(px(0.5)), px(3.0), tokens.accent);
+    let (cx, cy) = (tile.x + tile.w / 2.0, tile.y + tile.h / 2.0);
+    canvas.polyline(
+        &[(cx - px(3.0), cy), (cx + px(3.0), cy)],
+        px(1.6),
+        ON_ACCENT,
+    );
+    canvas.polyline(
+        &[(cx, cy - px(3.0)), (cx, cy + px(3.0))],
+        px(1.6),
+        ON_ACCENT,
+    );
+    let name = format!("WinCraft \u{b7} {app}");
+    runs.push(fonts.run(
+        &name,
+        SMALL,
+        tokens.text_secondary,
+        (tile.right() + px(6.0)).round() as i32,
+        (header_mid - small_h / 2.0).round() as i32,
+    ));
+    let cross = Area::new(
+        right - px(CLOSE),
+        header_mid - px(CLOSE) / 2.0,
+        px(CLOSE),
+        px(CLOSE),
+    );
+    let (a, b) = (px(3.0), px(9.0));
+    canvas.polyline(
+        &[(cross.x + a, cross.y + a), (cross.x + b, cross.y + b)],
+        px(1.5),
+        tokens.text_secondary,
+    );
+    canvas.polyline(
+        &[(cross.x + b, cross.y + a), (cross.x + a, cross.y + b)],
+        px(1.5),
+        tokens.text_secondary,
+    );
+    let grow = (px(CLOSE_HIT) - px(CLOSE)) / 2.0;
+    Area::new(cross.x - grow, cross.y - grow, px(CLOSE_HIT), px(CLOSE_HIT))
+}
+
 /// The picture and where its parts are. `hover` draws the accent rim the
 /// card has while the mouse rests on it.
 pub fn render(card: &Card, scale: f32, tokens: &Tokens, hover: bool) -> (Canvas, Parts) {
@@ -143,7 +209,7 @@ pub fn render(card: &Card, scale: f32, tokens: &Tokens, hover: bool) -> (Canvas,
         .as_deref()
         .map(|text| wrap(&fonts, text, SMALL, room, 2))
         .unwrap_or_default();
-    let header_h = line(SMALL).max(px(TILE));
+    let header_h = header_height(&fonts, scale);
     let body_h = line(BODY_SEMI)
         + if detail.is_empty() {
             0.0
@@ -164,49 +230,15 @@ pub fn render(card: &Card, scale: f32, tokens: &Tokens, hover: bool) -> (Canvas,
     let left = panel.x + px(PAD_X);
     let right = panel.right() - px(PAD_X);
     let mut runs = Vec::new();
-
-    // The header: tile, "WinCraft · app", ×.
-    let header_mid = panel.y + px(PAD_TOP) + header_h / 2.0;
-    let tile = Area::new(left, header_mid - px(TILE) / 2.0, px(TILE), px(TILE));
-    canvas.fill(tile.inset(px(0.5)), px(3.0), tokens.accent);
-    let (cx, cy) = (tile.x + tile.w / 2.0, tile.y + tile.h / 2.0);
-    canvas.polyline(
-        &[(cx - px(3.0), cy), (cx + px(3.0), cy)],
-        px(1.6),
-        ON_ACCENT,
+    let close = header(
+        &mut canvas,
+        &fonts,
+        &mut runs,
+        panel,
+        tokens,
+        scale,
+        card.app,
     );
-    canvas.polyline(
-        &[(cx, cy - px(3.0)), (cx, cy + px(3.0))],
-        px(1.6),
-        ON_ACCENT,
-    );
-    let name = format!("WinCraft \u{b7} {}", card.app);
-    runs.push(fonts.run(
-        &name,
-        SMALL,
-        tokens.text_secondary,
-        (tile.right() + px(6.0)).round() as i32,
-        (header_mid - line(SMALL) / 2.0).round() as i32,
-    ));
-    let cross = Area::new(
-        right - px(CLOSE),
-        header_mid - px(CLOSE) / 2.0,
-        px(CLOSE),
-        px(CLOSE),
-    );
-    let (a, b) = (px(3.0), px(9.0));
-    canvas.polyline(
-        &[(cross.x + a, cross.y + a), (cross.x + b, cross.y + b)],
-        px(1.5),
-        tokens.text_secondary,
-    );
-    canvas.polyline(
-        &[(cross.x + b, cross.y + a), (cross.x + a, cross.y + b)],
-        px(1.5),
-        tokens.text_secondary,
-    );
-    let grow = (px(CLOSE_HIT) - px(CLOSE)) / 2.0;
-    let close = Area::new(cross.x - grow, cross.y - grow, px(CLOSE_HIT), px(CLOSE_HIT));
 
     // The mark, the title and the detail.
     let mut y = panel.y + px(PAD_TOP) + header_h + px(8.0);

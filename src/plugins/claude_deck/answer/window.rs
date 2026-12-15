@@ -1,0 +1,140 @@
+//! The answer card on screen: a layered window above the taskbar, like
+//! the shared notice card, that also tells where the mouse is and, while
+//! the user gave it the keyboard (the hotkey, or a click on "Other"), the
+//! keys typed. Clicks never take the keyboard by themselves.
+
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY};
+use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_SHIFT,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    DefWindowProcW, GetForegroundWindow, GetWindowLongPtrW, PostMessageW, SetWindowLongPtrW,
+    GWLP_USERDATA, MA_NOACTIVATE, WM_CHAR, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONUP,
+    WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_SETFOCUS,
+};
+
+use super::card::{render, Parts, View};
+use crate::core::canvas::Canvas;
+use crate::core::layered::Layered;
+use crate::core::notice::card::place;
+use crate::core::notice::{
+    WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
+    WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE,
+};
+use crate::core::theme;
+use crate::ui::taskbar_badges;
+
+/// The answer card on screen; dropping it takes it away.
+pub struct AnswerWindow {
+    window: Layered,
+    parts: Parts,
+    scale: f32,
+    work: [i32; 4],
+}
+
+impl AnswerWindow {
+    /// The card for `view` above the taskbar of the main monitor. What
+    /// the mouse and the keys do is posted to `target`.
+    pub fn show(view: &View, class_name: &str, target: HWND) -> Option<Self> {
+        let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+        let (work, scale) = taskbar_badges::work_area(monitor)?;
+        let window = Layered::create_with(class_name, answer_proc)
+            .map_err(|reason| log::warn!("the ClaudeDeck answer card could not be made: {reason}"))
+            .ok()?;
+        unsafe { SetWindowLongPtrW(window.hwnd(), GWLP_USERDATA, target as isize) };
+        let mut card = Self {
+            window,
+            parts: Parts::default(),
+            scale,
+            work,
+        };
+        if !card.redraw(view) {
+            return None;
+        }
+        card.window.show();
+        Some(card)
+    }
+
+    /// Draws the card again, for the countdown, a pick or the mouse.
+    pub fn redraw(&mut self, view: &View) -> bool {
+        let (canvas, parts): (Canvas, Parts) = render(view, self.scale, &theme::current_tokens());
+        self.parts = parts;
+        let at = place(self.work, (canvas.width, canvas.height), self.scale);
+        self.window.present(&canvas.into_image(), at)
+    }
+
+    pub fn parts(&self) -> &Parts {
+        &self.parts
+    }
+
+    pub fn hwnd(&self) -> HWND {
+        self.window.hwnd()
+    }
+
+    /// Whether the card has the keyboard now.
+    pub fn has_keyboard(&self) -> bool {
+        let front = unsafe { GetForegroundWindow() };
+        front == self.window.hwnd()
+    }
+}
+
+impl Drop for AnswerWindow {
+    fn drop(&mut self) {
+        self.window.destroy();
+    }
+}
+
+unsafe extern "system" fn answer_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    let target = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as HWND;
+    let post = |message: u32, wparam: WPARAM, lparam: LPARAM| unsafe {
+        PostMessageW(target, message, wparam, lparam);
+    };
+    match msg {
+        WM_MOUSEACTIVATE => MA_NOACTIVATE as LRESULT,
+        WM_MOUSEMOVE => {
+            let mut track = TRACKMOUSEEVENT {
+                cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
+                dwFlags: TME_LEAVE,
+                hwndTrack: hwnd,
+                dwHoverTime: 0,
+            };
+            unsafe { TrackMouseEvent(&mut track) };
+            post(WM_APP_NOTICE_HOVER, 1, 0);
+            post(WM_APP_NOTICE_MOVE, 0, lparam);
+            0
+        }
+        WM_MOUSELEAVE => {
+            post(WM_APP_NOTICE_HOVER, 0, 0);
+            0
+        }
+        WM_LBUTTONUP => {
+            post(WM_APP_NOTICE_CLICK, 0, lparam);
+            0
+        }
+        WM_KEYDOWN => {
+            let shift = unsafe { GetKeyState(i32::from(VK_SHIFT)) } < 0;
+            post(WM_APP_NOTICE_KEY, wparam, isize::from(shift));
+            0
+        }
+        WM_CHAR => {
+            post(WM_APP_NOTICE_CHAR, wparam, 0);
+            0
+        }
+        WM_SETFOCUS => {
+            post(WM_APP_NOTICE_FOCUS, 1, 0);
+            0
+        }
+        WM_KILLFOCUS => {
+            post(WM_APP_NOTICE_FOCUS, 0, 0);
+            0
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
+}

@@ -235,13 +235,27 @@ impl Outcome {
 /// Hands the title to the running WinCraft, saying what the session waits
 /// for.
 pub fn run_as(kind: Kind, ask: Ask, title: &str) -> Outcome {
+    match send(code_for(kind, ask), title) {
+        None => Outcome::NotRunning,
+        Some(0) => Outcome::NoAnswer,
+        Some(result) => Outcome::Taken {
+            kind,
+            matched: result - 1,
+        },
+    }
+}
+
+/// Hands `text` to the running WinCraft in one `WM_COPYDATA` with this
+/// code. None when no WinCraft runs; else its answer, 0 when it took
+/// nothing or did not answer in time.
+pub fn send(code: usize, text: &str) -> Option<usize> {
     let hwnd = host_window();
     if hwnd.is_null() {
-        return Outcome::NotRunning;
+        return None;
     }
-    let text = encode(title);
+    let text = encode(text);
     let data = COPYDATASTRUCT {
-        dwData: code_for(kind, ask),
+        dwData: code,
         cbData: (text.len() * 2) as u32,
         lpData: text.as_ptr() as *mut std::ffi::c_void,
     };
@@ -257,13 +271,13 @@ pub fn run_as(kind: Kind, ask: Ask, title: &str) -> Outcome {
             &mut result,
         )
     };
-    if sent == 0 || result == 0 {
-        return Outcome::NoAnswer;
-    }
-    Outcome::Taken {
-        kind,
-        matched: result - 1,
-    }
+    Some(if sent == 0 { 0 } else { result })
+}
+
+/// The text of a copy in any code, as `decode` reads it: None for a copy
+/// that is too long, odd or empty.
+pub fn decode_text(bytes: &[u8]) -> Option<String> {
+    decode(Kind::Waiting.code(), bytes).map(|(_, text)| text)
 }
 
 /// The running WinCraft's host window of this instance; null when none

@@ -1,0 +1,151 @@
+//! The hold channel on scratch folders; the user's real folder is never
+//! touched.
+
+use super::*;
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("wincraft-hold-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn request(id: &str) -> Request {
+    Request {
+        id: id.to_string(),
+        session: "s-1".to_string(),
+        approval: false,
+        tool_name: "AskUserQuestion".to_string(),
+        tool_input: serde_json::json!({"questions": []}),
+        cwd: r"E:\a".to_string(),
+        pid: 7,
+        at: 1000,
+    }
+}
+
+#[test]
+fn ids_are_safe_file_names() {
+    assert_eq!(safe_id("toolu_01AB-c"), "toolu_01AB-c");
+    assert_eq!(safe_id(r"..\..\x y"), "xy");
+    let dir = Path::new(r"C:\d");
+    assert_eq!(ask_path(dir, "a/b"), dir.join("ab.ask.json"));
+    assert_eq!(reply_path(dir, "a"), dir.join("a.reply.json"));
+}
+
+#[test]
+fn the_first_answer_wins_and_the_hook_takes_it_once() {
+    let dir = scratch("first");
+    write_request(&dir, &request("t1")).unwrap();
+    assert_eq!(read_request(&dir, "t1"), Some(request("t1")));
+    assert!(waiting(&dir, "t1"));
+    let answers = Reply::Answers {
+        answers: vec![("Which one?".into(), "Blue".into())],
+    };
+    assert_eq!(answer(&dir, "t1", &answers), Sent::Taken);
+    assert_eq!(answer(&dir, "t1", &Reply::Pass), Sent::Already);
+    assert_eq!(take_reply(&dir, "t1"), Some(answers));
+    assert_eq!(take_reply(&dir, "t1"), None, "taken once");
+    finish(&dir, "t1");
+    assert!(!waiting(&dir, "t1"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_answer_after_the_hook_stopped_is_too_late_and_taken_back() {
+    let dir = scratch("late");
+    assert_eq!(answer(&dir, "gone", &Reply::Allow), Sent::TooLate);
+    assert!(!reply_path(&dir, "gone").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_hook_waits_up_to_the_hold_and_then_gives_up_quietly() {
+    let dir = scratch("wait");
+    write_request(&dir, &request("t2")).unwrap();
+    let start = Instant::now();
+    let got = wait(
+        &dir,
+        "t2",
+        Duration::from_millis(120),
+        Duration::from_millis(20),
+    );
+    assert_eq!(got, None);
+    assert!(start.elapsed() >= Duration::from_millis(120));
+    assert!(!waiting(&dir, "t2"), "the request is gone after the wait");
+    assert_eq!(answer(&dir, "t2", &Reply::Allow), Sent::TooLate);
+
+    write_request(&dir, &request("t3")).unwrap();
+    let writer = {
+        let dir = dir.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(40));
+            answer(&dir, "t3", &Reply::Deny)
+        })
+    };
+    let got = wait(
+        &dir,
+        "t3",
+        Duration::from_secs(5),
+        Duration::from_millis(10),
+    );
+    assert_eq!(got, Some(Reply::Deny));
+    assert_eq!(writer.join().unwrap(), Sent::Taken);
+    assert!(!waiting(&dir, "t3"));
+    assert!(!reply_path(&dir, "t3").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn replies_keep_their_shape_on_disk() {
+    let text = serde_json::to_string(&Reply::Answers {
+        answers: vec![("Q".into(), "A, B".into())],
+    })
+    .unwrap();
+    assert_eq!(text, r#"{"reply":"answers","answers":[["Q","A, B"]]}"#);
+    assert_eq!(
+        serde_json::to_string(&Reply::Pass).unwrap(),
+        r#"{"reply":"pass"}"#
+    );
+}
+
+#[test]
+fn old_requests_are_swept() {
+    let dir = scratch("sweep");
+    write_request(&dir, &request("old")).unwrap();
+    let mut fresh = request("new");
+    fresh.at = STALE_MS + 5000;
+    write_request(&dir, &fresh).unwrap();
+    sweep(&dir, STALE_MS + 6000);
+    assert!(!waiting(&dir, "old"));
+    assert!(waiting(&dir, "new"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn wincraft_holds_only_when_on_away_from_the_chat_and_with_room() {
+    assert_eq!(agree(120, false, false, true), 120);
+    assert_eq!(agree(0, false, false, true), 0, "setting off");
+    assert_eq!(agree(120, true, false, true), 0, "the chat is in front");
+    assert_eq!(agree(120, false, true, true), 0, "Windows asks for quiet");
+    assert_eq!(
+        agree(120, false, false, false),
+        0,
+        "the hook would be stopped first"
+    );
+    assert_eq!(reply_code(0), 1);
+    assert_eq!(secs_from(reply_code(120) as usize), 120);
+    assert_eq!(secs_from(0), 0, "an older WinCraft answers 0");
+    assert_eq!(secs_from(1), 0);
+}
+
+#[test]
+fn answered_chats_and_new_requests_are_remembered() {
+    note_answered("chat-a", 5000);
+    assert!(answered_since("chat-a", 5000));
+    assert!(!answered_since("chat-a", 5001));
+    assert!(!answered_since("chat-b", 0));
+    push_new("x1");
+    push_new("x2");
+    let taken = take_new();
+    assert!(taken.contains(&"x1".to_string()) && taken.contains(&"x2".to_string()));
+}

@@ -1,0 +1,411 @@
+//! The answer card's host-thread side: takes the questions and approvals
+//! the hook holds (`core::claude_hold`), shows the newest on the answer
+//! card, hears its mouse and keys, and hands the answer to the hook. While
+//! a held question is on the card, the plain card waits.
+
+use std::path::Path;
+
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ACCESS_DENIED, HWND};
+use windows_sys::Win32::System::Threading::{
+    GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+use crate::core::claude_hold::{self, Reply, Request};
+use crate::core::notice::listen::{Heard, Listener};
+use crate::core::{claude_sessions, clock, host, instance};
+
+use super::super::answer::card::{Hit, View};
+use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
+use super::super::answer::held::{End, Held, Press};
+use super::super::answer::window::AnswerWindow;
+use super::super::answer::IN_APP_BUTTON;
+use super::super::ClaudeDeck;
+use super::side::{open, waiting_now, LISTEN_CLASS, POST_ID};
+
+const ANSWER_CLASS: &str = "WinCraftClaudeDeckAnswer";
+/// How long a chat answered from the card gets no plain card, while its
+/// mark clears.
+const HUSH_MS: u64 = 15_000;
+/// `STILL_ACTIVE`: the exit code of a process that runs.
+const STILL_RUNNING: u32 = 259;
+pub(in crate::plugins::claude_deck) const NO_CARD: &str =
+    "ClaudeDeck: no question waits on the card.";
+
+/// Whether the hook's process still runs. A process WinCraft may not look
+/// at counts as running.
+fn alive(pid: u32) -> bool {
+    if pid == 0 {
+        return true;
+    }
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if handle.is_null() {
+        return unsafe { GetLastError() } == ERROR_ACCESS_DENIED;
+    }
+    let mut code = 0u32;
+    let read = unsafe { GetExitCodeProcess(handle, &mut code) } != 0;
+    unsafe { CloseHandle(handle) };
+    !read || code == STILL_RUNNING
+}
+
+/// The chat's name and ClaudeDeck's id for it, from the Claude app's
+/// sessions; a terminal chat is named by its folder.
+fn chat_of(request: &Request) -> (String, Option<String>) {
+    let (sessions, _) = claude_sessions::sessions();
+    if let Some(session) = sessions
+        .iter()
+        .find(|session| !request.session.is_empty() && session.cli_session_id == request.session)
+    {
+        return (session.title.clone(), Some(session.id.clone()));
+    }
+    let folder = Path::new(&request.cwd)
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default();
+    (folder, None)
+}
+
+impl ClaudeDeck {
+    /// Tells the hook whether WinCraft holds questions now. Holding off
+    /// lets every held one go to the app at once.
+    pub(in crate::plugins::claude_deck) fn answer_policy(&mut self, on: bool) {
+        let answer = self
+            .shared
+            .lock()
+            .is_ok_and(|shared| shared.settings.answer);
+        let hold = if on && answer { self.hold_s() } else { 0 };
+        claude_hold::set_hold(hold);
+        if hold == 0 {
+            self.pass_all();
+        }
+    }
+
+    /// Every held question goes to the app now: the plugin stops, or
+    /// "Answer from the card" was switched off.
+    pub(in crate::plugins::claude_deck) fn pass_all(&mut self) {
+        let now = clock::now_ms();
+        if let Ok(mut board) = self.notice.answers.lock() {
+            let open: Vec<String> = board.open().map(|held| held.id.clone()).collect();
+            for id in open {
+                board.finish(&id, Done::Reply(Reply::Pass), now);
+            }
+        }
+        self.close_answer();
+    }
+
+    /// The hook held new requests: they go on the board.
+    pub(in crate::plugins::claude_deck) fn take_held(&mut self) {
+        let ids = claude_hold::take_new();
+        if ids.is_empty() {
+            return;
+        }
+        let now = clock::now_ms();
+        let hold_s = claude_hold::hold();
+        if let Ok(mut board) = self.notice.answers.lock() {
+            let dir = board.dir();
+            claude_hold::sweep(&dir, now);
+            for id in ids {
+                let Some(request) = claude_hold::read_request(&dir, &id) else {
+                    continue;
+                };
+                let held = Held::new(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON);
+                match held {
+                    Some(held) => {
+                        log::info!("ClaudeDeck: holds \"{}\" ({id})", held.headline());
+                        board.add(held);
+                    }
+                    // Nothing WinCraft can show: the app asks at once.
+                    None => {
+                        claude_hold::answer(&dir, &id, &Reply::Pass);
+                    }
+                }
+            }
+        }
+        self.answer_look();
+    }
+
+    /// One look at the held questions: ends the ones that ran out or were
+    /// answered in the app, and shows the newest. Returns whether the
+    /// answer card is up, so the plain card waits.
+    pub(in crate::plugins::claude_deck) fn answer_look(&mut self) -> bool {
+        let now = clock::now_ms();
+        let Ok(mut board) = self.notice.answers.lock() else {
+            return false;
+        };
+        board.tick(now, alive, claude_hold::answered_since);
+        for held in &board.held {
+            let Some((end, at)) = held.end else {
+                continue;
+            };
+            // A hold that ran out goes to the app, and the plain card may
+            // say so.
+            if end == End::TimedOut {
+                continue;
+            }
+            for id in std::iter::once(&held.session).chain(held.chat.as_ref()) {
+                if !self.notice.hushed.iter().any(|(hushed, _)| hushed == id) {
+                    self.notice.hushed.push((id.clone(), at + HUSH_MS));
+                }
+            }
+        }
+        let shown = self.notice.answer_id.clone();
+        let keep = shown
+            .as_deref()
+            .and_then(|id| board.get(id))
+            .filter(|held| held.end.is_none_or(|(end, _)| end.words().is_some()));
+        let next = match keep {
+            Some(held) => Some(held.clone()),
+            None => board.newest().cloned(),
+        };
+        drop(board);
+        let Some(held) = next else {
+            self.close_answer();
+            return false;
+        };
+        if self.notice.answer_id.as_deref() != Some(held.id.as_str()) {
+            self.close_answer();
+            self.show_answer(&held);
+        } else {
+            self.redraw_answer(&held);
+        }
+        self.notice.answer.is_some()
+    }
+
+    /// The chats that get no plain card now.
+    pub(in crate::plugins::claude_deck) fn hushed(&mut self, now: u64) -> Vec<String> {
+        self.notice.hushed.retain(|(_, until)| *until > now);
+        self.notice
+            .hushed
+            .iter()
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
+    fn view<'a>(&self, held: &'a Held) -> View<'a> {
+        View {
+            held,
+            now: clock::now_ms(),
+            keyboard: self.notice.keyboard,
+            hover: self.notice.answer_hover,
+        }
+    }
+
+    fn show_answer(&mut self, held: &Held) {
+        // The plain card makes room.
+        self.notice.card = None;
+        self.notice.hover = false;
+        if self.notice.listener.is_none() {
+            match Listener::new(&instance::name(LISTEN_CLASS), POST_ID) {
+                Ok(listener) => self.notice.listener = Some(listener),
+                Err(reason) => log::warn!("the ClaudeDeck card cannot hear the mouse: {reason}"),
+            }
+        }
+        let Some(target) = self.notice.listener.as_ref().map(Listener::hwnd) else {
+            return;
+        };
+        let view = self.view(held);
+        self.notice.answer = AnswerWindow::show(&view, &instance::name(ANSWER_CLASS), target);
+        if self.notice.answer.is_some() {
+            self.notice.answer_id = Some(held.id.clone());
+            log::info!("ClaudeDeck: answer card for \"{}\"", held.headline());
+        }
+    }
+
+    fn redraw_answer(&mut self, held: &Held) {
+        let view = self.view(held);
+        if let Some(card) = self.notice.answer.as_mut() {
+            card.redraw(&view);
+        }
+    }
+
+    fn redraw_shown(&mut self) {
+        let held = self.shown_held();
+        if let Some(held) = held {
+            self.redraw_answer(&held);
+        }
+    }
+
+    fn shown_held(&self) -> Option<Held> {
+        let id = self.notice.answer_id.as_deref()?;
+        self.notice.answers.lock().ok()?.get(id).cloned()
+    }
+
+    pub(in crate::plugins::claude_deck) fn close_answer(&mut self) {
+        if self.notice.keyboard {
+            self.give_keyboard_back();
+        }
+        self.notice.answer = None;
+        self.notice.answer_id = None;
+        self.notice.answer_hover = None;
+    }
+
+    /// Whether the answer card is the one the mouse and keys are for.
+    pub(in crate::plugins::claude_deck) fn answer_up(&self) -> bool {
+        self.notice.answer.is_some()
+    }
+
+    /// What the answer card heard.
+    pub(in crate::plugins::claude_deck) fn on_answer_heard(&mut self, what: Heard) {
+        match what {
+            Heard::Hover(false) => {
+                self.notice.answer_hover = None;
+                self.redraw_shown();
+            }
+            Heard::Hover(true) => {}
+            Heard::Move(x, y) => {
+                let hit = self
+                    .notice
+                    .answer
+                    .as_ref()
+                    .map(|card| card.parts().hit(x, y));
+                if hit != self.notice.answer_hover {
+                    self.notice.answer_hover = hit;
+                    self.redraw_shown();
+                }
+            }
+            Heard::Click(x, y) => {
+                let Some(hit) = self
+                    .notice
+                    .answer
+                    .as_ref()
+                    .map(|card| card.parts().hit(x, y))
+                else {
+                    return;
+                };
+                match hit {
+                    // The × lets the question go to the app now, so the
+                    // chat does not wait for a card that is gone.
+                    Hit::Close => self.answer_done(Done::Reply(Reply::Pass), false),
+                    Hit::Press(press) => self.press(press),
+                    Hit::Body => {}
+                }
+            }
+            Heard::Key(vk, _) if vk == VK_ESCAPE => {
+                self.give_keyboard_back();
+                self.redraw_shown();
+            }
+            Heard::Key(vk, shift) => {
+                if let Some(key) = from_vk(vk, shift) {
+                    self.key(key);
+                }
+            }
+            Heard::Char(c) => {
+                if let Some(key) = from_char(c) {
+                    self.key(key);
+                }
+            }
+            Heard::Focus(on) => {
+                if !on && self.notice.keyboard {
+                    self.notice.keyboard = false;
+                    self.notice.keyboard_before = 0;
+                    self.redraw_shown();
+                }
+            }
+        }
+    }
+
+    fn with_shown(&mut self, act: impl FnOnce(&mut Held) -> Done) -> Option<Done> {
+        let id = self.notice.answer_id.clone()?;
+        let mut board = self.notice.answers.lock().ok()?;
+        let held = board.get_mut(&id).filter(|held| held.end.is_none())?;
+        Some(act(held))
+    }
+
+    fn press(&mut self, press: Press) {
+        let Some(done) = self.with_shown(|held| held.press(press)) else {
+            return;
+        };
+        if press == Press::Other && !self.notice.keyboard {
+            // Typing needs the keyboard.
+            self.take_keyboard();
+        }
+        self.answer_done(done, true);
+    }
+
+    fn key(&mut self, key: Key) {
+        if let Some(done) = self.with_shown(|held| held.key(key)) {
+            self.answer_done(done, true);
+        }
+    }
+
+    /// After a press or key: sends the answer when there is one. "Answer
+    /// in the app" also opens the chat when `open_chat`.
+    fn answer_done(&mut self, done: Done, open_chat: bool) {
+        let Some(id) = self.notice.answer_id.clone() else {
+            return;
+        };
+        if done == Done::Nothing {
+            self.redraw_shown();
+            return;
+        }
+        let end = self
+            .notice
+            .answers
+            .lock()
+            .ok()
+            .and_then(|mut board| board.finish(&id, done, clock::now_ms()));
+        if end == Some(End::InApp) && open_chat {
+            self.open_held_chat(&id);
+        }
+        self.answer_look();
+    }
+
+    /// Opens the held question's chat, as the card's Open does.
+    fn open_held_chat(&mut self, id: &str) {
+        let Some(held) = self
+            .notice
+            .answers
+            .lock()
+            .ok()
+            .and_then(|b| b.get(id).cloned())
+        else {
+            return;
+        };
+        let waiting = match self.home.state.lock() {
+            Ok(state) => waiting_now(&state),
+            Err(_) => Vec::new(),
+        };
+        if let Some(wait) = waiting.iter().find(|wait| held.shows(&wait.id)) {
+            self.notice.rules.handled(wait);
+            open(wait);
+        }
+    }
+
+    /// The hotkey and palette command "ClaudeDeck: Answer on the card".
+    pub(in crate::plugins::claude_deck) fn answer_on_card(&mut self) {
+        self.answer_look();
+        if self.notice.answer.is_none() {
+            host::notify("ClaudeDeck", NO_CARD);
+            return;
+        }
+        self.take_keyboard();
+        self.redraw_shown();
+    }
+
+    fn take_keyboard(&mut self) {
+        let Some(hwnd) = self.notice.answer.as_ref().map(AnswerWindow::hwnd) else {
+            return;
+        };
+        let before = unsafe { GetForegroundWindow() } as isize;
+        if before != hwnd as isize {
+            self.notice.keyboard_before = before;
+        }
+        host::bring_to_front(hwnd);
+        self.notice.keyboard = true;
+    }
+
+    /// Esc, or the answer was sent: the window that had the keyboard gets
+    /// it back. A test copy never brings another window forward.
+    fn give_keyboard_back(&mut self) {
+        self.notice.keyboard = false;
+        let before = std::mem::take(&mut self.notice.keyboard_before);
+        let has = self
+            .notice
+            .answer
+            .as_ref()
+            .is_some_and(AnswerWindow::has_keyboard);
+        if before != 0 && has && !instance::is_test() {
+            host::bring_to_front(before as HWND);
+        }
+    }
+}

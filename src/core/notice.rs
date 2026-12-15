@@ -36,6 +36,14 @@ pub const WM_APP_NOTICE_HOVER: u32 = WM_APP + 41;
 /// Posted to the plugin's window on a click, with the point in the
 /// notice's own pixels in `lParam`.
 pub const WM_APP_NOTICE_CLICK: u32 = WM_APP + 42;
+/// Posted by a card that takes the keyboard: the mouse moved to the point
+/// in `lParam`; a key went down (`wParam` the key, `lParam` 1 with Shift);
+/// a character was typed (`wParam`); the card got (1) or lost (0) the
+/// keyboard.
+pub const WM_APP_NOTICE_MOVE: u32 = WM_APP + 61;
+pub const WM_APP_NOTICE_KEY: u32 = WM_APP + 62;
+pub const WM_APP_NOTICE_CHAR: u32 = WM_APP + 63;
+pub const WM_APP_NOTICE_FOCUS: u32 = WM_APP + 64;
 
 /// Shown this long, or with Undo this long.
 pub const PLAIN_MS: u64 = 4000;

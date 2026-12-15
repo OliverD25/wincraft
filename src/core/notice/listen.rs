@@ -16,7 +16,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SetWindowLongPtrW, GWLP_USERDATA, HWND_MESSAGE, WNDCLASSW,
 };
 
-use super::{WM_APP_NOTICE_CLICK, WM_APP_NOTICE_HOVER};
+use super::{
+    WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
+    WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE,
+};
 use crate::core::{host, wide};
 
 /// What a notice heard.
@@ -26,6 +29,14 @@ pub enum Heard {
     Hover(bool),
     /// A click, at this point of the notice's own pixels.
     Click(i32, i32),
+    /// The mouse moved to this point (a card that tracks it).
+    Move(i32, i32),
+    /// A key went down on a card with the keyboard; true with Shift.
+    Key(u32, bool),
+    /// A character typed on a card with the keyboard.
+    Char(char),
+    /// The card got (true) or lost the keyboard.
+    Focus(bool),
 }
 
 thread_local! {
@@ -41,6 +52,13 @@ pub fn heard(msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<Heard> {
             let point = super::click_point(lparam);
             Some(Heard::Click(point.x, point.y))
         }
+        WM_APP_NOTICE_MOVE => {
+            let point = super::click_point(lparam);
+            Some(Heard::Move(point.x, point.y))
+        }
+        WM_APP_NOTICE_KEY => Some(Heard::Key(wparam as u32, lparam != 0)),
+        WM_APP_NOTICE_CHAR => char::from_u32(wparam as u32).map(Heard::Char),
+        WM_APP_NOTICE_FOCUS => Some(Heard::Focus(wparam != 0)),
         _ => None,
     }
 }
@@ -144,6 +162,19 @@ mod tests {
             Some(Heard::Click(25, 40))
         );
         assert_eq!(heard(0x0200, 0, 0), None);
+        assert_eq!(
+            heard(WM_APP_NOTICE_MOVE, 0, (7 << 16) | 3),
+            Some(Heard::Move(3, 7))
+        );
+        assert_eq!(
+            heard(WM_APP_NOTICE_KEY, 0x0D, 1),
+            Some(Heard::Key(0x0D, true))
+        );
+        assert_eq!(
+            heard(WM_APP_NOTICE_CHAR, 'é' as usize, 0),
+            Some(Heard::Char('é'))
+        );
+        assert_eq!(heard(WM_APP_NOTICE_FOCUS, 0, 0), Some(Heard::Focus(false)));
         queue(7, Heard::Hover(true));
         queue(8, Heard::Click(1, 2));
         queue(7, Heard::Click(3, 4));

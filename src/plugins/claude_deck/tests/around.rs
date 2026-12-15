@@ -32,8 +32,17 @@ fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
     let names: Vec<&str> = hotkeys.iter().map(|h| h.name).collect();
     assert_eq!(
         names,
-        ["open", "mini", "token_mark", "token_counts", "open_waiting"]
+        [
+            "open",
+            "mini",
+            "token_mark",
+            "token_counts",
+            "open_waiting",
+            "answer_on_card"
+        ]
     );
+    let answer = hotkeys[5].default;
+    assert_eq!(answer.vk, u32::from(b'U'), "Win+Alt+U, Free on 2026-12-15");
     assert_eq!(hotkeys[4].default, crate::core::traits::Hotkey::NONE);
     assert_eq!(hotkeys[0].default.vk, u32::from(b'X'));
     assert_eq!(hotkeys[1].default, crate::core::traits::Hotkey::NONE);

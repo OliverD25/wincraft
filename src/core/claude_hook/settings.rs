@@ -22,8 +22,13 @@ pub const EVENTS: [&str; 6] = [
     "UserPromptSubmit",
     "Stop",
 ];
-/// Claude Code stops a hook that takes longer, in seconds.
+/// Claude Code stops a hook that takes longer, in seconds: the events
+/// that only mark a chat.
 const TIMEOUT_S: u64 = 5;
+/// The events a question or an approval can wait on ClaudeDeck's card
+/// for: their hook may wait the hold time, plus this much room.
+const HOLD_EVENTS: [&str; 2] = ["PreToolUse", "PermissionRequest"];
+const HOLD_ROOM_S: u64 = 30;
 /// The creator's own hook script, which marks chats the old way.
 const OTHER_HOOK: &str = "claude-attention";
 
@@ -45,6 +50,16 @@ pub fn command_for(exe: &Path) -> String {
     format!("\"{}\" {FLAG}", exe.to_string_lossy().replace('\\', "/"))
 }
 
+/// The timeout WinCraft's hook needs for `event` with this hold time.
+/// Older WinCraft versions wrote 5 s for every event.
+pub fn timeout_for(event: &str, hold_s: u64) -> u64 {
+    if HOLD_EVENTS.contains(&event) {
+        hold_s + HOLD_ROOM_S
+    } else {
+        TIMEOUT_S
+    }
+}
+
 /// Whether a hook command is WinCraft's own hook.
 pub fn is_ours(command: &str) -> bool {
     let lower = command.to_lowercase();
@@ -61,6 +76,9 @@ pub enum Status {
     ConnectedAndOther,
     /// The file is there but is not JSON.
     Unreadable,
+    /// WinCraft's hook is in, with a timeout too short for a question to
+    /// wait on the card (an older WinCraft wrote it). Connect updates it.
+    Outdated,
 }
 
 impl Status {
@@ -73,6 +91,9 @@ impl Status {
                 "Connected to Claude Code. Another hook also marks chats (claude-attention.py)"
             }
             Status::Unreadable => "Not connected: settings.json is not valid JSON",
+            Status::Outdated => {
+                "Connected, but the hook needs an update. Click Connect to Claude Code again, so a question can wait on the card"
+            }
         }
     }
 
@@ -89,8 +110,8 @@ fn hook_lists(root: &Json) -> impl Iterator<Item = (&str, &Json)> {
     hooks.iter().map(|(event, groups)| (event.as_str(), groups))
 }
 
-/// Every hook command of one event's list of groups.
-fn commands(groups: &Json) -> Vec<&str> {
+/// Every hook of one event's list of groups.
+fn hooks_of(groups: &Json) -> Vec<&Json> {
     let Json::Array(groups) = groups else {
         return Vec::new();
     };
@@ -101,12 +122,40 @@ fn commands(groups: &Json) -> Vec<&str> {
             _ => None,
         })
         .flatten()
+        .collect()
+}
+
+/// Every hook command of one event's list of groups.
+fn commands(groups: &Json) -> Vec<&str> {
+    hooks_of(groups)
+        .into_iter()
         .filter_map(|hook| hook.get("command").and_then(Json::as_str))
         .collect()
 }
 
-/// The status of settings.json's text; None for a file that is not there.
-pub fn status(text: Option<&str>) -> Status {
+/// A hook's timeout in seconds; None when it has none.
+fn timeout_of(hook: &Json) -> Option<u64> {
+    match hook.get("timeout") {
+        Some(Json::Leaf(value)) => value.as_u64(),
+        _ => None,
+    }
+}
+
+/// Whether one of WinCraft's hooks in `event` has a timeout too short for
+/// this hold time.
+fn too_short(event: &str, groups: &Json, hold_s: u64) -> bool {
+    let needed = timeout_for(event, hold_s);
+    hooks_of(groups).into_iter().any(|hook| {
+        hook.get("command")
+            .and_then(Json::as_str)
+            .is_some_and(is_ours)
+            && timeout_of(hook).is_some_and(|timeout| timeout < needed)
+    })
+}
+
+/// The status of settings.json's text for this hold time, in seconds;
+/// None for a file that is not there.
+pub fn status(text: Option<&str>, hold_s: u64) -> Status {
     let Some(text) = text else {
         return Status::NotConnected;
     };
@@ -125,7 +174,9 @@ pub fn status(text: Option<&str>) -> Status {
         .iter()
         .flat_map(|(_, commands)| commands)
         .any(|command| command.contains(OTHER_HOOK));
+    let outdated = hook_lists(&root).any(|(event, groups)| too_short(event, groups, hold_s));
     match (connected, other) {
+        (true, _) if outdated => Status::Outdated,
         (true, true) => Status::ConnectedAndOther,
         (true, false) => Status::Connected,
         (false, true) => Status::Other,
@@ -150,11 +201,14 @@ fn write_out(root: &Json, newline: bool) -> Result<String, String> {
     Ok(text)
 }
 
-fn our_group(event: &str, command: &str) -> Json {
+fn our_group(event: &str, command: &str, hold_s: u64) -> Json {
     let hook = vec![
         ("type".to_string(), Json::text("command")),
         ("command".to_string(), Json::text(command)),
-        ("timeout".to_string(), Json::Leaf(Value::from(TIMEOUT_S))),
+        (
+            "timeout".to_string(),
+            Json::Leaf(Value::from(timeout_for(event, hold_s))),
+        ),
     ];
     let mut group = Vec::new();
     // The question card is the only PreToolUse the hook needs, so Claude
@@ -166,9 +220,10 @@ fn our_group(event: &str, command: &str) -> Json {
     Json::Object(group)
 }
 
-/// settings.json's text with WinCraft's hook in every event; None when it
-/// is in already with this command. `text` None is a file not there yet.
-pub fn connect(text: Option<&str>, command: &str) -> Result<Option<String>, String> {
+/// settings.json's text with WinCraft's hook in every event, with
+/// timeouts long enough for this hold time; None when it is in already
+/// so. `text` None is a file not there yet.
+pub fn connect(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<String>, String> {
     let mut root = match text {
         Some(text) => parse(text)?,
         None => Json::object(),
@@ -201,10 +256,17 @@ pub fn connect(text: Option<&str>, command: &str) -> Result<Option<String>, Stri
                         changed = true;
                     }
                 }
+                let needed = timeout_for(event, hold_s);
+                if timeout_of(hook).is_some_and(|timeout| timeout < needed) {
+                    if let Some(slot) = hook.get_mut("timeout") {
+                        *slot = Json::Leaf(Value::from(needed));
+                        changed = true;
+                    }
+                }
             }
         }
         if !found {
-            groups.push(our_group(event, command));
+            groups.push(our_group(event, command, hold_s));
             changed = true;
         }
     }
@@ -272,10 +334,10 @@ fn read(path: &Path) -> Result<Option<String>, String> {
     }
 }
 
-/// The status of the settings file at `path`.
-pub fn status_of(path: &Path) -> Status {
+/// The status of the settings file at `path` for this hold time.
+pub fn status_of(path: &Path, hold_s: u64) -> Status {
     match read(path) {
-        Ok(text) => status(text.as_deref()),
+        Ok(text) => status(text.as_deref(), hold_s),
         Err(_) => Status::Unreadable,
     }
 }
@@ -296,11 +358,11 @@ fn save(path: &Path, text: &str, existed: bool) -> Result<(), String> {
     config::write_atomic(path, text)
 }
 
-/// Connects the settings file at `path` to the exe at `exe`. Returns
-/// whether the file changed.
-pub fn connect_file(path: &Path, exe: &Path) -> Result<bool, String> {
+/// Connects the settings file at `path` to the exe at `exe`, for this
+/// hold time. Returns whether the file changed.
+pub fn connect_file(path: &Path, exe: &Path, hold_s: u64) -> Result<bool, String> {
     let text = read(path)?;
-    let new = connect(text.as_deref(), &command_for(exe))?;
+    let new = connect(text.as_deref(), &command_for(exe), hold_s)?;
     match new {
         Some(new) => save(path, &new, text.is_some()).map(|()| true),
         None => Ok(false),

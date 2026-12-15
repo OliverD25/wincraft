@@ -269,7 +269,7 @@ impl Rules {
 }
 
 /// Paints Asks you: the speech bubble with a "?".
-fn asks_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) {
+pub(super) fn asks_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) {
     let s = square.w / 14.0;
     let at = |x: f32, y: f32| (square.x + x * s, square.y + y * s);
     let r = 5.2 * s;
@@ -307,7 +307,7 @@ fn asks_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) {
 }
 
 /// Paints Needs approval: the triangle with a "!".
-fn approval_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) {
+pub(super) fn approval_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) {
     let s = square.w / 14.0;
     let at = |x: f32, y: f32| (square.x + x * s, square.y + y * s);
     canvas.convex(
@@ -383,6 +383,7 @@ pub fn run_command(
     }
 }
 
+mod held_side;
 mod side;
 pub(super) use side::NoticeSide;
 
