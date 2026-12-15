@@ -215,7 +215,7 @@ the vault locks with Windows.
 
 ### 83. Try Bitwarden word search, cards and notes (0.20.166)
 
-- **State:** Wait: the 0.20.166 release build is still running.
+- **State:** Ready to test. 0.20.167 is released (checked 2026-12-15); it includes 0.20.166.
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked for fuzzy search and for your card data, which copied
   nothing (Q&A 2026-12-15). Search now takes several words in any order,
@@ -249,7 +249,7 @@ and closes.
 
 ### 84. Try the bigger ClaudeDeck answer card (0.20.167)
 
-- **State:** Wait: the 0.20.167 release build is still running.
+- **State:** Ready to test. 0.20.167 is released (checked 2026-12-15).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked for a bigger card and for the chat's own question
   form not to grey out while you are in the Claude app (2026-12-15).
