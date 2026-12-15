@@ -73,6 +73,8 @@ mod risky;
 pub const IN_APP_BUTTON: bool = true;
 pub const IN_APP: &str = "Answer in the app";
 pub mod card;
+pub mod panel;
+pub mod tab;
 pub mod window;
 
 #[cfg(test)]

@@ -66,6 +66,13 @@ fn chat_of(request: &Request) -> (String, Option<String>) {
 }
 
 impl ClaudeDeck {
+    /// The card and the Waits for you tab use one board.
+    pub(in crate::plugins::claude_deck) fn share_answers(&mut self) {
+        if let Ok(state) = self.home.state.lock() {
+            self.notice.answers = std::sync::Arc::clone(&state.answers);
+        }
+    }
+
     /// Tells the hook whether WinCraft holds questions now. Holding off
     /// lets every held one go to the app at once.
     pub(in crate::plugins::claude_deck) fn answer_policy(&mut self, on: bool) {

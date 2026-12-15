@@ -167,7 +167,8 @@ pub fn count(state: &DeckUi) -> usize {
 }
 
 /// Draws the tab: the chats as the Chats tab draws them, then "Recently
-/// handled"; the empty words when both are empty.
+/// handled"; the empty words when both are empty. A chat whose question
+/// or approval WinCraft holds unfolds to its answer controls.
 pub(super) fn show(
     ui: &mut Ui,
     look: &Look,
@@ -175,12 +176,15 @@ pub(super) fn show(
     to_host: &HostChannel,
     waiting: usize,
 ) {
+    let lines = Arc::clone(&state.waits.lines);
+    if super::answer::tab::show(ui, &lines, look, state, to_host) {
+        return;
+    }
     if waiting == 0 && state.waits.order.is_empty() {
         state.servers.keyed.clear();
         state.digit_rows.clear();
         empty_words(ui, look.tokens, EMPTY);
         return;
     }
-    let lines = Arc::clone(&state.waits.lines);
     list::show(ui, &lines, look, state, to_host);
 }

@@ -28,8 +28,8 @@ use super::window::{DeckUi, Pick, Rename};
 use drag::dragging;
 use pick::{apply, popup, Act};
 
-const LIST_TOP_PAD: f32 = 4.0;
-const LIST_BOTTOM_PAD: f32 = 6.0;
+pub(super) const LIST_TOP_PAD: f32 = 4.0;
+pub(super) const LIST_BOTTOM_PAD: f32 = 6.0;
 const RENAME_LIMIT: usize = 60;
 
 /// What drawing a line needs besides the line.

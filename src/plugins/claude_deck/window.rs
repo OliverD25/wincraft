@@ -134,6 +134,10 @@ pub(super) struct DeckUi {
     pub renaming: Option<Rename>,
     /// The note box open on a chat's row.
     pub(super) noting: Option<super::note::NoteEdit>,
+    /// The held questions and approvals, shared with the card.
+    pub answers: super::answer::held::Handle,
+    /// An answer's "Other" field has the keyboard: the list's keys wait.
+    pub answer_typing: bool,
     /// A rename or a note ended this frame: its Enter or Esc is not the
     /// list's.
     pub renamed: bool,

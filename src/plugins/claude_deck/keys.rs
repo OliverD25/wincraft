@@ -167,6 +167,7 @@ pub fn keys(
         || egui::Popup::is_any_open(ui.ctx())
         || state.renaming.is_some()
         || state.noting.is_some()
+        || state.answer_typing
         || renamed;
     if busy || state.drag.is_some() {
         return Asked::default();

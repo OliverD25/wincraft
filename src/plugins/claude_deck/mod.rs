@@ -434,6 +434,7 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn init(&mut self, ctx: &HostContext) -> Result<(), String> {
+        self.share_answers();
         self.apply(ctx.settings);
         let scene = |flag: &str| std::env::args().skip(1).any(|arg| arg == flag);
         if instance::is_test() && scene(SCENE_MINI_FLAG) {

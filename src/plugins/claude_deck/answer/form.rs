@@ -328,6 +328,13 @@ impl Form {
         }
     }
 
+    /// Sets the typed words at once (the Waits for you tab's text field).
+    pub fn set_other(&mut self, text: &str) {
+        if let Some(pick) = self.picks.get_mut(self.step) {
+            pick.other = text.chars().take(MOST_OTHER_CHARS).collect();
+        }
+    }
+
     pub fn backspace(&mut self) {
         if let Some(pick) = self.picks.get_mut(self.step) {
             pick.other.pop();
