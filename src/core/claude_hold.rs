@@ -210,12 +210,81 @@ pub fn sweep(dir: &Path, now: u64) {
     }
 }
 
+/// What the window in front is, when WinCraft decides about a hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Front {
+    /// The chat's own window.
+    Chat,
+    /// Any window of the Claude desktop app. A chat shown inside the main
+    /// Claude window has no window of its own, so the user may be looking
+    /// at it; the app greys a held question out, so WinCraft lets it be.
+    ClaudeApp,
+    /// One of WinCraft's own windows, the answer card among them.
+    Own,
+    Other,
+}
+
+/// Sorts the window in front: `is_chat` when it is the chat's own
+/// window, `pid` its process, `exe` that process's program path.
+pub fn front_kind(is_chat: bool, pid: u32, own_pid: u32, exe: &str) -> Front {
+    if is_chat {
+        Front::Chat
+    } else if pid != 0 && pid == own_pid {
+        Front::Own
+    } else if crate::core::claude_waits::is_claude_app(exe) {
+        Front::ClaudeApp
+    } else {
+        Front::Other
+    }
+}
+
+/// The window in front now, sorted; `chat` are the chat's own windows.
+pub fn front_now(chat: &[isize]) -> Front {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
+    let hwnd = unsafe { GetForegroundWindow() };
+    let mut pid = 0u32;
+    if !hwnd.is_null() {
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    }
+    let exe = if pid == 0 {
+        String::new()
+    } else {
+        crate::core::windows_list::exe_path(pid)
+    };
+    front_kind(
+        chat.contains(&(hwnd as isize)),
+        pid,
+        std::process::id(),
+        &exe,
+    )
+}
+
+/// Why WinCraft does not hold; None when it holds. It holds only when the
+/// user switched it on, neither the chat's own window nor the Claude app is
+/// in front, Windows does not ask for quiet, and the hook's timeout in
+/// settings.json leaves room for the hold.
+pub fn refusal(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> Option<&'static str> {
+    if hold_s == 0 {
+        Some("off")
+    } else if front == Front::Chat {
+        Some("the chat in front")
+    } else if front == Front::ClaudeApp {
+        Some("Claude in front")
+    } else if quiet {
+        Some("Windows asks for quiet")
+    } else if !hook_fits {
+        Some("hook too short or off")
+    } else {
+        None
+    }
+}
+
 /// WinCraft's answer to a hold copy: how long it holds, in seconds (0:
-/// no hold). It holds only when the user switched it on, the chat's own
-/// window is not in front, Windows does not ask for quiet, and the hook's
-/// timeout in settings.json leaves room for the hold.
-pub fn agree(hold_s: u64, in_front: bool, quiet: bool, hook_fits: bool) -> u64 {
-    if hold_s == 0 || in_front || quiet || !hook_fits {
+/// no hold). See `refusal`.
+pub fn agree(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> u64 {
+    if refusal(hold_s, front, quiet, hook_fits).is_some() {
         0
     } else {
         hold_s

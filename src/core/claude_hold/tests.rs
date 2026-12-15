@@ -123,12 +123,30 @@ fn old_requests_are_swept() {
 
 #[test]
 fn wincraft_holds_only_when_on_away_from_the_chat_and_with_room() {
-    assert_eq!(agree(120, false, false, true), 120);
-    assert_eq!(agree(0, false, false, true), 0, "setting off");
-    assert_eq!(agree(120, true, false, true), 0, "the chat is in front");
-    assert_eq!(agree(120, false, true, true), 0, "Windows asks for quiet");
+    assert_eq!(agree(120, Front::Other, false, true), 120);
+    assert_eq!(agree(120, Front::Own, false, true), 120);
+    assert_eq!(agree(0, Front::Other, false, true), 0, "setting off");
     assert_eq!(
-        agree(120, false, false, false),
+        agree(120, Front::Chat, false, true),
+        0,
+        "the chat is in front"
+    );
+    assert_eq!(
+        agree(120, Front::ClaudeApp, false, true),
+        0,
+        "the Claude app is in front"
+    );
+    assert_eq!(
+        refusal(120, Front::ClaudeApp, false, true),
+        Some("Claude in front")
+    );
+    assert_eq!(
+        agree(120, Front::Other, true, true),
+        0,
+        "Windows asks for quiet"
+    );
+    assert_eq!(
+        agree(120, Front::Other, false, false),
         0,
         "the hook would be stopped first"
     );
@@ -148,4 +166,20 @@ fn answered_chats_and_new_requests_are_remembered() {
     push_new("x2");
     let taken = take_new();
     assert!(taken.contains(&"x1".to_string()) && taken.contains(&"x2".to_string()));
+}
+
+#[test]
+fn the_window_in_front_is_sorted() {
+    let claude = r"C:\Program Files\WindowsApps\Claude_1.2.3_x64__abc\app\claude.exe";
+    assert_eq!(front_kind(true, 7, 1, claude), Front::Chat);
+    assert_eq!(front_kind(false, 7, 1, claude), Front::ClaudeApp);
+    assert_eq!(
+        front_kind(false, 1, 1, r"C:\Tools\wincraft.exe"),
+        Front::Own
+    );
+    assert_eq!(
+        front_kind(false, 9, 1, r"C:\Windows\notepad.exe"),
+        Front::Other
+    );
+    assert_eq!(front_kind(false, 0, 0, ""), Front::Other, "no window");
 }

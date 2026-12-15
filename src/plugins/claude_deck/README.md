@@ -530,7 +530,9 @@ chat as before.
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
   sends, a letter starts **Other**, `Esc` gives the keyboard back.
 - No hold, and the chat asks in the app at once as before: when the
-  chat's window is in front, while Windows asks for quiet, when
+  chat's window or any window of the Claude app is in front (the app
+  greys a held question out, so it could not be answered there), while
+  Windows asks for quiet, when
   **Answer from the card** or **Notify when a chat needs you** is off,
   when WinCraft is not running, and for server chats.
 - Nothing is ever answered without your click or key. The first answer
