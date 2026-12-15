@@ -4,6 +4,7 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use super::parse::Item;
 use super::secret::Secret;
@@ -40,6 +41,16 @@ pub struct PasswordBox {
     pub busy: bool,
 }
 
+/// What the Show window shows: one item's name and fields, read for this
+/// window only and wiped when it closes or the vault locks.
+#[derive(Debug)]
+pub struct Shown {
+    pub name: String,
+    /// Each field with what copying it is called: "Card number", "Notes".
+    pub fields: Vec<(super::work::Fetch, Secret)>,
+    pub opened: Instant,
+}
+
 /// Something for the host thread to put on the clipboard.
 #[derive(Debug)]
 pub enum Clip {
@@ -61,6 +72,8 @@ pub struct Vault {
     /// Set when the rows changed, for the palette's `has_news`.
     pub news: bool,
     pub password_box: Option<PasswordBox>,
+    /// The Show window, while it is open.
+    pub shown: Option<Shown>,
     /// Lines for WinCraft notices, which only the host thread can show.
     pub notices: Vec<String>,
     /// What to copy, on the host thread, which owns a window.
@@ -89,6 +102,7 @@ impl Default for Vault {
             clear_seconds: DEFAULT_CLEAR_SECONDS,
             news: false,
             password_box: None,
+            shown: None,
             notices: Vec::new(),
             copies: Vec::new(),
             open_palette: false,
@@ -136,6 +150,16 @@ impl Vault {
         true
     }
 
+    /// Opens the Show window on `shown`, unless a lock came since
+    /// `generation`.
+    pub fn keep_shown(&mut self, shown: Shown, generation: u64) -> bool {
+        if generation != self.generation || self.session.is_none() {
+            return false;
+        }
+        self.shown = Some(shown);
+        true
+    }
+
     /// Sets the phase, unless a lock came since `generation`.
     pub fn set_phase(&mut self, phase: Phase, generation: u64) {
         if generation == self.generation {
@@ -144,13 +168,15 @@ impl Vault {
         }
     }
 
-    /// Drops the key and the items and closes the password box. True when
+    /// Drops the key and the items and closes the password box and the
+    /// Show window. True when
     /// the vault was unlocked, so `bw lock` is worth running.
     pub fn forget(&mut self) -> bool {
         let had = self.session.take().is_some();
         self.items = Vec::new();
         self.phase = Phase::Unknown;
         self.password_box = None;
+        self.shown = None;
         self.open_palette = false;
         self.copies.clear();
         self.generation += 1;

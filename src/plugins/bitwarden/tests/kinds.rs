@@ -129,7 +129,12 @@ fn a_card_row_shows_brand_and_last_four_and_copies_on_demand() {
     );
     assert_eq!(
         labels(&row),
-        ["Copy expiry", "Copy security code", "Copy cardholder name",]
+        [
+            "Copy expiry",
+            "Copy security code",
+            "Copy cardholder name",
+            "Show"
+        ]
     );
     assert_eq!(
         command(row.more.get(1)),
@@ -154,7 +159,11 @@ fn a_note_row_copies_its_text_and_a_login_without_password_its_notes() {
         command(note.enter.as_ref()),
         Some(Command::Notes("note-1".into()))
     );
-    assert!(labels(&note).is_empty());
+    assert_eq!(labels(&note), ["Show"]);
+    assert_eq!(
+        command(note.more.first()),
+        Some(Command::Show("note-1".into()))
+    );
     assert!(
         !format!("{note:?}").contains("purple"),
         "no note text in the row"
@@ -162,12 +171,12 @@ fn a_note_row_copies_its_text_and_a_login_without_password_its_notes() {
 
     let forum = rows::item_row(&find(&handle, "login-1"), 0);
     assert_eq!(forum.enter.as_ref().unwrap().label, "Copy notes");
-    assert!(labels(&forum).is_empty());
+    assert_eq!(labels(&forum), ["Show"]);
     assert_eq!(forum.shift_enter.as_ref().unwrap().label, "Copy username");
 
     let shop = rows::item_row(&find(&handle, "login-2"), 0);
     assert_eq!(shop.enter.as_ref().unwrap().label, "Copy password");
-    assert_eq!(labels(&shop), ["Copy notes"]);
+    assert_eq!(labels(&shop), ["Copy notes", "Show"]);
 
     let plain = rows::item_row(&example(), 0);
     assert!(plain.more.is_empty(), "no notes, nothing more");
@@ -238,8 +247,74 @@ fn new_commands_read_back_what_they_write() {
         Command::Card(Fetch::CardExpiry, "a-1".into()),
         Command::Card(Fetch::CardCode, "a-1".into()),
         Command::Card(Fetch::CardName, "a-1".into()),
+        Command::Show("a-1".into()),
     ] {
         assert_eq!(Command::parse(&command.text()), Some(command));
     }
     assert_eq!(Command::parse("card-pin:a-1"), None);
+}
+
+#[test]
+fn show_reads_every_card_field_then_a_lock_closes_it() {
+    let (handle, bw) = unlocked_vault();
+    let shown = work::shown(&handle, &bw, "card-1").unwrap();
+    assert_eq!(shown.name, "Travel card");
+    let fields: Vec<(Fetch, &str)> = shown
+        .fields
+        .iter()
+        .map(|(what, text)| (*what, text.expose()))
+        .collect();
+    assert_eq!(
+        fields,
+        [
+            (Fetch::CardNumber, "4111111111114242"),
+            (Fetch::CardExpiry, "03/2029"),
+            (Fetch::CardCode, "987"),
+            (Fetch::CardName, "Ann Example"),
+        ]
+    );
+    let generation = lock(&handle).generation();
+    assert!(lock(&handle).keep_shown(shown, generation));
+    assert!(!format!("{:?}", lock(&handle).shown).contains("4111"));
+    lock(&handle).forget();
+    assert!(lock(&handle).shown.is_none(), "a lock closes the window");
+
+    let (handle, bw) = unlocked_vault();
+    let note = work::shown(&handle, &bw, "note-1").unwrap();
+    assert_eq!(note.fields.len(), 1);
+    assert_eq!(note.fields[0].0, Fetch::Notes);
+    let stale = lock(&handle).generation();
+    lock(&handle).forget();
+    assert!(!lock(&handle).keep_shown(note, stale), "a lock came first");
+    assert!(work::shown(&handle, &bw, "card-1").is_err());
+}
+
+#[test]
+fn show_and_card_copies_run_on_a_job() {
+    let (handle, _) = unlocked_vault();
+    let mut search = VaultSearch {
+        handle,
+        start: record,
+    };
+    let context = crate::search::test_context();
+    for command in [
+        Command::Show("card-1".into()),
+        Command::Card(Fetch::CardCode, "card-1".into()),
+    ] {
+        assert_eq!(search.act(&command.text(), &context), Reply::Hide);
+    }
+    let started = STARTED.lock().unwrap().clone();
+    assert!(started.contains(&"show card-1".to_string()));
+    assert!(started.contains(&"copy CardCode card-1".to_string()));
+}
+
+static STARTED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn record(_: Handle, job: Job) {
+    let line = match job {
+        Job::Show(id) => format!("show {id}"),
+        Job::Copy(what, id) => format!("copy {what:?} {id}"),
+        _ => "other".to_string(),
+    };
+    STARTED.lock().unwrap().push(line);
 }

@@ -20,6 +20,8 @@ pub enum Job {
     Unlock(Secret),
     /// Copies a password or a 2FA code of the item with this id.
     Copy(Fetch, String),
+    /// Opens the Show window on the item with this id.
+    Show(String),
     Sync,
 }
 
@@ -53,7 +55,7 @@ fn run(handle: &Handle, job: Job) {
             open.busy = false;
             open.error = Some(NOT_INSTALLED.to_string());
         }
-        if matches!(job, Job::Copy(..) | Job::Sync) {
+        if matches!(job, Job::Copy(..) | Job::Show(_) | Job::Sync) {
             vault.notices.push(NOT_INSTALLED.to_string());
         }
         return;
@@ -67,6 +69,7 @@ fn run(handle: &Handle, job: Job) {
             }
         }
         Job::Copy(what, id) => copy(handle, &cli, what, &id),
+        Job::Show(id) => show(handle, &cli, &id),
         Job::Sync => {
             let line = match work::sync(handle, &cli) {
                 Ok(()) => work::SYNCED.to_string(),
@@ -90,6 +93,19 @@ fn copy(handle: &Handle, bw: &dyn Bw, what: Fetch, id: &str) {
         Ok(secret) => lock(handle).copies.push(Clip::Secret(what, secret)),
         Err(error) => {
             let line = format!("WinCraft could not copy the {}: {error}", what.arg());
+            lock(handle).notices.push(line);
+        }
+    }
+}
+
+fn show(handle: &Handle, bw: &dyn Bw, id: &str) {
+    let generation = lock(handle).generation();
+    match work::shown(handle, bw, id) {
+        Ok(shown) => {
+            lock(handle).keep_shown(shown, generation);
+        }
+        Err(error) => {
+            let line = format!("WinCraft could not show this item: {error}");
             lock(handle).notices.push(line);
         }
     }
@@ -155,6 +171,7 @@ pub fn wake(handle: &Handle) {
     host::post_to_plugins(POST_ID);
     if let Some(ctx) = lock(handle).repaint.clone() {
         ctx.request_repaint_of(super::password_box::viewport_id());
+        ctx.request_repaint_of(super::show_box::viewport_id());
         ctx.request_repaint();
     }
 }

@@ -50,9 +50,9 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
   - **Unlock Bitwarden**, second line "Type your master password in a WinCraft box"; `Enter` (**Unlock**) opens the box (see "Bitwarden: the unlock box").
   - **Checking Bitwarden...** and **Reading your vault...** while `bw` runs; **Bitwarden did not answer** with the reason as its second line, `Enter` (**Try again**) asks again.
   - Unlocked: one row per login, secure note and card (identities are not listed). Words typed after `bw ` match in any order, in the name, username, site, folder and notes; one typo is forgiven in words of 4 letters or more, and such rows sort last.
-    - A login: its name, second line "{username} · {site}". `Enter`: **Copy password**, or **Copy notes** for a login that has notes and no password. `Shift+Enter`: **Copy username** (only with a username). `Ctrl+Enter`: **Copy 2FA code** (only on items with a 2FA code). `Tab`: **Open site** (only for an http or https address). In the inspector, after `→`: **Copy notes** (a login with a password and notes).
-    - A secure note: its name, second line "Secure note" (and " · {folder}" when it is in one). `Enter`: **Copy notes**.
-    - A card: its name, second line "{brand} · •••• {last 4 digits}". `Enter`: **Copy card number**. In the inspector, after `→`: **Copy expiry** (MM/YYYY), **Copy security code**, **Copy cardholder name**, and **Copy notes** when it has notes. The full number and the code are never shown in the palette.
+    - A login: its name, second line "{username} · {site}". `Enter`: **Copy password**, or **Copy notes** for a login that has notes and no password. `Shift+Enter`: **Copy username** (only with a username). `Ctrl+Enter`: **Copy 2FA code** (only on items with a 2FA code). `Tab`: **Open site** (only for an http or https address). In the inspector, after `→`: **Copy notes** (a login with a password and notes) and **Show** (any login with notes).
+    - A secure note: its name, second line "Secure note" (and " · {folder}" when it is in one). `Enter`: **Copy notes**. In the inspector, after `→`: **Show**.
+    - A card: its name, second line "{brand} · •••• {last 4 digits}". `Enter`: **Copy card number**. In the inspector, after `→`: **Copy expiry** (MM/YYYY), **Copy security code**, **Copy cardholder name**, **Copy notes** when it has notes, and **Show** (see "Bitwarden: the Show window"). The full number and the code are never shown in the palette.
     - Everything copied except a username is kept out of clipboard history and cleared after **Clear the clipboard after (seconds)**; a balloon says "Password copied. WinCraft clears it in 30 seconds." (or "2FA code copied. …", "Notes copied. …", "Card number copied. …", "Expiry copied. …", "Security code copied. …", "Cardholder name copied. …"), "Username copied by WinCraft." for a username.
 - Footer: a gear icon opens Settings (`Ctrl+,`); `Ctrl+P` opens Plugins. The footer also shows "WinCraft" and the installed version, "v{version}", in grey.
 - Row actions in the inspector (the panel beside the list): **Switch to window**, **Move to next monitor**, **Close window**, **Forget this pick**, **Arrange marked in strip**, **Open release page**.
@@ -364,6 +364,13 @@ Opened by: `Enter` on **Unlock Bitwarden** in the palette (behind `bw `). A smal
 - **Unlock** (or `Enter`): runs `bw unlock`; the line under the box says **Unlocking...** meanwhile. A wrong password keeps the box open with **Wrong master password.** in red. When it works, the box closes and the palette opens again on `bw `.
 - **Cancel** (or `Esc`, or the close button): closes the box. Both buttons are greyed while `bw unlock` runs.
 - The vault locks again when Windows locks, when WinCraft quits, when Bitwarden is switched off, and with **Bitwarden: Lock**.
+
+## Bitwarden: the Show window
+Opened by: **Show** in the inspector of a card, a secure note or a login with notes, in the palette behind `bw ` (select the row, press `→`, pick **Show**, press `Enter`). A small window titled **WinCraft · {item name}**, on top of other windows.
+- A card shows **Card number**, **Expiry**, **Security code**, **Cardholder name** and, when it has them, **Notes**; a note or a login shows **Notes**. Empty fields are left out. Each value can be selected with the mouse.
+- **Copy** beside each field copies it like the palette does: kept out of clipboard history, cleared after **Clear the clipboard after (seconds)**, with the same balloon ("Card number copied. WinCraft clears it in 30 seconds.").
+- The line at the bottom counts down, **Closes in {n} seconds**, from 60; the window closes by itself at 0.
+- **Close** (or `Esc`, or the close button) closes it at once. It also closes when the vault locks.
 
 ## Notices
 Opened by: they show by themselves above the taskbar after a change. They take the mouse but never the keyboard.

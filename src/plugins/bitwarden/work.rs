@@ -3,13 +3,13 @@
 //! as short lines with every secret blanked.
 
 use std::sync::MutexGuard;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::card::{self, Full};
-use super::parse::{self, Status};
+use super::parse::{self, Kind, Status};
 use super::runner::{short_error, Bw, RunError};
 use super::secret::{wipe, wipe_bytes, Secret};
-use super::vault::{Handle, Phase, Vault};
+use super::vault::{Handle, Phase, Shown, Vault};
 
 pub const STATUS_WAIT: Duration = Duration::from_secs(20);
 pub const UNLOCK_WAIT: Duration = Duration::from_secs(60);
@@ -264,6 +264,40 @@ pub fn card(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Full, String> {
     let full = card::full(text.expose().as_bytes());
     drop(text);
     full.ok_or("WinCraft could not read this card.".to_string())
+}
+
+/// What the Show window shows for the item with this id: a card's fields
+/// read with `bw get item`, then its notes from memory; only the notes for
+/// a note or a login. Empty fields are left out.
+pub fn shown(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Shown, String> {
+    let item = lock(handle)
+        .items
+        .iter()
+        .find(|item| item.id == id)
+        .map(|item| (item.name.clone(), item.kind, item.notes.clone()));
+    let (name, kind, notes) = item.ok_or("WinCraft cannot find this item any more.".to_string())?;
+    let mut fields = Vec::new();
+    if kind == Kind::Card {
+        let mut full = card(handle, bw, id)?;
+        for what in [
+            Fetch::CardNumber,
+            Fetch::CardExpiry,
+            Fetch::CardCode,
+            Fetch::CardName,
+        ] {
+            fields.push((what, what.take_from(&mut full)));
+        }
+    }
+    fields.push((Fetch::Notes, notes));
+    fields.retain(|(_, text)| !text.is_empty());
+    if fields.is_empty() {
+        return Err("This item has nothing to show.".to_string());
+    }
+    Ok(Shown {
+        name,
+        fields,
+        opened: Instant::now(),
+    })
 }
 
 /// `bw get <what> <id>`'s answer, trimmed of its line end.

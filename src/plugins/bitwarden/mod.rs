@@ -12,6 +12,7 @@ mod rows;
 mod runner;
 mod search_words;
 mod secret;
+mod show_box;
 mod vault;
 mod work;
 
@@ -217,7 +218,10 @@ impl WinCraftPlugin for Bitwarden {
     }
 
     fn windows(&self) -> Vec<Box<dyn PluginWindow>> {
-        vec![Box::new(password_box::UnlockBox::new(self.handle.clone()))]
+        vec![
+            Box::new(password_box::UnlockBox::new(self.handle.clone())),
+            Box::new(show_box::ShowBox::new(self.handle.clone())),
+        ]
     }
 
     fn on_windows_message(&mut self, msg: u32, wparam: WPARAM, _lparam: LPARAM) {

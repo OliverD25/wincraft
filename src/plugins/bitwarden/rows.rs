@@ -29,6 +29,7 @@ pub const COPY_EXPIRY: &str = "Copy expiry";
 pub const COPY_CODE: &str = "Copy security code";
 pub const COPY_HOLDER: &str = "Copy cardholder name";
 pub const NOTE_LINE: &str = "Secure note";
+pub const SHOW: &str = "Show";
 
 /// What a row's `Action::Provider` asks the provider for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +42,8 @@ pub enum Command {
     Notes(String),
     /// A card field: `Fetch::CardNumber` and the others.
     Card(Fetch, String),
+    /// Opens the Show window on the item.
+    Show(String),
 }
 
 /// The words of the card fields in a command's text.
@@ -60,6 +63,7 @@ impl Command {
             Command::Username(id) => format!("username:{id}"),
             Command::Totp(id) => format!("totp:{id}"),
             Command::Notes(id) => format!("notes:{id}"),
+            Command::Show(id) => format!("show:{id}"),
             Command::Card(what, id) => {
                 let word = CARD_WORDS
                     .iter()
@@ -76,6 +80,7 @@ impl Command {
             Some(("username", id)) => Some(Command::Username(id.to_string())),
             Some(("totp", id)) => Some(Command::Totp(id.to_string())),
             Some(("notes", id)) => Some(Command::Notes(id.to_string())),
+            Some(("show", id)) => Some(Command::Show(id.to_string())),
             Some((word, id)) => CARD_WORDS
                 .iter()
                 .find(|(card, _)| *card == word)
@@ -175,6 +180,10 @@ fn notes_choice(item: &Item) -> Choice {
     provider(COPY_NOTES, Command::Notes(item.id.clone()))
 }
 
+fn show_choice(item: &Item) -> Choice {
+    provider(SHOW, Command::Show(item.id.clone()))
+}
+
 fn login_row(item: &Item, score: i32) -> ResultItem {
     let host = item.uri.as_deref().and_then(host_of);
     let subtitle = [Some(item.username.clone()), host]
@@ -195,6 +204,9 @@ fn login_row(item: &Item, score: i32) -> ResultItem {
     let mut more = Vec::new();
     if notes && !notes_first {
         more.push(notes_choice(item));
+    }
+    if notes {
+        more.push(show_choice(item));
     }
     ResultItem {
         enter: Some(enter),
@@ -224,6 +236,7 @@ fn note_row(item: &Item, score: i32) -> ResultItem {
     let subtitle = with_folder(NOTE_LINE.to_string(), item);
     ResultItem {
         enter: Some(notes_choice(item)),
+        more: vec![show_choice(item)],
         ..row(item, subtitle, Glyph::Command, score)
     }
 }
@@ -239,6 +252,7 @@ fn card_row(item: &Item, score: i32) -> ResultItem {
     if !item.notes.is_empty() {
         more.push(notes_choice(item));
     }
+    more.push(show_choice(item));
     ResultItem {
         enter: Some(card(COPY_CARD_NUMBER, Fetch::CardNumber)),
         more,

@@ -116,6 +116,10 @@ impl SearchProvider for VaultSearch {
                 self.run(Job::Copy(Fetch::Totp, id));
                 Reply::Hide
             }
+            Command::Show(id) => {
+                self.run(Job::Show(id));
+                Reply::Hide
+            }
             Command::Card(what, id) => {
                 self.run(Job::Copy(what, id));
                 Reply::Hide
