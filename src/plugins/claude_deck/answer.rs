@@ -67,10 +67,10 @@ pub mod form;
 pub mod held;
 mod risky;
 
-/// Whether the card and the tab offer "Answer in the app". Off: the Claude
-/// desktop app shows a held question too, so it can be answered there
-/// already (tested 2026-12-15, task 81). The × still lets it go at once.
-pub const IN_APP_BUTTON: bool = false;
+/// Whether the card and the tab offer "Answer in the app": it lets the
+/// question go to the app and opens the chat. Needed because the Claude
+/// app greys a held question out until the hook ends (tested 2026-12-15).
+pub const IN_APP_BUTTON: bool = true;
 pub const IN_APP: &str = "Answer in the app";
 pub mod card;
 pub mod panel;

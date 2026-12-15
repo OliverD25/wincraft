@@ -522,9 +522,9 @@ chat as before.
   overwrite things (`rm`, `del`, `Remove-Item`, `git push --force`,
   `git reset --hard`, `git clean`, `DROP`, `TRUNCATE`, `format` and the
   like) shows in red, and **Allow once** asks **Allow anyway?** first.
-- "Goes to the app in 1:40" counts down. The Claude app shows the same
-  question meanwhile, so it can be answered there too; the × lets the
-  question go to the chat now.
+- "Goes to the app in 1:40" counts down. **Answer in the app** lets the
+  question go to the chat now and opens it; the × lets it go too. The
+  Claude app shows the question meanwhile but greys it out until then.
 - Switch to the Claude app while a question waits, and every held
   question goes to the app at once; the card closes. The app greys a held
   question out, so this lets you answer there.

@@ -52,3 +52,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | bitwarden | feat: Show (→ on a card, a note or a login with notes) opens a small WinCraft window with the card's fields or the notes, each with Copy; it closes by itself after 60 seconds, with Esc, or when the vault locks | 28ad46f | open
 - 2026-12-15 | claudedeck | the answer card does not hold a question while the Claude app is in front (the app greys a held question out), so it asks in the app at once as before | open
 - 2026-12-15 | claudedeck | switching to the Claude app while a question waits on the answer card lets the question go to the app at once and closes the card, so the app's own form can be used | open
+- 2026-12-15 | claudedeck | "Answer in the app" is back on the answer card and in Waits for you: it lets the question go to the app and opens the chat (the app greys a held question out until then) | open
