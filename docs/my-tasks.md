@@ -335,34 +335,3 @@ WinCraft restart.
 
 **Done when:** the notice showed, Undo put the old value back, and
 `wincraft` works in a new terminal.
-
-### 87. Restore WinCraft after Defender removed it again, and report it (2026-12-16)
-
-- **State:** Ready: only step 5 (the report) is left. Steps 1-4 done 2026-12-16 01:22: restored, the sign-in task ran (result 0), WinCraft 0.20.169 runs.
-- **Kind:** click · **Added:** 2026-12-16 (PC)
-- **Why:** at 01:02 Microsoft Defender removed the running 0.20.169 as
-  `Trojan:Win32/Bearfoos.A!ml`, a machine-learning false alarm (the third:
-  2026-10-26, 2026-11-29). It took the exe, the Start menu shortcut and the
-  sign-in task. Only you may restore it: it is a security setting.
-- **Agent can check:** `Get-MpThreatDetection`, the file in
-  `%LOCALAPPDATA%\Programs\WinCraft`, and the sign-in task.
-
-**Steps**
-
-1. Press `Win`, type "Windows Security", press `Enter`.
-2. Click **Virus & threat protection**, then **Protection history**.
-3. Open the newest entry "Threat quarantined" for `Trojan:Win32/Bearfoos.A!ml`
-   (2026-12-16, 01:02). Click **Actions** → **Restore**. Do the same for
-   the second entry of 01:02, if it is still there.
-4. Tell this chat "restored". The agent checks the file, repairs the
-   sign-in task if needed, and starts WinCraft.
-5. Report the false alarm: open
-   https://www.microsoft.com/wdsi/filesubmission, choose **Home customer**,
-   sign in, pick the file
-   `C:\Users\Admin\AppData\Local\Programs\WinCraft\wincraft.exe`, choose
-   **Incorrectly detected as malware/malicious**, and paste the text that is
-   on your clipboard into the comments (the agent can put it there again).
-   Send it.
-
-**Done when:** WinCraft runs again from the Start menu and the report is
-sent.
