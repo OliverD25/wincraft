@@ -213,9 +213,9 @@ opens it, and × and Delete remove rows.
 **Done when:** search finds your logins, the copies work and clear, and
 the vault locks with Windows.
 
-### 83. Try Bitwarden word search, cards and notes (0.20.166)
+### 83. Try Bitwarden word search, cards and notes (0.20.168)
 
-- **State:** Ready to test. 0.20.167 is released (checked 2026-12-15); it includes 0.20.166.
+- **State:** Ready to test. 0.20.168 is released (checked 2026-12-15); it adds card fields from notes and the Show window keys.
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked for fuzzy search and for your card data, which copied
   nothing (Q&A 2026-12-15). Search now takes several words in any order,
@@ -241,13 +241,17 @@ the vault locks with Windows.
    icon): press `→`, pick **Copy expiry**, then try **Copy security
    code** and **Copy cardholder name** the same way. A login or a note
    that keeps card data in its notes has only **Copy notes** and **Show**:
-   Bitwarden does not know which line is the number.
+   Since 0.20.168, a login or note whose notes hold a card number shows
+   "Card in notes · •••• {last 4}" on its second line: `Enter` copies the
+   number, and `→` offers **Copy expiry**, **Copy security code** (and
+   **Copy cardholder name** when the notes label it), **Copy notes** and
+   **Show**. Try it on RDE_privat_7275.
 8. Press `→`, pick **Show**, press `Enter`. A window
    "WinCraft · {item name}" shows the fields with **Copy** beside each and
    **Closes in 60 seconds**. Press `↓` or `Tab`: a ring moves to the next
    button. Press `Enter` on a **Copy**: that field is copied. Press `Esc`
    (or move to **Close** and press `Enter`). Wait: the keys need the next
-   release.
+   release. Ready to test since 0.20.168.
 9. Tell this chat "done 83", or what looked wrong.
 
 **Done when:** word search, typos, notes and cards work, and Show opens
