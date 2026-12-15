@@ -164,7 +164,7 @@ opens it, and × and Delete remove rows.
 
 ### 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.163)
 
-- **State:** Wait: the 0.20.163 release build is still running.
+- **State:** Ready to test. 0.20.163 is released (checked 2026-12-15).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked to search your Bitwarden passwords from WinCraft
   (Q&A 2026-12-15). The new Bitwarden plugin uses the official Bitwarden
