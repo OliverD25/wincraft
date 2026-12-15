@@ -11,7 +11,7 @@ once yourself; WinCraft never installs it and never signs in for you:
 
 ## Searching
 
-Press `Win+Alt+V` (**Bitwarden: Search**), or type `bw` and a space in the
+Press `Win+Alt+Q` (**Bitwarden: Search**), or type `bw` and a space in the
 palette. Only text after `bw ` searches the vault; vault items never show
 in a normal search. The palette matches the name, the username and the
 site's address. Each row shows the item's name, and under it the username

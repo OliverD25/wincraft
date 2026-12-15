@@ -207,7 +207,7 @@ While an action is selected, the palette's inspector shows its live state and wh
 
 ### 9. Bitwarden
 
-Searches your Bitwarden vault in the palette through the official Bitwarden CLI (`bw`), which you install and sign in to yourself. Press `Win+Alt+V`, or type `bw` and a space: only then does the palette search the vault, never in a normal search. `Enter` copies the password, `Shift+Enter` the username, `Ctrl+Enter` the 2FA code, and `Tab` opens the site. A copied password or 2FA code is kept out of Windows clipboard history and cloud sync and cleared after 30 seconds, if it is still on the clipboard. WinCraft asks for your master password in a small box of its own, keeps the session key in memory only, and locks the vault again when Windows locks, when WinCraft quits, or with **Bitwarden: Lock**. [Full README](src/plugins/bitwarden/README.md)
+Searches your Bitwarden vault in the palette through the official Bitwarden CLI (`bw`), which you install and sign in to yourself. Press `Win+Alt+Q`, or type `bw` and a space: only then does the palette search the vault, never in a normal search. `Enter` copies the password, `Shift+Enter` the username, `Ctrl+Enter` the 2FA code, and `Tab` opens the site. A copied password or 2FA code is kept out of Windows clipboard history and cloud sync and cleared after 30 seconds, if it is still on the clipboard. WinCraft asks for your master password in a small box of its own, keeps the session key in memory only, and locks the vault again when Windows locks, when WinCraft quits, or with **Bitwarden: Lock**. [Full README](src/plugins/bitwarden/README.md)
 
 ---
 

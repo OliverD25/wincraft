@@ -44,7 +44,7 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
 - **Ask AI**: row for a question; opens the site chosen in Settings → General → **Ask AI site**.
 - **Nothing matches**: shown when the search finds nothing.
 - **ClaudeDeck chats**: a group while ClaudeDeck is on: the chats whose name, note, project folder or group name holds the text (not hidden chats, not server chats), each with a second line "{group} · {status} · {time}" (**Cold chats** for a cold chat); a kept chat the Claude app archived is listed too, its second line ending with " · archived" (" · not found" for one the app no longer has). `Enter`: **Bring to front** for a chat with its own window (that window is then not listed again under **Windows**), **Opens the chat** for one without (the Claude app shows it, as a click in ClaudeDeck does). `Shift+Enter`: **Always keep**, or **Stop keeping** for a kept chat, as `K` in ClaudeDeck; the palette stays open (not on a fork that runs in a terminal).
-- **Bitwarden**: the group behind `bw ` while Bitwarden is on (the hotkey **Bitwarden: Search**, `Win+Alt+V`, opens the palette with `bw ` typed). While the vault cannot be searched it shows one row instead of items:
+- **Bitwarden**: the group behind `bw ` while Bitwarden is on (the hotkey **Bitwarden: Search**, `Win+Alt+Q`, opens the palette with `bw ` typed). While the vault cannot be searched it shows one row instead of items:
   - **Bitwarden CLI is not installed**, second line "Run: winget install Bitwarden.CLI"; `Enter` (**Copy command**) copies `winget install Bitwarden.CLI`.
   - **Sign in to Bitwarden first**, second line "Run: bw login in a terminal"; `Enter` (**Copy command**) copies `bw login`.
   - **Unlock Bitwarden**, second line "Type your master password in a WinCraft box"; `Enter` (**Unlock**) opens the box (see "Bitwarden: the unlock box").
@@ -393,5 +393,5 @@ Defaults. Every one can be changed in Settings → Hotkeys.
 | **Cover the monitor** (also **Cover left monitor**, **Cover right monitor**, **Cover monitor 2**, **Cover monitor 3**) | `Win+Alt+F1`, `F2`, `F3` | Settings → Hotkeys |
 | **Turn the monitor off** (also **Turn left monitor off**, **Turn right monitor off**, **Turn monitor 2 off**, **Turn monitor 3 off**) | `Win+Alt+Shift+F1`, `F2`, `F3` | Settings → Hotkeys |
 | **Wake all monitors** | `Win+Alt+F12` | Settings → Hotkeys |
-| **Bitwarden: Search** | `Win+Alt+V` | Settings → Hotkeys |
+| **Bitwarden: Search** | `Win+Alt+Q` | Settings → Hotkeys |
 | QuickActions, LanguageIndicator | none | Settings → Hotkeys |

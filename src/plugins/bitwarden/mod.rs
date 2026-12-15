@@ -30,9 +30,11 @@ pub const ID: &str = "bitwarden";
 const ACTION_SEARCH: u32 = 1;
 const COMMAND_LOCK: u32 = 1;
 const COMMAND_SYNC: u32 = 2;
-/// Checked on 2026-12-15 with `wincraft --hotkey-verdict=Win+Alt+V`:
-/// "Free · no app or Windows shortcut uses it". V for vault.
-const VK_V: u32 = b'V' as u32;
+/// Win+Alt+V was the first choice, but PowerToys Advanced Paste holds it
+/// with a keyboard hook, which the verdict cannot see (2026-12-15). Checked
+/// with `wincraft --hotkey-verdict=Win+Alt+Q`: "Free · no app or Windows
+/// shortcut uses it".
+const VK_Q: u32 = b'Q' as u32;
 const LOCKED_LINE: &str = "WinCraft locked your Bitwarden vault.";
 const MIN_CLEAR: f64 = 5.0;
 const MAX_CLEAR: f64 = 600.0;
@@ -146,7 +148,7 @@ impl WinCraftPlugin for Bitwarden {
             label: "Bitwarden: Search",
             default: Hotkey {
                 modifiers: MOD_NOREPEAT | MOD_WIN | MOD_ALT,
-                vk: VK_V,
+                vk: VK_Q,
             },
         }]
     }

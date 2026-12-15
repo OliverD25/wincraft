@@ -189,7 +189,7 @@ opens it, and × and Delete remove rows.
 3. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's last line then shows
    v0.20.163.
-4. Press `Win+Alt+V`. The palette opens with `bw ` typed and one row,
+4. Press `Win+Alt+Q`. The palette opens with `bw ` typed and one row,
    **Unlock Bitwarden**. Press `Enter`. The box **WinCraft · Unlock
    Bitwarden** opens. Type your master password and press `Enter`.
 5. The palette opens again on `bw `. Type part of a site name, for
@@ -201,7 +201,7 @@ opens it, and × and Delete remove rows.
 7. On another login try `Shift+Enter` (copies the username), `Tab` (opens
    the site), and `Ctrl+Enter` on one with a 2FA code (copies the code;
    Bitwarden gives codes only with Premium).
-8. Press `Win+L` and sign in to Windows again. Press `Win+Alt+V`: the row
+8. Press `Win+L` and sign in to Windows again. Press `Win+Alt+Q`: the row
    is **Unlock Bitwarden** again.
 9. Tell this chat "done 80", or what looked wrong.
 
