@@ -284,3 +284,29 @@ and closes.
 
 **Done when:** the card is bigger with descriptions, and the chat's form
 is never greyed while you are in the Claude app.
+
+### 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169)
+
+- **State:** Ready to test. 0.20.169 is released (checked 2026-12-15).
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** you asked to unlock Bitwarden about once a week, not every two
+  hours (2026-12-15). Before, the vault locked on every screen lock and
+  every WinCraft restart.
+- **Agent can check:** that `%LOCALAPPDATA%\WinCraft\plugins\bitwarden.session`
+  exists after the unlock and that bitwarden.json says "After a week".
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`.
+2. Open Settings (tray icon → **Settings**), pick **Bitwarden** on the
+   left, set **Lock the vault** to **After a week**.
+3. Press `Win+Alt+Q` and unlock once.
+4. Lock Windows with `Win+L`, sign in again, press `Win+Alt+Q`: the items
+   show at once, with no unlock box.
+5. Next WinCraft update (or Quit and start it again): `Win+Alt+Q` still
+   shows the items with no unlock box.
+6. Tell this chat "done 85", or what looked wrong.
+
+**Done when:** the vault stays unlocked through a screen lock and a
+WinCraft restart.
