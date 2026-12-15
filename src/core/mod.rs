@@ -1,3 +1,5 @@
+pub mod agent_cli;
+pub mod agent_describe;
 pub mod agent_door;
 pub mod animations;
 pub mod app_names;

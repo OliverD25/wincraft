@@ -138,14 +138,6 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
     }
 }
 
-pub(super) fn risk_word(risk: Risk) -> &'static str {
-    match risk {
-        Risk::Low => "low",
-        Risk::Medium => "medium",
-        Risk::High => "high",
-    }
-}
-
 fn owner_of(name: &str) -> &str {
     name.split_once('.').map_or(name, |(owner, _)| owner)
 }
@@ -164,7 +156,7 @@ fn cmd_list(target: &dyn Target) -> Value {
             json!({
                 "name": entry.full_name,
                 "label": entry.label,
-                "risk": risk_word(entry.risk),
+                "risk": entry.risk.word(),
                 "available": on,
             })
         })

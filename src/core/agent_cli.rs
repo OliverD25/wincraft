@@ -1,0 +1,377 @@
+//! `wincraft <noun> <verb>`: the command line of the agent door. It never
+//! starts a second WinCraft: `describe` and `help` read this exe's own
+//! registry, and everything else is one request to the running WinCraft
+//! (`agent_door::client`). JSON when stdout is not a terminal or with
+//! `--json`; short plain text in a terminal.
+
+use std::io::{IsTerminal, Write};
+
+use serde_json::{json, Value};
+
+use crate::core::agent_describe as describe;
+use crate::core::agent_door::{self, client, Exit, Request, Verdict};
+use crate::core::hotkeys;
+
+/// The first words that make the arguments an agent command.
+const NOUNS: [&str; 8] = [
+    "describe", "cmd", "setting", "hotkey", "plugin", "help", "--help", "-h",
+];
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Cli {
+    Help(Option<String>),
+    Describe {
+        name: Option<String>,
+        goal: Option<String>,
+    },
+    Door(Request),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Parsed {
+    pub cli: Cli,
+    pub json: bool,
+}
+
+/// A command line that is wrong: what is wrong, and what to type instead.
+pub type Usage = (String, String);
+
+/// None when the arguments are not an agent command, so WinCraft starts
+/// or takes its other flags as before.
+pub fn parse(args: &[String]) -> Option<Result<Parsed, Usage>> {
+    let first = args.get(1)?;
+    if !NOUNS.contains(&first.as_str()) {
+        return None;
+    }
+    Some(parse_words(&args[1..]))
+}
+
+fn usage(message: &str, hint: &str) -> Usage {
+    (message.to_string(), hint.to_string())
+}
+
+fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
+    let mut json = false;
+    let mut dry_run = false;
+    let mut help = false;
+    let mut goal = None;
+    let mut words: Vec<String> = Vec::new();
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--json" => json = true,
+            "--dry-run" => dry_run = true,
+            "--help" | "-h" => help = true,
+            "--goal" => {
+                goal = Some(rest.next().cloned().ok_or_else(|| {
+                    usage(
+                        "--goal needs words",
+                        "wincraft describe --goal \"change a hotkey\"",
+                    )
+                })?)
+            }
+            other if other.starts_with("--goal=") => {
+                goal = Some(other["--goal=".len()..].to_string())
+            }
+            other if other.starts_with("--") => {
+                return Err(usage(&format!("unknown flag {other}"), "wincraft help"))
+            }
+            other => words.push(other.to_string()),
+        }
+    }
+    let word = |at: usize| words.get(at).cloned();
+    let cli = if help || words.first().map(String::as_str) == Some("help") {
+        let topic = words
+            .iter()
+            .skip(usize::from(
+                words.first().map(String::as_str) == Some("help"),
+            ))
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ");
+        Cli::Help((!topic.is_empty()).then_some(topic))
+    } else {
+        door_or_describe(&words, word, dry_run, goal)?
+    };
+    Ok(Parsed { cli, json })
+}
+
+fn door_or_describe(
+    words: &[String],
+    word: impl Fn(usize) -> Option<String>,
+    dry_run: bool,
+    goal: Option<String>,
+) -> Result<Cli, Usage> {
+    let request = |action: &str, target: Option<String>, value: Option<Value>| {
+        Cli::Door(Request {
+            action: action.to_string(),
+            target: target.unwrap_or_default(),
+            value,
+            dry_run,
+            actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
+            verdict: None,
+        })
+    };
+    let needs = |what: &str, example: &str| {
+        usage(
+            &format!("{what} is missing"),
+            &format!("for example: {example}"),
+        )
+    };
+    let rest_from = |at: usize| (words.len() > at).then(|| words[at..].join(" "));
+    let noun = word(0).unwrap_or_default();
+    let verb = word(1).unwrap_or_default();
+    Ok(match (noun.as_str(), verb.as_str()) {
+        ("describe", _) => Cli::Describe {
+            name: rest_from(1),
+            goal,
+        },
+        ("cmd", "list") | ("plugin", "list") => request(&format!("{noun}.list"), None, None),
+        ("setting", "list") => request("setting.list", word(2), None),
+        ("cmd", "run") => request(
+            "cmd.run",
+            Some(word(2).ok_or_else(|| {
+                needs("the command name", "wincraft cmd run bitwarden.sync-vault")
+            })?),
+            None,
+        ),
+        ("setting", "get") | ("hotkey", "get") => request(
+            &format!("{noun}.get"),
+            Some(word(2).ok_or_else(|| {
+                needs("the name", "wincraft setting get bitwarden.clear_seconds")
+            })?),
+            None,
+        ),
+        ("setting", "set") | ("hotkey", "set") => {
+            let name = word(2).ok_or_else(|| {
+                needs(
+                    "the name",
+                    "wincraft setting set bitwarden.clear_seconds 45",
+                )
+            })?;
+            let value = rest_from(3).ok_or_else(|| {
+                needs(
+                    "the value",
+                    "wincraft hotkey set bitwarden.search Win+Alt+Q",
+                )
+            })?;
+            request(&format!("{noun}.set"), Some(name), Some(json!(value)))
+        }
+        ("plugin", "on") | ("plugin", "off") => request(
+            &format!("plugin.{verb}"),
+            Some(
+                word(2)
+                    .ok_or_else(|| needs("the plugin id", "wincraft plugin off quick_actions"))?,
+            ),
+            None,
+        ),
+        _ => {
+            return Err(usage(
+                &format!("unknown command \"{}\"", words.join(" ")),
+                "wincraft help lists the commands",
+            ))
+        }
+    })
+}
+
+/// Runs an agent command and returns its exit code; None when the
+/// arguments are not one.
+pub fn run(args: &[String]) -> Option<i32> {
+    let parsed = parse(args)?;
+    let as_json = args.iter().any(|arg| arg == "--json") || !std::io::stdout().is_terminal();
+    let (output, exit) = match parsed {
+        Err((message, hint)) => {
+            let reply = agent_door::failed("usage", &message, &hint);
+            (render(&reply, as_json), Exit::Failed)
+        }
+        Ok(parsed) => execute(parsed.cli, as_json),
+    };
+    // Nobody may be reading: a closed pipe must not turn into a panic.
+    let _ = writeln!(std::io::stdout(), "{}", output.trim_end());
+    Some(exit as i32)
+}
+
+fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
+    match cli {
+        Cli::Help(None) if as_json => answer(&overview(), as_json),
+        Cli::Help(None) => (describe::help_text(), Exit::Done),
+        Cli::Help(Some(topic)) => match (describe::help_for(&topic), as_json) {
+            (Some(text), false) => (text, Exit::Done),
+            (Some(_), true) => answer(&describe_one(&topic), true),
+            (None, _) => answer(
+                &agent_door::failed(
+                    "help",
+                    &format!("no command \"{topic}\""),
+                    "wincraft help lists them",
+                ),
+                as_json,
+            ),
+        },
+        Cli::Describe {
+            goal: Some(goal), ..
+        } => answer(&describe_goal(&goal), as_json),
+        Cli::Describe {
+            name: Some(name), ..
+        } => answer(&describe_one(&name), as_json),
+        Cli::Describe { .. } => answer(&overview(), as_json),
+        Cli::Door(mut request) => {
+            if request.action == "hotkey.set" {
+                request.verdict = request
+                    .value
+                    .as_ref()
+                    .and_then(Value::as_str)
+                    .and_then(verdict_for);
+            }
+            let reply = client::send(&request).unwrap_or_else(|error| {
+                agent_door::failed(&request.action, &error.message(), error.hint())
+            });
+            answer(&reply, as_json)
+        }
+    }
+}
+
+fn answer(reply: &Value, as_json: bool) -> (String, Exit) {
+    (render(reply, as_json), agent_door::exit_of(reply))
+}
+
+fn overview() -> Value {
+    agent_door::ok(
+        "describe",
+        describe::overview(&crate::plugins::load_active_plugins()),
+    )
+}
+
+fn describe_one(name: &str) -> Value {
+    match describe::details(&crate::plugins::load_active_plugins(), name) {
+        Some(details) => agent_door::ok("describe", details),
+        None => agent_door::failed(
+            "describe",
+            &format!("nothing named \"{name}\""),
+            "wincraft describe lists the commands; wincraft setting list the settings",
+        ),
+    }
+}
+
+fn describe_goal(goal: &str) -> Value {
+    let found = describe::recipes_for(goal);
+    if found.is_empty() {
+        let names: Vec<&str> = describe::RECIPES
+            .iter()
+            .map(|recipe| recipe.summary)
+            .collect();
+        return agent_door::failed(
+            "describe",
+            &format!("no recipe matches \"{goal}\""),
+            &format!("try one of: {}", names.join("; ")),
+        );
+    }
+    let recipes: Vec<Value> = found.into_iter().map(describe::recipe_json).collect();
+    agent_door::ok("describe", json!({ "goal": goal, "recipes": recipes }))
+}
+
+/// ShortcutManager's verdict on the keys, read here so the host does not
+/// wait for the shortcut files to be scanned. None for keys that do not
+/// parse: the host answers that.
+fn verdict_for(keys: &str) -> Option<Verdict> {
+    let hotkey = hotkeys::parse(keys).ok()?;
+    let owners = crate::plugins::shortcut_detector::cli_owners();
+    let (status, owner, text) = crate::plugins::shortcut_detector::cli_check(&owners, hotkey);
+    Some(Verdict {
+        status,
+        owner,
+        text,
+    })
+}
+
+/// The reply as JSON, or as a few plain lines for a person.
+pub fn render(reply: &Value, as_json: bool) -> String {
+    if as_json {
+        return serde_json::to_string(reply).unwrap_or_default();
+    }
+    if reply["ok"].as_bool() != Some(true) {
+        let error = &reply["error"];
+        let mut text = format!(
+            "{}\nHint: {}",
+            error["message"].as_str().unwrap_or("failed"),
+            error["hint"].as_str().unwrap_or_default()
+        );
+        if let Some(changes) = reply["changes"].as_array().filter(|list| !list.is_empty()) {
+            text.push_str(&changes_text(changes));
+        }
+        return text;
+    }
+    let data = &reply["data"];
+    if data.is_null() {
+        let changes = reply["changes"].as_array().cloned().unwrap_or_default();
+        if changes.is_empty() {
+            return "Nothing to change: it is set like that already.".to_string();
+        }
+        let head = if reply["dry_run"] == json!(true) {
+            "Dry run, nothing changed. It would set:"
+        } else {
+            "Done:"
+        };
+        let mut text = format!("{head}{}", changes_text(&changes));
+        if let Some(id) = reply["audit_id"].as_str() {
+            text.push_str(&format!("\nAudit: {id}"));
+        }
+        return text;
+    }
+    plain_data(data)
+}
+
+fn changes_text(changes: &[Value]) -> String {
+    changes
+        .iter()
+        .map(|change| {
+            format!(
+                "\n  {} {}: {} -> {}",
+                change["id"].as_str().unwrap_or_default(),
+                change["field"].as_str().unwrap_or_default(),
+                change["from"],
+                change["to"]
+            )
+        })
+        .collect()
+}
+
+fn plain_data(data: &Value) -> String {
+    let line = |item: &Value| {
+        [
+            "id", "name", "usage", "label", "summary", "risk", "value", "keys", "on",
+        ]
+        .iter()
+        .filter_map(|key| match &item[*key] {
+            Value::Null => None,
+            Value::String(text) => Some(text.clone()),
+            other => Some(format!("{key}: {other}")),
+        })
+        .collect::<Vec<_>>()
+        .join("  ")
+    };
+    let mut text = String::new();
+    if let Some(about) = data["about"].as_str() {
+        text.push_str(about);
+        text.push('\n');
+    }
+    for key in [
+        "cli", "commands", "plugins", "settings", "hotkeys", "recipes",
+    ] {
+        for item in data[key].as_array().into_iter().flatten() {
+            text.push_str(&format!("  {}\n", line(item)));
+        }
+    }
+    for group in data["groups"].as_array().into_iter().flatten() {
+        text.push_str(&format!("{}\n", group["name"].as_str().unwrap_or_default()));
+        for item in group["commands"].as_array().into_iter().flatten() {
+            text.push_str(&format!("  {}\n", line(item)));
+        }
+    }
+    if text.is_empty() {
+        return serde_json::to_string_pretty(data).unwrap_or_default();
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests;

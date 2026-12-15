@@ -1,0 +1,134 @@
+use super::*;
+
+fn args(words: &[&str]) -> Vec<String> {
+    std::iter::once("wincraft.exe")
+        .chain(words.iter().copied())
+        .map(str::to_string)
+        .collect()
+}
+
+fn door(words: &[&str]) -> Request {
+    match parse(&args(words)).unwrap().unwrap().cli {
+        Cli::Door(request) => request,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn the_old_flags_and_no_arguments_are_not_agent_commands() {
+    for words in [
+        &[][..],
+        &["--quit"],
+        &["--hotkey-verdict=Win+Alt+X"],
+        &["--waiting", "x"],
+        &["--open-palette"],
+    ] {
+        assert!(parse(&args(words)).is_none(), "{words:?}");
+    }
+}
+
+#[test]
+fn each_noun_and_verb_becomes_its_request() {
+    let set = door(&[
+        "setting",
+        "set",
+        "bitwarden.lock_after",
+        "After",
+        "a",
+        "week",
+        "--dry-run",
+    ]);
+    assert_eq!(set.action, "setting.set");
+    assert_eq!(set.target, "bitwarden.lock_after");
+    assert_eq!(set.value, Some(json!("After a week")));
+    assert!(set.dry_run);
+    assert!(set.actor.starts_with("agent"));
+    let hotkey = door(&["hotkey", "set", "bitwarden.search", "Win+Alt+Q"]);
+    assert_eq!(
+        (hotkey.action.as_str(), hotkey.value),
+        ("hotkey.set", Some(json!("Win+Alt+Q")))
+    );
+    assert_eq!(
+        door(&["cmd", "run", "bitwarden.sync-vault"]).action,
+        "cmd.run"
+    );
+    assert_eq!(door(&["cmd", "list", "--json"]).action, "cmd.list");
+    assert_eq!(door(&["plugin", "off", "quick_jump"]).target, "quick_jump");
+    assert_eq!(door(&["setting", "list"]).target, "");
+    assert_eq!(door(&["setting", "list", "wincraft"]).target, "wincraft");
+    assert_eq!(door(&["hotkey", "get", "bitwarden"]).action, "hotkey.get");
+}
+
+#[test]
+fn help_and_describe_are_answered_here() {
+    let cli = |words: &[&str]| parse(&args(words)).unwrap().unwrap().cli;
+    assert_eq!(cli(&["help"]), Cli::Help(None));
+    assert_eq!(cli(&["--help"]), Cli::Help(None));
+    assert_eq!(
+        cli(&["help", "setting", "set"]),
+        Cli::Help(Some("setting set".into()))
+    );
+    assert_eq!(
+        cli(&["hotkey", "set", "--help"]),
+        Cli::Help(Some("hotkey set".into()))
+    );
+    assert_eq!(
+        cli(&["describe", "--goal", "change a hotkey"]),
+        Cli::Describe {
+            name: None,
+            goal: Some("change a hotkey".into())
+        }
+    );
+    assert_eq!(
+        cli(&["describe", "bitwarden.search"]),
+        Cli::Describe {
+            name: Some("bitwarden.search".into()),
+            goal: None
+        }
+    );
+    assert!(parse(&args(&["describe", "--json"])).unwrap().unwrap().json);
+}
+
+#[test]
+fn a_wrong_command_line_says_what_to_type() {
+    for words in [
+        &["cmd", "run"][..],
+        &["setting", "set", "bitwarden.clear_seconds"],
+        &["plugin", "explode", "x"],
+        &["cmd", "list", "--force"],
+        &["describe", "--goal"],
+    ] {
+        let (message, hint) = parse(&args(words)).unwrap().unwrap_err();
+        assert!(!message.is_empty() && !hint.is_empty(), "{words:?}");
+    }
+}
+
+#[test]
+fn plain_text_shows_errors_with_hints_and_changes_by_name() {
+    let refused = agent_door::refused("cmd.run", agent_door::HIGH_RISK, "ask the user");
+    assert_eq!(
+        render(&refused, false),
+        format!("{}\nHint: ask the user", agent_door::HIGH_RISK)
+    );
+    let change = agent_door::Change::new(
+        "setting",
+        "bitwarden.clear_seconds",
+        "value",
+        json!(30),
+        json!(45),
+    );
+    let dry = agent_door::changed("setting.set", true, &[change], None);
+    assert_eq!(
+        render(&dry, false),
+        "Dry run, nothing changed. It would set:\n  bitwarden.clear_seconds value: 30 -> 45"
+    );
+    let same = agent_door::changed("setting.set", false, &[], None);
+    assert!(render(&same, false).starts_with("Nothing to change"));
+    let json_text = render(&dry, true);
+    assert_eq!(serde_json::from_str::<Value>(&json_text).unwrap(), dry);
+    let list = agent_door::ok(
+        "plugin.list",
+        json!({"plugins": [{"id": "bitwarden", "name": "Bitwarden", "on": true}]}),
+    );
+    assert_eq!(render(&list, false), "  bitwarden  Bitwarden  on: true\n");
+}

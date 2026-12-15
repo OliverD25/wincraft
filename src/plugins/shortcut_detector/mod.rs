@@ -101,6 +101,18 @@ pub fn cli_verdict(owners: &owners::Owners, hotkey: Hotkey) -> String {
     probe::verdict_text(&entry)
 }
 
+/// `cli_verdict` for `wincraft hotkey set`: the status ("free", "app",
+/// "windows", "wincraft"), who holds the keys, and the line.
+pub fn cli_check(owners: &owners::Owners, hotkey: Hotkey) -> (String, String, String) {
+    let mut entry = probe::verdict(std::ptr::null_mut(), hotkey, &[]);
+    owners.apply(&mut entry);
+    (
+        entry.status.label().to_lowercase(),
+        entry.owner().to_string(),
+        probe::verdict_text(&entry),
+    )
+}
+
 /// Reads the owners once for a run of `cli_verdict` calls.
 pub fn cli_owners() -> owners::Owners {
     owners::Owners::collect()

@@ -56,7 +56,6 @@ impl PluginSet {
         keys: Box<dyn Registrar>,
         data: PathBuf,
     ) -> Self {
-        registry::log_all(&plugins);
         Self {
             hwnd,
             slots: plugins

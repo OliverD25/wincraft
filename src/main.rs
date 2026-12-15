@@ -70,6 +70,13 @@ fn main() {
         return;
     }
 
+    // `wincraft <noun> <verb>` for agents and scripts. Before the
+    // single-instance guard and logging::init for the same reasons as
+    // --quit: it only talks to the running WinCraft, then exits.
+    if let Some(code) = core::agent_cli::run(&args) {
+        std::process::exit(code);
+    }
+
     // Before the single-instance guard and logging::init, which would empty the
     // running WinCraft's log.
     if has_flag(&args, "--quit") {

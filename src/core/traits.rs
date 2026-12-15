@@ -188,6 +188,17 @@ pub enum Risk {
     High,
 }
 
+impl Risk {
+    /// The word the agent door writes: "low", "medium" or "high".
+    pub fn word(self) -> &'static str {
+        match self {
+            Risk::Low => "low",
+            Risk::Medium => "medium",
+            Risk::High => "high",
+        }
+    }
+}
+
 pub struct PaletteCommand {
     pub id: u32,
     /// A stable, lowercase slug, unique inside its plugin, such as

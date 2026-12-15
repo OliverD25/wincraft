@@ -25,59 +25,9 @@ use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
 use crate::core::hotkeys;
 use crate::core::registry::{self, CommandEntry, SettingEntry};
-use crate::core::traits::FieldKind;
 use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting};
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
-
-const THEMES: [&str; 5] = ["classic", "fluent", "terminal", "paper", "high-contrast"];
-const MODES: [&str; 3] = ["system", "light", "dark"];
-
-/// WinCraft's own settings the door reaches, as "wincraft.<key>".
-const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 7] = [
-    (
-        "start_with_windows",
-        "Start with Windows",
-        "WinCraft starts when you sign in.",
-        FieldKind::Toggle,
-    ),
-    (
-        "theme",
-        "Theme",
-        "How WinCraft looks.",
-        FieldKind::Choice(&THEMES),
-    ),
-    (
-        "mode",
-        "Light or dark",
-        "System follows Windows.",
-        FieldKind::Choice(&MODES),
-    ),
-    (
-        "check_updates",
-        "Check for updates automatically",
-        "Asks GitHub every hour; nothing installs on its own.",
-        FieldKind::Toggle,
-    ),
-    (
-        "download_updates_ahead",
-        "Download updates ahead",
-        "A newer release is downloaded and checked, so Update now takes seconds.",
-        FieldKind::Toggle,
-    ),
-    (
-        "detailed_log",
-        "Detailed log",
-        "Records more for a bug hunt.",
-        FieldKind::Toggle,
-    ),
-    (
-        "agent_door",
-        "Let agents change WinCraft",
-        "Only the user changes this switch.",
-        FieldKind::Toggle,
-    ),
-];
 
 thread_local! {
     /// Requests taken and not run yet: the caller's window and the bytes.
@@ -213,15 +163,7 @@ impl Target for Host {
     }
 
     fn settings(&self) -> Vec<SettingEntry> {
-        let mut all: Vec<SettingEntry> = HOST_SETTINGS
-            .iter()
-            .map(|(key, label, help, kind)| SettingEntry {
-                full_name: format!("wincraft.{key}"),
-                label: label.to_string(),
-                help: help.to_string(),
-                kind: *kind,
-            })
-            .collect();
+        let mut all = registry::host_settings();
         all.extend(registry::settings_of(
             self.plugins.slots.iter().map(|slot| slot.plugin.as_ref()),
         ));

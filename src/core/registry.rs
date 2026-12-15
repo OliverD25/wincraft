@@ -43,6 +43,69 @@ pub const HOST_COMMANDS: [(HostCommand, &str); 14] = [
     (HostCommand::Exit, "Quit WinCraft"),
 ];
 
+const THEMES: [&str; 5] = ["classic", "fluent", "terminal", "paper", "high-contrast"];
+const MODES: [&str; 3] = ["system", "light", "dark"];
+
+/// WinCraft's own settings an agent reaches, as "wincraft.<key>". The
+/// door reads and sets them in `host::agent::target`.
+const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 7] = [
+    (
+        "start_with_windows",
+        "Start with Windows",
+        "WinCraft starts when you sign in.",
+        FieldKind::Toggle,
+    ),
+    (
+        "theme",
+        "Theme",
+        "How WinCraft looks.",
+        FieldKind::Choice(&THEMES),
+    ),
+    (
+        "mode",
+        "Light or dark",
+        "System follows Windows.",
+        FieldKind::Choice(&MODES),
+    ),
+    (
+        "check_updates",
+        "Check for updates automatically",
+        "Asks GitHub every hour; nothing installs on its own.",
+        FieldKind::Toggle,
+    ),
+    (
+        "download_updates_ahead",
+        "Download updates ahead",
+        "A newer release is downloaded and checked, so Update now takes seconds.",
+        FieldKind::Toggle,
+    ),
+    (
+        "detailed_log",
+        "Detailed log",
+        "Records more for a bug hunt.",
+        FieldKind::Toggle,
+    ),
+    (
+        "agent_door",
+        "Let agents change WinCraft",
+        "Only the user changes this switch.",
+        FieldKind::Toggle,
+    ),
+];
+
+/// `HOST_SETTINGS` as registry entries.
+pub fn host_settings() -> Vec<SettingEntry> {
+    HOST_SETTINGS
+        .iter()
+        .map(|(key, label, help, kind)| SettingEntry {
+            full_name: format!("wincraft.{key}"),
+            label: label.to_string(),
+            help: help.to_string(),
+            kind: *kind,
+        })
+        .collect()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Host,
@@ -147,34 +210,6 @@ pub fn settings_of<'a>(
                 })
         })
         .collect()
-}
-
-/// Writes the whole registry to the detailed log, one line each, so what an
-/// agent will see can be read there.
-pub fn log_all(plugins: &[Box<dyn WinCraftPlugin>]) {
-    if !log::log_enabled!(log::Level::Debug) {
-        return;
-    }
-    for entry in commands(plugins) {
-        log::debug!(
-            "registry command {} ({:?}, {:?}, {:?}): {} - {}",
-            entry.full_name,
-            entry.kind,
-            entry.risk,
-            entry.id,
-            entry.label,
-            entry.hint
-        );
-    }
-    for entry in settings(plugins) {
-        log::debug!(
-            "registry setting {} ({:?}): {} - {}",
-            entry.full_name,
-            entry.kind,
-            entry.label,
-            entry.help
-        );
-    }
 }
 
 #[cfg(test)]
