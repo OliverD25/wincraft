@@ -34,6 +34,7 @@ pub mod host;
 pub mod hotkeys;
 pub mod ico;
 pub mod install;
+pub mod install_path;
 pub mod instance;
 pub mod key_state;
 pub mod layered;

@@ -417,6 +417,10 @@ impl Host {
             }
             HostSetting::DownloadUpdatesAhead(on) => self.set_download_ahead(on),
             HostSetting::DetailedLog(on) => self.set_detailed_log(on),
+            HostSetting::AgentDoor(on) => {
+                self.config.agent_door = on;
+                log::info!("agent door: {}", if on { "on" } else { "off" });
+            }
             HostSetting::Theme(name) => {
                 self.config.theme = name;
                 theme::set_current(name, self.config.mode);

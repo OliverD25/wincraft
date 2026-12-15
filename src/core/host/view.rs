@@ -100,6 +100,7 @@ impl Host {
         UiSnapshot {
             version: env!("CARGO_PKG_VERSION").to_string(),
             start_with_windows: self.config.start_with_windows,
+            agent_door: self.config.agent_door,
             autostart_note: self.autostart_note.clone(),
             theme: self.config.theme,
             mode: self.config.mode,

@@ -100,6 +100,7 @@ Opened by: Settings window → **General** in the left list.
   - **Usage history**: row with a **Clear usage history** button.
 - **Show tips**: toggle. **Tips seen**: row with a **Show all tips again** button.
 - **Detailed log**: toggle, same as the tray item.
+- **Let agents change WinCraft**: toggle (on by default); lets the `wincraft` command change settings, hotkeys and plugins. Risky commands are always refused.
 
 ## Settings → Themes
 Opened by: Settings window → **Themes** in the left list.

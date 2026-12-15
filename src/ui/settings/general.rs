@@ -79,6 +79,8 @@ pub fn show(
                 }
             }
 
+            agent_door_row(ui, snapshot.agent_door, to_host);
+
             tips_rows(ui, &snapshot.tips, &mut state.tips_reset, to_host);
 
             file_row(
@@ -361,6 +363,26 @@ fn usage_rows(
 
 /// How long "Done" shows after the button was clicked.
 const RESET_NOTE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The switch for the `wincraft` command's agent door.
+fn agent_door_row(ui: &mut egui::Ui, on: bool, to_host: &Arc<HostChannel>) {
+    let tokens = Tokens::get(ui.ctx());
+    settings_row(
+        ui,
+        "agent-door",
+        RowText::new("Let agents change WinCraft").desc(
+            "Agents and AI chats can change WinCraft's settings, hotkeys and plugins with the wincraft command. Risky commands are always refused.",
+            tokens.text_secondary,
+        ),
+        false,
+        |ui| {
+            let mut now = on;
+            if toggle::toggle(ui, &mut now).changed() {
+                to_host.send(HostRequest::SetHostSetting(HostSetting::AgentDoor(now)));
+            }
+        },
+    );
+}
 
 /// The switch for the small tips, and the button that starts them over.
 fn tips_rows(
