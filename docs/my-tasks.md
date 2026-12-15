@@ -311,9 +311,9 @@ is never greyed while you are in the Claude app.
 **Done when:** the vault stays unlocked through a screen lock and a
 WinCraft restart.
 
-### 86. Watch an agent change WinCraft, and press Undo (0.20.170)
+### 86. Watch an agent change WinCraft, and press Undo (0.20.171)
 
-- **State:** Ready to test. 0.20.170 is released (checked 2026-12-16).
+- **State:** Ready to test. 0.20.171 is released (checked 2026-12-16); skip 0.20.170.
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** stage A1 'Agent door' (docs/roadmap.md): agents and AI chats
   now change WinCraft with the `wincraft` command. Each change shows a
@@ -330,8 +330,9 @@ WinCraft restart.
 3. A notice above the taskbar says "An agent set Bitwarden: Lock the vault
    to After a week". Press **Undo** on it: it says "Undone".
 4. Tell this chat what you saw; the agent sets "After a week" again.
-5. Open a new terminal and type `wincraft describe`: JSON text appears
-   (WinCraft is on your PATH now).
+5. Open Settings (tray icon → **Settings**) → **General**, click
+   **Add wincraft to PATH**. Open a new terminal and type
+   `wincraft describe`: JSON text appears.
 
 **Done when:** the notice showed, Undo put the old value back, and
 `wincraft` works in a new terminal.
