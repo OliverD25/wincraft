@@ -47,3 +47,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | claudedeck | feat: in Waits for you, a chat whose question waits on the card unfolds to the same answer controls | open
 - 2026-12-15 | bitwarden | fix: the Bitwarden: Search hotkey is now Win+Alt+Q; PowerToys Advanced Paste holds Win+Alt+V | open
 - 2026-12-15 | shortcut_detector | feat: the shortcut checker reads PowerToys' settings (read only), so a key PowerToys uses through its keyboard hook, such as Advanced Paste on Win+Alt+V, now shows as App · PowerToys Advanced Paste instead of Free | open
+- 2026-12-15 | bitwarden | feat: bw search takes several words in any order, forgives one typo in words of 4 letters or more, and also looks in folder names and notes (names still rank first) | 6de02d6 | open
+- 2026-12-15 | bitwarden | feat: secure notes and cards show in bw search; Enter copies a note's text or a card's number, the actions (→) copy a card's expiry, security code or cardholder name; a card's row shows only its brand and last four digits; a login with notes and no password copies its notes | 6de02d6 | open
+- 2026-12-15 | bitwarden | feat: Show (→ on a card, a note or a login with notes) opens a small WinCraft window with the card's fields or the notes, each with Copy; it closes by itself after 60 seconds, with Esc, or when the vault locks | 28ad46f | open

@@ -1,7 +1,8 @@
 # Bitwarden
 
 Search your Bitwarden vault in the WinCraft palette, and copy a password, a
-username or a 2FA code without opening the Bitwarden app.
+username, a 2FA code, a note or a card's number without opening the
+Bitwarden app.
 
 WinCraft talks to the official Bitwarden CLI, `bw`. Install it and sign in
 once yourself; WinCraft never installs it and never signs in for you:
@@ -13,21 +14,61 @@ once yourself; WinCraft never installs it and never signs in for you:
 
 Press `Win+Alt+Q` (**Bitwarden: Search**), or type `bw` and a space in the
 palette. Only text after `bw ` searches the vault; vault items never show
-in a normal search. The palette matches the name, the username and the
-site's address. Each row shows the item's name, and under it the username
-and the site.
+in a normal search. Logins, secure notes and cards are listed; identities
+are not.
+
+- Type several words in any order: every word must match somewhere in the
+  name, the username, the site's address, the folder or the notes.
+  `bw ann github` finds the GitHub login of ann.
+- A word of 4 letters or more may have one typo (a wrong, missing, extra or
+  swapped letter). Such rows sort below rows that matched without one.
+- A match in the name ranks first, then the username and the site, then
+  the folder, then the notes. In the notes a word must appear whole, not as
+  scattered letters.
+
+### Logins
+
+Each row shows the item's name, and under it the username and the site.
 
 | Key | What it does |
 |---|---|
-| `Enter` | **Copy password** |
+| `Enter` | **Copy password** (**Copy notes** for a login with notes and no password) |
 | `Shift+Enter` | **Copy username** |
 | `Ctrl+Enter` | **Copy 2FA code** (only on items with a 2FA code) |
 | `Tab` | **Open site** in your browser (only http and https addresses) |
+| `→`, then pick | **Copy notes** and **Show** (only on logins with notes) |
 
-A copied password or 2FA code is kept out of Windows clipboard history and
-cloud sync, and WinCraft clears it after 30 seconds (the setting **Clear
-the clipboard after (seconds)**). It clears it only if it is still on the
-clipboard: anything you copied since stays.
+### Secure notes
+
+The second line reads "Secure note". `Enter` is **Copy notes**; `→` then
+**Show** opens the note in a small window.
+
+### Cards
+
+The second line is the brand and the last four digits, for example
+"Visa · •••• 4242". The full number and the code never show in the
+palette.
+
+| Key | What it does |
+|---|---|
+| `Enter` | **Copy card number** |
+| `→`, then pick | **Copy expiry** (MM/YYYY), **Copy security code**, **Copy cardholder name**, **Copy notes** (with notes), **Show** |
+
+### Copies
+
+Everything copied except a username is kept out of Windows clipboard
+history and cloud sync, and WinCraft clears it after 30 seconds (the
+setting **Clear the clipboard after (seconds)**). It clears it only if it
+is still on the clipboard: anything you copied since stays.
+
+### The Show window
+
+**Show** opens a small window titled "WinCraft · {item name}" with a
+card's number, expiry, security code and cardholder name, or the notes.
+Each value can be selected, and each has a **Copy** button that copies it
+the same way. The window counts down and closes by itself after 60
+seconds; `Esc` or **Close** closes it at once, and it closes when the
+vault locks.
 
 ## Locked, signed out or not installed
 
@@ -60,7 +101,14 @@ again (only while unlocked).
   through the `BW_SESSION` variable of that one run, never as an argument.
 - The master password goes to `bw unlock` through a variable set only for
   that run, and is overwritten in memory right after.
-- From the vault list: each login's id, name, username, first address and
-  whether it has a 2FA code. Never a password, a note or a 2FA secret.
+- From the vault list: each item's id, name, kind, folder name, notes,
+  and for a login its username, first address and whether it has a
+  password and a 2FA code; for a card only its brand and last four digits.
+  Never a password, a 2FA secret, a full card number, an expiry or a
+  security code. The notes are kept so the search can read them, and are
+  overwritten when the vault locks.
+- A card's full number, expiry, code and name are read with
+  `bw get item` only when you copy or show one, and overwritten in memory
+  right after (or when the Show window closes).
 - Nothing in a file, a setting or the log. Vault searches are left out of
   the detailed log.
