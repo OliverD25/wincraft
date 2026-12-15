@@ -5,7 +5,8 @@
 //! palette leaves that window out of "Windows" (`ResultItem::stands_for`).
 //! The palette asks this provider only while ClaudeDeck is on. Kept chats
 //! are listed also after the app archived them: "· archived" ends their
-//! second line.
+//! second line. Shift+Enter keeps a chat always listed, or stops keeping
+//! it, as K does in the list; the palette stays open.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -27,6 +28,7 @@ pub const GROUP: &str = "ClaudeDeck chats";
 pub const BRING: &str = "Bring to front";
 pub const OPENS: &str = "Opens the chat";
 const OPEN_COMMAND: &str = "open:";
+const KEEP_COMMAND: &str = "keep:";
 /// A match outside the name ranks a little below one in it.
 const NOT_IN_NAME: i32 = 5;
 
@@ -44,6 +46,10 @@ pub struct Searched {
     pub window: Option<isize>,
     /// A kept chat the app archived or no longer has.
     pub away: Option<Away>,
+    /// Marked "Always keep".
+    pub kept: bool,
+    /// Can be kept: not a fork in a terminal.
+    pub can_keep: bool,
 }
 
 /// The chats that can be searched, from lines built with nothing folded.
@@ -66,6 +72,8 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
                 since: line.chat.since,
                 window: line.chat.window,
                 away: line.chat.away,
+                kept: line.kept,
+                can_keep: keep::can_keep(line),
             });
         }
     }
@@ -146,11 +154,23 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
         icon,
         score,
         enter: Some(choice),
+        shift_enter: keep_choice(chat),
         usage_key: Some(format!("chat/{}", chat.id)),
         open: chat.window.is_some(),
         stands_for: chat.window,
         ..Default::default()
     }
+}
+
+/// Shift+Enter: "Always keep", or "Stop keeping" for a kept chat.
+fn keep_choice(chat: &Searched) -> Option<Choice> {
+    chat.can_keep.then(|| Choice {
+        label: if chat.kept { keep::STOP } else { keep::KEEP }.to_string(),
+        action: Action::Provider {
+            provider: ID.to_string(),
+            command: format!("{KEEP_COMMAND}{}", chat.id),
+        },
+    })
 }
 
 /// The rows for what is typed, best first.
@@ -225,6 +245,36 @@ impl Chats {
         }
         self.chats = from_chats(&chats, &Archived::new(), saved, &settings, now);
     }
+
+    /// Keeps the chat or stops keeping it, in the window's arrangement
+    /// when the window has read it, else in the file.
+    fn toggle_keep(&mut self, id: &str) {
+        let Some(chat) = self.chats.iter_mut().find(|chat| chat.id == id) else {
+            return;
+        };
+        if !chat.can_keep {
+            return;
+        }
+        let Ok(mut state) = self.state.lock() else {
+            return;
+        };
+        if state.written.is_some() {
+            keep::toggle(&mut state.saved, id, &chat.title);
+            chat.kept = state.saved.kept.contains_key(id);
+            super::super::window::commit(&mut state);
+            return;
+        }
+        drop(state);
+        let path = store::path();
+        let (mut saved, writable) = store::load(&path).start();
+        if !writable {
+            return;
+        }
+        keep::toggle(&mut saved, id, &chat.title);
+        chat.kept = saved.kept.contains_key(id);
+        store::save(&path, &saved);
+        self.saved = Some(saved);
+    }
 }
 
 impl SearchProvider for Chats {
@@ -262,6 +312,10 @@ impl SearchProvider for Chats {
     }
 
     fn act(&mut self, command: &str, _context: &Context) -> crate::search::Reply {
+        if let Some(id) = command.strip_prefix(KEEP_COMMAND) {
+            self.toggle_keep(id);
+            return crate::search::Reply::Stay;
+        }
         let id = command.strip_prefix(OPEN_COMMAND);
         let chat = id.and_then(|id| self.chats.iter().find(|chat| chat.id == id));
         match chat.map(|chat| (chat, chat.away)) {

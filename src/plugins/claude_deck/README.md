@@ -292,7 +292,10 @@ not show notes.
 
 Some chats should never go away from the list. Right-click a chat and pick
 **Always keep**, or pick it and press `K`. A small grey bookmark shows
-after its name. **Stop keeping** (or `K` again) takes the mark away. With **Only open windows** on, a kept chat is listed even when it has
+after its name. **Stop keeping** (or `K` again) takes the mark away. In
+the palette, `Shift+Enter` on a chat of the **ClaudeDeck chats** group
+does the same (**Always keep** or **Stop keeping**); the palette stays
+open. With **Only open windows** on, a kept chat is listed even when it has
 no window.
 
 - A kept chat never goes into **Cold chats**: it stays in its group

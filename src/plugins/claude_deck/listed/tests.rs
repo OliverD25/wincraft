@@ -1,12 +1,15 @@
 //! The tests of which chats "Only open windows" lists, the header's counts,
-//! and the "Add a chat…" line.
+//! the "Add a chat…" line and the palette's Shift+Enter.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::core::claude_sessions::Age;
+use crate::plugins::claude_deck::find::palette::{self, Searched};
+use crate::plugins::claude_deck::keep::{KEEP, STOP};
 use crate::plugins::claude_deck::model::{lines, Archived, Chat, Line, Mark, View, DAY_MS};
 use crate::plugins::claude_deck::select;
 use crate::plugins::claude_deck::store::Saved;
+use crate::search::Action;
 
 use super::*;
 
@@ -229,4 +232,61 @@ fn the_no_window_sign_marks_only_listed_pc_chats_without_a_window() {
     assert!(all
         .iter()
         .all(|line| !matches!(line, Line::Chat(c) if c.no_window)));
+}
+
+fn searched(kept: bool, can_keep: bool) -> Searched {
+    Searched {
+        id: "local_a".into(),
+        title: "A chat".into(),
+        note: None,
+        project: None,
+        group: "app".into(),
+        mark: Mark::Idle(Age::Fresh),
+        since: None,
+        window: None,
+        away: None,
+        kept,
+        can_keep,
+    }
+}
+
+#[test]
+fn shift_enter_in_the_palette_keeps_or_stops_keeping() {
+    let keep = palette::row(&searched(false, true), 1, NOW).shift_enter;
+    let keep = keep.expect("a chat that can be kept");
+    assert_eq!(keep.label, KEEP);
+    assert_eq!(
+        keep.action,
+        Action::Provider {
+            provider: crate::plugins::claude_deck::ID.to_string(),
+            command: "keep:local_a".into(),
+        }
+    );
+    let stop = palette::row(&searched(true, true), 1, NOW).shift_enter;
+    assert_eq!(stop.expect("a kept chat").label, STOP);
+    assert!(
+        palette::row(&searched(false, false), 1, NOW)
+            .shift_enter
+            .is_none(),
+        "a fork in a terminal cannot be kept"
+    );
+}
+
+#[test]
+fn the_palette_knows_which_chats_are_kept_and_can_be_kept() {
+    let mut terminal = chat("term", 1);
+    terminal.terminal = Some("home2".into());
+    let chats = vec![chat("a", 1), chat("b", 2), terminal];
+    let view = View {
+        saved: Saved {
+            kept: kept(&["a"]),
+            ..Saved::default()
+        },
+        ..View::default()
+    };
+    let found = palette::searched(&lines(&chats, &Archived::new(), &view, NOW));
+    let of = |id: &str| found.iter().find(|chat| chat.id == id).unwrap();
+    assert!(of("a").kept && of("a").can_keep);
+    assert!(!of("b").kept && of("b").can_keep);
+    assert!(!of("term").can_keep);
 }
