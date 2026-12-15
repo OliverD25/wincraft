@@ -78,6 +78,7 @@ pub fn check(handle: &Handle, bw: &dyn Bw) {
                 // A key that `bw lock` elsewhere made useless is dropped.
                 let mut vault = lock(handle);
                 if session.is_some() && vault.generation() == generation {
+                    super::keep::drop_file(&vault);
                     vault.forget();
                 }
                 let generation = vault.generation();

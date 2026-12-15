@@ -215,6 +215,15 @@ pub fn refresh_arrange() {
     plugin_changed();
 }
 
+pub(super) static QUITTING: AtomicBool = AtomicBool::new(false);
+
+/// True once WinCraft started to quit. A plugin's `teardown` is the same
+/// call for "the user switched it off" and "WinCraft quits"; this tells
+/// them apart.
+pub fn quitting() -> bool {
+    QUITTING.load(Ordering::Relaxed)
+}
+
 /// Asks the host to send the settings window a fresh snapshot, for example
 /// because a plugin's `status` line changed.
 pub fn plugin_changed() {

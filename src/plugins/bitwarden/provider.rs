@@ -71,6 +71,7 @@ impl SearchProvider for VaultSearch {
     }
 
     fn opened(&mut self) {
+        jobs::lock_if_due(&self.handle, super::keep::now());
         lock(&self.handle).palette_opened();
     }
 

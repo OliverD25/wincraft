@@ -1,11 +1,13 @@
 //! What the plugin, its palette provider and its password box share: the
-//! vault's state, the session key and the items read from it. The key and
-//! the items live in memory only, never in a file, a setting or the log.
+//! vault's state, the session key and the items read from it. The items live
+//! in memory only; the key too, except in the DPAPI-encrypted session file
+//! of `keep`. Neither goes into a setting or the log.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+use super::keep::{self, LockAfter};
 use super::parse::Item;
 use super::secret::Secret;
 
@@ -63,6 +65,12 @@ pub enum Clip {
 pub struct Vault {
     pub phase: Phase,
     session: Option<Secret>,
+    /// When the key came from `bw unlock`, in seconds since 1970.
+    unlocked_at: Option<u64>,
+    /// The "Lock the vault" setting.
+    pub lock_after: LockAfter,
+    /// The session file; None in tests.
+    pub keep_file: Option<PathBuf>,
     pub items: Vec<Item>,
     /// The "Path to bw.exe" setting; empty searches the usual places.
     pub bw_path: String,
@@ -96,6 +104,9 @@ impl Default for Vault {
         Self {
             phase: Phase::Unknown,
             session: None,
+            unlocked_at: None,
+            lock_after: LockAfter::WindowsLocks,
+            keep_file: None,
             items: Vec::new(),
             bw_path: String::new(),
             found: None,
@@ -130,13 +141,37 @@ impl Vault {
         self.session.clone()
     }
 
+    pub fn unlocked_at(&self) -> Option<u64> {
+        self.unlocked_at
+    }
+
     /// Keeps the key from `bw unlock`, unless a lock came since `generation`.
     pub fn keep_session(&mut self, key: Secret, generation: u64) -> bool {
+        self.keep_restored(key, keep::now(), generation)
+    }
+
+    /// Keeps a key unlocked at `at`, unless a lock came since `generation`.
+    pub fn keep_restored(&mut self, key: Secret, at: u64, generation: u64) -> bool {
         if generation != self.generation {
             return false;
         }
         self.session = Some(key);
+        self.unlocked_at = Some(at);
         true
+    }
+
+    /// The vault is unlocked and its time under "Lock the vault" ran out.
+    pub fn due(&self, now: u64) -> bool {
+        self.unlocked() && keep::due(self.lock_after, self.unlocked_at, now)
+    }
+
+    /// Seconds before the vault must lock, while it is unlocked under a
+    /// time limit.
+    pub fn left(&self, now: u64) -> Option<u64> {
+        if !self.unlocked() {
+            return None;
+        }
+        keep::left(self.lock_after, self.unlocked_at, now)
     }
 
     /// Keeps the items read, unless a lock came since `generation`.
@@ -173,6 +208,7 @@ impl Vault {
     /// the vault was unlocked, so `bw lock` is worth running.
     pub fn forget(&mut self) -> bool {
         let had = self.session.take().is_some();
+        self.unlocked_at = None;
         self.items = Vec::new();
         self.phase = Phase::Unknown;
         self.password_box = None;

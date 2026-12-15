@@ -1,6 +1,7 @@
 //! Starting the runs of `work` on threads of their own, finding `bw` first,
 //! and waking the palette, the password box and the plugin when one ends.
 
+use super::keep;
 use super::runner::{self, Bw, Cli};
 use super::secret::Secret;
 use super::vault::{Clip, Handle, Phase};
@@ -64,8 +65,10 @@ fn run(handle: &Handle, job: Job) {
         Job::Check => work::check(handle, &cli),
         Job::Unlock(password) => {
             work::unlock(handle, &cli, password);
-            if lock(handle).unlocked() {
+            let vault = lock(handle);
+            if vault.unlocked() {
                 log::info!("bitwarden: vault unlocked");
+                keep::store(&vault, &keep::Dpapi);
             }
         }
         Job::Copy(what, id) => copy(handle, &cli, what, &id),
@@ -146,11 +149,12 @@ pub fn deliver(handle: &Handle, owner: HWND) {
     }
 }
 
-/// Locks the vault in memory at once, then runs `bw lock` without waiting,
-/// so it also works while WinCraft quits.
+/// Locks the vault in memory at once, deletes the session file, then runs
+/// `bw lock` without waiting, so it also works while WinCraft quits.
 pub fn lock_now(handle: &Handle, why: &str) {
     let (had, found) = {
         let mut vault = lock(handle);
+        keep::drop_file(&vault);
         (vault.forget(), vault.found.clone())
     };
     if !had {
@@ -163,6 +167,21 @@ pub fn lock_now(handle: &Handle, why: &str) {
         }
     }
     wake(handle);
+}
+
+/// Locks the vault when its time under "Lock the vault" ran out, and says
+/// so. True when it locked.
+pub fn lock_if_due(handle: &Handle, now: u64) -> bool {
+    {
+        let mut vault = lock(handle);
+        if !vault.due(now) {
+            return false;
+        }
+        let line = vault.lock_after.expired_line().to_string();
+        vault.notices.push(line);
+    }
+    lock_now(handle, "its time ran out");
+    true
 }
 
 /// Tells the plugin (notices, the palette to open) and the UI (the password

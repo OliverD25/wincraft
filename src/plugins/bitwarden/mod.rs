@@ -1,10 +1,12 @@
 //! Bitwarden: search the vault in the palette behind `bw `, and copy a
 //! password, a username, a 2FA code, notes or a card's fields, through the
 //! official Bitwarden CLI.
-//! The session key and the items stay in memory and go at every lock.
+//! The items stay in memory and go at every lock. The session key does
+//! too, unless "Lock the vault" keeps it for a day or a week (see `keep`).
 
 mod card;
 mod jobs;
+mod keep;
 mod notes_card;
 mod parse;
 mod password_box;
@@ -19,7 +21,9 @@ mod work;
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, MOD_WIN};
-use windows_sys::Win32::UI::WindowsAndMessaging::{WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    KillTimer, SetTimer, WM_TIMER, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK,
+};
 
 use crate::core::host;
 use crate::core::traits::{
@@ -28,6 +32,7 @@ use crate::core::traits::{
 };
 use crate::search::SearchProvider;
 use jobs::Job;
+use keep::LockAfter;
 use vault::{Handle, Phase, Vault, DEFAULT_CLEAR_SECONDS};
 use work::lock;
 
@@ -43,11 +48,20 @@ const VK_Q: u32 = b'Q' as u32;
 const LOCKED_LINE: &str = "WinCraft locked your Bitwarden vault.";
 const MIN_CLEAR: f64 = 5.0;
 const MAX_CLEAR: f64 = 600.0;
+/// Checks whether the vault's time ran out; "BW" and a number, like
+/// `jobs::POST_ID`, so it does not clash with other plugins' timers.
+const EXPIRY_TIMER: usize = 0x4257_0002;
+/// The longest wait between two checks, so a clock change or a sleep
+/// cannot keep the vault open much longer than its time.
+const MAX_WAIT_SECS: u64 = 60 * 60;
 
 /// What makes WinCraft lock the vault besides its own command, quitting
-/// and switching the plugin off.
-pub fn locks_on(msg: u32, wparam: WPARAM) -> bool {
-    msg == WM_WTSSESSION_CHANGE && wparam == WTS_SESSION_LOCK as WPARAM
+/// and switching the plugin off: a Windows lock, only under "When Windows
+/// locks".
+pub fn locks_on(msg: u32, wparam: WPARAM, mode: LockAfter) -> bool {
+    mode == LockAfter::WindowsLocks
+        && msg == WM_WTSSESSION_CHANGE
+        && wparam == WTS_SESSION_LOCK as WPARAM
 }
 
 /// The "Clear the clipboard after (seconds)" setting, kept in its range.
@@ -79,11 +93,58 @@ impl Bitwarden {
         }
         vault.bw_path = path;
         vault.clear_seconds = clear_seconds(settings);
+        let mode = LockAfter::from_settings(settings);
+        if mode != vault.lock_after {
+            vault.lock_after = mode;
+            if mode.limit().is_none() {
+                keep::drop_file(&vault);
+            } else {
+                keep::store(&vault, &keep::Dpapi);
+            }
+        }
     }
 
     fn lock_vault(&mut self, why: &str) {
         jobs::lock_now(&self.handle, why);
         host::plugin_changed();
+    }
+
+    /// Locks the vault if its time ran out, else sets the timer for the
+    /// next check, or stops it when nothing can run out.
+    fn watch(&mut self) {
+        let now = keep::now();
+        if jobs::lock_if_due(&self.handle, now) {
+            host::plugin_changed();
+        }
+        let left = lock(&self.handle).left(now);
+        if self.hwnd.is_null() {
+            return;
+        }
+        match left {
+            Some(secs) => {
+                let wait = secs.clamp(1, MAX_WAIT_SECS) * 1000;
+                unsafe { SetTimer(self.hwnd, EXPIRY_TIMER, wait as u32, None) };
+            }
+            None => unsafe {
+                KillTimer(self.hwnd, EXPIRY_TIMER);
+            },
+        }
+    }
+
+    /// The plugin stops. Quitting under a day or a week keeps the session
+    /// file and skips `bw lock`, which would make the saved key useless;
+    /// switching the plugin off locks as before.
+    fn stop(&mut self, quitting: bool) {
+        if !self.hwnd.is_null() {
+            unsafe { KillTimer(self.hwnd, EXPIRY_TIMER) };
+        }
+        let keeps = lock(&self.handle).lock_after.limit().is_some();
+        if keeps && quitting {
+            lock(&self.handle).forget();
+            log::info!("bitwarden: session kept for the next start");
+        } else {
+            self.lock_vault("the plugin stopped");
+        }
     }
 }
 
@@ -112,6 +173,7 @@ impl WinCraftPlugin for Bitwarden {
         serde_json::json!({
             "bw_path": "",
             "clear_seconds": DEFAULT_CLEAR_SECONDS,
+            keep::KEY: keep::DAY,
         })
     }
 
@@ -132,17 +194,38 @@ impl WinCraftPlugin for Bitwarden {
                     max: MAX_CLEAR,
                 },
             },
+            SettingField {
+                key: keep::KEY,
+                label: keep::LABEL,
+                help: keep::HELP,
+                kind: FieldKind::Choice(keep::CHOICES),
+            },
         ]
     }
 
     fn init(&mut self, ctx: &HostContext) -> Result<(), String> {
         self.hwnd = ctx.hwnd;
+        lock(&self.handle).keep_file = keep::home();
         self.apply(ctx.settings);
+        let restored = {
+            let mut vault = lock(&self.handle);
+            let restored = keep::restore(&mut vault, &keep::Dpapi, keep::now());
+            if restored {
+                // Not trusted until `bw status` says this key unlocks it.
+                vault.phase = Phase::Checking;
+            }
+            restored
+        };
+        if restored {
+            jobs::start(self.handle.clone(), Job::Check);
+        }
+        self.watch();
         Ok(())
     }
 
     fn on_settings_changed(&mut self, settings: &serde_json::Value) -> bool {
         self.apply(settings);
+        self.watch();
         true
     }
 
@@ -226,7 +309,11 @@ impl WinCraftPlugin for Bitwarden {
     }
 
     fn on_windows_message(&mut self, msg: u32, wparam: WPARAM, _lparam: LPARAM) {
-        if locks_on(msg, wparam) {
+        if msg == WM_TIMER && wparam == EXPIRY_TIMER {
+            self.watch();
+            return;
+        }
+        if locks_on(msg, wparam, lock(&self.handle).lock_after) {
             self.lock_vault("Windows locked");
             return;
         }
@@ -236,12 +323,13 @@ impl WinCraftPlugin for Bitwarden {
             if reopen && lock(&self.handle).unlocked() {
                 host::open_palette_with(&format!("{} ", provider::SCOPE));
             }
+            self.watch();
             host::plugin_changed();
         }
     }
 
     fn teardown(&mut self) {
-        self.lock_vault("the plugin stopped");
+        self.stop(host::quitting());
     }
 }
 

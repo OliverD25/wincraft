@@ -114,20 +114,41 @@ Instead of items, the palette shows one row:
 
 ## Locking
 
-WinCraft keeps the vault unlocked until one of these, and then forgets the
-session key and the items and runs `bw lock`:
+The setting **Lock the vault** says when WinCraft locks Bitwarden again:
 
-- Windows locks (`Win+L`, or the screen locks by itself).
-- WinCraft quits, or this plugin is switched off.
-- The palette command **Bitwarden: Lock**.
+- **After a day** (the default) or **After a week**: the vault stays
+  unlocked through Windows locks and through WinCraft restarts and
+  updates. It locks when that time has passed since you unlocked it.
+  WinCraft checks when you open the palette and about once an hour, and
+  says so in a notice.
+- **When Windows locks**: the old way. The vault locks when Windows locks
+  (`Win+L`, or the screen locks by itself) and when WinCraft quits.
+
+With every choice, the vault also locks with the palette command
+**Bitwarden: Lock** and when you switch this plugin off. Locking forgets the
+session key and the items and runs `bw lock`.
+
+### The session file
+
+With **After a day** or **After a week**, WinCraft saves the session key and
+the time you unlocked in
+`%LOCALAPPDATA%\WinCraft\plugins\bitwarden.session`, so the vault is still
+unlocked after a restart. The file is encrypted with Windows (DPAPI): only
+your Windows user on this PC can read it. It never holds your master
+password. At start, WinCraft asks `bw status` whether the saved key still
+unlocks the vault before it reads any item; if not, it deletes the file.
+WinCraft deletes the file when you lock, when the time runs out, when you
+switch this plugin off, and when you choose **When Windows locks**.
 
 **Bitwarden: Sync vault** asks Bitwarden for changes and reads the items
 again (only while unlocked).
 
 ## What WinCraft keeps
 
-- The session key `bw unlock` gives, in memory only. It reaches `bw`
-  through the `BW_SESSION` variable of that one run, never as an argument.
+- The session key `bw unlock` gives, in memory, and in the encrypted
+  session file with **After a day** or **After a week** (see "The session
+  file"). It reaches `bw` through the `BW_SESSION` variable of that one
+  run, never as an argument.
 - The master password goes to `bw unlock` through a variable set only for
   that run, and is overwritten in memory right after.
 - From the vault list: each item's id, name, kind, folder name, notes,
@@ -139,5 +160,5 @@ again (only while unlocked).
 - A card's full number, expiry, code and name are read with
   `bw get item` only when you copy or show one, and overwritten in memory
   right after (or when the Show window closes).
-- Nothing in a file, a setting or the log. Vault searches are left out of
+- Nothing else in a file, and nothing in a setting or the log. Vault searches are left out of
   the detailed log.

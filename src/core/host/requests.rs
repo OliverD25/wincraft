@@ -441,6 +441,7 @@ impl Host {
 
     pub(super) fn shutdown(&mut self) {
         log::info!("WinCraft is shutting down");
+        super::QUITTING.store(true, Ordering::Relaxed);
         self.report_healthy(true);
         self.to_ui.send(UiCommand::Quit);
         self.plugins.stop_all();

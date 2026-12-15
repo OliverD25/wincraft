@@ -57,3 +57,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | claudedeck | in Waits for you, a held question's options show what each one means under it | open
 - 2026-12-15 | bitwarden | the Show window works from the keyboard: arrows or Tab move between the Copy buttons and Close, Enter or Space presses the chosen one | open
 - 2026-12-15 | bitwarden | a card number kept in the notes of a login or a secure note gets its own copies: Copy card number (on Enter for a note or a login with no password), Copy expiry, Copy security code and Copy cardholder name when the notes hold them, and the Show window lists them before the notes | open
+- 2026-12-15 | bitwarden | new setting Lock the vault: After a day (the default) or After a week keeps the vault unlocked through Windows locks and WinCraft updates, with the session key saved encrypted for your Windows user only; When Windows locks keeps the old way | open
