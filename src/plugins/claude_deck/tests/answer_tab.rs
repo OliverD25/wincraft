@@ -76,6 +76,13 @@ fn the_row_unfolds_to_the_question_and_a_click_answers_it() {
     assert!(painted.has("Which colour?"));
     assert!(painted.has("Blue") && painted.has("Red"));
     assert!(
+        painted.has("Calm") && painted.has("Loud"),
+        "each option's meaning shows under it: {:?}",
+        painted.texts
+    );
+    assert!(painted.at("Calm").y > painted.at("Blue").y);
+    assert!(painted.at("Calm").y < painted.at("Red").y);
+    assert!(
         painted.has("Goes to the app in 2:00") || painted.has("Goes to the app in 1:5"),
         "{:?}",
         painted.texts

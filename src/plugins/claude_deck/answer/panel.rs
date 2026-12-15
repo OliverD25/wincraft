@@ -14,6 +14,9 @@ use crate::core::theme::Tokens;
 
 const TEXT: f32 = 13.0;
 const SMALL: f32 = 12.0;
+/// The narrowest panel that shows each option's meaning under it; a
+/// narrower one shows it when the mouse rests on the option.
+const MEANING_WIDTH: f32 = 260.0;
 
 /// What the panel did this frame.
 #[derive(Debug, Default)]
@@ -86,12 +89,18 @@ fn question(
         } else {
             ui.selectable_label(chosen, words)
         };
+        let wide = ui.available_width() >= MEANING_WIDTH;
         let response = match option.more() {
-            Some(more) => response.on_hover_text(more),
-            None => response,
+            Some(more) if !wide => response.on_hover_text(more),
+            _ => response,
         };
         if response.clicked() {
             press = Some(Press::Option(at));
+        }
+        if let Some(more) = option.more().filter(|_| wide) {
+            ui.indent(id.with(("meaning", at)), |ui| {
+                ui.label(small(more, tokens.text_secondary));
+            });
         }
     }
     let mut text = pick.other.clone();
