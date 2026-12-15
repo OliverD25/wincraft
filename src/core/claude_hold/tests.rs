@@ -169,7 +169,7 @@ fn answered_chats_and_new_requests_are_remembered() {
 }
 
 #[test]
-fn the_window_in_front_is_sorted() {
+fn the_window_in_front_is_sorted_and_only_the_claude_app_releases() {
     let claude = r"C:\Program Files\WindowsApps\Claude_1.2.3_x64__abc\app\claude.exe";
     assert_eq!(front_kind(true, 7, 1, claude), Front::Chat);
     assert_eq!(front_kind(false, 7, 1, claude), Front::ClaudeApp);
@@ -182,4 +182,8 @@ fn the_window_in_front_is_sorted() {
         Front::Other
     );
     assert_eq!(front_kind(false, 0, 0, ""), Front::Other, "no window");
+    assert!(releases(Front::ClaudeApp));
+    assert!(!releases(Front::Own), "the card taking the keyboard");
+    assert!(!releases(Front::Other));
+    assert!(!releases(Front::Chat), "a terminal chat's own window");
 }

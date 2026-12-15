@@ -97,6 +97,7 @@ impl ClaudeDeck {
                 board.finish(&id, Done::Reply(Reply::Pass), now);
             }
         }
+        self.watch_front(false);
         self.close_answer();
     }
 
@@ -135,11 +136,13 @@ impl ClaudeDeck {
     /// answered in the app, and shows the newest. Returns whether the
     /// answer card is up, so the plain card waits.
     pub(in crate::plugins::claude_deck) fn answer_look(&mut self) -> bool {
+        self.front_check();
         let now = clock::now_ms();
         let Ok(mut board) = self.notice.answers.lock() else {
             return false;
         };
         board.tick(now, alive, claude_hold::answered_since);
+        let holding = board.open().next().is_some();
         for held in &board.held {
             let Some((end, at)) = held.end else {
                 continue;
@@ -165,6 +168,7 @@ impl ClaudeDeck {
             None => board.newest().cloned(),
         };
         drop(board);
+        self.watch_front(holding);
         let Some(held) = next else {
             self.close_answer();
             return false;

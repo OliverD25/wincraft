@@ -145,6 +145,9 @@ impl ClaudeDeck {
         if msg == host::PLUGIN_POST && wparam == claude_hold::POST_ID {
             self.take_held();
         }
+        if msg == host::PLUGIN_POST && wparam == super::held_front::FRONT_POST_ID {
+            self.answer_look();
+        }
         if msg == host::PLUGIN_POST && wparam == POST_ID {
             let heard = self
                 .notice

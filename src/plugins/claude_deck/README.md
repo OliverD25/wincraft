@@ -525,6 +525,9 @@ chat as before.
 - "Goes to the app in 1:40" counts down. The Claude app shows the same
   question meanwhile, so it can be answered there too; the × lets the
   question go to the chat now.
+- Switch to the Claude app while a question waits, and every held
+  question goes to the app at once; the card closes. The app greys a held
+  question out, so this lets you answer there.
 - The same controls unfold under the chat's row in **Waits for you**.
 - `Win+Alt+U` (**ClaudeDeck: Answer on the card**) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`

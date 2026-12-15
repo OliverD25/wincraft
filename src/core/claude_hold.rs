@@ -291,6 +291,13 @@ pub fn agree(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> u64 {
     }
 }
 
+/// While questions are held: whether the window that came to the front
+/// lets them go to the app at once. Only the Claude app does; WinCraft's
+/// own card taking the keyboard never does.
+pub fn releases(front: Front) -> bool {
+    front == Front::ClaudeApp
+}
+
 /// The `WM_COPYDATA` result for a hold of `secs`.
 pub fn reply_code(secs: u64) -> isize {
     secs.min(3600) as isize + 1
