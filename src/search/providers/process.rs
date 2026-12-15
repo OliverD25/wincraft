@@ -17,9 +17,11 @@ use windows_sys::Win32::System::JobObjects::{
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, GetExitCodeProcess, ResumeThread, WaitForSingleObject, CREATE_NEW_CONSOLE,
-    CREATE_NO_WINDOW, CREATE_SUSPENDED, INFINITE, PROCESS_INFORMATION, STARTF_USESTDHANDLES,
-    STARTUPINFOW,
+    CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess,
+    InitializeProcThreadAttributeList, UpdateProcThreadAttribute, WaitForSingleObject,
+    CREATE_NEW_CONSOLE, CREATE_NO_WINDOW, EXTENDED_STARTUPINFO_PRESENT, INFINITE,
+    LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_JOB_LIST,
+    STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
 };
 
 use super::shell::Launch;
@@ -151,17 +153,25 @@ fn spawn(launch: &Launch, job: HANDLE, run: &Arc<Mutex<Run>>) -> Result<(), Stri
         )
     };
 
-    let mut startup: STARTUPINFOW = unsafe { std::mem::zeroed() };
-    startup.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = null;
-    startup.hStdOutput = out_write;
-    startup.hStdError = err_write;
+    let mut startup: STARTUPINFOEXW = unsafe { std::mem::zeroed() };
+    startup.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
+    startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup.StartupInfo.hStdInput = null;
+    startup.StartupInfo.hStdOutput = out_write;
+    startup.StartupInfo.hStdError = err_write;
+    // The job goes in as a start attribute (Windows 10), so the child is in
+    // it from its first instruction and is never created suspended.
+    let mut job_list = [job];
+    let mut attributes = vec![0u8; 0];
+    let in_job = attach_job(&mut startup, &mut job_list, &mut attributes);
     let mut info: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
     let mut line = wide(&launch.command_line);
     let folder = launch.current_dir.as_deref().map(wide);
-    // Suspended until it is in the job, so not even its first child can
-    // start outside it.
+    let flags = if in_job {
+        CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT
+    } else {
+        CREATE_NO_WINDOW
+    };
     let created = unsafe {
         CreateProcessW(
             std::ptr::null(),
@@ -169,13 +179,16 @@ fn spawn(launch: &Launch, job: HANDLE, run: &Arc<Mutex<Run>>) -> Result<(), Stri
             std::ptr::null(),
             std::ptr::null(),
             1,
-            CREATE_NO_WINDOW | CREATE_SUSPENDED,
+            flags,
             std::ptr::null(),
             folder.as_ref().map_or(std::ptr::null(), |dir| dir.as_ptr()),
-            &startup,
+            &startup.StartupInfo,
             &mut info,
         )
     } != 0;
+    if in_job {
+        unsafe { DeleteProcThreadAttributeList(startup.lpAttributeList) };
+    }
     // The child has its own copies now; while these stay open the pipes
     // would never report the end of the output.
     close_all(&[out_write, err_write, null]);
@@ -188,8 +201,12 @@ fn spawn(launch: &Launch, job: HANDLE, run: &Arc<Mutex<Run>>) -> Result<(), Stri
         ));
     }
     unsafe {
-        AssignProcessToJobObject(job, info.hProcess);
-        ResumeThread(info.hThread);
+        // Without the start attribute the child is put in the job right
+        // after it starts. A child that starts a process of its own in
+        // those few milliseconds would leave the job.
+        if !in_job {
+            AssignProcessToJobObject(job, info.hProcess);
+        }
         CloseHandle(info.hThread);
     }
 
@@ -216,6 +233,38 @@ fn spawn(launch: &Launch, job: HANDLE, run: &Arc<Mutex<Run>>) -> Result<(), Stri
         unsafe { CloseHandle(info.hProcess) };
     }
     Ok(())
+}
+
+/// Puts `job` in the start attributes of `startup`. False when Windows
+/// refuses; `startup` is then plain and the caller assigns the job later.
+fn attach_job(startup: &mut STARTUPINFOEXW, job: &mut [HANDLE; 1], storage: &mut Vec<u8>) -> bool {
+    let mut size = 0usize;
+    unsafe { InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size) };
+    if size == 0 {
+        return false;
+    }
+    *storage = vec![0u8; size];
+    let list = storage.as_mut_ptr() as LPPROC_THREAD_ATTRIBUTE_LIST;
+    if unsafe { InitializeProcThreadAttributeList(list, 1, 0, &mut size) } == 0 {
+        return false;
+    }
+    let set = unsafe {
+        UpdateProcThreadAttribute(
+            list,
+            0,
+            PROC_THREAD_ATTRIBUTE_JOB_LIST as usize,
+            job.as_mut_ptr() as *mut core::ffi::c_void,
+            std::mem::size_of::<HANDLE>(),
+            std::ptr::null_mut(),
+            std::ptr::null(),
+        )
+    } != 0;
+    if !set {
+        unsafe { DeleteProcThreadAttributeList(list) };
+        return false;
+    }
+    startup.lpAttributeList = list;
+    true
 }
 
 fn pipe(inherit: &SECURITY_ATTRIBUTES) -> Result<(HANDLE, HANDLE), String> {
