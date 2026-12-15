@@ -43,7 +43,7 @@ pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 1,
         name: "toggle-always-on-top",
-        risk: Risk::Medium,
+        risk: Risk::High,
         command: Command::Topmost,
         label: "Window: Toggle Always on Top",
         words: "pin float above topmost front stay",
@@ -54,7 +54,7 @@ pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 2,
         name: "center-window",
-        risk: Risk::Medium,
+        risk: Risk::High,
         command: Command::Window(Goal::Center),
         label: "Window: Center",
         words: "centre middle move",
@@ -65,7 +65,7 @@ pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 3,
         name: "resize-1280x720",
-        risk: Risk::Medium,
+        risk: Risk::High,
         command: Command::Window(Goal::Size(1280, 720)),
         label: "Window: Resize to 1280 \u{d7} 720",
         words: "size 720p hd small record video",
@@ -76,7 +76,7 @@ pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 4,
         name: "resize-1920x1080",
-        risk: Risk::Medium,
+        risk: Risk::High,
         command: Command::Window(Goal::Size(1920, 1080)),
         label: "Window: Resize to 1920 \u{d7} 1080",
         words: "size 1080p full hd record video",
@@ -87,7 +87,7 @@ pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 5,
         name: "resize-80-percent",
-        risk: Risk::Medium,
+        risk: Risk::High,
         command: Command::Window(Goal::Share(80)),
         label: "Window: Resize to 80 % of the Monitor",
         words: "size big large screen percent",
@@ -264,7 +264,7 @@ pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 42,
         name: "resize-window",
-        risk: Risk::Medium,
+        risk: Risk::High,
         command: Command::List(ListKind::Sizes),
         label: "Window: Resize\u{2026}",
         words: "size resize dimensions width height pixels",

@@ -1,0 +1,228 @@
+//! The door's settings: list, get and set, and how a typed value becomes
+//! the value the settings window would save.
+
+use super::*;
+
+pub(super) fn kind_json(kind: &FieldKind) -> Value {
+    match kind {
+        FieldKind::Slider { min, max, step } => {
+            json!({"type": "slider", "min": min, "max": max, "step": step})
+        }
+        FieldKind::Number { min, max } => json!({"type": "number", "min": min, "max": max}),
+        FieldKind::Choice(options) => json!({"type": "choice", "options": options}),
+        FieldKind::Button(label) => json!({"type": "button", "label": label}),
+        other => json!({"type": other.name().to_lowercase()}),
+    }
+}
+
+pub(super) fn setting_json(target: &dyn Target, entry: &SettingEntry) -> Value {
+    json!({
+        "name": entry.full_name,
+        "label": entry.label,
+        "kind": kind_json(&entry.kind),
+        "value": target.setting(&entry.full_name).unwrap_or(Value::Null),
+    })
+}
+
+pub(super) fn setting_list(target: &dyn Target, owner: &str) -> Outcome {
+    let action = "setting.list";
+    let all = target.settings();
+    let rows: Vec<Value> = all
+        .iter()
+        .filter(|entry| owner.is_empty() || owner_of(&entry.full_name) == owner)
+        .map(|entry| setting_json(target, entry))
+        .collect();
+    if rows.is_empty() && !owner.is_empty() {
+        return Outcome::reply(agent_door::failed(
+            action,
+            &format!("no settings for \"{owner}\""),
+            "wincraft plugin list shows the plugin ids; wincraft setting list shows all",
+        ));
+    }
+    Outcome::reply(agent_door::ok(action, json!({ "settings": rows })))
+}
+
+pub(super) fn find_setting(
+    target: &dyn Target,
+    action: &str,
+    name: &str,
+) -> Result<SettingEntry, Value> {
+    target
+        .settings()
+        .into_iter()
+        .find(|entry| entry.full_name == name)
+        .ok_or_else(|| {
+            agent_door::failed(
+                action,
+                &format!("no setting named \"{name}\""),
+                &format!(
+                    "wincraft setting list {} shows its settings",
+                    owner_of(name)
+                ),
+            )
+        })
+}
+
+pub(super) fn setting_get(target: &dyn Target, name: &str) -> Outcome {
+    match find_setting(target, "setting.get", name) {
+        Ok(entry) => Outcome::reply(agent_door::ok("setting.get", setting_json(target, &entry))),
+        Err(reply) => Outcome::reply(reply),
+    }
+}
+
+/// The value as the settings window would save it, from what an agent
+/// typed: "on" for a switch, "45" for a number, "week" for "After a week".
+pub(super) fn coerce(kind: &FieldKind, value: &Value) -> Result<Value, String> {
+    let text = match value {
+        Value::String(text) => text.trim().to_string(),
+        other => other.to_string(),
+    };
+    match kind {
+        FieldKind::Toggle => match text.to_lowercase().as_str() {
+            "true" | "on" | "yes" | "1" => Ok(json!(true)),
+            "false" | "off" | "no" | "0" => Ok(json!(false)),
+            _ => Err(format!("\"{text}\" is not on or off")),
+        },
+        FieldKind::Slider { min, max, .. } | FieldKind::Number { min, max } => {
+            let number: f64 = text
+                .parse()
+                .map_err(|_| format!("\"{text}\" is not a number"))?;
+            if number < *min || number > *max || !number.is_finite() {
+                return Err(format!("{number} is outside {min} to {max}"));
+            }
+            serde_json::Number::from_f64(number)
+                .map(Value::Number)
+                .ok_or_else(|| format!("\"{text}\" is not a number"))
+        }
+        FieldKind::Text | FieldKind::Path => Ok(json!(text)),
+        FieldKind::Choice(options) => pick_option(options, &text).map(|option| json!(option)),
+        FieldKind::Button(_) => Err("a button has no value to set".to_string()),
+    }
+}
+
+pub(super) fn pick_option(options: &[&'static str], text: &str) -> Result<&'static str, String> {
+    let wanted = text.to_lowercase();
+    if let Some(option) = options
+        .iter()
+        .find(|option| option.to_lowercase() == wanted)
+    {
+        return Ok(option);
+    }
+    let found: Vec<&&str> = options
+        .iter()
+        .filter(|option| {
+            !wanted.is_empty()
+                && option
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|word| word == wanted)
+        })
+        .collect();
+    match found.as_slice() {
+        [one] => Ok(one),
+        _ => Err(format!("\"{text}\" is not one of: {}", options.join(", "))),
+    }
+}
+
+/// The same value, for the read-back check: numbers compare as numbers.
+pub(super) fn same_value(a: &Value, b: &Value) -> bool {
+    match (a.as_f64(), b.as_f64()) {
+        (Some(x), Some(y)) => (x - y).abs() < 1e-9,
+        _ => a == b,
+    }
+}
+
+/// A value in words for the notice: 45, not 45.0; text without quotes.
+pub(super) fn value_words(value: &Value) -> String {
+    match value {
+        Value::String(text) if text.is_empty() => "empty".to_string(),
+        Value::String(text) => text.clone(),
+        Value::Bool(true) => "on".to_string(),
+        Value::Bool(false) => "off".to_string(),
+        Value::Number(number) => match number.as_f64() {
+            Some(x) if x.fract() == 0.0 && x.abs() < 1e15 => format!("{}", x as i64),
+            _ => number.to_string(),
+        },
+        other => other.to_string(),
+    }
+}
+
+/// "Bitwarden" for "bitwarden.clear_seconds", "WinCraft" for its own.
+pub(super) fn owner_name(target: &dyn Target, name: &str) -> String {
+    let owner = owner_of(name);
+    target
+        .plugins()
+        .into_iter()
+        .find(|plugin| plugin.id == owner)
+        .map_or_else(|| "WinCraft".to_string(), |plugin| plugin.name)
+}
+
+pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome {
+    let action = "setting.set";
+    let name = request.target.as_str();
+    let entry = match find_setting(target, action, name) {
+        Ok(entry) => entry,
+        Err(reply) => return Outcome::reply(reply),
+    };
+    if name == DOOR_SETTING {
+        return Outcome::reply(agent_door::refused(
+            action,
+            "refused: only the user switches the agent door",
+            "ask the user; it is their switch",
+        ));
+    }
+    let wanted = match coerce(&entry.kind, request.value.as_ref().unwrap_or(&Value::Null)) {
+        Ok(value) => value,
+        Err(reason) => {
+            return Outcome::reply(agent_door::failed(
+                action,
+                &reason,
+                &format!(
+                    "wincraft describe setting.set; wincraft setting get {name} shows its kind"
+                ),
+            ))
+        }
+    };
+    let from = target.setting(name).unwrap_or(Value::Null);
+    if same_value(&from, &wanted) {
+        return Outcome::reply(agent_door::changed(action, request.dry_run, &[], None));
+    }
+    let changes = vec![Change::new(
+        "setting",
+        name,
+        "value",
+        from.clone(),
+        wanted.clone(),
+    )];
+    if request.dry_run {
+        return Outcome::reply(agent_door::changed(action, true, &changes, None));
+    }
+    if let Err(reason) = target.set_setting(name, wanted.clone()) {
+        return Outcome::reply(agent_door::failed(
+            action,
+            &reason,
+            "the WinCraft log says more: wincraft cmd run wincraft.log-file",
+        ));
+    }
+    let now = target.setting(name).unwrap_or(Value::Null);
+    let verify = Verify {
+        passed: same_value(&now, &wanted),
+        checks: 1,
+    };
+    let what = format!(
+        "set {}: {} to {}",
+        owner_name(target, name),
+        entry.label,
+        value_words(&wanted)
+    );
+    finish(
+        action,
+        changes,
+        verify,
+        what,
+        Some(Undo::Setting {
+            name: name.to_string(),
+            from,
+        }),
+    )
+}

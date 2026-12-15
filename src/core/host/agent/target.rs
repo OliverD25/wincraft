@@ -1,0 +1,328 @@
+//! The host as the agent door's `Target`, and the door's two messages.
+//!
+//! A request's `WM_COPYDATA` carries a pointer that is gone once the
+//! WndProc returns, and it may come while the host is busy, so `take` only
+//! copies the bytes into `PENDING`, posts `WM_APP_AGENT` to the host and
+//! answers `TAKEN` at once. The request then runs from the message loop
+//! like any other host message, through `with_host_or_later`: it waits for
+//! a busy host instead of being dropped, and it never runs inside another
+//! process's `SendMessage`, where COM calls a plugin makes would fail. The
+//! reply goes back with `SMTO_BLOCK`, so nothing else reaches the host
+//! while it waits for the caller's window.
+
+use std::cell::RefCell;
+
+use serde_json::{json, Value};
+use windows_sys::Win32::Foundation::{HWND, LRESULT, WPARAM};
+use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    PostMessageW, SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
+};
+
+use super::{dispatch, HotkeyRow, PluginRow, Target};
+use crate::core::agent_door::{self, MAX_BYTES, REPLY_CODE, TAKEN};
+use crate::core::config::{ThemeChoice, ThemeName};
+use crate::core::host::{Host, WM_APP_AGENT};
+use crate::core::hotkeys;
+use crate::core::registry::{self, CommandEntry, SettingEntry};
+use crate::core::traits::FieldKind;
+use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting};
+
+const REPLY_TIMEOUT_MS: u32 = 2_000;
+
+const THEMES: [&str; 5] = ["classic", "fluent", "terminal", "paper", "high-contrast"];
+const MODES: [&str; 3] = ["system", "light", "dark"];
+
+/// WinCraft's own settings the door reaches, as "wincraft.<key>".
+const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 7] = [
+    (
+        "start_with_windows",
+        "Start with Windows",
+        "WinCraft starts when you sign in.",
+        FieldKind::Toggle,
+    ),
+    (
+        "theme",
+        "Theme",
+        "How WinCraft looks.",
+        FieldKind::Choice(&THEMES),
+    ),
+    (
+        "mode",
+        "Light or dark",
+        "System follows Windows.",
+        FieldKind::Choice(&MODES),
+    ),
+    (
+        "check_updates",
+        "Check for updates automatically",
+        "Asks GitHub every hour; nothing installs on its own.",
+        FieldKind::Toggle,
+    ),
+    (
+        "download_updates_ahead",
+        "Download updates ahead",
+        "A newer release is downloaded and checked, so Update now takes seconds.",
+        FieldKind::Toggle,
+    ),
+    (
+        "detailed_log",
+        "Detailed log",
+        "Records more for a bug hunt.",
+        FieldKind::Toggle,
+    ),
+    (
+        "agent_door",
+        "Let agents change WinCraft",
+        "Only the user changes this switch.",
+        FieldKind::Toggle,
+    ),
+];
+
+thread_local! {
+    /// Requests taken and not run yet: the caller's window and the bytes.
+    static PENDING: RefCell<Vec<(isize, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Takes a request's `WM_COPYDATA` without the Host borrow; see the top.
+pub(in crate::core::host) fn take(hwnd: HWND, sender: WPARAM, data: &COPYDATASTRUCT) -> LRESULT {
+    let length = data.cbData as usize;
+    let bytes = if data.lpData.is_null() || length > MAX_BYTES {
+        Vec::new()
+    } else {
+        unsafe { std::slice::from_raw_parts(data.lpData as *const u8, length) }.to_vec()
+    };
+    PENDING.with(|pending| pending.borrow_mut().push((sender as isize, bytes)));
+    unsafe { PostMessageW(hwnd, WM_APP_AGENT, 0, 0) };
+    TAKEN
+}
+
+impl Host {
+    /// Runs every request taken so far and sends each its reply.
+    pub(in crate::core::host) fn run_agent_requests(&mut self) {
+        let pending = PENDING.with(|pending| std::mem::take(&mut *pending.borrow_mut()));
+        for (sender, bytes) in pending {
+            let (reply_to, reply) = match agent_door::decode(&bytes) {
+                Ok(envelope) => (envelope.reply_to, self.agent_request(&envelope.request)),
+                Err(reason) => (
+                    sender,
+                    agent_door::failed("unknown", &reason, "send the request with wincraft.exe"),
+                ),
+            };
+            send_reply(self.hwnd, reply_to, &reply);
+        }
+    }
+
+    fn agent_request(&mut self, request: &agent_door::Request) -> Value {
+        log::info!(
+            "agent door: {} {}{}",
+            request.action,
+            request.target,
+            if request.dry_run { " (dry run)" } else { "" }
+        );
+        let outcome = dispatch(self, request);
+        if let Some(done) = &outcome.done {
+            log::info!("agent door: an agent {}", done.what);
+        }
+        outcome.reply
+    }
+
+    fn host_setting_value(&self, key: &str) -> Option<Value> {
+        Some(match key {
+            "start_with_windows" => json!(self.config.start_with_windows),
+            "theme" => json!(self.config.theme.key()),
+            "mode" => json!(self.config.mode.label().to_lowercase()),
+            "check_updates" => json!(self.config.updates.check_daily),
+            "download_updates_ahead" => json!(self.config.updates.download_ahead),
+            "detailed_log" => json!(self.config.detailed_log),
+            "agent_door" => json!(self.config.agent_door),
+            _ => return None,
+        })
+    }
+
+    fn set_host_value(&mut self, key: &str, value: &Value) -> Result<(), String> {
+        let on = value.as_bool();
+        let text = value.as_str().unwrap_or_default();
+        let setting = match (key, on) {
+            ("start_with_windows", Some(on)) => HostSetting::StartWithWindows(on),
+            ("check_updates", Some(on)) => HostSetting::CheckUpdatesDaily(on),
+            ("download_updates_ahead", Some(on)) => HostSetting::DownloadUpdatesAhead(on),
+            ("detailed_log", Some(on)) => HostSetting::DetailedLog(on),
+            ("theme", _) => HostSetting::Theme(
+                ThemeName::from_key(text).ok_or_else(|| format!("no theme \"{text}\""))?,
+            ),
+            ("mode", _) => HostSetting::Mode(
+                ThemeChoice::ALL
+                    .into_iter()
+                    .find(|mode| mode.label().eq_ignore_ascii_case(text))
+                    .ok_or_else(|| format!("no mode \"{text}\""))?,
+            ),
+            _ => return Err(format!("wincraft.{key} cannot be set here")),
+        };
+        self.set_host_setting(setting);
+        Ok(())
+    }
+}
+
+fn send_reply(host: HWND, to: isize, reply: &Value) {
+    let bytes = serde_json::to_vec(reply).unwrap_or_default();
+    let data = COPYDATASTRUCT {
+        dwData: REPLY_CODE,
+        cbData: bytes.len() as u32,
+        lpData: bytes.as_ptr() as *mut std::ffi::c_void,
+    };
+    let mut result = 0usize;
+    let sent = unsafe {
+        SendMessageTimeoutW(
+            to as HWND,
+            WM_COPYDATA,
+            host as WPARAM,
+            &data as *const COPYDATASTRUCT as isize,
+            SMTO_BLOCK | SMTO_ABORTIFHUNG,
+            REPLY_TIMEOUT_MS,
+            &mut result,
+        )
+    };
+    if sent == 0 || result == 0 {
+        log::warn!("agent door: the caller did not take the reply (it may have given up)");
+    }
+}
+
+impl Target for Host {
+    fn door_on(&self) -> bool {
+        self.config.agent_door
+    }
+
+    fn commands(&self) -> Vec<CommandEntry> {
+        registry::commands_of(self.plugins.slots.iter().map(|slot| slot.plugin.as_ref()))
+    }
+
+    fn plugins(&self) -> Vec<PluginRow> {
+        self.plugins
+            .slots
+            .iter()
+            .map(|slot| {
+                let meta = slot.plugin.metadata();
+                PluginRow {
+                    id: meta.id.to_string(),
+                    name: meta.name.to_string(),
+                    on: slot.enabled,
+                }
+            })
+            .collect()
+    }
+
+    fn settings(&self) -> Vec<SettingEntry> {
+        let mut all: Vec<SettingEntry> = HOST_SETTINGS
+            .iter()
+            .map(|(key, label, help, kind)| SettingEntry {
+                full_name: format!("wincraft.{key}"),
+                label: label.to_string(),
+                help: help.to_string(),
+                kind: *kind,
+            })
+            .collect();
+        all.extend(registry::settings_of(
+            self.plugins.slots.iter().map(|slot| slot.plugin.as_ref()),
+        ));
+        all
+    }
+
+    fn setting(&self, name: &str) -> Option<Value> {
+        let (owner, key) = name.split_once('.')?;
+        if owner == "wincraft" {
+            return self.host_setting_value(key);
+        }
+        self.plugins.settings_of(owner).get(key).cloned()
+    }
+
+    fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String> {
+        let (owner, key) = name
+            .split_once('.')
+            .ok_or_else(|| format!("\"{name}\" is not <plugin>.<key>"))?;
+        if owner == "wincraft" {
+            return self.set_host_value(key, &value);
+        }
+        self.handle_request(HostRequest::SetSetting {
+            plugin: owner.to_string(),
+            key: key.to_string(),
+            value,
+        });
+        Ok(())
+    }
+
+    fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>> {
+        let index = self.plugins.index_of(plugin)?;
+        Some(
+            self.plugins
+                .hotkey_infos(index)
+                .into_iter()
+                .map(|info| HotkeyRow {
+                    action: info.action,
+                    label: info.label,
+                    keys: info.binding,
+                    default: info.default_binding,
+                    registered: info.registered,
+                })
+                .collect(),
+        )
+    }
+
+    fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str) {
+        if hotkeys::parse(keys).is_ok() {
+            self.handle_request(HostRequest::SetHotkey {
+                plugin: plugin.to_string(),
+                action: action.to_string(),
+                binding: keys.to_string(),
+            });
+        } else {
+            // An undo back to no keys, or to a chord, which `SetHotkey`
+            // does not take.
+            self.plugins.set_shortcut_text(plugin, action, keys);
+            self.show_warnings();
+            self.publish();
+        }
+    }
+
+    fn hotkey_holder(&self, keys: &str) -> Option<String> {
+        let wanted = hotkeys::parse(keys).ok()?;
+        if self
+            .plugins
+            .palette_hotkey
+            .is_some_and(|(held, ok)| ok && hotkeys::same(held, wanted))
+        {
+            return Some("wincraft.palette".to_string());
+        }
+        for (index, slot) in self.plugins.slots.iter().enumerate() {
+            let held = slot
+                .registered
+                .iter()
+                .find(|entry| entry.active && entry.ok && hotkeys::same(entry.hotkey, wanted));
+            if let Some(entry) = held {
+                return Some(format!(
+                    "{}.{}",
+                    slot.plugin.metadata().id,
+                    self.plugins.action_name(index, entry.action_id)
+                ));
+            }
+        }
+        self.shortcut_keys
+            .iter()
+            .find(|(_, press, ok)| *ok && hotkeys::same(press.hotkey, wanted))
+            .map(|(_, press, _)| match press.plain {
+                Some(id) => self.plugins.shortcut_id(id),
+                None => "a WinCraft chord".to_string(),
+            })
+    }
+
+    fn set_plugin_on(&mut self, id: &str, on: bool) {
+        self.handle_request(HostRequest::SetPluginEnabled {
+            id: id.to_string(),
+            enabled: on,
+        });
+    }
+
+    fn run(&mut self, id: CommandId) {
+        self.handle_request(HostRequest::RunCommand(id));
+    }
+}

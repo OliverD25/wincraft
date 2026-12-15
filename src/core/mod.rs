@@ -1,3 +1,4 @@
+pub mod agent_door;
 pub mod animations;
 pub mod app_names;
 pub mod appid;

@@ -57,6 +57,8 @@ pub struct CommandEntry {
     pub risk: Risk,
     pub kind: Kind,
     pub id: CommandId,
+    /// Enter shows rows to pick from instead of running it.
+    pub list: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -71,6 +73,13 @@ pub struct SettingEntry {
 /// host's own first, then for each plugin its on/off switch and its palette
 /// commands. A `CommandId::Plugin` index is the plugin's place in `plugins`.
 pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
+    commands_of(plugins.iter().map(|plugin| plugin.as_ref()))
+}
+
+/// `commands` for plugins held some other way, such as the host's slots.
+pub fn commands_of<'a>(
+    plugins: impl IntoIterator<Item = &'a dyn WinCraftPlugin>,
+) -> Vec<CommandEntry> {
     let mut entries: Vec<CommandEntry> = HOST_COMMANDS
         .iter()
         .map(|&(command, label)| CommandEntry {
@@ -80,9 +89,10 @@ pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
             risk: command.risk(),
             kind: Kind::Host,
             id: CommandId::Host(command),
+            list: false,
         })
         .collect();
-    for (index, plugin) in plugins.iter().enumerate() {
+    for (index, plugin) in plugins.into_iter().enumerate() {
         let meta = plugin.metadata();
         let toggle = HostCommand::TogglePlugin(index);
         entries.push(CommandEntry {
@@ -92,6 +102,7 @@ pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
             risk: toggle.risk(),
             kind: Kind::Host,
             id: CommandId::Host(toggle),
+            list: false,
         });
         for command in plugin.palette_commands() {
             entries.push(CommandEntry {
@@ -105,6 +116,7 @@ pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
                     kind: ActionKind::Palette,
                     action: command.id,
                 },
+                list: command.list,
             });
         }
     }
@@ -113,8 +125,15 @@ pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
 
 /// Every setting field the plugins declare, as "<plugin id>.<key>".
 pub fn settings(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<SettingEntry> {
+    settings_of(plugins.iter().map(|plugin| plugin.as_ref()))
+}
+
+/// `settings` for plugins held some other way.
+pub fn settings_of<'a>(
+    plugins: impl IntoIterator<Item = &'a dyn WinCraftPlugin>,
+) -> Vec<SettingEntry> {
     plugins
-        .iter()
+        .into_iter()
         .flat_map(|plugin| {
             let id = plugin.metadata().id;
             plugin

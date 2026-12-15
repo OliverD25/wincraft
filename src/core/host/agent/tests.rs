@@ -1,0 +1,546 @@
+use std::collections::BTreeMap;
+
+use serde_json::json;
+
+use super::*;
+use crate::core::agent_door::{exit_of, Exit};
+use crate::core::registry::Kind;
+use crate::core::ui_bridge::ActionKind;
+
+struct Fake {
+    door: bool,
+    plugins: Vec<(String, String, bool)>,
+    fields: Vec<SettingEntry>,
+    values: BTreeMap<String, Value>,
+    /// (plugin, action) -> (label, keys)
+    keys: BTreeMap<(String, String), (String, String)>,
+    commands: Vec<CommandEntry>,
+    ran: Vec<CommandId>,
+    /// A set that does not stick, to see verify fail.
+    deaf: bool,
+}
+
+fn command(name: &str, risk: Risk, id: CommandId, list: bool) -> CommandEntry {
+    CommandEntry {
+        full_name: name.to_string(),
+        label: format!("Label of {name}"),
+        hint: String::new(),
+        risk,
+        kind: Kind::Plugin,
+        id,
+        list,
+    }
+}
+
+fn plugin_command(index: usize, action: u32) -> CommandId {
+    CommandId::Plugin {
+        index,
+        kind: ActionKind::Palette,
+        action,
+    }
+}
+
+fn fake() -> Fake {
+    let field = |name: &str, label: &str, kind| SettingEntry {
+        full_name: name.to_string(),
+        label: label.to_string(),
+        help: String::new(),
+        kind,
+    };
+    Fake {
+        door: true,
+        plugins: vec![
+            ("bitwarden".into(), "Bitwarden".into(), true),
+            ("quick_actions".into(), "QuickActions".into(), false),
+        ],
+        fields: vec![
+            field(
+                "bitwarden.clear_seconds",
+                "Clear the clipboard after (seconds)",
+                FieldKind::Number {
+                    min: 5.0,
+                    max: 600.0,
+                },
+            ),
+            field(
+                "bitwarden.lock_after",
+                "Lock the vault",
+                FieldKind::Choice(&["When Windows locks", "After a day", "After a week"]),
+            ),
+            field(
+                "wincraft.agent_door",
+                "Let agents change WinCraft",
+                FieldKind::Toggle,
+            ),
+        ],
+        values: BTreeMap::from([
+            ("bitwarden.clear_seconds".to_string(), json!(30.0)),
+            ("bitwarden.lock_after".to_string(), json!("After a day")),
+            ("wincraft.agent_door".to_string(), json!(true)),
+        ]),
+        keys: BTreeMap::from([(
+            ("bitwarden".to_string(), "search".to_string()),
+            ("Bitwarden: Search".to_string(), "Win+Alt+Q".to_string()),
+        )]),
+        commands: vec![
+            command(
+                "bitwarden.sync-vault",
+                Risk::Low,
+                plugin_command(0, 2),
+                false,
+            ),
+            command(
+                "bitwarden.copy-password",
+                Risk::Low,
+                plugin_command(0, 9),
+                false,
+            ),
+            command(
+                "bitwarden.turn-on-off",
+                Risk::Medium,
+                CommandId::Host(HostCommand::TogglePlugin(0)),
+                false,
+            ),
+            command(
+                "quick_actions.center-window",
+                Risk::High,
+                plugin_command(1, 2),
+                false,
+            ),
+            command(
+                "quick_actions.copy-local-ip",
+                Risk::Low,
+                plugin_command(1, 3),
+                false,
+            ),
+            command(
+                "quick_actions.switch-audio-output",
+                Risk::Medium,
+                plugin_command(1, 4),
+                true,
+            ),
+            command(
+                "wincraft.quit",
+                Risk::High,
+                CommandId::Host(HostCommand::Exit),
+                false,
+            ),
+        ],
+        ran: Vec::new(),
+        deaf: false,
+    }
+}
+
+impl Target for Fake {
+    fn door_on(&self) -> bool {
+        self.door
+    }
+    fn commands(&self) -> Vec<CommandEntry> {
+        self.commands.clone()
+    }
+    fn plugins(&self) -> Vec<PluginRow> {
+        self.plugins
+            .iter()
+            .map(|(id, name, on)| PluginRow {
+                id: id.clone(),
+                name: name.clone(),
+                on: *on,
+            })
+            .collect()
+    }
+    fn settings(&self) -> Vec<SettingEntry> {
+        self.fields.clone()
+    }
+    fn setting(&self, name: &str) -> Option<Value> {
+        self.values.get(name).cloned()
+    }
+    fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String> {
+        if !self.deaf {
+            self.values.insert(name.to_string(), value);
+        }
+        Ok(())
+    }
+    fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>> {
+        self.plugins.iter().find(|(id, _, _)| id == plugin)?;
+        Some(
+            self.keys
+                .iter()
+                .filter(|((owner, _), _)| owner == plugin)
+                .map(|((_, action), (label, keys))| HotkeyRow {
+                    action: action.clone(),
+                    label: label.clone(),
+                    keys: keys.clone(),
+                    default: "Win+Alt+Q".to_string(),
+                    registered: true,
+                })
+                .collect(),
+        )
+    }
+    fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str) {
+        if let Some(entry) = self.keys.get_mut(&(plugin.to_string(), action.to_string())) {
+            entry.1 = keys.to_string();
+        }
+    }
+    fn hotkey_holder(&self, keys: &str) -> Option<String> {
+        if keys == "Win+Alt+P" {
+            return Some("wincraft.palette".to_string());
+        }
+        self.keys
+            .iter()
+            .find(|(_, (_, held))| held == keys)
+            .map(|((plugin, action), _)| format!("{plugin}.{action}"))
+    }
+    fn set_plugin_on(&mut self, id: &str, on: bool) {
+        for plugin in &mut self.plugins {
+            if plugin.0 == id {
+                plugin.2 = on;
+            }
+        }
+    }
+    fn run(&mut self, id: CommandId) {
+        self.ran.push(id);
+    }
+}
+
+fn ask(
+    target: &mut Fake,
+    action: &str,
+    name: &str,
+    value: Option<Value>,
+    dry_run: bool,
+) -> Outcome {
+    dispatch(
+        target,
+        &Request {
+            action: action.to_string(),
+            target: name.to_string(),
+            value,
+            dry_run,
+            actor: "agent".to_string(),
+            verdict: None,
+        },
+    )
+}
+
+#[test]
+fn reads_list_plugins_commands_settings_and_hotkeys() {
+    let mut target = fake();
+    let plugins = ask(&mut target, "plugin.list", "", None, false).reply;
+    assert_eq!(plugins["data"]["plugins"][0]["id"], "bitwarden");
+    assert_eq!(plugins["data"]["plugins"][1]["on"], false);
+    let commands = ask(&mut target, "cmd.list", "", None, false).reply;
+    let center = &commands["data"]["commands"][3];
+    assert_eq!(center["name"], "quick_actions.center-window");
+    assert_eq!(center["risk"], "high");
+    assert_eq!(center["available"], false, "its plugin is off");
+    let setting = ask(
+        &mut target,
+        "setting.get",
+        "bitwarden.lock_after",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(setting["data"]["value"], "After a day");
+    assert_eq!(setting["data"]["kind"]["type"], "choice");
+    let listed = ask(&mut target, "setting.list", "bitwarden", None, false).reply;
+    assert_eq!(listed["data"]["settings"].as_array().unwrap().len(), 2);
+    let hotkey = ask(&mut target, "hotkey.get", "bitwarden.search", None, false).reply;
+    assert_eq!(hotkey["data"]["keys"], "Win+Alt+Q");
+    let all = ask(&mut target, "hotkey.get", "bitwarden", None, false).reply;
+    assert_eq!(all["data"]["hotkeys"][0]["name"], "bitwarden.search");
+}
+
+#[test]
+fn unknown_names_fail_with_a_hint() {
+    let mut target = fake();
+    for (action, name) in [
+        ("setting.get", "bitwarden.nope"),
+        ("hotkey.get", "nope.search"),
+        ("cmd.run", "nope.run"),
+        ("plugin.on", "nope"),
+        ("teleport", ""),
+    ] {
+        let reply = ask(&mut target, action, name, Some(json!("x")), false).reply;
+        assert_eq!(exit_of(&reply), Exit::Failed, "{action} {name}");
+        assert!(!reply["error"]["hint"].as_str().unwrap().is_empty());
+    }
+}
+
+#[test]
+fn a_door_switched_off_refuses_everything() {
+    let mut target = fake();
+    target.door = false;
+    for action in ["plugin.list", "setting.set", "cmd.run"] {
+        let reply = ask(
+            &mut target,
+            action,
+            "bitwarden.clear_seconds",
+            Some(json!("45")),
+            false,
+        )
+        .reply;
+        assert_eq!(exit_of(&reply), Exit::Refused);
+        assert_eq!(reply["error"]["message"], SWITCHED_OFF);
+    }
+    assert_eq!(target.values["bitwarden.clear_seconds"], json!(30.0));
+}
+
+#[test]
+fn high_risk_list_and_bitwarden_secret_commands_are_refused() {
+    let mut target = fake();
+    target.plugins[1].2 = true;
+    for name in ["quick_actions.center-window", "wincraft.quit"] {
+        let reply = ask(&mut target, "cmd.run", name, None, false).reply;
+        assert_eq!(exit_of(&reply), Exit::Refused, "{name}");
+        assert_eq!(reply["error"]["message"], HIGH_RISK);
+    }
+    let secret = ask(
+        &mut target,
+        "cmd.run",
+        "bitwarden.copy-password",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&secret), Exit::Refused);
+    assert!(secret["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("Bitwarden"));
+    let list = ask(
+        &mut target,
+        "cmd.run",
+        "quick_actions.switch-audio-output",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&list), Exit::Refused);
+    assert!(target.ran.is_empty(), "nothing ran");
+}
+
+#[test]
+fn a_command_runs_unless_its_plugin_is_off_and_a_dry_run_runs_nothing() {
+    let mut target = fake();
+    let off = ask(
+        &mut target,
+        "cmd.run",
+        "quick_actions.copy-local-ip",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&off), Exit::Failed);
+    assert!(off["error"]["hint"]
+        .as_str()
+        .unwrap()
+        .contains("plugin on quick_actions"));
+    let dry = ask(&mut target, "cmd.run", "bitwarden.sync-vault", None, true);
+    assert_eq!(dry.reply["dry_run"], true);
+    assert_eq!(dry.reply["changes"][0]["entity"], "command");
+    assert!(dry.done.is_none() && target.ran.is_empty());
+    let ran = ask(&mut target, "cmd.run", "bitwarden.sync-vault", None, false);
+    assert_eq!(exit_of(&ran.reply), Exit::Done);
+    assert_eq!(target.ran, vec![plugin_command(0, 2)]);
+    assert_eq!(ran.done.unwrap().what, "ran Label of bitwarden.sync-vault");
+}
+
+#[test]
+fn the_on_off_command_switches_the_plugin_with_an_undo() {
+    let mut target = fake();
+    let outcome = ask(&mut target, "cmd.run", "bitwarden.turn-on-off", None, false);
+    assert!(!target.plugins[0].2);
+    let done = outcome.done.unwrap();
+    assert_eq!(done.what, "turned Bitwarden off");
+    undo(&mut target, done.undo.as_ref().unwrap());
+    assert!(target.plugins[0].2, "Undo turned it back on");
+}
+
+#[test]
+fn a_setting_dry_run_shows_the_change_and_changes_nothing() {
+    let mut target = fake();
+    let outcome = ask(
+        &mut target,
+        "setting.set",
+        "bitwarden.clear_seconds",
+        Some(json!("45")),
+        true,
+    );
+    assert!(outcome.done.is_none());
+    let reply = outcome.reply;
+    assert_eq!(exit_of(&reply), Exit::Done);
+    assert_eq!(reply["dry_run"], true);
+    assert_eq!(
+        reply["changes"],
+        json!([{"entity": "setting", "id": "bitwarden.clear_seconds", "field": "value", "from": 30.0, "to": 45.0}])
+    );
+    assert!(reply["verify"].is_null());
+    assert_eq!(target.values["bitwarden.clear_seconds"], json!(30.0));
+}
+
+#[test]
+fn a_setting_is_set_read_back_and_can_be_undone() {
+    let mut target = fake();
+    let outcome = ask(
+        &mut target,
+        "setting.set",
+        "bitwarden.lock_after",
+        Some(json!("week")),
+        false,
+    );
+    assert_eq!(
+        outcome.reply["verify"],
+        json!({"passed": true, "checks": 1})
+    );
+    assert_eq!(target.values["bitwarden.lock_after"], "After a week");
+    let done = outcome.done.unwrap();
+    assert_eq!(done.what, "set Bitwarden: Lock the vault to After a week");
+    undo(&mut target, done.undo.as_ref().unwrap());
+    assert_eq!(target.values["bitwarden.lock_after"], "After a day");
+}
+
+#[test]
+fn a_set_that_does_not_stick_fails_its_verify() {
+    let mut target = fake();
+    target.deaf = true;
+    let outcome = ask(
+        &mut target,
+        "setting.set",
+        "bitwarden.clear_seconds",
+        Some(json!("45")),
+        false,
+    );
+    assert_eq!(exit_of(&outcome.reply), Exit::Failed);
+    assert_eq!(outcome.reply["verify"]["passed"], false);
+    assert!(outcome.done.is_some(), "still audited");
+}
+
+#[test]
+fn bad_values_and_the_door_switch_are_not_set() {
+    let mut target = fake();
+    for (name, value) in [
+        ("bitwarden.clear_seconds", "lots"),
+        ("bitwarden.clear_seconds", "9999"),
+        ("bitwarden.lock_after", "sometimes"),
+    ] {
+        let reply = ask(&mut target, "setting.set", name, Some(json!(value)), false).reply;
+        assert_eq!(exit_of(&reply), Exit::Failed, "{name} {value}");
+    }
+    let door = ask(
+        &mut target,
+        "setting.set",
+        DOOR_SETTING,
+        Some(json!("off")),
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&door), Exit::Refused);
+    assert_eq!(target.values[DOOR_SETTING], json!(true));
+}
+
+#[test]
+fn values_are_read_the_way_the_settings_window_saves_them() {
+    assert_eq!(coerce(&FieldKind::Toggle, &json!("On")), Ok(json!(true)));
+    assert_eq!(coerce(&FieldKind::Toggle, &json!(false)), Ok(json!(false)));
+    let number = FieldKind::Number {
+        min: 0.0,
+        max: 10.0,
+    };
+    assert_eq!(coerce(&number, &json!("4")), Ok(json!(4.0)));
+    assert!(coerce(&number, &json!("11")).is_err());
+    let choice = FieldKind::Choice(&["After a day", "After a week"]);
+    assert_eq!(
+        coerce(&choice, &json!("after a WEEK")),
+        Ok(json!("After a week"))
+    );
+    assert_eq!(coerce(&choice, &json!("day")), Ok(json!("After a day")));
+    assert!(
+        coerce(&choice, &json!("after")).is_err(),
+        "two options match"
+    );
+    assert!(coerce(&FieldKind::Button("Go"), &json!("x")).is_err());
+    assert_eq!(value_words(&json!(45.0)), "45");
+    assert_eq!(value_words(&json!(true)), "on");
+    assert_eq!(value_words(&json!("")), "empty");
+}
+
+#[test]
+fn a_hotkey_is_set_unless_someone_else_holds_the_keys() {
+    let mut target = fake();
+    let free = Verdict {
+        status: "free".into(),
+        owner: String::new(),
+        text: String::new(),
+    };
+    let mut request = Request {
+        action: "hotkey.set".into(),
+        target: "bitwarden.search".into(),
+        value: Some(json!("win+alt+b")),
+        dry_run: true,
+        actor: "agent".into(),
+        verdict: Some(free),
+    };
+    let dry = dispatch(&mut target, &request).reply;
+    assert_eq!(dry["changes"][0]["to"], "Win+Alt+B");
+    assert_eq!(target.keys.values().next().unwrap().1, "Win+Alt+Q");
+    request.dry_run = false;
+    let done = dispatch(&mut target, &request).done.unwrap();
+    assert_eq!(done.what, "set the Bitwarden: Search hotkey to Win+Alt+B");
+    assert_eq!(done.verify.checks, 2);
+    undo(&mut target, done.undo.as_ref().unwrap());
+    assert_eq!(target.keys.values().next().unwrap().1, "Win+Alt+Q");
+
+    request.value = Some(json!("Win+Alt+P"));
+    let palette = dispatch(&mut target, &request).reply;
+    assert_eq!(exit_of(&palette), Exit::Refused);
+    assert!(palette["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("wincraft.palette"));
+}
+
+#[test]
+fn the_verdict_refuses_windows_and_other_apps_but_not_the_same_binding() {
+    let app = Verdict {
+        status: "app".into(),
+        owner: "PowerToys".into(),
+        text: "App · PowerToys".into(),
+    };
+    let windows = Verdict {
+        status: "windows".into(),
+        owner: "Windows".into(),
+        text: "Windows — reserved".into(),
+    };
+    let (message, hint) =
+        hotkey_refusal("bitwarden.search", "Win+Alt+K", Some(&app), None).unwrap();
+    assert_eq!(message, "refused: Win+Alt+K is used by PowerToys");
+    assert!(hint.contains("--hotkey-verdict=Win+Alt+K"));
+    let (message, _) = hotkey_refusal("bitwarden.search", "Win+L", Some(&windows), None).unwrap();
+    assert_eq!(message, "refused: Windows uses Win+L");
+    assert_eq!(
+        hotkey_refusal(
+            "bitwarden.search",
+            "Win+Alt+Q",
+            Some(&app),
+            Some("bitwarden.search")
+        ),
+        None,
+        "the running WinCraft holds the keys for this same hotkey"
+    );
+    assert!(hotkey_refusal("bitwarden.search", "Win+Alt+Z", None, None).is_none());
+}
+
+#[test]
+fn a_hotkey_that_does_not_parse_fails() {
+    let mut target = fake();
+    let reply = ask(
+        &mut target,
+        "hotkey.set",
+        "bitwarden.search",
+        Some(json!("Win+Banana")),
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&reply), Exit::Failed);
+}

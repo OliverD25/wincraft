@@ -68,7 +68,7 @@ pub(super) fn deliver_later(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM
 
 /// Only the newest display change is kept: each one describes the whole
 /// layout, and running an old one after a newer one would be wrong. A plugin
-/// request is kept once, because the notices and the other things it asks for
+/// request, or an agent's, is kept once, because the notices and the other things it asks for
 /// wait in their own queues, not in the message; and it is kept past the
 /// limit, because losing it would lose what those queues hold.
 pub(super) fn queue_again(
@@ -80,8 +80,8 @@ pub(super) fn queue_again(
     if msg == WM_DISPLAYCHANGE {
         queue.retain(|(queued, _, _)| *queued != WM_DISPLAYCHANGE);
     }
-    if msg == WM_APP_PLUGIN {
-        if !queue.iter().any(|(queued, _, _)| *queued == WM_APP_PLUGIN) {
+    if msg == WM_APP_PLUGIN || msg == WM_APP_AGENT {
+        if !queue.iter().any(|(queued, _, _)| *queued == msg) {
             queue.push((msg, wparam, lparam));
         }
         return;
@@ -108,6 +108,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
         WM_TRAY_CALLBACK => "WM_TRAY_CALLBACK (tray icon)".to_string(),
         WM_APP_UI => "WM_APP_UI (request from the UI thread)".to_string(),
         WM_APP_PLUGIN => "WM_APP_PLUGIN (plugin request)".to_string(),
+        WM_APP_AGENT => "WM_APP_AGENT (agent door request)".to_string(),
         WM_APP_UPDATE => "WM_APP_UPDATE (update result)".to_string(),
         WM_APP_NOTICE_CLICK => "WM_APP_NOTICE_CLICK (click on the update notice)".to_string(),
         WM_APP_WIN_DIGIT => "WM_APP_WIN_DIGIT (Win and a digit)".to_string(),
@@ -585,8 +586,22 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
             0
         }
         // Carries a pointer that is gone after the return, so it never
-        // waits for the host; the marks live outside Host anyway.
-        windows_sys::Win32::UI::WindowsAndMessaging::WM_COPYDATA => super::waits::copy_data(lparam),
+        // waits for the host; the marks live outside Host anyway, and an
+        // agent's request is only copied and queued (`agent::target`).
+        windows_sys::Win32::UI::WindowsAndMessaging::WM_COPYDATA => {
+            match unsafe {
+                (lparam as *const windows_sys::Win32::System::DataExchange::COPYDATASTRUCT).as_ref()
+            } {
+                Some(data) if data.dwData == crate::core::agent_door::AGENT_CODE => {
+                    super::agent::target::take(hwnd, wparam, data)
+                }
+                _ => super::waits::copy_data(lparam),
+            }
+        }
+        WM_APP_AGENT => {
+            with_host_or_later(hwnd, msg, wparam, lparam, |host| host.run_agent_requests());
+            0
+        }
         WM_DISPLAYCHANGE => {
             with_host_or_later(hwnd, msg, wparam, lparam, |host| {
                 // The palette was placed against a monitor layout that no

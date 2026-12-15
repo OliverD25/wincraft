@@ -1,0 +1,359 @@
+//! The running WinCraft's side of the agent door (`core::agent_door`).
+//! `dispatch` reads and changes WinCraft through a `Target`, which the host
+//! implements with the same calls its Settings window makes (`target.rs`),
+//! so the rules here run in tests against a fake.
+
+use serde_json::{json, Value};
+
+use crate::core::agent_door::{self, Change, Request, Verdict, Verify, HIGH_RISK, SWITCHED_OFF};
+use crate::core::hotkeys;
+use crate::core::registry::{CommandEntry, SettingEntry};
+use crate::core::traits::{FieldKind, Risk};
+use crate::core::ui_bridge::{CommandId, HostCommand};
+
+mod hotkey;
+mod settings;
+pub(super) mod target;
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+use hotkey::hotkey_refusal;
+use hotkey::{hotkey_get, hotkey_set};
+#[cfg(test)]
+use settings::{coerce, value_words};
+use settings::{setting_get, setting_list, setting_set};
+
+/// The Bitwarden commands the door may run. None of them copies, shows or
+/// unlocks a secret; a new Bitwarden command stays shut until it is added
+/// here on purpose.
+const BITWARDEN_ALLOWED: [&str; 3] = ["lock", "sync-vault", "turn-on-off"];
+const BITWARDEN: &str = "bitwarden";
+/// The door's own switch: only the user changes it.
+pub(super) const DOOR_SETTING: &str = "wincraft.agent_door";
+
+pub(super) struct PluginRow {
+    pub id: String,
+    pub name: String,
+    pub on: bool,
+}
+
+pub(super) struct HotkeyRow {
+    /// The action's stable name, after the plugin id.
+    pub action: String,
+    pub label: String,
+    /// "Win+Alt+Q"; empty for none.
+    pub keys: String,
+    pub default: String,
+    /// False when Windows refused the keys.
+    pub registered: bool,
+}
+
+/// What the door reads and changes. Every change goes through the code
+/// the Settings window and the palette use.
+pub(super) trait Target {
+    fn door_on(&self) -> bool;
+    fn commands(&self) -> Vec<CommandEntry>;
+    fn plugins(&self) -> Vec<PluginRow>;
+    /// The plugins' settings and WinCraft's own as "wincraft.<key>".
+    fn settings(&self) -> Vec<SettingEntry>;
+    fn setting(&self, name: &str) -> Option<Value>;
+    fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String>;
+    /// None for a plugin WinCraft does not have.
+    fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>>;
+    /// `keys` empty removes the hotkey.
+    fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str);
+    /// The public name of what holds these keys in WinCraft now:
+    /// "<plugin>.<action>", "wincraft.palette" or a shortcut's command.
+    fn hotkey_holder(&self, keys: &str) -> Option<String>;
+    fn set_plugin_on(&mut self, id: &str, on: bool);
+    fn run(&mut self, id: CommandId);
+}
+
+/// How to put a change back, for the notice's Undo.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Undo {
+    Setting {
+        name: String,
+        from: Value,
+    },
+    Hotkey {
+        plugin: String,
+        action: String,
+        from: String,
+    },
+    Plugin {
+        id: String,
+        on: bool,
+    },
+}
+
+/// A change that really happened, for the audit line and the notice.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Done {
+    /// The notice's words, after "An agent ".
+    pub what: String,
+    pub changes: Vec<Change>,
+    pub verify: Verify,
+    pub undo: Option<Undo>,
+}
+
+pub(super) struct Outcome {
+    pub reply: Value,
+    pub done: Option<Done>,
+}
+
+impl Outcome {
+    fn reply(reply: Value) -> Self {
+        Self { reply, done: None }
+    }
+}
+
+pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
+    let action = request.action.as_str();
+    if !target.door_on() {
+        return Outcome::reply(agent_door::refused(
+            action,
+            SWITCHED_OFF,
+            "the user switched the agent door off; only they can turn it on again",
+        ));
+    }
+    match action {
+        "cmd.list" => Outcome::reply(agent_door::ok(action, cmd_list(target))),
+        "cmd.run" => cmd_run(target, request),
+        "setting.list" => setting_list(target, &request.target),
+        "setting.get" => setting_get(target, &request.target),
+        "setting.set" => setting_set(target, request),
+        "hotkey.get" => hotkey_get(target, &request.target),
+        "hotkey.set" => hotkey_set(target, request),
+        "plugin.list" => Outcome::reply(agent_door::ok(action, plugin_list(target))),
+        "plugin.on" | "plugin.off" => {
+            plugin_switch(target, request, &request.target, action == "plugin.on")
+        }
+        _ => Outcome::reply(agent_door::failed(
+            action,
+            &format!("unknown action \"{action}\""),
+            "run wincraft help to see the commands",
+        )),
+    }
+}
+
+pub(super) fn risk_word(risk: Risk) -> &'static str {
+    match risk {
+        Risk::Low => "low",
+        Risk::Medium => "medium",
+        Risk::High => "high",
+    }
+}
+
+fn owner_of(name: &str) -> &str {
+    name.split_once('.').map_or(name, |(owner, _)| owner)
+}
+
+fn cmd_list(target: &dyn Target) -> Value {
+    let plugins = target.plugins();
+    let commands: Vec<Value> = target
+        .commands()
+        .iter()
+        .map(|entry| {
+            let owner = owner_of(&entry.full_name);
+            let on = plugins
+                .iter()
+                .find(|plugin| plugin.id == owner)
+                .is_none_or(|plugin| plugin.on || is_toggle(entry.id));
+            json!({
+                "name": entry.full_name,
+                "label": entry.label,
+                "risk": risk_word(entry.risk),
+                "available": on,
+            })
+        })
+        .collect();
+    json!({ "commands": commands })
+}
+
+fn is_toggle(id: CommandId) -> bool {
+    matches!(id, CommandId::Host(HostCommand::TogglePlugin(_)))
+}
+
+/// Why the door does not run a command, if it does not.
+pub(super) fn command_refusal(entry: &CommandEntry) -> Option<(&'static str, String)> {
+    if entry.risk == Risk::High {
+        return Some((
+            HIGH_RISK,
+            "run it yourself from the palette, or ask the user to".to_string(),
+        ));
+    }
+    let (owner, name) = entry
+        .full_name
+        .split_once('.')
+        .unwrap_or((&entry.full_name, ""));
+    if owner == BITWARDEN && !BITWARDEN_ALLOWED.contains(&name) {
+        return Some((
+            "refused: no Bitwarden secret goes through the agent door",
+            "its settings, hotkey and on/off are reachable; secrets stay in the palette"
+                .to_string(),
+        ));
+    }
+    if entry.list {
+        return Some((
+            "refused: this command needs a pick from a list, which the door cannot make yet",
+            "run it from the palette".to_string(),
+        ));
+    }
+    None
+}
+
+fn cmd_run(target: &mut dyn Target, request: &Request) -> Outcome {
+    let action = "cmd.run";
+    let name = request.target.as_str();
+    let Some(entry) = target
+        .commands()
+        .into_iter()
+        .find(|entry| entry.full_name == name)
+    else {
+        return Outcome::reply(agent_door::failed(
+            action,
+            &format!("no command named \"{name}\""),
+            "wincraft cmd list shows every command",
+        ));
+    };
+    if let Some((message, hint)) = command_refusal(&entry) {
+        return Outcome::reply(agent_door::refused(action, message, &hint));
+    }
+    if let CommandId::Host(HostCommand::TogglePlugin(_)) = entry.id {
+        let owner = owner_of(name).to_string();
+        let on = target
+            .plugins()
+            .iter()
+            .any(|plugin| plugin.id == owner && plugin.on);
+        return plugin_switch(target, request, &owner, !on);
+    }
+    let owner = owner_of(name);
+    if let Some(plugin) = target.plugins().into_iter().find(|p| p.id == owner) {
+        if !plugin.on {
+            return Outcome::reply(agent_door::failed(
+                action,
+                &format!("{} is off", plugin.name),
+                &format!("wincraft plugin on {owner}, then run it again"),
+            ));
+        }
+    }
+    let changes = vec![Change::new(
+        "command",
+        name,
+        "run",
+        Value::Null,
+        json!("run"),
+    )];
+    if request.dry_run {
+        return Outcome::reply(agent_door::changed(action, true, &changes, None));
+    }
+    target.run(entry.id);
+    // A command has no value to read back; it ran, and that is all.
+    let verify = Verify {
+        passed: true,
+        checks: 0,
+    };
+    Outcome {
+        reply: agent_door::changed(action, false, &changes, Some(verify)),
+        done: Some(Done {
+            what: format!("ran {}", entry.label),
+            changes,
+            verify,
+            undo: None,
+        }),
+    }
+}
+
+/// The reply and the record of a change that was made. A value that did
+/// not read back as set fails, with the changes still listed.
+fn finish(
+    action: &str,
+    changes: Vec<Change>,
+    verify: Verify,
+    what: String,
+    undo: Option<Undo>,
+) -> Outcome {
+    let mut reply = agent_door::changed(action, false, &changes, Some(verify));
+    if !verify.passed {
+        reply["ok"] = json!(false);
+        reply["error"] = json!({
+            "code": "failed",
+            "message": "the change did not read back as set",
+            "hint": "read the value again; the WinCraft log may say why",
+        });
+    }
+    Outcome {
+        reply,
+        done: Some(Done {
+            what,
+            changes,
+            verify,
+            undo,
+        }),
+    }
+}
+
+fn plugin_list(target: &dyn Target) -> Value {
+    let rows: Vec<Value> = target
+        .plugins()
+        .iter()
+        .map(|plugin| json!({"id": plugin.id, "name": plugin.name, "on": plugin.on}))
+        .collect();
+    json!({ "plugins": rows })
+}
+
+fn plugin_switch(target: &mut dyn Target, request: &Request, id: &str, on: bool) -> Outcome {
+    let action = request.action.as_str();
+    let Some(plugin) = target.plugins().into_iter().find(|plugin| plugin.id == id) else {
+        return Outcome::reply(agent_door::failed(
+            action,
+            &format!("no plugin \"{id}\""),
+            "wincraft plugin list shows the plugin ids",
+        ));
+    };
+    if plugin.on == on {
+        return Outcome::reply(agent_door::changed(action, request.dry_run, &[], None));
+    }
+    let changes = vec![Change::new("plugin", id, "on", json!(plugin.on), json!(on))];
+    if request.dry_run {
+        return Outcome::reply(agent_door::changed(action, true, &changes, None));
+    }
+    target.set_plugin_on(id, on);
+    let now = target
+        .plugins()
+        .into_iter()
+        .find(|plugin| plugin.id == id)
+        .is_some_and(|plugin| plugin.on == on);
+    finish(
+        action,
+        changes,
+        Verify {
+            passed: now,
+            checks: 1,
+        },
+        format!("turned {} {}", plugin.name, if on { "on" } else { "off" }),
+        Some(Undo::Plugin {
+            id: id.to_string(),
+            on: plugin.on,
+        }),
+    )
+}
+
+/// Puts a change back, from the notice's Undo.
+pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
+    match undo {
+        Undo::Setting { name, from } => {
+            if let Err(reason) = target.set_setting(name, from.clone()) {
+                log::warn!("agent undo of {name}: {reason}");
+            }
+        }
+        Undo::Hotkey {
+            plugin,
+            action,
+            from,
+        } => target.set_hotkey(plugin, action, from),
+        Undo::Plugin { id, on } => target.set_plugin_on(id, *on),
+    }
+}

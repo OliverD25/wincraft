@@ -59,6 +59,7 @@ use crate::search::{self, Router, SearchProvider};
 use crate::store::github::{self, Release};
 use crate::ui;
 
+mod agent;
 mod api;
 mod arrange;
 mod bindings;
@@ -163,6 +164,9 @@ const WM_APP_SNAPSHOT: u32 = WM_APP + 29;
 /// Work a plugin did on a thread of its own is ready; see `post_to_plugins`.
 /// Every plugin that is on gets it as `on_windows_message(PLUGIN_POST, id, 0)`.
 pub const PLUGIN_POST: u32 = WM_APP + 30;
+/// Posted by `agent::target::take`: a request from `wincraft <noun> <verb>`
+/// waits in its queue.
+const WM_APP_AGENT: u32 = WM_APP + 31;
 /// How long an opening strip waits for windows that are still being read
 /// on their own thread. They take 10–30 ms; reading them again on the host
 /// takes as long, so waiting is never slower unless the thread is stuck.

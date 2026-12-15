@@ -155,6 +155,10 @@ pub struct Config {
     /// (for example `DISPLAY1`). A monitor with no entry opens it centred.
     #[serde(default)]
     pub palette_spots: BTreeMap<String, PaletteSpot>,
+    /// Whether agents may read and change WinCraft through
+    /// `wincraft <noun> <verb>` (`core::agent_door`). On by default.
+    #[serde(default = "enabled_by_default")]
+    pub agent_door: bool,
 }
 
 /// A dragged palette panel's top-left corner, in physical pixels from the top
@@ -206,6 +210,7 @@ impl Default for Config {
             shortcuts: BTreeMap::new(),
             detailed_log: false,
             palette_spots: BTreeMap::new(),
+            agent_door: true,
         }
     }
 }
