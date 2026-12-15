@@ -4,16 +4,13 @@
 //! countdown, "Answer in the app" and the buttons. Drawn twice: once to
 //! measure, once at the size it needs.
 
-use egui::Color32;
-
 use super::approval::{Approval, DENY, RISKY_LINE};
 use super::form::{Focus, Form};
 use super::held::{countdown, Asked, Held, Press};
 use super::{IN_APP, IN_APP_BUTTON};
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
-use crate::core::layered::Run;
 use crate::core::notice::card::{
-    header, header_height, wrap, BUTTON_H, BUTTON_PAD, MARK, ON_ACCENT, PAD_BOTTOM, PAD_TOP, PAD_X,
+    header, header_height, BUTTON_H, MARK, PAD_BOTTOM, PAD_TOP, PAD_X,
 };
 use crate::core::panel_look as look;
 use crate::core::theme::Tokens;
@@ -122,193 +119,6 @@ pub fn render(view: &View, scale: f32, tokens: &Tokens) -> (Canvas, Parts) {
     let (_, _, height) = draw(view, scale, tokens, &fonts, None);
     let (canvas, parts, _) = draw(view, scale, tokens, &fonts, Some(height));
     (canvas, parts)
-}
-
-struct Pen<'a> {
-    canvas: Canvas,
-    fonts: &'a Fonts,
-    runs: Vec<Run>,
-    areas: Vec<(Area, Hit)>,
-    tokens: &'a Tokens,
-    scale: f32,
-    left: f32,
-    right: f32,
-    y: f32,
-}
-
-impl Pen<'_> {
-    fn px(&self, logical: f32) -> f32 {
-        logical * self.scale
-    }
-
-    fn line(&self, index: usize) -> f32 {
-        self.fonts.measure("Ag", index).1 as f32
-    }
-
-    fn text(&mut self, text: &str, index: usize, colour: Color32, x: f32, y: f32) {
-        let run = self
-            .fonts
-            .run(text, index, colour, x.round() as i32, y.round() as i32);
-        self.runs.push(run);
-    }
-
-    /// Wrapped lines under what was drawn so far.
-    fn para(&mut self, text: &str, index: usize, colour: Color32, lines: usize) {
-        let room = (self.right - self.left).round() as i32;
-        for line in wrap(self.fonts, text, index, room, lines) {
-            self.text(&line, index, colour, self.left, self.y);
-            self.y += self.line(index);
-        }
-    }
-
-    fn hovered(view: &View, hit: Hit) -> bool {
-        view.hover == Some(hit)
-    }
-
-    /// An option row, the "Other" row: a rounded row with its words.
-    fn row(&mut self, words: &str, hit: Hit, state: RowState, view: &View) {
-        let area = Area::new(self.left, self.y, self.right - self.left, self.px(ROW_H));
-        let radius = f32::from(self.tokens.radius_row) * self.scale;
-        let fill = if state.chosen {
-            self.tokens.accent_tint
-        } else if Self::hovered(view, hit) {
-            self.tokens.hover_bg
-        } else {
-            self.tokens.panel_bg
-        };
-        self.canvas.fill(area, radius, fill);
-        if state.focused {
-            let width = look::border(self.tokens, self.scale) * 2.0;
-            self.canvas
-                .outline(area, radius, width, self.tokens.focus_ring);
-        }
-        let mut x = area.x + self.px(8.0);
-        let mid = area.y + area.h / 2.0;
-        if let Some(digit) = state.digit {
-            let label = digit.to_string();
-            let h = self.line(SMALL);
-            self.text(&label, SMALL, self.tokens.text_secondary, x, mid - h / 2.0);
-            x += self.px(14.0);
-        }
-        if let Some(ticked) = state.check {
-            let square = Area::new(x, mid - self.px(BOX) / 2.0, self.px(BOX), self.px(BOX));
-            if ticked {
-                self.canvas.fill(square, self.px(3.0), self.tokens.accent);
-                let s = self.px(1.0);
-                self.canvas.polyline(
-                    &[
-                        (square.x + 3.0 * s, square.y + 7.0 * s),
-                        (square.x + 6.0 * s, square.y + 10.0 * s),
-                        (square.x + 11.0 * s, square.y + 4.0 * s),
-                    ],
-                    self.px(1.6),
-                    ON_ACCENT,
-                );
-            } else {
-                self.canvas.outline(
-                    square,
-                    self.px(3.0),
-                    look::border(self.tokens, self.scale),
-                    self.tokens.text_secondary,
-                );
-            }
-            x += self.px(BOX + 8.0);
-        }
-        let room = (area.right() - self.px(8.0) - x).round() as i32;
-        let words = self.fonts.fit(words, BODY, room);
-        let colour = if state.dim {
-            self.tokens.text_secondary
-        } else {
-            self.tokens.text_primary
-        };
-        let h = self.line(BODY);
-        self.text(&words, BODY, colour, x, mid - h / 2.0);
-        self.areas.push((area, hit));
-        self.y += self.px(ROW_H + ROW_GAP);
-    }
-
-    /// A button whose right edge is at `right`; returns its left edge.
-    fn button(&mut self, words: &str, hit: Hit, right: f32, kind: Button, view: &View) -> f32 {
-        let (w, h) = self.fonts.measure(words, SEMI);
-        let width = w as f32 + 2.0 * self.px(BUTTON_PAD);
-        let area = Area::new(right - width, self.y, width, self.px(BUTTON_H));
-        let radius = self.px(4.0);
-        let focused = matches!(hit, Hit::Press(press) if focus_of(press) == view.held.focus());
-        let (fill, text) = match kind {
-            Button::Main => (self.tokens.accent, ON_ACCENT),
-            Button::Danger => (self.tokens.danger, Color32::WHITE),
-            Button::Plain | Button::Off => (self.tokens.panel_bg, self.tokens.text_primary),
-        };
-        let fill = if Self::hovered(view, hit) && kind == Button::Plain {
-            self.tokens.hover_bg
-        } else {
-            fill
-        };
-        self.canvas.fill(area, radius, fill);
-        if matches!(kind, Button::Plain | Button::Off) {
-            self.canvas.outline(
-                area,
-                radius,
-                look::border(self.tokens, self.scale),
-                self.tokens.border,
-            );
-        }
-        if focused {
-            self.canvas.outline(
-                area.inset(-self.px(2.0)),
-                radius + self.px(2.0),
-                look::border(self.tokens, self.scale) * 2.0,
-                self.tokens.focus_ring,
-            );
-        }
-        let text = if kind == Button::Off {
-            self.tokens.text_disabled
-        } else {
-            text
-        };
-        self.text(
-            words,
-            SEMI,
-            text,
-            area.x + self.px(BUTTON_PAD),
-            area.y + (area.h - h as f32) / 2.0,
-        );
-        if kind != Button::Off {
-            self.areas.push((area, hit));
-        }
-        area.x - self.px(8.0)
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-struct RowState {
-    chosen: bool,
-    focused: bool,
-    dim: bool,
-    digit: Option<usize>,
-    /// A check box, ticked or not; None for a single choice.
-    check: Option<bool>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Button {
-    Main,
-    Danger,
-    Plain,
-    /// Shown but not pressable yet.
-    Off,
-}
-
-fn focus_of(press: Press) -> Focus {
-    match press {
-        Press::Option(at) => Focus::Option(at),
-        Press::Other => Focus::Other,
-        Press::Back => Focus::Back,
-        Press::Next => Focus::Next,
-        Press::InApp => Focus::InApp,
-        Press::Allow => Focus::Allow,
-        Press::Deny => Focus::Deny,
-    }
 }
 
 fn draw(
@@ -540,6 +350,9 @@ fn footer(pen: &mut Pen, view: &View) {
     }
     pen.y += pen.line(SMALL) + pen.px(10.0);
 }
+
+mod layout;
+use layout::{Button, Pen, RowState};
 
 #[cfg(test)]
 mod tests;
