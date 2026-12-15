@@ -3,7 +3,7 @@
 Feature: claudedeck
 Status: approved 2026-11-15
 Updated: 2026-12-15
-Relies on: `Win+Alt+X`, `Open ClaudeDeck`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
+Relies on: `Win+Alt+X`, `Open ClaudeDeck`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Allow once`, `Win+Alt+U`
 
 ## The problem
 You run five or ten Claude Code chats at once in the Claude desktop app.

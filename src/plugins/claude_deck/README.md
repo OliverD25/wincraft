@@ -522,8 +522,9 @@ chat as before.
   overwrite things (`rm`, `del`, `Remove-Item`, `git push --force`,
   `git reset --hard`, `git clean`, `DROP`, `TRUNCATE`, `format` and the
   like) shows in red, and **Allow once** asks **Allow anyway?** first.
-- "Goes to the app in 1:40" counts down. **Answer in the app** lets the
-  question go to the chat now and opens it; the × lets it go too.
+- "Goes to the app in 1:40" counts down. The Claude app shows the same
+  question meanwhile, so it can be answered there too; the × lets the
+  question go to the chat now.
 - The same controls unfold under the chat's row in **Waits for you**.
 - `Win+Alt+U` (**ClaudeDeck: Answer on the card**) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`

@@ -67,10 +67,10 @@ pub mod form;
 pub mod held;
 mod risky;
 
-/// Whether the card and the tab offer "Answer in the app". If the Claude
-/// app turns out to show a held question too (step 0 of the plan), the
-/// first answer wins anyway and this goes to false.
-pub const IN_APP_BUTTON: bool = true;
+/// Whether the card and the tab offer "Answer in the app". Off: the Claude
+/// desktop app shows a held question too, so it can be answered there
+/// already (tested 2026-12-15, task 81). The × still lets it go at once.
+pub const IN_APP_BUTTON: bool = false;
 pub const IN_APP: &str = "Answer in the app";
 pub mod card;
 pub mod panel;

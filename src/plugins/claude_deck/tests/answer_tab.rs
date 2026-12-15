@@ -10,6 +10,7 @@ use super::deck::{sample, Deck};
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::clock;
 use crate::plugins::claude_deck::answer::held::{Board, End, Held};
+use crate::plugins::claude_deck::answer::IN_APP_BUTTON;
 use crate::plugins::claude_deck::news::Tab;
 use crate::plugins::claude_deck::Settings;
 
@@ -79,7 +80,7 @@ fn the_row_unfolds_to_the_question_and_a_click_answers_it() {
         "{:?}",
         painted.texts
     );
-    assert!(painted.has("Answer in the app"));
+    assert_eq!(painted.has("Answer in the app"), IN_APP_BUTTON);
     assert!(
         painted.at("Which colour?").y > painted.at("Chat a2").y,
         "the controls are under the chat's row"
@@ -148,10 +149,12 @@ fn a_risky_approval_asks_allow_anyway_and_answer_in_the_app_passes() {
     assert_eq!(end(&deck, "p1"), Some(End::Sent));
     assert_eq!(claude_hold::take_reply(&dir, "p1"), Some(Reply::Allow));
 
-    let mut deck = held_deck(&dir, question("t3", false));
-    let painted = deck.settle();
-    deck.click(painted.at("Answer in the app"));
-    assert_eq!(end(&deck, "t3"), Some(End::InApp));
-    assert_eq!(claude_hold::take_reply(&dir, "t3"), Some(Reply::Pass));
+    if IN_APP_BUTTON {
+        let mut deck = held_deck(&dir, question("t3", false));
+        let painted = deck.settle();
+        deck.click(painted.at("Answer in the app"));
+        assert_eq!(end(&deck, "t3"), Some(End::InApp));
+        assert_eq!(claude_hold::take_reply(&dir, "t3"), Some(Reply::Pass));
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
