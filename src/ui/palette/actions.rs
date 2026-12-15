@@ -32,6 +32,8 @@ pub enum Key {
     CtrlW,
     CtrlM,
     CtrlSpace,
+    /// A row's extra action: only in the inspector's list, with no keycap.
+    Menu,
 }
 
 impl Key {
@@ -51,6 +53,7 @@ impl Key {
             Key::CtrlW => "Ctrl+W",
             Key::CtrlM => "Ctrl+M",
             Key::CtrlSpace => "Ctrl+Space",
+            Key::Menu => "",
         }
     }
 }
@@ -211,6 +214,9 @@ pub fn row_actions(item: &ResultItem, situation: &Situation) -> Vec<RowAction> {
         if let Some(choice) = &item.copy {
             actions.push(RowAction::from_choice(Key::CtrlC, choice));
         }
+    }
+    for choice in &item.more {
+        actions.push(RowAction::from_choice(Key::Menu, choice).quiet());
     }
     actions
 }
@@ -789,6 +795,21 @@ mod tests {
         assert_eq!(rows[1].enter.as_ref().map(|c| &c.action), Some(&web));
         assert!(rows.iter().all(|row| row.group == TRY_INSTEAD));
         assert!(try_instead("  ", &search).is_empty());
+    }
+
+    #[test]
+    fn more_actions_are_listed_last_without_a_key_or_a_footer_hint() {
+        let row = ResultItem {
+            title: "Card".to_string(),
+            enter: choice("Copy card number"),
+            more: vec![choice("Copy expiry").unwrap(), choice("Show").unwrap()],
+            ..Default::default()
+        };
+        let actions = row_actions(&row, &Situation::default());
+        assert_eq!(keys(&actions), [Key::Enter, Key::Menu, Key::Menu]);
+        assert_eq!(actions[2].label, "Show");
+        assert!(actions[1].listed && !actions[1].hinted);
+        assert_eq!(Key::Menu.caps(), "");
     }
 
     #[test]

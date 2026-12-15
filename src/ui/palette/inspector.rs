@@ -270,18 +270,20 @@ pub fn show(ui: &mut egui::Ui, rect: Rect, inspected: &Inspected) -> Clicked {
                 label,
                 colour,
             );
-            painter.rect(
-                cap_rect,
-                tokens.radius_row,
-                tokens.panel_bg,
-                theme::line(ui.ctx(), tokens.border),
-                StrokeKind::Inside,
-            );
-            painter.galley(
-                cap_rect.center() - cap.size() / 2.0,
-                cap,
-                tokens.text_secondary,
-            );
+            if !caps.is_empty() {
+                painter.rect(
+                    cap_rect,
+                    tokens.radius_row,
+                    tokens.panel_bg,
+                    theme::line(ui.ctx(), tokens.border),
+                    StrokeKind::Inside,
+                );
+                painter.galley(
+                    cap_rect.center() - cap.size() / 2.0,
+                    cap,
+                    tokens.text_secondary,
+                );
+            }
             if response.clicked() {
                 clicked.action = Some(*index);
             }

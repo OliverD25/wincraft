@@ -287,6 +287,10 @@ pub struct ResultItem {
     /// with its answer.
     #[serde(default)]
     pub copy: Option<Choice>,
+    /// More actions that have no key of their own: listed in the inspector
+    /// after the others, reached with → or a click.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<Choice>,
     /// An open window, marked "open" where other rows sit beside it.
     #[serde(default)]
     pub open: bool,
