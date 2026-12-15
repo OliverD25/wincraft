@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 79
+Next number: 80
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -132,3 +132,32 @@ back, and the submenu starts folded.
 
 **Done when:** kept chats without a window show with the sign, the Add
 line adds a chat, and Shift+Enter in the palette keeps a chat.
+
+### 79. Try Recently handled in the Waits for you tab (0.20.162)
+
+- **State:** Wait: the 0.20.162 release build is still running.
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** a chat you opened from **Waits for you** dropped out of the
+  list at once, so after a switch to another app you could not find it
+  again (Q&A 2026-12-15). The tab now keeps the last 10 such chats under
+  **Recently handled**.
+- **Agent can check:** the tests; the release page.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's last line then shows
+   v0.20.162.
+2. Press `Win+Alt+X`, then click the **Waits for you** tab.
+3. Click a chat that waits there and answer it, or just read its reply.
+   Come back to ClaudeDeck. The chat now sits under the heading
+   **Recently handled** at the bottom of the tab, newest first.
+4. Click that chat there. Its chat opens again.
+5. Rest the mouse on a row under **Recently handled** and click the ×
+   at its right (tooltip "Remove from Recently handled"). The row goes
+   away; the chat itself does not change. Pick another row with `↓` and
+   press `Delete`: it goes away too.
+6. Tell this chat "done 79", or what looked wrong.
+
+**Done when:** a handled chat shows under Recently handled, a click
+opens it, and × and Delete remove rows.
