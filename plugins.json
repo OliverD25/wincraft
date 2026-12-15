@@ -93,7 +93,7 @@
       "name": "Bitwarden",
       "version": "1.0.0",
       "author": "community",
-      "description": "Search your Bitwarden vault in the palette and copy a password, username or 2FA code, through the official Bitwarden CLI.",
+      "description": "Search your Bitwarden vault in the palette and copy a password, username, 2FA code, notes or card, through the official Bitwarden CLI.",
       "readme": "src/plugins/bitwarden/README.md",
       "category": "Security"
     }
