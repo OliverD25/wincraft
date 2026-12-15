@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door
+Current stage: A1: Agent door; T1: My tasks in ClaudeDeck
 Notion card: none
 Board: none
 Updated: 2026-12-15
@@ -35,6 +35,23 @@ Done when:
 - `wincraft describe` lists every command with its risk level
 - each change through the door writes one audit line
 Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](roadmap/stage-A1.md), queue [agents-tasks-queue.md](agents-tasks-queue.md)
+
+## Stage T1: My tasks in ClaudeDeck
+
+Status: current (planned 2026-12-16, Q&A in the chat)
+Size: M
+Goal: the creator sees in ClaudeDeck how many of their tasks wait in each project, ready and waiting, and reads each task's steps without opening the repo.
+Scope:
+- read every project's docs/my-tasks.md (the newest local copy of the main folder and its worktrees; no network)
+- a Tasks tab in ClaudeDeck: one row per project, "3 ready · 6 waiting", the total on the tab; a project unfolds to its tasks; a task unfolds to its steps, with Open the file and Open the project's chat
+- read only: closing a task stays in the project's chat ("done N")
+- the agent command `wincraft tasks list` (agent-first)
+Done when:
+- the Tasks tab lists every project with open tasks and the right ready and waiting counts
+- the newest copy wins when the main folder is behind a worktree
+- a task's steps show in ClaudeDeck, and Open the file lands on its heading
+- `wincraft tasks list` answers the same counts in JSON
+Links:
 
 ## Stage A2: MCP tools
 
