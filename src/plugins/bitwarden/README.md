@@ -68,7 +68,9 @@ card's number, expiry, security code and cardholder name, or the notes.
 Each value can be selected, and each has a **Copy** button that copies it
 the same way. The window counts down and closes by itself after 60
 seconds; `Esc` or **Close** closes it at once, and it closes when the
-vault locks.
+vault locks. The keyboard reaches every button: `↓`/`Tab` and
+`↑`/`Shift+Tab` move between them (the first **Copy** is chosen at the
+start), and `Enter` or `Space` presses the chosen one.
 
 ## Locked, signed out or not installed
 

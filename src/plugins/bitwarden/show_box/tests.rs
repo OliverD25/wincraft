@@ -33,6 +33,7 @@ fn frames(fields: &[(Fetch, Secret)], frames: Vec<Vec<Event>>) -> Vec<Outcome> {
         .map(|events| (ThemeName::Classic, ThemeChoice::Dark, events))
         .chain(themes);
     let mut out = Vec::new();
+    let mut chosen = 0;
     for (name, mode, events) in steps {
         theme::apply(&ctx, name, mode);
         let input = egui::RawInput {
@@ -41,7 +42,7 @@ fn frames(fields: &[(Fetch, Secret)], frames: Vec<Vec<Event>>) -> Vec<Outcome> {
             ..Default::default()
         };
         let mut output = ctx.run_ui(input, |ui| {
-            out.extend(contents(ui, "Travel card", fields, 42));
+            out.extend(contents(ui, "Travel card", fields, 42, &mut chosen));
         });
         output.textures_delta.clear();
     }
@@ -81,16 +82,62 @@ fn each_copy_button_copies_its_own_field() {
     }
 }
 
-#[test]
-fn esc_closes_the_window() {
-    let escape = Event::Key {
-        key: Key::Escape,
+fn key(key: Key, modifiers: Modifiers) -> Vec<Event> {
+    vec![Event::Key {
+        key,
         physical_key: None,
         pressed: true,
         repeat: false,
-        modifiers: Modifiers::NONE,
-    };
-    let out = frames(&card(), vec![vec![escape]]);
+        modifiers,
+    }]
+}
+
+#[test]
+fn esc_closes_the_window() {
+    let out = frames(&card(), vec![key(Key::Escape, Modifiers::NONE)]);
+    assert_eq!(out, [Outcome::Close]);
+}
+
+#[test]
+fn enter_copies_the_first_field_at_once() {
+    let out = frames(&card(), vec![key(Key::Enter, Modifiers::NONE)]);
+    assert_eq!(out, [Outcome::Copy(0)]);
+}
+
+#[test]
+fn arrows_and_tab_move_between_the_buttons() {
+    let none = Modifiers::NONE;
+    let out = frames(
+        &card(),
+        vec![
+            key(Key::ArrowDown, none),
+            key(Key::Tab, none),
+            key(Key::Space, none),
+            key(Key::ArrowUp, none),
+            key(Key::Enter, none),
+        ],
+    );
+    assert_eq!(out, [Outcome::Copy(2), Outcome::Copy(1)]);
+}
+
+#[test]
+fn the_last_button_is_close_and_up_from_the_first_wraps_to_it() {
+    let out = frames(
+        &card(),
+        vec![
+            key(Key::Tab, Modifiers::SHIFT),
+            key(Key::Enter, Modifiers::NONE),
+        ],
+    );
+    assert_eq!(out, [Outcome::Close]);
+    let notes = vec![(Fetch::Notes, Secret::new("just a note".to_string()))];
+    let out = frames(
+        &notes,
+        vec![
+            key(Key::ArrowDown, Modifiers::NONE),
+            key(Key::Enter, Modifiers::NONE),
+        ],
+    );
     assert_eq!(out, [Outcome::Close]);
 }
 

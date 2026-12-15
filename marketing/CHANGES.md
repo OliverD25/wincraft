@@ -55,3 +55,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | claudedeck | "Answer in the app" is back on the answer card and in Waits for you: it lets the question go to the app and opens the chat (the app greys a held question out until then) | open
 - 2026-12-15 | claudedeck | the answer card is wider (560 px) and shows what each option means under its label, always; long questions and options wrap, and a tall card scrolls inside (mouse wheel or keys) with its buttons in place | open
 - 2026-12-15 | claudedeck | in Waits for you, a held question's options show what each one means under it | open
+- 2026-12-15 | bitwarden | the Show window works from the keyboard: arrows or Tab move between the Copy buttons and Close, Enter or Space presses the chosen one | open

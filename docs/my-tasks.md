@@ -237,11 +237,17 @@ the vault locks with Windows.
 6. Find your card data. A card row's second line is "{brand} · •••• {last
    4}"; a note row says "Secure note". Press `Enter`: the card number (or
    the note text) is copied and cleared after 30 seconds.
-7. On a card, press `→`, pick **Copy expiry**, then try **Copy security
-   code** and **Copy cardholder name** the same way.
+7. Only on an item of the **Card** type in Bitwarden (a credit-card
+   icon): press `→`, pick **Copy expiry**, then try **Copy security
+   code** and **Copy cardholder name** the same way. A login or a note
+   that keeps card data in its notes has only **Copy notes** and **Show**:
+   Bitwarden does not know which line is the number.
 8. Press `→`, pick **Show**, press `Enter`. A window
    "WinCraft · {item name}" shows the fields with **Copy** beside each and
-   **Closes in 60 seconds**. Press `Esc`.
+   **Closes in 60 seconds**. Press `↓` or `Tab`: a ring moves to the next
+   button. Press `Enter` on a **Copy**: that field is copied. Press `Esc`
+   (or move to **Close** and press `Enter`). Wait: the keys need the next
+   release.
 9. Tell this chat "done 83", or what looked wrong.
 
 **Done when:** word search, typos, notes and cards work, and Show opens

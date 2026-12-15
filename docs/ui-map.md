@@ -372,6 +372,7 @@ Opened by: **Show** in the inspector of a card, a secure note or a login with no
 - **Copy** beside each field copies it like the palette does: kept out of clipboard history, cleared after **Clear the clipboard after (seconds)**, with the same balloon ("Card number copied. WinCraft clears it in 30 seconds.").
 - The line at the bottom counts down, **Closes in {n} seconds**, from 60; the window closes by itself at 0.
 - **Close** (or `Esc`, or the close button) closes it at once. It also closes when the vault locks.
+- Keys: the first **Copy** is chosen when the window opens. `↓` or `Tab` moves to the next button, `↑` or `Shift+Tab` to the one before (**Close** is the last); a ring shows the chosen button once you move. `Enter` or `Space` presses it.
 
 ## Notices
 Opened by: they show by themselves above the taskbar after a change. They take the mouse but never the keyboard.

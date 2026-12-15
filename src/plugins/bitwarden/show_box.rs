@@ -1,7 +1,8 @@
 //! "Show": a small WinCraft window with one item's card fields or notes,
 //! each one selectable and with its own Copy button. It closes by itself
 //! after 60 seconds, with Esc, and when the vault locks; the fields it
-//! showed are wiped then.
+//! showed are wiped then. The keyboard reaches every button: Up, Down and
+//! Tab move between them, Enter or Space presses the chosen one.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -110,6 +111,8 @@ struct BoxUi {
     window: isize,
     focused: bool,
     title: String,
+    /// The button the keyboard is on: a field's Copy, or Close after them.
+    chosen: usize,
 }
 
 pub struct ShowBox {
@@ -201,7 +204,7 @@ impl PluginWindow for ShowBox {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::NONE.fill(tokens.elevated_bg))
                     .show(ui, |ui| {
-                        outcome = contents(ui, &shown.name, &shown.fields, left)
+                        outcome = contents(ui, &shown.name, &shown.fields, left, &mut state.chosen)
                     });
                 let closing = ui.ctx().input(|i| i.viewport().close_requested());
                 if left == 0 || closing {
@@ -231,7 +234,49 @@ impl PluginWindow for ShowBox {
     }
 }
 
-fn contents(ui: &mut Ui, name: &str, fields: &[(Fetch, Secret)], left: u64) -> Option<Outcome> {
+/// Moves `chosen` for Up, Down and Tab, and answers Enter, Space and Esc.
+/// The keys are taken from egui, so a selectable field never grabs them.
+fn keys(ctx: &egui::Context, buttons: usize, chosen: &mut usize) -> Option<Outcome> {
+    use egui::Modifiers;
+    let (next, back, press, close) = ctx.input_mut(|i| {
+        // Shift+Tab first: a plain Tab pattern also matches it.
+        let back_tab = i.consume_key(Modifiers::SHIFT, Key::Tab);
+        let down = i.consume_key(Modifiers::NONE, Key::ArrowDown);
+        let tab = i.consume_key(Modifiers::NONE, Key::Tab);
+        let up = i.consume_key(Modifiers::NONE, Key::ArrowUp);
+        let enter = i.consume_key(Modifiers::NONE, Key::Enter);
+        let space = i.consume_key(Modifiers::NONE, Key::Space);
+        let esc = i.consume_key(Modifiers::NONE, Key::Escape);
+        (down || tab, up || back_tab, enter || space, esc)
+    });
+    *chosen = (*chosen).min(buttons - 1);
+    if next {
+        *chosen = (*chosen + 1) % buttons;
+    }
+    if back {
+        *chosen = (*chosen + buttons - 1) % buttons;
+    }
+    if close {
+        return Some(Outcome::Close);
+    }
+    if press {
+        return Some(if *chosen + 1 == buttons {
+            Outcome::Close
+        } else {
+            Outcome::Copy(*chosen)
+        });
+    }
+    None
+}
+
+fn contents(
+    ui: &mut Ui,
+    name: &str,
+    fields: &[(Fetch, Secret)],
+    left: u64,
+    chosen: &mut usize,
+) -> Option<Outcome> {
+    let pressed = keys(ui.ctx(), fields.len() + 1, chosen);
     let tokens = Tokens::get(ui.ctx());
     let area = ui.max_rect();
     let painter = ui.painter().clone();
@@ -287,7 +332,11 @@ fn contents(ui: &mut Ui, name: &str, fields: &[(Fetch, Secret)], left: u64) -> O
             ui.put(value, label.truncate());
         }
         ui.scope_builder(UiBuilder::new().max_rect(button), |ui| {
-            if button::button(ui, COPY, Kind::Secondary).clicked() {
+            let response = button::button(ui, COPY, Kind::Secondary);
+            if *chosen == place && focus::keyboard_active(ui.ctx()) {
+                focus::paint(ui, response.rect, 6.0);
+            }
+            if response.clicked() {
                 outcome = Some(Outcome::Copy(place));
             }
         });
@@ -306,15 +355,16 @@ fn contents(ui: &mut Ui, name: &str, fields: &[(Fetch, Secret)], left: u64) -> O
     );
     ui.scope_builder(UiBuilder::new().max_rect(bottom), |ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-            if button::button(ui, CLOSE, Kind::Primary).clicked() {
+            let response = button::button(ui, CLOSE, Kind::Primary);
+            if *chosen == fields.len() && focus::keyboard_active(ui.ctx()) {
+                focus::paint(ui, response.rect, 6.0);
+            }
+            if response.clicked() {
                 outcome = Some(Outcome::Close);
             }
         });
     });
-    if ui.ctx().input(|i| i.key_pressed(Key::Escape)) {
-        return Some(Outcome::Close);
-    }
-    outcome
+    pressed.or(outcome)
 }
 
 #[cfg(test)]
