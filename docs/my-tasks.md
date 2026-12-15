@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 81
+Next number: 82
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -207,3 +207,46 @@ opens it, and × and Delete remove rows.
 
 **Done when:** search finds your logins, the copies work and clear, and
 the vault locks with Windows.
+
+### 81. Run the 2-minute hook test in the Claude app (step 0 of answer-from-the-card)
+
+- **State:** Ready to test. The test folder is set up (2026-12-15).
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** answering a chat's question from the ClaudeDeck card works
+  through WinCraft's Claude Code hook, which must hold the question while
+  you answer on the card. The docs do not say whether the Claude app shows
+  the question while a hook holds it. Only the desktop app can show this:
+  in command-line mode the question tool does not exist (checked
+  2026-12-15). The plan is
+  `C:\Users\Admin\.claude\plans\wincraft-claudedeck-answer-from-card.md`.
+- **Agent can check:** the log `hook-log.txt` in the test folder (times
+  when the test hook started and ended).
+
+**Steps**
+
+1. In the Claude desktop app, start a new Code session in the folder
+   `E:\codespace\_claude_code\_rde\wincraft-hook-test`. It holds only a
+   test hook that waits 30 seconds, then answers with the first option.
+2. Send this message to that session:
+
+   ```text
+   Call the AskUserQuestion tool once: question "Which color?", header "Color", options Red and Blue, single choice. Then reply with ANSWER=<the answer you got>.
+   ```
+
+3. Watch for 30 seconds. Note: did the question card with Red and Blue
+   appear in the chat during those 30 seconds, or not? Do not click it.
+4. After about 30 seconds the chat should reply "ANSWER=Red" by itself.
+   Note what it replied.
+5. If your session asks before running commands, send this too:
+
+   ```text
+   Run this shell command: echo test > approval-test.txt
+   ```
+
+   When the approval prompt shows, click allow at once. Note whether the
+   command ran right away or only after about 45 seconds.
+6. Tell this chat "done 81" with what you saw in steps 3, 4 and 5. Then
+   you can archive that test session.
+
+**Done when:** we know whether the app shows a held question, whether the
+hook's answer reaches Claude, and whether an approval waits for the hook.
