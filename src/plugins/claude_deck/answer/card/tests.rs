@@ -3,11 +3,13 @@
 
 use super::super::held::tests_support::{approval_held, question_held};
 use super::*;
+use crate::core::claude_hold::Request;
 use crate::core::config::ThemeName;
+use serde_json::json;
 
 fn parts(view: &View) -> Parts {
     let tokens = Tokens::of(ThemeName::ALL[0], true);
-    render(view, 1.0, &tokens).1
+    render(view, 1.0, &tokens, None).1
 }
 
 fn view(held: &Held) -> View<'_> {
@@ -16,6 +18,8 @@ fn view(held: &Held) -> View<'_> {
         now: held.started + 20_000,
         keyboard: false,
         hover: None,
+        scroll: 0.0,
+        follow: false,
     }
 }
 
@@ -37,7 +41,7 @@ fn a_question_card_draws_in_every_theme_with_its_parts_inside() {
                     keyboard,
                     ..view(&held)
                 };
-                let (canvas, parts) = render(&view, 1.5, &tokens);
+                let (canvas, parts) = render(&view, 1.5, &tokens, None);
                 let (w, h) = (canvas.width as f32, canvas.height as f32);
                 for (area, hit) in &parts.areas {
                     assert!(
@@ -96,7 +100,7 @@ fn ticks_have_send_once_something_is_ticked_and_steps_have_back() {
 fn the_card_grows_with_the_keys_line_and_the_options() {
     let tokens = Tokens::of(ThemeName::ALL[0], false);
     let held = question_held(false, 1);
-    let plain = render(&view(&held), 1.0, &tokens).0;
+    let plain = render(&view(&held), 1.0, &tokens, None).0;
     let keyed = render(
         &View {
             keyboard: true,
@@ -104,6 +108,7 @@ fn the_card_grows_with_the_keys_line_and_the_options() {
         },
         1.0,
         &tokens,
+        None,
     )
     .0;
     assert!(keyed.height > plain.height);
@@ -135,4 +140,116 @@ fn other_says_what_to_do_until_words_are_typed() {
     assert_eq!(other_words(&form, true), "Other: |");
     form.type_char('h');
     assert_eq!(other_words(&form, false), "Other: h");
+}
+
+/// One question with `count` options, each with a long meaning.
+fn long_held(count: usize) -> Held {
+    let options: Vec<serde_json::Value> = (0..count)
+        .map(|at| {
+            json!({
+                "label": format!("Option {at} with a label long enough to need more than one line on the card, even at its new width"),
+                "description": format!("Meaning {at}: what picking this option would do, told in enough words that it wraps onto a second and maybe a third line under the label")
+            })
+        })
+        .collect();
+    let request = Request {
+        id: "toolu_long".into(),
+        session: "cli-long".into(),
+        tool_name: "AskUserQuestion".into(),
+        tool_input: json!({ "questions": [{
+            "question": "Which of these long options do you want? The question itself is long too, so it has to wrap over more than one line of the card.",
+            "options": options
+        }]}),
+        ..Request::default()
+    };
+    Held::new(&request, ("Long".into(), None), 1000, 120, true).expect("a question")
+}
+
+#[test]
+fn the_card_is_560_wide_and_shows_every_options_meaning() {
+    let tokens = Tokens::of(ThemeName::ALL[0], false);
+    let held = question_held(false, 1);
+    let (canvas, parts) = render(&view(&held), 1.0, &tokens, None);
+    let margin = (look::SHADOW).round() as i32;
+    assert_eq!(canvas.width, WIDTH as i32 + 2 * margin);
+    assert_eq!(WIDTH, 560.0);
+    for words in ["Blue", "Calm", "Red", "Loud", "Green"] {
+        assert!(
+            parts.texts.iter().any(|text| text == words),
+            "{words} in {:?}",
+            parts.texts
+        );
+    }
+}
+
+#[test]
+fn long_labels_and_meanings_wrap_and_their_rows_grow() {
+    let tokens = Tokens::of(ThemeName::ALL[0], false);
+    let held = long_held(2);
+    let (_, parts) = render(&view(&held), 1.0, &tokens, None);
+    for at in 0..2 {
+        let meaning = format!("Meaning {at}:");
+        assert!(
+            parts.texts.iter().any(|text| text.starts_with(&meaning)),
+            "{:?}",
+            parts.texts
+        );
+        let row = parts.area(Hit::Press(Press::Option(at))).unwrap();
+        assert!(row.h > 2.0 * ROW_H, "label and meaning wrap: {row:?}");
+    }
+    assert!(
+        parts.texts.iter().all(|text| !text.ends_with('\u{2026}')),
+        "nothing is cut: {:?}",
+        parts.texts
+    );
+    let other = parts.area(Hit::Press(Press::Other)).unwrap();
+    assert_eq!(other.h, ROW_H, "the Other row stays one line");
+}
+
+#[test]
+fn a_tall_card_scrolls_its_options_and_keeps_its_buttons() {
+    let tokens = Tokens::of(ThemeName::ALL[0], false);
+    let held = long_held(8);
+    let most = 500.0;
+    let (canvas, parts) = render(&view(&held), 1.0, &tokens, Some(most));
+    let margin = look::SHADOW.round();
+    assert!(canvas.height as f32 <= most + 2.0 * margin + 1.0);
+    assert!(parts.max_scroll > 0.0, "it scrolls");
+    assert_eq!(parts.scroll, 0.0);
+    assert!(parts.area(Hit::Press(Press::Option(0))).is_some());
+    assert!(
+        parts.area(Hit::Press(Press::Option(7))).is_none(),
+        "the last option is out of view"
+    );
+    assert!(
+        parts.area(Hit::Press(Press::InApp)).is_some(),
+        "the bottom stays"
+    );
+    assert!(parts.area(Hit::Close).is_some(), "the header stays");
+    for (area, hit) in &parts.areas {
+        assert!(area.bottom() <= canvas.height as f32, "{hit:?} {area:?}");
+    }
+
+    let scrolled = View {
+        scroll: 10_000.0,
+        ..view(&held)
+    };
+    let (_, end) = render(&scrolled, 1.0, &tokens, Some(most));
+    assert_eq!(end.scroll, end.max_scroll, "scrolling stops at the end");
+    assert!(end.area(Hit::Press(Press::Other)).is_some());
+    assert!(end.area(Hit::Press(Press::Option(0))).is_none());
+
+    let mut keyed = held.clone();
+    let Asked::Question(form) = &mut keyed.asked else {
+        panic!()
+    };
+    form.focus = Focus::Option(7);
+    let follow = View {
+        keyboard: true,
+        follow: true,
+        ..view(&keyed)
+    };
+    let (_, followed) = render(&follow, 1.0, &tokens, Some(most));
+    assert!(followed.scroll > 0.0, "the keys' option scrolls into view");
+    assert!(followed.area(Hit::Press(Press::Option(7))).is_some());
 }

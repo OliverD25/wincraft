@@ -118,6 +118,34 @@ impl Canvas {
             | channel(0, colour.b());
     }
 
+    /// Lays `rows` rows of `other`, from its row `from`, over this canvas
+    /// from row `to`: a window on a taller picture. Both hold
+    /// premultiplied colours, so this is the usual "over".
+    pub fn paste_rows(&mut self, other: &Canvas, from: i32, rows: i32, to: i32) {
+        let width = self.width.min(other.width);
+        for row in 0..rows {
+            let (source, target) = (from + row, to + row);
+            if source < 0 || source >= other.height || target < 0 || target >= self.height {
+                continue;
+            }
+            for x in 0..width {
+                let top = other.pixels[(source * other.width + x) as usize];
+                let alpha = top >> 24;
+                if alpha == 0 {
+                    continue;
+                }
+                let below = &mut self.pixels[(target * self.width + x) as usize];
+                let rest = 255 - alpha;
+                let mix = |shift: u32| {
+                    let over = (top >> shift) & 0xFF;
+                    let under = (*below >> shift) & 0xFF;
+                    (over + (under * rest + 127) / 255).min(255)
+                };
+                *below = (mix(24) << 24) | (mix(16) << 16) | (mix(8) << 8) | mix(0);
+            }
+        }
+    }
+
     /// The pixels a shape can touch, clipped to the canvas.
     fn span(&self, area: Area, grow: f32) -> (i32, i32, i32, i32) {
         let left = ((area.x - grow).floor() as i32).max(0);
@@ -469,5 +497,23 @@ mod tests {
         let any = (0..40).any(|x| (0..30).any(|y| alpha(canvas.pixel(x, y)) > 0));
         assert!(any, "the text left some pixels");
         assert_eq!(canvas.into_image().width, 40);
+    }
+
+    #[test]
+    fn paste_rows_shows_a_window_of_a_taller_picture() {
+        let mut tall = Canvas::new(10, 30);
+        tall.fill(Area::new(0.0, 10.0, 10.0, 10.0), 0.0, RED);
+        let mut card = Canvas::new(10, 10);
+        card.paste_rows(&tall, 5, 10, 0);
+        assert_eq!(alpha(card.pixel(5, 2)), 0, "row 7 of the tall one is clear");
+        assert_eq!(card.pixel(5, 7), tall.pixel(5, 12), "row 12 lands on row 7");
+        let mut over = Canvas::new(10, 10);
+        over.fill(Area::new(0.0, 0.0, 10.0, 10.0), 0.0, Color32::WHITE);
+        over.paste_rows(&tall, 10, 2, 100);
+        assert_eq!(
+            over.pixel(5, 5) & 0x00FF_FFFF,
+            0x00FF_FFFF,
+            "off the canvas: nothing"
+        );
     }
 }

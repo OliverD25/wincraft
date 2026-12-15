@@ -131,6 +131,14 @@ impl Held {
         self.chat.as_deref() == Some(chat_id) || self.session == chat_id
     }
 
+    /// Which question of several shows now; 0 for an approval.
+    pub fn step(&self) -> usize {
+        match &self.asked {
+            Asked::Question(form) => form.step,
+            Asked::Approval(_) => 0,
+        }
+    }
+
     pub fn focus(&self) -> Focus {
         match &self.asked {
             Asked::Question(form) => form.focus,

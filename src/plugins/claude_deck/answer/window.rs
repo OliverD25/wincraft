@@ -12,7 +12,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, GetForegroundWindow, GetWindowLongPtrW, PostMessageW, SetWindowLongPtrW,
     GWLP_USERDATA, MA_NOACTIVATE, WM_CHAR, WM_KEYDOWN, WM_KILLFOCUS, WM_LBUTTONUP,
-    WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_SETFOCUS,
+    WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_SETFOCUS,
 };
 
 use super::card::{render, Parts, View};
@@ -21,10 +21,14 @@ use crate::core::layered::Layered;
 use crate::core::notice::card::place;
 use crate::core::notice::{
     WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
-    WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE,
+    WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE, WM_APP_NOTICE_WHEEL,
 };
 use crate::core::theme;
 use crate::ui::taskbar_badges;
+
+/// The most of the work area's height the card takes; past it, its
+/// middle part scrolls.
+const MOST_OF_WORK: f32 = 0.7;
 
 /// The answer card on screen; dropping it takes it away.
 pub struct AnswerWindow {
@@ -59,7 +63,9 @@ impl AnswerWindow {
 
     /// Draws the card again, for the countdown, a pick or the mouse.
     pub fn redraw(&mut self, view: &View) -> bool {
-        let (canvas, parts): (Canvas, Parts) = render(view, self.scale, &theme::current_tokens());
+        let most = (self.work[3] - self.work[1]) as f32 * MOST_OF_WORK;
+        let (canvas, parts): (Canvas, Parts) =
+            render(view, self.scale, &theme::current_tokens(), Some(most));
         self.parts = parts;
         let at = place(self.work, (canvas.width, canvas.height), self.scale);
         self.window.present(&canvas.into_image(), at)
@@ -121,6 +127,11 @@ unsafe extern "system" fn answer_proc(
         WM_KEYDOWN => {
             let shift = unsafe { GetKeyState(i32::from(VK_SHIFT)) } < 0;
             post(WM_APP_NOTICE_KEY, wparam, isize::from(shift));
+            0
+        }
+        WM_MOUSEWHEEL => {
+            let delta = i32::from((wparam >> 16) as u16 as i16);
+            post(WM_APP_NOTICE_WHEEL, delta as u32 as usize, 0);
             0
         }
         WM_CHAR => {

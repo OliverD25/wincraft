@@ -2,7 +2,9 @@
 //! ClaudeDeck" and the ×), the chat that asks, then the question with its
 //! options, check boxes and "Other" line, or the command to approve; the
 //! countdown, "Answer in the app" and the buttons. Drawn twice: once to
-//! measure, once at the size it needs.
+//! measure, once at the size it needs. A card taller than the room it
+//! may take scrolls its middle part, the question and its options or the
+//! command; the header and the buttons stay put.
 
 use super::approval::{Approval, DENY, RISKY_LINE};
 use super::form::{Focus, Form};
@@ -15,7 +17,10 @@ use crate::core::notice::card::{
 use crate::core::panel_look as look;
 use crate::core::theme::Tokens;
 
-pub const WIDTH: f32 = 380.0;
+pub const WIDTH: f32 = 560.0;
+/// The most lines the question takes before the card scrolls them.
+const QUESTION_LINES: usize = 12;
+const COMMAND_LINES: usize = 12;
 const ROW_H: f32 = 28.0;
 const ROW_GAP: f32 = 4.0;
 const BOX: f32 = 14.0;
@@ -38,6 +43,12 @@ pub enum Hit {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Parts {
     pub areas: Vec<(Area, Hit)>,
+    /// How far the middle part is scrolled, and how far it can be, in
+    /// logical pixels; both 0 when it fits.
+    pub scroll: f32,
+    pub max_scroll: f32,
+    #[cfg(test)]
+    pub texts: Vec<String>,
 }
 
 impl Parts {
@@ -66,6 +77,10 @@ pub struct View<'a> {
     pub keyboard: bool,
     /// The part under the mouse.
     pub hover: Option<Hit>,
+    /// How far the user scrolled the middle part, in logical pixels.
+    pub scroll: f32,
+    /// Scroll so the part the keys are on shows (after a key).
+    pub follow: bool,
 }
 
 /// The keys line while the card has the keyboard.
@@ -98,27 +113,41 @@ pub fn other_words(form: &Form, focused: bool) -> String {
     }
 }
 
-/// The words under the options: what the option under the mouse or the
-/// keyboard would mean.
-fn more_of<'a>(form: &'a Form, view: &View) -> Option<&'a str> {
-    let at = match (view.hover, form.focus) {
-        (Some(Hit::Press(Press::Option(at))), _) => at,
-        (_, Focus::Option(at)) => at,
-        _ => return None,
-    };
-    form.question()?.options.get(at)?.more()
-}
-
-/// The picture and where its parts are.
-pub fn render(view: &View, scale: f32, tokens: &Tokens) -> (Canvas, Parts) {
+/// The picture and where its parts are. `most` is the tallest the
+/// panel may be, in pixels; the middle part scrolls beyond it.
+pub fn render(view: &View, scale: f32, tokens: &Tokens, most: Option<f32>) -> (Canvas, Parts) {
     let fonts = Fonts::new(&[
         (Weight::Regular, (12.0 * scale).round() as i32),
         (Weight::Semibold, (13.0 * scale).round() as i32),
         (Weight::Regular, (13.0 * scale).round() as i32),
     ]);
-    let (_, _, height) = draw(view, scale, tokens, &fonts, None);
-    let (canvas, parts, _) = draw(view, scale, tokens, &fonts, Some(height));
+    let (_, parts, measure) = draw(view, scale, tokens, &fonts, None);
+    let fit = scroll::fit(&measure, &parts, view, scale, most);
+    let (canvas, mut parts, _) = draw(view, scale, tokens, &fonts, Some(fit));
+    parts.scroll = fit.scroll / scale;
+    parts.max_scroll = fit.max / scale;
     (canvas, parts)
+}
+
+/// The heights of the card's three parts, in pixels: the header and the
+/// title, the middle part that may scroll, and the buttons under it.
+#[derive(Clone, Copy, Debug, Default)]
+struct Measure {
+    /// Where the middle part starts on the canvas.
+    start: f32,
+    top: f32,
+    middle: f32,
+    bottom: f32,
+}
+
+/// How the card is laid out on the second pass.
+#[derive(Clone, Copy, Debug)]
+struct Fit {
+    height: f32,
+    /// How much of the middle part shows, and from where.
+    window: f32,
+    scroll: f32,
+    max: f32,
 }
 
 fn draw(
@@ -126,22 +155,22 @@ fn draw(
     scale: f32,
     tokens: &Tokens,
     fonts: &Fonts,
-    height: Option<f32>,
-) -> (Canvas, Parts, f32) {
+    fit: Option<Fit>,
+) -> (Canvas, Parts, Measure) {
     let margin = (look::SHADOW * scale).round();
     let panel_w = WIDTH * scale;
-    let panel_h = height.unwrap_or(1200.0 * scale);
+    let panel_h = fit.map_or(4000.0 * scale, |fit| fit.height);
     let mut canvas = Canvas::new(
         (panel_w + 2.0 * margin).round() as i32,
         (panel_h + 2.0 * margin).round() as i32,
     );
     // The measuring pass skips the panel and its shadow, the slow part.
-    let panel = if height.is_some() {
+    let panel = if fit.is_some() {
         look::panel(&mut canvas, tokens, scale)
     } else {
         Area::new(margin, margin, panel_w, panel_h)
     };
-    if view.keyboard && height.is_some() {
+    if view.keyboard && fit.is_some() {
         let radius = f32::from(tokens.radius_window) * scale;
         canvas.outline(panel, radius, look::border(tokens, scale), tokens.accent);
     }
@@ -168,16 +197,20 @@ fn draw(
     pen.areas.push((close, Hit::Close));
     pen.y = panel.y + PAD_TOP * scale + header_height(fonts, scale) + pen.px(8.0);
     title(&mut pen, view);
-    match (&view.held.asked, view.held.end) {
-        (_, Some((end, _))) => {
-            let words = end.words().unwrap_or("");
-            pen.para(words, BODY, tokens.text_secondary, 2);
-        }
-        (Asked::Question(form), None) => question(&mut pen, form, view),
-        (Asked::Approval(approval), None) => approve(&mut pen, approval, view),
+    let start = pen.y;
+    match fit.filter(|fit| fit.max > 0.0) {
+        Some(fit) => scroll::window(&mut pen, view, fit.window, fit.scroll),
+        None => middle(&mut pen, view),
     }
+    let middle_h = pen.y - start;
+    bottom(&mut pen, view);
     pen.y += pen.px(PAD_BOTTOM) - pen.px(4.0);
-    let used = pen.y - panel.y;
+    let measure = Measure {
+        start,
+        top: start - panel.y,
+        middle: middle_h,
+        bottom: pen.y - start - middle_h,
+    };
     let Pen {
         mut canvas,
         runs,
@@ -185,7 +218,38 @@ fn draw(
         ..
     } = pen;
     canvas.text(&runs, &fonts.list, 1.0);
-    (canvas, Parts { areas }, used)
+    let parts = Parts {
+        areas,
+        #[cfg(test)]
+        texts: runs
+            .iter()
+            .map(|run| String::from_utf16_lossy(&run.text))
+            .collect(),
+        ..Parts::default()
+    };
+    (canvas, parts, measure)
+}
+
+/// The part that may scroll: the question with its options, or the
+/// command; or the words a card says when it ends.
+fn middle(pen: &mut Pen, view: &View) {
+    match (&view.held.asked, view.held.end) {
+        (_, Some((end, _))) => {
+            let words = end.words().unwrap_or("");
+            pen.para(words, BODY, pen.tokens.text_secondary, 2);
+        }
+        (Asked::Question(form), None) => question(pen, form, view),
+        (Asked::Approval(approval), None) => approve(pen, approval),
+    }
+}
+
+/// The keys line, the countdown and the buttons, under the middle part.
+fn bottom(pen: &mut Pen, view: &View) {
+    match (&view.held.asked, view.held.end) {
+        (_, Some(_)) => {}
+        (Asked::Question(form), None) => question_buttons(pen, form, view),
+        (Asked::Approval(approval), None) => approve_buttons(pen, approval, view),
+    }
 }
 
 /// The mark, "<chat> asks you", and "1 of 3" at the right.
@@ -230,7 +294,7 @@ fn question(pen: &mut Pen, form: &Form, view: &View) {
         return;
     };
     let pick = form.pick().cloned().unwrap_or_default();
-    pen.para(&question.text, BODY, tokens.text_primary, 3);
+    pen.para(&question.text, BODY, tokens.text_primary, QUESTION_LINES);
     pen.y += pen.px(6.0);
     for (at, option) in question.options.iter().enumerate() {
         let state = RowState {
@@ -240,7 +304,15 @@ fn question(pen: &mut Pen, form: &Form, view: &View) {
             digit: view.keyboard.then_some(at + 1),
             check: question.multi.then(|| pick.chosen.contains(&at)),
         };
-        pen.row(&option.label, Hit::Press(Press::Option(at)), state, view);
+        // An option without a meaning still wraps its label.
+        let more = Some(option.more().unwrap_or(""));
+        pen.row(
+            &option.label,
+            more,
+            Hit::Press(Press::Option(at)),
+            state,
+            view,
+        );
     }
     let focused = form.focus == Focus::Other;
     let state = RowState {
@@ -252,21 +324,15 @@ fn question(pen: &mut Pen, form: &Form, view: &View) {
     };
     pen.row(
         &other_words(form, focused && view.keyboard),
+        None,
         Hit::Press(Press::Other),
         state,
         view,
     );
-    if question
-        .options
-        .iter()
-        .any(|option| option.more().is_some())
-    {
-        let start = pen.y;
-        if let Some(more) = more_of(form, view) {
-            pen.para(more, SMALL, tokens.text_secondary, 2);
-        }
-        pen.y = start + 2.0 * pen.line(SMALL) + pen.px(4.0);
-    }
+}
+
+fn question_buttons(pen: &mut Pen, form: &Form, view: &View) {
+    pen.y += pen.px(6.0);
     footer(pen, view);
     let mut right = pen.right;
     let mut any = false;
@@ -288,7 +354,7 @@ fn question(pen: &mut Pen, form: &Form, view: &View) {
     }
 }
 
-fn approve(pen: &mut Pen, approval: &Approval, view: &View) {
+fn approve(pen: &mut Pen, approval: &Approval) {
     let tokens = pen.tokens;
     pen.para(&approval.tool, SMALL, tokens.text_secondary, 1);
     pen.y += pen.px(2.0);
@@ -297,11 +363,14 @@ fn approve(pen: &mut Pen, approval: &Approval, view: &View) {
     } else {
         tokens.text_primary
     };
-    pen.para(&approval.command, BODY, colour, 4);
+    pen.para(&approval.command, BODY, colour, COMMAND_LINES);
     if approval.risky {
         pen.y += pen.px(2.0);
         pen.para(RISKY_LINE, SMALL, tokens.danger, 1);
     }
+}
+
+fn approve_buttons(pen: &mut Pen, approval: &Approval, view: &View) {
     pen.y += pen.px(8.0);
     footer(pen, view);
     let allow = if approval.confirming {
@@ -352,6 +421,7 @@ fn footer(pen: &mut Pen, view: &View) {
 }
 
 mod layout;
+mod scroll;
 use layout::{Button, Pen, RowState};
 
 #[cfg(test)]

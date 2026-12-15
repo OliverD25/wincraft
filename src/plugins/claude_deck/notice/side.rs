@@ -44,6 +44,11 @@ pub(in crate::plugins::claude_deck) struct NoticeSide {
     pub(super) answer: Option<AnswerWindow>,
     pub(super) answer_id: Option<String>,
     pub(super) answer_hover: Option<Hit>,
+    /// How far the card's middle part is scrolled (logical pixels), for
+    /// which question and step; a key asks it to follow the keys.
+    pub(super) answer_scroll: f32,
+    pub(super) answer_step: Option<(String, usize)>,
+    pub(super) answer_follow: bool,
     /// The answer card has the keyboard, and the window that had it.
     pub(super) keyboard: bool,
     pub(super) keyboard_before: isize,
@@ -252,7 +257,11 @@ impl ClaudeDeck {
                 }
             }
             // Only the answer card tells where the mouse is and the keys.
-            Heard::Move(..) | Heard::Key(..) | Heard::Char(_) | Heard::Focus(_) => {}
+            Heard::Move(..)
+            | Heard::Key(..)
+            | Heard::Char(_)
+            | Heard::Focus(_)
+            | Heard::Wheel(_) => {}
         }
     }
 

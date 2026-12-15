@@ -44,6 +44,9 @@ pub const WM_APP_NOTICE_MOVE: u32 = WM_APP + 61;
 pub const WM_APP_NOTICE_KEY: u32 = WM_APP + 62;
 pub const WM_APP_NOTICE_CHAR: u32 = WM_APP + 63;
 pub const WM_APP_NOTICE_FOCUS: u32 = WM_APP + 64;
+/// Posted by a card that scrolls: the mouse wheel turned (`wParam` the
+/// signed `WHEEL_DELTA` steps, as in `WM_MOUSEWHEEL`).
+pub const WM_APP_NOTICE_WHEEL: u32 = WM_APP + 65;
 
 /// Shown this long, or with Undo this long.
 pub const PLAIN_MS: u64 = 4000;

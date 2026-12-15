@@ -29,6 +29,9 @@ const ANSWER_CLASS: &str = "WinCraftClaudeDeckAnswer";
 const HUSH_MS: u64 = 15_000;
 /// `STILL_ACTIVE`: the exit code of a process that runs.
 const STILL_RUNNING: u32 = 259;
+/// One notch of the mouse wheel, and how far it scrolls the card.
+const WHEEL_DELTA: f32 = 120.0;
+const WHEEL_PX: f32 = 48.0;
 pub(in crate::plugins::claude_deck) const NO_CARD: &str =
     "ClaudeDeck: no question waits on the card.";
 
@@ -192,12 +195,27 @@ impl ClaudeDeck {
             .collect()
     }
 
-    fn view<'a>(&self, held: &'a Held) -> View<'a> {
+    fn view<'a>(&mut self, held: &'a Held) -> View<'a> {
+        // Another question, or the next step of one, starts at the top.
+        let step = (held.id.clone(), held.step());
+        if self.notice.answer_step.as_ref() != Some(&step) {
+            self.notice.answer_step = Some(step);
+            self.notice.answer_scroll = 0.0;
+        }
         View {
             held,
             now: clock::now_ms(),
             keyboard: self.notice.keyboard,
             hover: self.notice.answer_hover,
+            scroll: self.notice.answer_scroll,
+            follow: std::mem::take(&mut self.notice.answer_follow),
+        }
+    }
+
+    /// Keeps the scroll the card used, so the next picture starts there.
+    fn keep_scroll(&mut self) {
+        if let Some(card) = self.notice.answer.as_ref() {
+            self.notice.answer_scroll = card.parts().scroll;
         }
     }
 
@@ -216,6 +234,7 @@ impl ClaudeDeck {
         };
         let view = self.view(held);
         self.notice.answer = AnswerWindow::show(&view, &instance::name(ANSWER_CLASS), target);
+        self.keep_scroll();
         if self.notice.answer.is_some() {
             self.notice.answer_id = Some(held.id.clone());
             log::info!("ClaudeDeck: answer card for \"{}\"", held.headline());
@@ -227,6 +246,7 @@ impl ClaudeDeck {
         if let Some(card) = self.notice.answer.as_mut() {
             card.redraw(&view);
         }
+        self.keep_scroll();
     }
 
     fn redraw_shown(&mut self) {
@@ -297,11 +317,25 @@ impl ClaudeDeck {
             }
             Heard::Key(vk, shift) => {
                 if let Some(key) = from_vk(vk, shift) {
+                    self.notice.answer_follow = true;
                     self.key(key);
+                }
+            }
+            Heard::Wheel(delta) => {
+                let most = self
+                    .notice
+                    .answer
+                    .as_ref()
+                    .map_or(0.0, |card| card.parts().max_scroll);
+                if most > 0.0 {
+                    let step = delta as f32 / WHEEL_DELTA * WHEEL_PX;
+                    self.notice.answer_scroll = (self.notice.answer_scroll - step).clamp(0.0, most);
+                    self.redraw_shown();
                 }
             }
             Heard::Char(c) => {
                 if let Some(key) = from_char(c) {
+                    self.notice.answer_follow = true;
                     self.key(key);
                 }
             }

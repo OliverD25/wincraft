@@ -18,7 +18,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::{
     WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
-    WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE,
+    WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE, WM_APP_NOTICE_WHEEL,
 };
 use crate::core::{host, wide};
 
@@ -37,6 +37,8 @@ pub enum Heard {
     Char(char),
     /// The card got (true) or lost the keyboard.
     Focus(bool),
+    /// The mouse wheel turned over the card: positive away from the user.
+    Wheel(i32),
 }
 
 thread_local! {
@@ -59,6 +61,7 @@ pub fn heard(msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<Heard> {
         WM_APP_NOTICE_KEY => Some(Heard::Key(wparam as u32, lparam != 0)),
         WM_APP_NOTICE_CHAR => char::from_u32(wparam as u32).map(Heard::Char),
         WM_APP_NOTICE_FOCUS => Some(Heard::Focus(wparam != 0)),
+        WM_APP_NOTICE_WHEEL => Some(Heard::Wheel(wparam as i32)),
         _ => None,
     }
 }

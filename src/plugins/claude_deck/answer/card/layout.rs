@@ -6,6 +6,12 @@ use egui::Color32;
 use super::super::form::Focus;
 use super::super::held::Press;
 use super::{Hit, View, BODY, BOX, ROW_GAP, ROW_H, SEMI, SMALL};
+
+/// The most lines an option's label and its meaning take.
+const LABEL_LINES: usize = 4;
+const MORE_LINES: usize = 8;
+/// The room above and below a row's words.
+const ROW_PAD: f32 = 5.0;
 use crate::core::canvas::{Area, Canvas, Fonts};
 use crate::core::layered::Run;
 use crate::core::notice::card::{wrap, BUTTON_H, BUTTON_PAD, ON_ACCENT};
@@ -53,9 +59,43 @@ impl Pen<'_> {
         view.hover == Some(hit)
     }
 
-    /// An option row, the "Other" row: a rounded row with its words.
-    pub(super) fn row(&mut self, words: &str, hit: Hit, state: RowState, view: &View) {
-        let area = Area::new(self.left, self.y, self.right - self.left, self.px(ROW_H));
+    /// An option row, the "Other" row: a rounded row with its words, and
+    /// under them, for an option, what it means. An option's label and
+    /// meaning wrap; the "Other" line stays one line.
+    pub(super) fn row(
+        &mut self,
+        words: &str,
+        more: Option<&str>,
+        hit: Hit,
+        state: RowState,
+        view: &View,
+    ) {
+        let mut x = self.left + self.px(8.0);
+        let digit_x = x;
+        if state.digit.is_some() {
+            x += self.px(14.0);
+        }
+        let box_x = x;
+        if state.check.is_some() {
+            x += self.px(BOX + 8.0);
+        }
+        let room = (self.right - self.px(8.0) - x).round() as i32;
+        let label = if more.is_some() {
+            wrap(self.fonts, words, BODY, room, LABEL_LINES)
+        } else {
+            vec![self.fonts.fit(words, BODY, room)]
+        };
+        let meaning = more
+            .filter(|text| !text.trim().is_empty())
+            .map(|text| wrap(self.fonts, text, SMALL, room, MORE_LINES))
+            .unwrap_or_default();
+        let (body, small) = (self.line(BODY), self.line(SMALL));
+        let mut inner = label.len() as f32 * body;
+        if !meaning.is_empty() {
+            inner += self.px(2.0) + meaning.len() as f32 * small;
+        }
+        let height = self.px(ROW_H).max(inner + 2.0 * self.px(ROW_PAD));
+        let area = Area::new(self.left, self.y, self.right - self.left, height);
         let radius = f32::from(self.tokens.radius_row) * self.scale;
         let fill = if state.chosen {
             self.tokens.accent_tint
@@ -70,16 +110,21 @@ impl Pen<'_> {
             self.canvas
                 .outline(area, radius, width, self.tokens.focus_ring);
         }
-        let mut x = area.x + self.px(8.0);
-        let mid = area.y + area.h / 2.0;
+        let top = area.y + (height - inner) / 2.0;
+        // The digit and the box sit by the label's first line.
+        let mid = top + body / 2.0;
         if let Some(digit) = state.digit {
             let label = digit.to_string();
-            let h = self.line(SMALL);
-            self.text(&label, SMALL, self.tokens.text_secondary, x, mid - h / 2.0);
-            x += self.px(14.0);
+            self.text(
+                &label,
+                SMALL,
+                self.tokens.text_secondary,
+                digit_x,
+                mid - small / 2.0,
+            );
         }
         if let Some(ticked) = state.check {
-            let square = Area::new(x, mid - self.px(BOX) / 2.0, self.px(BOX), self.px(BOX));
+            let square = Area::new(box_x, mid - self.px(BOX) / 2.0, self.px(BOX), self.px(BOX));
             if ticked {
                 self.canvas.fill(square, self.px(3.0), self.tokens.accent);
                 let s = self.px(1.0);
@@ -100,19 +145,24 @@ impl Pen<'_> {
                     self.tokens.text_secondary,
                 );
             }
-            x += self.px(BOX + 8.0);
         }
-        let room = (area.right() - self.px(8.0) - x).round() as i32;
-        let words = self.fonts.fit(words, BODY, room);
         let colour = if state.dim {
             self.tokens.text_secondary
         } else {
             self.tokens.text_primary
         };
-        let h = self.line(BODY);
-        self.text(&words, BODY, colour, x, mid - h / 2.0);
+        let mut y = top;
+        for line in &label {
+            self.text(line, BODY, colour, x, y);
+            y += body;
+        }
+        y += self.px(2.0);
+        for line in &meaning {
+            self.text(line, SMALL, self.tokens.text_secondary, x, y);
+            y += small;
+        }
         self.areas.push((area, hit));
-        self.y += self.px(ROW_H + ROW_GAP);
+        self.y += height + self.px(ROW_GAP);
     }
 
     /// A button whose right edge is at `right`; returns its left edge.
@@ -194,7 +244,7 @@ pub(super) enum Button {
     Off,
 }
 
-fn focus_of(press: Press) -> Focus {
+pub(super) fn focus_of(press: Press) -> Focus {
     match press {
         Press::Option(at) => Focus::Option(at),
         Press::Other => Focus::Other,

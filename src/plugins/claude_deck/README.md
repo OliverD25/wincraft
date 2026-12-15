@@ -516,7 +516,10 @@ chat as before.
   sends it. Check boxes: tick, then **Send**. **Other: type your own
   answer**: click it and type. Several questions: one after another
   ("1 of 3", **Back**, **Next**), then **Send all** sends every answer at
-  once. Resting the mouse on an option shows what it means.
+  once. Each option shows what it means under its label. The card is
+  560 px wide and grows with the question; past 70% of the screen's
+  height the question and its options scroll inside it (mouse wheel, or
+  the keys), while the buttons stay in place.
 - An approval: the command, **Allow once** and **Deny**. Never "always
   allow", and no permission rule is written. A command that can delete or
   overwrite things (`rm`, `del`, `Remove-Item`, `git push --force`,
