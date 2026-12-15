@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 83
+Next number: 85
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -212,3 +212,66 @@ opens it, and × and Delete remove rows.
 
 **Done when:** search finds your logins, the copies work and clear, and
 the vault locks with Windows.
+
+### 83. Try Bitwarden word search, cards and notes (0.20.166)
+
+- **State:** Wait: the 0.20.166 release build is still running.
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** you asked for fuzzy search and for your card data, which copied
+  nothing (Q&A 2026-12-15). Search now takes several words in any order,
+  small typos, folder names and notes. Cards and secure notes are listed,
+  and **Show** opens the whole item.
+- **Agent can check:** nothing; it needs your vault.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`.
+2. Press `Win+Alt+Q` and unlock if asked.
+3. Type two words of an item's name in the other order, for example
+   "card visa" for "Visa card". The item shows.
+4. Type a word with one wrong letter, for example "gihtub". GitHub still
+   shows, below exact matches.
+5. Type a word that is only in an item's notes or its folder name. The
+   item shows.
+6. Find your card data. A card row's second line is "{brand} · •••• {last
+   4}"; a note row says "Secure note". Press `Enter`: the card number (or
+   the note text) is copied and cleared after 30 seconds.
+7. On a card, press `→`, pick **Copy expiry**, then try **Copy security
+   code** and **Copy cardholder name** the same way.
+8. Press `→`, pick **Show**, press `Enter`. A window
+   "WinCraft · {item name}" shows the fields with **Copy** beside each and
+   **Closes in 60 seconds**. Press `Esc`.
+9. Tell this chat "done 83", or what looked wrong.
+
+**Done when:** word search, typos, notes and cards work, and Show opens
+and closes.
+
+### 84. Try the bigger ClaudeDeck answer card (0.20.167)
+
+- **State:** Wait: the 0.20.167 release build is still running.
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** you asked for a bigger card and for the chat's own question
+  form not to grey out while you are in the Claude app (2026-12-15).
+- **Agent can check:** WinCraft's log line "claude hold: ... (Claude in
+  front)".
+
+**Steps**
+
+1. Update WinCraft to 0.20.167 (`Alt+Space`, "update",
+   **Update WinCraft**, `Enter`).
+2. In a Claude chat, send: "Ask me one question with the AskUserQuestion
+   tool: which color, Red or Blue, with a short description for each."
+   Stay in the Claude app. No card shows, and the question in the chat
+   works at once.
+3. Send it again and switch to another app at once (for example your
+   browser). The card shows: about 560 px wide, each option with its
+   description under it, and **Answer in the app** at the bottom.
+4. Click back into the Claude app. The card closes, and the question in
+   the chat works.
+5. Send it again, switch away, and click **Answer in the app** on the card.
+   The chat opens and its question works.
+6. Tell this chat "done 84", or what looked wrong.
+
+**Done when:** the card is bigger with descriptions, and the chat's form
+is never greyed while you are in the Claude app.
