@@ -135,7 +135,7 @@ line adds a chat, and Shift+Enter in the palette keeps a chat.
 
 ### 79. Try Recently handled in the Waits for you tab (0.20.162)
 
-- **State:** Wait: the 0.20.162 release build is still running.
+- **State:** Ready to test. 0.20.162 is released (checked 2026-12-15).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** a chat you opened from **Waits for you** dropped out of the
   list at once, so after a switch to another app you could not find it
