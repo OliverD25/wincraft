@@ -11,7 +11,7 @@ hidden-icons arrow `^` in the taskbar, if the icon is not shown).
 - **Settings…**: opens the settings window.
 - **Update to {version}**: only after an update check found a newer version. This is the only place in the tray menu that updates WinCraft; the **Update now** button is on Settings → About.
 - One primary item per enabled plugin (see "Tray items of the plugins" below).
-- **Detailed log**: a check mark; switches the detailed log on or off.
+- **Detailed log**: a check mark; switches the detailed log on or off; it is always off again after a restart.
 - **Quit WinCraft**: closes the app.
 
 ### Tray items of the plugins

@@ -2651,7 +2651,7 @@ fn the_detailed_log_toggle_says_its_state_in_words_and_keeps_its_title() {
     assert_eq!(on.on, Some(true));
     assert_eq!(
         on.line,
-        "Recording keys, window titles and palette text on this PC"
+        "Recording keys and palette text on this PC, until WinCraft restarts"
     );
     let off = detailed_log::toggle_state(false);
     assert_eq!(off.on, Some(false));

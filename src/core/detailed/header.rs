@@ -89,8 +89,9 @@ fn lines(plugins: &[String]) -> Vec<String> {
             tools.join(", ")
         }
     ));
-    for script in autohotkey_scripts() {
-        lines.push(format!("AutoHotkey script: {script}"));
+    let scripts = autohotkey_script_count();
+    if scripts > 0 {
+        lines.push(format!("AutoHotkey scripts running: {scripts}"));
     }
     if let Some(modules) = powertoys_modules() {
         lines.push(format!("PowerToys modules on: {modules}"));
@@ -129,22 +130,13 @@ pub(crate) fn keyboard_tools(processes: &[String]) -> Vec<String> {
     found
 }
 
-/// The scripts AutoHotkey runs: each has a hidden main window of class
-/// "AutoHotkey" whose title is the script's path.
-fn autohotkey_scripts() -> Vec<String> {
+/// How many scripts AutoHotkey runs: each has a hidden main window of
+/// class "AutoHotkey". Only the class is read, never the title (the path).
+fn autohotkey_script_count() -> usize {
     windows_list::top_windows()
         .into_iter()
         .filter(|hwnd| windows_list::class_name(*hwnd) == "AutoHotkey")
-        .map(|hwnd| script_of_title(&windows_list::window_text(hwnd)))
-        .collect()
-}
-
-/// "C:\x.ahk - AutoHotkey v2.0.2" → "C:\x.ahk".
-pub(crate) fn script_of_title(title: &str) -> String {
-    match title.rfind(" - AutoHotkey") {
-        Some(at) => title[..at].to_string(),
-        None => title.to_string(),
-    }
+        .count()
 }
 
 /// The modules switched on in PowerToys' own settings file, when there is

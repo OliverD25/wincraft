@@ -16,10 +16,7 @@ impl Host {
             "attention: marked as seen ({stopped} taskbar buttons told to stop): {}",
             marked
                 .iter()
-                .map(|hwnd| format!(
-                    "{hwnd:#x} \"{}\"",
-                    crate::core::windows_list::window_text(*hwnd as HWND)
-                ))
+                .map(|hwnd| format!("{hwnd:#x}"))
                 .collect::<Vec<_>>()
                 .join(", ")
         );

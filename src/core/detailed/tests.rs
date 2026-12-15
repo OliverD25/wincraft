@@ -187,25 +187,8 @@ fn a_test_instance_gets_a_folder_of_its_own() {
 }
 
 #[test]
-fn the_key_state_watcher_writes_only_changes() {
-    use super::watch::{describe, key_change};
-    assert_eq!(describe(0), "none");
-    let win_three = 1 | (1 << (2 + 3));
-    assert_eq!(describe(win_three), "LWin+3");
-    assert_eq!(describe(2 | (1 << 2)), "RWin+0");
-    assert_eq!(key_change(0, 0), None);
-    assert_eq!(key_change(1, 1), None);
-    assert_eq!(key_change(0, 1).as_deref(), Some("keystate: LWin"));
-    assert_eq!(
-        key_change(1, win_three).as_deref(),
-        Some("keystate: LWin+3")
-    );
-    assert_eq!(key_change(win_three, 0).as_deref(), Some("keystate: none"));
-}
-
-#[test]
 fn the_header_finds_keyboard_tools_scripts_and_powertoys_modules() {
-    use super::header::{enabled_modules, keyboard_tools, script_of_title};
+    use super::header::{enabled_modules, keyboard_tools};
     let processes: Vec<String> = [
         "explorer.exe",
         "AutoHotkey64.exe",
@@ -220,11 +203,6 @@ fn the_header_finds_keyboard_tools_scripts_and_powertoys_modules() {
         keyboard_tools(&processes),
         ["AutoHotkey64.exe", "PowerToys.KeyboardManagerEngine.exe"]
     );
-    assert_eq!(
-        script_of_title(r"C:\Tools\keys.ahk - AutoHotkey v2.0.18"),
-        r"C:\Tools\keys.ahk"
-    );
-    assert_eq!(script_of_title("plain"), "plain");
     assert_eq!(
         enabled_modules(
             r#"{"enabled": {"FancyZones": true, "Keyboard Manager": true, "Awake": false}}"#
@@ -359,7 +337,7 @@ fn a_report_copies_the_newest_log_the_normal_logs_and_the_config() {
     );
     let listing = fs::read_to_string(folder.join("report.txt")).unwrap();
     assert!(listing.contains("- config.json"), "{listing}");
-    assert!(listing.contains("window titles"), "{listing}");
+    assert!(listing.contains("typed in the palette"), "{listing}");
     assert_eq!(
         header_of(["x".to_string()].into_iter()),
         "",

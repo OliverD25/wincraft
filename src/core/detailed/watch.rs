@@ -1,21 +1,15 @@
-//! The detailed log's two watchers, on one thread that exists only while
-//! the log is on. Both only read; neither changes a key or a window.
-//!
-//! - The key-state watcher reads the Windows keys about every 5 ms, and
-//!   the digit keys too while a Windows key is down, and writes a short
-//!   line when they change. It records a key Windows saw that no WinCraft
-//!   hook was called for. Windows' timer may make the real step up to
-//!   about 16 ms; WinCraft does not change the system timer to make it
-//!   finer.
-//! - The window-in-front watcher writes every change of the window in
-//!   front (a WinEvent hook for `EVENT_SYSTEM_FOREGROUND`), and says
-//!   whether WinCraft asked for it (see `note_ask`).
+//! The detailed log's window-in-front watcher, on one thread that exists
+//! only while the log is on. It only reads; it changes no key or window.
+//! It writes every change of the window in front (a WinEvent hook for
+//! `EVENT_SYSTEM_FOREGROUND`) with class, program name, process id and
+//! handle, never the window title, and says whether WinCraft asked for it
+//! (see `note_ask`).
 
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+use windows_sys::Win32::System::Threading::{GetCurrentThreadId, INFINITE};
 use windows_sys::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, GetWindowThreadProcessId, MsgWaitForMultipleObjects, PeekMessageW,
@@ -23,14 +17,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WM_QUIT,
 };
 
-use crate::core::key_state;
 use crate::core::windows_list;
-
-const POLL_MS: u32 = 5;
-const LWIN: u32 = 1;
-const RWIN: u32 = 1 << 1;
-/// Digit `n` (the top-row key) is bit `DIGIT_SHIFT + n`.
-const DIGIT_SHIFT: u32 = 2;
 
 struct Running {
     thread_id: u32,
@@ -93,9 +80,8 @@ fn run(ready: std::sync::mpsc::Sender<u32>) {
         crate::detailed!("front: the window-in-front watcher could not start");
     }
     let _ = ready.send(unsafe { GetCurrentThreadId() });
-    let mut keys = 0u32;
     'outer: loop {
-        unsafe { MsgWaitForMultipleObjects(0, std::ptr::null(), 0, POLL_MS, QS_ALLINPUT) };
+        unsafe { MsgWaitForMultipleObjects(0, std::ptr::null(), 0, INFINITE, QS_ALLINPUT) };
         while unsafe { PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) } != 0 {
             if msg.message == WM_QUIT {
                 break 'outer;
@@ -105,60 +91,10 @@ fn run(ready: std::sync::mpsc::Sender<u32>) {
                 DispatchMessageW(&msg);
             }
         }
-        let now = read_keys();
-        if let Some(line) = key_change(keys, now) {
-            crate::detailed!("{line}");
-        }
-        keys = now;
     }
     if !hook.is_null() {
         unsafe { UnhookWinEvent(hook) };
     }
-}
-
-/// The Windows keys, and the digits while one of them is down.
-fn read_keys() -> u32 {
-    let mut state = 0;
-    if key_state::key_down(0x5B_u16) {
-        state |= LWIN;
-    }
-    if key_state::key_down(0x5C_u16) {
-        state |= RWIN;
-    }
-    if state != 0 {
-        for digit in 0..10u32 {
-            if key_state::key_down(0x30 + digit) {
-                state |= 1 << (DIGIT_SHIFT + digit);
-            }
-        }
-    }
-    state
-}
-
-/// The keys of `state` in words: "LWin+3", or "none".
-pub(crate) fn describe(state: u32) -> String {
-    let mut names = Vec::new();
-    if state & LWIN != 0 {
-        names.push("LWin".to_string());
-    }
-    if state & RWIN != 0 {
-        names.push("RWin".to_string());
-    }
-    for digit in 0..10 {
-        if state & (1 << (DIGIT_SHIFT + digit)) != 0 {
-            names.push(digit.to_string());
-        }
-    }
-    if names.is_empty() {
-        "none".to_string()
-    } else {
-        names.join("+")
-    }
-}
-
-/// The line for a change from `before` to `now`; None when nothing changed.
-pub(crate) fn key_change(before: u32, now: u32) -> Option<String> {
-    (before != now).then(|| format!("keystate: {}", describe(now)))
 }
 
 /// What WinCraft last did to bring a window to the front, for the line of
@@ -219,9 +155,8 @@ unsafe extern "system" fn on_foreground(
     let exe = exe.rsplit('\\').next().unwrap_or("");
     let asked = asked_for(hwnd as isize).unwrap_or_else(|| "not asked by WinCraft".to_string());
     crate::detailed!(
-        "front: {:#x} class \"{}\" exe \"{exe}\" pid {pid} thread {thread} title \"{}\"; {asked}",
+        "front: {:#x} class \"{}\" exe \"{exe}\" pid {pid} thread {thread}; {asked}",
         hwnd as isize,
         windows_list::class_name(hwnd),
-        windows_list::window_text(hwnd),
     );
 }

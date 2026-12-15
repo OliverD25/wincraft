@@ -391,7 +391,6 @@ thread_local! {
 }
 
 pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: StartupFlags) {
-    detailed_log::start_detailed_log(&config);
     DEMO_RESTORE_PANEL.store(flags.scene.restore_panel, Ordering::Relaxed);
     ALLOW_HIDE_POPUP.store(flags.scene.allow_hide_popup, Ordering::Relaxed);
     STARTED_AGAIN.store(
@@ -517,7 +516,6 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
 
     host.tray.add();
     log::info!("WinCraft {} is running", env!("CARGO_PKG_VERSION"));
-    host.detailed_log_at_start();
     if update::automatic_checks_allowed() {
         unsafe { SetTimer(hwnd, UPDATE_TIMER, FIRST_CHECK_MS, None) };
     }

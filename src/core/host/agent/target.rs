@@ -86,7 +86,7 @@ impl Host {
             "mode" => json!(self.config.mode.label().to_lowercase()),
             "check_updates" => json!(self.config.updates.check_daily),
             "download_updates_ahead" => json!(self.config.updates.download_ahead),
-            "detailed_log" => json!(self.config.detailed_log),
+            "detailed_log" => json!(crate::core::detailed::on()),
             "agent_door" => json!(self.config.agent_door),
             _ => return None,
         })

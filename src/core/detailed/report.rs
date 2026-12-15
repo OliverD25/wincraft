@@ -55,9 +55,8 @@ pub fn save(sources: &Sources, stamp: &str) -> std::io::Result<PathBuf> {
         .map(last_header)
         .unwrap_or_else(|| "No detailed log file yet.\n".to_string());
     fs::write(folder.join("header.txt"), &header)?;
-    let mut listing = String::from(
-        "A WinCraft report. It may hold window titles and text typed in the palette.\n\nFiles:\n",
-    );
+    let mut listing =
+        String::from("A WinCraft report. It may hold text typed in the palette.\n\nFiles:\n");
     for name in copied
         .iter()
         .chain(std::iter::once(&"header.txt".to_string()))

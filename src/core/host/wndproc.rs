@@ -300,8 +300,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
         // names it.
         if wparam == 0x8006 && lparam != 0 {
             log::info!(
-                "attention: window {lparam:#x} \"{}\" flashed{}",
-                crate::core::windows_list::window_text(lparam as HWND),
+                "attention: window {lparam:#x} flashed{}",
                 if lparam == foreground {
                     " (in front, not marked)"
                 } else {

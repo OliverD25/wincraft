@@ -147,8 +147,8 @@ pub struct Config {
     /// plugin's own hotkeys stay in its file under `hotkeys`.
     #[serde(default)]
     pub shortcuts: BTreeMap<String, String>,
-    /// The detailed log (`core::detailed`): off by default. Kept here so it
-    /// stays on after a restart and an update, until the user turns it off.
+    /// Not used any more: the detailed log (`core::detailed`) is always off
+    /// when WinCraft starts. Kept only so an old config file still loads.
     #[serde(default)]
     pub detailed_log: bool,
     /// Where the user dragged the palette to, by monitor device name

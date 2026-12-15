@@ -446,7 +446,7 @@ fn detailed_log_row(ui: &mut egui::Ui, to_host: &Arc<HostChannel>) {
         ui,
         "detailed-log",
         RowText::new("Detailed log").desc(
-            "Records everything WinCraft does, to find a bug: keys, window titles and palette text. The files stay on this PC. Turn it off when you are done.",
+            "Records everything WinCraft does, to find a bug: keys and palette text. It turns itself off when WinCraft restarts. The files stay on this PC.",
             tokens.text_secondary,
         ),
         false,

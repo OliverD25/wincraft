@@ -12,14 +12,13 @@ pub(super) const HOST_PROMPT: &str = "wincraft";
 pub(super) const PROMPT_MARK: u32 = 1;
 
 const NOTICE_TITLE: &str = "WinCraft: detailed log";
-const ON_TEXT: &str = "WinCraft now records keys, window titles and palette text in a detailed log. It stays on this PC. Turn it off from the palette or the tray menu.";
-const STILL_ON_TEXT: &str = "The detailed log is still on. WinCraft records keys, window titles and palette text on this PC. Turn it off from the palette or the tray menu.";
+const ON_TEXT: &str = "WinCraft now records keys and palette text in a detailed log, for this run only. It stays on this PC. Turn it off from the palette or the tray menu.";
 const OFF_TEXT: &str =
     "WinCraft stopped the detailed log. Its files stay on this PC until you delete them.";
 
 /// Words that find the switch: what the old titles said, and what it is.
 pub(super) const TOGGLE_WORDS: &str = "turn on turn off toggle debug logging record";
-const ON_LINE: &str = "Recording keys, window titles and palette text on this PC";
+const ON_LINE: &str = "Recording keys and palette text on this PC, until WinCraft restarts";
 const OFF_LINE: &str = "Off. Nothing is recorded";
 
 /// The switch's row look. The tile is red when on, because it records.
@@ -53,13 +52,6 @@ pub(super) fn host_toggle_states() -> Vec<(CommandId, ToggleState)> {
     )]
 }
 
-/// The first thing a start does: a detailed log left on starts again.
-pub(super) fn start_detailed_log(config: &Config) {
-    if config.detailed_log {
-        detailed::set(true, "at start (left on)", None);
-    }
-}
-
 impl Host {
     /// The ids of the plugins that are on, for the session header.
     fn plugins_on(&self) -> Vec<String> {
@@ -71,26 +63,11 @@ impl Host {
             .collect()
     }
 
-    /// At start, after the plugins and the tray icon: the session header,
-    /// and a notice that the log is still on. The log itself started
-    /// before anything else (`start_detailed_log`), so the first second
-    /// after a start is in it.
-    pub(super) fn detailed_log_at_start(&mut self) {
-        if !self.config.detailed_log {
-            return;
-        }
-        detailed::header::write_later(self.plugins_on());
-        self.tray.set_detailed(true);
-        self.balloon_click = BalloonClick::Nothing;
-        self.tray.balloon(NOTICE_TITLE, STILL_ON_TEXT);
-    }
-
     /// Turns the detailed log on or off, saves the choice, and says so.
     pub(super) fn set_detailed_log(&mut self, on: bool) {
-        if on == detailed::on() && on == self.config.detailed_log {
+        if on == detailed::on() {
             return;
         }
-        self.config.detailed_log = on;
         log::info!("detailed log: {}", if on { "on" } else { "off" });
         detailed::set(on, "by the user", Some(self.plugins_on()));
         self.tray.set_detailed(on);

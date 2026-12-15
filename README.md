@@ -397,20 +397,20 @@ Splitting the files this way means resetting one plugin deletes one file, and a 
 | `updates.download_ahead` | Mirrors "Download updates ahead": a new version is downloaded and checked in the background, never installed on its own. |
 | `updates.hidden_version` | The release hidden from the palette's "Update ready" row with `Ctrl+Del`; a newer release shows again. |
 | `tips.show` / `tips.state` | Controls the in-app tips (`"Show all tips again"` on General resets the state). |
-| `detailed_log` | Mirrors the "Detailed log" switch (off by default). It stays on after a restart and an update until you turn it off. |
+| `detailed_log` | Not used any more. The detailed log is always off when WinCraft starts. Old files with this key still load. |
 
 ### Detailed log
 
-When a bug is hard to catch, turn on the **Detailed log**: in the palette (the **Detailed log** switch row; Enter flips it and the palette stays open), on **Settings → General**, or with the tray menu's *Detailed log* item. It has no hotkey. While it is on, WinCraft records everything it does in `%LOCALAPPDATA%\WinCraft\detailed\`: every key its keyboard hooks see and what they decided, the Windows and digit keys while a Windows key is down, every change of the window in front, how long each step took, and what WindowDeck and the palette did. It also mirrors everything from `wincraft.log`, with the debug lines.
+When a bug is hard to catch, turn on the **Detailed log**: in the palette (the **Detailed log** switch row; Enter flips it and the palette stays open), on **Settings → General**, or with the tray menu's *Detailed log* item. It has no hotkey. While it is on, WinCraft records everything it does in `%LOCALAPPDATA%\WinCraft\detailed\`: every key its keyboard hooks see and what they decided, every change of the window in front (program name and window class, never the window title), how long each step took, and what WindowDeck and the palette did. It also mirrors everything from `wincraft.log`, with the debug lines.
 
-You always see that it is on: WinCraft shows a notice when it turns on or off and at every start while it is on, the tray tooltip reads *WinCraft · detailed log on*, and the palette footer shows a small **LOG** tag.
+You always see that it is on: WinCraft shows a notice when it turns on or off, it is always off after a restart or an update, the tray tooltip reads *WinCraft · detailed log on*, and the palette footer shows a small **LOG** tag.
 
 - **Detailed log: Mark this moment** asks for a few words and writes them with the time. Use it right after a bug happens, so the reader knows where to look.
 - **Detailed log: Save a report** copies the newest detailed log, `wincraft.log`, the log before it, `config.json` and the session header into one dated folder under `detailed
 eports\`, and opens it, so you can hand it over.
 - **Detailed log: Delete the files** deletes every detailed log file and saved report (press `Enter` twice).
 
-`tools\detailed-log.ps1 <file>` in the repository sums a detailed log up on one page: the session header, your marks, each press of a Windows key with the hook lines next to the key states Windows saw (a digit Windows saw that no WinCraft hook line names is marked), the busy moments, and the window-in-front changes.
+`tools\detailed-log.ps1 <file>` in the repository sums a detailed log up on one page: the session header, your marks, each press of a Windows key with its hook lines, the busy moments, and the window-in-front changes.
 
 The detailed log only reads: it never moves a window, presses a key or changes a setting.
 
@@ -524,7 +524,7 @@ WinCraft sends nothing about you anywhere: **no telemetry, no account, no analyt
 
 Your settings, layouts and palette history stay in `%LOCALAPPDATA%\WinCraft` on your PC.
 
-The **Detailed log** (off by default) records much more while you have it on: window titles, program names, the keys WinCraft's hooks see, and the text you type in the palette. It is written only to `%LOCALAPPDATA%\WinCraft\detailed\` on your PC and is never sent anywhere. **Detailed log: Delete the files** removes it.
+The **Detailed log** (off by default) records much more while you have it on: program names, the keys WinCraft's hooks see, and the text you type in the palette. It is written only to `%LOCALAPPDATA%\WinCraft\detailed\` on your PC and is never sent anywhere. **Detailed log: Delete the files** removes it.
 
 ### Code Signing Policy
 
