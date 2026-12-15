@@ -100,6 +100,8 @@ impl Turn {
         crate::core::claude_sessions::Transcript {
             ended: self.ended_at(),
             taken: self.taken_at,
+            newest: self.newest_at,
+            now: None,
         }
     }
 

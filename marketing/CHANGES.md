@@ -37,3 +37,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | claudedeck | perf: the moving status marks stand still after a minute with no key or mouse input, so ClaudeDeck uses no CPU while you are away | open
 - 2026-12-15 | core | perf: while nobody uses the PC, WinCraft reads chats, servers and usage less often and wakes its threads only when there is work, so it uses less CPU in the tray | open
 - 2026-12-15 | claudedeck | fix: a submenu that opens under its row starts folded the next time you open the menu | open
+- 2026-12-15 | claudedeck | fix: a chat that wrote nothing for 30 minutes no longer shows Working, so a chat left open by a crash or a power cut shows Idle | open

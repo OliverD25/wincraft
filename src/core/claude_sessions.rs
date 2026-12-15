@@ -307,7 +307,27 @@ pub struct Transcript {
     pub ended: Option<u64>,
     /// When the app took a prompt that has written no record yet.
     pub taken: Option<u64>,
+    /// When the chat's newest record was written.
+    pub newest: Option<u64>,
+    /// The time of this check; None skips the `STALE_MS` limit.
+    pub now: Option<u64>,
 }
+
+impl Transcript {
+    /// This transcript, checked at `now`.
+    pub fn at(self, now: u64) -> Self {
+        Self {
+            now: Some(now),
+            ..self
+        }
+    }
+}
+
+/// A chat that wrote nothing for this long is not working, even when the
+/// app still marks its turn as open. Claude Code leaves the mark after a
+/// crash or a power cut, so the chat showed Working for ever (seen on
+/// 2026-12-15; the user chose 30 minutes, task 77).
+pub const STALE_MS: u64 = 30 * 60 * 1000;
 
 /// `status`, corrected by the transcript.
 ///
@@ -319,15 +339,38 @@ pub struct Transcript {
 /// start, so the chat showed Working for ever (seen on 2026-12-14: a
 /// 3-second answer to another session's note, and the end of `/compact`).
 /// A turn that ended at or after the user's last message is over.
+///
+/// A Working chat whose newest sign of life is older than `STALE_MS` is
+/// Idle (see `STALE_MS`).
 pub fn status_after(session: &Session, transcript: Transcript) -> Option<Status> {
-    if session.turn_open.is_some() || transcript.taken.is_some() {
-        return Some(Status::Working);
-    }
-    let status = status(session)?;
-    Some(match (status, session.latest_user, transcript.ended) {
-        (Status::Working, Some(user), Some(end)) if end >= user => Status::Idle,
-        _ => status,
+    let status = if session.turn_open.is_some() || transcript.taken.is_some() {
+        Status::Working
+    } else {
+        match (status(session)?, session.latest_user, transcript.ended) {
+            (Status::Working, Some(user), Some(end)) if end >= user => Status::Idle,
+            (status, ..) => status,
+        }
+    };
+    Some(if status == Status::Working && stale(session, transcript) {
+        Status::Idle
+    } else {
+        status
     })
+}
+
+/// Nothing in the chat moved for `STALE_MS` before `transcript.now`.
+fn stale(session: &Session, transcript: Transcript) -> bool {
+    let newest = [
+        session.last_activity,
+        session.latest_user,
+        session.turn_open,
+        transcript.taken,
+        transcript.newest,
+    ]
+    .into_iter()
+    .flatten()
+    .max();
+    matches!((transcript.now, newest), (Some(now), Some(newest)) if now > newest + STALE_MS)
 }
 
 /// `card`, corrected by the transcript (see `status_after`).

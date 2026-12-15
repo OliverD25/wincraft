@@ -159,7 +159,7 @@ pub fn chat_after(
     transcript: claude_sessions::Transcript,
 ) -> Chat {
     let waiting = window.and_then(|w| w.waiting_since);
-    let card = claude_sessions::card_after(Some(session), waiting, jobs, transcript);
+    let card = claude_sessions::card_after(Some(session), waiting, jobs, transcript.at(now));
     let (mark, since) = match card.status {
         Some(Status::Waiting) if window.is_some_and(|w| w.approval) => {
             (Mark::NeedsApproval, card.since)

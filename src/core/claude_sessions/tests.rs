@@ -424,7 +424,7 @@ fn the_session_file_gives_the_cli_session_id() {
 fn ended(at: u64) -> Transcript {
     Transcript {
         ended: Some(at),
-        taken: None,
+        ..Transcript::default()
     }
 }
 
@@ -473,6 +473,37 @@ fn a_turn_the_app_marks_open_is_working_from_its_start() {
 }
 
 #[test]
+fn an_open_turn_with_nothing_new_for_30_minutes_is_idle() {
+    // Task 77, 2026-12-15: after a crash the app keeps `turnOpenAt`, so
+    // the chat showed Working for ever.
+    let text = r#"{"sessionId":"local_1","lastActivityAt":1797300107883,"turnOpenAt":1797300107883,"latestUserFrameAt":1797300000000}"#;
+    let s = parse(text).unwrap();
+    let wrote = 1_797_300_200_000;
+    let checked = |now: u64| {
+        Transcript {
+            newest: Some(wrote),
+            ..Transcript::default()
+        }
+        .at(now)
+    };
+    assert_eq!(
+        status_after(&s, checked(wrote + STALE_MS)),
+        Some(Status::Working)
+    );
+    let got = card_after(Some(&s), None, (0, None), checked(wrote + STALE_MS + 1));
+    assert_eq!(got.status, Some(Status::Idle));
+    assert_eq!(got.since, None);
+    // A job still running makes it Background, as any idle chat.
+    let got = card_after(Some(&s), None, (1, Some(7)), checked(wrote + STALE_MS + 1));
+    assert_eq!(got.status, Some(Status::Background));
+    // Without the time of the check, the limit is not used.
+    assert_eq!(
+        status_after(&s, Transcript::default()),
+        Some(Status::Working)
+    );
+}
+
+#[test]
 fn a_compact_is_working_until_its_records_are_written() {
     // WinCraft Rust on 2026-12-14: `/compact` moved the edge but not the
     // user's last message, and wrote its records only when it ended.
@@ -483,6 +514,7 @@ fn a_compact_is_working_until_its_records_are_written() {
     let running = Transcript {
         ended: Some(1_797_263_499_086),
         taken: Some(1_797_265_232_847),
+        ..Transcript::default()
     };
     let got = card_after(Some(&s), None, (0, None), running);
     assert_eq!(got.status, Some(Status::Working));

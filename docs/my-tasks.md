@@ -126,27 +126,3 @@ click opens it.
 
 **Done when:** the marks move while you work, start again after you come
 back, and the submenu starts folded.
-
-### 77. Decide how long a chat may show Working with no new output
-
-- **State:** Ready to decide.
-- **Kind:** decision · **Added:** 2026-12-15 (PC)
-- **Why:** the bug review of 2026-12-15 found that a chat can stay
-  **Working** for ever after a crash or a power cut: the "turn is open" mark
-  in Claude Code's files is never cleared, and ClaudeDeck trusts it with no
-  time limit (src/core/claude_sessions.rs, the `turn_open` check, and
-  src/core/claude_turns.rs, the `dequeue` record). A limit fixes it, but a
-  limit that is too short would show a long build that really runs as
-  finished.
-- **Agent can check:** nothing; this is your choice.
-
-**Options**
-
-1. (Recommended) Show **Working** only while the chat's transcript changed
-   in the last 30 minutes; after that show it as stopped. A real long job
-   writes to its transcript, so it keeps its mark.
-2. Keep it as it is: a stale **Working** stays until the chat gets a new
-   turn.
-3. Another limit you name.
-
-**Done when:** you picked an option; this chat then builds it.
