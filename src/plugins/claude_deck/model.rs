@@ -11,6 +11,7 @@ use crate::core::claude_windows::ChatWindow;
 
 use super::arrange::{arrange, hidden_chats, hidden_roots};
 use super::emit::{is_cold, most_urgent, Emit};
+use super::listed::listed;
 use super::store::{Colour, Saved};
 use super::tree::{families, Family, Tree};
 
@@ -247,6 +248,9 @@ pub struct View {
     pub fold_cold: bool,
     /// The hidden chats are listed under their line.
     pub hidden_open: bool,
+    /// The chats "Only open windows" does not show are listed under the
+    /// "Add a chat…" line.
+    pub add_open: bool,
     pub saved: Saved,
     /// The cold time ("Cold after"): a chat dragged out of the cold area
     /// stays in its group this long.
@@ -259,6 +263,7 @@ impl Default for View {
             only_open: false,
             fold_cold: false,
             hidden_open: false,
+            add_open: false,
             saved: Saved::default(),
             cold_ms: super::cold::ms(super::cold::DEFAULT_HOURS),
         }
@@ -282,6 +287,7 @@ pub enum Line {
     Chat(Box<ChatLine>),
     Cold(ColdLine),
     Hidden(HiddenLine),
+    Add(super::listed::AddLine),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -318,6 +324,10 @@ pub struct ChatLine {
     pub kept: bool,
     /// Listed under the "hidden chats" line.
     pub hidden: bool,
+    /// Listed under the "Add a chat…" line: a click keeps it.
+    pub adding: bool,
+    /// Shows the grey "no window" sign (`window_sign`).
+    pub no_window: bool,
     /// The user's note on the chat, shown as a third line.
     pub note: Option<String>,
 }
@@ -370,7 +380,9 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         .filter(|(at, _)| !hidden.contains(at))
         .map(|(_, chat)| chat.clone())
         .collect();
-    let tree = Tree::new(&shown, view.only_open);
+    let tree = Tree::new(&shown, |chat| {
+        listed(chat, view.only_open, saved.kept.contains_key(&chat.id))
+    });
     let mut by_key: HashMap<String, Family> = HashMap::new();
     let mut cold: Vec<Family> = Vec::new();
     for family in families(&tree) {
@@ -393,6 +405,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         kept: &saved.kept,
         notes: &saved.notes,
         archived,
+        only_open: view.only_open,
         lines: Vec::new(),
         drawn: Default::default(),
     };
@@ -459,6 +472,9 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         }
     }
     let mut lines = emit.lines;
+    if view.only_open {
+        super::listed::add_lines(&mut lines, &tree, view.add_open);
+    }
     hidden_lines(&mut lines, chats, archived, &saved, view.hidden_open);
     lines
 }
@@ -497,6 +513,8 @@ fn hidden_lines(
             pinned: false,
             kept: !stand_in && saved.kept.contains_key(&id),
             hidden: true,
+            adding: false,
+            no_window: false,
             note: None,
         })));
     }
@@ -525,21 +543,4 @@ pub fn stand_in(archived: &Archived, id: &str, folder: Option<String>, created: 
         context: None,
         away: None,
     }
-}
-
-/// How many listed chats have each counted mark, in the header's order;
-/// marks with no chat are left out.
-pub fn counts(chats: &[Chat], only_open: bool) -> Vec<(Mark, usize)> {
-    Mark::COUNTED
-        .iter()
-        .map(|mark| {
-            let count = chats
-                .iter()
-                .filter(|chat| !only_open || chat.window.is_some())
-                .filter(|chat| chat.mark == *mark)
-                .count();
-            (*mark, count)
-        })
-        .filter(|(_, count)| *count > 0)
-        .collect()
 }

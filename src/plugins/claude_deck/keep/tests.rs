@@ -63,7 +63,7 @@ fn split(lines: &[Line]) -> (Vec<String>, Vec<String>) {
     for line in lines {
         match line {
             Line::Cold(_) => in_cold = true,
-            Line::Group(_) | Line::Hidden(_) => in_cold = false,
+            Line::Group(_) | Line::Hidden(_) | Line::Add(_) => in_cold = false,
             Line::Chat(chat) if in_cold => cold.push(chat.chat.id.clone()),
             Line::Chat(chat) => warm.push(chat.chat.id.clone()),
         }
@@ -92,6 +92,8 @@ fn row_line(chat: Chat, kept: bool) -> ChatLine {
         pinned: false,
         kept,
         hidden: false,
+        adding: false,
+        no_window: false,
         note: None,
     }
 }

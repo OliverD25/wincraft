@@ -12,6 +12,12 @@ pub fn hidden_label(chats: usize) -> String {
     }
 }
 
+/// The line at the end of the list over the chats "Only open windows"
+/// does not show: "Add a chat… (3 not shown)".
+pub fn add_label(chats: usize) -> String {
+    format!("Add a chat\u{2026} ({chats} not shown)")
+}
+
 /// "2 jobs", "1 job".
 pub fn jobs_label(jobs: usize) -> String {
     match jobs {

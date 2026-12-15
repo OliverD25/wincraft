@@ -1,5 +1,5 @@
 //! How ClaudeDeck's chats hang together: which are listed (with "Only open
-//! windows", an open chat keeps the chats above it), each chat's forks in
+//! windows", a listed chat keeps the chats above it), each chat's forks in
 //! the order they were made, and the families a group is made of.
 
 use std::collections::{HashMap, HashSet};
@@ -15,16 +15,14 @@ pub(super) struct Tree<'a> {
 }
 
 impl<'a> Tree<'a> {
-    pub fn new(chats: &'a [Chat], only_open: bool) -> Self {
+    /// `listed` says which chats are shown (`listed::listed`).
+    pub fn new(chats: &'a [Chat], listed: impl Fn(&Chat) -> bool) -> Self {
         let by_id: HashMap<&str, usize> = chats
             .iter()
             .enumerate()
             .map(|(at, chat)| (chat.id.as_str(), at))
             .collect();
-        let mut kept: Vec<bool> = chats
-            .iter()
-            .map(|chat| !only_open || chat.window.is_some())
-            .collect();
+        let mut kept: Vec<bool> = chats.iter().map(&listed).collect();
         // The chats above an open one stay, so its tree stays whole.
         for start in 0..chats.len() {
             if !kept[start] {

@@ -208,7 +208,7 @@ fn an_empty_group_the_user_made_shows_unless_only_open_windows_is_on() {
     assert_eq!(shape(&got), ["G WinCraft 1", "C a 0", "G New group 0"]);
     view.only_open = true;
     let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert!(shape(&got).is_empty());
+    assert_eq!(shape(&got), ["+ 1"], "only the Add line, for the chat");
 }
 
 #[test]

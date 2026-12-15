@@ -1,8 +1,9 @@
 //! The keyboard in ClaudeDeck's list (design section 9). Up and Down pick a
 //! chat or a group, Home and End the first and the last, 1 to 9 the chat
 //! with that digit, Left and Right fold and unfold. Enter opens the chat
-//! (or folds the group or the cold chats; Space does that too), Ctrl+Enter shows the chat in the Claude app's main
-//! window, Alt+Up and Alt+Down move the picked chat or group,
+//! (or folds the group, the cold chats or the "Add a chat…" line; Space
+//! does that too; on a chat under that line Enter keeps it instead),
+//! Ctrl+Enter shows the chat in the Claude app's main window, Alt+Up and Alt+Down move the picked chat or group,
 //! F2 renames the picked group, N opens the picked chat's note box, K
 //! keeps the picked chat always listed (or stops keeping it),
 //! Ctrl+C copies the picked chat's name, and
@@ -92,6 +93,7 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
             Line::Group(group) => Some(Pick::Group(group.key.clone())),
             Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.clone())),
             Line::Cold(_) => Some(Pick::Cold),
+            Line::Add(_) => Some(Pick::Add),
             Line::Hidden(_) => None,
         })
         .collect()
@@ -242,6 +244,11 @@ pub fn keys(
                 state.saved.cold_open = !state.saved.cold_open;
             }
         }
+        Pick::Add => {
+            if pressed.enter || pressed.space {
+                state.add_open = !state.add_open;
+            }
+        }
         Pick::Group(id) => {
             if pressed.enter || pressed.space {
                 edit::fold_group(&mut state.saved, &id);
@@ -261,6 +268,13 @@ pub fn keys(
             let Some(line) = line else {
                 return asked;
             };
+            if line.adding {
+                // A chat under "Add a chat…" is kept, never opened.
+                if pressed.enter || pressed.keep {
+                    keep::set(&mut state.saved, &id, &line.chat.title, true);
+                }
+                return asked;
+            }
             if pressed.enter {
                 if line.stand_in {
                     edit::fold_chat(&mut state.saved, &id);
@@ -305,6 +319,7 @@ fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
                 }
             }
             (Line::Cold(_), Pick::Cold) => state.saved.cold_open = open,
+            (Line::Add(_), Pick::Add) => state.add_open = open,
             _ => {}
         }
     }
@@ -328,7 +343,7 @@ fn move_picked(lines: &[Line], state: &mut DeckUi, up: bool) {
             }
         }
         Some(Pick::Group(id)) => edit::step_group(&mut state.saved, &id, up),
-        Some(Pick::Cold) | None => {}
+        Some(Pick::Cold | Pick::Add) | None => {}
     }
     state.scroll_to_selected = true;
 }

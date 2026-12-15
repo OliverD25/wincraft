@@ -128,6 +128,8 @@ fn line(depth: usize, fold: Fold) -> ChatLine {
         fold,
         pinned: false,
         hidden: false,
+        adding: false,
+        no_window: false,
         note: None,
     }
 }

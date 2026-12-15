@@ -163,3 +163,27 @@ pub(super) fn cold_line(
         state.selected = Some(Pick::Cold);
     }
 }
+
+/// The "Add a chat…" line: a click, or Enter or Space while it is picked,
+/// lists the chats "Only open windows" does not show, or folds them away.
+pub(super) fn add_line(
+    ui: &mut Ui,
+    painter: &Painter,
+    rect: Rect,
+    line: &super::listed::AddLine,
+    look: &Look,
+    state: &mut DeckUi,
+) {
+    let response = ui.interact(rect, ui.id().with("cd-add"), Sense::click());
+    let selected = state.selected == Some(Pick::Add);
+    let label = line.label();
+    let lit = response.hovered() || selected;
+    super::rows::fold_line(painter, rect, (&label, line.open), look, lit);
+    if selected && std::mem::take(&mut state.scroll_to_selected) {
+        ui.scroll_to_rect(rect, None);
+    }
+    if response.clicked() {
+        state.add_open = !state.add_open;
+        state.selected = Some(Pick::Add);
+    }
+}

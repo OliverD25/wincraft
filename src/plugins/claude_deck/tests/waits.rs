@@ -108,6 +108,8 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
         pinned: true,
         kept: false,
         hidden,
+        adding: false,
+        no_window: false,
         note: Some("a note".into()),
     }))
 }

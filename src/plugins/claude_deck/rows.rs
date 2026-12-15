@@ -81,7 +81,7 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
         Line::Group(_) | Line::Cold(_) if first => HEADER,
         Line::Group(_) => HEADER + GROUP_GAP,
         Line::Cold(_) => HEADER + COLD_GAP,
-        Line::Hidden(_) => FOLD_LINE + FOLD_GAP,
+        Line::Hidden(_) | Line::Add(_) => FOLD_LINE + FOLD_GAP,
     }
 }
 
@@ -92,7 +92,7 @@ pub fn body(line: &Line, rect: Rect) -> Rect {
         Line::Group(_) | Line::Cold(_) => {
             Rect::from_min_max(pos2(rect.left(), rect.bottom() - HEADER), rect.max)
         }
-        Line::Hidden(_) => {
+        Line::Hidden(_) | Line::Add(_) => {
             Rect::from_min_max(pos2(rect.left(), rect.bottom() - FOLD_LINE), rect.max)
         }
     }
@@ -214,7 +214,7 @@ pub fn chat(
     let token = token_mark::share_of(look, line);
     bar::under(painter, row, settings.token_mark, token, tokens);
     let mut painter = painter.clone();
-    if line.stand_in || line.hidden {
+    if line.stand_in || line.hidden || line.adding {
         painter.multiply_opacity(STAND_IN_OPACITY);
     }
     tree_lines(&painter, row, line, tokens.border);
@@ -414,13 +414,15 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     // An unseen reply (the News tab): an amber dot after the name.
     let dot = if chat.news { DOT + PART_GAP } else { 0.0 };
     let kept = super::keep::marks(painter, line, tokens);
-    let name_room = (room - fixed_width - tag_room - icon - dot - kept.width).max(0.0);
+    let sign = super::window_sign::width(line);
+    let name_room = (room - fixed_width - tag_room - icon - dot - kept.width - sign).max(0.0);
     let mut x = left;
     if chat.terminal.is_some() {
         x += terminal_icon(painter, x, middle, tokens.text_secondary) + GAP;
     }
     x += put(painter, x, middle, cut(painter, name_job, name_room)) + PART_GAP;
     x += super::keep::paint(painter, (x, middle), &chat.id, kept, tokens);
+    x += super::window_sign::paint(painter, (x, middle), line, tokens);
     if chat.news {
         painter.circle_filled(pos2(x + DOT / 2.0, middle), DOT / 2.0, tokens.accent);
         x += dot;
@@ -588,6 +590,24 @@ pub fn drop_line(painter: &Painter, width: Rect, y: f32, tokens: &Tokens) {
 
 /// The line that holds the chats the user hid; a click lists them.
 pub fn hidden(painter: &Painter, rect: Rect, line: &HiddenLine, look: &Look, hovered: bool) {
+    fold_line(
+        painter,
+        rect,
+        (&hidden_label(line.chats), line.open),
+        look,
+        hovered,
+    );
+}
+
+/// A dashed line with a fold arrow and a label, `open` or folded: the
+/// hidden chats' line and the "Add a chat…" line.
+pub fn fold_line(
+    painter: &Painter,
+    rect: Rect,
+    (label, open): (&str, bool),
+    look: &Look,
+    hovered: bool,
+) {
     let tokens = look.tokens;
     if hovered {
         painter.rect_filled(rect, 0.0, tokens.hover_bg);
@@ -603,16 +623,11 @@ pub fn hidden(painter: &Painter, rect: Rect, line: &HiddenLine, look: &Look, hov
     chevron(
         painter,
         pos2(left, middle - CHEVRON / 2.0),
-        !line.open,
+        !open,
         tokens.text_secondary,
     );
     let label_left = left + CHEVRON + PART_GAP;
-    let label = text::job(
-        &hidden_label(line.chats),
-        theme::regular(SMALL),
-        tokens.text_secondary,
-        None,
-    );
+    let label = text::job(label, theme::regular(SMALL), tokens.text_secondary, None);
     put(
         painter,
         label_left,

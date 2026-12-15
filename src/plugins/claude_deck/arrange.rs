@@ -27,7 +27,7 @@ pub struct Family {
 
 /// The families of these chats, oldest first.
 pub fn families_of(chats: &[Chat]) -> Vec<Family> {
-    let tree = Tree::new(chats, false);
+    let tree = Tree::new(chats, |_| true);
     families(&tree)
         .into_iter()
         .map(|family| Family {

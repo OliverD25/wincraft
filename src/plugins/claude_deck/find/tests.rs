@@ -60,6 +60,7 @@ fn all_lines(chats: &[Chat], saved: &Saved) -> Vec<Line> {
         only_open: false,
         fold_cold: true,
         hidden_open: false,
+        add_open: false,
         saved: unfolded(saved),
         cold_ms: DAY_MS,
     };
@@ -74,6 +75,7 @@ fn ids(lines: &[Line]) -> Vec<String> {
             Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
             Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
+            Line::Add(a) => format!("+ {}", a.chats),
         })
         .collect()
 }

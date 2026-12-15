@@ -37,6 +37,8 @@ fn line_of(chat: Chat) -> ChatLine {
         fold: Fold::None,
         pinned: false,
         hidden: false,
+        adding: false,
+        no_window: false,
         note: None,
     }
 }

@@ -84,6 +84,7 @@ pub fn from_chats(
         only_open: false,
         fold_cold: settings.fold_cold,
         hidden_open: false,
+        add_open: false,
         saved: unfolded(saved),
         cold_ms: settings.cold_ms(),
     };

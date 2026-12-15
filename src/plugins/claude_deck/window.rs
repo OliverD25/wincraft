@@ -78,6 +78,8 @@ pub(super) enum Pick {
     Group(String),
     /// The cold header.
     Cold,
+    /// The "Add a chat…" line.
+    Add,
 }
 
 /// A group whose name is being changed.
@@ -95,7 +97,7 @@ pub(super) struct Rename {
 pub(super) struct Cache {
     built: Option<Instant>,
     saved: Saved,
-    view: (bool, bool, bool, u64),
+    view: (bool, bool, bool, bool, u64),
     pub(super) lines: Arc<Vec<Line>>,
     pub(super) counts: Vec<(Mark, usize)>,
     pub(super) waiting: usize,
@@ -123,6 +125,9 @@ pub(super) struct DeckUi {
     pub(super) written: Option<Saved>,
     pub(super) writable: bool,
     pub hidden_open: bool,
+    /// The "Add a chat…" line is open. It folds again when the window
+    /// closes, as the hidden chats' line does.
+    pub add_open: bool,
     pub selected: Option<Pick>,
     pub scroll_to_selected: bool,
     pub drag: Option<Pick>,

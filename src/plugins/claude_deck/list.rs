@@ -101,7 +101,7 @@ pub(super) fn show(
                         family = None;
                         cold = false;
                     }
-                    Line::Cold(_) | Line::Hidden(_) => {
+                    Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => {
                         group = None;
                         family = None;
                         cold = matches!(line, Line::Cold(_));
@@ -149,6 +149,7 @@ pub(super) fn show(
                             state.hidden_open = !state.hidden_open;
                         }
                     }
+                    Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
                     Line::Chat(c) => {
                         let home = waits_tab
                             .then(|| state.waits.groups.get(&c.chat.id).cloned())
@@ -164,7 +165,8 @@ pub(super) fn show(
                             can_open: c.chat.window.is_some(),
                             colour: &|colour| rows::colour_of(colour, look.tokens),
                         };
-                        let key = select::digit_for(true, c.stand_in || c.hidden, &mut numbered);
+                        let quiet = c.stand_in || c.hidden || c.adding;
+                        let key = select::digit_for(true, quiet, &mut numbered);
                         if key.is_some() {
                             state.digit_rows.push(c.chat.id.clone());
                         }
@@ -445,6 +447,9 @@ fn chat_line(
                 .is_some_and(|at| rows::chevron_rect(row.rect, line.depth).contains(at));
         if on_arrow || line.stand_in {
             edit::fold_chat(&mut state.saved, &line.chat.id);
+        } else if line.adding {
+            state.selected = Some(pick.clone());
+            keep::set(&mut state.saved, &line.chat.id, &line.chat.title, true);
         } else {
             state.selected = Some(pick.clone());
             keep::open(&line.chat, to_host);
@@ -452,6 +457,7 @@ fn chat_line(
     }
     quick_number::tip(&response, quick_box, &line.chat.id);
     keep::tip(&response, line);
+    super::window_sign::tip(&response, line);
     let items = menu::chat_items(line, row.group.is_some());
     let items = menu::with_quick(items, line, quick_number::state(&line.chat.id));
     if let Some(choice) = popup(&response, state, &pick, &items, draw.menu) {

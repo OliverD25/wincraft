@@ -88,8 +88,15 @@ fn the_tray_count_names_wincraft_and_counts_only_waiting_chats() {
         waiting("done", Mark::DoneNotSeen, 1),
     ];
     assert_eq!(waiting_ids(&chats), ["approve", "asks"]);
-    assert_eq!(super::super::select::waiting(&chats, false), 2);
-    assert_eq!(super::super::select::waiting(&chats, true), 1);
+    assert_eq!(
+        super::super::select::waiting(&chats, false, &Default::default()),
+        2
+    );
+    assert_eq!(
+        super::super::select::waiting(&chats, true, &Default::default()),
+        2,
+        "a waiting chat is listed with Only open windows too, window or not"
+    );
     assert_eq!(
         tray_tip(true, 2, 0).as_deref(),
         Some("WinCraft \u{2014} 2 chats wait for you")

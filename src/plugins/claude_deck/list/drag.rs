@@ -47,7 +47,7 @@ pub(super) fn dragging(
     let spot = match &pick {
         Pick::Chat(_) => drop::chat_spot(placed, at.y).map(|(spot, y)| (Some(spot), None, y)),
         Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), y)),
-        Pick::Cold => None,
+        Pick::Cold | Pick::Add => None,
     };
     if !down {
         state.drag = None;

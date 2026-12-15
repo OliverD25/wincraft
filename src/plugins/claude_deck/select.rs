@@ -2,6 +2,8 @@
 //! selects, which rows get the digits 1 to 9, and what the tray tooltip
 //! says.
 
+use std::collections::BTreeMap;
+
 use egui::Key;
 
 use super::model::{Chat, Line, Mark};
@@ -105,10 +107,10 @@ pub fn digit_for(on_screen: bool, stand_in: bool, seen: &mut usize) -> Option<u8
 }
 
 /// How many listed chats wait for the user.
-pub fn waiting(chats: &[Chat], only_open: bool) -> usize {
+pub fn waiting(chats: &[Chat], only_open: bool, kept: &BTreeMap<String, String>) -> usize {
     chats
         .iter()
-        .filter(|chat| !only_open || chat.window.is_some())
+        .filter(|chat| super::listed::listed(chat, only_open, kept.contains_key(&chat.id)))
         .filter(|chat| waits(chat.mark))
         .count()
 }

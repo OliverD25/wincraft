@@ -69,7 +69,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
     for line in all {
         match line {
             Line::Group(g) => group = Some(&g.key),
-            Line::Cold(_) | Line::Hidden(_) => group = None,
+            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => group = None,
             Line::Chat(c) if waits(c.chat.mark) && !c.hidden && !c.stand_in => {
                 if let (0, Some(group)) = (c.depth, group) {
                     groups.insert(c.chat.id.clone(), group.to_string());

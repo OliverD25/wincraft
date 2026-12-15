@@ -54,7 +54,7 @@ fn cold(id: &str, folder: Option<&str>, days: u64) -> Chat {
 }
 
 /// The lines as short words: "G name count", "C id depth", "S title",
-/// "~ count", "H count".
+/// "~ count", "H count", "+ count".
 fn shape(lines: &[Line]) -> Vec<String> {
     lines
         .iter()
@@ -64,6 +64,7 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
             Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
+            Line::Add(a) => format!("+ {}", a.chats),
         })
         .collect()
 }
@@ -106,6 +107,7 @@ fn folded_chat(id: &str) -> Saved {
     }
 }
 
+mod add_chat;
 mod around;
 mod arrange;
 mod chats;

@@ -11,6 +11,7 @@ use crate::core::ui_bridge::{HostChannel, HostRequest};
 
 use super::super::arrange::hidden_chats;
 use super::super::front;
+use super::super::listed;
 use super::super::model::{self, Chat, Line, View};
 use super::super::no_windows;
 use super::super::open_app;
@@ -35,6 +36,7 @@ pub(in crate::plugins::claude_deck) fn build(
         only_open,
         settings.fold_cold,
         state.hidden_open,
+        state.add_open,
         settings.cold_ms(),
     );
     let cache = &state.cache;
@@ -46,21 +48,22 @@ pub(in crate::plugins::claude_deck) fn build(
         only_open,
         fold_cold: settings.fold_cold,
         hidden_open: state.hidden_open,
+        add_open: state.add_open,
         saved: state.saved.clone(),
         cold_ms: settings.cold_ms(),
     };
     open_app::show_opening(&mut state.chats);
     let lines = model::lines(&state.chats, &state.archived, &view, now);
     state.waits = super::super::waits::build(&state.chats, &state.archived, &view, now);
-    let listed = listed(state);
+    let chats = listed(state);
     state.cache = Cache {
         built: state.built,
         saved: view.saved,
         view: view_now,
         lines: Arc::new(lines),
-        counts: model::counts(&listed, only_open),
-        waiting: select::waiting(&listed, only_open),
-        waiting_ids: select::waiting_ids(&listed),
+        counts: listed::counts(&chats, only_open, &state.saved.kept),
+        waiting: select::waiting(&chats, only_open, &state.saved.kept),
+        waiting_ids: select::waiting_ids(&chats),
         all_shown,
     };
 }

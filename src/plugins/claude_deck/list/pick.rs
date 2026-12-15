@@ -71,7 +71,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
     let saved = &mut state.saved;
     let id = match &act.pick {
         Pick::Chat(id) | Pick::Group(id) => id.clone(),
-        Pick::Cold => return,
+        Pick::Cold | Pick::Add => return,
     };
     match act.choice {
         Choice::Open => keep::open_by(act.away, act.window, &id, &act.title, to_host),

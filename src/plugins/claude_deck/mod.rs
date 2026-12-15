@@ -28,6 +28,7 @@ mod keep;
 mod keys;
 mod labels;
 mod list;
+mod listed;
 mod marks;
 mod menu;
 mod mini;
@@ -59,6 +60,7 @@ mod tray_home;
 mod tree;
 mod waits;
 mod window;
+mod window_sign;
 
 use std::sync::{Arc, Mutex};
 

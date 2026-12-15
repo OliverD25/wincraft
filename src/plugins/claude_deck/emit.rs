@@ -42,6 +42,9 @@ pub(super) struct Emit<'a> {
     /// The user's notes, by chat id. A stand-in has none.
     pub notes: &'a BTreeMap<String, String>,
     pub archived: &'a Archived,
+    /// "Only open windows" is on: a chat without a window shows the
+    /// "no window" sign.
+    pub only_open: bool,
     pub lines: Vec<Line>,
     /// Chats already drawn, so a loop of forks cannot draw forever.
     pub drawn: HashSet<usize>,
@@ -81,6 +84,8 @@ impl Emit<'_> {
             pinned: self.pinned.contains(&family.missing),
             kept: false,
             hidden: false,
+            adding: false,
+            no_window: false,
             note: None,
             depth: 0,
             rails: Vec::new(),
@@ -133,6 +138,11 @@ impl Emit<'_> {
             pinned: depth == 0 && self.pinned.contains(&chat.id),
             kept: chat.terminal.is_none() && self.kept.contains_key(&chat.id),
             hidden: false,
+            adding: false,
+            no_window: self.only_open
+                && chat.window.is_none()
+                && chat.terminal.is_none()
+                && chat.away.is_none(),
             note: self.notes.get(&chat.id).cloned(),
             depth,
             rails: rails.clone(),

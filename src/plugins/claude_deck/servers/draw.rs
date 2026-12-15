@@ -244,6 +244,8 @@ pub(super) fn row(
                 pinned: *pinned,
                 kept: *kept,
                 hidden: false,
+                adding: false,
+                no_window: false,
                 note: None,
             };
             row.chat.news = state.news.unseen_chats.contains(&chat.id);

@@ -23,6 +23,7 @@ fn selected(deck: &Deck) -> String {
         Some(Pick::Chat(id)) => format!("chat {id}"),
         Some(Pick::Group(id)) => format!("group {id}"),
         Some(Pick::Cold) => "cold".into(),
+        Some(Pick::Add) => "add".into(),
         None => "none".into(),
     }
 }

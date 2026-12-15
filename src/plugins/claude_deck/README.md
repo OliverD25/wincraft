@@ -31,7 +31,8 @@ and which one is idle.
 - Click a chat to bring its window to the front. A chat with no open window
   does nothing.
 - The header shows how many chats need approval, ask you, work, or are done.
-  **Only open windows** lists only the chats that have a window open. The pin
+  **Only open windows** lists the chats that have a window open, the kept
+  chats, and the chats that ask you or need approval. The pin
   keeps ClaudeDeck above other windows. The arrow button switches to mini
   mode. When the four counts need the room, the switch's label goes and its
   tooltip names it.
@@ -291,7 +292,8 @@ not show notes.
 
 Some chats should never go away from the list. Right-click a chat and pick
 **Always keep**, or pick it and press `K`. A small grey bookmark shows
-after its name. **Stop keeping** (or `K` again) takes the mark away.
+after its name. **Stop keeping** (or `K` again) takes the mark away. With **Only open windows** on, a kept chat is listed even when it has
+no window.
 
 - A kept chat never goes into **Cold chats**: it stays in its group
   however long it is idle. Its status mark and time still show the real
@@ -411,7 +413,15 @@ a job's command line as the server reports it.
 
 - **Stay on top**: keep ClaudeDeck above other windows (the pin does the
   same).
-- **Only open windows**: list only the chats that have a window open. When no
+- **Only open windows**: list the chats that have a window open, the chats
+  marked **Always keep**, and the chats that ask you or need approval (until
+  you answer them). A listed chat with no window of its own shows a small
+  grey crossed-out window after its name (tooltip "No window of its own. A
+  click opens it in the main Claude window."). The line
+  **Add a chat… (N not shown)** at the end, right before the hidden chats'
+  line, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
+  on one keeps it, so it moves up into its group (it does not open it). The
+  line folds again when the window closes. When no
   chat window is open at all (for example after the Claude app restarted),
   ClaudeDeck shows all chats under the blue line "No chat windows are open.
   Showing all chats." (in mini mode, a blue info icon with that tooltip). It

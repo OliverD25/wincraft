@@ -190,7 +190,7 @@ pub fn parts(lines: &[Line]) -> Vec<(Head<'_>, Vec<&ChatLine>)> {
                 hidden = false;
                 parts.push((Head::Cold, Vec::new()));
             }
-            Line::Hidden(_) => hidden = true,
+            Line::Hidden(_) | Line::Add(_) => hidden = true,
             Line::Chat(_) if hidden => {}
             Line::Chat(chat) if chat.hidden => {}
             Line::Chat(chat) => {
@@ -340,6 +340,7 @@ fn view(state: &DeckUi, settings: &Settings) -> View {
         only_open: super::no_windows::only_open(settings.only_open, state.cache.all_shown),
         fold_cold: settings.fold_cold,
         hidden_open: false,
+        add_open: false,
         saved: unfolded(&state.saved),
         cold_ms: settings.cold_ms(),
     }
