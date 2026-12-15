@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 78
+Next number: 79
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -126,3 +126,36 @@ click opens it.
 
 **Done when:** the marks move while you work, start again after you come
 back, and the submenu starts folded.
+
+### 78. Try kept chats without their own window in ClaudeDeck (0.20.161)
+
+- **State:** Wait: the 0.20.161 release build is still running.
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** you asked for a ClaudeDeck list that holds only the chats you
+  need, without a separate window for each (Q&A 2026-12-15). With
+  **Only open windows** on, chats marked **Always keep** and chats that ask
+  you now show too, with a small "no window" sign, and a new line
+  **Add a chat… ({n} not shown)** lets you add more.
+- **Agent can check:** the tests; the release page.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's last line then shows
+   v0.20.161.
+2. Press `Win+Alt+X`. Click the gear at the top of ClaudeDeck. Make sure
+   **Only open windows** has a check mark. Press `Esc`.
+3. At the end of the Chats list, click **Add a chat… ({n} not shown)**.
+   Dimmed chats show under it, newest first.
+4. Click one of them. It moves up into its group, with the grey bookmark
+   and a small grey crossed-out window after its name. Rest the mouse on
+   that sign: the tooltip says "No window of its own. A click opens it in
+   the main Claude window."
+5. Click that chat's row. The main Claude window shows the chat.
+6. Press `Alt+Space`, type part of another chat's name, pick it in
+   **ClaudeDeck chats** and press `Shift+Enter`. Its row now says
+   **Stop keeping**, and the chat shows in ClaudeDeck. Press `Esc`.
+7. Tell this chat "done 78", or what looked wrong.
+
+**Done when:** kept chats without a window show with the sign, the Add
+line adds a chat, and Shift+Enter in the palette keeps a chat.
