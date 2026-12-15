@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 82. Try answering a chat's question and approval from the ClaudeDeck card (added 2026-12-15, done 2026-12-15): works. The 20 s delay came from the task 81 test hook, which still ran in that test folder (removed).
 - 81. Run the 2-minute hook test in the Claude app (added 2026-12-15, done 2026-12-15): the app shows the held question, and the hook's answer reached Claude (ANSWER=Red). "Answer in the app" removed.
 - 74. Check that the "Waits for you" tab keeps a chat whose window you closed (added 2026-12-15, done 2026-12-15): works.
 - 77. Decide how long a chat may show Working with no new output (added 2026-12-15, done 2026-12-15): 30 minutes; a chat that wrote nothing for 30 minutes shows Idle, built in STALE_MS.
