@@ -386,6 +386,12 @@ pub trait SearchProvider: Send {
         false
     }
 
+    /// What is typed behind this provider's prefix, and its rows, are
+    /// private, such as a password vault's: the detailed log leaves them out.
+    fn private(&self) -> bool {
+        false
+    }
+
     /// The empty search box's grey text while this provider's prefix is on.
     fn placeholder(&self) -> &'static str {
         "Type to search\u{2026}"
@@ -810,8 +816,20 @@ impl Router {
         news
     }
 
+    /// Whether the provider behind `prefix` keeps its queries out of the
+    /// detailed log.
+    pub fn is_private(&self, prefix: Option<&str>) -> bool {
+        prefix
+            .and_then(|prefix| self.slot_for(prefix))
+            .is_some_and(|slot| slot.provider.private())
+    }
+
     pub fn search(&mut self, prefix: Option<&str>, text: &str, context: &Context) -> Results {
-        crate::detailed!("palette: query {text:?} with prefix {prefix:?}");
+        if self.is_private(prefix) {
+            crate::detailed!("palette: a private query with prefix {prefix:?}");
+        } else {
+            crate::detailed!("palette: query {text:?} with prefix {prefix:?}");
+        }
         let text = text.trim_start();
         let Some(prefix) = prefix else {
             // A full path typed or pasted with no prefix is browsed as if the

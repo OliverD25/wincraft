@@ -1,3 +1,4 @@
+pub mod bitwarden;
 pub mod claude_deck;
 pub mod language_indicator;
 pub mod layout_keeper;
@@ -22,6 +23,7 @@ pub fn load_active_plugins() -> Vec<Box<dyn WinCraftPlugin>> {
         Box::new(quick_jump::QuickJump::new()),
         Box::new(quick_actions::QuickActions::new()),
         Box::new(claude_deck::ClaudeDeck::new()),
+        Box::new(bitwarden::Bitwarden::new()),
     ]
 }
 

@@ -52,6 +52,14 @@ pub fn ask(prompt: Prompt) {
     plugin_changed();
 }
 
+/// Opens the palette with `text` in its box, as if typed, prefix and all,
+/// such as a scope word and a space to search one provider. Nothing runs.
+/// Safe to call from any plugin callback.
+pub fn open_palette_with(text: &str) {
+    PALETTE_TEXT.with(|cell| *cell.borrow_mut() = Some(text.to_string()));
+    plugin_changed();
+}
+
 /// The Arrange strip's hotkey was pressed: wait for a taskbar number, or on
 /// a second press open the strip for the window in front. Call it from
 /// `on_hotkey`. Safe to call from any plugin callback.

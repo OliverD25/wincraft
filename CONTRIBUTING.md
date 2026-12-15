@@ -186,7 +186,7 @@ The About page lists the kinds the build you are running can draw.
 | `layout_snapshot` | While the Layout page is open, every two seconds: the plugin's saved windows, grouped by app. Only for plugins that keep a saved layout. |
 | `on_layout_action(action)` | When the user does something on the Layout page: picks another desktop for a saved window, forgets a closed one, or asks to restore or save now. |
 | `on_prompt_answer(id, target, text)` | When the user answers a question the plugin asked with `host::ask`: see below. |
-| `on_windows_message` | On `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_POWERBROADCAST`, `WM_TIMER`, `WM_QUERYENDSESSION` and `WM_ENDSESSION`. The two session messages arrive while every program is still open; the host answers `WM_QUERYENDSESSION` with TRUE itself. |
+| `on_windows_message` | On `WM_DISPLAYCHANGE`, `WM_SETTINGCHANGE`, `WM_POWERBROADCAST`, `WM_TIMER`, `WM_WTSSESSION_CHANGE` (Windows locked or unlocked; `wparam` is `WTS_SESSION_LOCK` and so on), `WM_QUERYENDSESSION` and `WM_ENDSESSION`. The two session messages arrive while every program is still open; the host answers `WM_QUERYENDSESSION` with TRUE itself. |
 | `teardown` | When the plugin is switched off and at exit. Release every window and handle here. |
 
 Hotkey and tray actions appear in the command palette automatically. You only
@@ -219,6 +219,10 @@ also removes it when your plugin is switched off or WinCraft quits. A left
 click calls `on_own_tray_click`; a right click shows the menu that
 `own_tray_menu` returns at that moment, and a pick calls `on_tray_action`
 with the entry's id. ClaudeDeck uses it for "Live in the tray".
+
+`host::open_palette_with(text)` opens the palette with `text` in its box,
+prefix and all, as if typed: Bitwarden's hotkey opens it on `bw `. Nothing
+runs. Safe to call from any callback.
 
 `host::ask(prompt)` opens the palette as a one-line text box: a `Prompt`
 names your plugin, your own number for the question, what it is about (a
@@ -329,6 +333,9 @@ What to know:
 - **`blended()`** returns true to also answer searches typed without a prefix.
   Keep that for things people look for all the time, and limit yourself to
   `query.limit` rows so you do not bury the commands.
+- **`private()`** returns true when what is typed behind your prefix, and
+  your rows, must stay out of the detailed log, as for a password vault.
+  Give such rows no `usage_key` either: picks and typed text are saved.
 - **Rows can rank higher once picked.** Give a row a `usage_key` that
   stays the same for the same thing (a path, an id; never a title that
   changes) and the palette counts Enter on it and moves it up next time.

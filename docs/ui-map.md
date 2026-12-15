@@ -1,6 +1,6 @@
 # UI map: WinCraft
 
-Updated: 2026-11-14. Exact labels are in **bold**, copied from the code.
+Updated: 2026-12-15. Exact labels are in **bold**, copied from the code.
 Before telling the user where to click, find the label here. A label that
 is missing here: grep the code, then add it here in the same commit.
 
@@ -23,7 +23,7 @@ Shown only while the plugin is switched on, between two separators.
 - ShortcutManager: **Shortcut manager**.
 - ClaudeDeck: **ClaudeDeck**.
 - QuickActions: a check mark item **Keep awake**; while keep awake is on with an end time it reads **Keep awake until {time}**.
-- LanguageIndicator and WindowNamer have no tray item.
+- LanguageIndicator, WindowNamer and Bitwarden have no tray item.
 
 ### ClaudeDeck's own tray icon
 Shown beside WinCraft's icon while ClaudeDeck is on and **Live in the tray (no taskbar button)** is on (ClaudeDeck's settings page). The icon is the amber ClaudeDeck tile; while **Show a count on the tray icon** is on, a red badge shows the number of chats that need approval or ask you ("9+" above 9).
@@ -33,7 +33,7 @@ Shown beside WinCraft's icon while ClaudeDeck is on and **Live in the tray (no t
 
 ## Command palette
 Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → General → **Palette hotkey**), or Tray menu → **Open palette**.
-- Search box: type to search; a prefix key at the start filters (`<` windows, `/` folders, `.` files, `'` bookmarks, `=` calculator, `>` terminal, `!` WinCraft commands, `?` prefix list and **Ask AI**). A full path typed or pasted with no prefix (`E:\...`, `C:/...`, `\\server\share`, quotes allowed) is browsed like `/`: `Enter` on the folder opens it in File Explorer. A path that is not there shows the nearest folder that exists, with “<name>” was not found. This is the nearest folder that exists.
+- Search box: type to search; a prefix key at the start filters (`<` windows, `/` folders, `.` files, `'` bookmarks, `=` calculator, `>` terminal, `!` WinCraft commands, `?` prefix list and **Ask AI**). The word `bw` and a space searches the Bitwarden vault (see **Bitwarden** below); vault items never show without it. A full path typed or pasted with no prefix (`E:\...`, `C:/...`, `\\server\share`, quotes allowed) is browsed like `/`: `Enter` on the folder opens it in File Explorer. A path that is not there shows the nearest folder that exists, with “<name>” was not found. This is the nearest folder that exists.
 - **Recent and suggested**: the group shown under an empty box.
 - **Best match**: the top group while typing.
 - **Update ready**: a row pinned at the top under an empty box, only after an update check found a newer version (and it was not hidden).
@@ -44,6 +44,12 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
 - **Ask AI**: row for a question; opens the site chosen in Settings → General → **Ask AI site**.
 - **Nothing matches**: shown when the search finds nothing.
 - **ClaudeDeck chats**: a group while ClaudeDeck is on: the chats whose name, note, project folder or group name holds the text (not hidden chats, not server chats), each with a second line "{group} · {status} · {time}" (**Cold chats** for a cold chat); a kept chat the Claude app archived is listed too, its second line ending with " · archived" (" · not found" for one the app no longer has). `Enter`: **Bring to front** for a chat with its own window (that window is then not listed again under **Windows**), **Opens the chat** for one without (the Claude app shows it, as a click in ClaudeDeck does). `Shift+Enter`: **Always keep**, or **Stop keeping** for a kept chat, as `K` in ClaudeDeck; the palette stays open (not on a fork that runs in a terminal).
+- **Bitwarden**: the group behind `bw ` while Bitwarden is on (the hotkey **Bitwarden: Search**, `Win+Alt+V`, opens the palette with `bw ` typed). While the vault cannot be searched it shows one row instead of items:
+  - **Bitwarden CLI is not installed**, second line "Run: winget install Bitwarden.CLI"; `Enter` (**Copy command**) copies `winget install Bitwarden.CLI`.
+  - **Sign in to Bitwarden first**, second line "Run: bw login in a terminal"; `Enter` (**Copy command**) copies `bw login`.
+  - **Unlock Bitwarden**, second line "Type your master password in a WinCraft box"; `Enter` (**Unlock**) opens the box (see "Bitwarden: the unlock box").
+  - **Checking Bitwarden...** and **Reading your vault...** while `bw` runs; **Bitwarden did not answer** with the reason as its second line, `Enter` (**Try again**) asks again.
+  - Unlocked: one row per login, the item's name, second line "{username} · {site}". `Enter`: **Copy password**. `Shift+Enter`: **Copy username** (only with a username). `Ctrl+Enter`: **Copy 2FA code** (only on items with a 2FA code). `Tab`: **Open site** (only for an http or https address). A copied password or 2FA code is kept out of clipboard history and cleared after **Clear the clipboard after (seconds)**; a balloon says "Password copied. WinCraft clears it in 30 seconds." (or "2FA code copied. …"), "Username copied by WinCraft." for a username.
 - Footer: a gear icon opens Settings (`Ctrl+,`); `Ctrl+P` opens Plugins. The footer also shows "WinCraft" and the installed version, "v{version}", in grey.
 - Row actions in the inspector (the panel beside the list): **Switch to window**, **Move to next monitor**, **Close window**, **Forget this pick**, **Arrange marked in strip**, **Open release page**.
 
@@ -62,6 +68,7 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
 - QuickJump: **Jump to a pinned window**, **Pin this window…**.
 - ShortcutManager: **Open shortcut manager**, **Show free combinations**.
 - ClaudeDeck: **Open ClaudeDeck**, **ClaudeDeck mini mode**, **ClaudeDeck: Quick settings** (opens ClaudeDeck with the quick settings menu open), **ClaudeDeck: Show the picked chat in the Claude app** (the chat picked in ClaudeDeck; with none picked, a balloon says: ClaudeDeck: pick a chat first.), **ClaudeDeck: Token mark on or off** (as its hotkey, `Win+Alt+Shift+T`), **ClaudeDeck: Token mark, today or 7 days** (as its hotkey, which has no keys until you set some), **ClaudeDeck: Open the chat that needs you** (opens the newest chat that asks you or waits for approval, as `Enter` on its row does, and closes the card; with none, a balloon says: ClaudeDeck: no chat needs you now.), **ClaudeDeck: Open a terminal on a server** (`Enter` lists the servers from **Servers (ssh names)** as **ClaudeDeck: Open a terminal on {server}**; `Enter` on one opens Windows Terminal with ssh in its home folder).
+- Bitwarden: **Bitwarden: Search** (opens the palette with `bw ` typed), **Bitwarden: Lock** (forgets the session key and the items and runs `bw lock`; a balloon says "WinCraft locked your Bitwarden vault."), **Bitwarden: Sync vault** (runs `bw sync` and reads the items again, only while unlocked; a balloon says "WinCraft synced your Bitwarden vault.").
 - QuickActions (named Area: Verb):
   - Window: **Window: Toggle Always on Top**, **Window: Center**, **Window: Resize to 1280 × 720**, **Window: Resize to 1920 × 1080**, **Window: Resize to 80 % of the Monitor**, **Window: Resize…**.
   - Display: **Display: Toggle Keep Awake**, **Display: Keep Awake for…**.
@@ -120,6 +127,7 @@ Opened by: Settings → **Plugins** → click the plugin's tile.
 - ClaudeDeck: **Stay on top**, **Only open windows**, **Fade when the mouse is away**, **Fold idle chats**, **Cold after (hours)** (a number box, 1 to 720, 48 by default: a chat with no activity for this many hours goes to Cold chats; it also sets when the status mark turns blue and when it gets the snowflake, 2 days later), **Live in the tray (no taskbar button)** (on by default: ClaudeDeck's own tray icon, no taskbar button, no Alt+Tab entry, the close button hides it), **Show a count on the tray icon** (a badge and the tooltip of ClaudeDeck's own tray icon; with **Live in the tray (no taskbar button)** off, the tooltip of WinCraft's icon, while ClaudeDeck is open), **Notify when a chat needs you** (on by default; help: "A card above the taskbar when a chat asks you something or waits for your approval. A click opens the chat. Needs the Claude Code hook."; see "ClaudeDeck: the card when a chat needs you"). Under the heading **View** (was "On each row"): **Status mark** (**Shapes**, **Shapes and words** or **Off**), **Animate status marks** (a dropdown: **Follow Windows**, the default, **Always** or **Never**; help: "The marks of chats that work or wait for you move. Follow Windows: only when Windows animation effects are on."; on the settings page only, not in the gear's quick settings; it changes nothing while **Status mark** is **Off**, and the field is not greyed then), **A line of text (the question, or what it does)**, **Time in the status**, **Project and branch**, **Job count**, **Model name**, **Quick access numbers** (on by default: the number box on a chat's row), **Token mark** (was **Token bar**; a dropdown: **Line**, the default, a thin line at the bottom of each chat row as long as its share of the tokens; **Fill**, a grey fill behind the row from the left; **Signal bars**, four small bars left of the status mark; **Off**), **Token mark counts** (a dropdown: **Today** or **The last 7 days**, the default; with Today a chat that used no tokens today shows no mark). Under the heading **Homelab**: **Servers (ssh names)** (a comma list of ssh names; empty, the default, turns the server lines and the **Servers** tab off). Under the heading **Claude Code**: the row **Claude Code hook** with one button, **Connect to Claude Code** (or **Disconnect from Claude Code** while connected). The row's help starts with the status: "Connected to Claude Code", "Not connected", "Another hook already marks chats (claude-attention.py)", "Connected to Claude Code. Another hook also marks chats (claude-attention.py)", or "Not connected: settings.json is not valid JSON". After a click a ClaudeDeck balloon says: "WinCraft connected to Claude Code. New chats show when they ask you.", "WinCraft disconnected from Claude Code.", or "WinCraft did not change {path of settings.json}: {reason}."
 - LanguageIndicator: **How long it stays**, **Where it appears**, **Show on focus change**, **Show the layout name**.
 - QuickActions: no fields.
+- Bitwarden: **Path to bw.exe** (empty, the default: WinCraft looks in PATH and where npm, winget, Scoop and Chocolatey put the CLI), **Clear the clipboard after (seconds)** (5 to 600, 30 by default).
 
 ## Settings → Hotkeys
 Opened by: Settings window → **Hotkeys** in the left list.
@@ -335,6 +343,13 @@ Opened by: the **Servers** tab under ClaudeDeck's header (only while **Servers (
 ## ClaudeDeck: the Stats tab
 Opened by: the **Stats** tab under ClaudeDeck's header (always the last tab), or `Ctrl+Tab` in the window. Two buttons at the top: **Today** and **7 days** (the default); `Left` picks **Today**, `Right` picks **7 days**. Under them the line "Bars weigh each token by its model's API price.", then the sections **Top chats** (10 bars: the chat's name, at the right its tokens and share, such as 41.2M tokens · 31%; each bar is cut into its models in the colours of **Models** (Opus the accent colour, Sonnet green, Haiku amber), with one line under the list naming the models; a click opens the chat; the tooltip has the raw counts, **Subagents: {n}%**, **Cache read: {n}% of the tokens**, **Context now: {n}**, and for an unknown model **Other model: counted at the Sonnet price**), **Groups** (bars by ClaudeDeck group; chats in none are **Not in a group**), **Days** (7 days only: a column per day, labelled **Mon** … **Sun** and **Today**), **Models** (one bar cut by model, then a line per model: its name, such as Opus 5.5, and its share) and **Busiest hours** (24 columns, labelled 0, 6, 12, 18; the tooltip says the hour and its share, such as 14:00–15:00: 12%). A chat not in ClaudeDeck's list shows as **{project folder} (not listed)**. While the first count runs: **Counting… {n} of {m} files**. With nothing in the time: **No Claude Code chats in this time yet.**
 
+## Bitwarden: the unlock box
+Opened by: `Enter` on **Unlock Bitwarden** in the palette (behind `bw `). A small window titled **WinCraft · Unlock Bitwarden**, on top of other windows.
+- **Master password**: the label over a masked box; typing goes there at once.
+- **Unlock** (or `Enter`): runs `bw unlock`; the line under the box says **Unlocking...** meanwhile. A wrong password keeps the box open with **Wrong master password.** in red. When it works, the box closes and the palette opens again on `bw `.
+- **Cancel** (or `Esc`, or the close button): closes the box. Both buttons are greyed while `bw unlock` runs.
+- The vault locks again when Windows locks, when WinCraft quits, when Bitwarden is switched off, and with **Bitwarden: Lock**.
+
 ## Notices
 Opened by: they show by themselves above the taskbar after a change. They take the mouse but never the keyboard.
 - **Undo**: the button on QuickJump and QuickActions notices (`Ctrl+Z` works while the notice shows).
@@ -366,4 +381,5 @@ Defaults. Every one can be changed in Settings → Hotkeys.
 | **Cover the monitor** (also **Cover left monitor**, **Cover right monitor**, **Cover monitor 2**, **Cover monitor 3**) | `Win+Alt+F1`, `F2`, `F3` | Settings → Hotkeys |
 | **Turn the monitor off** (also **Turn left monitor off**, **Turn right monitor off**, **Turn monitor 2 off**, **Turn monitor 3 off**) | `Win+Alt+Shift+F1`, `F2`, `F3` | Settings → Hotkeys |
 | **Wake all monitors** | `Win+Alt+F12` | Settings → Hotkeys |
+| **Bitwarden: Search** | `Win+Alt+V` | Settings → Hotkeys |
 | QuickActions, LanguageIndicator | none | Settings → Hotkeys |

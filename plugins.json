@@ -87,6 +87,15 @@
       "readme": "src/plugins/claude_deck/README.md",
       "category": "Windows",
       "icon": "sparkles"
+    },
+    {
+      "id": "bitwarden",
+      "name": "Bitwarden",
+      "version": "1.0.0",
+      "author": "community",
+      "description": "Search your Bitwarden vault in the palette and copy a password, username or 2FA code, through the official Bitwarden CLI.",
+      "readme": "src/plugins/bitwarden/README.md",
+      "category": "Security"
     }
   ]
 }

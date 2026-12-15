@@ -122,6 +122,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
         WM_QUERYENDSESSION => "WM_QUERYENDSESSION".to_string(),
         WM_ENDSESSION => "WM_ENDSESSION".to_string(),
         WM_DESTROY => "WM_DESTROY".to_string(),
+        WM_WTSSESSION_CHANGE => format!("WM_WTSSESSION_CHANGE {wparam} (session lock or unlock)"),
         WM_TIMER => match wparam {
             UPDATE_TIMER => "WM_TIMER (update check)".to_string(),
             WAKE_TIMER => "WM_TIMER (update check after a wake)".to_string(),
@@ -150,6 +151,7 @@ pub(super) struct PluginRequests {
     pub(super) stale: bool,
     pub(super) win_digits: Vec<(u8, bool)>,
     pub(super) prompt: Option<Prompt>,
+    pub(super) palette_text: Option<String>,
     pub(super) settings: Vec<(String, String, Value)>,
     pub(super) windows: Vec<(String, Option<String>, bool)>,
 }
@@ -167,6 +169,7 @@ impl PluginRequests {
             stale: ARRANGE_STALE.with(|cell| cell.replace(false)),
             win_digits: WIN_DIGITS.with(|queue| std::mem::take(&mut *queue.borrow_mut())),
             prompt: PROMPT.with(|cell| cell.borrow_mut().take()),
+            palette_text: PALETTE_TEXT.with(|cell| cell.borrow_mut().take()),
             settings: SETTINGS_WANTED.with(|queue| std::mem::take(&mut *queue.borrow_mut())),
             windows: WINDOWS_WANTED.with(|queue| std::mem::take(&mut *queue.borrow_mut())),
         }
@@ -467,6 +470,12 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                     host.to_ui
                         .send(UiCommand::ShowPrompt(prompt, cursor_monitor()));
                     palette = Some(host.palette_hwnd);
+                } else if let Some(text) = requests.palette_text {
+                    search::actions::remember_front();
+                    host.to_ui.send(UiCommand::ShowPalette(cursor_monitor()));
+                    host.to_ui.send(UiCommand::TypeInPalette(text));
+                    host.palette_opened();
+                    palette = Some(host.palette_hwnd);
                 }
             });
             if let Some(hwnd) = palette {
@@ -611,7 +620,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
             });
             0
         }
-        WM_SETTINGCHANGE | WM_POWERBROADCAST | WM_TIMER => {
+        WM_SETTINGCHANGE | WM_POWERBROADCAST | WM_TIMER | WM_WTSSESSION_CHANGE => {
             // Windows sends this one on every resume, with or without a
             // key pressed; the check waits for the network.
             if msg == WM_POWERBROADCAST && wparam == PBT_APMRESUMEAUTOMATIC as WPARAM {
@@ -674,6 +683,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
             }
         }
         WM_DESTROY => {
+            unsafe { WTSUnRegisterSessionNotification(hwnd) };
             with_host(|host| host.shutdown());
             0
         }

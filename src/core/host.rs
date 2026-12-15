@@ -14,6 +14,9 @@ use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::RemoteDesktop::{
+    WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
+};
 use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, SetFocus, UnregisterHotKey};
 use windows_sys::Win32::UI::Shell::{ShellExecuteW, NIN_BALLOONUSERCLICK};
@@ -24,8 +27,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SetForegroundWindow, SetTimer, TranslateMessage, ENDSESSION_CLOSEAPP, ENDSESSION_CRITICAL,
     ENDSESSION_LOGOFF, MSG, PBT_APMRESUMEAUTOMATIC, SPI_SETHIGHCONTRAST, SW_SHOWNORMAL, WM_APP,
     WM_CONTEXTMENU, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_LBUTTONUP,
-    WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW,
-    WS_OVERLAPPED,
+    WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER,
+    WM_WTSSESSION_CHANGE, WNDCLASSW, WS_OVERLAPPED,
 };
 
 use serde_json::Value;
@@ -357,6 +360,8 @@ thread_local! {
     static ARRANGE_WANTED: Cell<bool> = const { Cell::new(false) };
     static ARRANGE_HOTKEY: Cell<bool> = const { Cell::new(false) };
     static PROMPT: RefCell<Option<Prompt>> = const { RefCell::new(None) };
+    /// Text a plugin asked the palette to open with, prefix and all.
+    static PALETTE_TEXT: RefCell<Option<String>> = const { RefCell::new(None) };
     static ARRANGE_STALE: Cell<bool> = const { Cell::new(false) };
     static ARRANGE_ANCHOR: RefCell<Option<(String, [i32; 4])>> = const { RefCell::new(None) };
     static ARRANGE_CLOSE: Cell<bool> = const { Cell::new(false) };
@@ -470,6 +475,10 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     SHELL_HOOK.with(|cell| cell.set(unsafe { RegisterWindowMessageW(wide("SHELLHOOK").as_ptr()) }));
     if unsafe { RegisterShellHookWindow(hwnd) } == 0 {
         log::warn!("cannot hear which windows want attention; the strip will not mark them");
+    }
+    // Plugins hear when Windows locks, as Bitwarden locks its vault then.
+    if unsafe { WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) } == 0 {
+        log::warn!("cannot hear when Windows locks; plugins will not know");
     }
     if let Some(window) = flags.scene.attention {
         ATTENTION.with(|attention| attention.borrow_mut().mark(window));

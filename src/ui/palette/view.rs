@@ -681,7 +681,9 @@ impl Palette {
         }
 
         if let Some((what, via)) = &run {
-            if crate::core::detailed::on() {
+            if crate::core::detailed::on() && self.router.is_private(self.prefix.as_deref()) {
+                crate::detailed!("palette: run {what:?} by {via:?} on a private row");
+            } else if crate::core::detailed::on() {
                 let row = self
                     .selected_item()
                     .map(|item| format!("{:?} from {}", item.title, item.provider))
