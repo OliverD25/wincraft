@@ -448,6 +448,29 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 *(Tip: Turn on the [Detailed log](#detailed-log) or set `WINCRAFT_DEBUG=1` for more detail in the log, or `WINCRAFT_INSTANCE=<suffix>` to run a separate test instance with its own `WinCraft.<suffix>` logon task.)*
 
 
+### For agents
+
+An agent or a script can read and change the running WinCraft from a
+terminal, with no restart: `wincraft describe` lists every command with its
+risk, `wincraft help` shows the commands.
+
+```
+wincraft describe --goal "change a hotkey"
+wincraft setting set bitwarden.lock_after week --dry-run
+wincraft hotkey set bitwarden.search Win+Alt+Q
+wincraft plugin off quick_jump
+wincraft cmd run bitwarden.sync-vault
+```
+
+The answer is JSON when the output goes to another program (or with
+`--json`), with exit code `0` done, `1` failed, `2` refused; every error has
+a hint. `--dry-run` shows the change and changes nothing. Every change is
+read back, written as one line to `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl`,
+and shown in a WinCraft notice with **Undo**. High-risk commands (quit,
+closing or moving windows, deleting) are refused, and no Bitwarden secret
+goes through these commands. The `agent_door` value in `config.json`
+(`true` by default) switches all of it off.
+
 ### Claude windows that wait for you
 
 The Claude desktop app flashes its taskbar button only when the app is not in front. So when you work in one Claude window, a question in another Claude window gives no sign. A [Claude Code hook](https://docs.claude.com/en/docs/claude-code/hooks) can tell WinCraft instead.

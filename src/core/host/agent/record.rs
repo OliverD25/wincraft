@@ -1,0 +1,134 @@
+//! What the host does after a change an agent made: one audit line, and
+//! the notice with Undo (`notice.rs`), which it also answers.
+
+use std::time::SystemTime;
+
+use serde_json::{json, Value};
+use windows_sys::Win32::Foundation::LPARAM;
+use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
+
+use super::notice::{self, CLASS_NAME, TICK_MS};
+use super::{undo, Done};
+use crate::core::agent_audit::{self, Entry};
+use crate::core::agent_door::{Change, Request, Verify};
+use crate::core::host::{Host, AGENT_NOTICE_TIMER};
+use crate::core::notice::{click_point, Clock, Message, Notice};
+use crate::core::{clock, instance};
+
+impl Host {
+    /// Writes the audit line, names it in the reply, and shows the notice.
+    pub(super) fn after_agent_change(&mut self, request: &Request, done: Done, reply: &mut Value) {
+        let actor = if request.actor.is_empty() {
+            "agent"
+        } else {
+            request.actor.as_str()
+        };
+        let id = self.audit(
+            actor,
+            "cli",
+            &request.action,
+            agent_audit::inputs(request),
+            &done.changes,
+            Some(done.verify),
+        );
+        reply["audit_id"] = json!(id);
+        let now = clock::now_ms();
+        self.agent_notice
+            .batch
+            .add(now, done.what, done.changes, done.undo);
+        let message = self.agent_notice.batch.message();
+        self.show_agent_notice(&message, now);
+    }
+
+    /// One line in the audit log; its id, or None when it could not be
+    /// written.
+    fn audit(
+        &self,
+        actor: &str,
+        door: &str,
+        action: &str,
+        inputs: Value,
+        changes: &[Change],
+        verify: Option<Verify>,
+    ) -> Option<String> {
+        let id = agent_audit::id_at(clock::now_ms());
+        let line = agent_audit::line(&Entry {
+            id: &id,
+            time: &clock::local_iso(SystemTime::now()),
+            actor,
+            door,
+            action,
+            inputs,
+            changes,
+            verify,
+        });
+        match agent_audit::append(&self.plugins.data, &line) {
+            Ok(()) => Some(id),
+            Err(reason) => {
+                log::warn!("agent door: {reason}");
+                None
+            }
+        }
+    }
+
+    fn show_agent_notice(&mut self, message: &Message, now: u64) {
+        // The old notice goes first: a joined change replaces it.
+        self.agent_notice.shown = None;
+        if let Some(shown) = Notice::show(message, &instance::name(CLASS_NAME), self.hwnd) {
+            self.agent_notice.shown = Some((shown, Clock::new(now, message.has_button())));
+            unsafe { SetTimer(self.hwnd, AGENT_NOTICE_TIMER, TICK_MS, None) };
+        }
+    }
+
+    fn close_agent_notice(&mut self) {
+        self.agent_notice.shown = None;
+        unsafe { KillTimer(self.hwnd, AGENT_NOTICE_TIMER) };
+    }
+
+    pub(in crate::core::host) fn agent_notice_tick(&mut self) {
+        let now = clock::now_ms();
+        if self
+            .agent_notice
+            .shown
+            .as_ref()
+            .is_none_or(|(_, clock)| clock.expired(now))
+        {
+            self.close_agent_notice();
+        }
+    }
+
+    pub(in crate::core::host) fn agent_notice_hover(&mut self, on: bool) {
+        if let Some((_, clock)) = self.agent_notice.shown.as_mut() {
+            clock.hover(clock::now_ms(), on);
+        }
+    }
+
+    /// Undo puts back every change the notice names, through the same
+    /// calls, and says so; a click anywhere else closes the notice.
+    pub(in crate::core::host) fn agent_notice_click(&mut self, lparam: LPARAM) {
+        let point = click_point(lparam);
+        let on_button = self
+            .agent_notice
+            .shown
+            .as_ref()
+            .is_some_and(|(shown, _)| shown.on_button(point.x, point.y));
+        self.close_agent_notice();
+        if !on_button || !self.agent_notice.batch.can_undo() {
+            return;
+        }
+        let (undos, changes, text) = self.agent_notice.batch.take_undo();
+        for step in &undos {
+            undo(self, step);
+        }
+        log::info!("agent door: the user undid \"{text}\"");
+        self.audit(
+            "user",
+            "ui",
+            "undo",
+            json!({ "notice": text }),
+            &changes,
+            None,
+        );
+        self.show_agent_notice(&notice::undone(&text), clock::now_ms());
+    }
+}

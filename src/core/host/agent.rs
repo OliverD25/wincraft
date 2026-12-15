@@ -12,6 +12,8 @@ use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
 
 mod hotkey;
+pub(super) mod notice;
+mod record;
 mod settings;
 pub(super) mod target;
 #[cfg(test)]

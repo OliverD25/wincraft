@@ -129,6 +129,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
             WAKE_TIMER => "WM_TIMER (update check after a wake)".to_string(),
             HEALTHY_TIMER => "WM_TIMER (healthy report)".to_string(),
             NOTICE_TIMER => "WM_TIMER (update notice)".to_string(),
+            AGENT_NOTICE_TIMER => "WM_TIMER (agent notice)".to_string(),
             BADGE_TIMER => "WM_TIMER (taskbar number badges)".to_string(),
             RETRY_TIMER => "WM_TIMER (redelivery)".to_string(),
             REOPEN_TIMER => "WM_TIMER (palette reopen)".to_string(),
@@ -597,6 +598,23 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 }
                 _ => super::waits::copy_data(lparam),
             }
+        }
+        WM_TIMER if wparam == AGENT_NOTICE_TIMER => {
+            with_host_or_later(hwnd, msg, wparam, lparam, |host| host.agent_notice_tick());
+            0
+        }
+        // Only the agent door's notice reports its mouse to the host window.
+        crate::core::notice::WM_APP_NOTICE_HOVER => {
+            with_host_or_later(hwnd, msg, wparam, lparam, |host| {
+                host.agent_notice_hover(wparam != 0)
+            });
+            0
+        }
+        crate::core::notice::WM_APP_NOTICE_CLICK => {
+            with_host_or_later(hwnd, msg, wparam, lparam, |host| {
+                host.agent_notice_click(lparam)
+            });
+            0
         }
         WM_APP_AGENT => {
             with_host_or_later(hwnd, msg, wparam, lparam, |host| host.run_agent_requests());

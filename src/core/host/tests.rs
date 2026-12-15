@@ -1247,6 +1247,7 @@ fn test_host(
         chord_wait: None,
         win_digit_opened: None,
         deck_app: None,
+        agent_notice: Default::default(),
     };
     for index in host.plugins.wanted() {
         host.enable_slot(index);

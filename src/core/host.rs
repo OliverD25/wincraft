@@ -145,6 +145,8 @@ const BUTTONS_TIMER: usize = 0x5743_0007;
 const BUTTONS_SETTLE_MS: u32 = 400;
 /// Fires once, `update_timing::WAKE_DELAY` after the PC woke from sleep.
 const WAKE_TIMER: usize = 0x5743_0008;
+/// Checks whether the notice after an agent's change is due to go.
+const AGENT_NOTICE_TIMER: usize = 0x5743_0009;
 const WM_APP_NOTICE_CLICK: u32 = WM_APP + 23;
 /// Win+Alt+A, then a digit: the message the keyboard hook posts for a key it
 /// kept or for the end of the wait.
@@ -248,6 +250,8 @@ struct Host {
     /// The app of the taskbar button the strip last opened above, so Win
     /// and that button's digit again pick the next card.
     deck_app: Option<String>,
+    /// The notice after a change an agent made, and the changes it names.
+    agent_notice: agent::notice::AgentNotice,
 }
 
 /// What became of a Win+number that WindowDeck's hook kept.
@@ -469,6 +473,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         chord_wait: None,
         win_digit_opened: None,
         deck_app: None,
+        agent_notice: Default::default(),
     };
     HOST_WINDOW.with(|cell| cell.set(hwnd));
     HOST_HWND.store(hwnd as isize, Ordering::Relaxed);

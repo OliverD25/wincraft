@@ -71,10 +71,12 @@ impl Host {
             if request.dry_run { " (dry run)" } else { "" }
         );
         let outcome = dispatch(self, request);
-        if let Some(done) = &outcome.done {
+        let mut reply = outcome.reply;
+        if let Some(done) = outcome.done {
             log::info!("agent door: an agent {}", done.what);
+            self.after_agent_change(request, done, &mut reply);
         }
-        outcome.reply
+        reply
     }
 
     fn host_setting_value(&self, key: &str) -> Option<Value> {
