@@ -401,22 +401,10 @@ fn a_lock_drops_the_key_and_items_and_beats_a_run_still_going() {
 #[test]
 fn windows_locking_locks_the_vault() {
     use windows_sys::Win32::UI::WindowsAndMessaging::{WTS_SESSION_LOCK, WTS_SESSION_UNLOCK};
-    let old = keep::LockAfter::WindowsLocks;
-    assert!(locks_on(
-        WM_WTSSESSION_CHANGE,
-        WTS_SESSION_LOCK as WPARAM,
-        old
-    ));
-    assert!(!locks_on(
-        WM_WTSSESSION_CHANGE,
-        WTS_SESSION_UNLOCK as WPARAM,
-        old
-    ));
-    assert!(!locks_on(
-        host::PLUGIN_POST,
-        WTS_SESSION_LOCK as WPARAM,
-        old
-    ));
+    let on = |msg, wparam: u32| locks_on(msg, wparam as WPARAM, keep::LockAfter::WindowsLocks);
+    assert!(on(WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK));
+    assert!(!on(WM_WTSSESSION_CHANGE, WTS_SESSION_UNLOCK));
+    assert!(!on(host::PLUGIN_POST, WTS_SESSION_LOCK));
 
     let (handle, _) = unlocked();
     let mut plugin = Bitwarden {
