@@ -2,8 +2,8 @@
 
 Feature: claudedeck
 Status: approved 2026-11-15
-Updated: 2026-11-15
-Relies on: `Win+Alt+X`, `Open ClaudeDeck`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`
+Updated: 2026-12-15
+Relies on: `Win+Alt+X`, `Open ClaudeDeck`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
 
 ## The problem
 You run five or ten Claude Code chats at once in the Claude desktop app.
@@ -23,6 +23,8 @@ glance which chat needs you, and you get there with one key.
 - See how full each chat's context is before it compacts.
 - Keep your chats in your own groups and order; rows never jump around.
 - Watch Claude chats on your own servers too, over ssh.
+- Answer a chat's question or approval from a card above the taskbar,
+  without opening the chat.
 
 ## Proof points
 - Status marks: needs approval, asks you, done not seen, working, waits on
@@ -42,6 +44,11 @@ glance which chat needs you, and you get there with one key.
   docs/ui-map.md, "ClaudeDeck's own tray icon").
 - Servers: lists Claude chats on the ssh names you enter; nothing on a
   server is changed (source: docs/ui-map.md, ClaudeDeck "Servers" tab).
+- Answer from the card: a chat's question or approval waits on a card
+  above the taskbar for up to 2 minutes; pick an option, tick boxes, type
+  your own answer, or Allow once / Deny, without opening the chat; risky
+  commands need a second click (source: README, "Answer from the card";
+  docs/ui-map.md, "The answer card").
 - Free and open source, MIT, no telemetry (source: CONSTITUTION.md,
   principles 2 and 5).
 - QUESTION: how many chats do you run at once on a normal day? A real
@@ -59,8 +66,15 @@ glance which chat needs you, and you get there with one key.
   each status").
 - "It works with chats in any terminal": it lists the chats of the Claude
   desktop app on this PC, and chats on the servers you name.
-- "It sends you notifications" or "it makes a sound": it makes no sound;
-  the list, the tray badge and the tooltip are its only signals.
+- "It makes a sound": it makes no sound. Its signals are the list, the
+  tray badge, the tooltip and a card above the taskbar when a chat needs
+  you (**Notify when a chat needs you**, source: README, "Notice"). Do not
+  call the card a Windows notification: it is WinCraft's own card.
+- "It answers for you" or "it approves by itself": nothing is answered
+  without your click or key (source: README, "Answer from the card";
+  CONSTITUTION.md, principle 1).
+- "Answers chats on your servers": only chats on this PC can be answered
+  from the card (source: README, "Answer from the card").
 - "Works on Windows 10": WinCraft targets Windows 11 and is not tested on
   Windows 10.
 - Any speed number: none is measured for ClaudeDeck yet.

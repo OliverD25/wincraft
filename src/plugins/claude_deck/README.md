@@ -464,6 +464,12 @@ a job's command line as the server reports it.
 - **Notify when a chat needs you**: a card above the taskbar when a chat
   asks you something or waits for your approval (on by default; see
   Notice).
+- **Answer from the card**: a question or an approval from a chat on this
+  PC waits on the card, so you answer it there or in **Waits for you**
+  (on by default; see "Answer from the card").
+- **Hold a question on the card (seconds)**: how long it waits there
+  before it goes to the chat as before (10 to 600, 120 by default). A
+  longer time needs **Connect to Claude Code** again.
 - Under **View** (called "On each row" before 2026-11-18; the saved
   settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
   what it does)**, **Time in the status**, **Project and branch**, **Job
@@ -497,6 +503,40 @@ server. The × closes the card; the mark and the tray count stay.
 - It needs the **Claude Code hook** (Settings → ClaudeDeck → **Claude
   Code**) for app chats, and ClaudeDeck must be reading: living in the
   tray (the default) or open.
+
+## Answer from the card
+
+A chat on this PC that asks a question (Claude's question card) or waits
+for a permission can be answered on the card, without opening the chat.
+WinCraft's hook keeps the chat waiting for up to **Hold a question on the
+card (seconds)**, 2 minutes by default; then the question goes to the
+chat as before.
+
+- A question: its options as rows. One question with one choice: a click
+  sends it. Check boxes: tick, then **Send**. **Other: type your own
+  answer**: click it and type. Several questions: one after another
+  ("1 of 3", **Back**, **Next**), then **Send all** sends every answer at
+  once. Resting the mouse on an option shows what it means.
+- An approval: the command, **Allow once** and **Deny**. Never "always
+  allow", and no permission rule is written. A command that can delete or
+  overwrite things (`rm`, `del`, `Remove-Item`, `git push --force`,
+  `git reset --hard`, `git clean`, `DROP`, `TRUNCATE`, `format` and the
+  like) shows in red, and **Allow once** asks **Allow anyway?** first.
+- "Goes to the app in 1:40" counts down. **Answer in the app** lets the
+  question go to the chat now and opens it; the × lets it go too.
+- The same controls unfold under the chat's row in **Waits for you**.
+- `Win+Alt+U` (**ClaudeDeck: Answer on the card**) gives the card the
+  keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
+  sends, a letter starts **Other**, `Esc` gives the keyboard back.
+- No hold, and the chat asks in the app at once as before: when the
+  chat's window is in front, while Windows asks for quiet, when
+  **Answer from the card** or **Notify when a chat needs you** is off,
+  when WinCraft is not running, and for server chats.
+- Nothing is ever answered without your click or key. The first answer
+  wins: if you answer in the app, the card says "Answered in the app".
+- It needs the **Claude Code hook**, connected by this WinCraft or later:
+  a hook connected by an older WinCraft says "needs an update"; click
+  **Connect to Claude Code** again.
 
 ## Stats
 
@@ -562,7 +602,9 @@ folder, with "(not listed)". Times are this PC's local time.
 ## What ClaudeDeck never does
 
 - It never archives, closes or sends a message to a chat. A click only
-  brings the chat's own window to the front. Three actions you pick
+  brings the chat's own window to the front. The one exception is your
+  own answer on the card or in **Waits for you** (see "Answer from the
+  card"), sent only by your click or key. Three actions you pick
   change something: **Rename the chat…** renames it in the Claude app too
   (see "Privacy" below), **Show in the Claude app** makes the app's main
   window show that chat, **Fork in a terminal** starts a new chat, and
