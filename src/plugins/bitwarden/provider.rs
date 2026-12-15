@@ -116,6 +116,25 @@ impl SearchProvider for VaultSearch {
                 self.run(Job::Copy(Fetch::Totp, id));
                 Reply::Hide
             }
+            Command::Card(what, id) => {
+                self.run(Job::Copy(what, id));
+                Reply::Hide
+            }
+            Command::Notes(id) => {
+                let mut vault = lock(&self.handle);
+                let notes = vault
+                    .items
+                    .iter()
+                    .find(|item| item.id == id)
+                    .map(|item| item.notes.clone())
+                    .filter(|notes| !notes.is_empty());
+                if let Some(notes) = notes {
+                    vault.copies.push(Clip::Secret(Fetch::Notes, notes));
+                    drop(vault);
+                    jobs::wake(&self.handle);
+                }
+                Reply::Hide
+            }
             Command::Username(id) => {
                 let mut vault = lock(&self.handle);
                 let username = vault

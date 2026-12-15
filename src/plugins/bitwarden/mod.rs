@@ -1,13 +1,16 @@
 //! Bitwarden: search the vault in the palette behind `bw `, and copy a
-//! password, a username or a 2FA code, through the official Bitwarden CLI.
+//! password, a username, a 2FA code, notes or a card's fields, through the
+//! official Bitwarden CLI.
 //! The session key and the items stay in memory and go at every lock.
 
+mod card;
 mod jobs;
 mod parse;
 mod password_box;
 mod provider;
 mod rows;
 mod runner;
+mod search_words;
 mod secret;
 mod vault;
 mod work;
@@ -93,7 +96,7 @@ impl WinCraftPlugin for Bitwarden {
         PluginMetadata {
             id: ID,
             name: "Bitwarden",
-            description: "Search your Bitwarden vault in the palette and copy a password, username or 2FA code, through the official Bitwarden CLI.",
+            description: "Search your Bitwarden vault in the palette and copy a password, username, 2FA code, notes or card, through the official Bitwarden CLI.",
             author: "community",
             version: "1.0.0",
             readme: include_str!("README.md"),
@@ -121,7 +124,7 @@ impl WinCraftPlugin for Bitwarden {
             SettingField {
                 key: "clear_seconds",
                 label: "Clear the clipboard after (seconds)",
-                help: "A copied password or 2FA code is cleared after this time, if it is still on the clipboard.",
+                help: "Anything WinCraft copies from the vault, except a username, is cleared after this time, if it is still on the clipboard.",
                 kind: FieldKind::Number {
                     min: MIN_CLEAR,
                     max: MAX_CLEAR,
@@ -201,7 +204,7 @@ impl WinCraftPlugin for Bitwarden {
     fn status(&self) -> Option<String> {
         let vault = lock(&self.handle);
         Some(match &vault.phase {
-            Phase::Ready => format!("Unlocked in WinCraft \u{b7} {} logins", vault.items.len()),
+            Phase::Ready => format!("Unlocked in WinCraft \u{b7} {} items", vault.items.len()),
             Phase::Loading => "Unlocked in WinCraft \u{b7} reading the vault".to_string(),
             Phase::NotInstalled => "The Bitwarden CLI is not installed".to_string(),
             Phase::SignedOut => "Not signed in: run bw login in a terminal".to_string(),

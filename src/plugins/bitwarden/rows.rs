@@ -2,10 +2,11 @@
 //! searched yet, or the items that match, with the keys that copy from them.
 
 use crate::search::{Action, Choice, Glyph, IconRef, ResultItem};
-use crate::ui::fuzzy;
 
-use super::parse::{host_of, web_address, Item};
+use super::parse::{host_of, web_address, Item, Kind};
+use super::search_words;
 use super::vault::Phase;
+use super::work::Fetch;
 use super::ID;
 
 pub const GROUP: &str = "Bitwarden";
@@ -22,6 +23,12 @@ pub const COPY_PASSWORD: &str = "Copy password";
 pub const COPY_USERNAME: &str = "Copy username";
 pub const COPY_TOTP: &str = "Copy 2FA code";
 pub const OPEN_SITE: &str = "Open site";
+pub const COPY_NOTES: &str = "Copy notes";
+pub const COPY_CARD_NUMBER: &str = "Copy card number";
+pub const COPY_EXPIRY: &str = "Copy expiry";
+pub const COPY_CODE: &str = "Copy security code";
+pub const COPY_HOLDER: &str = "Copy cardholder name";
+pub const NOTE_LINE: &str = "Secure note";
 
 /// What a row's `Action::Provider` asks the provider for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,7 +38,18 @@ pub enum Command {
     Password(String),
     Username(String),
     Totp(String),
+    Notes(String),
+    /// A card field: `Fetch::CardNumber` and the others.
+    Card(Fetch, String),
 }
+
+/// The words of the card fields in a command's text.
+const CARD_WORDS: [(&str, Fetch); 4] = [
+    ("card-number", Fetch::CardNumber),
+    ("card-expiry", Fetch::CardExpiry),
+    ("card-code", Fetch::CardCode),
+    ("card-name", Fetch::CardName),
+];
 
 impl Command {
     pub fn text(&self) -> String {
@@ -41,6 +59,14 @@ impl Command {
             Command::Password(id) => format!("password:{id}"),
             Command::Username(id) => format!("username:{id}"),
             Command::Totp(id) => format!("totp:{id}"),
+            Command::Notes(id) => format!("notes:{id}"),
+            Command::Card(what, id) => {
+                let word = CARD_WORDS
+                    .iter()
+                    .find(|(_, field)| field == what)
+                    .map_or("card-number", |(word, _)| word);
+                format!("{word}:{id}")
+            }
         }
     }
 
@@ -49,9 +75,14 @@ impl Command {
             Some(("password", id)) => Some(Command::Password(id.to_string())),
             Some(("username", id)) => Some(Command::Username(id.to_string())),
             Some(("totp", id)) => Some(Command::Totp(id.to_string())),
+            Some(("notes", id)) => Some(Command::Notes(id.to_string())),
+            Some((word, id)) => CARD_WORDS
+                .iter()
+                .find(|(card, _)| *card == word)
+                .map(|(_, what)| Command::Card(*what, id.to_string())),
             None if text == "unlock" => Some(Command::Unlock),
             None if text == "retry" => Some(Command::Retry),
-            _ => None,
+            None => None,
         }
     }
 }
@@ -114,27 +145,37 @@ pub fn state_row(phase: &Phase) -> Option<ResultItem> {
     Some(row)
 }
 
-/// A match in the name ranks above one in the username or the address.
-const NOT_IN_NAME: i32 = 5;
-
 /// How well an item matches what is typed, or None when it does not.
 pub fn score(item: &Item, text: &str) -> Option<i32> {
-    let text = text.trim();
-    let others = [
-        Some(item.username.as_str()),
-        item.uri.as_deref().and_then(host_of).as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .filter(|words| !words.is_empty())
-    .filter_map(|words| fuzzy::score(text, words))
-    .max()
-    .map(|score| score - NOT_IN_NAME);
-    fuzzy::score(text, &item.name).max(others)
+    search_words::score(item, text)
+}
+
+fn row(item: &Item, subtitle: String, icon: Glyph, score: i32) -> ResultItem {
+    ResultItem {
+        group: GROUP.to_string(),
+        title: item.name.clone(),
+        subtitle,
+        icon: IconRef::Glyph(icon),
+        score,
+        // No usage_key: the palette would save picks and typed text to disk.
+        ..Default::default()
+    }
 }
 
 /// The palette's row for an item.
 pub fn item_row(item: &Item, score: i32) -> ResultItem {
+    match item.kind {
+        Kind::Login => login_row(item, score),
+        Kind::Note => note_row(item, score),
+        Kind::Card => card_row(item, score),
+    }
+}
+
+fn notes_choice(item: &Item) -> Choice {
+    provider(COPY_NOTES, Command::Notes(item.id.clone()))
+}
+
+fn login_row(item: &Item, score: i32) -> ResultItem {
     let host = item.uri.as_deref().and_then(host_of);
     let subtitle = [Some(item.username.clone()), host]
         .into_iter()
@@ -143,13 +184,20 @@ pub fn item_row(item: &Item, score: i32) -> ResultItem {
         .collect::<Vec<_>>()
         .join(" \u{b7} ");
     let site = item.uri.as_deref().and_then(web_address);
+    let notes = !item.notes.is_empty();
+    // A login kept only for its notes copies those on Enter.
+    let notes_first = notes && !item.password;
+    let enter = if notes_first {
+        notes_choice(item)
+    } else {
+        provider(COPY_PASSWORD, Command::Password(item.id.clone()))
+    };
+    let mut more = Vec::new();
+    if notes && !notes_first {
+        more.push(notes_choice(item));
+    }
     ResultItem {
-        group: GROUP.to_string(),
-        title: item.name.clone(),
-        subtitle,
-        icon: IconRef::Glyph(Glyph::Globe),
-        score,
-        enter: Some(provider(COPY_PASSWORD, Command::Password(item.id.clone()))),
+        enter: Some(enter),
         shift_enter: (!item.username.is_empty())
             .then(|| provider(COPY_USERNAME, Command::Username(item.id.clone()))),
         ctrl_enter: item
@@ -159,8 +207,42 @@ pub fn item_row(item: &Item, score: i32) -> ResultItem {
             label: OPEN_SITE.to_string(),
             action: Action::OpenUrl(site.to_string()),
         }),
-        // No usage_key: the palette would save picks and typed text to disk.
-        ..Default::default()
+        more,
+        ..row(item, subtitle, Glyph::Globe, score)
+    }
+}
+
+fn with_folder(line: String, item: &Item) -> String {
+    if item.folder.is_empty() {
+        line
+    } else {
+        format!("{line} \u{b7} {}", item.folder)
+    }
+}
+
+fn note_row(item: &Item, score: i32) -> ResultItem {
+    let subtitle = with_folder(NOTE_LINE.to_string(), item);
+    ResultItem {
+        enter: Some(notes_choice(item)),
+        ..row(item, subtitle, Glyph::Command, score)
+    }
+}
+
+fn card_row(item: &Item, score: i32) -> ResultItem {
+    let line = item.card.clone().unwrap_or_default().line();
+    let card = |label: &str, what: Fetch| provider(label, Command::Card(what, item.id.clone()));
+    let mut more = vec![
+        card(COPY_EXPIRY, Fetch::CardExpiry),
+        card(COPY_CODE, Fetch::CardCode),
+        card(COPY_HOLDER, Fetch::CardName),
+    ];
+    if !item.notes.is_empty() {
+        more.push(notes_choice(item));
+    }
+    ResultItem {
+        enter: Some(card(COPY_CARD_NUMBER, Fetch::CardNumber)),
+        more,
+        ..row(item, line, Glyph::Command, score)
     }
 }
 

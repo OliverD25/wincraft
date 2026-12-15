@@ -5,6 +5,7 @@
 use std::sync::MutexGuard;
 use std::time::Duration;
 
+use super::card::{self, Full};
 use super::parse::{self, Status};
 use super::runner::{short_error, Bw, RunError};
 use super::secret::{wipe, wipe_bytes, Secret};
@@ -143,20 +144,24 @@ pub fn unlock(handle: &Handle, bw: &dyn Bw, password: Secret) {
     load(handle, bw, generation);
 }
 
-/// `bw list items`, keeping only what the palette shows.
+/// `bw list items` and `bw list folders`, keeping only what the palette
+/// shows and searches. Folder names are a help, not a need: without them
+/// the items are still kept.
 pub fn load(handle: &Handle, bw: &dyn Bw, generation: u64) {
     let Some(session) = lock(handle).session() else {
         return;
     };
     lock(handle).set_phase(Phase::Loading, generation);
-    let result = bw.run(
-        &["list", "items"],
-        &session_env(&Some(session.clone())),
-        LIST_WAIT,
-    );
+    let key = Some(session.clone());
+    let env = session_env(&key);
+    let result = bw.run(&["list", "items"], &env, LIST_WAIT);
     let phase = match result {
         Ok(mut out) if out.ok => {
-            let items = parse::items(&out.stdout);
+            let folders = match bw.run(&["list", "folders"], &env, LIST_WAIT) {
+                Ok(folders) if folders.ok => parse::folders(&folders.stdout).unwrap_or_default(),
+                _ => Default::default(),
+            };
+            let items = parse::items(&out.stdout, &folders);
             wipe_bytes(&mut out.stdout);
             match items {
                 Some(items) => {
@@ -172,39 +177,99 @@ pub fn load(handle: &Handle, bw: &dyn Bw, generation: u64) {
     lock(handle).set_phase(phase, generation);
 }
 
-/// What `bw get` reads for one item.
+/// One thing WinCraft copies from an item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fetch {
     Password,
     Totp,
+    /// The item's notes, from memory.
+    Notes,
+    CardNumber,
+    CardExpiry,
+    CardCode,
+    CardName,
 }
 
 impl Fetch {
+    /// In error lines: "WinCraft could not copy the password".
     pub fn arg(self) -> &'static str {
         match self {
             Fetch::Password => "password",
             Fetch::Totp => "totp",
+            Fetch::Notes => "notes",
+            Fetch::CardNumber => "card number",
+            Fetch::CardExpiry => "expiry",
+            Fetch::CardCode => "security code",
+            Fetch::CardName => "cardholder name",
         }
     }
 
-    /// For notices: "Password copied", "2FA code copied".
+    /// For notices: "Password copied", "Card number copied".
     pub fn noun(self) -> &'static str {
         match self {
             Fetch::Password => "Password",
             Fetch::Totp => "2FA code",
+            Fetch::Notes => "Notes",
+            Fetch::CardNumber => "Card number",
+            Fetch::CardExpiry => "Expiry",
+            Fetch::CardCode => "Security code",
+            Fetch::CardName => "Cardholder name",
         }
+    }
+
+    /// Takes its card field out; the others are wiped when `full` drops.
+    fn take_from(self, full: &mut Full) -> Secret {
+        std::mem::take(match self {
+            Fetch::CardExpiry => &mut full.expiry,
+            Fetch::CardCode => &mut full.code,
+            Fetch::CardName => &mut full.holder,
+            _ => &mut full.number,
+        })
     }
 }
 
-/// `bw get password <id>` or `bw get totp <id>`, the key in the child's
-/// environment.
-pub fn fetch(handle: &Handle, bw: &dyn Bw, what: Fetch, id: &str) -> Result<Secret, String> {
+/// The session key, or why there is none, for an item with this id.
+fn session_for(handle: &Handle, id: &str) -> Result<Secret, String> {
     if !parse::valid_id(id) {
         return Err("WinCraft did not run Bitwarden: the item id looks wrong.".to_string());
     }
-    let session = lock(handle).session().ok_or(UNLOCK_FIRST.to_string())?;
+    lock(handle).session().ok_or(UNLOCK_FIRST.to_string())
+}
+
+/// What WinCraft copies for `what`: `bw get password <id>` or
+/// `bw get totp <id>`, a card field from `bw get item <id>`, or the notes
+/// kept in memory. The key goes in the child's environment.
+pub fn fetch(handle: &Handle, bw: &dyn Bw, what: Fetch, id: &str) -> Result<Secret, String> {
+    let session = session_for(handle, id)?;
+    let text = match what {
+        Fetch::Password | Fetch::Totp => get(bw, &session, what.arg(), id)?,
+        Fetch::Notes => lock(handle)
+            .items
+            .iter()
+            .find(|item| item.id == id)
+            .map(|item| item.notes.clone())
+            .unwrap_or_default(),
+        _ => what.take_from(&mut card(handle, bw, id)?),
+    };
+    if text.is_empty() {
+        return Err(format!("Bitwarden has no {} for this item.", what.arg()));
+    }
+    Ok(text)
+}
+
+/// Every field of the card with this id, from `bw get item <id>`.
+pub fn card(handle: &Handle, bw: &dyn Bw, id: &str) -> Result<Full, String> {
+    let session = session_for(handle, id)?;
+    let text = get(bw, &session, "item", id)?;
+    let full = card::full(text.expose().as_bytes());
+    drop(text);
+    full.ok_or("WinCraft could not read this card.".to_string())
+}
+
+/// `bw get <what> <id>`'s answer, trimmed of its line end.
+fn get(bw: &dyn Bw, session: &Secret, what: &str, id: &str) -> Result<Secret, String> {
     let result = bw.run(
-        &["get", what.arg(), id],
+        &["get", what, id],
         &session_env(&Some(session.clone())),
         GET_WAIT,
     );
@@ -216,9 +281,6 @@ pub fn fetch(handle: &Handle, bw: &dyn Bw, what: Fetch, id: &str) -> Result<Secr
     let text = Secret::new(text);
     if !out.ok {
         return Err(short_error(&out.stderr, &[session.expose(), text.expose()]));
-    }
-    if text.is_empty() {
-        return Err(format!("Bitwarden has no {} for this item.", what.arg()));
     }
     Ok(text)
 }

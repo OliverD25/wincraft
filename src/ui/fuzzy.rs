@@ -143,6 +143,29 @@ pub fn main_run(query: &str, text: &str) -> Option<std::ops::Range<usize>> {
     None
 }
 
+/// True when `a` and `b` are the same apart from at most one typo: one wrong,
+/// missing or extra letter, or two neighbouring letters swapped (the
+/// Damerau rule). Case is ignored.
+pub fn within_one_edit(a: &str, b: &str) -> bool {
+    let a: Vec<char> = a.chars().flat_map(char::to_lowercase).collect();
+    let b: Vec<char> = b.chars().flat_map(char::to_lowercase).collect();
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    if long.len() - short.len() > 1 {
+        return false;
+    }
+    let Some(at) = (0..short.len()).find(|&i| short[i] != long[i]) else {
+        return true;
+    };
+    if short.len() < long.len() {
+        return short[at..] == long[at + 1..];
+    }
+    let swapped = at + 1 < short.len()
+        && short[at] == long[at + 1]
+        && short[at + 1] == long[at]
+        && short[at + 2..] == long[at + 2..];
+    swapped || short[at + 1..] == long[at + 1..]
+}
+
 fn is_boundary(c: char) -> bool {
     c.is_whitespace() || matches!(c, ':' | '-' | '_' | '/' | '.' | '+' | '(')
 }
@@ -162,6 +185,20 @@ mod tests {
         assert!(score_words("", words).is_none());
         assert!(score_words("night", "").is_none());
         assert!(score_words("night", words) > score_words("ni", words));
+    }
+
+    #[test]
+    fn one_typo_is_forgiven_and_two_are_not() {
+        assert!(within_one_edit("github", "github"));
+        assert!(within_one_edit("gitbub", "github"), "one wrong letter");
+        assert!(within_one_edit("gthub", "github"), "one missing letter");
+        assert!(within_one_edit("gitthub", "github"), "one extra letter");
+        assert!(within_one_edit("gihtub", "github"), "two letters swapped");
+        assert!(within_one_edit("GitHub", "githbu"));
+        assert!(!within_one_edit("gibhtu", "github"), "two typos");
+        assert!(!within_one_edit("git", "github"));
+        assert!(!within_one_edit("ghitub", "githbu"));
+        assert!(within_one_edit("", "a"));
     }
 
     #[test]

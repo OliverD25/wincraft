@@ -17,6 +17,7 @@ pub fn wipe_bytes(bytes: &mut Vec<u8>) {
     bytes.clear();
 }
 
+#[derive(Default, PartialEq, Eq)]
 pub struct Secret(String);
 
 impl Secret {

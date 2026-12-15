@@ -1,12 +1,13 @@
 //! Every test here uses a fake `bw`; none runs the real one. The vault data
 //! is made up ("Example login").
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
 use super::jobs::{copied_line, Job};
-use super::parse::{self, Item, Status};
+use super::parse::{self, Item, Kind, Status};
 use super::provider::{rows_for, VaultSearch, SCOPE};
 use super::rows::{self, Command};
 use super::runner::{candidates, short_error, Bw, Homes, Output, RunError};
@@ -108,16 +109,22 @@ fn status_json_gives_each_state() {
 
 #[test]
 fn only_the_shown_fields_of_logins_are_kept() {
-    let items = parse::items(ITEMS.as_bytes()).unwrap();
+    let items = parse::items(ITEMS.as_bytes(), &HashMap::new()).unwrap();
     assert_eq!(
         items,
         vec![
             Item {
+                id: "3333-cccc".to_string(),
+                name: "A secure note".to_string(),
+                kind: Kind::Note,
+                notes: Secret::new("text".to_string()),
+                ..Item::default()
+            },
+            Item {
                 id: "2222-bbbb".to_string(),
                 name: "Bank".to_string(),
-                username: String::new(),
-                uri: None,
-                totp: false,
+                password: true,
+                ..Item::default()
             },
             Item {
                 id: "1111-aaaa".to_string(),
@@ -125,14 +132,17 @@ fn only_the_shown_fields_of_logins_are_kept() {
                 username: "ann@example.com".to_string(),
                 uri: Some("https://www.example.com/login".to_string()),
                 totp: true,
+                password: true,
+                notes: Secret::new("secret note".to_string()),
+                ..Item::default()
             },
         ]
     );
     let kept = format!("{items:?}");
     for secret in ["hunter2", "otpauth", "secret note"] {
-        assert!(!kept.contains(secret), "{secret} was kept");
+        assert!(!kept.contains(secret), "{secret} was printed");
     }
-    assert!(parse::items(b"{}").is_none());
+    assert!(parse::items(b"{}", &HashMap::new()).is_none());
 }
 
 #[test]
@@ -199,6 +209,8 @@ fn example() -> Item {
         username: "ann@example.com".to_string(),
         uri: Some("https://www.example.com/login".to_string()),
         totp: true,
+        password: true,
+        ..Item::default()
     }
 }
 
@@ -321,7 +333,7 @@ fn unlocking_passes_the_password_only_in_the_childs_environment() {
         .all(|(args, _)| !args.iter().any(|arg| arg.contains("S3SSI0N"))));
     let vault = lock(&handle);
     assert_eq!(vault.phase, Phase::Ready);
-    assert_eq!(vault.items.len(), 2);
+    assert_eq!(vault.items.len(), 3);
     assert!(vault.password_box.is_none() && vault.open_palette && vault.unlocked());
 }
 
@@ -410,7 +422,7 @@ fn syncing_reads_the_items_again() {
     let (handle, bw) = unlocked();
     lock(&handle).items.clear();
     work::sync(&handle, &bw).unwrap();
-    assert_eq!(lock(&handle).items.len(), 2);
+    assert_eq!(lock(&handle).items.len(), 3);
     lock(&handle).forget();
     assert_eq!(work::sync(&handle, &bw).unwrap_err(), work::UNLOCK_FIRST);
 }
@@ -537,3 +549,6 @@ fn the_clear_setting_stays_in_range() {
     );
     assert_eq!(clear_seconds(&serde_json::json!({"clear_seconds": 45})), 45);
 }
+
+mod kinds;
+mod search;
