@@ -189,7 +189,12 @@ opens it, and × and Delete remove rows.
 3. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's last line then shows
    v0.20.165.
-4. Press `Win+Alt+Q`. The palette opens with `bw ` typed and one row,
+4. Your WinCraft saved the old hotkey, so set the new one once: right-click
+   the WinCraft tray icon, click **Settings…**, then **Hotkeys** in the
+   left list. Type "Bitwarden" in **Search by name, plugin or keys**.
+   Click the row **Bitwarden: Search** and click **Reset to default**. The
+   row now shows `Win+Alt+Q`. Close Settings.
+   Then press `Win+Alt+Q`. The palette opens with `bw ` typed and one row,
    **Unlock Bitwarden**. Press `Enter`. The box **WinCraft · Unlock
    Bitwarden** opens. Type your master password and press `Enter`.
 5. The palette opens again on `bw `. Type part of a site name, for
