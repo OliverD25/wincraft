@@ -1,7 +1,7 @@
 # Stage A1 'Agent door'
 
 > **🟡 Running** · **0 of 4 points met** · `░░░░░░░░░░` 0%
-> **Now:** step 0 (Bitwarden stays unlocked for a day or a week) is being built; A1 step 1 comes next.
+> **Now:** step 0 is released (0.20.169); step 1 (command names and risk) is being built.
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-15 · roadmap v1 · board: none
