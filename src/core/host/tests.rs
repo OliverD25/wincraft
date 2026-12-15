@@ -8,7 +8,7 @@ use crate::store::release_lookup::CheckError;
 use std::rc::Rc;
 
 use crate::core::traits::{
-    HotkeyAction, PaletteCommand, StripLook, TrayAction, TrayToggle, WindowGroups,
+    HotkeyAction, PaletteCommand, Risk, StripLook, TrayAction, TrayToggle, WindowGroups,
 };
 use crate::core::ui_bridge::{ArrangeView, ArrangeWindow, LayoutAction};
 
@@ -176,6 +176,12 @@ impl WinCraftPlugin for FakePlugin {
     fn palette_commands(&self) -> Vec<PaletteCommand> {
         vec![PaletteCommand {
             id: 7,
+            name: "tidy-up",
+            risk: if self.id == "fake_confirm" {
+                Risk::High
+            } else {
+                Risk::Medium
+            },
             label: "Tidy up",
             hint: "tidy",
             words: "",
@@ -2635,7 +2641,7 @@ fn the_detailed_log_commands_are_in_the_palette_and_deleting_asks_twice() {
     ] {
         assert_eq!(find(plain).toggle, None, "{plain:?} is a plain command");
     }
-    assert_eq!(arrange::host_slug(HostCommand::DetailedLog), "detailed-log");
+    assert_eq!(HostCommand::DetailedLog.name(), "detailed-log");
 }
 
 #[test]
@@ -2652,7 +2658,7 @@ fn the_detailed_log_toggle_says_its_state_in_words_and_keeps_its_title() {
     let look = detailed_log::toggle_look();
     assert_eq!((look.icon_on, look.icon_off), ("circle-dot", "circle"));
     assert_eq!(look.tile, [0xb8, 0x48, 0x3a]);
-    assert_eq!(detailed_log::TOGGLE_TITLE, "Detailed log");
+    assert_eq!(registry::DETAILED_LOG_TITLE, "Detailed log");
     assert_eq!(detailed_log::subtitle(HostCommand::OpenSettings), None);
     assert!(detailed_log::host_toggle_look(HostCommand::DetailedLogMark).is_none());
     // The host sends this toggle's state with the plugins' states.

@@ -9,7 +9,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP, WM_PAINT
 
 use crate::core::config::{SearchConfig, ThemeChoice, ThemeName};
 use crate::core::tips::TipsConfig;
-use crate::core::traits::FieldKind;
+use crate::core::traits::{FieldKind, Risk};
 
 /// Posted to the host window when the UI thread has queued a request. The host
 /// drains the channel inside its normal borrow, exactly like a tray click.
@@ -63,6 +63,38 @@ pub enum HostCommand {
     MarkAllSeen,
     TogglePlugin(usize),
     Exit,
+}
+
+impl HostCommand {
+    /// The stable name after "wincraft." in the public name. It is also the
+    /// id of the command's shortcut in config.json, so it never changes.
+    pub fn name(self) -> &'static str {
+        match self {
+            HostCommand::OpenSettings => "open-settings",
+            HostCommand::OpenStore => "plugin-store",
+            HostCommand::OpenLayout => "saved-layout",
+            HostCommand::OpenAbout => "about",
+            HostCommand::OpenConfig => "config-file",
+            HostCommand::OpenLog => "log-file",
+            HostCommand::UpdateWinCraft => "update",
+            HostCommand::DetailedLog => "detailed-log",
+            HostCommand::DetailedLogMark => "detailed-log-mark",
+            HostCommand::DetailedLogReport => "detailed-log-report",
+            HostCommand::DetailedLogDelete => "detailed-log-delete",
+            HostCommand::PaletteCentre => "palette-centre",
+            HostCommand::MarkAllSeen => "mark-all-seen",
+            HostCommand::Exit => "quit",
+            HostCommand::TogglePlugin(_) => "turn-on-off",
+        }
+    }
+
+    pub fn risk(self) -> Risk {
+        match self {
+            HostCommand::Exit | HostCommand::DetailedLogDelete => Risk::High,
+            HostCommand::UpdateWinCraft | HostCommand::TogglePlugin(_) => Risk::Medium,
+            _ => Risk::Low,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

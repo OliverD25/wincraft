@@ -37,8 +37,8 @@ use crate::core::live_windows::{self as windows, handles_in};
 use crate::core::strip_groups;
 use crate::core::taskbar_order as order;
 use crate::core::traits::{
-    FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, SettingField,
-    TrayAction, WinCraftPlugin, WindowGroups,
+    FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, Risk,
+    SettingField, TrayAction, WinCraftPlugin, WindowGroups,
 };
 use crate::core::ui_bridge::{
     ActionKind, ArrangeAction, ArrangeDesktop, ArrangeGroup, LayoutAction, LayoutApp, LayoutEntry,

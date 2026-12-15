@@ -48,6 +48,7 @@ pub mod plugin_tray;
 pub mod quick_pins;
 pub mod quit;
 pub mod raw_input;
+pub mod registry;
 pub mod release_cache;
 pub mod release_notes;
 pub mod server_jobs;

@@ -557,6 +557,8 @@ impl WinCraftPlugin for LayoutKeeper {
     fn palette_commands(&self) -> Vec<PaletteCommand> {
         vec![PaletteCommand {
             id: COMMAND_OPEN_STATE,
+            name: "open-state-file",
+            risk: Risk::Low,
             label: "Open state file",
             hint: "",
             words: "",

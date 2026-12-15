@@ -17,9 +17,6 @@ const STILL_ON_TEXT: &str = "The detailed log is still on. WinCraft records keys
 const OFF_TEXT: &str =
     "WinCraft stopped the detailed log. Its files stay on this PC until you delete them.";
 
-/// The switch's title in the palette. It never changes with the state, so
-/// search and recall stay stable.
-pub(super) const TOGGLE_TITLE: &str = "Detailed log";
 /// Words that find the switch: what the old titles said, and what it is.
 pub(super) const TOGGLE_WORDS: &str = "turn on turn off toggle debug logging record";
 const ON_LINE: &str = "Recording keys, window titles and palette text on this PC";

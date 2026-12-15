@@ -23,8 +23,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use crate::core::clock::tick_ms;
 use crate::core::desktop_manager::{self, DesktopManager};
 use crate::core::traits::{
-    FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, SettingField,
-    WinCraftPlugin,
+    FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, Risk,
+    SettingField, WinCraftPlugin,
 };
 use crate::core::ui_bridge::{ArrangeAction, Prompt};
 use crate::core::window_names::{self, Names};
@@ -997,6 +997,8 @@ impl WinCraftPlugin for WindowNamer {
     fn palette_commands(&self) -> Vec<PaletteCommand> {
         vec![PaletteCommand {
             id: COMMAND_CLEAR_ALL,
+            name: "clear-all-names",
+            risk: Risk::High,
             label: "Clear all names",
             hint: "",
             words: "",

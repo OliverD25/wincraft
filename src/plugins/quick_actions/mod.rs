@@ -468,6 +468,8 @@ impl WinCraftPlugin for QuickActions {
             .iter()
             .map(|entry| PaletteCommand {
                 id: entry.id,
+                name: entry.name,
+                risk: entry.risk,
                 label: entry.label,
                 hint: "",
                 words: entry.words,

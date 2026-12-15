@@ -56,6 +56,7 @@ impl PluginSet {
         keys: Box<dyn Registrar>,
         data: PathBuf,
     ) -> Self {
+        registry::log_all(&plugins);
         Self {
             hwnd,
             slots: plugins
@@ -599,34 +600,7 @@ impl PluginSet {
     pub(super) fn palette_entries(&self, plugins: &[PluginInfo]) -> Vec<PaletteEntry> {
         let mut entries = Vec::new();
         let host_group = "WinCraft".to_string();
-        for (command, label) in [
-            (HostCommand::OpenSettings, "Open settings"),
-            (HostCommand::OpenStore, "Plugin store"),
-            (HostCommand::OpenLayout, "Saved window layout"),
-            (HostCommand::OpenAbout, "About WinCraft"),
-            (HostCommand::OpenConfig, "Open the config file"),
-            (HostCommand::OpenLog, "Open the log file"),
-            (HostCommand::UpdateWinCraft, "Update WinCraft"),
-            (HostCommand::DetailedLog, detailed_log::TOGGLE_TITLE),
-            (
-                HostCommand::DetailedLogMark,
-                "Detailed log: Mark this moment",
-            ),
-            (
-                HostCommand::DetailedLogReport,
-                "Detailed log: Save a report",
-            ),
-            (
-                HostCommand::DetailedLogDelete,
-                "Detailed log: Delete the files",
-            ),
-            (
-                HostCommand::PaletteCentre,
-                "Palette: Move back to the centre",
-            ),
-            (HostCommand::MarkAllSeen, "Mark all windows as seen"),
-            (HostCommand::Exit, "Quit WinCraft"),
-        ] {
+        for (command, label) in registry::HOST_COMMANDS {
             entries.push(PaletteEntry {
                 id: CommandId::Host(command),
                 group: host_group.clone(),
@@ -819,7 +793,7 @@ impl PluginSet {
             CommandId::Host(HostCommand::TogglePlugin(index)) => {
                 format!("{}.turn-on-off", plugin(index))
             }
-            CommandId::Host(command) => format!("wincraft.{}", host_slug(command)),
+            CommandId::Host(command) => format!("wincraft.{}", command.name()),
             CommandId::Plugin {
                 index,
                 kind,

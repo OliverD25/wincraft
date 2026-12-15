@@ -174,8 +174,27 @@ pub struct DynamicField {
     pub value: serde_json::Value,
 }
 
+/// How much a command can hurt, so an agent or a script knows when to stop
+/// and ask. Constitution Principle 1 decides the line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Risk {
+    /// Reads something, or is easy to undo.
+    Low,
+    /// A real change, and it can be undone.
+    Medium,
+    /// Cannot be undone, or surprises the user: it closes, moves or hides
+    /// windows the user did not ask to touch, deletes, quits or uninstalls.
+    /// A command with a `confirm` text is always High.
+    High,
+}
+
 pub struct PaletteCommand {
     pub id: u32,
+    /// A stable, lowercase slug, unique inside its plugin, such as
+    /// "save-now". The public name is "<plugin id>.<name>". Agents and
+    /// scripts call a command by it, so it never changes once released.
+    pub name: &'static str,
+    pub risk: Risk,
     pub label: &'static str,
     pub hint: &'static str,
     /// More words the palette finds the command by, split by spaces, such

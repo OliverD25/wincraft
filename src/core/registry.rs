@@ -1,0 +1,162 @@
+//! The list of everything an agent or a script may call: WinCraft's own
+//! commands, each plugin's palette commands and each plugin's settings, with
+//! stable public names and a risk. It only reads what the plugins declare, so
+//! it is pure and runs in tests without a window.
+//!
+//! Public names: "wincraft.<name>" for the host, "<plugin id>.<name>" for a
+//! plugin command and "<plugin id>.<key>" for a setting.
+
+use crate::core::traits::{FieldKind, Risk, WinCraftPlugin};
+use crate::core::ui_bridge::{ActionKind, CommandId, HostCommand};
+
+/// The palette title of the detailed-log switch; its state shows beside it.
+pub const DETAILED_LOG_TITLE: &str = "Detailed log";
+
+/// The host's own commands in palette order, with their palette labels.
+/// "Turn <plugin> on or off" is per plugin and is added by `commands`.
+pub const HOST_COMMANDS: [(HostCommand, &str); 14] = [
+    (HostCommand::OpenSettings, "Open settings"),
+    (HostCommand::OpenStore, "Plugin store"),
+    (HostCommand::OpenLayout, "Saved window layout"),
+    (HostCommand::OpenAbout, "About WinCraft"),
+    (HostCommand::OpenConfig, "Open the config file"),
+    (HostCommand::OpenLog, "Open the log file"),
+    (HostCommand::UpdateWinCraft, "Update WinCraft"),
+    (HostCommand::DetailedLog, DETAILED_LOG_TITLE),
+    (
+        HostCommand::DetailedLogMark,
+        "Detailed log: Mark this moment",
+    ),
+    (
+        HostCommand::DetailedLogReport,
+        "Detailed log: Save a report",
+    ),
+    (
+        HostCommand::DetailedLogDelete,
+        "Detailed log: Delete the files",
+    ),
+    (
+        HostCommand::PaletteCentre,
+        "Palette: Move back to the centre",
+    ),
+    (HostCommand::MarkAllSeen, "Mark all windows as seen"),
+    (HostCommand::Exit, "Quit WinCraft"),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Host,
+    Plugin,
+}
+
+#[derive(Clone, Debug)]
+pub struct CommandEntry {
+    pub full_name: String,
+    pub label: String,
+    pub hint: String,
+    pub risk: Risk,
+    pub kind: Kind,
+    pub id: CommandId,
+}
+
+#[derive(Clone, Debug)]
+pub struct SettingEntry {
+    pub full_name: String,
+    pub label: String,
+    pub help: String,
+    pub kind: FieldKind,
+}
+
+/// Every command, for the plugins in the order the host holds them: the
+/// host's own first, then for each plugin its on/off switch and its palette
+/// commands. A `CommandId::Plugin` index is the plugin's place in `plugins`.
+pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
+    let mut entries: Vec<CommandEntry> = HOST_COMMANDS
+        .iter()
+        .map(|&(command, label)| CommandEntry {
+            full_name: format!("wincraft.{}", command.name()),
+            label: label.to_string(),
+            hint: String::new(),
+            risk: command.risk(),
+            kind: Kind::Host,
+            id: CommandId::Host(command),
+        })
+        .collect();
+    for (index, plugin) in plugins.iter().enumerate() {
+        let meta = plugin.metadata();
+        let toggle = HostCommand::TogglePlugin(index);
+        entries.push(CommandEntry {
+            full_name: format!("{}.{}", meta.id, toggle.name()),
+            label: format!("Turn {} on or off", meta.name),
+            hint: String::new(),
+            risk: toggle.risk(),
+            kind: Kind::Host,
+            id: CommandId::Host(toggle),
+        });
+        for command in plugin.palette_commands() {
+            entries.push(CommandEntry {
+                full_name: format!("{}.{}", meta.id, command.name),
+                label: command.label.to_string(),
+                hint: command.hint.to_string(),
+                risk: command.risk,
+                kind: Kind::Plugin,
+                id: CommandId::Plugin {
+                    index,
+                    kind: ActionKind::Palette,
+                    action: command.id,
+                },
+            });
+        }
+    }
+    entries
+}
+
+/// Every setting field the plugins declare, as "<plugin id>.<key>".
+pub fn settings(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<SettingEntry> {
+    plugins
+        .iter()
+        .flat_map(|plugin| {
+            let id = plugin.metadata().id;
+            plugin
+                .settings_fields()
+                .into_iter()
+                .map(move |field| SettingEntry {
+                    full_name: format!("{id}.{}", field.key),
+                    label: field.label.to_string(),
+                    help: field.help.to_string(),
+                    kind: field.kind,
+                })
+        })
+        .collect()
+}
+
+/// Writes the whole registry to the detailed log, one line each, so what an
+/// agent will see can be read there.
+pub fn log_all(plugins: &[Box<dyn WinCraftPlugin>]) {
+    if !log::log_enabled!(log::Level::Debug) {
+        return;
+    }
+    for entry in commands(plugins) {
+        log::debug!(
+            "registry command {} ({:?}, {:?}, {:?}): {} - {}",
+            entry.full_name,
+            entry.kind,
+            entry.risk,
+            entry.id,
+            entry.label,
+            entry.hint
+        );
+    }
+    for entry in settings(plugins) {
+        log::debug!(
+            "registry setting {} ({:?}): {} - {}",
+            entry.full_name,
+            entry.kind,
+            entry.label,
+            entry.help
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -194,6 +194,16 @@ need `palette_commands` for something that has neither. The tray menu stays
 short on purpose: it shows each plugin's first tray action, and the rest are
 reached through the palette.
 
+Every palette command also needs a `name` and a `risk`. The `name` is a
+lowercase slug unique inside your plugin, such as `"save-now"` or
+`"toggle-dark-mode"`; agents and scripts call the command as
+`<plugin id>.<name>`, so a released name never changes. The `risk` is `Low`
+for a command that only reads or is easy to undo, `Medium` for a real change
+that can be undone, and `High` for one that cannot be undone or could
+surprise the user: it closes, moves or hides windows they did not ask to
+touch, deletes, or quits (Principle 1). A command with a `confirm` text must
+be `High`; a test checks it.
+
 `host::notify(title, text)` shows a tray balloon. It is safe to call from any
 callback: the balloon appears once the host's message loop comes round.
 

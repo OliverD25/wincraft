@@ -23,7 +23,7 @@ use std::collections::{BTreeSet, HashSet};
 use crate::core::canvas::{Area, Canvas};
 use crate::core::notice::card::Card;
 use crate::core::theme::Tokens;
-use crate::core::traits::{Hotkey, HotkeyAction, PaletteCommand};
+use crate::core::traits::{Hotkey, HotkeyAction, PaletteCommand, Risk};
 
 use super::model::{Chat, Mark};
 use super::select::waits;
@@ -348,6 +348,8 @@ pub fn card(wait: &Waiting, others: usize) -> Card {
 pub(super) fn command() -> PaletteCommand {
     PaletteCommand {
         id: COMMAND_ID,
+        name: "open-waiting-chat",
+        risk: Risk::Medium,
         label: COMMAND,
         hint: "The newest chat that asks you or waits for your approval",
         words: "notice waiting question approval asks",

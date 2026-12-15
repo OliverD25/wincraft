@@ -38,7 +38,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::traits::{
     FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, PluginWindow,
-    SettingField, TrayAction, WinCraftPlugin,
+    Risk, SettingField, TrayAction, WinCraftPlugin,
 };
 use crate::core::ui_bridge::ActionKind;
 use crate::core::{
@@ -785,8 +785,10 @@ impl WinCraftPlugin for QuickJump {
     }
 
     fn palette_commands(&self) -> Vec<PaletteCommand> {
-        let command = |id, label, words| PaletteCommand {
+        let command = |id, name, label, words| PaletteCommand {
             id,
+            name,
+            risk: Risk::Low,
             label,
             hint: "",
             words,
@@ -797,10 +799,16 @@ impl WinCraftPlugin for QuickJump {
         vec![
             command(
                 PALETTE_ADD,
+                "add-window",
                 "Add a window to Quick access\u{2026}",
                 "pin quickjump",
             ),
-            command(PALETTE_ADD_FRONT, "Add this window", "pin quickjump front"),
+            command(
+                PALETTE_ADD_FRONT,
+                "add-front-window",
+                "Add this window",
+                "pin quickjump front",
+            ),
         ]
     }
 

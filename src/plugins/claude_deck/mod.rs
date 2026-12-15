@@ -74,7 +74,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::core::traits::{
     DynamicField, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, PluginWindow,
-    SettingField, TrayAction, WinCraftPlugin,
+    Risk, SettingField, TrayAction, WinCraftPlugin,
 };
 use crate::core::tray::MenuItem;
 use crate::core::ui_bridge::ArrangeAction;
@@ -569,6 +569,8 @@ impl WinCraftPlugin for ClaudeDeck {
         vec![
             PaletteCommand {
                 id: COMMAND_TERMINAL,
+                name: "open-terminal",
+                risk: Risk::Medium,
                 label: TERMINAL_COMMAND,
                 hint: "",
                 words: "ssh server homelab shell",
@@ -578,6 +580,8 @@ impl WinCraftPlugin for ClaudeDeck {
             },
             PaletteCommand {
                 id: COMMAND_QUICK,
+                name: "quick-settings",
+                risk: Risk::Low,
                 label: "ClaudeDeck: Quick settings",
                 hint: "Fade, stay on top, mini mode and what each row shows",
                 words: "options preferences fade opacity",
@@ -587,6 +591,8 @@ impl WinCraftPlugin for ClaudeDeck {
             },
             PaletteCommand {
                 id: COMMAND_SHOW,
+                name: "show-chat-in-claude-app",
+                risk: Risk::Medium,
                 label: "ClaudeDeck: Show the picked chat in the Claude app",
                 hint: "The main Claude window shows the chat picked in ClaudeDeck",
                 words: "open chat main window desktop",

@@ -8,7 +8,7 @@
 use serde_json::Value;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, MOD_WIN};
 
-use crate::core::traits::{Hotkey, HotkeyAction, PaletteCommand};
+use crate::core::traits::{Hotkey, HotkeyAction, PaletteCommand, Risk};
 
 pub const KEY: &str = "answer_from_card";
 pub const LABEL: &str = "Answer from the card";
@@ -41,6 +41,8 @@ pub fn hotkey() -> HotkeyAction {
 pub fn command() -> PaletteCommand {
     PaletteCommand {
         id: COMMAND_ID,
+        name: "answer-on-card",
+        risk: Risk::Medium,
         label: COMMAND,
         hint: "The keyboard goes to the question or approval on the card",
         words: "answer question approval reply keyboard card",

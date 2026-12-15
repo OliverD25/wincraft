@@ -617,27 +617,6 @@ pub(super) fn chord_rule(press: FirstPress) -> impl Fn(chord::Stroke) -> chord::
     move |stroke| shortcuts::chord_rule_verdict(&press, stroke)
 }
 
-/// The part of a WinCraft command's shortcut id after "wincraft.".
-pub(super) fn host_slug(command: HostCommand) -> &'static str {
-    match command {
-        HostCommand::OpenSettings => "open-settings",
-        HostCommand::OpenStore => "plugin-store",
-        HostCommand::OpenLayout => "saved-layout",
-        HostCommand::OpenAbout => "about",
-        HostCommand::OpenConfig => "config-file",
-        HostCommand::OpenLog => "log-file",
-        HostCommand::UpdateWinCraft => "update",
-        HostCommand::DetailedLog => "detailed-log",
-        HostCommand::DetailedLogMark => "detailed-log-mark",
-        HostCommand::DetailedLogReport => "detailed-log-report",
-        HostCommand::DetailedLogDelete => "detailed-log-delete",
-        HostCommand::PaletteCentre => "palette-centre",
-        HostCommand::MarkAllSeen => "mark-all-seen",
-        HostCommand::Exit => "quit",
-        HostCommand::TogglePlugin(_) => "turn-on-off",
-    }
-}
-
 /// The keyboard hook's rule while the Arrange hotkey `hotkey` waits; see
 /// `taskbar_number::wait_key`. It runs on the hook's thread, so it owns
 /// the hotkey.

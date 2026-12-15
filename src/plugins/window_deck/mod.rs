@@ -20,8 +20,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER}
 
 use crate::core::config::PluginConfig;
 use crate::core::traits::{
-    FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, SettingField,
-    Sketch, StripLook, TrayAction, TrayToggle, WinCraftPlugin, WindowGroups,
+    FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, Risk,
+    SettingField, Sketch, StripLook, TrayAction, TrayToggle, WinCraftPlugin, WindowGroups,
 };
 use crate::core::ui_bridge::{ActionKind, ArrangeAction, ArrangeView};
 use crate::core::{host, instance, window_census};
@@ -565,6 +565,8 @@ impl WinCraftPlugin for WindowDeck {
     fn palette_commands(&self) -> Vec<PaletteCommand> {
         vec![PaletteCommand {
             id: COMMAND_HOVER_STRIP,
+            name: "toggle-hover-strip",
+            risk: Risk::Low,
             label: "WindowDeck: Switch taskbar hover on or off",
             hint: "",
             words: "",

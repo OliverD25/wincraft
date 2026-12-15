@@ -8,6 +8,7 @@ use super::system::{Placement, System};
 use super::toggles::{self, Setting, Values};
 use super::tools::{self, Tool};
 use crate::core::notice::Glyph;
+use crate::core::traits::Risk;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -24,6 +25,8 @@ pub enum Command {
 /// it never changes once released.
 pub struct Entry {
     pub id: u32,
+    pub name: &'static str,
+    pub risk: Risk,
     pub command: Command,
     pub label: &'static str,
     pub words: &'static str,
@@ -39,6 +42,8 @@ pub const KEEP_AWAKE: u32 = 10;
 pub const ENTRIES: [Entry; 23] = [
     Entry {
         id: 1,
+        name: "toggle-always-on-top",
+        risk: Risk::Medium,
         command: Command::Topmost,
         label: "Window: Toggle Always on Top",
         words: "pin float above topmost front stay",
@@ -48,6 +53,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 2,
+        name: "center-window",
+        risk: Risk::Medium,
         command: Command::Window(Goal::Center),
         label: "Window: Center",
         words: "centre middle move",
@@ -57,6 +64,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 3,
+        name: "resize-1280x720",
+        risk: Risk::Medium,
         command: Command::Window(Goal::Size(1280, 720)),
         label: "Window: Resize to 1280 \u{d7} 720",
         words: "size 720p hd small record video",
@@ -66,6 +75,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 4,
+        name: "resize-1920x1080",
+        risk: Risk::Medium,
         command: Command::Window(Goal::Size(1920, 1080)),
         label: "Window: Resize to 1920 \u{d7} 1080",
         words: "size 1080p full hd record video",
@@ -75,6 +86,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 5,
+        name: "resize-80-percent",
+        risk: Risk::Medium,
         command: Command::Window(Goal::Share(80)),
         label: "Window: Resize to 80 % of the Monitor",
         words: "size big large screen percent",
@@ -84,6 +97,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: KEEP_AWAKE,
+        name: "toggle-keep-awake",
+        risk: Risk::Low,
         command: Command::KeepAwake,
         label: "Display: Toggle Keep Awake",
         words: "caffeine coffee sleep screen awake insomnia presentation",
@@ -93,6 +108,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 20,
+        name: "toggle-dark-mode",
+        risk: Risk::Medium,
         command: Command::Toggle(Setting::DarkMode),
         label: "Theme: Toggle Dark Mode",
         words: "dark night light theme black colour color",
@@ -102,6 +119,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 21,
+        name: "toggle-desktop-icons",
+        risk: Risk::Medium,
         command: Command::Toggle(Setting::DesktopIcons),
         label: "Desktop: Show Desktop Icons",
         // "toggle" keeps the old name findable.
@@ -112,6 +131,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 22,
+        name: "toggle-taskbar-auto-hide",
+        risk: Risk::Medium,
         command: Command::Toggle(Setting::TaskbarAutoHide),
         label: "Taskbar: Toggle Auto-Hide",
         words: "taskbar autohide hide space room",
@@ -121,6 +142,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 23,
+        name: "toggle-hidden-files",
+        risk: Risk::Medium,
         command: Command::Toggle(Setting::HiddenFiles),
         label: "File Explorer: Toggle Hidden Files",
         words: "hidden dotfiles show system explorer folder",
@@ -130,6 +153,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 24,
+        name: "toggle-file-extensions",
+        risk: Risk::Medium,
         command: Command::Toggle(Setting::FileExtensions),
         label: "File Explorer: Toggle File Extensions",
         words: "extension ext type suffix explorer names",
@@ -139,6 +164,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 30,
+        name: "copy-local-ip",
+        risk: Risk::Low,
         command: Command::Tool(Tool::CopyIp),
         label: "Network: Copy Local IP",
         words: "ip address lan wifi ethernet wsl network local ipv4",
@@ -148,6 +175,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 31,
+        name: "flush-dns",
+        risk: Risk::Medium,
         command: Command::Tool(Tool::FlushDns),
         label: "Network: Flush DNS Cache",
         words: "dns flush cache clear reset internet network",
@@ -157,6 +186,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 32,
+        name: "clipboard-plain-text",
+        risk: Risk::Medium,
         command: Command::Tool(Tool::PlainText),
         label: "Clipboard: Convert to Plain Text",
         words: "clipboard plain text paste formatting strip clean",
@@ -166,6 +197,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 33,
+        name: "copy-new-uuid",
+        risk: Risk::Low,
         command: Command::Tool(Tool::NewUuid),
         label: "Clipboard: Copy New UUID",
         words: "uuid guid id random unique generate",
@@ -175,6 +208,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 34,
+        name: "toggle-microphone-mute",
+        risk: Risk::Medium,
         command: Command::Tool(Tool::Microphone),
         label: "Audio: Toggle Microphone Mute",
         words: "microphone mic mute unmute audio sound call meeting",
@@ -184,6 +219,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 35,
+        name: "empty-recycle-bin",
+        risk: Risk::High,
         command: Command::Tool(Tool::EmptyBin),
         label: "System: Empty Recycle Bin",
         words: "recycle bin trash empty delete clean space",
@@ -193,6 +230,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 36,
+        name: "open-environment-variables",
+        risk: Risk::Low,
         command: Command::Tool(Tool::EnvVars),
         label: "Settings: Open Environment Variables",
         words: "environment variables path env system settings developer",
@@ -202,6 +241,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 40,
+        name: "kill-process-on-port",
+        risk: Risk::High,
         command: Command::List(ListKind::Ports),
         label: "Developer: Kill Process on Port",
         words: "port kill process end stop listen tcp server developer localhost",
@@ -211,6 +252,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 41,
+        name: "switch-audio-output",
+        risk: Risk::Medium,
         command: Command::List(ListKind::Output),
         label: "Audio: Switch Output Device",
         words: "audio sound output speakers headphones headset device switch",
@@ -220,6 +263,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 42,
+        name: "resize-window",
+        risk: Risk::Medium,
         command: Command::List(ListKind::Sizes),
         label: "Window: Resize\u{2026}",
         words: "size resize dimensions width height pixels",
@@ -229,6 +274,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 43,
+        name: "eject-usb-drive",
+        risk: Risk::High,
         command: Command::List(ListKind::Drives),
         label: "System: Eject USB Drive",
         words: "eject usb drive stick memory card safely remove unplug",
@@ -238,6 +285,8 @@ pub const ENTRIES: [Entry; 23] = [
     },
     Entry {
         id: 44,
+        name: "keep-awake-for",
+        risk: Risk::Low,
         command: Command::List(ListKind::AwakeFor),
         label: "Display: Keep Awake for\u{2026}",
         words: "caffeine coffee sleep screen awake timer minutes hour",

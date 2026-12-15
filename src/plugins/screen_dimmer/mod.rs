@@ -22,7 +22,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::traits::{
     DynamicField, FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata,
-    SettingField, TrayAction, WinCraftPlugin,
+    Risk, SettingField, TrayAction, WinCraftPlugin,
 };
 use crate::core::ui_bridge::ActionKind;
 use crate::core::{config, host};
@@ -680,6 +680,8 @@ impl WinCraftPlugin for ScreenDimmer {
     fn palette_commands(&self) -> Vec<PaletteCommand> {
         vec![PaletteCommand {
             id: PALETTE_TEST_AGAIN,
+            name: "test-monitors-again",
+            risk: Risk::Low,
             label: "Test monitors again",
             hint: "Auto checks standby again the next time each monitor goes off",
             words: "",

@@ -9,7 +9,7 @@ use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
 
 use crate::core::traits::{
-    FieldKind, HostContext, PaletteCommand, PluginMetadata, SettingField, WinCraftPlugin,
+    FieldKind, HostContext, PaletteCommand, PluginMetadata, Risk, SettingField, WinCraftPlugin,
 };
 use crate::core::{clock, host};
 use detect::{Detector, ShellHook, Switch};
@@ -272,6 +272,8 @@ impl WinCraftPlugin for LanguageIndicator {
     fn palette_commands(&self) -> Vec<PaletteCommand> {
         vec![PaletteCommand {
             id: COMMAND_SHOW_CURRENT,
+            name: "show-current-language",
+            risk: Risk::Low,
             label: "Show current input language",
             hint: "",
             words: "",

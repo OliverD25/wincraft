@@ -8,7 +8,7 @@
 use serde_json::Value;
 
 use crate::core::host;
-use crate::core::traits::PaletteCommand;
+use crate::core::traits::{PaletteCommand, Risk};
 
 use super::model::ChatLine;
 use super::rows::Look;
@@ -230,15 +230,17 @@ const COMMAND_COUNTS: u32 = 5;
 
 /// The palette command for a key.
 pub fn command(asked: Asked) -> PaletteCommand {
-    let (id, label, hint, words) = match asked {
+    let (id, name, label, hint, words) = match asked {
         Asked::Flip => (
             COMMAND_FLIP,
+            "toggle-token-mark",
             ON_OFF_COMMAND,
             "The share of tokens on each chat row",
             "token bar usage stats line fill signal",
         ),
         Asked::Counts => (
             COMMAND_COUNTS,
+            "switch-token-counts",
             COUNTS_COMMAND,
             "Count today's tokens or the last 7 days'",
             "token bar usage stats week",
@@ -246,6 +248,8 @@ pub fn command(asked: Asked) -> PaletteCommand {
     };
     PaletteCommand {
         id,
+        name,
+        risk: Risk::Low,
         label,
         hint,
         words,

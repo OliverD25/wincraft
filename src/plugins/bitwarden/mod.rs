@@ -28,7 +28,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use crate::core::host;
 use crate::core::traits::{
     FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, PluginWindow,
-    SettingField, WinCraftPlugin,
+    Risk, SettingField, WinCraftPlugin,
 };
 use crate::search::SearchProvider;
 use jobs::Job;
@@ -248,8 +248,10 @@ impl WinCraftPlugin for Bitwarden {
     }
 
     fn palette_commands(&self) -> Vec<PaletteCommand> {
-        let command = |id, label, words| PaletteCommand {
+        let command = |id, name, risk, label, words| PaletteCommand {
             id,
+            name,
+            risk,
             label,
             hint: "",
             words,
@@ -258,8 +260,20 @@ impl WinCraftPlugin for Bitwarden {
             toggle: None,
         };
         vec![
-            command(COMMAND_LOCK, "Bitwarden: Lock", "vault password"),
-            command(COMMAND_SYNC, "Bitwarden: Sync vault", "password refresh"),
+            command(
+                COMMAND_LOCK,
+                "lock",
+                Risk::Medium,
+                "Bitwarden: Lock",
+                "vault password",
+            ),
+            command(
+                COMMAND_SYNC,
+                "sync-vault",
+                Risk::Low,
+                "Bitwarden: Sync vault",
+                "password refresh",
+            ),
         ]
     }
 
