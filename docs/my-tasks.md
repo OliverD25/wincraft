@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 82
+Next number: 83
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -250,3 +250,46 @@ the vault locks with Windows.
 
 **Done when:** we know whether the app shows a held question, whether the
 hook's answer reaches Claude, and whether an approval waits for the hook.
+
+### 82. Try answering a chat's question and approval from the ClaudeDeck card (0.20.164)
+
+- **State:** Wait: the 0.20.164 release build is still running.
+- **Kind:** test · **Added:** 2026-12-15 (PC)
+- **Why:** you asked to answer Claude's questions without opening the chat
+  (Q&A 2026-12-15). WinCraft's hook now holds a question or approval for
+  up to 2 minutes while you answer on the card. Task 81 (the hook test)
+  decides whether the card keeps **Answer in the app**; this task tries
+  the whole feature.
+- **Agent can check:** the tests; whether `settings.json` has the new
+  hook timeout after step 2.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`. The palette's last line then shows
+   v0.20.164.
+2. Press `Win+Alt+X`, click the gear, then **All settings…**. Settings
+   opens on ClaudeDeck's page. Under the heading **Claude Code**, the row
+   **Claude Code hook** says "Connected, but the hook needs an update".
+   Click **Connect to Claude Code**. The help line now says "Connected to
+   Claude Code". Close Settings.
+3. In any Claude Code chat, send: "Ask me one question with the
+   AskUserQuestion tool: which color, Red or Blue." Then switch at once
+   to another window (so the chat's window is not in front).
+4. A card shows above the taskbar: "WinCraft · ClaudeDeck", "{chat name}
+   asks you", Red and Blue, and "Goes to the app in 1:5x". Click **Blue**.
+   Open the chat: Claude got "Blue".
+5. Repeat step 3, but this time press `Win+Alt+U`, then `1`, then
+   `Enter`. Claude gets "Red".
+6. Repeat step 3 and do nothing for 2 minutes. The card closes and the
+   question shows in the chat as before.
+7. Repeat step 3, then open ClaudeDeck's **Waits for you** tab: the chat's
+   row shows the same answer buttons under it. Answer there.
+8. If your chats ask before running commands: ask a chat to run
+   `Remove-Item approval-test.txt`, and switch away. The card shows the
+   command in red with **Deny** and **Allow once**. Click **Deny**.
+9. Tell this chat "done 82", or what looked wrong.
+
+**Done when:** a question and an approval can be answered from the card,
+with the keyboard and from the Waits for you tab, and an unanswered
+question reaches the chat after 2 minutes.
