@@ -49,6 +49,7 @@ pub mod notice;
 pub mod open_timing;
 pub mod package;
 pub mod panel_look;
+pub mod path_command;
 pub mod plugin_tray;
 pub mod quick_pins;
 pub mod quit;

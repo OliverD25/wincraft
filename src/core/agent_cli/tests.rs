@@ -132,3 +132,24 @@ fn plain_text_shows_errors_with_hints_and_changes_by_name() {
     );
     assert_eq!(render(&list, false), "  bitwarden  Bitwarden  on: true\n");
 }
+
+#[test]
+fn path_commands_run_in_this_process_and_take_a_dry_run() {
+    let parsed = |words: &[&str]| parse(&args(words)).unwrap().unwrap().cli;
+    for (word, want) in [
+        ("add", PathAction::Add),
+        ("remove", PathAction::Remove),
+        ("status", PathAction::Status),
+    ] {
+        match parsed(&["path", word, "--dry-run"]) {
+            Cli::Path {
+                action, dry_run, ..
+            } => {
+                assert_eq!(action, want);
+                assert!(dry_run);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    assert!(parse(&args(&["path", "sideways"])).unwrap().is_err());
+}

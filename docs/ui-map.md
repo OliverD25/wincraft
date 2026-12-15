@@ -101,6 +101,7 @@ Opened by: Settings window → **General** in the left list.
 - **Show tips**: toggle. **Tips seen**: row with a **Show all tips again** button.
 - **Detailed log**: toggle, same as the tray item.
 - **Let agents change WinCraft**: toggle (on by default); lets the `wincraft` command change settings, hotkeys and plugins. Risky commands are always refused.
+- **wincraft command on PATH**: row with a button, **Add wincraft to PATH** or, when the WinCraft folder is already on your user PATH, **Remove wincraft from PATH**. Install and update never change the PATH.
 
 ## Settings → Themes
 Opened by: Settings window → **Themes** in the left list.

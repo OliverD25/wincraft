@@ -11,10 +11,11 @@ use serde_json::{json, Value};
 use crate::core::agent_describe as describe;
 use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::hotkeys;
+use crate::core::path_command::{self, PathAction};
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 8] = [
-    "describe", "cmd", "setting", "hotkey", "plugin", "help", "--help", "-h",
+const NOUNS: [&str; 9] = [
+    "describe", "cmd", "setting", "hotkey", "plugin", "path", "help", "--help", "-h",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +26,12 @@ pub enum Cli {
         goal: Option<String>,
     },
     Door(Request),
+    /// Done in this process: it changes only the user's own PATH.
+    Path {
+        action: PathAction,
+        dry_run: bool,
+        actor: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -126,6 +133,15 @@ fn door_or_describe(
             name: rest_from(1),
             goal,
         },
+        ("path", "add" | "remove" | "status") => Cli::Path {
+            action: match verb.as_str() {
+                "add" => PathAction::Add,
+                "remove" => PathAction::Remove,
+                _ => PathAction::Status,
+            },
+            dry_run,
+            actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
+        },
         ("cmd", "list") | ("plugin", "list") => request(&format!("{noun}.list"), None, None),
         ("setting", "list") => request("setting.list", word(2), None),
         ("cmd", "run") => request(
@@ -221,6 +237,11 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             name: Some(name), ..
         } => answer(&describe_one(&name), as_json),
         Cli::Describe { .. } => answer(&overview(), as_json),
+        Cli::Path {
+            action,
+            dry_run,
+            actor,
+        } => answer(&path_command::run(action, dry_run, &actor), as_json),
         Cli::Door(mut request) => {
             if request.action == "hotkey.set" {
                 request.verdict = request

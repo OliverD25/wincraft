@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 12] = [
+pub const VERBS: [Verb; 15] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -94,6 +94,27 @@ pub const VERBS: [Verb; 12] = [
         name: "plugin.on",
         usage: "wincraft plugin on <id> [--dry-run]",
         summary: "Turn a plugin on",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "path.status",
+        usage: "wincraft path status",
+        summary: "Whether the WinCraft folder is on your user PATH. Runs in the terminal; WinCraft need not be running",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "path.add",
+        usage: "wincraft path add [--dry-run]",
+        summary: "Put the WinCraft folder on your user PATH, so new terminals find the wincraft command. Install and update never do this",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "path.remove",
+        usage: "wincraft path remove [--dry-run]",
+        summary: "Take the WinCraft folder off your user PATH",
         risk: Risk::Medium,
         changes: true,
     },

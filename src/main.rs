@@ -170,22 +170,6 @@ fn main() {
 
     let mut config = Config::load();
 
-    // An update replaced the exe: make sure the install folder is still on
-    // the user's PATH, off the start-up path because the broadcast can wait.
-    if updated_from.is_some() && !instance::is_test() {
-        let installed = std::env::current_exe().is_ok_and(|exe| install::is_installed_copy(&exe));
-        if installed {
-            std::thread::spawn(|| {
-                if let Err(err) = core::install_path::add(
-                    &mut core::install_path::UserEnvironment,
-                    &install::dir(),
-                ) {
-                    log::warn!("PATH not changed: {err}");
-                }
-            });
-        }
-    }
-
     if let Some(name) = package::current(&config::log_path()) {
         let text = package::warning(&name);
         log::warn!("{text}");

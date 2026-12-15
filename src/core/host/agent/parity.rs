@@ -224,7 +224,7 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
     let verbs: BTreeSet<&str> = VERBS
         .iter()
         .map(|verb| verb.name)
-        .filter(|name| *name != "describe")
+        .filter(|name| *name != "describe" && !name.starts_with("path."))
         .collect();
     let actions: BTreeSet<&str> = ACTIONS.into_iter().collect();
     assert_eq!(
@@ -257,6 +257,11 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
             });
         if verb.name == "describe" {
             assert!(matches!(parsed.cli, Cli::Describe { .. }));
+            continue;
+        }
+        if verb.name.starts_with("path.") {
+            // Runs in the terminal's own process, not at the door.
+            assert!(matches!(parsed.cli, Cli::Path { .. }), "{}", verb.name);
             continue;
         }
         let Cli::Door(request) = parsed.cli else {

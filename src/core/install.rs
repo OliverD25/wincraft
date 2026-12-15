@@ -230,8 +230,6 @@ trait System {
     /// Points start at sign-in at `exe` when the user wants it; None when
     /// they do not.
     fn logon_task(&mut self, exe: &Path) -> Result<Option<Installed>, String>;
-    /// Puts the install folder on the user's PATH; true when it changed.
-    fn path_add(&mut self, dir: &Path) -> Result<bool, String>;
     /// Starts the installed copy and says how.
     fn start(&mut self, exe: &Path, by_task: bool) -> Result<String, String>;
 }
@@ -305,12 +303,6 @@ fn install_with(
         Err(err) => say(&format!("warning: no Start menu shortcut: {err}")),
     }
 
-    match system.path_add(dir) {
-        Ok(true) => say("added the install folder to your PATH; new terminals can run wincraft"),
-        Ok(false) => {}
-        Err(err) => say(&format!("warning: PATH not changed: {err}")),
-    }
-
     let by_task = match system.logon_task(&target) {
         Ok(Some(Installed::Task)) => {
             say(&format!(
@@ -380,14 +372,6 @@ impl System for Windows {
             return Ok(None);
         }
         autostart::point_at(exe).map(Some)
-    }
-
-    fn path_add(&mut self, dir: &Path) -> Result<bool, String> {
-        // A test copy installs into a scratch folder; the real PATH is not its business.
-        if instance::is_test() {
-            return Ok(false);
-        }
-        install_path::add(&mut install_path::UserEnvironment, dir)
     }
 
     fn start(&mut self, exe: &Path, by_task: bool) -> Result<String, String> {
@@ -564,7 +548,6 @@ mod tests {
         task: Option<Installed>,
         shortcuts: Vec<PathBuf>,
         tasks: Vec<PathBuf>,
-        paths: Vec<PathBuf>,
         started: Vec<(PathBuf, bool)>,
     }
 
@@ -585,11 +568,6 @@ mod tests {
         fn logon_task(&mut self, exe: &Path) -> Result<Option<Installed>, String> {
             self.tasks.push(exe.to_path_buf());
             Ok(self.task.take())
-        }
-
-        fn path_add(&mut self, dir: &Path) -> Result<bool, String> {
-            self.paths.push(dir.to_path_buf());
-            Ok(true)
         }
 
         fn start(&mut self, exe: &Path, by_task: bool) -> Result<String, String> {
@@ -674,7 +652,6 @@ mod tests {
         assert!(!dir.join(STAGED).exists());
         assert_eq!(first.shortcuts, std::slice::from_ref(&target));
         assert_eq!(first.tasks, std::slice::from_ref(&target));
-        assert_eq!(first.paths, std::slice::from_ref(&dir));
         assert_eq!(first.started, [(target.clone(), true)]);
 
         // Again from the same build: same files, same shortcut and task.
@@ -807,10 +784,6 @@ mod tests {
                     }
                 })
             })
-        }
-
-        fn path_add(&mut self, _dir: &Path) -> Result<bool, String> {
-            Ok(false)
         }
 
         fn start(&mut self, _exe: &Path, _by_task: bool) -> Result<String, String> {

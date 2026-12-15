@@ -80,6 +80,7 @@ pub fn show(
             }
 
             agent_door_row(ui, snapshot.agent_door, to_host);
+            super::path_row::row(ui);
 
             tips_rows(ui, &snapshot.tips, &mut state.tips_reset, to_host);
 

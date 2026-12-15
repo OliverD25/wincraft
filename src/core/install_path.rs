@@ -28,7 +28,7 @@ pub trait PathStore {
     fn broadcast(&mut self);
 }
 
-fn same_entry(entry: &str, dir: &str) -> bool {
+pub(crate) fn same_entry(entry: &str, dir: &str) -> bool {
     let clean = |text: &str| text.trim().trim_end_matches(['\\', '/']).to_lowercase();
     !entry.trim().is_empty() && clean(entry) == clean(dir)
 }

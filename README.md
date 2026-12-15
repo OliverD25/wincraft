@@ -452,9 +452,11 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 
 An agent or a script can read and change the running WinCraft from a
 terminal, with no restart: `wincraft describe` lists every command with its
-risk, `wincraft help` shows the commands. WinCraft adds its install folder
-to your user PATH when it installs and after an update, so `wincraft` works in
-a new terminal; `--uninstall` takes the entry out again.
+risk, `wincraft help` shows the commands. Installing
+and updating never touch your PATH. To run `wincraft` from any terminal, press
+**Add wincraft to PATH** in **Settings → General**, or run `wincraft path add`;
+`wincraft path remove` (or the same button) and `--uninstall` take the entry out
+again, and `wincraft path status` says where it stands.
 
 ```
 wincraft describe --goal "change a hotkey"

@@ -4,6 +4,7 @@ mod catalog;
 mod general;
 mod hotkey_status;
 mod layout;
+mod path_row;
 mod plugins;
 mod shortcuts;
 mod store;
