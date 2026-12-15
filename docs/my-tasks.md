@@ -129,7 +129,7 @@ back, and the submenu starts folded.
 
 ### 78. Try kept chats without their own window in ClaudeDeck (0.20.161)
 
-- **State:** Wait: the 0.20.161 release build is still running.
+- **State:** Ready to test. 0.20.161 is released (checked 2026-12-15).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked for a ClaudeDeck list that holds only the chats you
   need, without a separate window for each (Q&A 2026-12-15). With
