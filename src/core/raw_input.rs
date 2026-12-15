@@ -15,7 +15,9 @@
 //! input (egui gets its keys as window messages), so the registration is
 //! removed. The mouse registration stays; it does no harm.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::OnceLock;
+use std::time::Instant;
 
 use windows_sys::Win32::UI::Input::{
     GetRegisteredRawInputDevices, RegisterRawInputDevices, RAWINPUTDEVICE, RIDEV_REMOVE,
@@ -67,11 +69,31 @@ pub fn drop_keyboard() -> Option<bool> {
 }
 
 static SAID: AtomicBool = AtomicBool::new(false);
+/// Milliseconds since `START` of the last check; `u64::MAX` before the first.
+static LAST_CHECK_MS: AtomicU64 = AtomicU64::new(u64::MAX);
+static START: OnceLock<Instant> = OnceLock::new();
 
-/// Called once per UI frame: removes the registration whenever it is
-/// there (winit adds it when the event loop starts) and says so once.
-/// One cheap system call per frame when there is nothing to do.
+/// After the registration is gone, look again only this often (in case
+/// winit adds it again for a new window).
+const RECHECK_MS: u64 = 2000;
+
+/// Whether a check is due now. Until a removal has worked, every call;
+/// after that, once per `RECHECK_MS`. The raw input calls stay out of the
+/// per-frame path.
+fn check_due(removed_before: bool, now_ms: u64, last_ms: u64) -> bool {
+    !removed_before || last_ms == u64::MAX || now_ms.saturating_sub(last_ms) >= RECHECK_MS
+}
+
+/// Called once per UI frame: removes the registration when it is there
+/// (winit adds it when the event loop starts) and says so once. Once it is
+/// gone, it looks again only every couple of seconds.
 pub fn keep_hooks_working() {
+    let now = START.get_or_init(Instant::now).elapsed().as_millis() as u64;
+    let last = LAST_CHECK_MS.load(Ordering::Relaxed);
+    if !check_due(SAID.load(Ordering::Relaxed), now, last) {
+        return;
+    }
+    LAST_CHECK_MS.store(now, Ordering::Relaxed);
     match drop_keyboard() {
         None => {}
         Some(true) => {
@@ -98,6 +120,14 @@ mod tests {
         assert!(is_keyboard((1, 6)));
         assert!(!is_keyboard((1, 2)), "a mouse");
         assert!(!is_keyboard((1, 0)), "the whole page");
+    }
+
+    #[test]
+    fn checks_every_frame_until_removed_then_every_two_seconds() {
+        assert!(check_due(false, 5, 4), "not removed yet: every frame");
+        assert!(check_due(true, 0, u64::MAX), "the first check");
+        assert!(!check_due(true, 1500, 0));
+        assert!(check_due(true, 2000, 0));
     }
 
     #[test]
