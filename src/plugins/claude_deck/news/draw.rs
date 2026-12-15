@@ -56,7 +56,7 @@ pub(in crate::plugins::claude_deck) fn body(
     to_host: &HostChannel,
 ) {
     let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
-    let waiting = super::super::waits::count(state, look);
+    let waiting = super::super::waits::count(state);
     tabs(ui, strip, state, look.tokens, waiting);
     let mut below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
     if state.news.tab == Tab::Chats {

@@ -41,3 +41,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | claudedeck | feat: with Only open windows on, the list also shows kept chats and chats that ask you or need approval; a grey "no window" sign marks the ones without a window of their own | open
 - 2026-12-15 | claudedeck | feat: a new line "Add a chat… (N not shown)" at the end of the list (Only open windows on): unfold it and click a chat to keep it in the list | open
 - 2026-12-15 | claudedeck | feat: in the palette, Shift+Enter on a ClaudeDeck chat keeps it always listed, or stops keeping it | open
+- 2026-12-15 | claudedeck | feat: a "Recently handled" part at the bottom of the Waits for you tab keeps the last 10 chats that stopped waiting, so one click brings you back to a chat you just answered; × or Delete takes one out | open

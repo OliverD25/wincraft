@@ -182,6 +182,8 @@ pub(super) struct DeckUi {
     pub(super) find: super::find::Find,
     /// The Waits for you tab's chats, built with the list.
     pub(super) waits: super::waits::Waits,
+    /// Its "Recently handled" chats; kept while WinCraft runs.
+    pub(super) handled: super::handled::Handled,
 }
 
 pub struct DeckWindow {

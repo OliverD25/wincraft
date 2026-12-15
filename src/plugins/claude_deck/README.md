@@ -244,6 +244,21 @@ amber dot after its name, and the tray tooltip adds ", 4 new replies".
   chat, `Space` is the arrow); `Enter` opens the chat; `Home` and
   `End` go to the ends. The digits work only on the Chats tab.
 
+The **Waits for you** tab lists only the chats that need approval, ask you,
+or have a reply you have not opened, PC and server chats, in one flat list.
+When you open or answer one, it leaves that list at once. So you do not lose
+track of it, it moves to **Recently handled** at the bottom of the same tab:
+
+- Every chat that left the waiting list, for any reason, goes there, the
+  newest first. Hidden chats never do. It keeps 10; the oldest drops off.
+- A chat that waits again goes back up to the waiting list.
+- Its rows are the normal rows, with their live mark and time, so one click
+  brings you back to the chat.
+- Take a row out with the × that shows at its right while the mouse rests
+  on it, or with `Delete` on the picked row. The chat itself is not changed.
+- The count on the tab counts only the waiting chats. The part lives in
+  memory: it starts empty when WinCraft starts.
+
 How a finished reply is found: Claude's text at the end of a turn, that is
 an answer with no tool call after it before your next message. Words Claude
 writes before it calls a tool are not a reply. ClaudeDeck reads this from

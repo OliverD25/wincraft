@@ -1,7 +1,8 @@
 //! The keyboard on the tabs (design sections 13 and 14). Ctrl+Tab and
 //! Ctrl+Shift+Tab go round Chats, Waits for you, News, Servers (while a
 //! server is listed) and Stats on any tab; Waits for you has the keys of
-//! the Chats tab; on Stats, Left and Right pick Today or
+//! the Chats tab, and Delete takes the picked row out of "Recently
+//! handled"; on Stats, Left and Right pick Today or
 //! 7 days; the Servers tab's own keys are in `servers::tab`. On News:
 //! Up and Down move over the group lines, the chats' block lines and the
 //! replies ("N earlier replies" is skipped), Home and End go to the first
@@ -77,8 +78,17 @@ pub(in crate::plugins::claude_deck) fn keys(
     match state.news.tab {
         Tab::Chats => keys::keys(ui, lines, state, to_host, menu_was_open),
         Tab::Waits => {
-            let waits = std::sync::Arc::clone(&state.waits.lines);
-            keys::keys(ui, &waits, state, to_host, menu_was_open)
+            if !busy {
+                crate::plugins::claude_deck::handled_rows::delete_key(ui, state);
+            }
+            let waits = &state.waits;
+            let lines: Vec<ChatLine> = waits
+                .lines
+                .iter()
+                .chain(waits.handled.iter())
+                .cloned()
+                .collect();
+            keys::keys(ui, &lines, state, to_host, menu_was_open)
         }
         Tab::News if busy => Asked::default(),
         Tab::News => news_keys(ui, state, to_host, now),

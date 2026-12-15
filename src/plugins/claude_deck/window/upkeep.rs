@@ -24,12 +24,18 @@ use super::super::ID;
 use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY};
 
 /// Builds the lines again when the chats, the arrangement or the view
-/// changed since they were built last.
+/// changed since they were built last, and looks which chats left the
+/// Waits for you tab, on every tab.
 pub(in crate::plugins::claude_deck) fn build(
     state: &mut DeckUi,
     settings: &super::super::Settings,
     now: u64,
 ) {
+    build_lines(state, settings, now);
+    super::super::handled_rows::track(state, settings.fold_cold, now);
+}
+
+fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) {
     let all_shown = no_windows::all_shown(state, settings.only_open);
     let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (
@@ -88,6 +94,7 @@ pub(in crate::plugins::claude_deck) fn forget(state: &mut DeckUi) {
         // The row used last is selected when the hotkey opens it again.
         selected: state.selected.take(),
         news: state.news.carry(),
+        handled: std::mem::take(&mut state.handled),
         ..DeckUi::default()
     };
 }

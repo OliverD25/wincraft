@@ -47,6 +47,44 @@ pub(super) fn show(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
+    let waits_tab = state.news.tab == super::news::Tab::Waits;
+    egui::ScrollArea::vertical()
+        .auto_shrink(false)
+        .show(ui, |ui| {
+            state.digit_rows.clear();
+            let mut menu_found = rows_of(
+                ui,
+                lines,
+                look,
+                state,
+                to_host,
+                (LIST_TOP_PAD, LIST_BOTTOM_PAD),
+            )
+            .0;
+            // Server chats are not searched.
+            if waits_tab {
+                menu_found |= super::handled_rows::show(ui, look, state, to_host);
+            } else if !state.find.active() {
+                super::servers::draw::section(ui, look, state);
+            }
+            // A menu the keys asked for on a line no longer listed is dropped.
+            if !menu_found {
+                state.menu_for = None;
+            }
+        });
+}
+
+/// Draws `lines` below what the list drew so far, with `pads` above and
+/// below them. Returns whether the line the keys asked a menu for is among
+/// them, and each line's place.
+pub(super) fn rows_of(
+    ui: &mut Ui,
+    lines: &[Line],
+    look: &Look,
+    state: &mut DeckUi,
+    to_host: &HostChannel,
+    (top_pad, bottom_pad): (f32, f32),
+) -> (bool, Vec<Rect>) {
     let kinds = kinds(lines);
     // Waits for you: a flat list that cannot be dragged, with each chat's
     // own group for its menu.
@@ -57,164 +95,153 @@ pub(super) fn show(
         .iter()
         .map(|group| (group.id.clone(), group.name.clone()))
         .collect();
-    egui::ScrollArea::vertical()
-        .auto_shrink(false)
-        .show(ui, |ui| {
-            let width = ui.available_width();
-            let noting = state.noting.as_ref().map(|n| n.id.clone());
-            let height_of = |at: usize, line: &Line| {
-                rows::height(line, at == 0, look.settings.text)
-                    + note::extra(line, noting.as_deref())
-            };
-            let total: f32 = lines
-                .iter()
-                .enumerate()
-                .map(|(at, line)| height_of(at, line))
-                .sum::<f32>()
-                + LIST_TOP_PAD
-                + LIST_BOTTOM_PAD;
-            let (area, _) = ui.allocate_exact_size(vec2(width, total), Sense::hover());
-            let painter = ui.painter_at(area);
-            let mut top = area.top() + LIST_TOP_PAD;
-            let mut placed = Vec::with_capacity(lines.len());
-            let mut resting: Option<(Rect, &Chat, Option<&str>)> = None;
-            let mut acts: Vec<Act> = Vec::new();
-            let mut group: Option<&str> = None;
-            let mut family: Option<&str> = None;
-            let mut cold = false;
-            let mut menu_found = false;
-            let mut numbered = 0;
-            state.digit_rows.clear();
-            for (at, (line, kind)) in lines.iter().zip(&kinds).enumerate() {
-                let height = height_of(at, line);
-                let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height));
-                top += height;
-                let rect = rows::body(line, whole);
-                placed.push(Placed {
-                    kind: kind.clone(),
-                    top: rect.top(),
-                    bottom: rect.bottom(),
-                });
-                match line {
-                    Line::Group(g) => {
-                        group = Some(&g.key);
-                        family = None;
-                        cold = false;
-                    }
-                    Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => {
-                        group = None;
-                        family = None;
-                        cold = matches!(line, Line::Cold(_));
-                    }
-                    Line::Chat(c) if c.depth == 0 => family = Some(&c.chat.id),
-                    Line::Chat(_) => {}
-                }
-                let pick = match line {
-                    Line::Group(g) => Some(Pick::Group(g.key.clone())),
-                    Line::Chat(c) => Some(Pick::Chat(c.chat.id.clone())),
-                    _ => None,
-                };
-                menu_found |= pick.is_some() && pick == state.menu_for;
-                if matches!(line, Line::Cold(_)) {
-                    let bottom = sections::cold_bottom(lines, at, top, &height_of);
-                    sections::shelf(&painter, rect, bottom, look.tokens);
-                }
-                if !ui.is_rect_visible(rect) {
-                    end_hidden_rename(line, state);
-                    note::end_hidden(line, state);
-                    continue;
-                }
-                match line {
-                    Line::Group(g) => {
-                        let menu = Context {
-                            groups: &groups,
-                            can_open: false,
-                            colour: &|colour| rows::colour_of(colour, look.tokens),
-                        };
-                        let draw = Draw {
-                            painter: &painter,
-                            look,
-                            menu: &menu,
-                        };
-                        group_line(ui, &draw, rect, g, state, &mut acts);
-                        if at > 0 {
-                            sections::group_rule(&painter, rect, look.tokens);
-                        }
-                    }
-                    Line::Cold(cold) => sections::cold_line(ui, &painter, rect, cold, look, state),
-                    Line::Hidden(hidden) => {
-                        let response = ui.interact(rect, ui.id().with("cd-hidden"), Sense::click());
-                        rows::hidden(&painter, rect, hidden, look, response.hovered());
-                        if response.clicked() {
-                            state.hidden_open = !state.hidden_open;
-                        }
-                    }
-                    Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
-                    Line::Chat(c) => {
-                        let home = waits_tab
-                            .then(|| state.waits.groups.get(&c.chat.id).cloned())
-                            .flatten();
-                        let group = home.as_deref().or(group);
-                        let others: Vec<(String, String)> = groups
-                            .iter()
-                            .filter(|(id, _)| Some(id.as_str()) != group)
-                            .cloned()
-                            .collect();
-                        let menu = Context {
-                            groups: &others,
-                            can_open: c.chat.window.is_some(),
-                            colour: &|colour| rows::colour_of(colour, look.tokens),
-                        };
-                        let quiet = c.stand_in || c.hidden || c.adding;
-                        let key = select::digit_for(true, quiet, &mut numbered);
-                        if key.is_some() {
-                            state.digit_rows.push(c.chat.id.clone());
-                        }
-                        let row = Row {
-                            rect,
-                            line: c,
-                            group,
-                            family: family.filter(|_| !waits_tab),
-                            cold,
-                            key: key.filter(|_| state.keyboard),
-                        };
-                        let draw = Draw {
-                            painter: &painter,
-                            look,
-                            menu: &menu,
-                        };
-                        if chat_line(ui, &draw, &row, state, &mut acts, to_host) {
-                            resting = Some((rect, &c.chat, c.note.as_deref()));
-                        }
-                    }
-                }
-            }
-            if !menu_found {
-                state.menu_for = None;
-            }
-            dragging(ui, area, lines, &placed, look, state);
-            // The hover panel never covers a menu: with a menu open it stays away.
-            let menu_open = state.menu_for.is_some() || egui::Popup::is_any_open(ui.ctx());
-            let resting = resting.filter(|_| state.drag.is_none() && !menu_open);
-            if let Some((row, chat, words)) = resting.filter(|_| state.noting.is_none()) {
-                let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
-                if still >= hover::DELAY {
-                    hover::show(ui.ctx(), row, ui.clip_rect(), chat, look, words);
-                } else {
-                    ui.ctx()
-                        .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
-                }
-            }
-            for act in acts {
-                apply(act, state, to_host);
-            }
-            // Server chats are not searched.
-            if waits_tab {
-                super::waits::server_rows(ui, look, state);
-            } else if !state.find.active() {
-                super::servers::draw::section(ui, look, state);
-            }
+    let width = ui.available_width();
+    let noting = state.noting.as_ref().map(|n| n.id.clone());
+    let height_of = |at: usize, line: &Line| {
+        rows::height(line, at == 0, look.settings.text) + note::extra(line, noting.as_deref())
+    };
+    let total: f32 = lines
+        .iter()
+        .enumerate()
+        .map(|(at, line)| height_of(at, line))
+        .sum::<f32>()
+        + top_pad
+        + bottom_pad;
+    let (area, _) = ui.allocate_exact_size(vec2(width, total), Sense::hover());
+    let painter = ui.painter_at(area);
+    let mut top = area.top() + top_pad;
+    let mut placed = Vec::with_capacity(lines.len());
+    let mut rects = Vec::with_capacity(lines.len());
+    let mut resting: Option<(Rect, &Chat, Option<&str>)> = None;
+    let mut acts: Vec<Act> = Vec::new();
+    let mut group: Option<&str> = None;
+    let mut family: Option<&str> = None;
+    let mut cold = false;
+    let mut menu_found = false;
+    // The digits go on from the rows drawn above.
+    let mut numbered = state.digit_rows.len();
+    for (at, (line, kind)) in lines.iter().zip(&kinds).enumerate() {
+        let height = height_of(at, line);
+        let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height));
+        top += height;
+        let rect = rows::body(line, whole);
+        rects.push(rect);
+        placed.push(Placed {
+            kind: kind.clone(),
+            top: rect.top(),
+            bottom: rect.bottom(),
         });
+        match line {
+            Line::Group(g) => {
+                group = Some(&g.key);
+                family = None;
+                cold = false;
+            }
+            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => {
+                group = None;
+                family = None;
+                cold = matches!(line, Line::Cold(_));
+            }
+            Line::Chat(c) if c.depth == 0 => family = Some(&c.chat.id),
+            Line::Chat(_) => {}
+        }
+        let pick = match line {
+            Line::Group(g) => Some(Pick::Group(g.key.clone())),
+            Line::Chat(c) => Some(Pick::Chat(c.chat.id.clone())),
+            _ => None,
+        };
+        menu_found |= pick.is_some() && pick == state.menu_for;
+        if matches!(line, Line::Cold(_)) {
+            let bottom = sections::cold_bottom(lines, at, top, &height_of);
+            sections::shelf(&painter, rect, bottom, look.tokens);
+        }
+        if !ui.is_rect_visible(rect) {
+            end_hidden_rename(line, state);
+            note::end_hidden(line, state);
+            continue;
+        }
+        match line {
+            Line::Group(g) => {
+                let menu = Context {
+                    groups: &groups,
+                    can_open: false,
+                    colour: &|colour| rows::colour_of(colour, look.tokens),
+                };
+                let draw = Draw {
+                    painter: &painter,
+                    look,
+                    menu: &menu,
+                };
+                group_line(ui, &draw, rect, g, state, &mut acts);
+                if at > 0 {
+                    sections::group_rule(&painter, rect, look.tokens);
+                }
+            }
+            Line::Cold(cold) => sections::cold_line(ui, &painter, rect, cold, look, state),
+            Line::Hidden(hidden) => {
+                let response = ui.interact(rect, ui.id().with("cd-hidden"), Sense::click());
+                rows::hidden(&painter, rect, hidden, look, response.hovered());
+                if response.clicked() {
+                    state.hidden_open = !state.hidden_open;
+                }
+            }
+            Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
+            Line::Chat(c) => {
+                let home = waits_tab
+                    .then(|| state.waits.groups.get(&c.chat.id).cloned())
+                    .flatten();
+                let group = home.as_deref().or(group);
+                let others: Vec<(String, String)> = groups
+                    .iter()
+                    .filter(|(id, _)| Some(id.as_str()) != group)
+                    .cloned()
+                    .collect();
+                let menu = Context {
+                    groups: &others,
+                    can_open: c.chat.window.is_some(),
+                    colour: &|colour| rows::colour_of(colour, look.tokens),
+                };
+                let quiet = c.stand_in || c.hidden || c.adding;
+                let key = select::digit_for(true, quiet, &mut numbered);
+                if key.is_some() {
+                    state.digit_rows.push(c.chat.id.clone());
+                }
+                let row = Row {
+                    rect,
+                    line: c,
+                    group,
+                    family: family.filter(|_| !waits_tab),
+                    cold,
+                    key: key.filter(|_| state.keyboard),
+                };
+                let draw = Draw {
+                    painter: &painter,
+                    look,
+                    menu: &menu,
+                };
+                if chat_line(ui, &draw, &row, state, &mut acts, to_host) {
+                    resting = Some((rect, &c.chat, c.note.as_deref()));
+                }
+            }
+        }
+    }
+    dragging(ui, area, lines, &placed, look, state);
+    // The hover panel never covers a menu: with a menu open it stays away.
+    let menu_open = state.menu_for.is_some() || egui::Popup::is_any_open(ui.ctx());
+    let resting = resting.filter(|_| state.drag.is_none() && !menu_open);
+    if let Some((row, chat, words)) = resting.filter(|_| state.noting.is_none()) {
+        let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
+        if still >= hover::DELAY {
+            hover::show(ui.ctx(), row, ui.clip_rect(), chat, look, words);
+        } else {
+            ui.ctx()
+                .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
+        }
+    }
+    for act in acts {
+        apply(act, state, to_host);
+    }
+    (menu_found, rects)
 }
 
 fn group_line(

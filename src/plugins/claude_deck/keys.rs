@@ -180,6 +180,10 @@ pub fn keys(
     };
     let mut picks = picks(lines);
     picks.extend(state.servers.keyed.iter().map(|(pick, _)| pick.clone()));
+    if state.news.tab == super::news::Tab::Waits {
+        // "Recently handled" comes after the server chats that wait.
+        super::handled::last(&mut picks, &state.waits.order);
+    }
     if pressed.picks() {
         state.keyboard = true;
     }

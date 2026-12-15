@@ -119,6 +119,7 @@ mod drop;
 mod edit;
 mod find;
 mod frame_cost;
+mod handled;
 mod keyboard;
 mod list;
 mod modes;

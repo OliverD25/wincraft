@@ -51,17 +51,26 @@ pub(super) fn height(line: &ServerLine, two: bool) -> f32 {
 pub fn lines_of(state: &DeckUi, look: &Look) -> (Vec<(String, super::HostView)>, Vec<ServerLine>) {
     let mut views = state.servers.views();
     super::busy::warn_servers(&state.chats, &mut views);
+    let lines = short_lines(state, &views, (look.settings.fold_cold, look.now));
+    (views, lines)
+}
+
+/// The servers' short lines of `views`, as the window's state shapes them.
+pub fn short_lines(
+    state: &DeckUi,
+    views: &[(String, super::HostView)],
+    (fold_cold, now): (bool, u64),
+) -> Vec<ServerLine> {
     let shape = Shape {
         pinned: &state.saved.pinned,
         hidden: &state.saved.hidden,
         kept: &state.saved.kept,
         quiet_open: &state.servers.quiet_open,
         hidden_open: &state.servers.hidden_open,
-        fold_cold: look.settings.fold_cold,
-        now: look.now,
+        fold_cold,
+        now,
     };
-    let lines = view::short_lines(&views, &shape);
-    (views, lines)
+    view::short_lines(views, &shape)
 }
 
 /// A server's hover words with its jobs from the PC after them.
@@ -108,13 +117,25 @@ pub fn draw_lines(
     views: &[(String, super::HostView)],
     lines: &[ServerLine],
 ) {
+    draw_rows(ui, look, state, (views, lines), GAP);
+}
+
+/// `draw_lines` with `gap` below the lines; returns each line's place.
+pub fn draw_rows(
+    ui: &mut Ui,
+    look: &Look,
+    state: &mut DeckUi,
+    (views, lines): (&[(String, super::HostView)], &[ServerLine]),
+    gap: f32,
+) -> Vec<Rect> {
     let two = look.settings.text;
     let width = ui.available_width();
-    let total: f32 = lines.iter().map(|line| height(line, two)).sum::<f32>() + GAP;
+    let total: f32 = lines.iter().map(|line| height(line, two)).sum::<f32>() + gap;
     let (area, _) = ui.allocate_exact_size(vec2(width, total), Sense::hover());
     let painter = ui.painter_at(area);
     let mut top = area.top();
     let mut resting = None;
+    let mut rects = Vec::with_capacity(lines.len());
     for (at, line) in lines.iter().enumerate() {
         let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height(line, two)));
         top += whole.height();
@@ -122,10 +143,16 @@ pub fn draw_lines(
             ServerLine::Chat { .. } => whole,
             _ => Rect::from_min_max(pos2(whole.left(), whole.bottom() - FOLD_LINE), whole.max),
         };
+        rects.push(rect);
         if !ui.is_rect_visible(rect) {
             continue;
         }
-        let id = ui.id().with(("cd-server-line", at));
+        // A chat's id stays the same when "Recently handled" draws it in
+        // a second call.
+        let id = match line {
+            ServerLine::Chat { chat, .. } => ui.id().with(("cd-server-chat", &chat.id)),
+            _ => ui.id().with(("cd-server-line", at)),
+        };
         match line {
             ServerLine::Server(index) => {
                 let (server, host) = &views[*index];
@@ -188,6 +215,7 @@ pub fn draw_lines(
         }
     }
     rest_hover(ui, look, resting);
+    rects
 }
 
 /// The hover panel of the server chat the pointer rests on.
