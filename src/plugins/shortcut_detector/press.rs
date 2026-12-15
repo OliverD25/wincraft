@@ -20,7 +20,7 @@ use crate::core::traits::Hotkey;
 use crate::core::{hotkeys, instance, mask_key, windows_list};
 
 use super::known;
-use super::owners::{SOURCE_LINK, SOURCE_PRESS};
+use super::owners::{SOURCE_LINK, SOURCE_POWERTOYS, SOURCE_PRESS};
 use super::probe::{ScanResult, Status};
 
 pub const WATCH: Duration = Duration::from_secs(3);
@@ -99,11 +99,14 @@ pub fn app_name(seen: &Seen) -> String {
 }
 
 /// The scan with the pressed app named as the holder of `hotkey`, or None
-/// when that row needs no change: it is not an app's, or a shortcut file
-/// already names its owner for certain.
+/// when that row needs no change: it is not an app's, or a shortcut file or
+/// PowerToys' settings already name its owner for certain.
 pub fn marked(scan: &ScanResult, hotkey: Hotkey, app: &str) -> Option<ScanResult> {
     let at = scan.entries.iter().position(|entry| {
-        entry.hotkey == hotkey && entry.status == Status::TakenByApp && entry.source != SOURCE_LINK
+        entry.hotkey == hotkey
+            && entry.status == Status::TakenByApp
+            && entry.source != SOURCE_LINK
+            && entry.source != SOURCE_POWERTOYS
     })?;
     let mut copy = scan.clone();
     copy.entries[at].holder = app.to_string();
