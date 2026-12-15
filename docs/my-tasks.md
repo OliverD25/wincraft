@@ -338,7 +338,7 @@ WinCraft restart.
 
 ### 87. Restore WinCraft after Defender removed it again, and report it (2026-12-16)
 
-- **State:** Ready. Do this first: tasks 83-86 wait for it.
+- **State:** Ready: only step 5 (the report) is left. Steps 1-4 done 2026-12-16 01:22: restored, the sign-in task ran (result 0), WinCraft 0.20.169 runs.
 - **Kind:** click · **Added:** 2026-12-16 (PC)
 - **Why:** at 01:02 Microsoft Defender removed the running 0.20.169 as
   `Trojan:Win32/Bearfoos.A!ml`, a machine-learning false alarm (the third:
