@@ -115,7 +115,18 @@ from two places, read only when the window scans:
   "probably", because you may have changed the key in that app. Source
   `known apps`.
 
-A shortcut file wins over a known app. When neither knows, **Press it for
+- **PowerToys settings.** PowerToys reads many keys through a keyboard hook,
+  so Windows still gives the combination to WinCraft and the probe says
+  "free", but the key never reaches WinCraft (Advanced Paste on `Win+Alt+V`
+  was the first case). WinCraft reads PowerToys' own settings files in
+  `%LOCALAPPDATA%\Microsoft\PowerToys` (read only, never written). A key
+  counts only while PowerToys runs and its module is switched on. The row says
+  `App` with Owner `PowerToys <module>`, and the line below says where to
+  change it (`PowerToys Settings → <module>`). Source `PowerToys settings`.
+  A module that has no switch under that name in PowerToys' `settings.json`
+  counts only while its own `PowerToys.<Module>*.exe` runs.
+
+A shortcut file wins over a known app, and a known app over PowerToys. When none knows, **Press it for
 real** (see above) can show which app reacts.
 
 ### Adding an app
@@ -131,7 +142,8 @@ guess is worse than none. The unit tests check that every key parses.
 **The limitation:** a program that reads keys through a keyboard hook instead of
 registering a hotkey cannot be detected by this method, or by any method that
 does not inject code into every running process. AutoHotkey scripts and
-PowerToys Keyboard Manager work that way. If a combination shows as free but
+PowerToys Keyboard Manager work that way (the PowerToys keys above are the
+one exception, because PowerToys writes them down). If a combination shows as free but
 does not work for you, that is usually why.
 
 Most Windows shortcuts also fail the probe, because the shell holds them. Those

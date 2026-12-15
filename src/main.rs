@@ -59,16 +59,10 @@ fn main() {
         .skip(1)
         .find_map(|arg| arg.strip_prefix("--hotkey-verdict="))
     {
+        let owners = plugins::shortcut_detector::cli_owners();
         for text in list.split(',') {
             let line = match core::hotkeys::parse(text.trim()) {
-                Ok(hotkey) => {
-                    let entry = plugins::shortcut_detector::probe::verdict(
-                        std::ptr::null_mut(),
-                        hotkey,
-                        &[],
-                    );
-                    plugins::shortcut_detector::probe::verdict_text(&entry)
-                }
+                Ok(hotkey) => plugins::shortcut_detector::cli_verdict(&owners, hotkey),
                 Err(err) => err,
             };
             let _ = writeln!(std::io::stdout(), "{}: {line}", text.trim());

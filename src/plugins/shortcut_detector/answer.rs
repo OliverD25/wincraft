@@ -200,6 +200,7 @@ pub fn plan(entry: &Entry, found: Option<Found>, test_instance: bool, ui: &Answe
             let line = match (pressed, found) {
                 (Some(line), _) => line,
                 (None, Some(Found::Known { app, .. })) => format!("How to change: {}", app.change),
+                (None, Some(Found::PowerToys(key))) => format!("How to change: {}", key.change),
                 (None, None) if entry.source == SOURCE_PRESS => {
                     format!("Pressing it showed {}.", entry.holder)
                 }

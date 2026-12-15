@@ -46,3 +46,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-15 | claudedeck | feat: answer a chat's question or approval from the card above the taskbar: options, check boxes, your own words, several questions in steps, Allow once / Deny with a second click for risky commands; it waits up to 2 minutes (Hold a question on the card), then goes to the app; Win+Alt+U gives the card the keyboard | open
 - 2026-12-15 | claudedeck | feat: in Waits for you, a chat whose question waits on the card unfolds to the same answer controls | open
 - 2026-12-15 | bitwarden | fix: the Bitwarden: Search hotkey is now Win+Alt+Q; PowerToys Advanced Paste holds Win+Alt+V | open
+- 2026-12-15 | shortcut_detector | feat: the shortcut checker reads PowerToys' settings (read only), so a key PowerToys uses through its keyboard hook, such as Advanced Paste on Win+Alt+V, now shows as App · PowerToys Advanced Paste instead of Free | open

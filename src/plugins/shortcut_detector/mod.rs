@@ -4,6 +4,7 @@ mod known_apps;
 mod lnk;
 mod nearby;
 mod owners;
+mod powertoys;
 mod press;
 pub mod probe;
 mod rows;
@@ -90,6 +91,19 @@ impl ShortcutManager {
         }
         host::show_window(ID, window::WINDOW_ID);
     }
+}
+
+/// The `--hotkey-verdict` answer for one combination: the probe, then the
+/// owners read from shortcut files, known apps and PowerToys' settings.
+pub fn cli_verdict(owners: &owners::Owners, hotkey: Hotkey) -> String {
+    let mut entry = probe::verdict(std::ptr::null_mut(), hotkey, &[]);
+    owners.apply(&mut entry);
+    probe::verdict_text(&entry)
+}
+
+/// Reads the owners once for a run of `cli_verdict` calls.
+pub fn cli_owners() -> owners::Owners {
+    owners::Owners::collect()
 }
 
 fn run_scan(hwnd: HWND) {
