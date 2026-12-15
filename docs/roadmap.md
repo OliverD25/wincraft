@@ -20,7 +20,7 @@ None. `/roadmap-plan-next-goal` makes one.
 
 ## Stage A1: Agent door
 
-Status: current
+Status: current (planned 2026-12-15)
 Size: L
 Goal: an agent changes any setting, hotkey or plugin and runs any command of the running WinCraft from a terminal, with no restart and a JSON answer.
 Scope:
@@ -34,7 +34,7 @@ Done when:
 - every palette command and setting field is reachable by `cmd run` / `setting set`, checked by a test
 - `wincraft describe` lists every command with its risk level
 - each change through the door writes one audit line
-Links: [agent-first-gaps.md](agent-first-gaps.md)
+Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](roadmap/stage-A1.md), queue [agents-tasks-queue.md](agents-tasks-queue.md)
 
 ## Stage A2: MCP tools
 
