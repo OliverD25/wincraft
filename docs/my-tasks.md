@@ -299,7 +299,7 @@ is never greyed while you are in the Claude app.
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`.
-2. Open Settings (tray icon → **Settings**), pick **Bitwarden** on the
+2. Open Settings (tray icon → **Settings…**), pick **Bitwarden** on the
    left, set **Lock the vault** to **After a week**.
 3. Press `Win+Alt+Q` and unlock once.
 4. Lock Windows with `Win+L`, sign in again, press `Win+Alt+Q`: the items
@@ -330,7 +330,7 @@ WinCraft restart.
 3. A notice above the taskbar says "An agent set Bitwarden: Lock the vault
    to After a week". Press **Undo** on it: it says "Undone".
 4. Tell this chat what you saw; the agent sets "After a week" again.
-5. Open Settings (tray icon → **Settings**) → **General**, click
+5. Open Settings (tray icon → **Settings…**) → **General**, click
    **Add wincraft to PATH**. Open a new terminal and type
    `wincraft describe`: JSON text appears.
 
