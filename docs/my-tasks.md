@@ -162,9 +162,9 @@ line adds a chat, and Shift+Enter in the palette keeps a chat.
 **Done when:** a handled chat shows under Recently handled, a click
 opens it, and × and Delete remove rows.
 
-### 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.163)
+### 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.165)
 
-- **State:** Ready to test. 0.20.163 is released (checked 2026-12-15).
+- **State:** Ready to test. 0.20.165 is released (checked 2026-12-15). The hotkey is now Win+Alt+Q, because PowerToys Advanced Paste holds Win+Alt+V.
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked to search your Bitwarden passwords from WinCraft
   (Q&A 2026-12-15). The new Bitwarden plugin uses the official Bitwarden
@@ -188,7 +188,7 @@ opens it, and × and Delete remove rows.
 
 3. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`. The palette's last line then shows
-   v0.20.163.
+   v0.20.165.
 4. Press `Win+Alt+Q`. The palette opens with `bw ` typed and one row,
    **Unlock Bitwarden**. Press `Enter`. The box **WinCraft · Unlock
    Bitwarden** opens. Type your master password and press `Enter`.
