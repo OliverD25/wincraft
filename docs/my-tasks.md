@@ -253,7 +253,7 @@ hook's answer reaches Claude, and whether an approval waits for the hook.
 
 ### 82. Try answering a chat's question and approval from the ClaudeDeck card (0.20.164)
 
-- **State:** Wait: the 0.20.164 release build is still running.
+- **State:** Ready to test. 0.20.164 is released (checked 2026-12-15).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked to answer Claude's questions without opening the chat
   (Q&A 2026-12-15). WinCraft's hook now holds a question or approval for
