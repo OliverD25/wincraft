@@ -250,8 +250,7 @@ the vault locks with Windows.
    "WinCraft · {item name}" shows the fields with **Copy** beside each and
    **Closes in 60 seconds**. Press `↓` or `Tab`: a ring moves to the next
    button. Press `Enter` on a **Copy**: that field is copied. Press `Esc`
-   (or move to **Close** and press `Enter`). Wait: the keys need the next
-   release. Ready to test since 0.20.168.
+   (or move to **Close** and press `Enter`).
 9. Tell this chat "done 83", or what looked wrong.
 
 **Done when:** word search, typos, notes and cards work, and Show opens
