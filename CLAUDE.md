@@ -19,6 +19,9 @@ must be consistent with it.
 - **When in doubt about scope, default to Principle 3.** A new tool is a
   plugin in its own folder, not a change to the core.
 
+Agent-first: yes (see docs/agent-first.md)
+Roadmap: [docs/roadmap.md](docs/roadmap.md)
+
 ## The other documents
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to write a plugin, the code rules,

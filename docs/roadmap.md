@@ -1,0 +1,88 @@
+# Roadmap: WinCraft
+
+Project: WinCraft
+Current stage: A1: Agent door
+Notion card: none
+Board: none
+Updated: 2026-12-15
+
+Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
+when the user says "plan stage N". See the projects-roadmap skill.
+
+Track: Agent-first. The creator decided on 2026-12-15 that agents and AI must
+be able to change anything in WinCraft. The gap report is
+[agent-first-gaps.md](agent-first-gaps.md): about 250 actions, none fully
+agent-ready on 2026-12-15.
+
+## Goal plans
+
+None. `/roadmap-plan-next-goal` makes one.
+
+## Stage A1: Agent door
+
+Status: current
+Size: L
+Goal: an agent changes any setting, hotkey or plugin and runs any command of the running WinCraft from a terminal, with no restart and a JSON answer.
+Scope:
+- a command door into the running WinCraft (a new WM_COPYDATA code, as the Claude hooks already use) with JSON replies
+- `wincraft describe`, `cmd list`, `cmd run <name>`, `setting get/set`, `hotkey set`, `plugin on/off`, with `--dry-run` on every change
+- stable names and a risk level on plugin commands and setting fields, so those declarations are the command registry (Principle 3: plugins declare, the host gives the doors)
+- an audit log file of every change made through the door
+- a test that fails when a command or setting has no door
+Done when:
+- `wincraft hotkey set bitwarden.search Win+Alt+Q` works on the running WinCraft and answers in JSON
+- every palette command and setting field is reachable by `cmd run` / `setting set`, checked by a test
+- `wincraft describe` lists every command with its risk level
+- each change through the door writes one audit line
+Links: [agent-first-gaps.md](agent-first-gaps.md)
+
+## Stage A2: MCP tools
+
+Status: draft
+Size: M
+Goal: an AI chat changes WinCraft through MCP tools that call the same door as the CLI.
+Scope:
+- `wincraft --mcp`: a stdio MCP server in the same exe, no network port (Principle 5, Free and light)
+- one tool per registry entry, generated, plus `describe`
+- a parity test: every CLI command has its MCP tool
+- a new crate for MCP only after the creator's yes (Principle 5)
+Done when:
+- Claude Code connects to `wincraft --mcp` and changes a hotkey with a tool call
+- the parity test passes
+Links:
+
+## Stage A3: Reads for every screen
+
+Status: draft
+Size: M
+Goal: an agent reads, as JSON, everything a person sees in WinCraft's windows.
+Scope:
+- ClaudeDeck chats, groups, waits and stats
+- WindowDeck windows and arrangements, LayoutKeeper layouts
+- updates, plugins and their state, hotkey verdicts
+- screen-only actions of ClaudeDeck and WindowDeck moved to the host so the door reaches them
+Done when:
+- every screen in docs/ui-map.md has a read command
+- the screen-only actions in the gap report have commands
+Links:
+
+## Stage A4: Owner queue and secrets
+
+Status: draft
+Size: M
+Goal: risky actions wait for the creator, and secrets never reach an agent.
+Scope:
+- Bitwarden: agents may only lock and sync; copy, show and unlock stay for the person
+- answering a Claude approval or question from an agent goes to an owner queue
+- `exceptions list` / `exceptions resolve`, shown in WinCraft
+- actions that close or move windows are high risk by default (Principle 1, Never surprise the user)
+Done when:
+- a high-risk command through the door lands in the queue and runs only after the creator's click
+- no command returns a secret, checked by a test
+Links:
+
+## Finished stages
+
+### December 2026 and earlier: WinCraft 0.1 to 0.20
+Status: done, 2026-12-15
+Delivered: the tray app and its plugins up to 0.20.167, before the roadmap existed.
