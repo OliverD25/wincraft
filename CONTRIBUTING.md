@@ -204,6 +204,16 @@ surprise the user: it closes, moves or hides windows they did not ask to
 touch, deletes, or quits (Principle 1). A command with a `confirm` text must
 be `High`; a test checks it.
 
+Agents reach every palette command, settings field (a `Button` field too,
+and the dynamic ones) and hotkey action of your plugin by itself, with
+`wincraft cmd run`, `setting set|press` and `hotkey set`: you write no
+extra code. The parity test (`cargo test parity`, in
+`src/core/host/agent/parity.rs`) runs the agent door against every plugin
+and fails with the name that has no door. A command that asks for a pick
+from a list (`list: true`), a `High` one, and a button whose key or label
+says reset, clear, delete, forget or connect are refused to agents on
+purpose; the test accepts exactly those refusals.
+
 `host::notify(title, text)` shows a tray balloon. It is safe to call from any
 callback: the balloon appears once the host's message loop comes round.
 

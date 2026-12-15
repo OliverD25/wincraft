@@ -226,3 +226,79 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
         }),
     )
 }
+
+/// Words in a button's key or label that mark it as a deletion, a reset
+/// or a link to another program's files. A button declares no risk, so
+/// the door judges it by these words and refuses the match as High.
+const RISKY_BUTTON_WORDS: [&str; 5] = ["reset", "clear", "delete", "forget", "connect"];
+
+/// Why the door does not press this button, if it does not.
+pub(super) fn button_refusal(entry: &SettingEntry) -> Option<(&'static str, String)> {
+    let text = format!("{} {}", entry.full_name, entry.label).to_lowercase();
+    let button = match entry.kind {
+        FieldKind::Button(label) => label.to_lowercase(),
+        _ => String::new(),
+    };
+    let risky = RISKY_BUTTON_WORDS
+        .iter()
+        .any(|word| text.contains(word) || button.contains(word));
+    risky.then(|| {
+        (
+            HIGH_RISK,
+            "this button deletes, resets or connects something; ask the user to press it in Settings"
+                .to_string(),
+        )
+    })
+}
+
+pub(super) fn setting_press(target: &mut dyn Target, request: &Request) -> Outcome {
+    let action = "setting.press";
+    let name = request.target.as_str();
+    let entry = match find_setting(target, action, name) {
+        Ok(entry) => entry,
+        Err(reply) => return Outcome::reply(reply),
+    };
+    if !matches!(entry.kind, FieldKind::Button(_)) {
+        return Outcome::reply(agent_door::failed(
+            action,
+            &format!("{name} is not a button"),
+            &format!("wincraft setting set {name} <value> changes it"),
+        ));
+    }
+    if let Some((message, hint)) = button_refusal(&entry) {
+        return Outcome::reply(agent_door::refused(action, message, &hint));
+    }
+    let (owner, key) = name.split_once('.').unwrap_or((name, ""));
+    if let Some(plugin) = target.plugins().into_iter().find(|p| p.id == owner) {
+        if !plugin.on {
+            return Outcome::reply(agent_door::failed(
+                action,
+                &format!("{} is off", plugin.name),
+                &format!("wincraft plugin on {owner}, then press it again"),
+            ));
+        }
+    }
+    let changes = vec![Change::new(
+        "button",
+        name,
+        "press",
+        Value::Null,
+        json!("press"),
+    )];
+    if request.dry_run {
+        return Outcome::reply(agent_door::changed(action, true, &changes, None));
+    }
+    target.press_button(owner, key);
+    // A press has no value to read back; it was sent, and that is all.
+    let verify = Verify {
+        passed: true,
+        checks: 0,
+    };
+    finish(
+        action,
+        changes,
+        verify,
+        format!("pressed {} in {}", entry.label, owner_name(target, name)),
+        None,
+    )
+}

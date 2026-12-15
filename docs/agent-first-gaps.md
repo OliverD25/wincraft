@@ -4,6 +4,12 @@ Date: 2026-12-15. Read-only research of branch `claude/wincraft-design-artifact-
 
 Agent-first means: every action a person can do, an agent can do too, through a CLI command and an MCP tool, with JSON output, `--dry-run` for changes, a verify step, an audit log line and a risk level.
 
+## Status after stage A1 (2026-12-16)
+
+The agent door now exists: `wincraft describe | cmd | setting | hotkey | plugin` talk to the running WinCraft over `WM_COPYDATA`, answer in JSON, support `--dry-run`, read back what they changed, write `agent-audit.jsonl` and show a notice with Undo. Big gaps 1 (one door), 4 (audit log), 5 (dry-run) and 9 (stable names) are closed; the rest of this report is the state before the door. Rows the door covers are marked **done (A1)** in the Gap column below.
+
+Still not doors: the MCP server (stage A2), reading windows, layout and chats as JSON, commands that need a list pick or a prompt (`list: true`), High-risk commands (refused until the owner queue of stage A4), the Bitwarden secrets (refused by design), plugin reset, palette search fields and tips, removing or resetting a hotkey, and "check for updates" / "cancel update" as separate actions. `wincraft describe` lists what is reachable now; `cargo test parity` fails when a command or setting has no door.
+
 ## Summary
 
 - Actions a person can do: about 250 single actions, grouped here into 38 rows. Rough split: 14 WinCraft palette commands, 3 tray items, about 55 plugin palette commands, about 25 plugin hotkeys, about 75 plugin setting fields, 17 General/Themes/About settings, hotkey editing, layout, bookmarks, and about 30 actions that live only inside ClaudeDeck and WindowDeck screens.
@@ -56,19 +62,19 @@ Legend: Cmd = a CLI command exists; MCP = an MCP tool exists; JSON = output is J
 |---|---|---|---|---|---|---|---|---|---|
 | Host | Quit WinCraft | yes (`--quit`) | no | no | no | H | Y | small | `src/main.rs:75`, `src/core/quit.rs:50`, `requests.rs:30` |
 | Host | Open palette / settings (pages General, Store, Layout, About) | start flag only, first instance | no | no | no | L | Y (`UiCommand::ShowSettings`) | small | `src/main.rs:241-244`, `requests.rs:6-21` |
-| Host | Open config file / log file (opens Notepad) | no | no | no | no | L | Y | small | `requests.rs:22-23` |
-| Host | Update WinCraft (check + install), check only, cancel | no (`--update-now` is test-only) | no | no | no | M | Y (`HostRequest::UpdateNow`, `CheckForUpdates`) | small | `requests.rs:24`, `ui_bridge.rs:811-815` |
+| Host | Open config file / log file (opens Notepad) | no | no | no | no | L | Y | **done (A1): `wincraft cmd run wincraft.open-the-config-file`**; was: small | `requests.rs:22-23` |
+| Host | Update WinCraft (check + install), check only, cancel | no (`--update-now` is test-only) | no | no | no | M | Y (`HostRequest::UpdateNow`, `CheckForUpdates`) | **partly done (A1): `cmd run wincraft.update-wincraft` runs the palette command; check only and cancel are not doors yet**; was: small | `requests.rs:24`, `ui_bridge.rs:811-815` |
 | Host | Install / uninstall the exe | yes | no | no | no | M / H | Y | small | `src/core/install.rs:449,469` |
-| Host | Detailed log on/off, mark, save report, delete files | no | no | no | no | L / H (delete) | Y; mark asks a text box (P) | small | `requests.rs:25-31`, `detailed_log.rs` |
-| Host | Palette: move back to centre, mark all windows seen | no | no | no | no | L | Y | small | `requests.rs:32-35` |
-| Host | Turn a plugin on/off, reset plugin to defaults | no | no | no | no | M | Y | small | `requests.rs:36-44`, `ui_bridge.rs:787,806` |
-| Settings | General: start with Windows, palette hotkey, palette search fields (8), tips (2) | no | no | no | no | M | Y (`HostSetting`) | small | `ui_bridge.rs:166-179,809` |
-| Settings | Themes: theme and mode | no | no | no | no | L | Y | small | `ui_bridge.rs:167-169` |
-| Settings | About: auto-check, download ahead | no | no | no | no | L | Y | small | `ui_bridge.rs:172-174` |
-| Settings | Plugin settings fields (about 75 over 9 plugins) | no | no | no | no | M | Y (`SetSetting`, `save_setting`) | small, generic | `ui_bridge.rs:796`, `api.rs:189`, `traits.rs:359` |
-| Settings | Plugin button fields (e.g. open state file, Connect to Claude Code) | no | no | no | no | M | Y (`PressButton` -> `on_button`) | small | `ui_bridge.rs:802`, `traits.rs:386` |
-| Hotkeys | Set / remove / reset one hotkey, reset all, find who holds keys | no (only `--hotkey-verdict`, read) | no | no | no | M | Y (`SetHotkey`, `SetShortcuts`) | small | `ui_bridge.rs:791,808`, `main.rs:57` |
-| Palette | Run a WinCraft command by name | no | no | no | no | per command | Y (`Host::run_command`) | small | `requests.rs:4` |
+| Host | Detailed log on/off, mark, save report, delete files | no | no | no | no | L / H (delete) | Y; mark asks a text box (P) | **done (A1) for the switch, mark and report; Delete is High and refused**; was: small | `requests.rs:25-31`, `detailed_log.rs` |
+| Host | Palette: move back to centre, mark all windows seen | no | no | no | no | L | Y | **done (A1): `cmd run`**; was: small | `requests.rs:32-35` |
+| Host | Turn a plugin on/off, reset plugin to defaults | no | no | no | no | M | Y | **partly done (A1): `plugin on/off`; reset plugin is not a door yet**; was: small | `requests.rs:36-44`, `ui_bridge.rs:787,806` |
+| Settings | General: start with Windows, palette hotkey, palette search fields (8), tips (2) | no | no | no | no | M | Y (`HostSetting`) | **partly done (A1): start with Windows is `wincraft.start_with_windows`; the palette hotkey is `hotkey set wincraft.palette`; the palette search fields (8) and tips (2) are not doors yet**; was: small | `ui_bridge.rs:166-179,809` |
+| Settings | Themes: theme and mode | no | no | no | no | L | Y | **done (A1): `wincraft.theme`, `wincraft.mode`**; was: small | `ui_bridge.rs:167-169` |
+| Settings | About: auto-check, download ahead | no | no | no | no | L | Y | **done (A1): `wincraft.check_updates`, `wincraft.download_updates_ahead`**; was: small | `ui_bridge.rs:172-174` |
+| Settings | Plugin settings fields (about 75 over 9 plugins) | no | no | no | no | M | Y (`SetSetting`, `save_setting`) | **done (A1): `setting list/get/set`, dynamic fields included**; was: small, generic | `ui_bridge.rs:796`, `api.rs:189`, `traits.rs:359` |
+| Settings | Plugin button fields (e.g. open state file, Connect to Claude Code) | no | no | no | no | M | Y (`PressButton` -> `on_button`) | **done (A1): `setting press`; buttons that delete, reset or connect are refused (High)**; was: small | `ui_bridge.rs:802`, `traits.rs:386` |
+| Hotkeys | Set / remove / reset one hotkey, reset all, find who holds keys | no (only `--hotkey-verdict`, read) | no | no | no | M | Y (`SetHotkey`, `SetShortcuts`) | **partly done (A1): `hotkey get/set` for plugin hotkeys, `wincraft.palette` and command shortcuts; remove, reset to default and reset all are not doors yet**; was: small | `ui_bridge.rs:791,808`, `main.rs:57` |
+| Palette | Run a WinCraft command by name | no | no | no | no | per command | Y (`Host::run_command`) | **done (A1): `cmd run`**; was: small | `requests.rs:4` |
 | Palette | Search the palette (windows, folders, files, bookmarks, calc) and pick a result | no | no | no | no | L / M | P: providers are `SearchProvider` objects, the pick is `Action` in the UI | big | `traits.rs:412`, `ui_bridge.rs:740` |
 | Palette | Update-ready row (hide until next version) | no | no | no | no | L | Y (`HideUpdate`) | small | `ui_bridge.rs:727` |
 | Layout | Restore layout now, Save layout now | no | no | no | no | M (restore moves windows) | Y (`LayoutAction::RestoreNow/SaveNow`) | small | `ui_bridge.rs:546-547` |

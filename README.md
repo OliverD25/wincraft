@@ -452,12 +452,16 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 
 An agent or a script can read and change the running WinCraft from a
 terminal, with no restart: `wincraft describe` lists every command with its
-risk, `wincraft help` shows the commands.
+risk, `wincraft help` shows the commands. WinCraft adds its install folder
+to your user PATH when it installs and after an update, so `wincraft` works in
+a new terminal; `--uninstall` takes the entry out again.
 
 ```
 wincraft describe --goal "change a hotkey"
 wincraft setting set bitwarden.lock_after week --dry-run
 wincraft hotkey set bitwarden.search Win+Alt+Q
+wincraft hotkey set wincraft.palette Win+Alt+P
+wincraft setting press <plugin>.<key> --dry-run
 wincraft plugin off quick_jump
 wincraft cmd run bitwarden.sync-vault
 ```
@@ -469,7 +473,8 @@ read back, written as one line to `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl`,
 and shown in a WinCraft notice with **Undo**. High-risk commands (quit,
 closing or moving windows, deleting) are refused, and no Bitwarden secret
 goes through these commands. The `agent_door` value in `config.json`
-(`true` by default) switches all of it off.
+(`true` by default) switches all of it off, as does **Let agents change
+WinCraft** in Settings → General.
 
 ### Claude windows that wait for you
 

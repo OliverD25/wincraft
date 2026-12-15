@@ -16,6 +16,7 @@ struct Fake {
     keys: BTreeMap<(String, String), (String, String)>,
     commands: Vec<CommandEntry>,
     ran: Vec<CommandId>,
+    pressed: Vec<String>,
     /// A set that does not stick, to see verify fail.
     deaf: bool,
 }
@@ -67,6 +68,12 @@ fn fake() -> Fake {
                 "Lock the vault",
                 FieldKind::Choice(&["When Windows locks", "After a day", "After a week"]),
             ),
+            field("bitwarden.sync_now", "Sync now", FieldKind::Button("Sync")),
+            field(
+                "bitwarden.reset_vault",
+                "Reset the vault",
+                FieldKind::Button("Reset"),
+            ),
             field(
                 "wincraft.agent_door",
                 "Let agents change WinCraft",
@@ -78,10 +85,16 @@ fn fake() -> Fake {
             ("bitwarden.lock_after".to_string(), json!("After a day")),
             ("wincraft.agent_door".to_string(), json!(true)),
         ]),
-        keys: BTreeMap::from([(
-            ("bitwarden".to_string(), "search".to_string()),
-            ("Bitwarden: Search".to_string(), "Win+Alt+Q".to_string()),
-        )]),
+        keys: BTreeMap::from([
+            (
+                ("bitwarden".to_string(), "search".to_string()),
+                ("Bitwarden: Search".to_string(), "Win+Alt+Q".to_string()),
+            ),
+            (
+                ("wincraft".to_string(), "palette".to_string()),
+                ("Open the palette".to_string(), "Win+Alt+P".to_string()),
+            ),
+        ]),
         commands: vec![
             command(
                 "bitwarden.sync-vault",
@@ -127,6 +140,7 @@ fn fake() -> Fake {
             ),
         ],
         ran: Vec::new(),
+        pressed: Vec::new(),
         deaf: false,
     }
 }
@@ -160,8 +174,13 @@ impl Target for Fake {
         }
         Ok(())
     }
+    fn press_button(&mut self, plugin: &str, key: &str) {
+        self.pressed.push(format!("{plugin}.{key}"));
+    }
     fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>> {
-        self.plugins.iter().find(|(id, _, _)| id == plugin)?;
+        if plugin != "wincraft" {
+            self.plugins.iter().find(|(id, _, _)| id == plugin)?;
+        }
         Some(
             self.keys
                 .iter()
@@ -244,7 +263,7 @@ fn reads_list_plugins_commands_settings_and_hotkeys() {
     assert_eq!(setting["data"]["value"], "After a day");
     assert_eq!(setting["data"]["kind"]["type"], "choice");
     let listed = ask(&mut target, "setting.list", "bitwarden", None, false).reply;
-    assert_eq!(listed["data"]["settings"].as_array().unwrap().len(), 2);
+    assert_eq!(listed["data"]["settings"].as_array().unwrap().len(), 4);
     let hotkey = ask(&mut target, "hotkey.get", "bitwarden.search", None, false).reply;
     assert_eq!(hotkey["data"]["keys"], "Win+Alt+Q");
     let all = ask(&mut target, "hotkey.get", "bitwarden", None, false).reply;
@@ -543,4 +562,85 @@ fn a_hotkey_that_does_not_parse_fails() {
     )
     .reply;
     assert_eq!(exit_of(&reply), Exit::Failed);
+}
+
+#[test]
+fn a_button_is_pressed_and_a_risky_one_is_refused() {
+    let mut target = fake();
+    let dry = ask(
+        &mut target,
+        "setting.press",
+        "bitwarden.sync_now",
+        None,
+        true,
+    )
+    .reply;
+    assert_eq!(dry["ok"], true);
+    assert!(target.pressed.is_empty(), "a dry run presses nothing");
+    let done = ask(
+        &mut target,
+        "setting.press",
+        "bitwarden.sync_now",
+        None,
+        false,
+    );
+    assert_eq!(done.reply["ok"], true);
+    assert_eq!(target.pressed, ["bitwarden.sync_now"]);
+    assert!(
+        done.done.is_some(),
+        "a press is logged and shown like a change"
+    );
+    let reset = ask(
+        &mut target,
+        "setting.press",
+        "bitwarden.reset_vault",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&reset), Exit::Refused);
+    assert_eq!(target.pressed.len(), 1);
+}
+
+#[test]
+fn only_a_button_can_be_pressed_and_only_when_its_plugin_is_on() {
+    let mut target = fake();
+    let number = ask(
+        &mut target,
+        "setting.press",
+        "bitwarden.clear_seconds",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&number), Exit::Failed);
+    target.plugins[0].2 = false;
+    let off = ask(
+        &mut target,
+        "setting.press",
+        "bitwarden.sync_now",
+        None,
+        false,
+    )
+    .reply;
+    assert_eq!(exit_of(&off), Exit::Failed);
+    assert!(target.pressed.is_empty());
+}
+
+#[test]
+fn the_palette_hotkey_is_read_and_set_like_any_hotkey() {
+    let mut target = fake();
+    let got = ask(&mut target, "hotkey.get", "wincraft.palette", None, false).reply;
+    assert_eq!(got["data"]["keys"], "Win+Alt+P");
+    let set = ask(
+        &mut target,
+        "hotkey.set",
+        "wincraft.palette",
+        Some(json!("Win+Alt+Z")),
+        false,
+    );
+    assert_eq!(set.reply["ok"], true, "{}", set.reply);
+    assert!(matches!(set.done.unwrap().undo, Some(Undo::Hotkey { .. })));
+    let now = ask(&mut target, "hotkey.get", "wincraft.palette", None, false).reply;
+    assert_eq!(now["data"]["keys"], "Win+Alt+Z");
 }

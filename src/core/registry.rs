@@ -186,7 +186,8 @@ pub fn commands_of<'a>(
     entries
 }
 
-/// Every setting field the plugins declare, as "<plugin id>.<key>".
+/// Every setting field the plugins declare, and the dynamic ones they show
+/// now, as "<plugin id>.<key>".
 pub fn settings(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<SettingEntry> {
     settings_of(plugins.iter().map(|plugin| plugin.as_ref()))
 }
@@ -199,6 +200,17 @@ pub fn settings_of<'a>(
         .into_iter()
         .flat_map(|plugin| {
             let id = plugin.metadata().id;
+            // Dynamic fields (one per monitor, a hook link) exist only
+            // while the plugin runs; their keys are JSON pointers.
+            let dynamic = plugin
+                .dynamic_fields()
+                .into_iter()
+                .map(move |field| SettingEntry {
+                    full_name: format!("{id}.{}", field.key),
+                    label: field.label,
+                    help: field.help,
+                    kind: field.kind,
+                });
             plugin
                 .settings_fields()
                 .into_iter()
@@ -208,6 +220,8 @@ pub fn settings_of<'a>(
                     help: field.help.to_string(),
                     kind: field.kind,
                 })
+                .chain(dynamic)
+                .collect::<Vec<_>>()
         })
         .collect()
 }

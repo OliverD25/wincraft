@@ -25,7 +25,7 @@ use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
 use crate::core::hotkeys;
 use crate::core::registry::{self, CommandEntry, SettingEntry};
-use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting};
+use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting, ShortcutChange};
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 
@@ -177,7 +177,25 @@ impl Target for Host {
         if owner == "wincraft" {
             return self.host_setting_value(key);
         }
+        if key.starts_with('/') {
+            // A dynamic field: its plugin says the value, as the page does.
+            return self.plugins.index_of(owner).and_then(|index| {
+                self.plugins.slots[index]
+                    .plugin
+                    .dynamic_fields()
+                    .into_iter()
+                    .find(|field| field.key == key)
+                    .map(|field| field.value)
+            });
+        }
         self.plugins.settings_of(owner).get(key).cloned()
+    }
+
+    fn press_button(&mut self, plugin: &str, key: &str) {
+        self.handle_request(HostRequest::PressButton {
+            plugin: plugin.to_string(),
+            key: key.to_string(),
+        });
     }
 
     fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String> {
@@ -195,25 +213,57 @@ impl Target for Host {
         Ok(())
     }
 
-    fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>> {
-        let index = self.plugins.index_of(plugin)?;
-        Some(
-            self.plugins
-                .hotkey_infos(index)
-                .into_iter()
-                .map(|info| HotkeyRow {
-                    action: info.action,
-                    label: info.label,
-                    keys: info.binding,
-                    default: info.default_binding,
-                    registered: info.registered,
-                })
-                .collect(),
-        )
+    fn hotkeys(&self, owner: &str) -> Option<Vec<HotkeyRow>> {
+        let index = self.plugins.index_of(owner);
+        if index.is_none() && owner != "wincraft" {
+            return None;
+        }
+        let mut rows: Vec<HotkeyRow> = index
+            .map(|index| {
+                self.plugins
+                    .hotkey_infos(index)
+                    .into_iter()
+                    .map(|info| HotkeyRow {
+                        action: info.action,
+                        label: info.label,
+                        keys: info.binding,
+                        default: info.default_binding,
+                        registered: info.registered,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        // The palette's own hotkey and the shortcuts of palette commands,
+        // which the Hotkeys page lists too.
+        for info in self.shortcut_infos(&self.commands()) {
+            let (info_owner, action) = info.id.split_once('.').unwrap_or((&info.id, ""));
+            if info_owner != owner || rows.iter().any(|row| row.action == action) {
+                continue;
+            }
+            rows.push(HotkeyRow {
+                action: action.to_string(),
+                label: info.label,
+                keys: info.binding,
+                default: info.default_binding,
+                registered: info.registered,
+            });
+        }
+        Some(rows)
     }
 
     fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str) {
-        if hotkeys::parse(keys).is_ok() {
+        let is_hotkey_action = self.plugins.index_of(plugin).is_some_and(|index| {
+            self.plugins
+                .hotkey_infos(index)
+                .iter()
+                .any(|info| info.action == action)
+        });
+        if !is_hotkey_action {
+            self.handle_request(HostRequest::SetShortcuts(vec![ShortcutChange {
+                id: format!("{plugin}.{action}"),
+                binding: Some(keys.to_string()),
+            }]));
+        } else if hotkeys::parse(keys).is_ok() {
             self.handle_request(HostRequest::SetHotkey {
                 plugin: plugin.to_string(),
                 action: action.to_string(),

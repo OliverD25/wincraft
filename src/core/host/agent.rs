@@ -13,6 +13,8 @@ use crate::core::ui_bridge::{CommandId, HostCommand};
 
 mod hotkey;
 pub(super) mod notice;
+#[cfg(test)]
+mod parity;
 mod record;
 mod settings;
 pub(super) mod target;
@@ -24,7 +26,7 @@ use hotkey::hotkey_refusal;
 use hotkey::{hotkey_get, hotkey_set};
 #[cfg(test)]
 use settings::{coerce, value_words};
-use settings::{setting_get, setting_list, setting_set};
+use settings::{setting_get, setting_list, setting_press, setting_set};
 
 /// The Bitwarden commands the door may run. None of them copies, shows or
 /// unlocks a secret; a new Bitwarden command stays shut until it is added
@@ -61,6 +63,10 @@ pub(super) trait Target {
     fn settings(&self) -> Vec<SettingEntry>;
     fn setting(&self, name: &str) -> Option<Value>;
     fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String>;
+    /// Presses a `Button` field, as a click on the settings page does.
+    fn press_button(&mut self, plugin: &str, key: &str);
+    /// A plugin's hotkeys and the shortcuts of its palette commands; for
+    /// "wincraft", the palette's hotkey and the host commands' shortcuts.
     /// None for a plugin WinCraft does not have.
     fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>>;
     /// `keys` empty removes the hotkey.
@@ -111,6 +117,24 @@ impl Outcome {
     }
 }
 
+/// Every action the door runs, as `wincraft describe` names them. The
+/// parity test checks this list against `agent_describe::VERBS` and the CLI,
+/// so add a new action here, there and in `dispatch`.
+#[cfg(test)]
+pub(super) const ACTIONS: [&str; 11] = [
+    "cmd.list",
+    "cmd.run",
+    "setting.list",
+    "setting.get",
+    "setting.set",
+    "setting.press",
+    "hotkey.get",
+    "hotkey.set",
+    "plugin.list",
+    "plugin.on",
+    "plugin.off",
+];
+
 pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
     let action = request.action.as_str();
     if !target.door_on() {
@@ -126,6 +150,7 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "setting.list" => setting_list(target, &request.target),
         "setting.get" => setting_get(target, &request.target),
         "setting.set" => setting_set(target, request),
+        "setting.press" => setting_press(target, request),
         "hotkey.get" => hotkey_get(target, &request.target),
         "hotkey.set" => hotkey_set(target, request),
         "plugin.list" => Outcome::reply(agent_door::ok(action, plugin_list(target))),

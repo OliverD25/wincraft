@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 11] = [
+pub const VERBS: [Verb; 12] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -63,9 +63,16 @@ pub const VERBS: [Verb; 11] = [
         changes: true,
     },
     Verb {
+        name: "setting.press",
+        usage: "wincraft setting press <plugin>.<key> [--dry-run]",
+        summary: "Press a button on a plugin's settings page; buttons that delete, reset or connect are refused",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
         name: "hotkey.get",
         usage: "wincraft hotkey get <plugin>[.<action>]",
-        summary: "A plugin's hotkeys and their keys",
+        summary: "A plugin's hotkeys and command shortcuts and their keys; wincraft.palette is the palette's hotkey",
         risk: Risk::Low,
         changes: false,
     },
@@ -260,6 +267,7 @@ fn command_details(entry: &CommandEntry) -> Value {
         },
         "hint": entry.hint,
         "run": format!("wincraft cmd run {}", entry.full_name),
+        "shortcut": format!("wincraft hotkey set {} <keys>", entry.full_name),
         "inputs": {},
         "output": "the standard result shape, with changes and audit_id",
         "risk": entry.risk.word(),
@@ -281,7 +289,11 @@ fn setting_details(entry: &SettingEntry) -> Value {
         "summary": entry.label,
         "help": entry.help,
         "kind": kind_words(&entry.kind),
-        "run": format!("wincraft setting set {} <value>", entry.full_name),
+        "run": if matches!(entry.kind, FieldKind::Button(_)) {
+            format!("wincraft setting press {}", entry.full_name)
+        } else {
+            format!("wincraft setting set {} <value>", entry.full_name)
+        },
         "risk": "medium",
         "dry_run": true,
         "undo": "Undo on the WinCraft notice, or set the change's \"from\" value back",
@@ -321,16 +333,21 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
         return Some(setting_details(&entry));
     }
     let (owner, action) = name.split_once('.')?;
-    let plugin = plugins
-        .iter()
-        .find(|plugin| plugin.metadata().id == owner)?;
-    let hotkey = plugin
-        .hotkey_actions()
-        .into_iter()
-        .find(|hotkey| hotkey.name == action)?;
+    let label = if name == "wincraft.palette" {
+        "Open the palette".to_string()
+    } else {
+        plugins
+            .iter()
+            .find(|plugin| plugin.metadata().id == owner)?
+            .hotkey_actions()
+            .into_iter()
+            .find(|hotkey| hotkey.name == action)?
+            .label
+            .to_string()
+    };
     Some(json!({
         "name": name,
-        "summary": hotkey.label,
+        "summary": label,
         "kind": "hotkey",
         "run": format!("wincraft hotkey set {name} <keys>"),
         "risk": "medium",

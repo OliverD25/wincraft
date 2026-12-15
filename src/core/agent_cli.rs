@@ -135,6 +135,13 @@ fn door_or_describe(
             })?),
             None,
         ),
+        ("setting", "press") => request(
+            "setting.press",
+            Some(word(2).ok_or_else(|| {
+                needs("the button's name", "wincraft setting press <plugin>.<key>")
+            })?),
+            None,
+        ),
         ("setting", "get") | ("hotkey", "get") => request(
             &format!("{noun}.get"),
             Some(word(2).ok_or_else(|| {
