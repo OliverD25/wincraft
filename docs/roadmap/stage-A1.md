@@ -1,7 +1,7 @@
 # Stage A1 'Agent door'
 
 > **🟡 Running** · **0 of 4 points met** · `░░░░░░░░░░` 0%
-> **Now:** step 0 is released (0.20.169); step 1 (command names and risk) is being built.
+> **Now:** all six steps are released in 0.20.170; the live check on the creator's WinCraft (task 86) ticks the points.
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-15 · roadmap v1 · board: none
