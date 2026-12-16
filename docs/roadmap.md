@@ -56,6 +56,22 @@ Done when:
 - [ ] `wincraft` can add, remove and move a favorite, with `--dry-run`
 Links:
 
+## Stage Q1: Letters in Quick access
+
+Status: draft (added 2026-12-16 on the creator's word; planned and designed after F1)
+Size: M
+Goal: besides 1 to 0, Quick access has 26 letter places, so `` Win+` `` and `C` jumps to the window or chat you gave the letter C.
+Scope:
+- letter places A to Z after the digits; digits stay as they are, and favorites (F1) still take the digits
+- **Re-pin the window I was in** moves from `R` to `Shift+R`, shown in the key hints
+- a letter is given by a **Put at letter** submenu (on a Quick access card, and in ClaudeDeck next to **Give a Quick access number**), or by pressing the letter in **Pin this window…**
+- agent-first: the pin commands take a letter too
+Done when:
+- [ ] `` Win+` `` and a letter jumps to the window or chat that holds it
+- [ ] a letter can be given from both menus and from **Pin this window…**
+- [ ] `Shift+R` re-pins, and `R` is a letter place
+Links:
+
 ## Stage A2: MCP tools
 
 Status: draft
