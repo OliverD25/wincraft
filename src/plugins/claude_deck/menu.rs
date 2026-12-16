@@ -29,6 +29,10 @@ pub const HIDE: &str = "Hide this chat";
 pub const SHOW: &str = "Show this chat";
 pub const COPY: &str = "Copy the name";
 pub const FORK: &str = "Fork in a terminal";
+/// Shown greyed out: the Claude app has no link that forks a chat, and
+/// WinCraft does not click in other apps (decided 2026-12-16).
+pub const FORK_IN_APP: &str = "Fork in the Claude app";
+pub const FORK_IN_APP_WHY: &str = "Not possible yet. The Claude app has no link that forks a chat, and WinCraft does not click in other apps. Use the fork button in the Claude app, or Fork in a terminal.";
 pub const RENAME_CHAT: &str = "Rename the chat…";
 pub const FOLD_FORKS: &str = "Fold its forks";
 pub const UNFOLD_FORKS: &str = "Unfold its forks";
@@ -66,6 +70,8 @@ pub enum Item {
     Copy,
     RenameChat,
     Fork,
+    /// A greyed-out placeholder that explains why it cannot be done.
+    ForkInApp,
     FoldForks,
     UnfoldForks,
     MoveTo,
@@ -260,8 +266,11 @@ fn keep_item(line: &ChatLine) -> Option<Item> {
     super::keep::can_keep(line).then_some(Item::Keep(!line.kept))
 }
 
-fn fork_item(line: &ChatLine) -> Option<Item> {
-    line.chat.fork.as_ref().map(|_| Item::Fork)
+fn fork_item(line: &ChatLine) -> Vec<Item> {
+    match line.chat.fork {
+        Some(_) => vec![Item::Fork, Item::ForkInApp],
+        None => Vec::new(),
+    }
 }
 
 /// The menu of a group header.
@@ -335,6 +344,11 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::Copy => button(ui, COPY, "Ctrl+C").then_some(Choice::Copy),
             Item::RenameChat => button(ui, RENAME_CHAT, "F2").then_some(Choice::RenameChat),
             Item::Fork => button(ui, FORK, "").then_some(Choice::Fork),
+            Item::ForkInApp => {
+                ui.add_enabled(false, egui::Button::new(FORK_IN_APP))
+                    .on_disabled_hover_text(FORK_IN_APP_WHY);
+                None
+            }
             Item::FoldForks => button(ui, FOLD_FORKS, "").then_some(Choice::FoldForks),
             Item::UnfoldForks => button(ui, UNFOLD_FORKS, "").then_some(Choice::FoldForks),
             Item::MoveTo => {

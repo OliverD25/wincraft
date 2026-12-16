@@ -294,6 +294,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
             Copy,
             RenameChat,
             Fork,
+            ForkInApp,
             Separator,
             MoveTo,
             NewWith
@@ -311,7 +312,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
     };
     assert_eq!(
         chat_items(&hidden, false),
-        [Open, Show, Keep(true), Copy, RenameChat, Fork]
+        [Open, Show, Keep(true), Copy, RenameChat, Fork, ForkInApp]
     );
 }
 
