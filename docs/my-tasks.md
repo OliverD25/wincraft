@@ -64,8 +64,10 @@ login with notes.
 9. After the update, look at ClaudeDeck's new
    icon, three amber cards: on its tray icon (the red count still reads),
    its window title, the ClaudeDeck tile in Settings → **Plugins**, and
-   the **ClaudeDeck chats** rows in the palette (`Alt+Space`, type a chat
-   name). Tell this chat "done 84", or what looked wrong.
+   the **ClaudeDeck chats** rows in the palette (`Alt+Space`, then type
+   the name of one of your chats, for example "wincraft"; the group heading
+   reads **ClaudeDeck chats**. Typing the words "claudedeck chats" finds
+   only commands, which keep the blue tile). Tell this chat "done 84", or what looked wrong.
 
 **Done when:** the card follows the two settings, clicks hit the right
 option at the bigger size, the new icon shows in all four places, and the chat's form is never greyed while you
