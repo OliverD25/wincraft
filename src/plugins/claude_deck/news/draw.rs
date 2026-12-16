@@ -57,6 +57,10 @@ pub(in crate::plugins::claude_deck) fn body(
 ) {
     let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
     let waiting = super::super::waits::count(state);
+    let ctx = ui.ctx().clone();
+    state.tasks.tick(&look.settings.task_folders, move || {
+        ctx.request_repaint_of(super::super::window::viewport_id());
+    });
     tabs(ui, strip, state, look.tokens, waiting);
     let mut below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
     if state.news.tab == Tab::Chats {
@@ -79,6 +83,7 @@ pub(in crate::plugins::claude_deck) fn body(
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
         Tab::Waits => super::super::waits::show(&mut list_ui, look, state, to_host, waiting),
+        Tab::Tasks => super::super::tasks::show(&mut list_ui, look, state, to_host),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),
         Tab::Chats if state.find.active() && lines.is_empty() => {
             find::no_match(&mut list_ui, &state.find.text, look.tokens);
@@ -120,6 +125,7 @@ pub(super) fn put(painter: &Painter, left: f32, middle: f32, galley: Arc<Galley>
 }
 
 /// The strip: "Chats", "Waits for you" with the count of chats that wait,
+/// "Tasks" with the count of ready tasks in the projects' task lists,
 /// "News" with its amber count of unseen replies, and "Servers" with its
 /// red count of problems while a server is listed.
 fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: usize) {
@@ -144,6 +150,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
                 waiting,
                 super::super::marks::colour(super::super::model::Mark::AsksYou, tokens),
             ),
+            Tab::Tasks => (super::super::tasks::TAB, state.tasks.ready(), tokens.accent),
             Tab::News => (view::NEWS, state.news.count, tokens.accent),
             Tab::Servers => (servers::tab::view::TAB, problems.len(), tokens.danger),
             Tab::Stats => (stats::view::TAB, 0, tokens.accent),

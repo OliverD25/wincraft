@@ -228,7 +228,7 @@ fn the_tab_is_second_and_ctrl_tab_reaches_it_both_ways() {
     ctrl_tab(&mut deck, false);
     assert_eq!(deck.state.news.tab, Tab::Waits);
     ctrl_tab(&mut deck, false);
-    assert_eq!(deck.state.news.tab, Tab::News);
+    assert_eq!(deck.state.news.tab, Tab::Tasks);
     ctrl_tab(&mut deck, true);
     ctrl_tab(&mut deck, true);
     assert_eq!(deck.state.news.tab, Tab::Chats);
@@ -272,7 +272,7 @@ fn with_nothing_waiting_the_tab_says_so_and_has_no_count() {
     assert!(painted.has("have a reply you have not opened show here."));
     assert_ne!(badge(&painted).as_deref(), Some("0"), "no badge at 0");
     assert!(
-        badge(&painted).is_none_or(|next| next == crate::plugins::claude_deck::news::view::NEWS),
-        "the next words on the strip are the News tab's"
+        badge(&painted).is_none_or(|next| next == crate::plugins::claude_deck::tasks::TAB),
+        "the next words on the strip are the Tasks tab's"
     );
 }

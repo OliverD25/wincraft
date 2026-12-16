@@ -1,0 +1,233 @@
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
+
+use crate::core::claude_sessions::{Lineage, Session};
+
+use super::parse::tasks as parse_tasks;
+use super::read::{self, Cache, Project};
+use super::*;
+
+const LIST: &str = "## Open\n\n### 1. Ready one\n- **State:** Ready\n- **Kind:** click\n\n\
+                    ### 2. Waiting one\n- **State:** Wait: task 1\n\n### 3. Answer\n\
+                    - **State:** Waits for your answer.\n";
+
+fn folder(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("wincraft-tasks-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn write(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+fn set_time(path: &Path, seconds_ago: u64) {
+    let file = fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(SystemTime::now() - Duration::from_secs(seconds_ago))
+        .unwrap();
+}
+
+/// A repository with a main folder and two worktrees: one under
+/// `.claude\worktrees`, one `wt-*` next to it.
+fn repo(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+    let root = folder(name);
+    let main = root.join(name).join(name);
+    fs::create_dir_all(main.join(".git").join("worktrees")).unwrap();
+    let inside = main.join(".claude").join("worktrees").join("a");
+    let beside = root.join(name).join("wt-b");
+    for (wt, tag) in [(&inside, "a"), (&beside, "b")] {
+        fs::create_dir_all(wt).unwrap();
+        let admin = main.join(".git").join("worktrees").join(tag);
+        fs::create_dir_all(&admin).unwrap();
+        fs::write(
+            admin.join("gitdir"),
+            format!("{}\n", wt.join(".git").display()),
+        )
+        .unwrap();
+        fs::write(wt.join(".git"), format!("gitdir: {}\n", admin.display())).unwrap();
+    }
+    (main, inside, beside)
+}
+
+fn session(id: &str, cwd: &Path, activity: u64, archived: bool) -> Session {
+    Session {
+        id: id.to_string(),
+        title: format!("chat {id}"),
+        last_activity: Some(activity),
+        archived,
+        lineage: Lineage {
+            cwd: Some(cwd.display().to_string()),
+            ..Lineage::default()
+        },
+        ..Session::default()
+    }
+}
+
+#[test]
+fn a_worktree_folder_maps_to_its_main_folder() {
+    let (main, inside, beside) = repo("map");
+    assert_eq!(read::repo_root(&inside), Some(main.clone()));
+    assert_eq!(read::repo_root(&beside), Some(main.clone()));
+    assert_eq!(
+        read::repo_root(&main.join("src").join("deep")),
+        Some(main.clone())
+    );
+    let gone = main.join(".claude").join("worktrees").join("deleted");
+    assert_eq!(read::repo_root(&gone), Some(main.clone()));
+    assert_eq!(read::worktrees(&main).len(), 2);
+}
+
+#[test]
+fn the_newest_copy_wins() {
+    let (main, inside, beside) = repo("newest");
+    let file = |folder: &Path| folder.join("docs").join("my-tasks.md");
+    write(&file(&main), "### 1. Main copy\n");
+    write(&file(&inside), "### 1. Inside copy\n");
+    write(&file(&beside), "### 1. Beside copy\n");
+    set_time(&file(&main), 300);
+    set_time(&file(&inside), 100);
+    set_time(&file(&beside), 200);
+    let sessions = [session("s1", &main, 5, false)];
+    let projects = read::read(&sessions, &[], &mut Cache::default());
+    assert_eq!(projects.len(), 1);
+    assert_eq!(projects[0].file, file(&inside));
+    assert_eq!(projects[0].tasks[0].title, "Inside copy");
+    assert_eq!(projects[0].name, "newest");
+}
+
+#[test]
+fn chats_and_extra_roots_give_the_projects() {
+    let (main, inside, _) = repo("chats");
+    write(&main.join("docs").join("my-tasks.md"), LIST);
+    let other = folder("roots");
+    let plain = other.join("plain").join("plain");
+    write(&plain.join("docs").join("my-tasks.md"), "### 4. Only one\n");
+    let too_deep = other.join("a").join("b").join("c");
+    write(
+        &too_deep.join("docs").join("my-tasks.md"),
+        "### 5. Too deep\n",
+    );
+    let sessions = [
+        session("old", &main, 10, false),
+        session("new", &inside, 20, false),
+        session("archived", &main, 30, true),
+    ];
+    let roots = vec![other.display().to_string()];
+    let mut cache = Cache::default();
+    let projects = read::read(&sessions, &roots, &mut cache);
+    let names: Vec<&str> = projects.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, vec!["chats", "plain"]);
+    let chats = &projects[0];
+    assert_eq!(
+        chats.chat,
+        Some(("new".to_string(), "chat new".to_string()))
+    );
+    assert_eq!((chats.ready(), chats.waiting()), (2, 1));
+    assert_eq!(projects[1].chat, None);
+    let again = read::read(&sessions, &roots, &mut cache);
+    assert!(
+        Arc::ptr_eq(&again[0].tasks, &projects[0].tasks),
+        "not parsed again"
+    );
+}
+
+#[test]
+fn the_folders_setting_splits_at_semicolons() {
+    assert_eq!(
+        read::parse_folders(" E:\\code ; ;\"D:\\work\";e:\\CODE"),
+        vec!["E:\\code".to_string(), "D:\\work".to_string()]
+    );
+    assert!(read::parse_folders("").is_empty());
+}
+
+fn project(name: &str, text: &str, chat: bool) -> Project {
+    Project {
+        name: name.to_string(),
+        path: PathBuf::from(format!("C:\\p\\{name}")),
+        file: PathBuf::from(format!("C:\\p\\{name}\\docs\\my-tasks.md")),
+        tasks: Arc::new(parse_tasks(text)),
+        chat: chat.then(|| ("id".to_string(), "Chat".to_string())),
+    }
+}
+
+#[test]
+fn projects_with_nothing_open_are_not_listed_and_the_count_is_ready_tasks() {
+    let mut ui = TasksUi::default();
+    assert_eq!(ui.ready(), 0);
+    ui.set_projects(vec![
+        project("a", LIST, true),
+        project("empty", "## Open\n", false),
+        project("b", "### 7. One\n", false),
+    ]);
+    let names: Vec<&str> = ui.listed().iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, vec!["a", "b"]);
+    assert_eq!(ui.ready(), 3);
+    assert_eq!(counts_text(ui.listed()[0]), "2 ready \u{b7} 1 waiting");
+}
+
+#[test]
+fn lines_and_picks_follow_the_folds() {
+    let a = project("a", LIST, true);
+    let b = project("b", "### 7. One\n", false);
+    let refs = vec![&a, &b];
+    let none = BTreeSet::new();
+    let folded = lines(&refs, &none, None);
+    assert_eq!(folded, vec![Line::Project(0), Line::Project(1)]);
+    let unfolded: BTreeSet<PathBuf> = [a.path.clone(), b.path.clone()].into();
+    let open = (b.path.clone(), 7);
+    let shown = lines(&refs, &unfolded, Some(&open));
+    assert_eq!(shown.len(), 1 + 3 + 1 + 1 + 2);
+    assert_eq!(shown[shown.len() - 2], Line::Text(1, 0));
+    let picked = picks(&refs, &shown);
+    assert_eq!(
+        picked.last(),
+        Some(&Pick::OpenFile(b.path.clone(), 7)),
+        "no chat button"
+    );
+    let open_a = (a.path.clone(), 2);
+    let picked = picks(&refs, &lines(&refs, &unfolded, Some(&open_a)));
+    assert!(picked.contains(&Pick::OpenChat(a.path.clone(), 2)));
+}
+
+#[test]
+fn folding_and_opening_a_task() {
+    let mut ui = TasksUi::default();
+    let path = PathBuf::from("C:\\p\\a");
+    ui.fold(&path, false);
+    assert!(ui.unfolded.contains(&path));
+    ui.toggle_task(&path, 3);
+    assert_eq!(ui.open, Some((path.clone(), 3)));
+    ui.toggle_task(&path, 3);
+    assert_eq!(ui.open, None);
+    ui.fold(&path, true);
+    assert!(ui.unfolded.is_empty());
+}
+
+#[test]
+fn the_agent_answer_has_the_counts_and_the_tasks() {
+    let projects = vec![project("a", LIST, true), project("empty", "", false)];
+    let reply = cli::answer(&projects, None);
+    assert_eq!(reply["ok"], true);
+    let data = &reply["data"];
+    assert_eq!(
+        (data["ready"].as_u64(), data["waiting"].as_u64()),
+        (Some(2), Some(1))
+    );
+    let a = &data["projects"][0];
+    assert_eq!(a["name"], "a");
+    assert_eq!(a["tasks"][1]["number"], 2);
+    assert_eq!(a["tasks"][1]["ready"], false);
+    assert_eq!(a["tasks"][0]["kind"], "click");
+    assert_eq!(a["tasks"][0]["line"], 3);
+    assert_eq!(data["projects"][1]["ready"], 0, "listed with 0");
+    let one = cli::answer(&projects, Some("A"));
+    assert_eq!(one["data"]["projects"].as_array().unwrap().len(), 1);
+    let missing = cli::answer(&projects, Some("nope"));
+    assert_eq!(missing["ok"], false);
+    assert!(cli::plain(&reply["data"]).contains("a  2 ready \u{b7} 1 waiting"));
+}

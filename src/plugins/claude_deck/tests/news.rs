@@ -101,6 +101,8 @@ fn the_strip_shows_both_tabs_with_the_unseen_count_and_ctrl_tab_switches() {
     ctrl_tab(&mut deck);
     assert_eq!(deck.state.news.tab, Tab::Waits);
     ctrl_tab(&mut deck);
+    assert_eq!(deck.state.news.tab, Tab::Tasks);
+    ctrl_tab(&mut deck);
     assert_eq!(deck.state.news.tab, Tab::News);
     let painted = deck.settle();
     assert!(painted.has(view::WAITS) && painted.has(view::RECENT) && painted.has(view::OLDER));

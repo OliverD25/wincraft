@@ -153,6 +153,12 @@ pub(super) fn fields() -> Vec<SettingField> {
             help: "For example rdehome1, rdehome2. Empty: no servers are read. WinCraft reads them every 30 s while the ClaudeDeck window is open, or all the time while ClaudeDeck lives in the tray, and never changes anything on them.",
             kind: FieldKind::Text,
         },
+        SettingField {
+            key: tasks::FOLDERS_KEY,
+            label: tasks::FOLDERS_LABEL,
+            help: tasks::FOLDERS_HELP,
+            kind: FieldKind::Text,
+        },
     ]
 }
 

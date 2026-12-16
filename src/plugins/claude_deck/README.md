@@ -478,6 +478,9 @@ a job's command line as the server reports it.
   **Off**; it was the on/off **Token bar**, and a saved Token bar on
   reads as Line, off as Off), **Token mark counts** (**Today** or **The
   last 7 days**).
+- **Task folders**: more folders with projects for the **Tasks** tab,
+  split by semicolons (empty by default; the folders of your chats are
+  always read).
 
 ## Notice
 
@@ -546,6 +549,41 @@ chat as before.
 - It needs the **Claude Code hook**, connected by this WinCraft or later:
   a hook connected by an older WinCraft says "needs an update"; click
   **Connect to Claude Code** again.
+
+## Tasks
+
+The **Tasks** tab (the third tab, after **Waits for you**) shows the tasks
+that wait for you in your projects: the tests, clicks, decisions and
+secrets each project keeps in its `docs/my-tasks.md`. It only reads; you
+close a task in the project's chat, as before ("done 3").
+
+- One line per project with open tasks: the fold arrow, the project's
+  folder name, and **3 ready · 6 waiting** at the right. The tab shows the
+  number of ready tasks of all projects. A project with nothing open is
+  not listed; with none at all the tab says **Nothing waits for you in
+  your projects.**
+- A click (or `Enter`) unfolds a project into its tasks: a blue dot for a
+  ready task, a grey ring for a waiting one, **12. Title**, and the kind
+  (test, click, decision, ...) at the right.
+- A click on a task shows its text (State, Kind, Why, Steps, Done when)
+  under it, with two buttons: **Open the file** opens `docs/my-tasks.md` at
+  the task's heading in VS Code (`code -g`) when `code` is on your PATH,
+  else in your app for `.md` files; **Open the project's chat** opens the
+  project's newest chat, greyed when it has none.
+- Which projects: the folders of your Claude chats (a worktree counts as
+  its repository), plus the folders of **Task folders** in Settings, each
+  looked through two folders deep. Of the main folder's and its worktrees'
+  copies of the list, the newest file is read.
+- Ready or waiting: a task waits when its State starts with "Wait:" (or
+  "Waiting"), or when it has a "Wait:" line that is not "none". Everything
+  else is ready, "Waits for your answer" and "Partly ready" too.
+- Keys: `↑` `↓` move over projects, tasks and the open task's buttons;
+  `→` unfolds or opens, `←` folds, closes or goes up; `Enter` or `Space`
+  does what a click does.
+- It reads on a short background thread, only while the window shows,
+  at most every 30 s, and parses a file again only when it changed.
+  Nothing reads while ClaudeDeck is hidden.
+- Agents: `wincraft tasks list [--project <name>]` gives the same as JSON.
 
 ## Stats
 

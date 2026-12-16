@@ -456,7 +456,10 @@ risk, `wincraft help` shows the commands. Installing
 and updating never touch your PATH. To run `wincraft` from any terminal, press
 **Add wincraft to PATH** in **Settings → General**, or run `wincraft path add`;
 `wincraft path remove` (or the same button) and `--uninstall` take the entry out
-again, and `wincraft path status` says where it stands.
+again, and `wincraft path status` says where it stands. `wincraft tasks list`
+reads the tasks that wait for you in each project's `docs/my-tasks.md`, as
+ClaudeDeck's **Tasks** tab shows them; it only reads files, so WinCraft need
+not be running.
 
 ```
 wincraft describe --goal "change a hotkey"
@@ -466,6 +469,7 @@ wincraft hotkey set wincraft.palette Win+Alt+P
 wincraft setting press <plugin>.<key> --dry-run
 wincraft plugin off quick_jump
 wincraft cmd run bitwarden.sync-vault
+wincraft tasks list --project wincraft
 ```
 
 The answer is JSON when the output goes to another program (or with

@@ -58,6 +58,7 @@ mod stats;
 mod status;
 mod store;
 mod taskbar;
+pub mod tasks;
 mod token_mark;
 mod tray_home;
 mod tree;
@@ -175,6 +176,8 @@ pub struct Settings {
     pub mini: bool,
     /// The ssh names of the servers to read; empty is off.
     pub servers: Vec<String>,
+    /// More folders the Tasks tab looks through ("Task folders").
+    pub task_folders: Vec<String>,
 }
 
 impl Default for Settings {
@@ -203,6 +206,7 @@ impl Default for Settings {
             tray_home: true,
             mini: false,
             servers: Vec::new(),
+            task_folders: Vec::new(),
         }
     }
 }
@@ -253,6 +257,12 @@ impl Settings {
             servers: servers::parse_servers(
                 settings
                     .get(SERVERS_KEY)
+                    .and_then(Value::as_str)
+                    .unwrap_or_default(),
+            ),
+            task_folders: tasks::read::parse_folders(
+                settings
+                    .get(tasks::FOLDERS_KEY)
                     .and_then(Value::as_str)
                     .unwrap_or_default(),
             ),
@@ -403,6 +413,7 @@ impl WinCraftPlugin for ClaudeDeck {
             HOLD_KEY: answer::DEFAULT_HOLD_S,
             LIVE_KEY: true,
             SERVERS_KEY: "",
+            tasks::FOLDERS_KEY: "",
         })
     }
 

@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 15] = [
+pub const VERBS: [Verb; 16] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -117,6 +117,13 @@ pub const VERBS: [Verb; 15] = [
         summary: "Take the WinCraft folder off your user PATH",
         risk: Risk::Medium,
         changes: true,
+    },
+    Verb {
+        name: "tasks.list",
+        usage: "wincraft tasks list [--project <name>]",
+        summary: "The tasks that wait for you in each project's docs/my-tasks.md, ready and waiting, as ClaudeDeck's Tasks tab shows them. Only reads; runs in the terminal, WinCraft need not be running",
+        risk: Risk::Low,
+        changes: false,
     },
     Verb {
         name: "plugin.off",

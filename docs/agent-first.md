@@ -1,7 +1,7 @@
 # Agent-first
 
 Agent-first: yes (since 2026-12-15; the conversion runs as stages A1-A4 of [roadmap.md](roadmap.md))
-CLI: `wincraft <noun> <verb>`: `describe`, `cmd list|run`, `setting list|get|set|press`, `hotkey get|set`, `plugin list|on|off`, `path add|remove|status`, `help` (stage A1 steps 2-4); JSON out, exit 0 done, 1 failed, 2 refused; `--dry-run` on every change. It talks to the running WinCraft through one `WM_COPYDATA` (src/core/agent_door.rs); `describe` and `help` work without it. Try it on a test copy: `WINCRAFT_INSTANCE=<suffix>` on both the test WinCraft and the command (CONTRIBUTING.md, "Testing next to your own WinCraft").
+CLI: `wincraft <noun> <verb>`: `describe`, `cmd list|run`, `setting list|get|set|press`, `hotkey get|set`, `plugin list|on|off`, `path add|remove|status`, `tasks list [--project <name>]`, `help` (stage A1 steps 2-4); JSON out, exit 0 done, 1 failed, 2 refused; `--dry-run` on every change. It talks to the running WinCraft through one `WM_COPYDATA` (src/core/agent_door.rs); `describe`, `help`, `path` and `tasks list` work without it. Try it on a test copy: `WINCRAFT_INSTANCE=<suffix>` on both the test WinCraft and the command (CONTRIBUTING.md, "Testing next to your own WinCraft").
 Audit: one JSON line per change in `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl` (never a secret); a WinCraft notice with Undo after each change.
 Switch: `agent_door` in config.json (on by default); Settings -> General has the switch "Let agents change WinCraft". Install and update never change the PATH: Settings -> General has the button "Add wincraft to PATH" (then "Remove wincraft from PATH"), and `wincraft path add|remove|status` does the same from a terminal (it runs in the terminal process and writes only the user's HKCU PATH; not through the door).
 Describe: `wincraft describe [<name>] [--goal "<text>"]` (stage A1) / MCP tool `describe` (stage A2)
@@ -28,6 +28,7 @@ can be undone; High is refused until stage A4):
 | `setting set <name> <value>` | Changes a setting; read back, logged, Undo | Medium |
 | `setting press <name>` | Presses a button field; buttons named reset, clear, delete, forget or connect are refused | Medium |
 | `path status` / `path add` / `path remove` | Whether the WinCraft folder is on the user PATH; puts it there or takes it out. Runs in the terminal, WinCraft need not be running | Low / Medium |
+| `tasks list [--project <name>]` | The tasks that wait for the user in each project's `docs/my-tasks.md` (projects from the Claude chats' folders and ClaudeDeck's **Task folders**; the newest copy of the main folder and its worktrees), with ready and waiting counts, as ClaudeDeck's **Tasks** tab shows them; it also lists projects with 0 and 0. JSON per project: name, path, file, ready, waiting, tasks (number, title, kind, state, added, ready, line). Only reads files, in the terminal's own process; WinCraft need not be running | Low |
 | `hotkey get <plugin>[.<action>]`, `hotkey set <name> <keys>` | Plugin hotkeys, `wincraft.palette`, and the shortcut of any command | Low / Medium |
 | `plugin list`, `plugin on <id>`, `plugin off <id>` | Plugins and their switch | Low / Medium |
 

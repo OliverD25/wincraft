@@ -102,6 +102,14 @@ pub fn read_soon() {
     }
 }
 
+/// Reads the files on this thread and waits for it: for a command line
+/// that runs once (`wincraft tasks list`), never for the UI.
+pub fn read_now() {
+    if let Some(folder) = app_folder() {
+        read_all(&folder);
+    }
+}
+
 /// Reads every session file whose modified time changed, and the popouts.
 fn read_all(folder: &Path) {
     let started = Instant::now();

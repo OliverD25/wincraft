@@ -54,7 +54,7 @@ fn ctrl_tab(deck: &mut Deck, shift: bool) {
 }
 
 #[test]
-fn the_servers_tab_shows_its_problems_and_ctrl_tab_goes_round_five_tabs() {
+fn the_servers_tab_shows_its_problems_and_ctrl_tab_goes_round_six_tabs() {
     let mut deck = with_server("rdetab1");
     let painted = deck.settle();
     assert!(
@@ -69,6 +69,8 @@ fn the_servers_tab_shows_its_problems_and_ctrl_tab_goes_round_five_tabs() {
     );
     ctrl_tab(&mut deck, false);
     assert_eq!(deck.state.news.tab, Tab::Waits);
+    ctrl_tab(&mut deck, false);
+    assert_eq!(deck.state.news.tab, Tab::Tasks);
     ctrl_tab(&mut deck, false);
     assert_eq!(deck.state.news.tab, Tab::News);
     ctrl_tab(&mut deck, false);
@@ -100,14 +102,13 @@ fn the_tab_is_gone_while_no_server_is_listed() {
     let mut deck = Deck::new(sample(), Settings::default());
     let painted = deck.settle();
     assert!(!painted.texts.iter().any(|t| t == view::TAB));
-    ctrl_tab(&mut deck, false);
-    ctrl_tab(&mut deck, false);
-    ctrl_tab(&mut deck, false);
-    ctrl_tab(&mut deck, false);
+    for _ in 0..5 {
+        ctrl_tab(&mut deck, false);
+    }
     assert_eq!(
         deck.state.news.tab,
         Tab::Chats,
-        "Chats, Waits for you, News and Stats only"
+        "Chats, Waits for you, Tasks, News and Stats only"
     );
     deck.state.news.tab = Tab::Servers;
     deck.settle();

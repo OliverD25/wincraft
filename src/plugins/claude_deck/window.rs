@@ -188,6 +188,8 @@ pub(super) struct DeckUi {
     pub(super) waits: super::waits::Waits,
     /// Its "Recently handled" chats; kept while WinCraft runs.
     pub(super) handled: super::handled::Handled,
+    /// The Tasks tab: the projects' task lists.
+    pub(super) tasks: super::tasks::TasksUi,
 }
 
 pub struct DeckWindow {

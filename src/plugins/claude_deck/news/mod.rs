@@ -56,6 +56,8 @@ pub enum Tab {
     Chats,
     /// The chats that wait for the user (`waits`).
     Waits,
+    /// The tasks on the user in the projects' task lists (`tasks`).
+    Tasks,
     News,
     Servers,
     Stats,

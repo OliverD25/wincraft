@@ -1,0 +1,176 @@
+//! Reading a project's `docs/my-tasks.md` (the my-tasks format of the
+//! user's Claude config, `skills/my-tasks/format.md`) into its open tasks.
+//! Pure: text in, tasks out; it never panics on a file it cannot read, it
+//! skips what does not fit.
+//!
+//! The rules:
+//! - An open task is a `### N. Title` heading (`N)` and `N:` work too)
+//!   before the `## Done` section, if the file has one. A heading with no
+//!   number is skipped: the user closes a task by its number.
+//! - Headings inside fenced code blocks do not count.
+//! - The task's text is every line under its heading up to the next `##`
+//!   or `###` heading.
+//! - Ready or waiting: the first `**State:**` line decides. It waits when
+//!   the state starts with `Wait:`, `Wait ` or `Waiting` (any case).
+//!   Everything else is ready, also `Waits for your answer` (the user can
+//!   answer now), `Partly ready` and `Partly done`.
+//! - A `**Wait:**` line makes the task wait too, unless it says `none` or
+//!   `no`; so a task with no State line is ready unless such a line exists.
+//! - Kind and Added come from the `**Kind:** test · **Added:** 2026-11-08
+//!   (PC)` line; either may be missing.
+//! - CRLF and LF both work.
+
+/// One open task.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Task {
+    pub number: u32,
+    pub title: String,
+    pub kind: Option<String>,
+    /// The first line of its State, as written.
+    pub state: Option<String>,
+    /// The Added date, or whatever stands before the first space.
+    pub added: Option<String>,
+    pub ready: bool,
+    /// The line of its `###` heading, counted from 1.
+    pub line: usize,
+    /// The lines under its heading, with the bold marks taken out.
+    pub text: String,
+}
+
+/// The open tasks of a file's text, in the file's order.
+pub fn tasks(text: &str) -> Vec<Task> {
+    let mut found = Vec::new();
+    let mut current: Option<(Task, Vec<&str>, bool)> = None;
+    let mut fenced = false;
+    for (at, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fenced = !fenced;
+        }
+        let level = line.chars().take_while(|c| *c == '#').count();
+        if !fenced && (level == 2 || level == 3) && line[level..].starts_with([' ', '\t']) {
+            if let Some(task) = current.take() {
+                found.push(finish(task));
+            }
+            let words = line[level..].trim();
+            if level == 2 && words.to_lowercase().starts_with("done") {
+                return found;
+            }
+            if level == 3 {
+                current = heading(words, at + 1).map(|task| (task, Vec::new(), false));
+            }
+            continue;
+        }
+        if let Some((task, lines, wait_line)) = current.as_mut() {
+            lines.push(line);
+            if let Some(value) = field(line, "State") {
+                if task.state.is_none() {
+                    task.state = Some(value.to_string());
+                }
+            } else if let Some(value) = field(line, "Wait") {
+                *wait_line |= waits_line(value);
+            } else if let Some(value) = field(line, "Kind") {
+                let (kind, added) = kind_and_added(value);
+                task.kind = task.kind.take().or(kind);
+                task.added = task.added.take().or(added);
+            } else if let Some(value) = field(line, "Added") {
+                task.added = task.added.take().or_else(|| first_word(value));
+            }
+        }
+    }
+    if let Some(task) = current {
+        found.push(finish(task));
+    }
+    found
+}
+
+fn finish((mut task, lines, wait_line): (Task, Vec<&str>, bool)) -> Task {
+    let state_waits = task.state.as_deref().is_some_and(waits);
+    task.ready = !(state_waits || wait_line);
+    let text: Vec<String> = lines.iter().map(|line| line.replace("**", "")).collect();
+    task.text = text.join("\n").trim().to_string();
+    task
+}
+
+/// `12. Title` as a task; None when it has no number.
+fn heading(words: &str, line: usize) -> Option<Task> {
+    let digits: String = words.chars().take_while(char::is_ascii_digit).collect();
+    let number = digits.parse::<u32>().ok()?;
+    let rest = words[digits.len()..].trim_start_matches(['.', ')', ':']);
+    let title = rest.trim().to_string();
+    Some(Task {
+        number,
+        title,
+        kind: None,
+        state: None,
+        added: None,
+        ready: true,
+        line,
+        text: String::new(),
+    })
+}
+
+/// The value of a `- **Label:** value` line (the dash may be `*` or
+/// missing, and the colon may stand after the bold mark).
+pub fn field<'a>(line: &'a str, label: &str) -> Option<&'a str> {
+    let line = line.trim_start();
+    let line = line
+        .strip_prefix("- ")
+        .or_else(|| line.strip_prefix("* "))
+        .unwrap_or(line)
+        .trim_start();
+    let rest = line.strip_prefix("**")?;
+    let rest = strip_prefix_ignore_case(rest, label)?;
+    let rest = rest
+        .strip_prefix(":**")
+        .or_else(|| rest.strip_prefix("**:"))?;
+    Some(rest.trim())
+}
+
+fn strip_prefix_ignore_case<'a>(text: &'a str, start: &str) -> Option<&'a str> {
+    let head = text.get(..start.len())?;
+    head.eq_ignore_ascii_case(start)
+        .then(|| &text[start.len()..])
+}
+
+/// A State that means the task waits.
+pub fn waits(state: &str) -> bool {
+    let state = state.trim().to_lowercase();
+    state.starts_with("wait:")
+        || state.starts_with("wait ")
+        || state == "wait"
+        || state.starts_with("waiting")
+}
+
+/// A `Wait:` line that holds the task back: anything but "none" or "no".
+fn waits_line(value: &str) -> bool {
+    let word: String = value
+        .trim()
+        .chars()
+        .take_while(|c| c.is_alphanumeric())
+        .collect::<String>()
+        .to_lowercase();
+    !value.trim().is_empty() && word != "none" && word != "no"
+}
+
+/// `test · **Added:** 2026-11-08 (PC)` as ("test", "2026-11-08").
+fn kind_and_added(value: &str) -> (Option<String>, Option<String>) {
+    let (kind, rest) = match value.find('\u{b7}') {
+        Some(at) => (&value[..at], &value[at + '\u{b7}'.len_utf8()..]),
+        None => (value, ""),
+    };
+    let kind = kind.trim().trim_matches('*').trim();
+    let added = field(rest.trim(), "Added").and_then(first_word);
+    ((!kind.is_empty()).then(|| kind.to_string()), added)
+}
+
+fn first_word(value: &str) -> Option<String> {
+    value
+        .split_whitespace()
+        .next()
+        .map(|word| word.trim_end_matches([',', '.', ';']).to_string())
+        .filter(|word| !word.is_empty())
+}
+
+#[cfg(test)]
+mod tests;

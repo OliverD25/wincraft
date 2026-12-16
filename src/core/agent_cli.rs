@@ -14,8 +14,8 @@ use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 9] = [
-    "describe", "cmd", "setting", "hotkey", "plugin", "path", "help", "--help", "-h",
+const NOUNS: [&str; 10] = [
+    "describe", "cmd", "setting", "hotkey", "plugin", "path", "tasks", "help", "--help", "-h",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,6 +31,10 @@ pub enum Cli {
         action: PathAction,
         dry_run: bool,
         actor: String,
+    },
+    /// Done in this process: it only reads the projects' task lists.
+    Tasks {
+        project: Option<String>,
     },
 }
 
@@ -62,6 +66,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut dry_run = false;
     let mut help = false;
     let mut goal = None;
+    let mut project = None;
     let mut words: Vec<String> = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -79,6 +84,17 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             }
             other if other.starts_with("--goal=") => {
                 goal = Some(other["--goal=".len()..].to_string())
+            }
+            "--project" => {
+                project = Some(rest.next().cloned().ok_or_else(|| {
+                    usage(
+                        "--project needs a name",
+                        "wincraft tasks list --project wincraft",
+                    )
+                })?)
+            }
+            other if other.starts_with("--project=") => {
+                project = Some(other["--project=".len()..].to_string())
             }
             other if other.starts_with("--") => {
                 return Err(usage(&format!("unknown flag {other}"), "wincraft help"))
@@ -98,7 +114,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             .join(" ");
         Cli::Help((!topic.is_empty()).then_some(topic))
     } else {
-        door_or_describe(&words, word, dry_run, goal)?
+        door_or_describe(&words, word, dry_run, goal, project)?
     };
     Ok(Parsed { cli, json })
 }
@@ -108,6 +124,7 @@ fn door_or_describe(
     word: impl Fn(usize) -> Option<String>,
     dry_run: bool,
     goal: Option<String>,
+    project: Option<String>,
 ) -> Result<Cli, Usage> {
     let request = |action: &str, target: Option<String>, value: Option<Value>| {
         Cli::Door(Request {
@@ -142,6 +159,7 @@ fn door_or_describe(
             dry_run,
             actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
         },
+        ("tasks", "list") => Cli::Tasks { project },
         ("cmd", "list") | ("plugin", "list") => request(&format!("{noun}.list"), None, None),
         ("setting", "list") => request("setting.list", word(2), None),
         ("cmd", "run") => request(
@@ -242,6 +260,17 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             dry_run,
             actor,
         } => answer(&path_command::run(action, dry_run, &actor), as_json),
+        Cli::Tasks { project } => {
+            let reply = crate::plugins::claude_deck::tasks::cli::list(project.as_deref());
+            if as_json || reply["ok"] != json!(true) {
+                answer(&reply, as_json)
+            } else {
+                (
+                    crate::plugins::claude_deck::tasks::cli::plain(&reply["data"]),
+                    Exit::Done,
+                )
+            }
+        }
         Cli::Door(mut request) => {
             if request.action == "hotkey.set" {
                 request.verdict = request

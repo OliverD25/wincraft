@@ -1,5 +1,5 @@
 //! The keyboard on the tabs (design sections 13 and 14). Ctrl+Tab and
-//! Ctrl+Shift+Tab go round Chats, Waits for you, News, Servers (while a
+//! Ctrl+Shift+Tab go round Chats, Waits for you, Tasks, News, Servers (while a
 //! server is listed) and Stats on any tab; Waits for you has the keys of
 //! the Chats tab, and Delete takes the picked row out of "Recently
 //! handled"; on Stats, Left and Right pick Today or
@@ -91,6 +91,7 @@ pub(in crate::plugins::claude_deck) fn keys(
                 .collect();
             keys::keys(ui, &lines, state, to_host, menu_was_open)
         }
+        Tab::Tasks => crate::plugins::claude_deck::tasks::keys(ui, state, to_host, busy),
         Tab::News if busy => Asked::default(),
         Tab::News => news_keys(ui, state, to_host, now),
         Tab::Servers => crate::plugins::claude_deck::servers::tab::keys::keys(ui, state, busy),
@@ -106,9 +107,16 @@ pub(in crate::plugins::claude_deck) fn keys(
 /// The tabs in their order: Servers only while a server is listed.
 pub fn tabs(servers_on: bool) -> &'static [Tab] {
     if servers_on {
-        &[Tab::Chats, Tab::Waits, Tab::News, Tab::Servers, Tab::Stats]
+        &[
+            Tab::Chats,
+            Tab::Waits,
+            Tab::Tasks,
+            Tab::News,
+            Tab::Servers,
+            Tab::Stats,
+        ]
     } else {
-        &[Tab::Chats, Tab::Waits, Tab::News, Tab::Stats]
+        &[Tab::Chats, Tab::Waits, Tab::Tasks, Tab::News, Tab::Stats]
     }
 }
 
