@@ -3,10 +3,32 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 89
+Next number: 90
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
+
+### 89. Open Bitwarden's Show window with Ctrl+O (0.20.177)
+
+- **State:** Wait: the 0.20.177 release build is running.
+- **Kind:** test · **Added:** 2026-12-16 (PC)
+- **Why:** when you closed task 80 you asked for a key for **Show**, so you
+  do not have to press `→` and pick it (2026-12-16).
+- **Agent can check:** nothing; only you can see the palette.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick
+   **Update WinCraft**, press `Enter`.
+2. Press `Win+Alt+Q` and type the name of a secure note.
+3. Look at the right panel: **Show** has a "Ctrl+O" keycap next to it,
+   the way **Copy notes** has the Enter keycap.
+4. Press `Ctrl+O`: the window **WinCraft · {item name}** opens.
+5. Do the same on a card and on a login that has notes.
+6. Tell this chat "done 89", or what looked wrong.
+
+**Done when:** `Ctrl+O` opens the Show window on a note, a card and a
+login with notes.
 
 ### 84. Try the bigger ClaudeDeck answer card, set its size, and see the new icon (0.20.176)
 
