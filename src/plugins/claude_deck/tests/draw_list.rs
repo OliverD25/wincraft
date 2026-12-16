@@ -534,3 +534,24 @@ fn a_submenu_flies_out_to_the_left_when_the_menu_is_at_the_right_edge() {
     );
     assert!(open.has("\u{23f4}"), "the row shows the left arrow");
 }
+
+#[test]
+fn a_submenu_opened_by_a_mouse_rest_stays_open_from_pass_to_pass() {
+    // 0.20.178: egui forgot the open submenu after one pass because its
+    // window never told the menu it was shown, so the window was made anew
+    // and hidden again on every pass and never reached the screen.
+    let mut deck = deck();
+    let painted = deck.settle();
+    let row = painted.at("Chat a2");
+    deck.right_click(egui::pos2(340.0, row.y));
+    let up = deck.settle();
+    let at = up.at(menu::MOVE_TO);
+    let before = crate::plugins::claude_deck::side_menu::opens();
+    let open = deck.rest(at, 8);
+    assert!(open.has("Beta"), "the submenu is open: {:?}", open.texts);
+    assert_eq!(
+        crate::plugins::claude_deck::side_menu::opens() - before,
+        1,
+        "the submenu opened once and stayed open"
+    );
+}

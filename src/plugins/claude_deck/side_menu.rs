@@ -19,6 +19,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use egui::containers::menu::{MenuState, SubMenu};
 use egui::{
@@ -191,6 +192,7 @@ pub fn show<R>(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui) -> Option<
             screen,
             content,
             size,
+            margin_top: window_frame(ui.style()).total_margin().top,
         };
         flyout.show(ui, title, &mut add)
     };
@@ -206,10 +208,39 @@ struct Window {
     by_key: bool,
     /// Its first item takes the keyboard in the next pass.
     focus_first: bool,
+    /// When it opened, to warn once when it does not reach the screen.
+    since: Option<Instant>,
+    warned: bool,
+    /// The parent's pass it was last shown in.
+    pass: u64,
+}
+
+/// A window that is not on screen this long after it opened is reported.
+const SHOW_LONGEST: Duration = Duration::from_secs(1);
+
+/// Forgets the windows of submenus that were not shown in the last pass:
+/// the menu was closed by a pick, a click elsewhere or Esc.
+fn forget_closed(windows: &mut HashMap<Id, Window>, pass: u64) {
+    windows.retain(|_, window| {
+        let open = window.pass + 1 >= pass;
+        if !open {
+            log::info!("ClaudeDeck: submenu window closes: the menu closed");
+        }
+        open
+    });
 }
 
 thread_local! {
     static WINDOWS: RefCell<HashMap<Id, Window>> = RefCell::new(HashMap::new());
+    /// How many times a submenu window was opened anew on this thread.
+    static OPENS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times a submenu window was opened anew on this thread, for the
+/// tests: a submenu that stays open must count once, not once per pass.
+#[cfg(test)]
+pub fn opens() -> usize {
+    OPENS.get()
 }
 
 /// Whether the window in front belongs to another app.
@@ -229,6 +260,8 @@ struct Flyout {
     screen: Screen,
     content: Vec2,
     size: Vec2,
+    /// The frame's margin above the first item.
+    margin_top: f32,
 }
 
 impl Flyout {
@@ -292,15 +325,31 @@ impl Flyout {
         }
 
         let viewport = ViewportId::from_hash_of(sub_id);
+        let pass = ui.ctx().cumulative_pass_nr();
         let picked = if is_open {
+            // egui forgets an open submenu that was not marked shown in the
+            // pass before; its popup does this, the window must do it too.
+            MenuState::mark_shown(ui.ctx(), sub_id);
             WINDOWS.with_borrow_mut(|windows| {
+                forget_closed(windows, pass);
                 let window = windows.entry(sub_id).or_default();
                 if should_open && !was_open {
+                    OPENS.set(OPENS.get() + 1);
                     *window = Window {
                         by_key,
                         focus_first: by_key,
+                        since: Some(Instant::now()),
                         ..Window::default()
                     };
+                    let how = if by_key { "the keyboard" } else { "the mouse" };
+                    log::info!(
+                        "ClaudeDeck: submenu window opens by {how}: {:?} of the menu, at {:?}, \
+                         size {:?}, work area {:?}",
+                        self.side,
+                        self.place(row.rect),
+                        self.size,
+                        self.screen.work
+                    );
                 } else if right_key && !window.focus_first {
                     // Opened by the mouse: the Right arrow moves the
                     // keyboard into it.
@@ -311,7 +360,12 @@ impl Flyout {
                 self.window(ui, row.rect, sub_id, viewport, window, add)
             })
         } else {
-            WINDOWS.with_borrow_mut(|windows| windows.remove(&sub_id));
+            if WINDOWS
+                .with_borrow_mut(|windows| windows.remove(&sub_id))
+                .is_some()
+            {
+                log::info!("ClaudeDeck: submenu window closes: a click or Enter on its row");
+            }
             None
         };
 
@@ -327,6 +381,12 @@ impl Flyout {
                 let away = !ui.input(|i| i.focused) && another_app_in_front();
                 if hovering_other_row || away {
                     set_open = Some(false);
+                    let why = if away {
+                        "another app is in front"
+                    } else {
+                        "the mouse rests on another row"
+                    };
+                    log::info!("ClaudeDeck: submenu window closes: {why}");
                 }
                 (None, false)
             }
@@ -339,7 +399,11 @@ impl Flyout {
                 .send_viewport_cmd_to(ui.ctx().viewport_id(), ViewportCommand::Focus);
             ui.ctx().request_repaint();
         }
+        if picked.is_some() {
+            log::info!("ClaudeDeck: submenu window closes: an item was picked");
+        }
         if close {
+            log::info!("ClaudeDeck: submenu window closes: Esc or the Left arrow");
             set_open = Some(false);
             row.request_focus();
         }
@@ -354,6 +418,14 @@ impl Flyout {
         picked
     }
 
+    /// The window's top-left corner on the screen, in points.
+    fn place(&self, row: Rect) -> Pos2 {
+        let menu = self.menu.translate(self.screen.origin.to_vec2()).x_range();
+        // The first item lines up with the row.
+        let top = row.top() + self.screen.origin.y - self.margin_top;
+        place(self.side, menu, top, self.size, self.screen.work)
+    }
+
     /// Shows the submenu's window for this pass.
     fn window<R>(
         &self,
@@ -365,11 +437,8 @@ impl Flyout {
         add: &mut impl FnMut(&mut Ui) -> Option<R>,
     ) -> Option<Shown<R>> {
         let ctx = ui.ctx();
-        let frame = window_frame(ui.style());
-        let menu = self.menu.translate(self.screen.origin.to_vec2()).x_range();
-        // The first item lines up with the row.
-        let top = row.top() + self.screen.origin.y - frame.total_margin().top;
-        let at = place(self.side, menu, top, self.size, self.screen.work);
+        let at = self.place(row);
+        window.pass = ctx.cumulative_pass_nr();
         let title = format!("WinCraft \u{b7} ClaudeDeck submenu {:016x}", sub_id.value());
         let builder = egui::ViewportBuilder::default()
             .with_title(title.clone())
@@ -400,6 +469,16 @@ impl Flyout {
         });
         let how = if window.by_key { SW_SHOW } else { SW_SHOWNA };
         window.reveal.after_call(ctx, viewport, &title, how);
+        let late = window
+            .since
+            .is_some_and(|since| since.elapsed() >= SHOW_LONGEST);
+        if late && !window.reveal.is_shown() && !window.warned {
+            window.warned = true;
+            log::warn!(
+                "ClaudeDeck: the submenu window is not on screen {} ms after it opened",
+                SHOW_LONGEST.as_millis()
+            );
+        }
         Some(match picked {
             Some(pick) => Shown::Picked(pick),
             None if close => Shown::Close,
