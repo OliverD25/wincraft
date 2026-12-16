@@ -353,5 +353,7 @@ WinCraft restart.
 6. At the bottom, click **Old and hidden projects**: `_unicomos` is there, and its tasks no longer count on the tab.
 7. Unfold a project and click **Hide project**: it moves into that bottom group. Click **Show project** there: it comes back.
 8. Unfold a task and click **Hide this task**: the project row now says "1 hidden". Click **Show hidden tasks**, then **Show this task**: it comes back.
+9. In the **Chats** tab, right-click a chat near the right edge of the screen and rest the mouse on **Move to group** (or **Quick access number**): the list flies out to the left of the menu, with a `⏴` arrow.
+10. In the same menu, rest the mouse on the grey **Fork in the Claude app**: a note says why it cannot work yet.
 
-**Done when:** the tab shows the right counts, a task unfolds, the two Open buttons work, and hiding and showing a project and a task work. Tell me "done 88", or what was wrong.
+**Done when:** the tab shows the right counts, a task unfolds, the two Open buttons work, and hiding and showing a project and a task work, and the submenu opens to the left. Tell me "done 88", or what was wrong.
