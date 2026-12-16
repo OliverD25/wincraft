@@ -157,6 +157,11 @@ pub struct Immediate {
 }
 
 impl Immediate {
+    /// Whether the window is on screen and uncovered.
+    pub fn is_shown(&self) -> bool {
+        self.reveal == Reveal::Shown
+    }
+
     /// `ctx` is the parent's; `how` shows the window (`SW_SHOWNA` for one
     /// that must not take the keyboard).
     pub fn after_call(
