@@ -178,6 +178,8 @@ pub struct Settings {
     pub servers: Vec<String>,
     /// More folders the Tasks tab looks through ("Task folders").
     pub task_folders: Vec<String>,
+    /// What the Tasks tab hides.
+    pub hidden: tasks::hide::Hidden,
 }
 
 impl Default for Settings {
@@ -207,6 +209,7 @@ impl Default for Settings {
             mini: false,
             servers: Vec::new(),
             task_folders: Vec::new(),
+            hidden: tasks::hide::Hidden::default(),
         }
     }
 }
@@ -224,6 +227,12 @@ impl Settings {
                 .get(key)
                 .and_then(Value::as_bool)
                 .unwrap_or(default)
+        };
+        let text = |key: &str| {
+            settings
+                .get(key)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
         };
         let mark = match settings.get(MARK_KEY).and_then(Value::as_str) {
             Some(MARK_WORDS) => MarkStyle::ShapesAndWords,
@@ -265,6 +274,11 @@ impl Settings {
                     .get(tasks::FOLDERS_KEY)
                     .and_then(Value::as_str)
                     .unwrap_or_default(),
+            ),
+            hidden: tasks::hide::Hidden::parse(
+                text(tasks::hide::PROJECTS_KEY),
+                text(tasks::hide::SHOWN_KEY),
+                text(tasks::hide::TASKS_KEY),
             ),
         }
     }
@@ -414,6 +428,9 @@ impl WinCraftPlugin for ClaudeDeck {
             LIVE_KEY: true,
             SERVERS_KEY: "",
             tasks::FOLDERS_KEY: "",
+            tasks::hide::PROJECTS_KEY: "",
+            tasks::hide::SHOWN_KEY: "",
+            tasks::hide::TASKS_KEY: "",
         })
     }
 

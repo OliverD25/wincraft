@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 16] = [
+pub const VERBS: [Verb; 18] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -124,6 +124,20 @@ pub const VERBS: [Verb; 16] = [
         summary: "The tasks that wait for you in each project's docs/my-tasks.md, ready and waiting, as ClaudeDeck's Tasks tab shows them. Only reads; runs in the terminal, WinCraft need not be running",
         risk: Risk::Low,
         changes: false,
+    },
+    Verb {
+        name: "tasks.hide",
+        usage: "wincraft tasks hide <project> [<number>] [--dry-run]",
+        summary: "Hide a project, or one of its tasks, on ClaudeDeck's Tasks tab. Only WinCraft remembers it; the project's docs/my-tasks.md is never written. <project> is the name the tab shows or the folder path. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "tasks.show",
+        usage: "wincraft tasks show <project> [<number>] [--dry-run]",
+        summary: "Bring a hidden or old project, or a hidden task, back on ClaudeDeck's Tasks tab. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Low,
+        changes: true,
     },
     Verb {
         name: "plugin.off",

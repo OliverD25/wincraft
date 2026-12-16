@@ -159,6 +159,24 @@ pub(super) fn fields() -> Vec<SettingField> {
             help: tasks::FOLDERS_HELP,
             kind: FieldKind::Text,
         },
+        SettingField {
+            key: tasks::hide::PROJECTS_KEY,
+            label: tasks::hide::PROJECTS_LABEL,
+            help: tasks::hide::PROJECTS_HELP,
+            kind: FieldKind::Text,
+        },
+        SettingField {
+            key: tasks::hide::SHOWN_KEY,
+            label: tasks::hide::SHOWN_LABEL,
+            help: tasks::hide::SHOWN_HELP,
+            kind: FieldKind::Text,
+        },
+        SettingField {
+            key: tasks::hide::TASKS_KEY,
+            label: tasks::hide::TASKS_LABEL,
+            help: tasks::hide::TASKS_HELP,
+            kind: FieldKind::Text,
+        },
     ]
 }
 

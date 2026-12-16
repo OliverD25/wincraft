@@ -58,9 +58,13 @@ pub(in crate::plugins::claude_deck) fn body(
     let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
     let waiting = super::super::waits::count(state);
     let ctx = ui.ctx().clone();
-    state.tasks.tick(&look.settings.task_folders, move || {
-        ctx.request_repaint_of(super::super::window::viewport_id());
-    });
+    state.tasks.tick(
+        &look.settings.task_folders,
+        &look.settings.hidden,
+        move || {
+            ctx.request_repaint_of(super::super::window::viewport_id());
+        },
+    );
     tabs(ui, strip, state, look.tokens, waiting);
     let mut below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
     if state.news.tab == Tab::Chats {

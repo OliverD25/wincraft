@@ -22,6 +22,7 @@ fn project(name: &str, text: &str) -> Project {
         name: name.to_string(),
         path: PathBuf::from(format!("E:\\{name}")),
         file: PathBuf::from(format!("E:\\{name}\\docs\\my-tasks.md")),
+        modified: std::time::SystemTime::now(),
         tasks: Arc::new(tasks(text)),
         chat: None,
     }
@@ -65,6 +66,12 @@ fn the_keyboard_unfolds_a_project_and_a_task() {
     assert!(painted.has("1. Run the tests"), "{:?}", painted.texts);
     assert!(painted.has("2. Pick a name"));
     deck.key(Key::ArrowDown);
+    assert_eq!(
+        deck.state.tasks.selected,
+        Some(Pick::ProjectButton(alpha.clone())),
+        "Hide project comes right after the project"
+    );
+    deck.key(Key::ArrowDown);
     deck.key(Key::Space);
     let painted = deck.settle();
     assert!(
@@ -85,12 +92,40 @@ fn the_keyboard_unfolds_a_project_and_a_task() {
     deck.key(Key::ArrowDown);
     assert_eq!(
         deck.state.tasks.selected,
-        Some(Pick::Task(alpha.clone(), 2)),
-        "no chat: its button is not a stop"
+        Some(Pick::HideTask(alpha.clone(), 1)),
+        "no chat: Open the project's chat is not a stop"
+    );
+    deck.key(Key::ArrowDown);
+    assert_eq!(
+        deck.state.tasks.selected,
+        Some(Pick::Task(alpha.clone(), 2))
     );
     deck.key(Key::ArrowUp);
     deck.key(Key::ArrowLeft);
-    assert_eq!(deck.state.tasks.selected, Some(Pick::Task(alpha, 1)));
+    assert_eq!(
+        deck.state.tasks.selected,
+        Some(Pick::Task(alpha.clone(), 1))
+    );
+    deck.key(Key::ArrowDown);
+    deck.key(Key::ArrowDown);
+    assert_eq!(
+        deck.state.tasks.selected,
+        Some(Pick::HideTask(alpha.clone(), 1))
+    );
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(!painted.has("1. Run the tests"), "hidden: not listed");
+    assert!(
+        painted.has("0 ready \u{b7} 1 waiting \u{b7} 1 hidden"),
+        "{:?}",
+        painted.texts
+    );
+    assert!(deck
+        .state
+        .tasks
+        .hidden
+        .tasks_text()
+        .starts_with("e:\\alpha#1#"));
 }
 
 #[test]

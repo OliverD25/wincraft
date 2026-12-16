@@ -34,6 +34,8 @@ pub struct Project {
     /// The copy that was read (`best_copy`) of the main folder's and the
     /// worktrees'.
     pub file: PathBuf,
+    /// When that copy was last changed.
+    pub modified: SystemTime,
     pub tasks: Arc<Vec<Task>>,
     /// The newest chat of the project or its worktrees that is not
     /// archived: its id and title.
@@ -99,6 +101,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
                 chat: chats.remove(&at).map(|(_, id, title)| (id, title)),
                 path: repo,
                 file,
+                modified,
                 tasks,
             })
         })
@@ -107,7 +110,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
     projects
 }
 
-fn key(path: &Path) -> String {
+pub fn key(path: &Path) -> String {
     path.to_string_lossy()
         .replace('/', "\\")
         .trim_end_matches('\\')

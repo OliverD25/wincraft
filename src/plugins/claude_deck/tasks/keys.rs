@@ -4,7 +4,8 @@
 //! Left folds it, Enter or Space does either. On a task Enter or Space
 //! opens or closes its text, Right opens it, Left closes it and, when it
 //! was closed, goes to its project. On a button Enter or Space presses it
-//! and Left goes back to its task.
+//! and Left goes back to its task, or to its project for the project's
+//! buttons. On the bottom group Right opens it and Left closes it.
 
 use egui::{Key, Ui};
 
@@ -86,10 +87,23 @@ pub(in crate::plugins::claude_deck) fn keys(
                 tasks.scroll_to_selected = true;
             }
         }
-        Pick::OpenFile(path, number) | Pick::OpenChat(path, number) => {
+        Pick::OpenFile(path, number)
+        | Pick::OpenChat(path, number)
+        | Pick::HideTask(path, number) => {
             if left {
                 tasks.selected = Some(Pick::Task(path.clone(), *number));
                 tasks.scroll_to_selected = true;
+            }
+        }
+        Pick::ProjectButton(path) | Pick::HiddenToggle(path) | Pick::ShowTask(path, _) => {
+            if left {
+                tasks.selected = Some(Pick::Project(path.clone()));
+                tasks.scroll_to_selected = true;
+            }
+        }
+        Pick::Group => {
+            if left || right {
+                tasks.group_open = right;
             }
         }
     }

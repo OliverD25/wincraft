@@ -153,3 +153,38 @@ fn path_commands_run_in_this_process_and_take_a_dry_run() {
     }
     assert!(parse(&args(&["path", "sideways"])).unwrap().is_err());
 }
+
+#[test]
+fn tasks_hide_and_show_take_a_project_and_an_optional_number() {
+    let parsed = |words: &[&str]| parse(&args(words)).unwrap();
+    let Ok(Parsed {
+        cli:
+            Cli::Tasks {
+                verb,
+                project,
+                number,
+                dry_run,
+                ..
+            },
+        ..
+    }) = parsed(&["tasks", "hide", "wincraft", "12", "--dry-run"])
+    else {
+        panic!("not a tasks command");
+    };
+    assert_eq!(verb, TasksVerb::Hide);
+    assert_eq!(project.as_deref(), Some("wincraft"));
+    assert_eq!((number, dry_run), (Some(12), true));
+    let Ok(Parsed {
+        cli: Cli::Tasks { verb, number, .. },
+        ..
+    }) = parsed(&["tasks", "show", "E:\\code\\x"])
+    else {
+        panic!("not a tasks command");
+    };
+    assert_eq!((verb, number), (TasksVerb::Show, None));
+    assert!(parsed(&["tasks", "hide"]).is_err(), "a project is needed");
+    assert!(
+        parsed(&["tasks", "hide", "x", "two"]).is_err(),
+        "a number is needed"
+    );
+}

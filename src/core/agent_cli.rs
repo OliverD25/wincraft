@@ -12,6 +12,7 @@ use crate::core::agent_describe as describe;
 use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
+use crate::plugins::claude_deck::tasks::cli::Verb as TasksVerb;
 
 /// The first words that make the arguments an agent command.
 const NOUNS: [&str; 10] = [
@@ -32,9 +33,14 @@ pub enum Cli {
         dry_run: bool,
         actor: String,
     },
-    /// Done in this process: it only reads the projects' task lists.
+    /// Done in this process: `list` only reads the projects' task lists;
+    /// `hide` and `show` send the new settings to the running WinCraft.
     Tasks {
+        verb: TasksVerb,
         project: Option<String>,
+        number: Option<u32>,
+        dry_run: bool,
+        actor: String,
     },
 }
 
@@ -159,7 +165,37 @@ fn door_or_describe(
             dry_run,
             actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
         },
-        ("tasks", "list") => Cli::Tasks { project },
+        ("tasks", "list" | "hide" | "show") => {
+            let verb = match verb.as_str() {
+                "hide" => TasksVerb::Hide,
+                "show" => TasksVerb::Show,
+                _ => TasksVerb::List,
+            };
+            let named = word(2);
+            if verb != TasksVerb::List && named.is_none() {
+                return Err(needs("the project", "wincraft tasks hide wincraft 12"));
+            }
+            let number = match word(3) {
+                Some(text) => Some(text.parse::<u32>().map_err(|_| {
+                    usage(
+                        &format!("\"{text}\" is not a task number"),
+                        "wincraft tasks hide <project> [<number>]",
+                    )
+                })?),
+                None => None,
+            };
+            Cli::Tasks {
+                verb,
+                project: if verb == TasksVerb::List {
+                    project
+                } else {
+                    named
+                },
+                number,
+                dry_run,
+                actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
+            }
+        }
         ("cmd", "list") | ("plugin", "list") => request(&format!("{noun}.list"), None, None),
         ("setting", "list") => request("setting.list", word(2), None),
         ("cmd", "run") => request(
@@ -260,7 +296,23 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             dry_run,
             actor,
         } => answer(&path_command::run(action, dry_run, &actor), as_json),
-        Cli::Tasks { project } => {
+        Cli::Tasks {
+            verb: verb @ (TasksVerb::Hide | TasksVerb::Show),
+            project,
+            number,
+            dry_run,
+            actor,
+        } => answer(
+            &crate::plugins::claude_deck::tasks::cli::change(
+                verb,
+                project.as_deref().unwrap_or_default(),
+                number,
+                dry_run,
+                &actor,
+            ),
+            as_json,
+        ),
+        Cli::Tasks { project, .. } => {
             let reply = crate::plugins::claude_deck::tasks::cli::list(project.as_deref());
             if as_json || reply["ok"] != json!(true) {
                 answer(&reply, as_json)

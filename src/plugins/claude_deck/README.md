@@ -481,6 +481,9 @@ a job's command line as the server reports it.
 - **Task folders**: more folders with projects for the **Tasks** tab,
   split by semicolons (empty by default; the folders of your chats are
   always read).
+- **Hidden projects**, **Old projects shown**, **Hidden tasks**: what you
+  hid on the **Tasks** tab (see "Tasks"), split by `|`. Change them on the
+  tab; the boxes are for agents and for fixing a typo.
 
 ## Notice
 
@@ -561,7 +564,8 @@ close a task in the project's chat, as before ("done 3").
   folder name, and **3 ready · 6 waiting** at the right. The tab shows the
   number of ready tasks of all projects. A project with nothing open is
   not listed; with none at all the tab says **Nothing waits for you in
-  your projects.**
+  your projects.** Hidden and old tasks and projects do not count (see
+  below).
 - A click (or `Enter`) unfolds a project into its tasks: a blue dot for a
   ready task, a grey ring for a waiting one, **12. Title**, and the kind
   (test, click, decision, ...) at the right.
@@ -569,7 +573,21 @@ close a task in the project's chat, as before ("done 3").
   under it, with two buttons: **Open the file** opens `docs/my-tasks.md` at
   the task's heading in VS Code (`code -g`) when `code` is on your PATH,
   else in your app for `.md` files; **Open the project's chat** opens the
-  project's newest chat, greyed when it has none.
+  project's newest chat, greyed when it has none; **Hide this task** takes
+  the task off the list.
+- **Old and hidden projects (3)**: a folded group at the bottom of the tab
+  (closed until you click it). A project goes there by itself when it has
+  no open chat and its task list has not changed for 14 days or more, and
+  when you hide it. Their tasks do not count in the tab's number. Under an
+  unfolded project, **Hide project** puts it in the group; inside the group
+  the button says **Show project** and brings it back. An old project you
+  bring back stays on the main list.
+- **Hide this task** only hides it on this tab. WinCraft remembers it (the
+  settings below); your `docs/my-tasks.md` is never written. The task is
+  remembered by its project, number and title, so when its title changes
+  it shows again by itself. The project's line then reads **3 ready · 1
+  waiting · 1 hidden**; **Show hidden tasks** under the project lists them,
+  each with **Show this task**.
 - Which projects: the folders of your Claude chats (a worktree counts as
   its repository), plus the folders of **Task folders** in Settings, each
   looked through two folders deep. Of the main folder's and its worktrees'
@@ -579,13 +597,22 @@ close a task in the project's chat, as before ("done 3").
 - Ready or waiting: a task waits when its State starts with "Wait:" (or
   "Waiting"), or when it has a "Wait:" line that is not "none". Everything
   else is ready, "Waits for your answer" and "Partly ready" too.
-- Keys: `↑` `↓` move over projects, tasks and the open task's buttons;
-  `→` unfolds or opens, `←` folds, closes or goes up; `Enter` or `Space`
-  does what a click does.
+- Keys: `↑` `↓` move over projects, tasks, the group's title and the
+  buttons; `→` unfolds or opens, `←` folds, closes or goes up; `Enter` or
+  `Space` does what a click does, on every button too.
 - It reads on a short background thread, only while the window shows,
   at most every 30 s, and parses a file again only when it changed.
   Nothing reads while ClaudeDeck is hidden.
-- Agents: `wincraft tasks list [--project <name>]` gives the same as JSON.
+- Settings (text boxes; the tab is the main way to change them):
+  **Hidden projects**, **Old projects shown** (old projects you brought
+  back) and **Hidden tasks** (`folder#number#code`). Entries are split by
+  `|`, because Windows does not allow that sign in a folder name.
+- Agents: `wincraft tasks list [--project <name>]` gives the same as JSON,
+  with `old`, `hidden` and `hidden_tasks` per project and `hidden` per
+  task; it still lists everything. `wincraft tasks hide <project>
+  [<number>] [--dry-run]` and `wincraft tasks show <project> [<number>]
+  [--dry-run]` hide and show a project or a task through the running
+  WinCraft (`setting set`), so its notice with Undo appears.
 
 ## Stats
 
