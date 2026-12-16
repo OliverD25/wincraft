@@ -10,9 +10,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 90. Try three ClaudeDeck changes: the submenu, the answer card, and the cc search
 
-- **State:** Partly ready: part C only. Part A waits: deploy the submenu
-  fix (failed on 0.20.179). Part B waits: deploy the answer card fix
-  (failed on 0.20.180).
+- **State:** Partly ready: parts A and C. 0.20.181 is released (checked
+  2026-12-16) with the submenu fix. Part B waits: the answer card fix
+  that also checks where the mouse is (you chose it on 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** three things you asked for on 2026-12-16.
 - **Agent can check:** nothing; only you can see the screen.
@@ -22,7 +22,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 Before any part: update WinCraft. Press `Alt+Space`, type "update",
 pick **Update WinCraft**, press `Enter`.
 
-**Part A. The submenu opens at the side** (Wait: deploy the submenu fix)
+**Part A. The submenu opens at the side** (Ready to test, 0.20.181)
 
 1. In ClaudeDeck, right-click a chat.
 2. Rest the mouse on **Give a Quick access number** (on a chat that
@@ -36,10 +36,11 @@ pick **Update WinCraft**, press `Enter`.
    move. `Enter` picks, and both menus close. `Esc` or `←` closes only
    the list.
 
-**Part B. The answer card for another chat** (Wait: deploy the answer
-card fix)
+**Part B. The answer card for another chat** (Wait: the answer card
+fix that checks the mouse)
 
-1. In the Claude app, open any chat except this one.
+1. In the Claude app, open any chat except this one, and keep the
+   mouse over that chat.
 2. Ask this chat (in ClaudeDeck, or by a message from another session)
    for a test question, for example "AskUserQuestion red or green".
 3. Expect: the answer card with the Red and Green options shows, not
