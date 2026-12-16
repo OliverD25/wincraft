@@ -34,6 +34,7 @@ mod list;
 mod listed;
 mod marks;
 mod menu;
+mod menu_keys;
 mod mini;
 mod model;
 mod modes;

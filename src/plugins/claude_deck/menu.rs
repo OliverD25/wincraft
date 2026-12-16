@@ -4,11 +4,12 @@
 //! items, which ask QuickJump to change its pins; none closes, archives or
 //! renames a real chat. A note is ClaudeDeck's own too.
 
-use egui::{Color32, Ui};
+use egui::{Color32, Response, Ui};
 
 use crate::core::quick_pins;
 
 use super::keep;
+use super::menu_keys;
 use super::model::{ChatLine, Fold};
 use super::side_menu;
 use super::store::Colour;
@@ -304,110 +305,133 @@ pub struct Context<'a> {
     pub colour: &'a dyn Fn(Colour) -> Color32,
 }
 
-fn button(ui: &mut Ui, label: &str, keys: &str) -> bool {
+fn button(ui: &mut Ui, label: &str, keys: &str) -> Response {
     let mut button = egui::Button::new(label);
     if !keys.is_empty() {
         button = button.shortcut_text(keys);
     }
-    ui.add(button).clicked()
+    ui.add(button)
 }
 
-/// Draws a menu and returns what was picked; a pick closes it.
+fn plain(ui: &mut Ui, label: &str, keys: &str, choice: Choice) -> (Response, Choice) {
+    (button(ui, label, keys), choice)
+}
+
+/// Draws a menu and returns what was picked; a pick closes it. The arrow
+/// keys move between its rows (`menu_keys`).
 pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
     let mut chosen = None;
+    let mut rows = Vec::new();
     for item in items {
-        let pick = match item {
-            Item::Open => ui
-                .add_enabled(
+        let shown = match item {
+            Item::Open => {
+                let row = ui.add_enabled(
                     context.can_open,
                     egui::Button::new(OPEN).shortcut_text("Enter"),
-                )
-                .clicked()
-                .then_some(Choice::Open),
-            Item::ShowInApp => button(ui, SHOW_IN_APP, "Ctrl+Enter").then_some(Choice::ShowInApp),
-            Item::Pin => button(ui, PIN, "").then_some(Choice::Pin(true)),
-            Item::Unpin => button(ui, UNPIN, "").then_some(Choice::Pin(false)),
+                );
+                Some((row, Choice::Open))
+            }
+            Item::ShowInApp => Some(plain(ui, SHOW_IN_APP, "Ctrl+Enter", Choice::ShowInApp)),
+            Item::Pin => Some(plain(ui, PIN, "", Choice::Pin(true))),
+            Item::Unpin => Some(plain(ui, UNPIN, "", Choice::Pin(false))),
             Item::Keep(on) => {
                 let label = if *on { keep::KEEP } else { keep::STOP };
-                button(ui, label, "K").then_some(Choice::Keep(*on))
+                Some(plain(ui, label, "K", Choice::Keep(*on)))
             }
-            Item::AddNote => button(ui, ADD_NOTE, "N").then_some(Choice::Note),
-            Item::EditNote => button(ui, EDIT_NOTE, "N").then_some(Choice::Note),
-            Item::RemoveNote => button(ui, REMOVE_NOTE, "").then_some(Choice::RemoveNote),
+            Item::AddNote => Some(plain(ui, ADD_NOTE, "N", Choice::Note)),
+            Item::EditNote => Some(plain(ui, EDIT_NOTE, "N", Choice::Note)),
+            Item::RemoveNote => Some(plain(ui, REMOVE_NOTE, "", Choice::RemoveNote)),
             Item::Quick(own) => {
                 let title = own.map_or_else(|| GIVE_NUMBER.to_string(), has_number);
-                side_menu::show(ui, &title, |ui| numbers(ui, *own))
+                let (pick, row) = side_menu::show(ui, &title, |ui| numbers(ui, *own));
+                rows.push(row);
+                chosen = pick.or(chosen);
+                None
             }
-            Item::RemoveQuick => button(ui, REMOVE_NUMBER, "").then_some(Choice::RemoveQuick),
-            Item::Hide => button(ui, HIDE, "").then_some(Choice::Hide(true)),
-            Item::Show => button(ui, SHOW, "").then_some(Choice::Hide(false)),
-            Item::Copy => button(ui, COPY, "Ctrl+C").then_some(Choice::Copy),
-            Item::RenameChat => button(ui, RENAME_CHAT, "F2").then_some(Choice::RenameChat),
-            Item::Fork => button(ui, FORK, "").then_some(Choice::Fork),
+            Item::RemoveQuick => Some(plain(ui, REMOVE_NUMBER, "", Choice::RemoveQuick)),
+            Item::Hide => Some(plain(ui, HIDE, "", Choice::Hide(true))),
+            Item::Show => Some(plain(ui, SHOW, "", Choice::Hide(false))),
+            Item::Copy => Some(plain(ui, COPY, "Ctrl+C", Choice::Copy)),
+            Item::RenameChat => Some(plain(ui, RENAME_CHAT, "F2", Choice::RenameChat)),
+            Item::Fork => Some(plain(ui, FORK, "", Choice::Fork)),
             Item::ForkInApp => {
                 ui.add_enabled(false, egui::Button::new(FORK_IN_APP))
                     .on_disabled_hover_text(FORK_IN_APP_WHY);
                 None
             }
-            Item::FoldForks => button(ui, FOLD_FORKS, "").then_some(Choice::FoldForks),
-            Item::UnfoldForks => button(ui, UNFOLD_FORKS, "").then_some(Choice::FoldForks),
+            Item::FoldForks => Some(plain(ui, FOLD_FORKS, "", Choice::FoldForks)),
+            Item::UnfoldForks => Some(plain(ui, UNFOLD_FORKS, "", Choice::FoldForks)),
             Item::MoveTo => {
-                ui.add_enabled_ui(!context.groups.is_empty(), |ui| {
-                    side_menu::show(ui, MOVE_TO, |ui| {
-                        let mut pick = None;
-                        for (id, name) in context.groups {
-                            if ui.button(name).clicked() {
-                                pick = Some(Choice::MoveTo(id.clone()));
+                let (pick, row) = ui
+                    .add_enabled_ui(!context.groups.is_empty(), |ui| {
+                        side_menu::show(ui, MOVE_TO, |ui| {
+                            let mut pick = None;
+                            for (id, name) in context.groups {
+                                if ui.button(name).clicked() {
+                                    pick = Some(Choice::MoveTo(id.clone()));
+                                }
                             }
-                        }
-                        pick
+                            pick
+                        })
                     })
-                })
-                .inner
+                    .inner;
+                rows.push(row);
+                chosen = pick.or(chosen);
+                None
             }
-            Item::NewWith => button(ui, NEW_WITH, "").then_some(Choice::NewWith),
-            Item::Rename => button(ui, RENAME, "F2").then_some(Choice::Rename),
-            Item::FoldGroup => button(ui, FOLD_GROUP, "").then_some(Choice::FoldGroup),
-            Item::UnfoldGroup => button(ui, UNFOLD_GROUP, "").then_some(Choice::FoldGroup),
-            Item::FoldAll => button(ui, FOLD_ALL, "").then_some(Choice::FoldAll(true)),
-            Item::UnfoldAll => button(ui, UNFOLD_ALL, "").then_some(Choice::FoldAll(false)),
+            Item::NewWith => Some(plain(ui, NEW_WITH, "", Choice::NewWith)),
+            Item::Rename => Some(plain(ui, RENAME, "F2", Choice::Rename)),
+            Item::FoldGroup => Some(plain(ui, FOLD_GROUP, "", Choice::FoldGroup)),
+            Item::UnfoldGroup => Some(plain(ui, UNFOLD_GROUP, "", Choice::FoldGroup)),
+            Item::FoldAll => Some(plain(ui, FOLD_ALL, "", Choice::FoldAll(true))),
+            Item::UnfoldAll => Some(plain(ui, UNFOLD_ALL, "", Choice::FoldAll(false))),
             Item::Colour => {
-                side_menu::show(ui, COLOUR, |ui| {
-                    let mut pick = None;
-                    if ui.button(NO_COLOUR).clicked() {
-                        pick = Some(Choice::Colour(None));
-                    }
-                    for colour in Colour::ALL {
-                        // The shortcut space holds the colour's dot.
-                        let button = egui::Button::new(colour.name()).shortcut_text("    ");
-                        let response = ui.add(button);
-                        let dot = egui::Rect::from_center_size(
-                            egui::pos2(response.rect.right() - 14.0, response.rect.center().y),
-                            egui::vec2(8.0, 8.0),
-                        );
-                        ui.painter().rect_filled(dot, 2.0, (context.colour)(colour));
-                        if response.clicked() {
-                            pick = Some(Choice::Colour(Some(colour)));
-                        }
-                    }
-                    pick
-                })
+                let (pick, row) = side_menu::show(ui, COLOUR, |ui| colours(ui, context));
+                rows.push(row);
+                chosen = pick.or(chosen);
+                None
             }
-            Item::NewGroup => button(ui, NEW_GROUP, "").then_some(Choice::NewGroup),
-            Item::MoveUp => button(ui, MOVE_UP, "Alt+Up").then_some(Choice::Step(true)),
-            Item::MoveDown => button(ui, MOVE_DOWN, "Alt+Down").then_some(Choice::Step(false)),
-            Item::Ungroup => button(ui, UNGROUP, "").then_some(Choice::Ungroup),
+            Item::NewGroup => Some(plain(ui, NEW_GROUP, "", Choice::NewGroup)),
+            Item::MoveUp => Some(plain(ui, MOVE_UP, "Alt+Up", Choice::Step(true))),
+            Item::MoveDown => Some(plain(ui, MOVE_DOWN, "Alt+Down", Choice::Step(false))),
+            Item::Ungroup => Some(plain(ui, UNGROUP, "", Choice::Ungroup)),
             Item::Separator => {
                 ui.separator();
                 None
             }
         };
-        if pick.is_some() {
-            chosen = pick;
+        if let Some((row, choice)) = shown {
+            if row.clicked() {
+                chosen = Some(choice);
+            }
+            rows.push(row);
         }
     }
+    menu_keys::walk(ui, &rows);
     if chosen.is_some() {
         ui.close();
     }
     chosen
+}
+
+/// The items of "Colour": no colour, then each colour with its dot.
+fn colours(ui: &mut Ui, context: &Context) -> Option<Choice> {
+    let mut pick = None;
+    if ui.button(NO_COLOUR).clicked() {
+        pick = Some(Choice::Colour(None));
+    }
+    for colour in Colour::ALL {
+        // The shortcut space holds the colour's dot.
+        let button = egui::Button::new(colour.name()).shortcut_text("    ");
+        let response = ui.add(button);
+        let dot = egui::Rect::from_center_size(
+            egui::pos2(response.rect.right() - 14.0, response.rect.center().y),
+            egui::vec2(8.0, 8.0),
+        );
+        ui.painter().rect_filled(dot, 2.0, (context.colour)(colour));
+        if response.clicked() {
+            pick = Some(Choice::Colour(Some(colour)));
+        }
+    }
+    pick
 }

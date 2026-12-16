@@ -123,6 +123,7 @@ mod frame_cost;
 mod handled;
 mod keyboard;
 mod list;
+mod menu_keys;
 mod modes;
 mod news;
 mod no_windows;

@@ -23,8 +23,8 @@ use std::time::{Duration, Instant};
 
 use egui::containers::menu::{MenuState, SubMenu};
 use egui::{
-    pos2, vec2, Align, FocusDirection, Frame, Id, Key, Layout, PointerButton, Pos2, Rangef, Rect,
-    Shadow, Style, Ui, UiBuilder, Vec2, ViewportCommand, ViewportId,
+    pos2, vec2, Align, Frame, Id, Key, Layout, PointerButton, Pos2, Rangef, Rect, Response, Shadow,
+    Style, Ui, UiBuilder, Vec2, ViewportCommand, ViewportId,
 };
 use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
@@ -162,8 +162,12 @@ fn menu_rect(ui: &Ui) -> Rect {
 
 /// A row titled `title` that opens `add` in a window at the side with room,
 /// or under the row when the monitor has room at neither side. Returns what
-/// `add` returned.
-pub fn show<R>(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui) -> Option<R>) -> Option<R> {
+/// `add` returned, and the row, so the menu's arrow keys can reach it.
+pub fn show<R>(
+    ui: &mut Ui,
+    title: &str,
+    mut add: impl FnMut(&mut Ui) -> Option<R>,
+) -> (Option<R>, Response) {
     let id = Id::new(("claude-deck-side-menu", title));
     let memory: Memory = ui.ctx().data(|data| data.get_temp(id)).unwrap_or_default();
     let mut memory = for_pass(memory, ui.ctx().cumulative_pass_nr());
@@ -177,14 +181,16 @@ pub fn show<R>(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui) -> Option<
     let at_side = side(menu_x, screen.work.x_range(), size.x);
     let picked = if at_side == Side::Under {
         let arrow = if memory.open { OPEN_DOWN } else { OPEN_RIGHT };
-        if ui.add(egui::Button::new(title).right_text(arrow)).clicked() {
+        let row = ui.add(egui::Button::new(title).right_text(arrow));
+        if row.clicked() {
             memory.open = !memory.open;
         }
-        if memory.open {
+        let picked = if memory.open {
             ui.indent(id, add).inner
         } else {
             None
-        }
+        };
+        (picked, row)
     } else {
         let flyout = Flyout {
             side: at_side,
@@ -274,7 +280,7 @@ impl Flyout {
         ui: &mut Ui,
         title: &str,
         add: &mut impl FnMut(&mut Ui) -> Option<R>,
-    ) -> Option<R> {
+    ) -> (Option<R>, Response) {
         let my_id = ui.next_auto_id();
         let sub_id = SubMenu::id_from_widget_id(my_id);
         let (open_item, menu_id) =
@@ -415,7 +421,7 @@ impl Flyout {
                 state.open_item = set_open.then_some(sub_id);
             });
         }
-        picked
+        (picked, row)
     }
 
     /// The window's top-left corner on the screen, in points.
@@ -455,14 +461,19 @@ impl Flyout {
         let content = self.content;
         let (picked, close) = ctx.show_viewport_immediate(viewport, builder, |ui, _class| {
             ui.set_style(style.clone());
-            if focus_first {
-                ui.memory_mut(|memory| memory.move_focus(FocusDirection::Next));
-            }
             let shown = window_frame(&style).show(ui, |ui| {
                 ui.set_width(content.x);
                 ui.set_min_height(content.y);
-                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| add(ui))
-                    .inner
+                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
+                    // The first item is the first widget `add` makes.
+                    let first = ui.next_auto_id();
+                    let picked = add(ui);
+                    if focus_first {
+                        ui.memory_mut(|memory| memory.request_focus(first));
+                    }
+                    picked
+                })
+                .inner
             });
             let close = ui.input(|i| i.key_pressed(Key::Escape) || i.key_pressed(Key::ArrowLeft));
             (shown.inner, close)

@@ -1,6 +1,6 @@
 //! The right-click menu on a line: opening it, what a pick carries, and what applying a pick does.
 
-use egui::{pos2, Response, SetOpenCommand};
+use egui::{pos2, Response};
 use windows_sys::Win32::Foundation::HWND;
 
 use crate::core::clipboard;
@@ -9,7 +9,8 @@ use crate::core::ui_bridge::HostChannel;
 use super::super::arrange::families_of;
 use super::super::edit;
 use super::super::keep;
-use super::super::menu::{self, Choice, Context, Item};
+use super::super::menu::{Choice, Context, Item};
+use super::super::menu_keys;
 use super::super::note;
 use super::super::open_app;
 use super::super::quick_number;
@@ -48,22 +49,8 @@ pub(super) fn popup(
             _ => pos2(response.rect.left() + 40.0, response.rect.bottom()),
         });
     }
-    let set = opens.then_some(SetOpenCommand::Bool(true));
     let at = state.menu_at.unwrap_or(response.rect.center());
-    let mut chosen = None;
-    // Only a pick closes the menu: a submenu shown under its row opens
-    // and folds with a click (`side_menu`).
-    egui::Popup::menu(response)
-        .open_memory(set)
-        .at_position(at)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            chosen = menu::show(ui, items, menu);
-            if chosen.is_some() {
-                ui.close();
-            }
-        });
-    chosen
+    menu_keys::popup(response, opens, by_key, at, items, menu)
 }
 
 /// Does what a menu pick asks.
