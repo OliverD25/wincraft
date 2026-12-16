@@ -173,7 +173,7 @@ and closes.
 
 ### 84. Try the bigger ClaudeDeck answer card, and set its size (0.20.175)
 
-- **State:** Wait: 0.20.175 (the card size settings) is being released.
+- **State:** Ready to test. 0.20.175 is released (checked 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked for a bigger card (2026-12-15), then for settings for
   its size and text size (2026-12-16), and for the chat's own question
