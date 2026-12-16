@@ -12,6 +12,7 @@ pub const HEIGHT: f32 = 600.0;
 pub struct Screen {
     pub ctx: egui::Context,
     time: f64,
+    size: egui::Vec2,
 }
 
 /// What one frame painted.
@@ -58,7 +59,19 @@ impl Screen {
         let ctx = egui::Context::default();
         theme::install_fonts(&ctx);
         theme::apply(&ctx, ThemeName::Classic, mode);
-        Self { ctx, time: 1.0 }
+        Self {
+            ctx,
+            time: 1.0,
+            size: vec2(WIDTH, HEIGHT),
+        }
+    }
+
+    /// A screen of another size, for a menu that needs room beside it.
+    pub fn sized(mode: ThemeChoice, size: egui::Vec2) -> Self {
+        Self {
+            size,
+            ..Self::new(mode)
+        }
     }
 
     pub fn tokens(&self) -> Tokens {
@@ -68,7 +81,7 @@ impl Screen {
     pub fn frame(&mut self, events: Vec<Event>, mut draw: impl FnMut(&mut Ui)) -> Painted {
         self.time += 0.1;
         let input = egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(WIDTH, HEIGHT))),
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)),
             time: Some(self.time),
             events,
             focused: true,
