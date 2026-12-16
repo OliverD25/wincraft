@@ -45,55 +45,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** the submenu opens at the side in its own window, the card
 shows for a question from another chat, and `cc` finds your chats.
 
-### 89. Open Bitwarden's Show window with Ctrl+O (0.20.177)
-
-- **State:** Ready to test. 0.20.177 is released (checked 2026-12-16).
-- **Kind:** test · **Added:** 2026-12-16 (PC)
-- **Why:** when you closed task 80 you asked for a key for **Show**, so you
-  do not have to press `→` and pick it (2026-12-16).
-- **Agent can check:** nothing; only you can see the palette.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`.
-2. Press `Win+Alt+Q` and type the name of a secure note.
-3. Look at the right panel: **Show** has a "Ctrl+O" keycap next to it,
-   the way **Copy notes** has the Enter keycap.
-4. Press `Ctrl+O`: the window **WinCraft · {item name}** opens.
-5. Do the same on a card and on a login that has notes.
-6. Tell this chat "done 89", or what looked wrong.
-
-**Done when:** `Ctrl+O` opens the Show window on a note, a card and a
-login with notes.
-
-### 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169)
-
-- **State:** Ready to test. 0.20.169 is released (checked 2026-12-15).
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you asked to unlock Bitwarden about once a week, not every two
-  hours (2026-12-15). Before, the vault locked on every screen lock and
-  every WinCraft restart.
-- **Agent can check:** that `%LOCALAPPDATA%\WinCraft\plugins\bitwarden.session`
-  exists after the unlock and that bitwarden.json says "After a week".
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`.
-2. Open Settings (tray icon → **Settings…**), click **Plugins** on the
-   left, then click the **Bitwarden** tile. Under **Settings**, set
-   **Lock the vault** to **After a week**.
-3. Press `Win+Alt+Q` and unlock once.
-4. Lock Windows with `Win+L`, sign in again, press `Win+Alt+Q`: the items
-   show at once, with no unlock box.
-5. Next WinCraft update (or Quit and start it again): `Win+Alt+Q` still
-   shows the items with no unlock box.
-6. Tell this chat "done 85", or what looked wrong.
-
-**Done when:** the vault stays unlocked through a screen lock and a
-WinCraft restart.
-
 ### 86. Watch an agent change WinCraft, and press Undo (0.20.171)
 
 - **State:** Ready to test. 0.20.171 is released (checked 2026-12-16); skip 0.20.170.
