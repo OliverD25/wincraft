@@ -8,49 +8,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
-### 83. Try Bitwarden word search, cards and notes (0.20.168)
-
-- **State:** Ready to test. 0.20.168 is released (checked 2026-12-15); it adds card fields from notes and the Show window keys.
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you asked for fuzzy search and for your card data, which copied
-  nothing (Q&A 2026-12-15). Search now takes several words in any order,
-  small typos, folder names and notes. Cards and secure notes are listed,
-  and **Show** opens the whole item.
-- **Agent can check:** nothing; it needs your vault.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`.
-2. Press `Win+Alt+Q` and unlock if asked.
-3. Type two words of an item's name in the other order, for example
-   "card visa" for "Visa card". The item shows.
-4. Type a word with one wrong letter, for example "gihtub". GitHub still
-   shows, below exact matches.
-5. Type a word that is only in an item's notes or its folder name. The
-   item shows.
-6. Find your card data. A card row's second line is "{brand} · •••• {last
-   4}"; a note row says "Secure note". Press `Enter`: the card number (or
-   the note text) is copied and cleared after 30 seconds.
-7. Only on an item of the **Card** type in Bitwarden (a credit-card
-   icon): press `→`, pick **Copy expiry**, then try **Copy security
-   code** and **Copy cardholder name** the same way. A login or a note
-   that keeps card data in its notes has only **Copy notes** and **Show**:
-   Since 0.20.168, a login or note whose notes hold a card number shows
-   "Card in notes · •••• {last 4}" on its second line: `Enter` copies the
-   number, and `→` offers **Copy expiry**, **Copy security code** (and
-   **Copy cardholder name** when the notes label it), **Copy notes** and
-   **Show**. Try it on RDE_privat_7275.
-8. Press `→`, pick **Show**, press `Enter`. A window
-   "WinCraft · {item name}" shows the fields with **Copy** beside each and
-   **Closes in 60 seconds**. Press `↓` or `Tab`: a ring moves to the next
-   button. Press `Enter` on a **Copy**: that field is copied. Press `Esc`
-   (or move to **Close** and press `Enter`).
-9. Tell this chat "done 83", or what looked wrong.
-
-**Done when:** word search, typos, notes and cards work, and Show opens
-and closes.
-
 ### 84. Try the bigger ClaudeDeck answer card, set its size, and see the new icon (0.20.176)
 
 - **State:** Ready to test. 0.20.176 is released (checked 2026-12-16).
