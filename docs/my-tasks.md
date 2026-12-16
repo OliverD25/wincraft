@@ -339,7 +339,7 @@ WinCraft restart.
 
 ### 88. Look at the new Tasks tab in ClaudeDeck (0.20.173)
 
-- **State:** Wait: 0.20.173 (the hide buttons) is being released.
+- **State:** Ready to test. 0.20.173 is released (checked 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-16
 - **Why:** stage T1 'My tasks in ClaudeDeck' is built; only you can see the tab on screen.
 
