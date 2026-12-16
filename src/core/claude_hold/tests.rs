@@ -188,20 +188,20 @@ fn the_window_in_front_is_sorted_and_only_the_claude_app_releases() {
         Front::Other,
         "no window"
     );
-    assert_eq!(releases(Front::ClaudeApp, None), Release::All);
+    assert_eq!(releases(Front::ClaudeApp, None, false), Release::All);
     assert_eq!(
-        releases(Front::OtherChat, Some("b".into())),
+        releases(Front::OtherChat, Some("b".into()), true),
         Release::Chat("b".into())
     );
-    assert_eq!(releases(Front::OtherChat, None), Release::All);
+    assert_eq!(releases(Front::OtherChat, None, false), Release::All);
     assert_eq!(
-        releases(Front::Own, None),
+        releases(Front::Own, None, true),
         Release::Nothing,
         "the card taking the keyboard"
     );
-    assert_eq!(releases(Front::Other, None), Release::Nothing);
+    assert_eq!(releases(Front::Other, None, true), Release::Nothing);
     assert_eq!(
-        releases(Front::Chat, None),
+        releases(Front::Chat, None, true),
         Release::Nothing,
         "a terminal chat's own window"
     );
@@ -222,4 +222,47 @@ fn a_question_waits_on_the_card_while_the_claude_app_shows_another_chat() {
         0,
         "a Claude window whose chat WinCraft cannot tell may show the asking chat"
     );
+}
+
+#[test]
+fn a_refusal_for_the_chat_in_front_names_the_window_and_how_it_matched() {
+    assert_eq!(
+        chat_front_detail(0x209ae, "Fix the tray", "title", false, Some(12_400)),
+        "window 0x209ae \"Fix the tray\" matched by title, mouse over another window, answered 12 s ago"
+    );
+    assert_eq!(
+        chat_front_detail(7, "A", "size", true, None),
+        "window 0x7 \"A\" matched by size, mouse over it, not answered lately"
+    );
+    note_answered("chat-detail", 9000);
+    assert_eq!(answered_at("chat-detail"), Some(9000));
+    assert_eq!(answered_at("chat-none"), None);
+}
+
+/// 2026-12-16: the user answered in chat A, which kept the keyboard, and
+/// read another chat with the mouse. A's next question was refused ("the
+/// chat in front") and the card never came. The keyboard alone is no
+/// longer enough; the mouse pointer must be on the chat's window too.
+#[test]
+fn a_chat_with_the_keyboard_but_not_the_mouse_gets_its_question_held() {
+    let claude = r"C:\Program Files\WindowsApps\Claude_1.2.3_x64__abc\app\claude.exe";
+    // The keyboard is on chat A's window, the mouse over another window.
+    let away = front_kind(at_chat(true, false), true, 7, 1, claude);
+    assert_eq!(away, Front::OtherChat);
+    assert_eq!(agree(120, away, false, true), 120, "held on the card");
+    assert_eq!(
+        releases(away, Some("a".into()), false),
+        Release::Nothing,
+        "the card does not close within a second"
+    );
+    // Keyboard and mouse both on chat A: the user is there.
+    let there = front_kind(at_chat(true, true), true, 7, 1, claude);
+    assert_eq!(there, Front::Chat);
+    assert_eq!(agree(120, there, false, true), 0);
+    assert_eq!(
+        releases(Front::OtherChat, Some("a".into()), true),
+        Release::Chat("a".into()),
+        "a held question goes to the app once the user is at its chat"
+    );
+    assert!(!at_chat(false, true), "the mouse alone is not enough");
 }

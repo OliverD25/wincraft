@@ -76,3 +76,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | agent-door | the WinCraft notice of a change an agent made stays on screen until you press Undo or click it away, so you never miss it | e79965d | open
 - 2026-12-16 | agent-door | wincraft commands typed in a terminal (wincraft describe, wincraft help) now print their answer there; before, only a pipe showed it | 4d64eba | open
 - 2026-12-16 | claudedeck | The `cc` chat search matches loosely: letters in order ("wcr" finds "WinCraft Rust") and words in any order | 71702cd | open
+- 2026-12-16 | claudedeck | a chat's window that keeps the keyboard after you answered no longer stops the answer card: its next question waits on the card unless the mouse pointer is over that chat's window too | 7586061 | open

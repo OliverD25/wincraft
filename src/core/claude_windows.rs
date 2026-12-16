@@ -113,6 +113,24 @@ pub fn session_for<'a>(
     })
 }
 
+/// How `session_for` matched this window to `session`, for the log:
+/// "title", "popout title", "old title" or "size".
+pub fn matched_by(session: &Session, popouts: &[Popout], seen: &ShownWindow) -> &'static str {
+    let title = seen.title.trim();
+    if !title.is_empty() && session.title == title {
+        "title"
+    } else if popouts
+        .iter()
+        .any(|p| p.session_id == session.id && !p.title.is_empty() && p.title.trim() == title)
+    {
+        "popout title"
+    } else if session.previous_titles.iter().any(|old| old == title) {
+        "old title"
+    } else {
+        "size"
+    }
+}
+
 /// The chat (its `sessionId`) each of these Claude app windows shows,
 /// matched as ClaudeDeck matches them, from the session files read last.
 /// Starts a new read when the last one is old; never waits, only reads.

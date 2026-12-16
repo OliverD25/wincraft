@@ -249,10 +249,44 @@ pub fn front_kind(is_chat: bool, shows_chat: bool, pid: u32, own_pid: u32, exe: 
     }
 }
 
-/// The window in front now, sorted, and for a Claude app window the chat
-/// it shows (ClaudeDeck's id), when WinCraft can tell; `chat` are the
-/// asking chat's own windows.
-pub fn front_now(chat: &[isize]) -> (Front, Option<String>) {
+/// Whether the user is at the asking chat: one of its windows has the
+/// keyboard and the mouse pointer is over one of its windows too. The
+/// keyboard alone stays on a chat after the user answered there, while
+/// they read another chat without clicking it (2026-12-16: every "the
+/// chat in front" refusal came seconds after an answer in that chat).
+pub fn at_chat(has_keyboard: bool, mouse_over_chat: bool) -> bool {
+    has_keyboard && mouse_over_chat
+}
+
+/// The window in front now, as `front_now` sees it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FrontNow {
+    pub front: Front,
+    /// For a Claude app window: the chat it shows (ClaudeDeck's id), when
+    /// WinCraft can tell.
+    pub shows: Option<String>,
+    /// The mouse pointer is over the window in front, or over another
+    /// window of the chat it shows.
+    pub mouse_on_it: bool,
+}
+
+/// The top-level window under the mouse pointer; 0 when none.
+fn window_under_mouse() -> isize {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetAncestor, GetCursorPos, WindowFromPoint, GA_ROOT,
+    };
+    let mut point = POINT { x: 0, y: 0 };
+    if unsafe { GetCursorPos(&mut point) } == 0 {
+        return 0;
+    }
+    (unsafe { GetAncestor(WindowFromPoint(point), GA_ROOT) }) as isize
+}
+
+/// The window in front now, sorted; `chat` are the asking chat's own
+/// windows. It counts as the chat (`Front::Chat`) only with the mouse
+/// pointer over one of them as well (`at_chat`).
+pub fn front_now(chat: &[isize]) -> FrontNow {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetWindowThreadProcessId,
     };
@@ -266,17 +300,30 @@ pub fn front_now(chat: &[isize]) -> (Front, Option<String>) {
     } else {
         crate::core::windows_list::exe_path(pid)
     };
-    let is_chat = chat.contains(&(hwnd as isize));
-    let shows = if !is_chat && crate::core::claude_waits::is_claude_app(&exe) {
-        crate::core::claude_windows::chats_of(&[hwnd as isize])
+    let front_hwnd = hwnd as isize;
+    let under = window_under_mouse();
+    let is_chat = at_chat(chat.contains(&front_hwnd), chat.contains(&under));
+    let chat_of = |window: isize| {
+        crate::core::claude_windows::chats_of(&[window])
             .into_iter()
             .next()
             .map(|(_, id)| id)
+    };
+    let shows = if !is_chat && crate::core::claude_waits::is_claude_app(&exe) {
+        chat_of(front_hwnd)
     } else {
         None
     };
+    let mouse_on_it = under != 0
+        && (under == front_hwnd
+            || chat.contains(&under)
+            || shows.is_some() && chat_of(under) == shows);
     let front = front_kind(is_chat, shows.is_some(), pid, std::process::id(), &exe);
-    (front, shows)
+    FrontNow {
+        front,
+        shows,
+        mouse_on_it,
+    }
 }
 
 /// Why WinCraft does not hold; None when it holds. It holds only when the
@@ -324,11 +371,14 @@ pub enum Release {
 
 /// While questions are held: which ones the window in front (`front_now`
 /// with no chat windows) lets go to the app. Only the Claude app does;
-/// WinCraft's own card taking the keyboard never does.
-pub fn releases(front: Front, shows: Option<String>) -> Release {
+/// WinCraft's own card taking the keyboard never does. A window that
+/// shows a held chat lets its questions go only with the mouse pointer on
+/// it too (`at_chat`), so a chat that kept the keyboard after an answer
+/// does not close its next question's card.
+pub fn releases(front: Front, shows: Option<String>, mouse_on_it: bool) -> Release {
     match (front, shows) {
         (Front::ClaudeApp, _) | (Front::OtherChat, None) => Release::All,
-        (Front::OtherChat, Some(chat)) => Release::Chat(chat),
+        (Front::OtherChat, Some(chat)) if mouse_on_it => Release::Chat(chat),
         _ => Release::Nothing,
     }
 }
@@ -390,6 +440,36 @@ pub fn note_answered(session: &str, now: u64) {
         map.retain(|_, at| at.saturating_add(STALE_MS) >= now);
         map.insert(session.to_string(), now);
     }
+}
+
+/// When this chat was last answered, in Unix ms.
+pub fn answered_at(session: &str) -> Option<u64> {
+    ANSWERED
+        .lock()
+        .ok()
+        .and_then(|answered| answered.as_ref()?.get(session).copied())
+}
+
+/// The log's detail for "the chat in front": which window was given to
+/// the chat and how, whether the mouse is over it, and how long ago the
+/// chat was last answered. So a refusal the user disputes explains itself.
+pub fn chat_front_detail(
+    hwnd: isize,
+    title: &str,
+    by: &str,
+    mouse_over: bool,
+    answered_ago_ms: Option<u64>,
+) -> String {
+    let mouse = if mouse_over {
+        "mouse over it"
+    } else {
+        "mouse over another window"
+    };
+    let answered = answered_ago_ms.map_or_else(
+        || "not answered lately".to_string(),
+        |ago| format!("answered {} s ago", ago / 1000),
+    );
+    format!("window {hwnd:#x} \"{title}\" matched by {by}, {mouse}, {answered}")
 }
 
 /// Whether this chat was answered at `since` or later.
