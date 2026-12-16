@@ -1,10 +1,10 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; T1: My tasks in ClaudeDeck
+Current stage: A1: Agent door
 Notion card: none
 Board: none
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -35,25 +35,6 @@ Done when:
 - `wincraft describe` lists every command with its risk level
 - each change through the door writes one audit line
 Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](roadmap/stage-A1.md), queue [agents-tasks-queue.md](agents-tasks-queue.md)
-
-## Stage T1: My tasks in ClaudeDeck
-
-Status: current (planned 2026-12-16, Q&A in the chat; released in 0.20.172, 2 of 4 points ticked)
-Size: M
-Goal: the creator sees in ClaudeDeck how many of their tasks wait in each project, ready and waiting, and reads each task's steps without opening the repo.
-Scope:
-- read every project's docs/my-tasks.md (the newest local copy of the main folder and its worktrees; no network)
-- a Tasks tab in ClaudeDeck: one row per project, "3 ready · 6 waiting", the total on the tab; a project unfolds to its tasks; a task unfolds to its steps, with Open the file and Open the project's chat
-- read only: closing a task stays in the project's chat ("done N")
-- the agent command `wincraft tasks list` (agent-first)
-- a `cc` scope in the palette that finds every ClaudeDeck chat: app, cold, kept and server chats, by name, note, project and group, never the text inside a chat (added 2026-12-16 on the creator's word)
-Done when:
-- [ ] the Tasks tab lists every project with open tasks and the right ready and waiting counts (task 88)
-- [x] the newest copy wins when the main folder is behind a worktree (2026-12-16: the main folder's list has Next number 26, this worktree's 88; `tasks list` read the worktree's copy)
-- [ ] a task's steps show in ClaudeDeck, and Open the file lands on its heading (task 88)
-- [x] `wincraft tasks list` answers the same counts in JSON (2026-12-16, the 0.20.172 build: 22 projects, 27 ready, 26 waiting; WinCraft 8 ready, 3 waiting, as in docs/my-tasks.md)
-- [ ] `cc ` and a word in the palette finds the matching ClaudeDeck chats, server chats too, and an empty `cc ` lists them newest first
-Links:
 
 ## Stage A2: MCP tools
 
@@ -101,6 +82,25 @@ Done when:
 Links:
 
 ## Finished stages
+
+### Stage T1: My tasks in ClaudeDeck
+
+Status: done, 2026-12-16 (planned 2026-12-16; released in 0.20.172 to 0.20.183; all 5 points ticked)
+Size: M
+Goal: the creator sees in ClaudeDeck how many of their tasks wait in each project, ready and waiting, and reads each task's steps without opening the repo.
+Scope:
+- read every project's docs/my-tasks.md (the newest local copy of the main folder and its worktrees; no network)
+- a Tasks tab in ClaudeDeck: one row per project, "3 ready · 6 waiting", the total on the tab; a project unfolds to its tasks; a task unfolds to its steps, with Open the file and Open the project's chat
+- read only: closing a task stays in the project's chat ("done N")
+- the agent command `wincraft tasks list` (agent-first)
+- a `cc` scope in the palette that finds every ClaudeDeck chat: app, cold, kept and server chats, by name, note, project and group, never the text inside a chat (added 2026-12-16 on the creator's word)
+Done when:
+- [x] the Tasks tab lists every project with open tasks and the right ready and waiting counts (task 88, the user said "done 88" on 2026-12-16)
+- [x] the newest copy wins when the main folder is behind a worktree (2026-12-16: the main folder's list has Next number 26, this worktree's 88; `tasks list` read the worktree's copy)
+- [x] a task's steps show in ClaudeDeck, and Open the file lands on its heading (task 88, the user said "done 88" on 2026-12-16)
+- [x] `wincraft tasks list` answers the same counts in JSON (2026-12-16, the 0.20.172 build: 22 projects, 27 ready, 26 waiting; WinCraft 8 ready, 3 waiting, as in docs/my-tasks.md)
+- [x] `cc ` and a word in the palette finds the matching ClaudeDeck chats, server chats too, and an empty `cc ` lists them newest first (proof: task 90 part C and D passed on 0.20.182, the user's word 2026-12-16)
+Links:
 
 ### December 2026 and earlier: WinCraft 0.1 to 0.20
 Status: done, 2026-12-15

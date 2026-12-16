@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 90. Try ClaudeDeck changes: the submenu, the answer card, the cc search and the menu keys (0.20.183) (added 2026-12-16, done 2026-12-16): all parts work, the user said "task 90 done, keys work now".
 - 86. Watch an agent change WinCraft, and press Undo (0.20.180) (added 2026-12-16, done 2026-12-16): notice, Undo and PATH work; terminal output checked live by WinCraft Rust on 0.20.180.
 - 89. Open Bitwarden's Show window with Ctrl+O (0.20.177) (added 2026-12-16, done 2026-12-16): works, the user said "done 89".
 - 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169) (added 2026-12-15, done 2026-12-16): works; setting reads "After a week", session file kept.
