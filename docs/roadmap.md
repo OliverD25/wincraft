@@ -38,7 +38,7 @@ Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](ro
 
 ## Stage T1: My tasks in ClaudeDeck
 
-Status: current (planned 2026-12-16, Q&A in the chat)
+Status: current (planned 2026-12-16, Q&A in the chat; released in 0.20.172, 2 of 4 points ticked)
 Size: M
 Goal: the creator sees in ClaudeDeck how many of their tasks wait in each project, ready and waiting, and reads each task's steps without opening the repo.
 Scope:
@@ -47,10 +47,10 @@ Scope:
 - read only: closing a task stays in the project's chat ("done N")
 - the agent command `wincraft tasks list` (agent-first)
 Done when:
-- the Tasks tab lists every project with open tasks and the right ready and waiting counts
-- the newest copy wins when the main folder is behind a worktree
-- a task's steps show in ClaudeDeck, and Open the file lands on its heading
-- `wincraft tasks list` answers the same counts in JSON
+- [ ] the Tasks tab lists every project with open tasks and the right ready and waiting counts (task 88)
+- [x] the newest copy wins when the main folder is behind a worktree (2026-12-16: the main folder's list has Next number 26, this worktree's 88; `tasks list` read the worktree's copy)
+- [ ] a task's steps show in ClaudeDeck, and Open the file lands on its heading (task 88)
+- [x] `wincraft tasks list` answers the same counts in JSON (2026-12-16, the 0.20.172 build: 22 projects, 27 ready, 26 waiting; WinCraft 8 ready, 3 waiting, as in docs/my-tasks.md)
 Links:
 
 ## Stage A2: MCP tools
