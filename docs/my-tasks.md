@@ -45,11 +45,11 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** the submenu opens at the side in its own window, the card
 shows for a question from another chat, and `cc` finds your chats.
 
-### 86. Watch an agent change WinCraft, and press Undo (0.20.179)
+### 86. Watch an agent change WinCraft, and press Undo (0.20.180)
 
-- **State:** Wait: deploy the fix that makes `wincraft` print in a
-  terminal. Steps 1-4 and the PATH button are done (checked 2026-12-16);
-  in PowerShell `wincraft describe` was found but printed nothing.
+- **State:** Ready to test: only step 5 is left. 0.20.180 is released
+  (checked 2026-12-16) and makes `wincraft` print in a terminal. Steps
+  1-4 and the PATH button are done (checked 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** stage A1 'Agent door' (docs/roadmap.md): agents and AI chats
   now change WinCraft with the `wincraft` command. Each change shows a
@@ -69,7 +69,10 @@ shows for a question from another chat, and `cc` finds your chats.
 4. Tell this chat what you saw; the agent sets "After a week" again.
 5. Open Settings (tray icon → **Settings…**) → **General**, click
    **Add wincraft to PATH** (done 2026-12-16). Then open a new
-   PowerShell window and type `wincraft describe`: JSON text appears.
+   PowerShell window and type `wincraft describe`: the answer appears
+   under your command. PowerShell shows its next prompt first, so the
+   text comes after it; press `Enter` to get a fresh prompt. (Update to
+   0.20.180 first, as in step 1.)
    In WSL the command is `wincraft.exe describe`, and it works only
    after `wsl --shutdown` in PowerShell, because WSL reads the Windows
    PATH when WSL starts.
