@@ -279,6 +279,7 @@ fn door_or_describe(
 /// arguments are not one.
 pub fn run(args: &[String]) -> Option<i32> {
     let parsed = parse(args)?;
+    crate::core::console::for_output();
     let as_json = args.iter().any(|arg| arg == "--json") || !std::io::stdout().is_terminal();
     let (output, exit) = match parsed {
         Err((message, hint)) => {

@@ -43,6 +43,7 @@ fn main() {
         .skip(1)
         .find_map(|arg| arg.strip_prefix("--claude-app-find="))
     {
+        core::console::for_output();
         let _ = writeln!(
             std::io::stdout(),
             "{}",
@@ -59,6 +60,7 @@ fn main() {
         .skip(1)
         .find_map(|arg| arg.strip_prefix("--hotkey-verdict="))
     {
+        core::console::for_output();
         let owners = plugins::shortcut_detector::cli_owners();
         for text in list.split(',') {
             let line = match core::hotkeys::parse(text.trim()) {
