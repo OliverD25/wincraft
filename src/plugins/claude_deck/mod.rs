@@ -170,6 +170,8 @@ pub struct Settings {
     pub answer: bool,
     /// How long it waits there, in seconds.
     pub hold_s: u64,
+    /// How wide the answer card is and how big its text is.
+    pub answer_look: answer::card::Look,
     /// Live in the tray: its own tray icon, no taskbar button.
     pub tray_home: bool,
     /// The narrow column of marks instead of the list.
@@ -207,6 +209,7 @@ impl Default for Settings {
             notify: true,
             answer: true,
             hold_s: answer::DEFAULT_HOLD_S,
+            answer_look: answer::card::Look::default(),
             tray_home: true,
             mini: false,
             servers: Vec::new(),
@@ -264,6 +267,7 @@ impl Settings {
             notify: flag(NOTIFY_KEY, defaults.notify),
             answer: flag(ANSWER_KEY, defaults.answer),
             hold_s: answer::read_hold(settings),
+            answer_look: answer::read_look(settings),
             tray_home: flag(LIVE_KEY, defaults.tray_home),
             mini: flag(MINI_KEY, defaults.mini),
             servers: servers::parse_servers(
@@ -338,6 +342,14 @@ impl ClaudeDeck {
         self.shared
             .lock()
             .map_or(answer::DEFAULT_HOLD_S, |shared| shared.settings.hold_s)
+    }
+
+    /// The answer card's width and text size.
+    fn card_look(&self) -> answer::card::Look {
+        self.shared.lock().map_or_else(
+            |_| answer::card::Look::default(),
+            |shared| shared.settings.answer_look,
+        )
     }
 
     fn servers(&self) -> Vec<String> {
@@ -429,6 +441,8 @@ impl WinCraftPlugin for ClaudeDeck {
             NOTIFY_KEY: true,
             ANSWER_KEY: true,
             HOLD_KEY: answer::DEFAULT_HOLD_S,
+            answer::WIDTH_KEY: answer::DEFAULT_WIDTH,
+            answer::TEXT_KEY: answer::DEFAULT_TEXT,
             LIVE_KEY: true,
             SERVERS_KEY: "",
             tasks::FOLDERS_KEY: "",

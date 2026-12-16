@@ -83,6 +83,24 @@ pub(super) fn fields() -> Vec<SettingField> {
             },
         },
         SettingField {
+            key: answer::WIDTH_KEY,
+            label: answer::WIDTH_LABEL,
+            help: answer::WIDTH_HELP,
+            kind: FieldKind::Number {
+                min: answer::MIN_WIDTH as f64,
+                max: answer::MAX_WIDTH as f64,
+            },
+        },
+        SettingField {
+            key: answer::TEXT_KEY,
+            label: answer::TEXT_LABEL,
+            help: answer::TEXT_HELP,
+            kind: FieldKind::Number {
+                min: answer::MIN_TEXT as f64,
+                max: answer::MAX_TEXT as f64,
+            },
+        },
+        SettingField {
             key: MARK_KEY,
             label: "Status mark",
             help: "A shape for each status, a shape and a short word, or no mark.",

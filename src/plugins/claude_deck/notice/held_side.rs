@@ -233,7 +233,8 @@ impl ClaudeDeck {
             return;
         };
         let view = self.view(held);
-        self.notice.answer = AnswerWindow::show(&view, &instance::name(ANSWER_CLASS), target);
+        let look = self.card_look();
+        self.notice.answer = AnswerWindow::show(&view, look, &instance::name(ANSWER_CLASS), target);
         self.keep_scroll();
         if self.notice.answer.is_some() {
             self.notice.answer_id = Some(held.id.clone());

@@ -9,7 +9,7 @@
 use super::approval::{Approval, DENY, RISKY_LINE};
 use super::form::{Focus, Form};
 use super::held::{countdown, Asked, Held, Press};
-use super::{IN_APP, IN_APP_BUTTON};
+use super::{DEFAULT_TEXT, DEFAULT_WIDTH, IN_APP, IN_APP_BUTTON};
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::notice::card::{
     header, header_height, BUTTON_H, MARK, PAD_BOTTOM, PAD_TOP, PAD_X,
@@ -17,7 +17,58 @@ use crate::core::notice::card::{
 use crate::core::panel_look as look;
 use crate::core::theme::Tokens;
 
-pub const WIDTH: f32 = 560.0;
+/// The text size the card's layout numbers were drawn for; a bigger text
+/// size grows every number by the same factor (Principle 6).
+const BASE_TEXT: f32 = 13.0;
+/// The room kept free at each side of the work area, as in the shared card.
+const FROM_EDGE: f32 = 12.0;
+/// No text on the card is smaller than this (Principle 6).
+const SMALLEST_TEXT: f32 = 12.0;
+
+/// How big the user wants the card: its width in logical pixels and its
+/// text size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Look {
+    pub width: u32,
+    pub text: u32,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self {
+            width: DEFAULT_WIDTH,
+            text: DEFAULT_TEXT,
+        }
+    }
+}
+
+impl Look {
+    /// The factor every layout number grows by.
+    pub fn zoom(self) -> f32 {
+        self.text as f32 / BASE_TEXT
+    }
+
+    /// The small text: one smaller than the main text, never under 12.
+    fn small(self) -> f32 {
+        (self.text as f32 - 1.0).max(SMALLEST_TEXT)
+    }
+
+    /// The scale the card's parts are drawn at on a display of `scale`.
+    pub fn drawn_at(self, scale: f32) -> f32 {
+        scale * self.zoom()
+    }
+
+    /// The same look, no wider than a work area `room` pixels wide leaves
+    /// on a display of `scale`, shadow included.
+    pub fn within(self, room: i32, scale: f32) -> Self {
+        let shadow = 2.0 * look::SHADOW * self.zoom();
+        let most = (room as f32 / scale - 2.0 * FROM_EDGE - shadow).max(1.0);
+        Self {
+            width: self.width.min(most.floor() as u32),
+            ..self
+        }
+    }
+}
 /// The most lines the question takes before the card scrolls them.
 const QUESTION_LINES: usize = 12;
 const COMMAND_LINES: usize = 12;
@@ -115,15 +166,25 @@ pub fn other_words(form: &Form, focused: bool) -> String {
 
 /// The picture and where its parts are. `most` is the tallest the
 /// panel may be, in pixels; the middle part scrolls beyond it.
-pub fn render(view: &View, scale: f32, tokens: &Tokens, most: Option<f32>) -> (Canvas, Parts) {
+pub fn render(
+    view: &View,
+    scale: f32,
+    look: Look,
+    tokens: &Tokens,
+    most: Option<f32>,
+) -> (Canvas, Parts) {
     let fonts = Fonts::new(&[
-        (Weight::Regular, (12.0 * scale).round() as i32),
-        (Weight::Semibold, (13.0 * scale).round() as i32),
-        (Weight::Regular, (13.0 * scale).round() as i32),
+        (Weight::Regular, (look.small() * scale).round() as i32),
+        (Weight::Semibold, (look.text as f32 * scale).round() as i32),
+        (Weight::Regular, (look.text as f32 * scale).round() as i32),
     ]);
-    let (_, parts, measure) = draw(view, scale, tokens, &fonts, None);
-    let fit = scroll::fit(&measure, &parts, view, scale, most);
-    let (canvas, mut parts, _) = draw(view, scale, tokens, &fonts, Some(fit));
+    // The layout grows with the text; the width and the scroll stay in
+    // the display's own scale.
+    let drawn = look.drawn_at(scale);
+    let width = look.width as f32 * scale;
+    let (_, parts, measure) = draw(view, drawn, width, tokens, &fonts, None);
+    let fit = scroll::fit(&measure, &parts, view, (drawn, scale), most);
+    let (canvas, mut parts, _) = draw(view, drawn, width, tokens, &fonts, Some(fit));
     parts.scroll = fit.scroll / scale;
     parts.max_scroll = fit.max / scale;
     (canvas, parts)
@@ -153,12 +214,12 @@ struct Fit {
 fn draw(
     view: &View,
     scale: f32,
+    panel_w: f32,
     tokens: &Tokens,
     fonts: &Fonts,
     fit: Option<Fit>,
 ) -> (Canvas, Parts, Measure) {
     let margin = (look::SHADOW * scale).round();
-    let panel_w = WIDTH * scale;
     let panel_h = fit.map_or(4000.0 * scale, |fit| fit.height);
     let mut canvas = Canvas::new(
         (panel_w + 2.0 * margin).round() as i32,

@@ -20,6 +20,20 @@ pub const DEFAULT_HOLD_S: u64 = 120;
 pub const MIN_HOLD_S: u64 = 10;
 pub const MAX_HOLD_S: u64 = 600;
 
+pub const WIDTH_KEY: &str = "answer_width";
+pub const WIDTH_LABEL: &str = "Answer card width";
+pub const WIDTH_HELP: &str = "How wide the answer card is, in pixels at 100% display scale.";
+pub const DEFAULT_WIDTH: u32 = 720;
+pub const MIN_WIDTH: u32 = 480;
+pub const MAX_WIDTH: u32 = 1400;
+pub const TEXT_KEY: &str = "answer_text";
+pub const TEXT_LABEL: &str = "Answer card text size";
+pub const TEXT_HELP: &str =
+    "The size of the text on the answer card. The rest of the card grows with it.";
+pub const DEFAULT_TEXT: u32 = 15;
+pub const MIN_TEXT: u32 = 12;
+pub const MAX_TEXT: u32 = 24;
+
 pub const COMMAND: &str = "ClaudeDeck: Answer on the card";
 pub const ACTION: u32 = 6;
 pub const COMMAND_ID: u32 = 7;
@@ -64,6 +78,26 @@ pub fn read_hold(settings: &Value) -> u64 {
         })
 }
 
+/// A saved whole number, kept between `min` and `max`; a missing or
+/// broken value is `default`.
+fn read_clamped(settings: &Value, key: &str, default: u32, min: u32, max: u32) -> u32 {
+    settings
+        .get(key)
+        .and_then(Value::as_f64)
+        .filter(|value| value.is_finite())
+        .map_or(default, |value| {
+            (value.round().max(0.0) as u32).clamp(min, max)
+        })
+}
+
+/// The answer card's width and text size.
+pub fn read_look(settings: &Value) -> card::Look {
+    card::Look {
+        width: read_clamped(settings, WIDTH_KEY, DEFAULT_WIDTH, MIN_WIDTH, MAX_WIDTH),
+        text: read_clamped(settings, TEXT_KEY, DEFAULT_TEXT, MIN_TEXT, MAX_TEXT),
+    }
+}
+
 pub mod approval;
 pub mod form;
 pub mod held;
@@ -96,5 +130,19 @@ mod tests {
             read_hold(&serde_json::json!({ HOLD_KEY: "x" })),
             DEFAULT_HOLD_S
         );
+    }
+
+    #[test]
+    fn the_card_size_is_read_rounded_and_kept_in_range() {
+        let look = |value: Value| read_look(&value);
+        assert_eq!(look(serde_json::json!({})), card::Look::default());
+        let wide = look(serde_json::json!({ WIDTH_KEY: 900.4, TEXT_KEY: 18.6 }));
+        assert_eq!((wide.width, wide.text), (900, 19));
+        let low = look(serde_json::json!({ WIDTH_KEY: 10, TEXT_KEY: 1 }));
+        assert_eq!((low.width, low.text), (MIN_WIDTH, MIN_TEXT));
+        let high = look(serde_json::json!({ WIDTH_KEY: 99999, TEXT_KEY: 99 }));
+        assert_eq!((high.width, high.text), (MAX_WIDTH, MAX_TEXT));
+        let bad = look(serde_json::json!({ WIDTH_KEY: "x", TEXT_KEY: null }));
+        assert_eq!(bad, card::Look::default());
     }
 }

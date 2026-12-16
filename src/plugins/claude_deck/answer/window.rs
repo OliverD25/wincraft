@@ -15,7 +15,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_SETFOCUS,
 };
 
-use super::card::{render, Parts, View};
+use super::card::{render, Look, Parts, View};
 use crate::core::canvas::Canvas;
 use crate::core::layered::Layered;
 use crate::core::notice::card::place;
@@ -36,12 +36,14 @@ pub struct AnswerWindow {
     parts: Parts,
     scale: f32,
     work: [i32; 4],
+    look: Look,
 }
 
 impl AnswerWindow {
     /// The card for `view` above the taskbar of the main monitor. What
-    /// the mouse and the keys do is posted to `target`.
-    pub fn show(view: &View, class_name: &str, target: HWND) -> Option<Self> {
+    /// the mouse and the keys do is posted to `target`. `look` is the width
+    /// and text size the user set; the width is cut to the work area.
+    pub fn show(view: &View, look: Look, class_name: &str, target: HWND) -> Option<Self> {
         let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
         let (work, scale) = taskbar_badges::work_area(monitor)?;
         let window = Layered::create_with(class_name, answer_proc)
@@ -53,6 +55,7 @@ impl AnswerWindow {
             parts: Parts::default(),
             scale,
             work,
+            look: look.within(work[2] - work[0], scale),
         };
         if !card.redraw(view) {
             return None;
@@ -64,10 +67,19 @@ impl AnswerWindow {
     /// Draws the card again, for the countdown, a pick or the mouse.
     pub fn redraw(&mut self, view: &View) -> bool {
         let most = (self.work[3] - self.work[1]) as f32 * MOST_OF_WORK;
-        let (canvas, parts): (Canvas, Parts) =
-            render(view, self.scale, &theme::current_tokens(), Some(most));
+        let (canvas, parts): (Canvas, Parts) = render(
+            view,
+            self.scale,
+            self.look,
+            &theme::current_tokens(),
+            Some(most),
+        );
         self.parts = parts;
-        let at = place(self.work, (canvas.width, canvas.height), self.scale);
+        let at = place(
+            self.work,
+            (canvas.width, canvas.height),
+            self.look.drawn_at(self.scale),
+        );
         self.window.present(&canvas.into_image(), at)
     }
 

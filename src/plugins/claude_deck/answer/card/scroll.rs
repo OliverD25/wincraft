@@ -10,12 +10,14 @@ use crate::core::notice::card::PAD_X;
 
 /// The second pass's layout: the whole card when it fits in `most`
 /// pixels, else a window on the middle part, scrolled as the user asked
-/// and, after a key, so the part the keys are on shows.
+/// and, after a key, so the part the keys are on shows. `drawn` is the
+/// scale the layout is drawn at; `scale` is the display's, which the
+/// scroll the user set is counted in.
 pub(super) fn fit(
     measure: &Measure,
     parts: &Parts,
     view: &View,
-    scale: f32,
+    (drawn, scale): (f32, f32),
     most: Option<f32>,
 ) -> Fit {
     let total = measure.top + measure.middle + measure.bottom;
@@ -28,7 +30,7 @@ pub(super) fn fit(
             max: 0.0,
         };
     }
-    let least = (2.0 * ROW_H * scale).min(measure.middle);
+    let least = (2.0 * ROW_H * drawn).min(measure.middle);
     let window = (most - measure.top - measure.bottom).max(least).floor();
     let max = (measure.middle - window).max(0.0);
     let mut scroll = (view.scroll * scale).clamp(0.0, max);

@@ -9,7 +9,15 @@ use serde_json::json;
 
 fn parts(view: &View) -> Parts {
     let tokens = Tokens::of(ThemeName::ALL[0], true);
-    render(view, 1.0, &tokens, None).1
+    render(view, 1.0, base_look(), &tokens, None).1
+}
+
+/// The look the layout numbers were made for: 13 px text, zoom 1.
+fn base_look() -> Look {
+    Look {
+        width: DEFAULT_WIDTH,
+        text: 13,
+    }
 }
 
 fn view(held: &Held) -> View<'_> {
@@ -41,7 +49,7 @@ fn a_question_card_draws_in_every_theme_with_its_parts_inside() {
                     keyboard,
                     ..view(&held)
                 };
-                let (canvas, parts) = render(&view, 1.5, &tokens, None);
+                let (canvas, parts) = render(&view, 1.5, base_look(), &tokens, None);
                 let (w, h) = (canvas.width as f32, canvas.height as f32);
                 for (area, hit) in &parts.areas {
                     assert!(
@@ -100,13 +108,14 @@ fn ticks_have_send_once_something_is_ticked_and_steps_have_back() {
 fn the_card_grows_with_the_keys_line_and_the_options() {
     let tokens = Tokens::of(ThemeName::ALL[0], false);
     let held = question_held(false, 1);
-    let plain = render(&view(&held), 1.0, &tokens, None).0;
+    let plain = render(&view(&held), 1.0, base_look(), &tokens, None).0;
     let keyed = render(
         &View {
             keyboard: true,
             ..view(&held)
         },
         1.0,
+        base_look(),
         &tokens,
         None,
     )
@@ -166,13 +175,13 @@ fn long_held(count: usize) -> Held {
 }
 
 #[test]
-fn the_card_is_560_wide_and_shows_every_options_meaning() {
+fn the_card_is_as_wide_as_set_and_shows_every_options_meaning() {
     let tokens = Tokens::of(ThemeName::ALL[0], false);
     let held = question_held(false, 1);
-    let (canvas, parts) = render(&view(&held), 1.0, &tokens, None);
+    let (canvas, parts) = render(&view(&held), 1.0, base_look(), &tokens, None);
     let margin = (look::SHADOW).round() as i32;
-    assert_eq!(canvas.width, WIDTH as i32 + 2 * margin);
-    assert_eq!(WIDTH, 560.0);
+    assert_eq!(canvas.width, DEFAULT_WIDTH as i32 + 2 * margin);
+    assert_eq!(DEFAULT_WIDTH, 720);
     for words in ["Blue", "Calm", "Red", "Loud", "Green"] {
         assert!(
             parts.texts.iter().any(|text| text == words),
@@ -186,7 +195,7 @@ fn the_card_is_560_wide_and_shows_every_options_meaning() {
 fn long_labels_and_meanings_wrap_and_their_rows_grow() {
     let tokens = Tokens::of(ThemeName::ALL[0], false);
     let held = long_held(2);
-    let (_, parts) = render(&view(&held), 1.0, &tokens, None);
+    let (_, parts) = render(&view(&held), 1.0, base_look(), &tokens, None);
     for at in 0..2 {
         let meaning = format!("Meaning {at}:");
         assert!(
@@ -211,7 +220,7 @@ fn a_tall_card_scrolls_its_options_and_keeps_its_buttons() {
     let tokens = Tokens::of(ThemeName::ALL[0], false);
     let held = long_held(8);
     let most = 500.0;
-    let (canvas, parts) = render(&view(&held), 1.0, &tokens, Some(most));
+    let (canvas, parts) = render(&view(&held), 1.0, base_look(), &tokens, Some(most));
     let margin = look::SHADOW.round();
     assert!(canvas.height as f32 <= most + 2.0 * margin + 1.0);
     assert!(parts.max_scroll > 0.0, "it scrolls");
@@ -234,7 +243,7 @@ fn a_tall_card_scrolls_its_options_and_keeps_its_buttons() {
         scroll: 10_000.0,
         ..view(&held)
     };
-    let (_, end) = render(&scrolled, 1.0, &tokens, Some(most));
+    let (_, end) = render(&scrolled, 1.0, base_look(), &tokens, Some(most));
     assert_eq!(end.scroll, end.max_scroll, "scrolling stops at the end");
     assert!(end.area(Hit::Press(Press::Other)).is_some());
     assert!(end.area(Hit::Press(Press::Option(0))).is_none());
@@ -249,7 +258,69 @@ fn a_tall_card_scrolls_its_options_and_keeps_its_buttons() {
         follow: true,
         ..view(&keyed)
     };
-    let (_, followed) = render(&follow, 1.0, &tokens, Some(most));
+    let (_, followed) = render(&follow, 1.0, base_look(), &tokens, Some(most));
     assert!(followed.scroll > 0.0, "the keys' option scrolls into view");
     assert!(followed.area(Hit::Press(Press::Option(7))).is_some());
+}
+
+#[test]
+fn the_width_and_text_size_set_the_card_and_every_part_still_hits() {
+    let held = question_held(false, 1);
+    let tokens = Tokens::of(ThemeName::ALL[0], false);
+    let margin = look::SHADOW.round() as i32;
+    let mut last_height = 0;
+    for text in [12, 15, 24] {
+        for width in [480, 720, 1400] {
+            let set = Look { width, text };
+            let (canvas, parts) = render(&view(&held), 1.0, set, &tokens, None);
+            let drawn_margin = (look::SHADOW * set.zoom()).round() as i32;
+            assert_eq!(canvas.width, width as i32 + 2 * drawn_margin, "{set:?}");
+            assert!(set.small() >= 12.0 && set.text >= 12, "{set:?}");
+            for at in 0..3 {
+                let area = parts.area(Hit::Press(Press::Option(at))).expect("option");
+                let (x, y) = middle(area);
+                assert_eq!(parts.hit(x, y), Hit::Press(Press::Option(at)), "{set:?}");
+            }
+            let next = parts.area(Hit::Press(Press::Other)).expect("other");
+            let (x, y) = middle(next);
+            assert_eq!(parts.hit(x, y), Hit::Press(Press::Other), "{set:?}");
+            assert!(canvas.width > 2 * margin);
+            if width == 720 {
+                assert!(canvas.height >= last_height, "a bigger text is taller");
+                last_height = canvas.height;
+            }
+        }
+    }
+}
+
+#[test]
+fn a_scrolling_card_keeps_its_scroll_in_display_pixels_at_any_text_size() {
+    let held = long_held(8);
+    let tokens = Tokens::of(ThemeName::ALL[0], false);
+    for text in [12, 24] {
+        let set = Look { width: 720, text };
+        let scrolled = View {
+            scroll: 40.0,
+            ..view(&held)
+        };
+        let (canvas, parts) = render(&scrolled, 1.5, set, &tokens, Some(700.0));
+        assert!(parts.max_scroll > 0.0, "{set:?}");
+        assert!(
+            (parts.scroll - 40.0).abs() <= 1.0,
+            "{set:?} {}",
+            parts.scroll
+        );
+        assert!(canvas.height as f32 <= 700.0 + 2.0 * look::SHADOW * set.zoom() * 1.5 + 2.0);
+    }
+}
+
+#[test]
+fn the_width_is_cut_to_the_work_area() {
+    let wide = Look {
+        width: 1400,
+        text: 15,
+    };
+    let cut = wide.within(1000, 1.0);
+    assert!(cut.width < 1000 && cut.width > 700, "{cut:?}");
+    assert_eq!(Look::default().within(3840, 1.0), Look::default());
 }

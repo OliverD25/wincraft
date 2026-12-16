@@ -470,6 +470,12 @@ a job's command line as the server reports it.
 - **Hold a question on the card (seconds)**: how long it waits there
   before it goes to the chat as before (10 to 600, 120 by default). A
   longer time needs **Connect to Claude Code** again.
+- **Answer card width** (480 to 1400 pixels, 720 by default): how wide
+  the answer card is at 100% display scale. It never goes wider than the
+  work area.
+- **Answer card text size** (12 to 24, 15 by default): the text on the
+  card; the rest of the card grows with it. The small text is one size
+  smaller, never under 12. A change shows on the next card.
 - Under **View** (called "On each row" before 2026-11-18; the saved
   settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
   what it does)**, **Time in the status**, **Project and branch**, **Job
@@ -523,7 +529,7 @@ chat as before.
   answer**: click it and type. Several questions: one after another
   ("1 of 3", **Back**, **Next**), then **Send all** sends every answer at
   once. Each option shows what it means under its label. The card is
-  560 px wide and grows with the question; past 70% of the screen's
+  720 px wide (the **Answer card width** setting) and grows with the question; past 70% of the screen's
   height the question and its options scroll inside it (mouse wheel, or
   the keys), while the buttons stay in place.
 - An approval: the command, **Allow once** and **Deny**. Never "always

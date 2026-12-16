@@ -99,6 +99,8 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Notify when a chat needs you",
             "Answer from the card",
             "Hold a question on the card (seconds)",
+            "Answer card width",
+            "Answer card text size",
             "Status mark",
             "Animate status marks",
             "A line of text (the question, or what it does)",
