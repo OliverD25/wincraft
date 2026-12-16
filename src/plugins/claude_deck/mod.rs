@@ -415,7 +415,7 @@ impl WinCraftPlugin for ClaudeDeck {
             version: "0.1.0",
             readme: include_str!("README.md"),
             category: "Windows",
-            icon: Some("sparkles"),
+            icon: Some("claude-deck"),
             thumbnail: None,
         }
     }

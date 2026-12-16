@@ -551,6 +551,7 @@ fn paint_icon(
                 Glyph::Globe => Icon::Globe,
                 Glyph::Terminal => Icon::Terminal,
                 Glyph::Sparkles => Icon::Sparkles,
+                Glyph::Deck => Icon::Deck,
             };
             if tokens.icon_tiles {
                 let glyph_rect = Rect::from_center_size(slot.center(), vec2(18.0, 18.0));

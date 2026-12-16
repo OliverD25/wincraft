@@ -3,8 +3,9 @@
 Usage (from the repo root):
     python tools/claudedeck-icon.py
 
-Reads design/claude-design/claudedeck-icon/claudedeck-icon-b.svg (option B,
-"Amber list", the creator's pick of 2026-11-12) and writes, into
+Reads design/claude-design/claudedeck-icon-2/claudedeck-icon-a.svg (option A,
+"Fanned deck", the creator's pick of 2026-12-16; it replaced "Amber list" of
+2026-11-12) and writes, into
 src/plugins/claude_deck/icon/:
   - claudedeck.ico: 16, 20, 24, 32, 48 and 256 px, for the taskbar and the
     title (Windows picks the size it needs);
@@ -24,7 +25,7 @@ import re
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SVG = os.path.join(ROOT, "design", "claude-design", "claudedeck-icon", "claudedeck-icon-b.svg")
+SVG = os.path.join(ROOT, "design", "claude-design", "claudedeck-icon-2", "claudedeck-icon-a.svg")
 OUT = os.path.join(ROOT, "src", "plugins", "claude_deck", "icon")
 GRID = 32.0
 SIZES = [16, 20, 24, 32, 48, 256]

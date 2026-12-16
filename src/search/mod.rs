@@ -203,6 +203,8 @@ pub enum Glyph {
     Globe,
     Terminal,
     Sparkles,
+    /// ClaudeDeck's own picture.
+    Deck,
 }
 
 /// Where a row's 16 px picture comes from.

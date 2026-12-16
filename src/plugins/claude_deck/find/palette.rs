@@ -137,7 +137,7 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
             },
         ),
         None => (
-            IconRef::Glyph(Glyph::Sparkles),
+            IconRef::Glyph(Glyph::Deck),
             Choice {
                 label: OPENS.to_string(),
                 action: Action::Provider {

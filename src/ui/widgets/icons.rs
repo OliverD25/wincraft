@@ -28,6 +28,8 @@ pub enum Icon {
     CircleHelp,
     Settings,
     Sparkles,
+    /// ClaudeDeck's own picture: a fanned deck of three amber cards.
+    Deck,
     Clock,
     Pin,
     Info,
@@ -59,7 +61,7 @@ pub enum Icon {
 
 impl Icon {
     /// The icons a plugin can name for its tile, by their lucide names.
-    pub const NAMED: [(&'static str, Icon); 30] = [
+    pub const NAMED: [(&'static str, Icon); 31] = [
         ("layout-grid", Icon::LayoutGrid),
         ("copy", Icon::Copy),
         ("pin", Icon::Pin),
@@ -70,6 +72,7 @@ impl Icon {
         ("terminal", Icon::Terminal),
         ("clock", Icon::Clock),
         ("sparkles", Icon::Sparkles),
+        ("claude-deck", Icon::Deck),
         ("lightbulb", Icon::Lightbulb),
         ("calculator", Icon::Calculator),
         ("settings", Icon::Settings),
@@ -373,6 +376,11 @@ fn paths(icon: Icon) -> Vec<Path> {
             vec![Path { points }, Path::arc(centre, 3.0, 0.0, 360.0)]
         }
         // Lucide's sparkles: a four-pointed star with two small crosses.
+        Icon::Deck => vec![
+            Path::rounded(7.5, 1.5, 15.0, 10.5, 2.25),
+            Path::rounded(4.5, 4.5, 16.5, 12.0, 2.25),
+            Path::rounded(1.5, 9.0, 18.0, 13.5, 3.0),
+        ],
         Icon::Sparkles => vec![
             Path::start(11.0, 2.5)
                 .corner(12.5, 9.5, 19.5, 11.0)
@@ -715,6 +723,10 @@ const fn rgb(value: u32) -> Color32 {
 /// rounded corners, a faint light ring inside the edge and a soft shadow
 /// under the glyph. `glyph` is the icon's own square inside `tile`.
 pub fn paint_on_tile(painter: &Painter, tile: Rect, glyph: Rect, icon: Icon, radius: f32) {
+    if icon == Icon::Deck {
+        paint_deck(painter, tile);
+        return;
+    }
     let (top, bottom) = tile_colours(icon);
     painter.add(gradient_rect(tile, radius, top, bottom));
     painter.rect_stroke(
@@ -732,6 +744,26 @@ pub fn paint_on_tile(painter: &Painter, tile: Rect, glyph: Rect, icon: Icon, rad
         weight,
     );
     paint_weighted(painter, glyph, icon, Color32::WHITE, weight);
+}
+
+/// The cards of ClaudeDeck's icon on its 32 unit grid: x, y, width,
+/// height, corner, colour (design artifact v93, section 25, "Fanned deck").
+const DECK: [(f32, f32, f32, f32, f32, u32); 5] = [
+    (10.0, 2.0, 20.0, 14.0, 3.0, 0xa8743a),
+    (6.0, 6.0, 22.0, 16.0, 3.0, 0xc98f4c),
+    (2.0, 12.0, 24.0, 18.0, 4.0, 0xe1ad66),
+    (6.0, 16.0, 14.0, 4.0, 2.0, 0x1c1a19),
+    (6.0, 22.0, 10.0, 4.0, 2.0, 0x1c1a19),
+];
+
+/// ClaudeDeck's icon in its own colours, filling `rect`, with no tile.
+pub fn paint_deck(painter: &Painter, rect: Rect) {
+    let unit = rect.width().min(rect.height()) / 32.0;
+    let origin = rect.center() - vec2(16.0, 16.0) * unit;
+    for (x, y, width, height, corner, colour) in DECK {
+        let card = Rect::from_min_size(origin + vec2(x, y) * unit, vec2(width, height) * unit);
+        painter.rect_filled(card, corner * unit, rgb(colour));
+    }
 }
 
 /// A rounded rectangle filled from `top` to `bottom`, as a fan of
@@ -783,6 +815,11 @@ fn gradient_rect(rect: Rect, radius: f32, top: Color32, bottom: Color32) -> Mesh
 /// The same icon with a lighter or heavier line, in Lucide's 24-unit grid.
 /// Large icons use 1.5, because 2 looks clumsy at 40 px.
 pub fn paint_weighted(painter: &Painter, rect: Rect, icon: Icon, colour: Color32, weight: f32) {
+    if icon == Icon::Deck {
+        // ClaudeDeck's picture keeps its own colours in every theme.
+        paint_deck(painter, rect);
+        return;
+    }
     let scale = rect.width().min(rect.height()) / 24.0;
     let stroke = Stroke::new(weight * scale, colour);
     for path in paths(icon) {
@@ -886,7 +923,7 @@ mod tests {
             .all(|p| (p.y - 7.5).abs() < 0.01 && (p.x - 7.5).abs() <= 0.5));
     }
 
-    const EVERY_ICON: [Icon; 50] = [
+    const EVERY_ICON: [Icon; 51] = [
         Icon::Search,
         Icon::ChevronDown,
         Icon::ChevronRight,
@@ -910,6 +947,7 @@ mod tests {
         Icon::CircleHelp,
         Icon::Settings,
         Icon::Sparkles,
+        Icon::Deck,
         Icon::Clock,
         Icon::Pin,
         Icon::Info,
