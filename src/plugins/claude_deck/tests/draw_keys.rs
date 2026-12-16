@@ -372,3 +372,41 @@ fn the_arrows_reach_the_cold_header_and_fold_it() {
     deck.key(Key::Enter);
     assert!(!deck.state.saved.cold_open, "and folds");
 }
+
+#[test]
+fn ctrl_t_asks_for_stay_on_top_and_plain_t_does_not() {
+    let mut deck = deck();
+    deck.key(Key::T);
+    assert!(deck.clicked.is_empty(), "T alone is not a shortcut");
+    deck.key_with(Key::T, Modifiers::COMMAND);
+    assert_eq!(deck.clicked, [Click::Pin]);
+}
+
+#[test]
+fn ctrl_t_waits_while_an_answer_is_being_typed() {
+    let mut deck = deck();
+    deck.state.answer_typing = true;
+    deck.key_with(Key::T, Modifiers::COMMAND);
+    assert!(deck.clicked.is_empty());
+}
+
+#[test]
+fn the_palette_command_switches_stay_on_top_on_and_off() {
+    use crate::core::traits::{Risk, WinCraftPlugin};
+    let mut plugin = crate::plugins::claude_deck::ClaudeDeck::new();
+    let command = plugin
+        .palette_commands()
+        .into_iter()
+        .find(|command| command.name == "stay-on-top")
+        .expect("the command");
+    assert_eq!(command.label, "ClaudeDeck: Stay on top");
+    assert_eq!(command.risk, Risk::Low);
+    let on = |plugin: &crate::plugins::claude_deck::ClaudeDeck| {
+        plugin.shared.lock().unwrap().settings.stay_on_top
+    };
+    let before = on(&plugin);
+    plugin.on_palette_command(command.id);
+    assert_eq!(on(&plugin), !before);
+    plugin.on_palette_command(command.id);
+    assert_eq!(on(&plugin), before);
+}

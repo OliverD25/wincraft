@@ -21,7 +21,8 @@ const COUNT_GAP: f32 = 3.0;
 const BUTTON: egui::Vec2 = egui::Vec2::new(22.0, 20.0);
 const SMALL: f32 = 12.0;
 
-const PIN_TIP: &str = "Stay on top";
+pub const PIN_TIP: &str = "Stay on top";
+pub const PIN_KEY: &str = "Ctrl+T";
 pub const MINI_TIP: &str = "Mini mode";
 const CLOSE_TIP: &str = "Close";
 pub const MINIMIZE_TIP: &str = "Minimize";
@@ -119,7 +120,7 @@ pub fn show(
     let pinned = settings.stay_on_top;
     let pin_response = ui
         .interact(pin, ui.id().with("claude-deck-pin"), Sense::click())
-        .on_hover_text(PIN_TIP);
+        .on_hover_text(format!("{PIN_TIP} ({PIN_KEY})"));
     if pinned {
         painter.rect_filled(pin, 4.0, tokens.selection_bg);
     } else if pin_response.hovered() {

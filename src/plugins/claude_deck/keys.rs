@@ -10,7 +10,7 @@
 //! keeps the picked chat always listed (or stops keeping it),
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
-//! Ctrl+, opens the quick settings, and
+//! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, and
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
 //! Enter on one opens a terminal there.
@@ -85,6 +85,28 @@ pub fn hide_pressed(events: &[egui::Event]) -> bool {
         matches!(event, egui::Event::Key { key: Key::W, pressed: true, modifiers, .. }
             if modifiers.command && !modifiers.shift && !modifiers.alt)
     })
+}
+
+/// Ctrl+T was pressed this frame (not with Shift or Alt): Stay on top.
+/// Like Ctrl+W it is read before the tabs, so it works on every tab, in
+/// mini mode and in the search box.
+pub fn pin_pressed(events: &[egui::Event]) -> bool {
+    events.iter().any(|event| {
+        matches!(event, egui::Event::Key { key: Key::T, pressed: true, modifiers, .. }
+            if modifiers.command && !modifiers.shift && !modifiers.alt)
+    })
+}
+
+/// Ctrl+T this frame, unless a menu, a rename, a note box, an answer or a
+/// drag has the keys.
+pub fn pin_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
+    let busy = menu_was_open
+        || egui::Popup::is_any_open(ui.ctx())
+        || state.renaming.is_some()
+        || state.noting.is_some()
+        || state.answer_typing
+        || state.drag.is_some();
+    !busy && ui.ctx().input(|i| pin_pressed(&i.events))
 }
 
 /// The lines that can be picked, top to bottom.

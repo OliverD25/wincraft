@@ -79,3 +79,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | claudedeck | a chat's window that keeps the keyboard after you answered no longer stops the answer card: its next question waits on the card unless the mouse pointer is over that chat's window too | 7586061 | open
 - 2026-12-16 | claudedeck | The right-click menu works from the keyboard: arrows move, → opens a submenu, Enter picks | 35909ca | open
 - 2026-12-16 | claudedeck | Favorites: "Add to favorites" puts a chat in a Favorites group at the top, and favorite 1 to 10 hold Quick access numbers 1 to 0; replaces "Pin to the top" | 3cbafed | open
+- 2026-12-16 | claudedeck | Ctrl+T and a palette command switch Stay on top | c443719 | open

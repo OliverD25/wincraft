@@ -220,5 +220,8 @@ fn window_frame(
     if got != keys::Asked::default() {
         asked.push(got);
     }
+    if keys::pin_asked(ui, state, menu_was_open) {
+        hit = Some(Click::Pin);
+    }
     hit.into_iter().for_each(|click| clicked.push(click));
 }

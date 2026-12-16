@@ -28,6 +28,7 @@ use super::edges;
 use super::fade::Fade;
 use super::front;
 use super::header::{self, Click};
+use super::keys;
 use super::mini;
 use super::model::{Archived, Chat, Line, Mark};
 use super::modes::{fade_step, give_back, keep_min_size, min_size, switch_mode, tell_tray};
@@ -387,6 +388,9 @@ impl PluginWindow for DeckWindow {
             );
             if asked.give_back {
                 give_back(&mut state, &to_host);
+            }
+            if keys::pin_asked(ui, &state, menu_was_open) {
+                clicked = Some(Click::Pin);
             }
             if asked.mini {
                 clicked = Some(Click::Mini);
