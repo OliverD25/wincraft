@@ -48,34 +48,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** a kept chat stays out of Cold chats, and the marks of
 busy and waiting chats move.
 
-### 76. Check that WinCraft rests while you are away (0.20.160)
-
-- **State:** Ready to test. 0.20.160 is released (checked 2026-12-15).
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** the full code check of 2026-12-15 found WinCraft using about
-  10% of one CPU core while nobody used the PC: ClaudeDeck redrew its moving
-  status marks 20 times a second all night. 0.20.160 stops those frames after
-  a minute with no key or mouse input, and reads chats, servers and usage
-  less often while you are away.
-- **Agent can check:** the tests, and the CPU use of each WinCraft thread
-  after you update (ask this chat to measure it).
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`. The palette's last line then shows
-   v0.20.160.
-2. Press `Win+Alt+X`. ClaudeDeck comes to the front. While a chat works,
-   its mark still moves as before.
-3. Leave the PC alone for two minutes, with ClaudeDeck open and a chat
-   working. Then move the mouse. Within a few seconds the mark moves again.
-4. Open a menu with a submenu under its row in ClaudeDeck, open the
-   submenu, close the menu, and open it again. The submenu starts folded.
-5. Tell this chat "done 76", or what looked wrong.
-
-**Done when:** the marks move while you work, start again after you come
-back, and the submenu starts folded.
-
 ### 78. Try kept chats without their own window in ClaudeDeck (0.20.161)
 
 - **State:** Ready to test. 0.20.161 is released (checked 2026-12-15).
