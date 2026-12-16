@@ -504,3 +504,31 @@ fn every_setting_combination_paints_without_a_problem() {
         }
     }
 }
+
+#[test]
+fn a_submenu_flies_out_to_the_left_when_the_menu_is_at_the_right_edge() {
+    let mut deck = deck();
+    let painted = deck.settle();
+    let row = painted.at("Chat a2");
+    deck.right_click(egui::pos2(340.0, row.y));
+    let up = deck.settle();
+    let at = up.at(menu::MOVE_TO);
+    let open = deck.rest(at, 6);
+    let row = open
+        .rects
+        .iter()
+        .find(|(text, _)| text == menu::MOVE_TO)
+        .map(|(_, rect)| *rect)
+        .expect("the Move to group row");
+    // The group names are painted last: the submenu is the topmost layer.
+    let (_, group) = open
+        .rects
+        .iter()
+        .rfind(|(text, _)| text == "Beta")
+        .expect("the submenu lists the group Beta");
+    assert!(
+        group.max.x < row.min.x,
+        "the submenu lies left of the menu: {group:?} vs {row:?}"
+    );
+    assert!(open.has("\u{23f4}"), "the row shows the left arrow");
+}
