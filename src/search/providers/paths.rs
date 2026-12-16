@@ -512,7 +512,10 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
-        assert!(!paths.waiting(), "the subfolder walk did not finish in 10 s");
+        assert!(
+            !paths.waiting(),
+            "the subfolder walk did not finish in 10 s"
+        );
         assert_eq!(titles, ["budget-old.txt", "budget.txt"]);
         let listed = paths.list_folder(dir.clone(), "budget", 50);
         assert_eq!(listed[1].subtitle, "1 bytes \u{b7} in one\\two");
