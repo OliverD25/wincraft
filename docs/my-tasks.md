@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 89. Open Bitwarden's Show window with Ctrl+O (0.20.177)
 
-- **State:** Wait: the 0.20.177 release build is running.
+- **State:** Ready to test. 0.20.177 is released (checked 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** when you closed task 80 you asked for a key for **Show**, so you
   do not have to press `→` and pick it (2026-12-16).
