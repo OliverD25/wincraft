@@ -95,6 +95,8 @@ const COMMAND_TERMINAL: u32 = 1;
 const COMMAND_QUICK: u32 = 2;
 /// The palette command that shows the picked chat in the Claude app.
 const COMMAND_SHOW: u32 = 3;
+/// The palette command that switches Stay on top.
+const COMMAND_PIN: u32 = 8;
 // The token mark's palette commands are 4 and 5 (`token_mark`).
 /// The `host::post_to_plugins` id the window sends when the tray count
 /// changed.
@@ -654,6 +656,17 @@ impl WinCraftPlugin for ClaudeDeck {
                 list: false,
                 toggle: None,
             },
+            PaletteCommand {
+                id: COMMAND_PIN,
+                name: "stay-on-top",
+                risk: Risk::Low,
+                label: "ClaudeDeck: Stay on top",
+                hint: "Keep ClaudeDeck above other windows, or stop doing that",
+                words: "pin always on top float",
+                confirm: "",
+                list: false,
+                toggle: None,
+            },
             token_mark::command(token_mark::Asked::Flip),
             token_mark::command(token_mark::Asked::Counts),
             notice::command(),
@@ -672,6 +685,16 @@ impl WinCraftPlugin for ClaudeDeck {
         }
         if id == answer::COMMAND_ID {
             self.answer_on_card();
+            return;
+        }
+        if id == COMMAND_PIN {
+            let on = self.shared.lock().ok().map(|mut shared| {
+                shared.settings.stay_on_top = !shared.settings.stay_on_top;
+                shared.settings.stay_on_top
+            });
+            if let Some(on) = on {
+                host::save_setting(ID, STAY_ON_TOP_KEY, Value::Bool(on));
+            }
             return;
         }
         if id == COMMAND_SHOW {

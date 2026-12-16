@@ -171,6 +171,9 @@ How WinCraft tells each status:
   **ClaudeDeck: Token mark, today or 7 days** switches it between today and
   the last 7 days; it has no keys until you set some in Settings → Hotkeys.
   Both work from anywhere, also while ClaudeDeck is hidden in the tray.
+- `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
+  **Stay on top (Ctrl+T)**). The palette command **ClaudeDeck: Stay on
+  top** does the same from anywhere, also while ClaudeDeck is hidden.
 - `Ctrl+M` switches mini mode. The hotkey command **ClaudeDeck mini mode**
   does the same from anywhere; it has no keys until you set some in
   Settings → Hotkeys.
@@ -464,8 +467,8 @@ a job's command line as the server reports it.
 
 ## Settings
 
-- **Stay on top**: keep ClaudeDeck above other windows (the pin does the
-  same).
+- **Stay on top**: keep ClaudeDeck above other windows (the pin, `Ctrl+T`
+  and the palette command **ClaudeDeck: Stay on top** do the same).
 - **Only open windows**: list the chats that have a window open, the chats
   marked **Always keep**, and the chats that ask you or need approval (until
   you answer them). A listed chat with no window of its own shows a small
