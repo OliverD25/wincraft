@@ -337,9 +337,9 @@ WinCraft restart.
 **Done when:** the notice showed, Undo put the old value back, and
 `wincraft` works in a new terminal.
 
-### 88. Look at the new Tasks tab in ClaudeDeck (0.20.173)
+### 88. Look at the new Tasks tab in ClaudeDeck (0.20.174)
 
-- **State:** Ready to test. 0.20.173 is released (checked 2026-12-16).
+- **State:** Wait: 0.20.174 (the Sort button) is being released.
 - **Kind:** test · **Added:** 2026-12-16
 - **Why:** stage T1 'My tasks in ClaudeDeck' is built; only you can see the tab on screen.
 
@@ -355,5 +355,8 @@ WinCraft restart.
 8. Unfold a task and click **Hide this task**: the project row now says "1 hidden". Click **Show hidden tasks**, then **Show this task**: it comes back.
 9. In the **Chats** tab, right-click a chat near the right edge of the screen and rest the mouse on **Move to group** (or **Quick access number**): the list flies out to the left of the menu, with a `⏴` arrow.
 10. In the same menu, rest the mouse on the grey **Fork in the Claude app**: a note says why it cannot work yet.
+11. Back in the **Tasks** tab, look at the top right: it says **Sort:** **Latest chat**. Projects with the most recent chat are on top.
+12. Click **Latest chat**: a menu lists five orders, each with a short grey explanation. Pick **Most ready tasks**: projects with the most ready tasks move to the top. Try the other orders too.
+13. Close and open ClaudeDeck again: the order you picked is kept.
 
-**Done when:** the tab shows the right counts, a task unfolds, the two Open buttons work, and hiding and showing a project and a task work, and the submenu opens to the left. Tell me "done 88", or what was wrong.
+**Done when:** the tab shows the right counts, a task unfolds, the two Open buttons work, hiding and showing a project and a task work, the submenu opens to the left, and the Sort button changes and keeps the order. Tell me "done 88", or what was wrong.
