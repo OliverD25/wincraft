@@ -342,3 +342,120 @@ fn the_palette_lists_chats_while_claudedeck_is_on_and_each_window_once() {
     assert!(off.iter().all(|(group, _)| group != GROUP), "{off:?}");
     assert!(off.contains(&("Windows".to_string(), "VerdictAI platform".to_string())));
 }
+
+fn server_views() -> Vec<(String, crate::plugins::claude_deck::servers::HostView)> {
+    let mut old = chat("s1", "Backup job fix", "/home/rde/projects/backups");
+    old.since = Some(NOW - 5 * DAY_MS);
+    let mut new = chat("s2", "Verdict deploy", "/home/rde/projects/verdict");
+    new.since = Some(NOW);
+    let host = crate::plugins::claude_deck::servers::HostView {
+        chats: vec![old, new],
+        ..Default::default()
+    };
+    vec![("rdehome1".to_string(), host)]
+}
+
+fn scoped_router() -> Router {
+    let provider = Chats::new(Default::default(), Default::default());
+    Router::new(
+        vec![(Some("claude_deck".to_string()), Box::new(provider))],
+        &BTreeMap::new(),
+    )
+}
+
+/// The PC chats and the server chats, as the scope searches them.
+fn scoped_provider() -> Chats {
+    let mut provider = Chats::new(Default::default(), Default::default());
+    provider.chats = searched();
+    provider.servers = palette::from_servers(&server_views(), &Saved::default());
+    provider
+}
+
+/// What the provider answers to `text`, scoped or (with no prefix) blended.
+fn scoped(provider: &mut Chats, prefix: Option<&str>, text: &str) -> Vec<String> {
+    let plugins = [];
+    let search = SearchConfig::default();
+    let context = Context {
+        commands: &[],
+        plugins: &plugins,
+        search: &search,
+        folder: None,
+    };
+    let query = Query {
+        text: text.to_string(),
+        prefix: prefix.map(str::to_string),
+        limit: 500,
+    };
+    let rows = provider.query(&query, &context);
+    rows.into_iter().map(|item| item.title).collect()
+}
+
+#[test]
+fn the_scope_word_is_cc_and_a_space_starts_it() {
+    let router = scoped_router();
+    assert_eq!(palette::SCOPE, "cc");
+    assert_eq!(router.split("cc foo"), Some(("cc".to_string(), "foo")));
+    assert_eq!(router.split("cc"), None);
+    assert_eq!(router.chip("cc", "").0, "ClaudeDeck");
+}
+
+#[test]
+fn the_scope_finds_server_chats_by_name_project_and_group() {
+    let mut router = scoped_provider();
+    assert!(scoped(&mut router, Some("cc"), "backup").contains(&"Backup job fix".to_string()));
+    let by_project = scoped(&mut router, Some("cc"), "backups");
+    assert!(
+        by_project.contains(&"Backup job fix".to_string()),
+        "{by_project:?}"
+    );
+    let by_group = scoped(&mut router, Some("cc"), "home1");
+    assert_eq!(by_group.len(), 2, "{by_group:?}");
+    let verdict = scoped(&mut router, Some("cc"), "verdict");
+    assert!(verdict.contains(&"Verdict deploy".to_string()));
+    assert!(verdict.contains(&"VerdictAI platform".to_string()));
+}
+
+#[test]
+fn an_empty_scope_lists_every_chat_newest_first() {
+    let mut router = scoped_provider();
+    let all = scoped(&mut router, Some("cc"), "");
+    assert_eq!(all.len(), 6 + 2, "{all:?}");
+    assert_eq!(all[0], "Verdict deploy", "{all:?}");
+    assert_eq!(all.last().unwrap(), "Backup job fix", "{all:?}");
+}
+
+#[test]
+fn the_blended_rows_leave_server_chats_out() {
+    let mut router = scoped_provider();
+    let blended = scoped(&mut router, None, "verdict");
+    assert!(
+        !blended.contains(&"Verdict deploy".to_string()),
+        "{blended:?}"
+    );
+    assert!(blended.contains(&"VerdictAI platform".to_string()));
+}
+
+#[test]
+fn a_server_chat_opens_a_terminal_and_can_be_kept() {
+    let servers = palette::from_servers(&server_views(), &Saved::default());
+    let row = palette::row(&servers[1], 0, NOW);
+    assert_eq!(row.enter.as_ref().unwrap().label, "Open a terminal there");
+    assert_eq!(row.subtitle, "home1 \u{b7} idle \u{b7} 0 s");
+    assert_eq!(row.shift_enter.as_ref().unwrap().label, "Always keep");
+    assert!(!row.open && row.stands_for.is_none());
+}
+
+#[test]
+fn the_search_never_reads_the_text_of_a_chat() {
+    // The chat's words live in `text` and `full`, which are not searched.
+    let mut talky = chat("t1", "Plain name", "/home/rde/projects/plain");
+    talky.text = Some("the secretword is here".into());
+    talky.full = Some("the secretword is here".into());
+    let host = crate::plugins::claude_deck::servers::HostView {
+        chats: vec![talky],
+        ..Default::default()
+    };
+    let servers = palette::from_servers(&[("rdehome1".into(), host)], &Saved::default());
+    let found = palette::scoped_rows(&servers.iter().collect::<Vec<_>>(), "secretword", 8, NOW);
+    assert!(found.is_empty());
+}
