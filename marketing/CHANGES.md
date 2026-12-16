@@ -70,3 +70,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | claudedeck | the answer card is bigger by default (720 px wide, 15 px text) and two new settings, Answer card width and Answer card text size, set its size; the rest of the card grows with the text | pending
 - 2026-12-16 | claudedeck | a new ClaudeDeck icon, a fanned deck of three amber cards: in the tray, the taskbar, the window title, the plugin tile and the palette's ClaudeDeck chats rows | 485bf37
 - 2026-12-16 | bitwarden | Ctrl+O opens the Show window on a selected card, secure note or login with notes; the key is drawn next to Show in the palette's right panel | d9439ff | open
+- 2026-12-16 | claudedeck | a question from one chat now waits on the answer card while the Claude app shows another chat; before, it showed only "needs you". Switching to the asking chat still lets it go to the app | 5730e10 | open

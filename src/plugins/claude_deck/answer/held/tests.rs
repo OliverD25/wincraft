@@ -149,3 +149,27 @@ fn a_hold_ends_by_time_by_the_app_or_with_the_hook() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_claude_window_lets_go_only_the_questions_of_the_chat_it_shows() {
+    let mut board = Board::with_dir(scratch("release"));
+    let held = Held::new(
+        &question_request("toolu_a"),
+        ("Chat A".into(), Some("app-a".into())),
+        1000,
+        120,
+        true,
+    )
+    .unwrap();
+    board.add(held);
+    // 2026-12-16: chat A asked while chat B was in front in the Claude app.
+    assert!(board.released(&Release::Chat("app-b".into())).is_empty());
+    assert_eq!(board.released(&Release::Chat("app-a".into())), ["toolu_a"]);
+    assert_eq!(
+        board.released(&Release::Chat("cli-1".into())),
+        ["toolu_a"],
+        "a chat named by its Claude Code session id"
+    );
+    assert_eq!(board.released(&Release::All), ["toolu_a"]);
+    assert!(board.released(&Release::Nothing).is_empty());
+}

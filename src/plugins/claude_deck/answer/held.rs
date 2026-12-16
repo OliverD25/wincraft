@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use super::approval::Approval;
 use super::form::{questions, Done, Focus, Form, Key};
-use crate::core::claude_hold::{self, Reply, Request, Sent};
+use crate::core::claude_hold::{self, Release, Reply, Request, Sent};
 
 /// How long the card says how a held question ended, in ms.
 pub const ENDED_SHOW_MS: u64 = 3000;
@@ -218,6 +218,18 @@ impl Board {
     /// The newest one still waiting.
     pub fn newest(&self) -> Option<&Held> {
         self.open().max_by_key(|held| held.started)
+    }
+
+    /// The open ones the window in front lets go to the app.
+    pub fn released(&self, release: &Release) -> Vec<String> {
+        self.open()
+            .filter(|held| match release {
+                Release::Nothing => false,
+                Release::All => true,
+                Release::Chat(chat) => held.shows(chat),
+            })
+            .map(|held| held.id.clone())
+            .collect()
     }
 
     pub fn get(&self, id: &str) -> Option<&Held> {

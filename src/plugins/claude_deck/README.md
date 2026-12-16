@@ -540,16 +540,20 @@ chat as before.
 - "Goes to the app in 1:40" counts down. **Answer in the app** lets the
   question go to the chat now and opens it; the × lets it go too. The
   Claude app shows the question meanwhile but greys it out until then.
-- Switch to the Claude app while a question waits, and every held
-  question goes to the app at once; the card closes. The app greys a held
-  question out, so this lets you answer there.
+- Switch to the Claude app to the asking chat while a question waits,
+  and its question goes to the app at once; the card closes. The app
+  greys a held question out, so this lets you answer there. A Claude
+  window that shows another chat leaves the card up; one whose chat
+  WinCraft cannot tell (the main window titled "Claude") lets every held
+  question go.
 - The same controls unfold under the chat's row in **Waits for you**.
 - `Win+Alt+U` (**ClaudeDeck: Answer on the card**) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
   sends, a letter starts **Other**, `Esc` gives the keyboard back.
 - No hold, and the chat asks in the app at once as before: when the
-  chat's window or any window of the Claude app is in front (the app
-  greys a held question out, so it could not be answered there), while
+  chat's window, or a Claude app window that may show it, is in front
+  (the app greys a held question out, so it could not be answered
+  there; a Claude window that shows another chat does not count), while
   Windows asks for quiet, when
   **Answer from the card** or **Notify when a chat needs you** is off,
   when WinCraft is not running, and for server chats.
