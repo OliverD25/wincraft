@@ -1,5 +1,5 @@
 {
-  "wincraft_version": "0.20.175",
+  "wincraft_version": "0.20.176",
   "plugins": [
     {
       "id": "screen_dimmer",
@@ -86,7 +86,7 @@
       "description": "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front.",
       "readme": "src/plugins/claude_deck/README.md",
       "category": "Windows",
-      "icon": "sparkles"
+      "icon": "claude-deck"
     },
     {
       "id": "bitwarden",
