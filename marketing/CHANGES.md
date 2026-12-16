@@ -73,4 +73,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | claudedeck | a question from one chat now waits on the answer card while the Claude app shows another chat; before, it showed only "needs you". Switching to the asking chat still lets it go to the app | 5730e10 | open
 - 2026-12-16 | claudedeck | the submenus of a chat's right-click menu (Give a Quick access number, Move to group, Colour) open in a small window of their own, to the right of the menu or to the left when the screen has no room, like a Windows menu, never under the row; the arrows, Enter and Esc work in them | bbb3a87 | open
 - 2026-12-16 | claudedeck | the palette has a "cc" scope: type cc and a space to search only ClaudeDeck chats, the chats on the servers too; nothing after it lists all chats, newest first | 9b3d92b | open
-- 2026-12-16 | agent-door | the WinCraft notice of a change an agent made stays on screen until you press Undo or click it away, so you never miss it | HASH | open
+- 2026-12-16 | agent-door | the WinCraft notice of a change an agent made stays on screen until you press Undo or click it away, so you never miss it | e79965d | open
