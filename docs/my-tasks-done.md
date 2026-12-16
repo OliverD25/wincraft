@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 89. Open Bitwarden's Show window with Ctrl+O (0.20.177) (added 2026-12-16, done 2026-12-16): works, the user said "done 89".
 - 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169) (added 2026-12-15, done 2026-12-16): works; setting reads "After a week", session file kept.
 - 84. Try the bigger ClaudeDeck answer card, set its size, and see the new icon (0.20.176) (done 2026-12-16): works, the user said "task 84 is done"; command rows keep the blue tile (user's pick).
 - 83. Try Bitwarden word search, cards and notes (0.20.168) (done 2026-12-16): works, the user said "done 83".
