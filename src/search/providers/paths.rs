@@ -502,7 +502,9 @@ mod tests {
 
         let mut paths = Paths::default();
         let mut titles = Vec::new();
-        for _ in 0..200 {
+        // Up to 10 s: under coverage, with every test running at once, the
+        // background walk once took longer than the old 2 s (2026-12-17).
+        for _ in 0..1000 {
             let listed = paths.list_folder(dir.clone(), "budget", 50);
             titles = listed.iter().map(|item| item.title.clone()).collect();
             if !paths.waiting() {
@@ -510,6 +512,7 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
+        assert!(!paths.waiting(), "the subfolder walk did not finish in 10 s");
         assert_eq!(titles, ["budget-old.txt", "budget.txt"]);
         let listed = paths.list_folder(dir.clone(), "budget", 50);
         assert_eq!(listed[1].subtitle, "1 bytes \u{b7} in one\\two");
