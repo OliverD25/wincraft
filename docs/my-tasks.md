@@ -8,46 +8,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
-### 70. Try "Always keep" and the moving status marks in ClaudeDeck
-
-- **State:** Wait: until 2026-12-28. You are watching your kept chats
-  for about two weeks (said 2026-12-14). 0.20.150 is installed, and
-  "Animate status marks" is set to Always.
-- **Kind:** test · **Added:** 2026-12-14 (PC)
-- **Why:** you asked that some chats never go away from ClaudeDeck, and
-  that busy and waiting chats have moving status marks. Both designs
-  were approved on 2026-12-14 (design sections 21 and 22). Built in
-  0.20.150.
-- **Agent can check:** nothing; only you can see the window.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`. The palette's bottom line should
-   say v0.20.150 or later.
-2. Press `Win+Alt+X` to bring ClaudeDeck to the front. Right-click a
-   chat you want to keep and pick **Always keep** (or pick the chat and
-   press `K`). A small grey bookmark shows right after its name; resting
-   the mouse on it shows **Always kept**.
-3. Over the next days, check that this chat never moves down into
-   **Cold chats**.
-4. Optional: archive that chat in the Claude app. It stays in
-   ClaudeDeck with a small grey **archived** tag. Click it and tell this
-   chat whether the Claude app opened the chat or an empty new one
-   (nobody could check this yet).
-5. Open the moving marks setting: click the WinCraft icon in the tray,
-   pick **Settings…**, click **Plugins** in the left list, click the
-   ClaudeDeck tile. Under **View**, set **Animate status marks** to
-   **Always**. (The default, **Follow Windows**, keeps them still on
-   this PC, because Windows animation effects are off.)
-6. Look at ClaudeDeck while a chat works: its ring turns. A chat that
-   asks you or needs approval: its mark grows and fades about once a
-   second. Idle and done chats stay still.
-7. Tell this chat "done 70", or what looked wrong.
-
-**Done when:** a kept chat stays out of Cold chats, and the marks of
-busy and waiting chats move.
-
 ### 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.165)
 
 - **State:** Ready to test. 0.20.165 is released (checked 2026-12-15). The hotkey is now Win+Alt+Q, because PowerToys Advanced Paste holds Win+Alt+V.
