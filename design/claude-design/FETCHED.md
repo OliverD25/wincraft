@@ -482,3 +482,7 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 ## 2026-12-16: ClaudeDeck Favorites, a new page (stage F1, waits for approval)
 
 - Artifact version 1797453438-7f12: new page `ClaudeDeck Favorites.dc.html` (55169 bytes), drawn from the F1 "Favorite chats" Q&A of 2026-12-16. Five sections: the Chats tab with a Favorites group of 4 (dark and light; one favorite with forks unfolded) above two project groups; the right-click menu for a chat, a favorite and a fork ("Add to favorites" / "Remove from favorites" in place of "Pin to the top"); a drag in progress and Alt+↑ before and after, with the numbers following; 12 favorites (9, 0, then no badge); and the build rules. Not yet approved by the user.
+
+## 2026-12-16: Quick Access Letters, a new page (stage Q1, waits for approval)
+
+- Artifact version 1797457844-69bf: new page `Quick Access Letters.dc.html` (19727 bytes), drawn from the Q1 "Letters in Quick access" Q&A of 2026-12-16. Five sections: the Quick access window with a Numbers section and a Letters section (B, C, M, T); the card menu with **Put at letter** and its 6-column letter grid; ClaudeDeck's **Give a Quick access letter**; the Win+` tip and the **Pin this window…** tip with Shift+A, Shift+U and Shift+R (the user chose Shift for Add and Unpin, 2026-12-16); and the build rules. Not yet approved by the user.
