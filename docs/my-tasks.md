@@ -48,30 +48,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** a kept chat stays out of Cold chats, and the marks of
 busy and waiting chats move.
 
-### 71. See ClaudeDeck show all chats when no chat window is open
-
-- **State:** Wait: put aside. You parked it on 2026-12-14: closing every chat window would stop important running jobs. 0.20.151 and later have the change.
-- **Kind:** test · **Added:** 2026-12-14 (PC)
-- **Why:** you saw ClaudeDeck go empty when all Claude chat windows
-  closed at once, because **Only open windows** is on. Design section 23
-  (approved 2026-12-14) shows all chats in that case. Built in 0.20.151.
-- **Agent can check:** nothing; it needs all your chat windows closed.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`. The palette's bottom line should
-   say v0.20.151.
-2. Wait for the next time all Claude chat windows are closed (or close
-   them yourself when it suits you). Press `Win+Alt+X`.
-3. ClaudeDeck shows all chats, under a slim blue line: "No chat windows
-   are open. Showing all chats."
-4. Open any chat in its own window. ClaudeDeck goes back to showing only
-   chats with open windows by itself.
-5. Tell this chat "done 71", or what looked wrong.
-
-**Done when:** ClaudeDeck is never empty while chats exist.
-
 ### 76. Check that WinCraft rests while you are away (0.20.160)
 
 - **State:** Ready to test. 0.20.160 is released (checked 2026-12-15).
