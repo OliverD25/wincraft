@@ -1,6 +1,6 @@
 [package]
 name = "wincraft"
-version = "0.20.183"
+version = "0.20.184"
 edition = "2021"
 description = "Modular Windows 11 tray utility"
 authors = ["WinCraft contributors"]
