@@ -8,11 +8,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
-### 90. Try three ClaudeDeck changes: the submenu, the answer card, and the cc search
+### 90. Try ClaudeDeck changes: the submenu, the answer card, and the cc search
 
-- **State:** Partly ready: parts A and C. 0.20.181 is released (checked
-  2026-12-16) with the submenu fix. Part B waits: the answer card fix
-  that also checks where the mouse is (you chose it on 2026-12-16).
+- **State:** Ready to test: all parts, on 0.20.182 (released and
+  checked 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** three things you asked for on 2026-12-16.
 - **Agent can check:** nothing; only you can see the screen.
@@ -36,8 +35,7 @@ pick **Update WinCraft**, press `Enter`.
    move. `Enter` picks, and both menus close. `Esc` or `←` closes only
    the list.
 
-**Part B. The answer card for another chat** (Wait: the answer card
-fix that checks the mouse)
+**Part B. The answer card for another chat** (Ready to test, 0.20.182)
 
 1. In the Claude app, open any chat except this one, and keep the
    mouse over that chat.
@@ -57,8 +55,18 @@ fix that checks the mouse)
 5. Open the palette again, type `cc` and a space, then press `Backspace`
    on the empty box. Expect: the chip goes away.
 
-**Report:** tell this chat "90 C done", or which part and step looked
-wrong.
+**Part D. The cc search finds loose matches** (Ready to test, 0.20.182)
 
-**Done when:** all three parts work.
+1. Press `Alt+Space`, type `cc` and a space.
+2. Type only some letters of a chat name, in order, for example `wcr`
+   for "WinCraft Rust".
+3. Expect: that chat is at or near the top of the list.
+4. Clear the text. Type two words of a chat name in the wrong order,
+   for example `rust win`.
+5. Expect: the same chat is found.
+
+**Report:** tell this chat "90 A B C D done", or which part and step
+looked wrong.
+
+**Done when:** all four parts work.
 
