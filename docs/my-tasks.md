@@ -10,7 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 90. Try the ClaudeDeck submenu window, the answer card for another chat, and the cc search (0.20.178)
 
-- **State:** Ready to test. 0.20.178 is released (checked 2026-12-16).
+- **State:** Partly ready: steps 4-5. Steps 2-3 failed on 0.20.179
+  (2026-12-16: the submenu opens nowhere); Wait: deploy the submenu fix.
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** three things you asked for on 2026-12-16: submenus that open
   to the side like Windows menus ("Own small window"), the answer card that
@@ -22,20 +23,20 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`.
-2. Submenu: in ClaudeDeck, right-click a chat and rest the mouse on
+2. Wait: deploy the submenu fix (failed on 0.20.179). Submenu: in ClaudeDeck, right-click a chat and rest the mouse on
    **Give a Quick access number**. The list opens in its own small window
    to the right of the menu, past ClaudeDeck's edge if needed, with no
    white flash. Move ClaudeDeck to the right edge of the screen and do it
    again: now it opens to the left. It never opens under the row and
    never covers the menu.
-3. Keys in the submenu: open the menu, move to the row with `↓`, press
+3. Wait: deploy the submenu fix. Keys in the submenu: open the menu, move to the row with `↓`, press
    `→`. `↑` and `↓` move, `Enter` picks and both menus close; `Esc` or `←`
    closes only the submenu.
-4. Answer card: open chat B in the Claude app. Let chat A ask you a
+4. Ready to test. Answer card: open chat B in the Claude app. Let chat A ask you a
    question (AskUserQuestion). The answer card with the options appears,
    not only "needs you". Open chat A in the app: the card closes and the
    question waits in chat A.
-5. cc search: press `Alt+Space`, type `cc` and a space. A "ClaudeDeck"
+5. Ready to test. cc search: press `Alt+Space`, type `cc` and a space. A "ClaudeDeck"
    chip shows, and the list shows your chats newest first. Type part of a
    chat name: the matching chats show, server chats too while the
    ClaudeDeck window is open. `Enter` opens a chat; `Backspace` on the
