@@ -40,7 +40,7 @@ Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](ro
 
 Status: current (added 2026-12-16 on the creator's word, Q&A in the chat; build waits for the design approval)
 Size: M
-Goal: the chats you use most sit in a Favorites group at the top of ClaudeDeck, each with a Quick access number by its place, so `Win+\`` and a digit opens it.
+Goal: the chats you use most sit in a Favorites group at the top of ClaudeDeck, each with a Quick access number by its place, so `` Win+` `` and a digit opens it.
 Scope:
 - a Favorites group at the top of the Chats tab; a favorite leaves its project group and comes back on unfavorite; its forks stay under it
 - **Add to favorites** / **Remove from favorites** replace **Pin to the top**; today's pins become favorites in their order
@@ -51,7 +51,7 @@ Scope:
 - agent-first: commands to add, remove and move a favorite, with `--dry-run`
 Done when:
 - [ ] a favorite shows only in Favorites, with its forks under it, and goes back to its group when removed
-- [ ] `Win+\`` and a digit opens favorite N, and the numbers follow a reorder by drag or by keys
+- [ ] `` Win+` `` and a digit opens favorite N, and the numbers follow a reorder by drag or by keys
 - [ ] today's pinned chats became favorites on the first start, in their order
 - [ ] `wincraft` can add, remove and move a favorite, with `--dry-run`
 Links:
