@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 88. Look at the new Tasks tab in ClaudeDeck (added 2026-12-16, done 2026-12-16): works, the user said "done 88".
 - 87. Restore WinCraft after Defender removed it again, and report it (added 2026-12-16, done 2026-12-16): restored 01:22, sign-in task live; false-positive report sent 01:24, submission 1f431b91-cd2b-41c8-8be8-1796c896aee6.
 - 82. Try answering a chat's question and approval from the ClaudeDeck card (added 2026-12-15, done 2026-12-15): works. The 20 s delay came from the task 81 test hook, which still ran in that test folder (removed).
 - 81. Run the 2-minute hook test in the Claude app (added 2026-12-15, done 2026-12-15): the app shows the held question, and the hook's answer reached Claude (ANSWER=Red). "Answer in the app" removed.
