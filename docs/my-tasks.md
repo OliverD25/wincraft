@@ -3,7 +3,7 @@
 Updated: 2026-11-29. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 88
+Next number: 89
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -336,3 +336,19 @@ WinCraft restart.
 
 **Done when:** the notice showed, Undo put the old value back, and
 `wincraft` works in a new terminal.
+
+### 88. Look at the new Tasks tab in ClaudeDeck (0.20.172)
+
+- **State:** Wait: 0.20.172 is not released yet.
+- **Kind:** test · **Added:** 2026-12-16
+- **Why:** stage T1 'My tasks in ClaudeDeck' is built; only you can see the tab on screen.
+
+**Steps**
+
+1. Update WinCraft: press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
+2. Open ClaudeDeck and click the **Tasks** tab (next to Waits for you). It shows your ready count.
+3. Check that each project shows "N ready · M waiting", and that the numbers look right.
+4. Click a project, then a task: its steps unfold. Click **Open the file**: your editor opens at the task's heading.
+5. Click **Open the project's chat**: the newest chat of that project opens.
+
+**Done when:** the tab shows the right counts, a task unfolds, and both buttons work. Tell me "done 88", or what was wrong.
