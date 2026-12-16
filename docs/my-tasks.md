@@ -173,7 +173,7 @@ and closes.
 
 ### 84. Try the bigger ClaudeDeck answer card, set its size, and see the new icon (0.20.176)
 
-- **State:** Partly ready: steps 1-8 are ready on 0.20.175; step 9 waits: 0.20.176 (the new icon) is being released.
+- **State:** Ready to test. 0.20.176 is released (checked 2026-12-16).
 - **Kind:** test · **Added:** 2026-12-15 (PC)
 - **Why:** you asked for a bigger card (2026-12-15), then for settings for
   its size and text size (2026-12-16), and for the chat's own question
@@ -202,7 +202,7 @@ and closes.
 7. Click **Answer in the app** on the card. The chat opens and its
    question works.
 8. Tell this chat which width and text size suit you.
-9. (Wait: 0.20.176.) After the next update, look at ClaudeDeck's new
+9. After the update, look at ClaudeDeck's new
    icon, three amber cards: on its tray icon (the red count still reads),
    its window title, the ClaudeDeck tile in Settings → **Plugins**, and
    the **ClaudeDeck chats** rows in the palette (`Alt+Space`, type a chat
