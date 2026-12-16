@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169) (added 2026-12-15, done 2026-12-16): works; setting reads "After a week", session file kept.
 - 84. Try the bigger ClaudeDeck answer card, set its size, and see the new icon (0.20.176) (done 2026-12-16): works, the user said "task 84 is done"; command rows keep the blue tile (user's pick).
 - 83. Try Bitwarden word search, cards and notes (0.20.168) (done 2026-12-16): works, the user said "done 83".
 - 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.165) (done 2026-12-16): works; the user asked for a key for the Show action, sent to WinCraft Rust.
