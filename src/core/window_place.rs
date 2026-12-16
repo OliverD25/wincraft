@@ -89,7 +89,9 @@ fn size_of(hwnd: HWND) -> Option<(i32, i32)> {
     Some((rect.right - rect.left, rect.bottom - rect.top))
 }
 
-fn work_area_at(point: POINT) -> Option<Area> {
+/// The work area (the monitor without the taskbar) of the monitor nearest
+/// to `point`, in physical pixels.
+pub fn work_area_at(point: POINT) -> Option<Area> {
     let monitor = unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) };
     let mut info: MONITORINFO = unsafe { std::mem::zeroed() };
     info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;

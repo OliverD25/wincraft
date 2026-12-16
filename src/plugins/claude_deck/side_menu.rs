@@ -1,27 +1,45 @@
-//! A submenu of a right-click menu that never covers the menu itself.
+//! A submenu of a right-click menu, in a small window of its own, so it can
+//! go past ClaudeDeck's edge like a Windows menu (decided 2026-12-16).
 //!
-//! egui opens a submenu to the right of its row and pushes it back inside
-//! the window when it does not fit, so in a narrow ClaudeDeck it lay over
-//! the menu's own items and the user could not reach them (2026-12-14).
-//! When the submenu does not fit to the right, it flies out to the left of
-//! the menu, as Windows menus do (decided 2026-12-16). Only when it fits on
-//! neither side, its items open under the row instead, indented, like the
-//! mini mode's View row. The submenu's width is remembered from the first
-//! time it opened; whether its items are shown under the row is forgotten
-//! when the menu closes, so the next menu starts with them folded.
+//! egui opens a submenu inside the window and pushes it back over the menu
+//! when it does not fit, so in a narrow ClaudeDeck it lay over the menu's
+//! own items (2026-12-14), and a later fix opened its items under the row.
+//! Now the submenu opens to the right of the menu, or to the left when the
+//! monitor's work area has no room on the right; it never covers the menu.
+//! Only a monitor too narrow for the menu and the submenu side by side
+//! still shows the items under the row, indented, like the mini mode's View
+//! row; whether they are shown is forgotten when the menu closes.
 //!
-//! egui's `SubMenu::show` always opens to the right, so `flyout` is a copy
-//! of its logic that takes the side as a parameter.
+//! The items are laid out once unseen to learn the window's size, so the
+//! window is made at its final place and size. It is made hidden and shown
+//! once it has drawn (`Immediate`), so it never shows white first. Opened
+//! with the mouse it does not take the keyboard; opened with Enter or the
+//! Right arrow it does, and its first item has focus: the arrows move it,
+//! Enter picks, Esc or the Left arrow closes the submenu.
 
-use egui::containers::menu::{MenuConfig, MenuState, SubMenu};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use egui::containers::menu::{MenuState, SubMenu};
 use egui::{
-    Align, Frame, Id, InnerResponse, Layout, PointerButton, Popup, PopupCloseBehavior, Rangef,
-    RectAlign, Response, Ui, UiKind, UiStackInfo, Vec2,
+    pos2, vec2, Align, FocusDirection, Frame, Id, Key, Layout, PointerButton, Pos2, Rangef, Rect,
+    Shadow, Style, Ui, UiBuilder, Vec2, ViewportCommand, ViewportId,
 };
+use windows_sys::Win32::Foundation::POINT;
+use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetWindowThreadProcessId, SW_SHOW, SW_SHOWNA,
+};
+
+use crate::core::window_place;
+use crate::ui::reveal::Immediate;
 
 const OPEN_RIGHT: &str = "\u{23f5}";
 const OPEN_LEFT: &str = "\u{23f4}";
 const OPEN_DOWN: &str = "\u{23f7}";
+
+/// The space between the menu and its submenu.
+const GAP: f32 = 2.0;
 
 /// Where a submenu opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,10 +49,33 @@ pub enum Side {
     Under,
 }
 
+/// The side a submenu `width` wide opens at, so that it stays on the
+/// monitor's `work` area and does not cover `menu`. Both ranges are screen
+/// coordinates. The right is the default, as in Windows.
+pub fn side(menu: Rangef, work: Rangef, width: f32) -> Side {
+    if menu.max + GAP + width <= work.max {
+        Side::Right
+    } else if menu.min - GAP - width >= work.min {
+        Side::Left
+    } else {
+        Side::Under
+    }
+}
+
+/// The top-left corner of a submenu window of `size` at `side` of `menu`,
+/// its top at `top` but kept inside the `work` area from top to bottom.
+pub fn place(side: Side, menu: Rangef, top: f32, size: Vec2, work: Rect) -> Pos2 {
+    let x = if side == Side::Left {
+        menu.min - GAP - size.x
+    } else {
+        menu.max + GAP
+    };
+    let y = top.min(work.bottom() - size.y).max(work.top());
+    pos2(x, y)
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 struct Memory {
-    /// The submenu's width when it last opened at the side.
-    width: Option<f32>,
     /// Whether its items are shown under the row.
     open: bool,
     /// The pass the row was last drawn in.
@@ -48,253 +89,337 @@ fn for_pass(memory: Memory, pass: u64) -> Memory {
     Memory {
         open: memory.open && !reopened,
         pass: Some(pass),
-        ..memory
     }
 }
 
-/// The side a submenu `width` wide opens at, so that it stays inside
-/// `window` and does not cover `menu`. The side is the right while the
-/// width is not known yet.
-pub fn side(menu: Rangef, window: Rangef, width: Option<f32>) -> Side {
-    let Some(width) = width else {
-        return Side::Right;
-    };
-    if menu.max + width <= window.max {
-        Side::Right
-    } else if menu.min - width >= window.min {
-        Side::Left
-    } else {
-        Side::Under
+/// Where the parent window is on the screen, all in egui points.
+struct Screen {
+    /// The top-left corner of the parent's client area.
+    origin: Pos2,
+    /// The work area of the monitor the menu is on.
+    work: Rect,
+}
+
+impl Screen {
+    /// Where the window's place or the monitor is not known (the tests
+    /// draw no real window), the window's own area stands in for the
+    /// monitor.
+    fn of(ctx: &egui::Context, menu: Rect) -> Screen {
+        let origin = ctx
+            .input(|i| i.viewport().inner_rect)
+            .map_or(Pos2::ZERO, |inner| inner.min);
+        let scale = ctx.pixels_per_point();
+        let centre = (menu.center() + origin.to_vec2()) * scale;
+        let point = POINT {
+            x: centre.x.round() as i32,
+            y: centre.y.round() as i32,
+        };
+        let known = ctx.input(|i| i.viewport().inner_rect).is_some();
+        let work = known
+            .then(|| window_place::work_area_at(point))
+            .flatten()
+            .map(|(left, top, right, bottom)| {
+                Rect::from_min_max(
+                    pos2(left as f32, top as f32) / scale,
+                    pos2(right as f32, bottom as f32) / scale,
+                )
+            })
+            .unwrap_or_else(|| ctx.content_rect().translate(origin.to_vec2()));
+        Screen { origin, work }
     }
 }
 
-/// Whether the submenu at `sub` lies over the menu at `menu`.
-pub fn covers(menu: Rangef, sub: Rangef) -> bool {
-    sub.min < menu.max - 1.0 && sub.max > menu.min + 1.0
+/// The submenu window's frame: the menu's frame, without the shadow that
+/// would fall outside the window.
+fn window_frame(style: &Style) -> Frame {
+    Frame::menu(style).shadow(Shadow::NONE)
 }
 
-/// A row titled `title` that opens `add` at the side with room, or under
-/// the row when there is no room at either side. Returns what `add`
-/// returned.
-pub fn show<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> Option<R>) -> Option<R> {
+/// The size of the items `add` draws, laid out unseen at their own width.
+fn measure<R>(ui: &mut Ui, add: &mut impl FnMut(&mut Ui) -> Option<R>) -> Vec2 {
+    let room = Rect::from_min_size(ui.max_rect().min, vec2(4000.0, 4000.0));
+    let mut unseen = ui.new_child(
+        UiBuilder::new()
+            .id_salt("claude-deck-side-menu-measure")
+            .max_rect(room)
+            .layout(Layout::top_down(Align::Min))
+            .sizing_pass()
+            .invisible(),
+    );
+    let _ = add(&mut unseen);
+    unseen.min_rect().size()
+}
+
+/// The menu's outer rect, in the parent's points.
+fn menu_rect(ui: &Ui) -> Rect {
+    let menu_id = MenuState::from_ui(ui, |_, stack| stack.id);
+    ui.ctx()
+        .read_response(menu_id)
+        .map(|menu| menu.rect)
+        .unwrap_or_else(|| ui.max_rect() + Frame::menu(ui.style()).total_margin())
+}
+
+/// A row titled `title` that opens `add` in a window at the side with room,
+/// or under the row when the monitor has room at neither side. Returns what
+/// `add` returned.
+pub fn show<R>(ui: &mut Ui, title: &str, mut add: impl FnMut(&mut Ui) -> Option<R>) -> Option<R> {
     let id = Id::new(("claude-deck-side-menu", title));
     let memory: Memory = ui.ctx().data(|data| data.get_temp(id)).unwrap_or_default();
     let mut memory = for_pass(memory, ui.ctx().cumulative_pass_nr());
-    let menu = ui.max_rect().x_range();
-    let window = ui.ctx().content_rect().x_range();
-    let picked = match side(menu, window, memory.width) {
-        side @ (Side::Right | Side::Left) => {
-            let (arrow, align) = if side == Side::Right {
-                (OPEN_RIGHT, RectAlign::RIGHT_START)
-            } else {
-                (OPEN_LEFT, RectAlign::LEFT_START)
-            };
-            let my_id = ui.next_auto_id();
-            let open = MenuState::from_ui(ui, |state, _| {
-                state.open_item == Some(SubMenu::id_from_widget_id(my_id))
-            });
-            let inactive = ui.style().visuals.widgets.inactive;
-            if open {
-                ui.style_mut().visuals.widgets.inactive = ui.style().visuals.widgets.open;
-            }
-            let response = ui.add(egui::Button::new(title).right_text(arrow));
-            ui.style_mut().visuals.widgets.inactive = inactive;
-            flyout(ui, &response, align, |ui| {
-                let picked = add(ui);
-                let sub = ui.min_rect().x_range();
-                memory.width = Some(sub.span());
-                if covers(menu, sub) {
-                    memory.open = true;
-                    ui.ctx().request_repaint();
-                }
-                picked
-            })
-            .and_then(|shown| shown.inner)
+    let margin = window_frame(ui.style()).total_margin().sum();
+    let size = (measure(ui, &mut add) + margin).ceil();
+    // The items fill the whole window, rounded up to whole points.
+    let content = size - margin;
+    let menu = menu_rect(ui);
+    let screen = Screen::of(ui.ctx(), menu);
+    let menu_x = menu.translate(screen.origin.to_vec2()).x_range();
+    let at_side = side(menu_x, screen.work.x_range(), size.x);
+    let picked = if at_side == Side::Under {
+        let arrow = if memory.open { OPEN_DOWN } else { OPEN_RIGHT };
+        if ui.add(egui::Button::new(title).right_text(arrow)).clicked() {
+            memory.open = !memory.open;
         }
-        Side::Under => {
-            let arrow = if memory.open { OPEN_DOWN } else { OPEN_RIGHT };
-            if ui.add(egui::Button::new(title).right_text(arrow)).clicked() {
-                memory.open = !memory.open;
-            }
-            if memory.open {
-                ui.indent(id, add).inner
-            } else {
-                None
-            }
+        if memory.open {
+            ui.indent(id, add).inner
+        } else {
+            None
         }
+    } else {
+        let flyout = Flyout {
+            side: at_side,
+            menu,
+            screen,
+            content,
+            size,
+        };
+        flyout.show(ui, title, &mut add)
     };
     ui.ctx().data_mut(|data| data.insert_temp(id, memory));
     picked
 }
 
-/// egui's `SubMenu::show` (0.36.1) with the side as a parameter and no
-/// other side to fall back to: hover opens it, a click or Enter toggles it,
-/// a pick closes the menu, and it stays open while the pointer moves
-/// towards it.
-fn flyout<R>(
-    ui: &Ui,
-    button_response: &Response,
-    align: RectAlign,
-    content: impl FnOnce(&mut Ui) -> R,
-) -> Option<InnerResponse<R>> {
-    let frame = Frame::menu(ui.style());
-    let id = SubMenu::id_from_widget_id(button_response.id);
+/// What a submenu window keeps from pass to pass.
+#[derive(Default)]
+struct Window {
+    reveal: Immediate,
+    /// Opened by the keyboard: it takes the keyboard when shown.
+    by_key: bool,
+    /// Its first item takes the keyboard in the next pass.
+    focus_first: bool,
+}
 
-    let (open_item, menu_id) = MenuState::from_ui(ui, |state, stack| (state.open_item, stack.id));
-    let menu_config = MenuConfig::find(ui);
+thread_local! {
+    static WINDOWS: RefCell<HashMap<Id, Window>> = RefCell::new(HashMap::new());
+}
 
-    let menu_root_response = ui.ctx().read_response(menu_id)?;
-    let hover_pos = ui.ctx().pointer_hover_pos();
-    let menu_rect = menu_root_response.rect - frame.total_margin();
-    let is_hovering_menu = hover_pos.is_some_and(|pos| {
-        ui.ctx().layer_id_at(pos) == Some(menu_root_response.layer_id) && menu_rect.contains(pos)
-    });
-
-    let is_any_open = open_item.is_some();
-    let mut is_open = open_item == Some(id);
-    let was_open = is_open;
-    let mut set_open = None;
-
-    let button_rect = button_response
-        .rect
-        .expand2(ui.style().spacing.item_spacing / 2.0);
-    let is_hovered = hover_pos.is_some_and(|pos| button_rect.contains(pos));
-
-    // Enter and Space toggle an open submenu; a pointer click keeps it open.
-    let clicked = button_response.clicked();
-    let clicked_by_pointer = button_response.clicked_by(PointerButton::Primary);
-    if ui.is_enabled() && is_open && clicked && !clicked_by_pointer {
-        set_open = Some(false);
-        is_open = false;
+/// Whether the window in front belongs to another app.
+fn another_app_in_front() -> bool {
+    let front = unsafe { GetForegroundWindow() };
+    if front.is_null() {
+        return false;
     }
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(front, &mut pid) };
+    pid != unsafe { GetCurrentProcessId() }
+}
 
-    let should_open = ui.is_enabled() && ((!was_open && clicked) || (is_hovered && !is_any_open));
-    if should_open {
-        set_open = Some(true);
-        is_open = true;
-        MenuState::from_id(ui.ctx(), menu_id, |state| state.open_item = None);
-    }
+struct Flyout {
+    side: Side,
+    menu: Rect,
+    screen: Screen,
+    content: Vec2,
+    size: Vec2,
+}
 
-    let gap = frame.total_margin().sum().x / 2.0 + 2.0;
-    let mut response = button_response.clone();
-    let expand = Vec2::new(0.0, frame.total_margin().sum().y / 2.0);
-    response.interact_rect = response.interact_rect.expand2(expand);
-
-    let popup_response = Popup::from_response(&response)
-        .id(id)
-        .open(is_open)
-        .align(align)
-        .align_alternatives(&[])
-        .layout(Layout::top_down_justified(Align::Min))
-        .gap(gap)
-        .style(menu_config.style.clone())
-        .frame(frame)
-        .close_behavior(PopupCloseBehavior::IgnoreClicks)
-        .info(
-            UiStackInfo::new(UiKind::Menu)
-                .with_tag_value(MenuConfig::MENU_CONFIG_TAG, menu_config.clone()),
-        )
-        .show(|ui| {
-            if button_response.clicked() || button_response.is_pointer_button_down_on() {
-                ui.ctx().move_to_top(ui.layer_id());
-            }
-            content(ui)
-        });
-
-    if let Some(popup_response) = &popup_response {
-        let is_deepest = MenuState::is_deepest_open_sub_menu(ui.ctx(), id);
-        let clicked_outside = is_deepest
-            && popup_response.response.clicked_elsewhere()
-            && menu_root_response.clicked_elsewhere();
-        let clicked_inside = is_deepest
-            && !button_response.clicked()
-            && ui.ctx().input(|i| i.pointer.any_click())
-            && hover_pos.is_some_and(|pos| popup_response.response.interact_rect.contains(pos));
-        let click_close = match menu_config.close_behavior {
-            PopupCloseBehavior::CloseOnClick => clicked_outside || clicked_inside,
-            PopupCloseBehavior::CloseOnClickOutside => clicked_outside,
-            PopupCloseBehavior::IgnoreClicks => false,
+impl Flyout {
+    /// egui's `SubMenu::show` (0.36.1), with the submenu in a window of its
+    /// own: hover opens it, a click, Enter or the Right arrow opens it too,
+    /// Enter again closes it, a pick closes the menu, and it stays open
+    /// while the pointer moves towards it.
+    fn show<R>(
+        self,
+        ui: &mut Ui,
+        title: &str,
+        add: &mut impl FnMut(&mut Ui) -> Option<R>,
+    ) -> Option<R> {
+        let my_id = ui.next_auto_id();
+        let sub_id = SubMenu::id_from_widget_id(my_id);
+        let (open_item, menu_id) =
+            MenuState::from_ui(ui, |state, stack| (state.open_item, stack.id));
+        let open = open_item == Some(sub_id);
+        let arrow = if self.side == Side::Left {
+            OPEN_LEFT
+        } else {
+            OPEN_RIGHT
         };
-        if click_close {
-            set_open = Some(false);
-            ui.close();
+        let inactive = ui.style().visuals.widgets.inactive;
+        if open {
+            ui.style_mut().visuals.widgets.inactive = ui.style().visuals.widgets.open;
         }
+        let row = ui.add(egui::Button::new(title).right_text(arrow));
+        ui.style_mut().visuals.widgets.inactive = inactive;
+        debug_assert_eq!(SubMenu::id_from_widget_id(row.id), sub_id);
 
-        let moving_towards = ui.input(|i| {
-            i.pointer
-                .is_moving_towards_rect(&popup_response.response.rect)
+        let frame = Frame::menu(ui.style());
+        let hover_pos = ui.ctx().pointer_hover_pos();
+        let menu_layer = ui.ctx().read_response(menu_id).map(|menu| menu.layer_id);
+        let inner_menu = self.menu - frame.total_margin();
+        let is_hovering_menu = hover_pos.is_some_and(|pos| {
+            menu_layer.is_some()
+                && ui.ctx().layer_id_at(pos) == menu_layer
+                && inner_menu.contains(pos)
         });
-        if moving_towards {
-            ui.request_repaint();
-        }
-        let hovering_other_entry = is_open
-            && !is_hovered
-            && !popup_response.response.contains_pointer()
-            && !moving_towards
-            && is_hovering_menu;
 
-        if popup_response.response.should_close() {
-            ui.close();
-        }
-        if hovering_other_entry {
+        let was_open = open;
+        let mut is_open = open;
+        let mut set_open = None;
+        let row_rect = row.rect.expand2(ui.style().spacing.item_spacing / 2.0);
+        let is_hovered = hover_pos.is_some_and(|pos| row_rect.contains(pos));
+
+        let clicked = row.clicked();
+        let by_pointer = row.clicked_by(PointerButton::Primary);
+        let right_key = row.has_focus() && ui.input(|i| i.key_pressed(Key::ArrowRight));
+        let by_key = (clicked && !by_pointer) || right_key;
+        if ui.is_enabled() && is_open && clicked && !by_pointer {
             set_open = Some(false);
+            is_open = false;
+        }
+        let should_open = ui.is_enabled()
+            && ((!was_open && clicked) || right_key || (is_hovered && open_item.is_none()));
+        if should_open {
+            set_open = Some(true);
+            is_open = true;
+        }
+
+        let viewport = ViewportId::from_hash_of(sub_id);
+        let picked = if is_open {
+            WINDOWS.with_borrow_mut(|windows| {
+                let window = windows.entry(sub_id).or_default();
+                if should_open && !was_open {
+                    *window = Window {
+                        by_key,
+                        focus_first: by_key,
+                        ..Window::default()
+                    };
+                } else if right_key && !window.focus_first {
+                    // Opened by the mouse: the Right arrow moves the
+                    // keyboard into it.
+                    window.focus_first = true;
+                    ui.ctx()
+                        .send_viewport_cmd_to(viewport, ViewportCommand::Focus);
+                }
+                self.window(ui, row.rect, sub_id, viewport, window, add)
+            })
+        } else {
+            WINDOWS.with_borrow_mut(|windows| windows.remove(&sub_id));
+            None
+        };
+
+        let (picked, close) = match picked {
+            Some(Shown::Picked(pick)) => (Some(pick), false),
+            Some(Shown::Close) => (None, true),
+            Some(Shown::Open { towards }) => {
+                let moving_towards = ui.input(|i| i.pointer.is_moving_towards_rect(&towards));
+                if moving_towards {
+                    ui.ctx().request_repaint();
+                }
+                let hovering_other_row = !is_hovered && !moving_towards && is_hovering_menu;
+                let away = !ui.input(|i| i.focused) && another_app_in_front();
+                if hovering_other_row || away {
+                    set_open = Some(false);
+                }
+                (None, false)
+            }
+            None => (None, false),
+        };
+        // A click or a key in the submenu's window took the keyboard from
+        // ClaudeDeck: it gets it back when the submenu goes.
+        if close || picked.is_some() {
+            ui.ctx()
+                .send_viewport_cmd_to(ui.ctx().viewport_id(), ViewportCommand::Focus);
+            ui.ctx().request_repaint();
+        }
+        if close {
+            set_open = Some(false);
+            row.request_focus();
         }
         if ui.will_parent_close() {
             ui.data_mut(|data| data.remove_by_type::<MenuState>());
         }
+        if let Some(set_open) = set_open {
+            MenuState::from_id(ui.ctx(), menu_id, |state| {
+                state.open_item = set_open.then_some(sub_id);
+            });
+        }
+        picked
     }
 
-    if let Some(set_open) = set_open {
-        MenuState::from_id(ui.ctx(), menu_id, |state| {
-            state.open_item = set_open.then_some(id);
+    /// Shows the submenu's window for this pass.
+    fn window<R>(
+        &self,
+        ui: &Ui,
+        row: Rect,
+        sub_id: Id,
+        viewport: ViewportId,
+        window: &mut Window,
+        add: &mut impl FnMut(&mut Ui) -> Option<R>,
+    ) -> Option<Shown<R>> {
+        let ctx = ui.ctx();
+        let frame = window_frame(ui.style());
+        let menu = self.menu.translate(self.screen.origin.to_vec2()).x_range();
+        // The first item lines up with the row.
+        let top = row.top() + self.screen.origin.y - frame.total_margin().top;
+        let at = place(self.side, menu, top, self.size, self.screen.work);
+        let title = format!("WinCraft \u{b7} ClaudeDeck submenu {:016x}", sub_id.value());
+        let builder = egui::ViewportBuilder::default()
+            .with_title(title.clone())
+            .with_decorations(false)
+            .with_visible(false)
+            .with_taskbar(false)
+            .with_active(window.by_key)
+            .with_resizable(false)
+            .with_window_level(egui::WindowLevel::AlwaysOnTop)
+            .with_position(at)
+            .with_inner_size(self.size);
+        let style = ui.style().clone();
+        let focus_first = std::mem::take(&mut window.focus_first);
+        let content = self.content;
+        let (picked, close) = ctx.show_viewport_immediate(viewport, builder, |ui, _class| {
+            ui.set_style(style.clone());
+            if focus_first {
+                ui.memory_mut(|memory| memory.move_focus(FocusDirection::Next));
+            }
+            let shown = window_frame(&style).show(ui, |ui| {
+                ui.set_width(content.x);
+                ui.set_min_height(content.y);
+                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| add(ui))
+                    .inner
+            });
+            let close = ui.input(|i| i.key_pressed(Key::Escape) || i.key_pressed(Key::ArrowLeft));
+            (shown.inner, close)
         });
+        let how = if window.by_key { SW_SHOW } else { SW_SHOWNA };
+        window.reveal.after_call(ctx, viewport, &title, how);
+        Some(match picked {
+            Some(pick) => Shown::Picked(pick),
+            None if close => Shown::Close,
+            None => Shown::Open {
+                towards: Rect::from_min_size(at - self.screen.origin.to_vec2(), self.size),
+            },
+        })
     }
-    popup_response
+}
+
+/// What the submenu's window did in a pass.
+enum Shown<R> {
+    Picked(R),
+    /// Esc or the Left arrow closed it.
+    Close,
+    /// Still open; `towards` is where it is, in the parent's points.
+    Open {
+        towards: Rect,
+    },
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn range(min: f32, max: f32) -> Rangef {
-        Rangef::new(min, max)
-    }
-
-    #[test]
-    fn a_submenu_opens_at_the_side_with_room_and_under_the_row_when_none_has() {
-        let window = range(0.0, 1020.0);
-        // The real menu of 2026-12-14: 260 to 630, a submenu 410 wide.
-        assert_eq!(side(range(260.0, 630.0), window, Some(410.0)), Side::Under);
-        assert_eq!(side(range(500.0, 900.0), window, Some(410.0)), Side::Left);
-        assert_eq!(side(range(260.0, 630.0), window, Some(300.0)), Side::Right);
-        assert_eq!(side(range(260.0, 630.0), window, None), Side::Right);
-        // Room on neither side: the menu is wider than the space left of it.
-        assert_eq!(side(range(100.0, 700.0), window, Some(400.0)), Side::Under);
-        // A menu at the right edge opens its submenu to the left.
-        assert_eq!(side(range(600.0, 1000.0), window, Some(300.0)), Side::Left);
-    }
-
-    #[test]
-    fn the_items_under_the_row_fold_when_the_menu_closes() {
-        let shown = Memory {
-            width: Some(410.0),
-            open: true,
-            pass: Some(10),
-        };
-        let next = for_pass(shown, 11);
-        assert!(next.open, "the menu stays open from pass to pass");
-        assert_eq!(next.pass, Some(11));
-        let later = for_pass(shown, 40);
-        assert!(!later.open, "a menu opened again starts folded");
-        assert_eq!(later.width, Some(410.0), "the width is kept");
-        assert!(!for_pass(Memory::default(), 5).open);
-    }
-
-    #[test]
-    fn a_submenu_pushed_over_the_menu_covers_it() {
-        let menu = range(260.0, 630.0);
-        assert!(covers(menu, range(274.0, 686.0)));
-        assert!(!covers(menu, range(630.0, 900.0)));
-        assert!(!covers(menu, range(0.0, 260.0)));
-    }
-}
+mod tests;
