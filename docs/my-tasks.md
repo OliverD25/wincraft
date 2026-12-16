@@ -47,8 +47,9 @@ shows for a question from another chat, and `cc` finds your chats.
 
 ### 86. Watch an agent change WinCraft, and press Undo (0.20.179)
 
-- **State:** Partly ready: step 5 only. Steps 1-4 and the PATH button
-  are done (checked 2026-12-16).
+- **State:** Wait: deploy the fix that makes `wincraft` print in a
+  terminal. Steps 1-4 and the PATH button are done (checked 2026-12-16);
+  in PowerShell `wincraft describe` was found but printed nothing.
 - **Kind:** test · **Added:** 2026-12-16 (PC)
 - **Why:** stage A1 'Agent door' (docs/roadmap.md): agents and AI chats
   now change WinCraft with the `wincraft` command. Each change shows a
