@@ -459,3 +459,43 @@ fn the_search_never_reads_the_text_of_a_chat() {
     let found = palette::scoped_rows(&servers.iter().collect::<Vec<_>>(), "secretword", 8, NOW);
     assert!(found.is_empty());
 }
+
+#[test]
+fn the_scope_matches_letters_in_order_and_words_in_any_order() {
+    let mut provider = scoped_provider();
+    for text in ["wcd", "win des", "design win", "WINCRAFT design"] {
+        let found = scoped(&mut provider, Some("cc"), text);
+        assert_eq!(
+            found.first().map(String::as_str),
+            Some("WinCraft design"),
+            "{text}: {found:?}"
+        );
+    }
+    let pl = scoped(&mut provider, Some("cc"), "vapl");
+    assert_eq!(
+        pl.first().map(String::as_str),
+        Some("VerdictAI platform"),
+        "{pl:?}"
+    );
+    assert!(scoped(&mut provider, Some("cc"), "zqx").is_empty());
+}
+
+#[test]
+fn a_fuzzy_match_in_the_name_ranks_above_one_in_the_project() {
+    let mut provider = scoped_provider();
+    // "Court data import" has the letters in its name; the VerdictAI
+    // chats only in their project "verdict_ai_code".
+    let found = scoped(&mut provider, Some("cc"), "cdi");
+    assert_eq!(
+        found.first().map(String::as_str),
+        Some("Court data import"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn the_blended_rows_stay_whole_text_only() {
+    let mut provider = scoped_provider();
+    assert!(scoped(&mut provider, None, "wcd").is_empty());
+    assert!(scoped(&mut provider, None, "design win").is_empty());
+}

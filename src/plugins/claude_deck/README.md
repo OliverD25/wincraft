@@ -357,7 +357,9 @@ this scope the chats on your servers are found too, with the same keys:
 `Enter` opens a terminal on the server in the chat's folder (what a click on
 it does in the window), and `Shift+Enter` keeps it or stops keeping it. An
 empty `cc ` lists every chat, newest first. The scope matches names, notes,
-projects and groups only, never the text of a chat. Server chats are known
+projects and groups only, never the text of a chat. The match is loose,
+as elsewhere in the palette: `wcr` finds "WinCraft Rust", and the words of
+`rust win` may come in any order. Server chats are known
 only while the ClaudeDeck window has read the servers; hidden chats are not
 listed. Without `cc` the palette shows the PC chats only, as before.
 

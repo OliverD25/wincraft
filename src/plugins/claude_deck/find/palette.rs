@@ -165,6 +165,39 @@ pub fn score(chat: &Searched, text: &str, needle: &str) -> Option<i32> {
         .map(|words| fuzzy::score(text.trim(), words).unwrap_or(1) - NOT_IN_NAME)
 }
 
+/// The `cc` scope's match: the letters of each typed word in order in one
+/// field, the words in any order, as the rest of the palette matches
+/// ("wcr" and "rust win" find "WinCraft Rust"; asked 2026-12-16). A match
+/// in the name ranks above one in the note, project or group. Only the
+/// scope uses it: a few scattered letters would flood the blended list.
+pub fn fuzzy_score(chat: &Searched, text: &str) -> Option<i32> {
+    if let Some(score) = words_score(text, &chat.title) {
+        return Some(score);
+    }
+    [
+        chat.note.as_deref(),
+        chat.project.as_deref(),
+        Some(chat.group.as_str()),
+    ]
+    .into_iter()
+    .flatten()
+    .filter_map(|field| words_score(text, field))
+    .max()
+    .map(|score| score - NOT_IN_NAME)
+}
+
+/// The whole text as one run of letters, or each of its words on its own,
+/// whichever scores better; None when neither matches.
+fn words_score(text: &str, field: &str) -> Option<i32> {
+    let whole = fuzzy::score(text.trim(), field);
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.len() < 2 {
+        return whole;
+    }
+    let each: Option<i32> = words.iter().map(|word| fuzzy::score(word, field)).sum();
+    whole.max(each)
+}
+
 /// The palette's row for a chat.
 pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
     let mut parts = Vec::new();
@@ -266,7 +299,7 @@ pub fn scoped_rows(chats: &[&Searched], text: &str, limit: usize, now: u64) -> V
     }
     let mut found: Vec<(i32, &Searched)> = chats
         .iter()
-        .filter_map(|chat| score(chat, text, &needle).map(|score| (score, *chat)))
+        .filter_map(|chat| fuzzy_score(chat, text).map(|score| (score, *chat)))
         .collect();
     found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
     found
