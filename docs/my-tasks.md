@@ -44,8 +44,9 @@ login with notes.
 
 1. Update WinCraft: press `Alt+Space`, type "update", pick
    **Update WinCraft**, press `Enter`.
-2. Open Settings (tray icon → **Settings…**), pick **Bitwarden** on the
-   left, set **Lock the vault** to **After a week**.
+2. Open Settings (tray icon → **Settings…**), click **Plugins** on the
+   left, then click the **Bitwarden** tile. Under **Settings**, set
+   **Lock the vault** to **After a week**.
 3. Press `Win+Alt+Q` and unlock once.
 4. Lock Windows with `Win+L`, sign in again, press `Win+Alt+Q`: the items
    show at once, with no unlock box.
