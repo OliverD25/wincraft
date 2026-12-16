@@ -30,47 +30,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** `Ctrl+O` opens the Show window on a note, a card and a
 login with notes.
 
-### 84. Try the bigger ClaudeDeck answer card, set its size, and see the new icon (0.20.176)
-
-- **State:** Ready to test. 0.20.176 is released (checked 2026-12-16).
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you asked for a bigger card (2026-12-15), then for settings for
-  its size and text size (2026-12-16), and for the chat's own question
-  form not to grey out while you are in the Claude app.
-- **Agent can check:** WinCraft's log line "claude hold: ... (Claude in
-  front)".
-
-**Steps**
-
-1. Update WinCraft (`Alt+Space`, "update", **Update WinCraft**, `Enter`).
-2. In a Claude chat, send: "Ask me one question with the AskUserQuestion
-   tool: which color, Red or Blue, with a short description for each."
-   Stay in the Claude app. No card shows, and the question in the chat
-   works at once.
-3. Send it again and switch to another app at once (for example your
-   browser). The card shows: about 720 px wide, with bigger text than
-   before, each option with its description under it, and **Answer in
-   the app** at the bottom.
-4. Click back into the Claude app. The card closes, and the question in
-   the chat works.
-5. Open WinCraft Settings → **Plugins** → click the **ClaudeDeck** tile.
-   Under **Settings**, set **Answer card width** to 900 and **Answer card
-   text size** to 18.
-6. Send the question again and switch away. The new card is wider and its
-   text is bigger. Click an option: the click hits the option you meant.
-7. Click **Answer in the app** on the card. The chat opens and its
-   question works.
-8. Tell this chat which width and text size suit you.
-9. After the update, look at ClaudeDeck's new
-   icon, three amber cards: on its tray icon (the red count still reads),
-   its window title, the ClaudeDeck tile in Settings → **Plugins**, and
-   the **ClaudeDeck chats** rows in the palette (`Alt+Space`, type a chat
-   name). Tell this chat "done 84", or what looked wrong.
-
-**Done when:** the card follows the two settings, clicks hit the right
-option at the bigger size, the new icon shows in all four places, and the chat's form is never greyed while you
-are in the Claude app.
-
 ### 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169)
 
 - **State:** Ready to test. 0.20.169 is released (checked 2026-12-15).
