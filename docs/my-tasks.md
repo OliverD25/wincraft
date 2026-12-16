@@ -46,37 +46,3 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** the submenu opens at the side in its own window, the card
 shows for a question from another chat, and `cc` finds your chats.
 
-### 86. Watch an agent change WinCraft, and press Undo (0.20.180)
-
-- **State:** Ready to test: only step 5 is left. 0.20.180 is released
-  (checked 2026-12-16) and makes `wincraft` print in a terminal. Steps
-  1-4 and the PATH button are done (checked 2026-12-16).
-- **Kind:** test · **Added:** 2026-12-16 (PC)
-- **Why:** stage A1 'Agent door' (docs/roadmap.md): agents and AI chats
-  now change WinCraft with the `wincraft` command. Each change shows a
-  WinCraft notice with Undo (Principle 1, Never surprise the user).
-- **Agent can check:** the command's JSON answer and the line in
-  `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl`.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`.
-2. Tell this chat "updated". The agent then runs
-   `wincraft setting set bitwarden.lock_after week` on your PC.
-3. A notice above the taskbar says "An agent set Bitwarden: Lock the vault
-   to After a week". It stays on screen until you act, however long you
-   wait. Press **Undo** on it: it says "Undone", and that goes by itself.
-4. Tell this chat what you saw; the agent sets "After a week" again.
-5. Open Settings (tray icon → **Settings…**) → **General**, click
-   **Add wincraft to PATH** (done 2026-12-16). Then open a new
-   PowerShell window and type `wincraft describe`: the answer appears
-   under your command. PowerShell shows its next prompt first, so the
-   text comes after it; press `Enter` to get a fresh prompt. (Update to
-   0.20.180 first, as in step 1.)
-   In WSL the command is `wincraft.exe describe`, and it works only
-   after `wsl --shutdown` in PowerShell, because WSL reads the Windows
-   PATH when WSL starts.
-
-**Done when:** the notice showed, Undo put the old value back, and
-`wincraft` works in a new terminal.
