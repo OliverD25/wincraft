@@ -131,6 +131,11 @@ impl Clock {
         Self::lasting(now, if undo { UNDO_MS } else { PLAIN_MS })
     }
 
+    /// A clock for a notice that stays until the user closes it.
+    pub fn until_closed(now: u64) -> Self {
+        Self::lasting(now, u64::MAX)
+    }
+
     /// A clock for a notice shown `length` milliseconds.
     pub fn lasting(now: u64, length: u64) -> Self {
         Self {
@@ -405,6 +410,15 @@ pub fn click_point(lparam: LPARAM) -> POINT {
 mod tests {
     use super::*;
     use crate::core::config::ThemeName;
+
+    #[test]
+    fn a_notice_until_closed_never_goes_by_itself() {
+        let mut clock = Clock::until_closed(1000);
+        assert!(!clock.expired(1000 + 24 * 60 * 60 * 1000));
+        clock.hover(5000, true);
+        clock.hover(9000, false);
+        assert!(!clock.expired(u64::MAX));
+    }
 
     #[test]
     fn a_notice_goes_after_4_s_or_8_s_with_undo_and_waits_under_the_mouse() {

@@ -37,7 +37,7 @@ impl Host {
             .batch
             .add(now, done.what, done.changes, done.undo);
         let message = self.agent_notice.batch.message();
-        self.show_agent_notice(&message, now);
+        self.show_agent_notice(&message, notice::clock_for(now, false));
     }
 
     /// One line in the audit log; its id, or None when it could not be
@@ -71,11 +71,11 @@ impl Host {
         }
     }
 
-    fn show_agent_notice(&mut self, message: &Message, now: u64) {
+    fn show_agent_notice(&mut self, message: &Message, clock: Clock) {
         // The old notice goes first: a joined change replaces it.
         self.agent_notice.shown = None;
         if let Some(shown) = Notice::show(message, &instance::name(CLASS_NAME), self.hwnd) {
-            self.agent_notice.shown = Some((shown, Clock::new(now, message.has_button())));
+            self.agent_notice.shown = Some((shown, clock));
             unsafe { SetTimer(self.hwnd, AGENT_NOTICE_TIMER, TICK_MS, None) };
         }
     }
@@ -129,6 +129,9 @@ impl Host {
             &changes,
             None,
         );
-        self.show_agent_notice(&notice::undone(&text), clock::now_ms());
+        self.show_agent_notice(
+            &notice::undone(&text),
+            notice::clock_for(clock::now_ms(), true),
+        );
     }
 }

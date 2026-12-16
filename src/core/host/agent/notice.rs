@@ -15,6 +15,18 @@ pub(in crate::core::host) const TICK_MS: u32 = 250;
 pub(in crate::core::host) const CLASS_NAME: &str = "WinCraftAgentNotice";
 const APP: &str = "WinCraft";
 
+/// The clock of an agent notice: a notice of a change stays until the
+/// user presses Undo or clicks it away, so it is not missed (decided
+/// 2026-12-16: the creator looked after it had gone); "Undone" goes after
+/// the plain time.
+pub(in crate::core::host) fn clock_for(now: u64, undone: bool) -> Clock {
+    if undone {
+        Clock::new(now, false)
+    } else {
+        Clock::until_closed(now)
+    }
+}
+
 /// The changes the notice on screen tells of.
 #[derive(Default)]
 pub(in crate::core::host) struct Batch {
@@ -123,6 +135,14 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_change_notice_stays_until_closed_and_undone_goes_by_itself() {
+        let day = 24 * 60 * 60 * 1000;
+        assert!(!clock_for(0, false).expired(day), "the change notice stays");
+        assert!(clock_for(0, true).expired(day), "Undone goes");
+        assert!(!clock_for(0, true).expired(1000));
+    }
 
     fn change(entity: &str) -> Vec<Change> {
         vec![Change::new(entity, "x.y", "value", json!(1), json!(2))]
