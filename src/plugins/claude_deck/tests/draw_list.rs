@@ -507,6 +507,8 @@ fn every_setting_combination_paints_without_a_problem() {
 
 #[test]
 fn a_submenu_flies_out_to_the_left_when_the_menu_is_at_the_right_edge() {
+    // The test draws no real window, so the window's area stands in for
+    // the monitor and the submenu's window is drawn inside it.
     let mut deck = deck();
     let painted = deck.settle();
     let row = painted.at("Chat a2");
