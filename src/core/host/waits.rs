@@ -71,18 +71,14 @@ fn hold(bytes: &[u8]) -> LRESULT {
     };
     let matched = super::claude::windows_of_session_how(&request.session);
     let hwnds: Vec<isize> = matched.iter().map(|window| window.hwnd).collect();
-    let (front, _) = claude_hold::front_now(&hwnds);
+    let front = claude_hold::front_now(&hwnds).front;
     let fits = crate::core::claude_hook::settings::settings_path().is_some_and(|path| {
         crate::core::claude_hook::settings::status_of(&path, hold_s).connected()
     });
     let quiet = crate::core::notice::quiet::now();
     let secs = claude_hold::agree(hold_s, front, quiet, fits);
     let why = claude_hold::refusal(hold_s, front, quiet, fits).unwrap_or("held");
-    let detail = if front == claude_hold::Front::Chat {
-        chat_in_front(&matched, &request.session)
-    } else {
-        String::new()
-    };
+    let detail = chat_in_front(&matched, &request.session);
     log::info!("claude hold: {} for {} s ({why}{detail})", request.id, secs);
     if secs > 0 {
         claude_hold::push_new(&request.id);
@@ -91,7 +87,8 @@ fn hold(bytes: &[u8]) -> LRESULT {
     claude_hold::reply_code(secs)
 }
 
-/// ": window ... matched by title, ..." for the chat window in front.
+/// ": window ... matched by title, ..." when a window of the asking chat
+/// has the keyboard, held or not.
 fn chat_in_front(matched: &[super::claude::Matched], session: &str) -> String {
     let front = unsafe { GetForegroundWindow() } as isize;
     let Some(window) = matched.iter().find(|window| window.hwnd == front) else {

@@ -4,7 +4,9 @@
 //! shown. A Claude window whose chat WinCraft cannot tell (the main
 //! window titled "Claude") lets every held question go; one that shows
 //! another chat lets none go, so a question from chat A stays on the card
-//! while the user works in chat B. The window watch
+//! while the user works in chat B. A window of the asking chat lets its
+//! question go only with the mouse pointer on it too: after an answer
+//! the chat keeps the keyboard while the user reads elsewhere. The window watch
 //! (`core::front_watch`) runs only while something is held; the card's
 //! one-second look checks too, in case a change was missed (a chat picked
 //! inside the main window changes its title, not the window in front).
@@ -46,8 +48,9 @@ impl ClaudeDeck {
         if !holding {
             return;
         }
-        let (front, shows) = claude_hold::front_now(&[]);
-        let release = claude_hold::releases(front, shows);
+        let now_front = claude_hold::front_now(&[]);
+        let release =
+            claude_hold::releases(now_front.front, now_front.shows, now_front.mouse_on_it);
         match &release {
             Release::Nothing => {}
             Release::All => {

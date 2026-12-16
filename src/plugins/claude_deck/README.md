@@ -562,7 +562,8 @@ chat as before.
 - No hold, and the chat asks in the app at once as before: when the
   chat's window, or a Claude app window that may show it, is in front
   (the app greys a held question out, so it could not be answered
-  there; a Claude window that shows another chat does not count), while
+  there; a Claude window that shows another chat does not count, and
+  the chat's own window counts only with the mouse pointer over it), while
   Windows asks for quiet, when
   **Answer from the card** or **Notify when a chat needs you** is off,
   when WinCraft is not running, and for server chats.
