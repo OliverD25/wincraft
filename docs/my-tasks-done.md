@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 78. Try kept chats without their own window in ClaudeDeck (0.20.161) (done 2026-12-16): works, the user said "task 78 done".
 - 76. Check that WinCraft rests while you are away (0.20.160) (done 2026-12-16): works, the user said "done 76".
 - 71. See ClaudeDeck show all chats when no chat window is open (added 2026-12-14, done 2026-12-16): closed by the user ("done 71").
 - 88. Look at the new Tasks tab in ClaudeDeck (added 2026-12-16, done 2026-12-16): works, the user said "done 88".

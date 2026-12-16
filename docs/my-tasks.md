@@ -48,39 +48,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Done when:** a kept chat stays out of Cold chats, and the marks of
 busy and waiting chats move.
 
-### 78. Try kept chats without their own window in ClaudeDeck (0.20.161)
-
-- **State:** Ready to test. 0.20.161 is released (checked 2026-12-15).
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you asked for a ClaudeDeck list that holds only the chats you
-  need, without a separate window for each (Q&A 2026-12-15). With
-  **Only open windows** on, chats marked **Always keep** and chats that ask
-  you now show too, with a small "no window" sign, and a new line
-  **Add a chat… ({n} not shown)** lets you add more.
-- **Agent can check:** the tests; the release page.
-
-**Steps**
-
-1. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`. The palette's last line then shows
-   v0.20.161.
-2. Press `Win+Alt+X`. Click the gear at the top of ClaudeDeck. Make sure
-   **Only open windows** has a check mark. Press `Esc`.
-3. At the end of the Chats list, click **Add a chat… ({n} not shown)**.
-   Dimmed chats show under it, newest first.
-4. Click one of them. It moves up into its group, with the grey bookmark
-   and a small grey crossed-out window after its name. Rest the mouse on
-   that sign: the tooltip says "No window of its own. A click opens it in
-   the main Claude window."
-5. Click that chat's row. The main Claude window shows the chat.
-6. Press `Alt+Space`, type part of another chat's name, pick it in
-   **ClaudeDeck chats** and press `Shift+Enter`. Its row now says
-   **Stop keeping**, and the chat shows in ClaudeDeck. Press `Esc`.
-7. Tell this chat "done 78", or what looked wrong.
-
-**Done when:** kept chats without a window show with the sign, the Add
-line adds a chat, and Shift+Enter in the palette keeps a chat.
-
 ### 79. Try Recently handled in the Waits for you tab (0.20.162)
 
 - **State:** Ready to test. 0.20.162 is released (checked 2026-12-15).
@@ -204,34 +171,42 @@ the vault locks with Windows.
 **Done when:** word search, typos, notes and cards work, and Show opens
 and closes.
 
-### 84. Try the bigger ClaudeDeck answer card (0.20.167)
+### 84. Try the bigger ClaudeDeck answer card, and set its size (0.20.175)
 
-- **State:** Ready to test. 0.20.167 is released (checked 2026-12-15).
+- **State:** Wait: 0.20.175 (the card size settings) is being released.
 - **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you asked for a bigger card and for the chat's own question
-  form not to grey out while you are in the Claude app (2026-12-15).
+- **Why:** you asked for a bigger card (2026-12-15), then for settings for
+  its size and text size (2026-12-16), and for the chat's own question
+  form not to grey out while you are in the Claude app.
 - **Agent can check:** WinCraft's log line "claude hold: ... (Claude in
   front)".
 
 **Steps**
 
-1. Update WinCraft to 0.20.167 (`Alt+Space`, "update",
-   **Update WinCraft**, `Enter`).
+1. Update WinCraft (`Alt+Space`, "update", **Update WinCraft**, `Enter`).
 2. In a Claude chat, send: "Ask me one question with the AskUserQuestion
    tool: which color, Red or Blue, with a short description for each."
    Stay in the Claude app. No card shows, and the question in the chat
    works at once.
 3. Send it again and switch to another app at once (for example your
-   browser). The card shows: about 560 px wide, each option with its
-   description under it, and **Answer in the app** at the bottom.
+   browser). The card shows: about 720 px wide, with bigger text than
+   before, each option with its description under it, and **Answer in
+   the app** at the bottom.
 4. Click back into the Claude app. The card closes, and the question in
    the chat works.
-5. Send it again, switch away, and click **Answer in the app** on the card.
-   The chat opens and its question works.
-6. Tell this chat "done 84", or what looked wrong.
+5. Open WinCraft Settings → **Plugins** → click the **ClaudeDeck** tile.
+   Under **Settings**, set **Answer card width** to 900 and **Answer card
+   text size** to 18.
+6. Send the question again and switch away. The new card is wider and its
+   text is bigger. Click an option: the click hits the option you meant.
+7. Click **Answer in the app** on the card. The chat opens and its
+   question works.
+8. Tell this chat "done 84", or what looked wrong, and which width and
+   text size suit you.
 
-**Done when:** the card is bigger with descriptions, and the chat's form
-is never greyed while you are in the Claude app.
+**Done when:** the card follows the two settings, clicks hit the right
+option at the bigger size, and the chat's form is never greyed while you
+are in the Claude app.
 
 ### 85. Set Bitwarden to lock after a week, and check it stays unlocked (0.20.169)
 
