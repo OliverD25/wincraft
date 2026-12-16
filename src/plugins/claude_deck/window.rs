@@ -98,6 +98,7 @@ pub(super) struct Cache {
     built: Option<Instant>,
     saved: Saved,
     view: (bool, bool, bool, bool, u64),
+    favorites: Vec<String>,
     pub(super) lines: Arc<Vec<Line>>,
     pub(super) counts: Vec<(Mark, usize)>,
     pub(super) waiting: usize,
@@ -190,6 +191,8 @@ pub(super) struct DeckUi {
     pub(super) handled: super::handled::Handled,
     /// The Tasks tab: the projects' task lists.
     pub(super) tasks: super::tasks::TasksUi,
+    /// The favorites' order as the window works with it.
+    pub favorites: super::favorites::Favs,
 }
 
 pub struct DeckWindow {
@@ -317,6 +320,7 @@ impl PluginWindow for DeckWindow {
             state.servers.tick(&shared.settings.servers, wake);
             state.servers.cold.set(shared.settings.cold_ms());
             refresh(&mut state, &to_host, shared.settings.cold_ms());
+            super::favorites::frame(&mut state, &mut shared.settings, &to_host);
             let settings = shared.settings.clone();
             let now = claude_sessions::now_ms();
             build(&mut state, &settings, now);

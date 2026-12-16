@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 18] = [
+pub const VERBS: [Verb; 22] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -137,6 +137,34 @@ pub const VERBS: [Verb; 18] = [
         usage: "wincraft tasks show <project> [<number>] [--dry-run]",
         summary: "Bring a hidden or old project, or a hidden task, back on ClaudeDeck's Tasks tab. Needs the running WinCraft; its notice has Undo",
         risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "favorites.list",
+        usage: "wincraft favorites list",
+        summary: "ClaudeDeck's favorite chats in order, each with the Quick access digit it holds (the first ten: 1 to 9, then 0). Only reads; runs in the terminal, WinCraft need not be running",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "favorites.add",
+        usage: "wincraft favorites add <chat> [--dry-run]",
+        summary: "Make a chat a favorite, at the end of ClaudeDeck's Favorites group. <chat> is its id (local_...) or its name; a fork or a server chat cannot be one. It takes the next Quick access number, and a pin you gave that number moves after the favorites. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "favorites.remove",
+        usage: "wincraft favorites remove <chat> [--dry-run]",
+        summary: "Take a chat out of ClaudeDeck's favorites: it goes back to its project group, loses its Quick access number, and the favorites below move up one number. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "favorites.move",
+        usage: "wincraft favorites move <chat> <number> [--dry-run]",
+        summary: "Move a favorite to place <number> (from 1) in ClaudeDeck's Favorites group; the Quick access numbers follow the new order. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Medium,
         changes: true,
     },
     Verb {

@@ -117,6 +117,7 @@ pub fn from_chats(
         add_open: false,
         saved: unfolded(saved),
         cold_ms: settings.cold_ms(),
+        favorites: settings.favorites.clone(),
     };
     searched(&model::lines(chats, archived, &view, now))
 }

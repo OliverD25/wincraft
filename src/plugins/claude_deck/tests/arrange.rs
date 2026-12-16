@@ -114,7 +114,9 @@ fn an_empty_group_goes_unless_the_user_made_or_changed_it() {
 }
 
 #[test]
-fn pinned_chats_stay_on_top_of_their_group() {
+fn an_old_pin_no_longer_moves_a_chat_to_the_top() {
+    // Pinned chats became favorites; what is left in `pinned` is a
+    // server chat's, so it never reorders a group.
     let chats = vec![
         chat("a", Some(WC), 1),
         chat("b", Some(WC), 2),
@@ -123,7 +125,7 @@ fn pinned_chats_stay_on_top_of_their_group() {
     let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
     saved.pinned.insert("c".into());
     let saved = arrange(&saved, &chats, NOW, DAY_MS);
-    assert_eq!(names(&saved), ["WinCraft: c a b"]);
+    assert_eq!(names(&saved), ["WinCraft: a b c"]);
     let lines = lines(
         &chats,
         &Archived::new(),
@@ -133,8 +135,7 @@ fn pinned_chats_stay_on_top_of_their_group() {
         },
         NOW,
     );
-    assert!(chat_line(&lines, "c").pinned);
-    assert!(!chat_line(&lines, "a").pinned);
+    assert!(!chat_line(&lines, "c").favorite);
 }
 
 #[test]

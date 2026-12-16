@@ -15,6 +15,7 @@ use crate::core::ui_bridge::HostChannel;
 
 use super::drop::{kinds, Placed};
 use super::edit;
+use super::favorites;
 use super::hover;
 use super::keep;
 use super::menu::{self, Context};
@@ -191,9 +192,16 @@ pub(super) fn rows_of(
                     .then(|| state.waits.groups.get(&c.chat.id).cloned())
                     .flatten();
                 let group = home.as_deref().or(group);
+                // A favorite's "Move to group" leaves out the group it goes
+                // back to, as a chat's leaves out the group it is in.
+                let back = (c.favorite && group == Some(favorites::GROUP_ID))
+                    .then(|| edit::find(&state.saved, &c.chat.id))
+                    .flatten()
+                    .map(|(g, _)| state.saved.groups[g].id.clone());
+                let own = back.as_deref().or(group);
                 let others: Vec<(String, String)> = groups
                     .iter()
-                    .filter(|(id, _)| Some(id.as_str()) != group)
+                    .filter(|(id, _)| Some(id.as_str()) != own)
                     .cloned()
                     .collect();
                 let menu = Context {
@@ -277,13 +285,19 @@ fn group_line(
         edit::fold_group(&mut state.saved, &line.key);
         state.selected = Some(pick.clone());
     }
-    if response.double_clicked() {
+    // The Favorites group keeps its name and its place at the top.
+    let fixed = line.key == favorites::GROUP_ID;
+    if response.double_clicked() && !fixed {
         start_rename(state, &line.key, &line.name);
     }
-    if response.drag_started_by(egui::PointerButton::Primary) {
+    if response.drag_started_by(egui::PointerButton::Primary) && !fixed {
         state.drag = Some(pick.clone());
     }
-    let items = menu::group_items(line.folded);
+    let items = if line.key == favorites::GROUP_ID {
+        menu::favorites_items(line.folded)
+    } else {
+        menu::group_items(line.folded)
+    };
     if let Some(choice) = popup(&response, state, &pick, &items, draw.menu) {
         acts.push(Act {
             choice,
@@ -469,9 +483,10 @@ fn chat_line(
         state.selected = Some(pick.clone());
     } else if response.clicked() {
         let on_arrow = line.fold != Fold::None
-            && response
-                .interact_pointer_pos()
-                .is_some_and(|at| rows::chevron_rect(row.rect, line.depth).contains(at));
+            && response.interact_pointer_pos().is_some_and(|at| {
+                let row = favorites::draw::shifted(row.rect, line);
+                rows::chevron_rect(row, line.depth).contains(at)
+            });
         if on_arrow || line.stand_in {
             edit::fold_chat(&mut state.saved, &line.chat.id);
         } else if line.adding {

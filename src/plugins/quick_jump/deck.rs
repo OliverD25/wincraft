@@ -120,6 +120,7 @@ impl Engine {
                     Some(slot) => self.unpin(slot),
                     None => log::info!("QuickJump: the chat to unpin has no number"),
                 },
+                favorites @ Ask::Favorites { .. } => self.deck_favorites(favorites),
             }
         }
     }

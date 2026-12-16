@@ -1,11 +1,14 @@
 //! Dragging a chat or group in the list: the drop line, the row lifted under the mouse, scrolling at the edges and the drop.
+//! A favorite moves only inside the Favorites group, and while it is held
+//! the rows already show the numbers they would get.
 
 use egui::epaint::Shadow;
 use egui::{pos2, vec2, Id, Key, LayerId, Order, Painter, Pos2, Rect, Ui};
 
 use super::super::drop::{self, Placed};
 use super::super::edit;
-use super::super::model::Line;
+use super::super::favorites;
+use super::super::model::{ChatLine, Line};
 use super::super::rows::{self, GroupState, Look};
 use super::super::window::{DeckUi, Pick};
 
@@ -44,6 +47,14 @@ pub(super) fn dragging(
         }
         return;
     };
+    let favorite = match &pick {
+        Pick::Chat(key) if state.favorites.contains(key) => Some(key.clone()),
+        _ => None,
+    };
+    if favorite.is_some() {
+        favorite_drag(ui, area, (at, down), lines, placed, look, state);
+        return;
+    }
     let spot = match &pick {
         Pick::Chat(_) => drop::chat_spot(placed, at.y).map(|(spot, y)| (Some(spot), None, y)),
         Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), y)),
@@ -69,7 +80,7 @@ pub(super) fn dragging(
     if let Some((_, _, y)) = spot {
         rows::drop_line(&painter, area, y, look.tokens);
     }
-    lifted(&painter, area, at, lines, &pick, look);
+    lifted(&painter, area, at, lines, &pick, look, None);
     let clip = ui.clip_rect();
     if at.y < clip.top() + EDGE {
         ui.scroll_with_delta(vec2(0.0, EDGE_STEP));
@@ -79,8 +90,105 @@ pub(super) fn dragging(
     ui.ctx().request_repaint();
 }
 
-/// The dragged line, drawn raised under the mouse.
-fn lifted(painter: &Painter, area: Rect, at: Pos2, lines: &[Line], pick: &Pick, look: &Look) {
+/// A favorite held by the mouse: the drop line among the favorites, the
+/// numbers the rows would get, the lifted row, and the move on release.
+fn favorite_drag(
+    ui: &Ui,
+    area: Rect,
+    (at, down): (Pos2, bool),
+    lines: &[Line],
+    placed: &[Placed],
+    look: &Look,
+    state: &mut DeckUi,
+) {
+    let Some(Pick::Chat(key)) = state.drag.clone() else {
+        return;
+    };
+    let key = key.as_str();
+    let spot = drop::favorite_spot(placed, at.y);
+    if !down {
+        state.drag = None;
+        if let Some((before, _)) = spot {
+            favorites::drop_at(state, key, before.as_deref());
+        }
+        return;
+    }
+    let layer = LayerId::new(Order::Tooltip, Id::new("cd-drag"));
+    let painter = ui.ctx().layer_painter(layer).with_clip_rect(ui.clip_rect());
+    let mut order = state.favorites.list.clone();
+    if let Some((before, y)) = &spot {
+        rows::drop_line(&painter, area, *y, look.tokens);
+        let from = order.iter().position(|id| id == key);
+        if let Some(moving) = from.map(|from| order.remove(from)) {
+            let to = before
+                .as_ref()
+                .and_then(|other| order.iter().position(|id| id == other))
+                .unwrap_or(order.len());
+            order.insert(to, moving);
+        }
+    }
+    renumber(&painter, area, lines, placed, (&order, key), look);
+    let own = order
+        .iter()
+        .position(|id| id == key)
+        .map(favorites::badge_of);
+    lifted(
+        &painter,
+        area,
+        at,
+        lines,
+        &Pick::Chat(key.to_string()),
+        look,
+        own,
+    );
+    ui.ctx().request_repaint();
+}
+
+/// Paints each favorite's badge with the number it would have in `order`.
+fn renumber(
+    painter: &Painter,
+    area: Rect,
+    lines: &[Line],
+    placed: &[Placed],
+    (order, held): (&[String], &str),
+    look: &Look,
+) {
+    for (line, place) in lines.iter().zip(placed) {
+        let Line::Chat(c) = line else {
+            continue;
+        };
+        if c.depth != 0 || c.badge.is_none() || c.chat.id == held {
+            continue;
+        }
+        let Some(index) = order.iter().position(|id| *id == c.chat.id) else {
+            continue;
+        };
+        let row = Rect::from_x_y_ranges(area.x_range(), place.top..=place.bottom);
+        let line = ChatLine {
+            badge: Some(favorites::badge_of(index)),
+            ..(**c).clone()
+        };
+        favorites::draw::badge(
+            painter,
+            row,
+            &line,
+            look.tokens,
+            look.settings.quick_numbers,
+        );
+    }
+}
+
+/// The dragged line, drawn raised under the mouse; a favorite with the
+/// badge of the place it would land at.
+fn lifted(
+    painter: &Painter,
+    area: Rect,
+    at: Pos2,
+    lines: &[Line],
+    pick: &Pick,
+    look: &Look,
+    badge: Option<favorites::Badge>,
+) {
     let found = lines
         .iter()
         .enumerate()
@@ -117,7 +225,11 @@ fn lifted(painter: &Painter, area: Rect, at: Pos2, lines: &[Line], pick: &Pick, 
     painter.rect_filled(rect, 4.0, tokens.elevated_bg);
     match line {
         Line::Chat(c) => {
-            rows::chat(painter, rect, c, look, false, false, None);
+            let line = ChatLine {
+                badge: badge.or(c.badge),
+                ..(**c).clone()
+            };
+            rows::chat(painter, rect, &line, look, false, false, None);
         }
         Line::Group(g) => {
             rows::group(painter, rect, g, look, GroupState::default());

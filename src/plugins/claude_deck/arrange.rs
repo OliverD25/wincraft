@@ -101,7 +101,6 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64, cold_ms: u64) -> Saved {
     }
     out.groups
         .retain(|group| group.keep || !group.chats.is_empty());
-    pinned_first(&mut out);
     out
 }
 
@@ -203,18 +202,6 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
     saved.folded_chats.retain(|id| !expired.contains(id));
     saved.notes.retain(|id, _| !expired.contains(id));
     saved.gone.retain(|id, _| !expired.contains(id));
-}
-
-/// Pinned chats stay at the top of their group, in their own order.
-pub fn pinned_first(saved: &mut Saved) {
-    for group in &mut saved.groups {
-        let (mut pinned, rest): (Vec<String>, Vec<String>) = group
-            .chats
-            .drain(..)
-            .partition(|key| saved.pinned.contains(key));
-        pinned.extend(rest);
-        group.chats = pinned;
-    }
 }
 
 /// The chats left out of the list: each hidden chat and every chat below

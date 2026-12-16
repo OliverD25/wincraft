@@ -276,9 +276,9 @@ nothing is read twice. Which replies you read here is kept in
 - Double-click a group's header, or pick it and press `F2`, to rename it:
   `Enter` saves, `Esc` puts the old name back. Scrolling the group out of
   sight saves the new name too.
-- Right-click a chat (or press the Menu key or `Shift+F10`) to open it, pin
-  it to the top of its group, hide it, copy its name, fold its forks, move
-  it to another group or start a new group with it.
+- Right-click a chat (or press the Menu key or `Shift+F10`) to open it,
+  add it to favorites, hide it, copy its name, fold its forks, move it to
+  another group or start a new group with it.
 - Right-click a group to rename it, fold it (or all groups), give it a
   colour, make a new group, move it up or down, or ungroup it.
   **Ungroup (chats go back to their folder)** sends each chat to the group
@@ -327,7 +327,7 @@ no window.
   into the server's cold chats.
 - The palette always lists kept chats under **ClaudeDeck chats**, archived
   ones too ("· archived" at the end of the second line).
-- Pin and keep can both be on. **Hide this chat** still works on a kept
+- Favorite and keep can both be on. **Hide this chat** still works on a kept
   chat. Terminal forks and grey stand-ins cannot be kept. Mini mode shows
   no bookmark.
 
@@ -384,8 +384,32 @@ boxes; the numbers still work.
 QuickJump keeps the numbers, not ClaudeDeck. The two plugins never call
 each other: QuickJump writes what each number holds to `core::quick_pins`,
 and ClaudeDeck reads it there and leaves its asks there. With QuickJump off
-the menu items and the boxes are gone. **Pin to the top** is a different
-thing: it only orders ClaudeDeck's own list.
+the menu items and the boxes are gone.
+
+## Favorites
+
+Right-click a chat and pick **Add to favorites**. It moves into
+**Favorites**, the first group, above all project groups, with its forks
+under it. The group's header has a small star. Only a chat at the top of
+its family can be a favorite: not a fork and not a server chat.
+
+The favorites also hold the first Quick access numbers: favorite 1 holds
+number 1, and so on to the tenth, which holds 0. Each shows its digit in a
+box at the very left of its row (with **Quick access numbers** on); from
+the eleventh on the place stays empty. A new favorite goes to the end, and
+**Remove from favorites** sends the chat back to its group and closes the
+gap. To reorder, drag a favorite inside the group, or pick it and press
+`Alt+Up` or `Alt+Down`; the numbers follow at once. If you gave a number
+by hand to another window and a favorite needs it, that pin moves after
+the favorites to the next free number, and QuickJump shows its notice with
+Undo. A favorite has no **Give a Quick access number**: its place is its
+number. **Move to group** on a favorite picks the group it goes back to.
+
+The order is the setting `claude_deck.favorites`, so agents change it too:
+`wincraft favorites list`, `add`, `remove` and `move <chat> <place>`, each
+with `--dry-run`. The first start after this change made every pinned chat
+a favorite, in pin order, group by group. Server chats keep **Pin to the
+top**.
 
 All of this changes only ClaudeDeck's own list (the Quick access numbers
 below are QuickJump's). Hiding a chat hides its row

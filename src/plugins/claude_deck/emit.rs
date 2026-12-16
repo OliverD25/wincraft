@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use super::favorites::Badge;
 use super::labels::fork_line;
 use super::model::{stand_in, Archived, Chat, ChatLine, Fold, Line, Mark};
 use super::tree::{Family, Tree};
@@ -37,7 +38,11 @@ pub(super) struct Emit<'a> {
     pub tree: &'a Tree<'a>,
     /// Chats whose forks are folded.
     pub folded: &'a BTreeSet<String>,
-    pub pinned: &'a BTreeSet<String>,
+    /// The favorites in their order.
+    pub favorites: &'a [String],
+    /// The badge of the family being drawn: its top chat shows it, and its
+    /// forks keep an empty place. None outside the Favorites group.
+    pub badge: Option<Badge>,
     pub kept: &'a BTreeMap<String, String>,
     /// The user's notes, by chat id. A stand-in has none.
     pub notes: &'a BTreeMap<String, String>,
@@ -81,7 +86,8 @@ impl Emit<'_> {
         self.lines.push(Line::Chat(Box::new(ChatLine {
             chat: stand_in,
             stand_in: true,
-            pinned: self.pinned.contains(&family.missing),
+            favorite: self.favorites.contains(&family.missing),
+            badge: self.badge,
             kept: false,
             hidden: false,
             adding: false,
@@ -135,7 +141,11 @@ impl Emit<'_> {
         self.lines.push(Line::Chat(Box::new(ChatLine {
             chat: shown,
             stand_in: false,
-            pinned: depth == 0 && self.pinned.contains(&chat.id),
+            favorite: depth == 0 && self.favorites.contains(&chat.id),
+            badge: match depth {
+                0 => self.badge,
+                _ => self.badge.map(|_| Badge::Empty),
+            },
             kept: chat.terminal.is_none() && self.kept.contains_key(&chat.id),
             hidden: false,
             adding: false,

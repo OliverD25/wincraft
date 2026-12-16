@@ -1,11 +1,11 @@
 //! The changes the user makes to the arrangement: move a chat or a group,
-//! pin, hide, fold, rename, colour, a new group, and ungroup. Each one only
+//! hide, fold, rename, colour, a new group, and ungroup. Each one only
 //! changes ClaudeDeck's own list. None of them loses a chat: a chat leaves
 //! a group only by going into another one.
 
 use std::collections::HashMap;
 
-use super::arrange::{home, inbox, next_id, pinned_first, Family, NEW_ID};
+use super::arrange::{home, inbox, next_id, Family, NEW_ID};
 use super::model::group_name;
 use super::store::{Colour, Group, Saved};
 
@@ -41,8 +41,8 @@ fn group_at(saved: &Saved, id: &str) -> Option<usize> {
     saved.groups.iter().position(|group| group.id == id)
 }
 
-/// Moves a chat (and the forks under it) to a spot. Above a pinned chat it
-/// is pinned too, anywhere else it is not, so pinned chats stay on top.
+/// Moves a chat (and the forks under it) to a spot. A favorite moves in
+/// its project group too: that is where it goes back when it is removed.
 pub fn place_chat(saved: &mut Saved, key: &str, spot: &Spot) {
     let target_ok = match spot {
         Spot::Before(other) => other != key && find(saved, other).is_some(),
@@ -52,44 +52,18 @@ pub fn place_chat(saved: &mut Saved, key: &str, spot: &Spot) {
         return;
     };
     saved.groups[from].chats.remove(at);
-    let pinned = match spot {
+    match spot {
         Spot::Before(other) => {
-            let Some((g, at)) = find(saved, other) else {
-                return;
-            };
-            saved.groups[g].chats.insert(at, key.to_string());
-            saved.pinned.contains(other)
+            if let Some((g, at)) = find(saved, other) {
+                saved.groups[g].chats.insert(at, key.to_string());
+            }
         }
         Spot::End(group) => {
-            let Some(g) = group_at(saved, group) else {
-                return;
-            };
-            saved.groups[g].chats.push(key.to_string());
-            false
+            if let Some(g) = group_at(saved, group) {
+                saved.groups[g].chats.push(key.to_string());
+            }
         }
-    };
-    if pinned {
-        saved.pinned.insert(key.to_string());
-    } else {
-        saved.pinned.remove(key);
     }
-    pinned_first(saved);
-}
-
-/// Pins a chat to the top of its group, or unpins it (it then goes just
-/// below the pinned ones).
-pub fn pin(saved: &mut Saved, key: &str, on: bool) {
-    let Some((g, at)) = find(saved, key) else {
-        return;
-    };
-    if on {
-        let key = saved.groups[g].chats.remove(at);
-        saved.groups[g].chats.insert(0, key.clone());
-        saved.pinned.insert(key);
-    } else {
-        saved.pinned.remove(key);
-    }
-    pinned_first(saved);
 }
 
 /// Hides a chat (and everything below it) from the list, or shows it again.
@@ -108,12 +82,16 @@ pub fn fold_chat(saved: &mut Saved, id: &str) {
 }
 
 pub fn fold_group(saved: &mut Saved, id: &str) {
+    if id == super::favorites::GROUP_ID {
+        saved.favorites_folded = !saved.favorites_folded;
+    }
     if let Some(g) = group_at(saved, id) {
         saved.groups[g].folded = !saved.groups[g].folded;
     }
 }
 
 pub fn fold_all(saved: &mut Saved, folded: bool) {
+    saved.favorites_folded = folded;
     for group in &mut saved.groups {
         group.folded = folded;
     }
@@ -254,5 +232,4 @@ pub fn ungroup(saved: &mut Saved, id: &str, families: &[Family]) {
             },
         );
     }
-    pinned_first(saved);
 }

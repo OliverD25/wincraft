@@ -63,6 +63,7 @@ fn all_lines(chats: &[Chat], saved: &Saved) -> Vec<Line> {
         add_open: false,
         saved: unfolded(saved),
         cold_ms: DAY_MS,
+        favorites: Vec::new(),
     };
     model::lines(chats, &Archived::new(), &view, NOW)
 }

@@ -1,9 +1,9 @@
 //! The user's own arrangement of ClaudeDeck's list, kept in one small file
 //! next to the window's place: the groups (name, colour, fold, order), which
 //! chat sits in which group and where, folded forks, hidden and pinned
-//! chats, the user's notes on chats, and whether the cold line is open.
-//! All of it is about ClaudeDeck's
-//! list only; nothing here touches a real chat.
+//! chats, whether the Favorites group is folded, the user's notes on
+//! chats, and whether the cold line is open. All of it is about
+//! ClaudeDeck's list only; nothing here touches a real chat.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -74,8 +74,15 @@ pub struct Saved {
     pub folded_chats: BTreeSet<String>,
     /// Chats left out of the list (with everything below them).
     pub hidden: BTreeSet<String>,
-    /// Chats kept at the top of their group.
+    /// Before favorites: chats kept at the top of their group. Now only
+    /// server chats; the first start with favorites moved the rest
+    /// (`favorites_ready`).
     pub pinned: BTreeSet<String>,
+    /// The pinned chats became favorites (`favorites::migrate`).
+    pub favorites_ready: bool,
+    /// The Favorites group is folded. The order of the favorites is the
+    /// setting `favorites`, not this file.
+    pub favorites_folded: bool,
     pub cold_open: bool,
     /// Saved chats that are not listed now, with when they were first
     /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.

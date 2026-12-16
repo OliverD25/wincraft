@@ -17,6 +17,7 @@ mod edges;
 mod edit;
 mod emit;
 mod fade;
+pub mod favorites;
 mod fields;
 mod find;
 mod fork;
@@ -185,6 +186,8 @@ pub struct Settings {
     pub hidden: tasks::hide::Hidden,
     /// How the Tasks tab orders its projects.
     pub tasks_sort: tasks::sort::Sort,
+    /// The favorite chats in their order.
+    pub favorites: Vec<String>,
 }
 
 impl Default for Settings {
@@ -217,6 +220,7 @@ impl Default for Settings {
             task_folders: Vec::new(),
             hidden: tasks::hide::Hidden::default(),
             tasks_sort: tasks::sort::Sort::default(),
+            favorites: Vec::new(),
         }
     }
 }
@@ -289,6 +293,7 @@ impl Settings {
                 text(tasks::hide::TASKS_KEY),
             ),
             tasks_sort: tasks::sort::Sort::read(settings),
+            favorites: favorites::read(settings),
         }
     }
 }
@@ -451,6 +456,7 @@ impl WinCraftPlugin for ClaudeDeck {
             tasks::hide::SHOWN_KEY: "",
             tasks::hide::TASKS_KEY: "",
             tasks::sort::KEY: tasks::sort::Sort::default().label(),
+            favorites::KEY: "",
         })
     }
 

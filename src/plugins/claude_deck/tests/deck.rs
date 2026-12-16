@@ -165,11 +165,13 @@ fn window_frame(
     ui: &mut Ui,
     state: &mut DeckUi,
     bridge: &Bridge,
-    settings: &Settings,
+    settings: &mut Settings,
     clicked: &mut Vec<Click>,
     asked: &mut Vec<keys::Asked>,
 ) {
     let tokens = crate::core::theme::Tokens::get(ui.ctx());
+    crate::plugins::claude_deck::favorites::frame(state, settings, &bridge.to_host);
+    let settings = &*settings;
     window::build(state, settings, NOW);
     let lines = crate::plugins::claude_deck::find::lines(state, settings, NOW);
     let needle = state.find.needle();

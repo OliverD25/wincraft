@@ -269,7 +269,9 @@ pub(super) fn row(
                 rails: Vec::new(),
                 last: false,
                 fold: Fold::None,
-                pinned: *pinned,
+                // A server chat is never a favorite; its pin is its own.
+                favorite: false,
+                badge: None,
                 kept: *kept,
                 hidden: false,
                 adding: false,

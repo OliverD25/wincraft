@@ -337,6 +337,18 @@ impl Slots {
         Some(undo)
     }
 
+    /// Takes every place out, so a change that sets many places at once
+    /// (`favorites::arrange`) can build the new list; `replace` puts it in.
+    pub(super) fn take_all(&mut self) -> (Vec<Option<Pin>>, Undo) {
+        let undo = self.record();
+        (std::mem::replace(&mut self.places, vec![None; SLOTS]), undo)
+    }
+
+    pub(super) fn replace(&mut self, places: Vec<Option<Pin>>) {
+        self.places = places;
+        self.places.resize(SLOTS, None);
+    }
+
     /// Puts back the list as it was before a change.
     pub fn undo(&mut self, undo: Undo) {
         if let Some(before) = undo.before {

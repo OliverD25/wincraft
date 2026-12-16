@@ -12,6 +12,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::context;
+use super::favorites;
 use super::find;
 use super::labels::{chats_label, forks_label, hidden_label, jobs_label, model_label, time_label};
 use super::marks;
@@ -107,6 +108,7 @@ pub fn chevron_rect(row: Rect, depth: usize) -> Rect {
 /// Where a chat's note line goes: under the row's one or two lines, from
 /// where its text starts (after the fold arrow, the digit and the mark).
 pub fn note_room(row: Rect, line: &ChatLine, settings: &Settings, key: Option<u8>) -> Rect {
+    let row = super::favorites::draw::shifted(row, line);
     let mut left = row.left() + PAD_LEFT + indent(line.depth) + CHEVRON + GAP;
     if key.is_some() {
         left += marks::SIZE + GAP;
@@ -217,6 +219,9 @@ pub fn chat(
     if line.stand_in || line.hidden || line.adding {
         painter.multiply_opacity(STAND_IN_OPACITY);
     }
+    // A row in Favorites starts with its number badge; the rest moves right.
+    let badge = favorites::draw::badge(&painter, row, line, tokens, settings.quick_numbers);
+    let row = favorites::draw::shifted(row, line);
     tree_lines(&painter, row, line, tokens.border);
     let mut x = row.left() + PAD_LEFT + indent(line.depth);
     if line.fold != Fold::None {
@@ -255,7 +260,9 @@ pub fn chat(
             x += used + GAP;
         }
     }
-    let quick = (!line.stand_in && settings.quick_numbers)
+    // A favorite's number is its badge; the box after the mark is for a
+    // number given by hand.
+    let quick = (!line.stand_in && settings.quick_numbers && line.badge.is_none())
         .then(|| super::quick_number::slot_of(&line.chat.id))
         .flatten()
         .map(|slot| {
@@ -288,7 +295,7 @@ pub fn chat(
         token,
         tokens,
     );
-    quick
+    quick.or(badge)
 }
 
 /// The digit's box, as on the design page: 14 px, a thin border, the
@@ -544,6 +551,9 @@ pub fn group(
         );
     }
     let mut name_left = left + CHEVRON + PART_GAP;
+    if line.key == favorites::GROUP_ID {
+        name_left += favorites::draw::star(painter, name_left, middle, tokens) + PART_GAP;
+    }
     if let Some(colour) = line.colour {
         let dot = Rect::from_min_size(pos2(name_left, middle - DOT / 2.0), vec2(DOT, DOT));
         painter.rect_filled(dot, 2.0, colour_of(colour, tokens));

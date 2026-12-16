@@ -343,6 +343,7 @@ fn view(state: &DeckUi, settings: &Settings) -> View {
         add_open: false,
         saved: unfolded(&state.saved),
         cold_ms: settings.cold_ms(),
+        favorites: state.favorites.list.clone(),
     }
 }
 

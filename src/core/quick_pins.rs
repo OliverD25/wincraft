@@ -45,6 +45,23 @@ pub enum Ask {
     },
     /// Take the chat's number away.
     Remove { session: String },
+    /// ClaudeDeck's favorites changed: favorite N holds number N (the
+    /// first ten), and a hand-given pin on one of those numbers moves to
+    /// the next free number after them. The pins of `dropped` (chats that
+    /// stopped being favorites) are taken away.
+    Favorites {
+        chats: Vec<Favorite>,
+        dropped: Vec<String>,
+    },
+}
+
+/// One favorite chat, in the order of ClaudeDeck's Favorites group.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Favorite {
+    pub session: String,
+    pub name: String,
+    /// The chat's open window, if any.
+    pub window: Option<isize>,
 }
 
 /// None while QuickJump is off.

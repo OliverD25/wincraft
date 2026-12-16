@@ -126,7 +126,8 @@ fn line(depth: usize, fold: Fold) -> ChatLine {
         rails: Vec::new(),
         last: false,
         fold,
-        pinned: false,
+        favorite: false,
+        badge: None,
         hidden: false,
         adding: false,
         no_window: false,
@@ -141,7 +142,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
         chat_items(&line(0, Fold::Open), true),
         [
             Open,
-            Pin,
+            Favorite(true),
             Keep(true),
             AddNote,
             Hide,
@@ -153,20 +154,23 @@ fn the_chat_menu_offers_what_fits_the_row() {
             NewWith
         ]
     );
-    // A fork stays under its chat: no pin, no move; it has its own note.
+    // A fork stays under its chat: no favorite, no move; it has its own note.
     assert_eq!(
         chat_items(&line(1, Fold::None), true),
         [Open, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
-    let pinned = ChatLine {
-        pinned: true,
+    // A favorite: Remove from favorites in the same place, and Move to
+    // group (the group it goes back to), but no new group with it.
+    let favorite = ChatLine {
+        favorite: true,
+        badge: Some(crate::plugins::claude_deck::favorites::Badge::Number(0)),
         ..line(0, Fold::Folded(2))
     };
     assert_eq!(
-        chat_items(&pinned, true),
+        chat_items(&favorite, true),
         [
             Open,
-            Unpin,
+            Favorite(false),
             Keep(true),
             AddNote,
             Hide,
@@ -174,8 +178,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
             RenameChat,
             Separator,
             UnfoldForks,
-            MoveTo,
-            NewWith
+            MoveTo
         ]
     );
     let hidden = ChatLine {
@@ -192,9 +195,9 @@ fn the_chat_menu_offers_what_fits_the_row() {
     };
     assert_eq!(
         chat_items(&stand_in, true),
-        [Pin, Hide, Separator, FoldForks, MoveTo, NewWith]
+        [Favorite(true), Hide, Separator, FoldForks, MoveTo, NewWith]
     );
-    // Under the cold line: no pin and no move.
+    // Under the cold line: no favorite and no move.
     assert_eq!(
         chat_items(&line(0, Fold::None), false),
         [Open, Keep(true), AddNote, Hide, Copy, RenameChat]
@@ -212,7 +215,7 @@ fn a_chat_with_a_note_can_edit_or_remove_it_and_stand_ins_and_hidden_chats_have_
         chat_items(&noted, true),
         [
             Open,
-            Pin,
+            Favorite(true),
             Keep(true),
             EditNote,
             RemoveNote,
@@ -287,7 +290,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
         chat_items(&forkable, true),
         [
             Open,
-            Pin,
+            Favorite(true),
             Keep(true),
             AddNote,
             Hide,
@@ -341,17 +344,17 @@ fn show_in_app_is_offered_only_for_a_chat_with_a_local_id() {
 }
 
 #[test]
-fn the_quick_access_items_follow_pin_and_need_quickjump_and_a_desktop_chat() {
+fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_desktop_chat() {
     let mut desktop = line(0, Fold::None);
     desktop.chat.id = "local_9f2c-41".to_string();
     let items = |number| with_quick(chat_items(&desktop, true), &desktop, number);
     let plain = chat_items(&desktop, true);
     assert_eq!(items(None), plain, "QuickJump off: no items");
     let free = items(Some(None));
-    // After Pin to the top, Always keep and the note item, as on the
+    // After Add to favorites, Always keep and the note item, as on the
     // design page.
     let at = free.iter().position(|item| *item == Item::AddNote).unwrap();
-    assert_eq!(free[at - 2..at], [Item::Pin, Item::Keep(true)]);
+    assert_eq!(free[at - 2..at], [Item::Favorite(true), Item::Keep(true)]);
     assert_eq!(free[at + 1], Item::Quick(None));
     assert!(!free.contains(&Item::RemoveQuick));
     let held = items(Some(Some(2)));

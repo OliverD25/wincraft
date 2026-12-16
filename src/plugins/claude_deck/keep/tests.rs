@@ -89,7 +89,8 @@ fn row_line(chat: Chat, kept: bool) -> ChatLine {
         rails: Vec::new(),
         last: false,
         fold: Fold::None,
-        pinned: false,
+        favorite: false,
+        badge: None,
         kept,
         hidden: false,
         adding: false,
@@ -238,14 +239,20 @@ fn k_toggles_and_a_kept_chat_keeps_its_newest_name() {
 }
 
 #[test]
-fn the_menu_has_always_keep_after_pin_and_stop_keeping_on_a_kept_chat() {
+fn the_menu_has_always_keep_after_add_to_favorites_and_stop_keeping_on_a_kept_chat() {
     let plain = row_line(idle("local_a", 0), false);
     let items = chat_items(&plain, true);
-    let pin = items.iter().position(|item| *item == Item::Pin).unwrap();
+    let pin = items
+        .iter()
+        .position(|item| *item == Item::Favorite(true))
+        .unwrap();
     assert_eq!(items[pin + 1], Item::Keep(true));
     let kept = row_line(idle("local_a", 0), true);
     let items = chat_items(&kept, true);
-    let pin = items.iter().position(|item| *item == Item::Pin).unwrap();
+    let pin = items
+        .iter()
+        .position(|item| *item == Item::Favorite(true))
+        .unwrap();
     assert_eq!(items[pin + 1], Item::Keep(false));
     assert_eq!((KEEP, STOP), ("Always keep", "Stop keeping"));
 

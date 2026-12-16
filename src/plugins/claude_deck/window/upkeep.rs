@@ -47,7 +47,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     );
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
-    if same && cache.saved == state.saved {
+    if same && cache.saved == state.saved && cache.favorites == state.favorites.list {
         return;
     }
     let view = View {
@@ -57,6 +57,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         add_open: state.add_open,
         saved: state.saved.clone(),
         cold_ms: settings.cold_ms(),
+        favorites: state.favorites.list.clone(),
     };
     open_app::show_opening(&mut state.chats);
     let lines = model::lines(&state.chats, &state.archived, &view, now);
@@ -66,6 +67,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         built: state.built,
         saved: view.saved,
         view: view_now,
+        favorites: view.favorites.clone(),
         lines: Arc::new(lines),
         counts: listed::counts(&chats, only_open, &state.saved.kept),
         waiting: select::waiting(&chats, only_open, &state.saved.kept),

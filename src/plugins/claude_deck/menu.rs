@@ -16,6 +16,7 @@ use super::store::Colour;
 
 pub const OPEN: &str = "Open the chat";
 pub const SHOW_IN_APP: &str = "Show in the Claude app";
+/// A server chat's menu only: a chat of this PC is a favorite instead.
 pub const PIN: &str = "Pin to the top";
 pub const UNPIN: &str = "Unpin";
 pub const ADD_NOTE: &str = "Add a note\u{2026}";
@@ -56,8 +57,8 @@ pub const UNGROUP: &str = "Ungroup (chats go back to their folder)";
 pub enum Item {
     Open,
     ShowInApp,
-    Pin,
-    Unpin,
+    /// "Add to favorites" (true) or "Remove from favorites".
+    Favorite(bool),
     /// "Always keep", or "Stop keeping" on a kept chat.
     Keep(bool),
     AddNote,
@@ -96,7 +97,8 @@ pub enum Choice {
     Open,
     /// The Claude app's main window shows the chat.
     ShowInApp,
-    Pin(bool),
+    /// Make the chat a favorite (true), or stop.
+    Favorite(bool),
     /// Keep the chat always listed (true), or stop keeping it.
     Keep(bool),
     /// Open the note box on the row (to add or to edit).
@@ -135,8 +137,9 @@ pub fn can_show_in_app(line: &ChatLine) -> bool {
 }
 
 /// The menu of a chat row. `in_group` is false for the rows under the cold
-/// and hidden lines. Pinning and moving belong to the chat at the top of a
-/// family; a fork stays under its chat.
+/// and hidden lines. Favorites and moving belong to the chat at the top of
+/// a family; a fork stays under its chat. A favorite keeps "Move to group":
+/// it picks the group the chat goes back to when it is removed.
 pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     // A fork running in a terminal: only bring it forward or copy its name.
     if line.chat.terminal.is_some() {
@@ -159,8 +162,8 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
         return items;
     }
     let top = line.depth == 0 && in_group;
-    if top {
-        items.push(if line.pinned { Item::Unpin } else { Item::Pin });
+    if super::favorites::can_be(line, in_group) {
+        items.push(Item::Favorite(!line.favorite));
     }
     items.extend(keep_item(line));
     if super::note::can_note(line) {
@@ -182,7 +185,10 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
         Fold::None => {}
     }
     if top {
-        more.extend([Item::MoveTo, Item::NewWith]);
+        more.push(Item::MoveTo);
+        if !line.favorite {
+            more.push(Item::NewWith);
+        }
     }
     if !more.is_empty() {
         items.push(Item::Separator);
@@ -191,17 +197,18 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     items
 }
 
-/// Adds the Quick access number items after Pin to the top and the note
+/// Adds the Quick access number items after the favorites and the note
 /// items (or after Show in the Claude app for a chat that has neither)
 /// when `number` says
 /// QuickJump is on: Some(the chat's place, if any). Only a chat of the
-/// Claude app on this PC has a link a Quick access pin can open.
+/// Claude app on this PC has a link a Quick access pin can open. A
+/// favorite has none: its place in Favorites gives its number.
 pub fn with_quick(
     mut items: Vec<Item>,
     line: &ChatLine,
     number: Option<Option<usize>>,
 ) -> Vec<Item> {
-    let Some(number) = number.filter(|_| can_show_in_app(line)) else {
+    let Some(number) = number.filter(|_| can_show_in_app(line) && !line.favorite) else {
         return items;
     };
     let after = items
@@ -209,8 +216,7 @@ pub fn with_quick(
         .rposition(|item| {
             matches!(
                 item,
-                Item::Pin
-                    | Item::Unpin
+                Item::Favorite(_)
                     | Item::Keep(_)
                     | Item::AddNote
                     | Item::EditNote
@@ -295,6 +301,20 @@ pub fn group_items(folded: bool) -> Vec<Item> {
     ]
 }
 
+/// The menu of the Favorites group's header: only folding. Its name, its
+/// place at the top and its lack of colour are fixed.
+pub fn favorites_items(folded: bool) -> Vec<Item> {
+    vec![
+        if folded {
+            Item::UnfoldGroup
+        } else {
+            Item::FoldGroup
+        },
+        Item::FoldAll,
+        Item::UnfoldAll,
+    ]
+}
+
 /// What the menu needs besides its items.
 pub struct Context<'a> {
     /// The other groups a chat can move to: id and name.
@@ -332,8 +352,15 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                 Some((row, Choice::Open))
             }
             Item::ShowInApp => Some(plain(ui, SHOW_IN_APP, "Ctrl+Enter", Choice::ShowInApp)),
-            Item::Pin => Some(plain(ui, PIN, "", Choice::Pin(true))),
-            Item::Unpin => Some(plain(ui, UNPIN, "", Choice::Pin(false))),
+            Item::Favorite(true) => {
+                Some(plain(ui, super::favorites::ADD, "", Choice::Favorite(true)))
+            }
+            Item::Favorite(false) => Some(plain(
+                ui,
+                super::favorites::REMOVE,
+                "",
+                Choice::Favorite(false),
+            )),
             Item::Keep(on) => {
                 let label = if *on { keep::KEEP } else { keep::STOP };
                 Some(plain(ui, label, "K", Choice::Keep(*on)))

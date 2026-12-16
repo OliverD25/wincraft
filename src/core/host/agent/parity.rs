@@ -225,7 +225,10 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
         .iter()
         .map(|verb| verb.name)
         .filter(|name| {
-            *name != "describe" && !name.starts_with("path.") && !name.starts_with("tasks.")
+            *name != "describe"
+                && !name.starts_with("path.")
+                && !name.starts_with("tasks.")
+                && !name.starts_with("favorites.")
         })
         .collect();
     let actions: BTreeSet<&str> = ACTIONS.into_iter().collect();
@@ -253,6 +256,7 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
                 .map(|word| {
                     word.replace("[.<action>]", "")
                         .replace("<plugin>.<key>", "a.b")
+                        .replace("<number>", "1")
                         .replace(['<', '>'], "")
                 }),
         );
@@ -276,6 +280,12 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
         if verb.name.starts_with("tasks.") {
             // Only reads files, in the terminal's own process.
             assert!(matches!(parsed.cli, Cli::Tasks { .. }), "{}", verb.name);
+            continue;
+        }
+        if verb.name.starts_with("favorites.") {
+            // Works out the new order in the terminal; a change goes to
+            // the door as `setting set`, which is checked above.
+            assert!(matches!(parsed.cli, Cli::Favorites { .. }), "{}", verb.name);
             continue;
         }
         let Cli::Door(request) = parsed.cli else {

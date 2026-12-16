@@ -7,6 +7,7 @@ use egui::{pos2, Event, Key, Modifiers, PointerButton};
 use super::deck::{sample, Deck};
 use super::*;
 use crate::core::ui_bridge::HostRequest;
+use crate::plugins::claude_deck::favorites;
 use crate::plugins::claude_deck::header::Click;
 use crate::plugins::claude_deck::menu;
 use crate::plugins::claude_deck::sections::COLD_TITLE;
@@ -139,7 +140,7 @@ fn the_chat_menu_lists_its_items_and_hiding_a_chat_moves_it_to_the_hidden_line()
     let menu_up = deck.settle();
     for item in [
         menu::OPEN,
-        menu::PIN,
+        favorites::ADD,
         menu::HIDE,
         menu::COPY,
         menu::MOVE_TO,
@@ -147,13 +148,15 @@ fn the_chat_menu_lists_its_items_and_hiding_a_chat_moves_it_to_the_hidden_line()
     ] {
         assert!(menu_up.has(item), "{item}: {:?}", menu_up.texts);
     }
-    deck.click(menu_up.at(menu::PIN));
-    assert!(deck.state.saved.pinned.contains("a2"));
+    deck.click(menu_up.at(favorites::ADD));
+    assert_eq!(deck.state.favorites.list, ["a2"]);
     deck.settle();
     let painted = deck.settle();
+    assert!(painted.has(favorites::GROUP_NAME), "{:?}", painted.texts);
     deck.right_click(painted.at("Chat a2"));
     let again = deck.settle();
-    assert!(again.has(menu::UNPIN));
+    assert!(again.has(favorites::REMOVE));
+    assert!(!again.has(menu::NEW_WITH), "a favorite makes no new group");
     deck.click(again.at(menu::HIDE));
     assert!(deck.state.saved.hidden.contains("a2"));
     let painted = deck.settle();

@@ -52,22 +52,16 @@ fn a_chat_moves_before_another_or_to_the_end_of_a_group() {
 }
 
 #[test]
-fn pinning_puts_a_chat_on_top_and_moving_keeps_pinned_ones_on_top() {
+fn moving_a_chat_leaves_the_old_pins_alone() {
+    // Pins are only server chats' now: a move neither pins nor unpins.
     let (_, mut saved) = start();
-    pin(&mut saved, "c", true);
-    assert_eq!(names(&saved)[1], "WinCraft: c a b");
-    pin(&mut saved, "b", true);
-    assert_eq!(names(&saved)[1], "WinCraft: b c a");
-    // Dropped above a pinned chat, a chat is pinned too.
+    saved.pinned.insert("c".into());
     place_chat(&mut saved, "a", &Spot::Before("c".into()));
-    assert!(saved.pinned.contains("a"));
-    // Dropped below them, it is not.
+    assert!(!saved.pinned.contains("a"));
     let wc = group_id(&saved, "WinCraft");
-    place_chat(&mut saved, "b", &Spot::End(wc));
-    assert!(!saved.pinned.contains("b"));
-    assert_eq!(names(&saved)[1], "WinCraft: a c b");
-    pin(&mut saved, "a", false);
-    assert_eq!(names(&saved)[1], "WinCraft: c a b");
+    place_chat(&mut saved, "c", &Spot::End(wc));
+    assert!(saved.pinned.contains("c"));
+    assert_eq!(names(&saved)[1], "WinCraft: b a c");
 }
 
 #[test]

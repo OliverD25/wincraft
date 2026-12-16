@@ -12,12 +12,23 @@ use crate::core::agent_describe as describe;
 use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
+use crate::plugins::claude_deck::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::claude_deck::tasks::cli::Verb as TasksVerb;
 use crate::plugins::claude_deck::tasks::sort::Sort;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 10] = [
-    "describe", "cmd", "setting", "hotkey", "plugin", "path", "tasks", "help", "--help", "-h",
+const NOUNS: [&str; 11] = [
+    "describe",
+    "cmd",
+    "setting",
+    "hotkey",
+    "plugin",
+    "path",
+    "tasks",
+    "favorites",
+    "help",
+    "--help",
+    "-h",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +53,16 @@ pub enum Cli {
         /// `tasks list --sort`: None takes the saved setting.
         sort: Option<Sort>,
         number: Option<u32>,
+        dry_run: bool,
+        actor: String,
+    },
+    /// Done in this process: `list` only reads; the changes send the new
+    /// order to the running WinCraft as a setting.
+    Favorites {
+        verb: FavoritesVerb,
+        chat: String,
+        /// `move`: the new place, from 1.
+        to: Option<usize>,
         dry_run: bool,
         actor: String,
     },
@@ -220,6 +241,16 @@ fn door_or_describe(
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             }
         }
+        ("favorites", "list" | "add" | "remove" | "move") => {
+            let (verb, chat, to) = favorites::words(&verb, &words[2..])?;
+            Cli::Favorites {
+                verb,
+                chat,
+                to,
+                dry_run,
+                actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
+            }
+        }
         ("cmd", "list") | ("plugin", "list") => request(&format!("{noun}.list"), None, None),
         ("setting", "list") => request("setting.list", word(2), None),
         ("cmd", "run") => request(
@@ -349,6 +380,20 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                 )
             }
         }
+        Cli::Favorites {
+            verb: FavoritesVerb::List,
+            ..
+        } => answer(&favorites::list(), as_json),
+        Cli::Favorites {
+            verb,
+            chat,
+            to,
+            dry_run,
+            actor,
+        } => answer(
+            &favorites::change(verb, &chat, to, dry_run, &actor),
+            as_json,
+        ),
         Cli::Door(mut request) => {
             if request.action == "hotkey.set" {
                 request.verdict = request

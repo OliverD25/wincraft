@@ -236,6 +236,12 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
             state.servers.cold.set(settings.cold_ms());
             let now = claude_sessions::now_ms();
             reading::read(state, settings.cold_ms());
+            // Hidden, the setting is the order, unless the window has a
+            // change it did not send yet.
+            if !state.favorites.changed {
+                state.favorites.list.clone_from(&settings.favorites);
+                super::favorites::sync_quick(state, &settings.favorites);
+            }
             window::build(state, settings, now);
             let lines = Arc::clone(&state.cache.lines);
             front::follow(state, &lines);

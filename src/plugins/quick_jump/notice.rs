@@ -127,6 +127,25 @@ pub fn no_window() -> Message {
     message(Glyph::Info, "There is no window to pin".to_string())
 }
 
+/// ClaudeDeck's favorites took numbers that pins the user placed held.
+/// None when no such pin had to move.
+pub fn made_room(pins: &[super::favorites::Moved]) -> Option<Message> {
+    let why = "ClaudeDeck's favorites hold the first numbers.".to_string();
+    let message = match pins {
+        [] => return None,
+        [one] => match one.to {
+            Some(to) => moved(&one.name, one.from, to),
+            None => removed(&one.name, one.from),
+        },
+        many => message(
+            Glyph::Pin,
+            format!("Moved {} pins after the favorites", many.len()),
+        )
+        .with_undo_key("Ctrl+Z"),
+    };
+    Some(message.detail(why))
+}
+
 pub fn undone(what: &str) -> Message {
     message(Glyph::Info, "Undone".to_string()).detail(what.to_string())
 }
@@ -165,6 +184,28 @@ mod tests {
             "Starting Claude for number 2\u{2026}"
         );
         assert!(super::empty(4, "").detail.is_some());
+        use super::super::favorites::Moved;
+        assert!(made_room(&[]).is_none());
+        let one = Moved {
+            name: "Notepad".into(),
+            from: 0,
+            to: Some(3),
+        };
+        let room = made_room(std::slice::from_ref(&one)).unwrap();
+        assert_eq!(room.text, "Moved Notepad from 1 to 4");
+        assert!(room.has_button());
+        let gone = Moved {
+            to: None,
+            ..one.clone()
+        };
+        assert_eq!(
+            made_room(&[gone]).unwrap().text,
+            "Unpinned Notepad (was number 1)"
+        );
+        assert_eq!(
+            made_room(&[one.clone(), one]).unwrap().text,
+            "Moved 2 pins after the favorites"
+        );
         for message in [
             not_open("Code", 0),
             not_started("Code"),

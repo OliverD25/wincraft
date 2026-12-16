@@ -118,6 +118,7 @@ mod draw_list;
 mod draw_rows;
 mod drop;
 mod edit;
+mod favorites;
 mod find;
 mod frame_cost;
 mod handled;

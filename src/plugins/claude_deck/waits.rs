@@ -74,13 +74,15 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Wait
     waits
 }
 
-/// A chat's row as this tab draws it: flat, with nothing folded.
+/// A chat's row as this tab draws it: flat, with nothing folded, and no
+/// Favorites badge (the box after the mark shows its number here).
 pub fn flat(line: &ChatLine) -> ChatLine {
     ChatLine {
         depth: 0,
         rails: Vec::new(),
         last: false,
         fold: Fold::None,
+        badge: None,
         ..line.clone()
     }
 }

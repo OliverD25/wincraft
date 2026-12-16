@@ -8,6 +8,7 @@
 //! among it, it gets from the host.
 
 mod deck;
+mod favorites;
 mod follow;
 mod hint;
 mod keys;

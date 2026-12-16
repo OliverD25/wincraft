@@ -255,6 +255,8 @@ pub struct View {
     /// The cold time ("Cold after"): a chat dragged out of the cold area
     /// stays in its group this long.
     pub cold_ms: u64,
+    /// The favorite chats in their order (`favorites`).
+    pub favorites: Vec<String>,
 }
 
 impl Default for View {
@@ -266,6 +268,7 @@ impl Default for View {
             add_open: false,
             saved: Saved::default(),
             cold_ms: super::cold::ms(super::cold::DEFAULT_HOURS),
+            favorites: Vec::new(),
         }
     }
 }
@@ -318,8 +321,10 @@ pub struct ChatLine {
     /// The last fork of its chat: its line ends at this row.
     pub last: bool,
     pub fold: Fold,
-    /// Kept at the top of its group by the user.
-    pub pinned: bool,
+    /// A favorite: it shows in the Favorites group (`favorites`).
+    pub favorite: bool,
+    /// The number box at the row's very left, in the Favorites group only.
+    pub badge: Option<super::favorites::Badge>,
     /// Marked "Always keep" by the user.
     pub kept: bool,
     /// Listed under the "hidden chats" line.
@@ -381,7 +386,12 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         .map(|(_, chat)| chat.clone())
         .collect();
     let tree = Tree::new(&shown, |chat| {
-        listed(chat, view.only_open, saved.kept.contains_key(&chat.id))
+        let favorite = view.favorites.contains(&chat.id);
+        listed(
+            chat,
+            view.only_open,
+            favorite || saved.kept.contains_key(&chat.id),
+        )
     });
     let mut by_key: HashMap<String, Family> = HashMap::new();
     let mut cold: Vec<Family> = Vec::new();
@@ -392,7 +402,9 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
             .members
             .iter()
             .any(|at| saved.kept.contains_key(&shown[*at].id));
-        if view.fold_cold && all_cold && !warm && !kept {
+        // A favorite never goes cold: its place gives its number.
+        let favorite = view.favorites.contains(&key_of(&tree, &family));
+        if view.fold_cold && all_cold && !warm && !kept && !favorite {
             cold.push(family);
         } else {
             by_key.insert(key_of(&tree, &family), family);
@@ -401,7 +413,8 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
     let mut emit = Emit {
         tree: &tree,
         folded: &saved.folded_chats,
-        pinned: &saved.pinned,
+        favorites: &view.favorites,
+        badge: None,
         kept: &saved.kept,
         notes: &saved.notes,
         archived,
@@ -409,6 +422,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         lines: Vec::new(),
         drawn: Default::default(),
     };
+    super::favorites::lines::group(&mut emit, &mut by_key, &shown, chats, &saved);
     for group in &saved.groups {
         let families: Vec<Family> = group
             .chats
@@ -510,7 +524,8 @@ fn hidden_lines(
             rails: Vec::new(),
             last: false,
             fold: Fold::None,
-            pinned: false,
+            favorite: false,
+            badge: None,
             kept: !stand_in && saved.kept.contains_key(&id),
             hidden: true,
             adding: false,

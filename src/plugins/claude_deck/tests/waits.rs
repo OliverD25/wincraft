@@ -105,7 +105,8 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
         rails: vec![true],
         last: true,
         fold: Fold::None,
-        pinned: true,
+        favorite: true,
+        badge: None,
         kept: false,
         hidden,
         adding: false,
@@ -134,7 +135,7 @@ fn chats_under_the_cold_line_count_and_hidden_ones_do_not() {
     let Line::Chat(c) = &waits.lines[0] else {
         panic!("a chat")
     };
-    assert!(c.pinned && c.note.is_some(), "the saved flags stay");
+    assert!(c.favorite && c.note.is_some(), "the saved flags stay");
     assert!(waits.groups.is_empty(), "no group under the cold line");
 }
 

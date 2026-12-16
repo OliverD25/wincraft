@@ -3,7 +3,9 @@
 //! with that digit, Left and Right fold and unfold. Enter opens the chat
 //! (or folds the group, the cold chats or the "Add a chat…" line; Space
 //! does that too; on a chat under that line Enter keeps it instead),
-//! Ctrl+Enter shows the chat in the Claude app's main window, Alt+Up and Alt+Down move the picked chat or group,
+//! Ctrl+Enter shows the chat in the Claude app's main window, Alt+Up and
+//! Alt+Down move the picked chat or group (a favorite only inside
+//! Favorites),
 //! F2 renames the picked group, N opens the picked chat's note box, K
 //! keeps the picked chat always listed (or stops keeping it),
 //! Ctrl+C copies the picked chat's name, and
@@ -331,9 +333,11 @@ fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
 }
 
 /// Alt+Up or Alt+Down: the picked chat moves past its neighbour (into the
-/// next group at a group's edge); a picked group moves one place.
+/// next group at a group's edge); a picked favorite moves one place inside
+/// Favorites, and the numbers follow; a picked group moves one place.
 fn move_picked(lines: &[Line], state: &mut DeckUi, up: bool) {
     match state.selected.clone() {
+        Some(Pick::Chat(key)) if super::favorites::step_picked(state, &key, up) => {}
         Some(Pick::Chat(key)) => {
             let placed: Vec<Placed> = kinds(lines)
                 .into_iter()

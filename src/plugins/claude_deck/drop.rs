@@ -1,8 +1,11 @@
 //! Where a dragged chat or group lands, worked out from the lines as they
 //! are on screen, and where Alt+Up and Alt+Down move a chat. No drawing
-//! here, so every rule is tested.
+//! here, so every rule is tested. The Favorites group is apart: a favorite
+//! lands only among the favorites (`favorite_spot`), and nothing else lands
+//! in it or above it.
 
 use super::edit::{GroupSpot, Spot};
+use super::favorites::GROUP_ID as FAVORITES;
 use super::model::Line;
 
 /// What a line on screen is, for dragging.
@@ -82,10 +85,34 @@ fn spans(lines: &[Placed]) -> Vec<GroupSpan> {
     groups
 }
 
+/// The project groups on screen, without Favorites.
+fn project_spans(lines: &[Placed]) -> Vec<GroupSpan> {
+    spans(lines)
+        .into_iter()
+        .filter(|group| group.id != FAVORITES)
+        .collect()
+}
+
+/// Where a favorite dropped at height `y` lands: before this favorite
+/// (None: after the last), and the height of the line that shows it. Over
+/// the rest of the list it lands at the nearest end of the group, since a
+/// favorite cannot leave it. None while the group is folded.
+pub fn favorite_spot(lines: &[Placed], y: f32) -> Option<(Option<String>, f32)> {
+    let groups = spans(lines);
+    let group = groups.iter().find(|group| group.id == FAVORITES)?;
+    let last = group.families.last()?;
+    for family in &group.families {
+        if y < (family.top + family.bottom) / 2.0 {
+            return Some((Some(family.key.clone()), family.top));
+        }
+    }
+    Some((None, last.bottom))
+}
+
 /// Where a chat dropped at height `y` lands, and the height of the line
 /// that shows it. None over the cold or hidden lines.
 pub fn chat_spot(lines: &[Placed], y: f32) -> Option<(Spot, f32)> {
-    let groups = spans(lines);
+    let groups = project_spans(lines);
     for group in &groups {
         if y < group.header.0 {
             break;
@@ -125,7 +152,7 @@ fn below_groups(lines: &[Placed], y: f32) -> bool {
 /// Where a group dropped at height `y` lands, and the height of the line
 /// that shows it.
 pub fn group_spot(lines: &[Placed], y: f32) -> Option<(GroupSpot, f32)> {
-    let groups = spans(lines);
+    let groups = project_spans(lines);
     let first = groups.first()?;
     if y < first.header.0 {
         return Some((GroupSpot::Before(first.id.clone()), first.header.0));
@@ -149,7 +176,7 @@ pub fn group_spot(lines: &[Placed], y: f32) -> Option<(GroupSpot, f32)> {
 /// Where Alt+Up (`up`) or Alt+Down moves the chat `key`: past the chat
 /// above or below it, and from the edge of a group into the next group.
 pub fn step_chat(lines: &[Placed], key: &str, up: bool) -> Option<Spot> {
-    let groups = spans(lines);
+    let groups = project_spans(lines);
     let (g, at) = groups.iter().enumerate().find_map(|(g, group)| {
         group
             .families

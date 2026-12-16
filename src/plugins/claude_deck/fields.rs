@@ -207,6 +207,12 @@ pub(super) fn fields() -> Vec<SettingField> {
             help: tasks::hide::TASKS_HELP,
             kind: FieldKind::Text,
         },
+        SettingField {
+            key: favorites::KEY,
+            label: favorites::LABEL,
+            help: favorites::HELP,
+            kind: FieldKind::Text,
+        },
     ]
 }
 
