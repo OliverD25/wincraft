@@ -23,6 +23,7 @@ use super::super::window::{empty_words, DeckUi};
 use super::draw_old;
 use super::hide::{Group, Hidden};
 use super::read::Project;
+use super::sort;
 use super::{
     counts_text, lines, open, picks, Line, Pick, View, EMPTY, HIDE_TASK, OPEN_CHAT, OPEN_FILE,
     READING,
@@ -86,6 +87,7 @@ pub(in crate::plugins::claude_deck) fn show(
         tasks.group_open,
     );
     state.tasks.picks = picks(&views, &shown);
+    sort::row(ui, tokens, &mut state.tasks.sort, to_host);
     let mut act = None;
     egui::ScrollArea::vertical()
         .auto_shrink(false)

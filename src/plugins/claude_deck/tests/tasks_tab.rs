@@ -25,6 +25,7 @@ fn project(name: &str, text: &str) -> Project {
         modified: std::time::SystemTime::now(),
         tasks: Arc::new(tasks(text)),
         chat: None,
+        chat_at: 0,
     }
 }
 
@@ -135,4 +136,16 @@ fn with_nothing_open_the_tab_says_so() {
     deck.state.news.tab = Tab::Tasks;
     let painted = deck.settle();
     assert!(painted.has(tasks::EMPTY), "{:?}", painted.texts);
+}
+
+#[test]
+fn the_sort_row_shows_the_current_order_and_follows_the_setting() {
+    let mut deck = deck();
+    deck.state.news.tab = Tab::Tasks;
+    let painted = deck.settle();
+    assert!(painted.has(tasks::sort::PREFIX), "{:?}", painted.texts);
+    assert!(painted.has(tasks::sort::LATEST));
+    deck.settings.tasks_sort = tasks::sort::Sort::Name;
+    let painted = deck.settle();
+    assert!(painted.has(tasks::sort::NAME), "{:?}", painted.texts);
 }

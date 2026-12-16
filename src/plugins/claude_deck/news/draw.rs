@@ -61,6 +61,7 @@ pub(in crate::plugins::claude_deck) fn body(
     state.tasks.tick(
         &look.settings.task_folders,
         &look.settings.hidden,
+        look.settings.tasks_sort,
         move || {
             ctx.request_repaint_of(super::super::window::viewport_id());
         },

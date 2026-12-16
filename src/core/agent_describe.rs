@@ -120,8 +120,8 @@ pub const VERBS: [Verb; 18] = [
     },
     Verb {
         name: "tasks.list",
-        usage: "wincraft tasks list [--project <name>]",
-        summary: "The tasks that wait for you in each project's docs/my-tasks.md, ready and waiting, as ClaudeDeck's Tasks tab shows them. Only reads; runs in the terminal, WinCraft need not be running",
+        usage: "wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>]",
+        summary: "The tasks that wait for you in each project's docs/my-tasks.md, ready and waiting, as ClaudeDeck's Tasks tab shows them, in the saved Sort order unless --sort says one. Only reads; runs in the terminal, WinCraft need not be running",
         risk: Risk::Low,
         changes: false,
     },

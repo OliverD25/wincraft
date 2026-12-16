@@ -188,3 +188,24 @@ fn tasks_hide_and_show_take_a_project_and_an_optional_number() {
         "a number is needed"
     );
 }
+
+#[test]
+fn tasks_list_takes_a_sort_word() {
+    let sort_of = |words: &[&str]| match parse(&args(words)).unwrap().unwrap().cli {
+        Cli::Tasks { sort, .. } => sort,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(sort_of(&["tasks", "list"]), None);
+    assert_eq!(
+        sort_of(&["tasks", "list", "--sort", "ready"]),
+        Some(Sort::MostReady)
+    );
+    assert_eq!(
+        sort_of(&["tasks", "list", "--sort=oldest"]),
+        Some(Sort::OldestTask)
+    );
+    assert!(parse(&args(&["tasks", "list", "--sort", "newest"]))
+        .unwrap()
+        .is_err());
+    assert!(parse(&args(&["tasks", "list", "--sort"])).unwrap().is_err());
+}

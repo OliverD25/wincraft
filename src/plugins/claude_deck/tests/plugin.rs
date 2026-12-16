@@ -111,6 +111,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Token mark counts",
             "Servers (ssh names)",
             "Task folders",
+            "Sort tasks by",
             "Hidden projects",
             "Old projects shown",
             "Hidden tasks",

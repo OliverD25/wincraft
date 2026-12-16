@@ -40,6 +40,8 @@ pub struct Project {
     /// The newest chat of the project or its worktrees that is not
     /// archived: its id and title.
     pub chat: Option<(String, String)>,
+    /// When that chat was last active; 0 with no chat.
+    pub chat_at: u64,
 }
 
 impl Project {
@@ -98,6 +100,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
             let tasks = tasks_of(&file, modified, cache)?;
             Some(Project {
                 name: name_of(&repo),
+                chat_at: chats.get(&at).map_or(0, |(at, _, _)| *at),
                 chat: chats.remove(&at).map(|(_, id, title)| (id, title)),
                 path: repo,
                 file,

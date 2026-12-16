@@ -607,7 +607,13 @@ close a task in the project's chat, as before ("done 3").
   **Hidden projects**, **Old projects shown** (old projects you brought
   back) and **Hidden tasks** (`folder#number#code`). Entries are split by
   `|`, because Windows does not allow that sign in a folder name.
-- Agents: `wincraft tasks list [--project <name>]` gives the same as JSON,
+- Sort: the **Sort:** button at the top picks the order of the projects:
+  **Latest chat** (default: the project whose chat was active last comes
+  first), **Most ready tasks**, **Recently changed list**, **Oldest task
+  first** (by the Added date) or **Name A-Z**. Each item in the menu says
+  what it does. The old and hidden group stays at the bottom. The choice
+  is the setting **Sort tasks by**.
+- Agents: `wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>]` gives the same as JSON,
   with `old`, `hidden` and `hidden_tasks` per project and `hidden` per
   task; it still lists everything. `wincraft tasks hide <project>
   [<number>] [--dry-run]` and `wincraft tasks show <project> [<number>]

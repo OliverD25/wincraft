@@ -242,7 +242,14 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
             verb.usage
                 .split_whitespace()
                 .skip(1)
-                .filter(|word| !word.starts_with('['))
+                // An optional `[--flag <value>]` is left out whole.
+                .scan(false, |inside, word| {
+                    let skip = *inside || word.starts_with('[');
+                    *inside = skip && !word.ends_with(']');
+                    Some((skip, word))
+                })
+                .filter(|(skip, _)| !skip)
+                .map(|(_, word)| word)
                 .map(|word| {
                     word.replace("[.<action>]", "")
                         .replace("<plugin>.<key>", "a.b")

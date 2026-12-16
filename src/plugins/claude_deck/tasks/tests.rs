@@ -196,6 +196,7 @@ fn project(name: &str, text: &str, chat: bool) -> Project {
         modified: SystemTime::now(),
         tasks: Arc::new(parse_tasks(text)),
         chat: chat.then(|| ("id".to_string(), "Chat".to_string())),
+        chat_at: 0,
     }
 }
 
@@ -288,8 +289,8 @@ fn old_and_hidden_projects_go_to_the_bottom_group_and_do_not_count() {
         groups,
         vec![
             ("a", Group::Normal),
-            ("fresh", Group::Normal),
             ("chatted", Group::Normal),
+            ("fresh", Group::Normal),
             ("old", Group::Bottom { hidden: false }),
         ]
     );
@@ -391,7 +392,7 @@ fn the_agent_answer_flags_old_and_hidden() {
     let projects = vec![project("a", LIST, true), old_project("old", 20, false)];
     let mut hidden = hide::Hidden::default();
     hidden.hide_task(&projects[0].path, &projects[0].tasks[0]);
-    let reply = cli::answer(&projects, &hidden, None);
+    let reply = cli::answer(&projects, &hidden, None, Sort::Name);
     let list = reply["data"]["projects"].as_array().unwrap();
     assert_eq!(
         (list[0]["old"].clone(), list[0]["hidden"].clone()),
@@ -403,7 +404,7 @@ fn the_agent_answer_flags_old_and_hidden() {
     assert_eq!(list[0]["ready"], 2, "it still lists everything");
     assert_eq!(list[1]["old"], true);
     hidden.hide_project(&projects[1].path);
-    let reply = cli::answer(&projects, &hidden, Some("old"));
+    let reply = cli::answer(&projects, &hidden, Some("old"), Sort::Name);
     assert_eq!(reply["data"]["projects"][0]["hidden"], true);
 }
 
@@ -451,7 +452,7 @@ fn folding_and_opening_a_task() {
 #[test]
 fn the_agent_answer_has_the_counts_and_the_tasks() {
     let projects = vec![project("a", LIST, true), project("empty", "", false)];
-    let reply = cli::answer(&projects, &hide::Hidden::default(), None);
+    let reply = cli::answer(&projects, &hide::Hidden::default(), None, Sort::Name);
     assert_eq!(reply["ok"], true);
     let data = &reply["data"];
     assert_eq!(
@@ -465,9 +466,14 @@ fn the_agent_answer_has_the_counts_and_the_tasks() {
     assert_eq!(a["tasks"][0]["kind"], "click");
     assert_eq!(a["tasks"][0]["line"], 3);
     assert_eq!(data["projects"][1]["ready"], 0, "listed with 0");
-    let one = cli::answer(&projects, &hide::Hidden::default(), Some("A"));
+    let one = cli::answer(&projects, &hide::Hidden::default(), Some("A"), Sort::Name);
     assert_eq!(one["data"]["projects"].as_array().unwrap().len(), 1);
-    let missing = cli::answer(&projects, &hide::Hidden::default(), Some("nope"));
+    let missing = cli::answer(
+        &projects,
+        &hide::Hidden::default(),
+        Some("nope"),
+        Sort::Name,
+    );
     assert_eq!(missing["ok"], false);
     assert!(cli::plain(&reply["data"]).contains("a  2 ready \u{b7} 1 waiting"));
 }

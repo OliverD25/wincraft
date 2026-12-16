@@ -13,6 +13,7 @@ use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
 use crate::plugins::claude_deck::tasks::cli::Verb as TasksVerb;
+use crate::plugins::claude_deck::tasks::sort::Sort;
 
 /// The first words that make the arguments an agent command.
 const NOUNS: [&str; 10] = [
@@ -38,6 +39,8 @@ pub enum Cli {
     Tasks {
         verb: TasksVerb,
         project: Option<String>,
+        /// `tasks list --sort`: None takes the saved setting.
+        sort: Option<Sort>,
         number: Option<u32>,
         dry_run: bool,
         actor: String,
@@ -63,6 +66,16 @@ pub fn parse(args: &[String]) -> Option<Result<Parsed, Usage>> {
     Some(parse_words(&args[1..]))
 }
 
+fn sort_word(word: &str) -> Result<Sort, Usage> {
+    Sort::from_word(word).ok_or_else(|| {
+        let words: Vec<&str> = Sort::ALL.iter().map(|sort| sort.word()).collect();
+        usage(
+            &format!("\"{word}\" is not a sort order"),
+            &format!("wincraft tasks list --sort <{}>", words.join("|")),
+        )
+    })
+}
+
 fn usage(message: &str, hint: &str) -> Usage {
     (message.to_string(), hint.to_string())
 }
@@ -73,6 +86,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut help = false;
     let mut goal = None;
     let mut project = None;
+    let mut sort = None;
     let mut words: Vec<String> = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -102,6 +116,14 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             other if other.starts_with("--project=") => {
                 project = Some(other["--project=".len()..].to_string())
             }
+            "--sort" => {
+                sort = Some(sort_word(
+                    rest.next().map(String::as_str).unwrap_or_default(),
+                )?)
+            }
+            other if other.starts_with("--sort=") => {
+                sort = Some(sort_word(&other["--sort=".len()..])?)
+            }
             other if other.starts_with("--") => {
                 return Err(usage(&format!("unknown flag {other}"), "wincraft help"))
             }
@@ -120,7 +142,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             .join(" ");
         Cli::Help((!topic.is_empty()).then_some(topic))
     } else {
-        door_or_describe(&words, word, dry_run, goal, project)?
+        door_or_describe(&words, word, dry_run, goal, project, sort)?
     };
     Ok(Parsed { cli, json })
 }
@@ -131,6 +153,7 @@ fn door_or_describe(
     dry_run: bool,
     goal: Option<String>,
     project: Option<String>,
+    sort: Option<Sort>,
 ) -> Result<Cli, Usage> {
     let request = |action: &str, target: Option<String>, value: Option<Value>| {
         Cli::Door(Request {
@@ -191,6 +214,7 @@ fn door_or_describe(
                 } else {
                     named
                 },
+                sort,
                 number,
                 dry_run,
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
@@ -300,6 +324,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             verb: verb @ (TasksVerb::Hide | TasksVerb::Show),
             project,
             number,
+            sort: _,
             dry_run,
             actor,
         } => answer(
@@ -312,8 +337,8 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             ),
             as_json,
         ),
-        Cli::Tasks { project, .. } => {
-            let reply = crate::plugins::claude_deck::tasks::cli::list(project.as_deref());
+        Cli::Tasks { project, sort, .. } => {
+            let reply = crate::plugins::claude_deck::tasks::cli::list(project.as_deref(), sort);
             if as_json || reply["ok"] != json!(true) {
                 answer(&reply, as_json)
             } else {

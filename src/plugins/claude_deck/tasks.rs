@@ -22,6 +22,7 @@
 //! - `hide`: what the user hid, and the "old project" rule (pure).
 //! - `draw`, `draw_old`, `keys`: the tab; `draw_old` is the folded group
 //!   at the bottom and the hide buttons.
+//! - `sort`: the order of the projects and the "Sort:" button.
 //! - `open`: the two buttons.
 //! - `cli`: `wincraft tasks list`.
 
@@ -33,6 +34,7 @@ mod keys;
 mod open;
 pub mod parse;
 pub mod read;
+pub mod sort;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -46,6 +48,7 @@ pub(super) use draw::show;
 use hide::{Group, Hidden};
 pub(super) use keys::keys;
 use read::Project;
+use sort::Sort;
 
 pub const TAB: &str = "Tasks";
 pub const EMPTY: &str = "Nothing waits for you in your projects.";
@@ -137,6 +140,10 @@ pub struct TasksUi {
     pub hidden: Hidden,
     /// The settings as the last frame saw them.
     seen: Hidden,
+    /// How the projects are ordered: the setting, or the pick not yet
+    /// seen in it.
+    pub sort: Sort,
+    seen_sort: Sort,
     /// The bottom group is unfolded.
     pub group_open: bool,
     /// The projects whose hidden tasks are listed.
@@ -154,7 +161,17 @@ pub struct TasksUi {
 impl TasksUi {
     /// Called each frame the tabs are drawn: takes what the thread read,
     /// and starts a read when one is due. `wake` repaints the window.
-    pub fn tick(&mut self, roots: &[String], hidden: &Hidden, wake: impl Fn() + Send + 'static) {
+    pub fn tick(
+        &mut self,
+        roots: &[String],
+        hidden: &Hidden,
+        sort: Sort,
+        wake: impl Fn() + Send + 'static,
+    ) {
+        if self.seen_sort != sort {
+            self.seen_sort = sort;
+            self.sort = sort;
+        }
         if self.seen != *hidden {
             self.seen = hidden.clone();
             self.hidden = hidden.clone();
@@ -218,7 +235,7 @@ impl TasksUi {
     }
 
     /// The listed projects as the tab shows them: the normal ones first,
-    /// then the bottom group (old and hidden), each by name.
+    /// then the bottom group (old and hidden), each in the chosen order.
     pub fn views(&self, now: SystemTime) -> Vec<View> {
         let mut views: Vec<View> = self
             .listed()
@@ -240,6 +257,7 @@ impl TasksUi {
                 }
             })
             .collect();
+        sort::order(&mut views, self.sort);
         views.sort_by_key(|view| view.group != Group::Normal);
         views
     }

@@ -180,6 +180,8 @@ pub struct Settings {
     pub task_folders: Vec<String>,
     /// What the Tasks tab hides.
     pub hidden: tasks::hide::Hidden,
+    /// How the Tasks tab orders its projects.
+    pub tasks_sort: tasks::sort::Sort,
 }
 
 impl Default for Settings {
@@ -210,6 +212,7 @@ impl Default for Settings {
             servers: Vec::new(),
             task_folders: Vec::new(),
             hidden: tasks::hide::Hidden::default(),
+            tasks_sort: tasks::sort::Sort::default(),
         }
     }
 }
@@ -280,6 +283,7 @@ impl Settings {
                 text(tasks::hide::SHOWN_KEY),
                 text(tasks::hide::TASKS_KEY),
             ),
+            tasks_sort: tasks::sort::Sort::read(settings),
         }
     }
 }
@@ -431,6 +435,7 @@ impl WinCraftPlugin for ClaudeDeck {
             tasks::hide::PROJECTS_KEY: "",
             tasks::hide::SHOWN_KEY: "",
             tasks::hide::TASKS_KEY: "",
+            tasks::sort::KEY: tasks::sort::Sort::default().label(),
         })
     }
 

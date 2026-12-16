@@ -9,7 +9,9 @@
 //! hide settings and sends each through the agent door as `setting set`,
 //! so the running WinCraft saves it and its notice with Undo appears.
 
+use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use serde_json::{json, Value};
@@ -20,6 +22,8 @@ use crate::core::config::{self, PluginConfig};
 
 use super::hide::{self, Group, Hidden};
 use super::read::{self, Project};
+use super::sort::{self, Sort};
+use super::View;
 use super::FOLDERS_KEY;
 
 pub const ACTION: &str = "tasks.list";
@@ -43,7 +47,7 @@ impl Verb {
 }
 
 /// The chats and task lists read now, and what the user hid.
-fn read_all() -> (Vec<Project>, Hidden) {
+fn read_all() -> (Vec<Project>, Hidden, Sort) {
     claude_sessions::read_now();
     let sessions = claude_sessions::sessions_where(|_| true);
     let settings = PluginConfig::load_in(&config::data_dir(), super::super::ID).settings;
@@ -60,13 +64,13 @@ fn read_all() -> (Vec<Project>, Hidden) {
         text(hide::TASKS_KEY),
     );
     let projects = read::read(&sessions, &roots, &mut read::Cache::default());
-    (projects, hidden)
+    (projects, hidden, Sort::read(&settings))
 }
 
 /// Reads the chats and the task lists now and answers.
-pub fn list(project: Option<&str>) -> Value {
-    let (projects, hidden) = read_all();
-    answer(&projects, &hidden, project)
+pub fn list(project: Option<&str>, sort: Option<Sort>) -> Value {
+    let (projects, hidden, saved) = read_all();
+    answer(&projects, &hidden, project, sort.unwrap_or(saved))
 }
 
 /// The project named by its folder name (any case) or its folder path.
@@ -92,7 +96,7 @@ fn unknown(projects: &[Project], name: &str, action: &str) -> Value {
 
 /// `wincraft tasks hide|show <project> [<number>]`.
 pub fn change(verb: Verb, project: &str, number: Option<u32>, dry_run: bool, actor: &str) -> Value {
-    let (projects, hidden) = read_all();
+    let (projects, hidden, _) = read_all();
     let (name, now) = match prepare(verb, &projects, &hidden, project, number) {
         Ok(done) => done,
         Err(reply) => return reply,
@@ -181,16 +185,40 @@ pub(super) fn prepare(
 }
 
 /// The reply for these projects, only the one named when `project` is
-/// set (its folder name, any case).
-pub fn answer(projects: &[Project], hidden: &Hidden, project: Option<&str>) -> Value {
-    let chosen: Vec<&Project> = projects
+/// set (its folder name, any case). The projects come in the order
+/// `sort` gives, with the old and hidden ones at the end, as on the tab.
+pub fn answer(projects: &[Project], hidden: &Hidden, project: Option<&str>, sort: Sort) -> Value {
+    let now = SystemTime::now();
+    let mut views: Vec<View> = projects
         .iter()
         .filter(|p| project.is_none_or(|name| p.name.eq_ignore_ascii_case(name.trim())))
+        .map(|p| View {
+            project: Project {
+                tasks: Arc::new(
+                    p.tasks
+                        .iter()
+                        .filter(|t| !hidden.is_task_hidden(&p.path, t))
+                        .cloned()
+                        .collect(),
+                ),
+                ..p.clone()
+            },
+            hidden_tasks: Vec::new(),
+            group: hidden.group(p, now),
+            old: hide::is_old(p.chat.is_some(), p.modified, now),
+        })
+        .collect();
+    sort::order(&mut views, sort);
+    views.sort_by_key(|view| view.group != Group::Normal);
+    let by_path: HashMap<&Path, &Project> =
+        projects.iter().map(|p| (p.path.as_path(), p)).collect();
+    let chosen: Vec<&Project> = views
+        .iter()
+        .filter_map(|view| by_path.get(view.project.path.as_path()).copied())
         .collect();
     if let (Some(name), true) = (project, chosen.is_empty()) {
         return unknown(projects, name, ACTION);
     }
-    let now = SystemTime::now();
     let ready: usize = chosen.iter().map(|p| p.ready()).sum();
     let waiting: usize = chosen.iter().map(|p| p.waiting()).sum();
     agent_door::ok(
@@ -198,6 +226,7 @@ pub fn answer(projects: &[Project], hidden: &Hidden, project: Option<&str>) -> V
         json!({
             "ready": ready,
             "waiting": waiting,
+            "sort": sort.word(),
             "projects": chosen.iter().map(|p| project_json(p, hidden, now)).collect::<Vec<_>>(),
         }),
     )
@@ -209,6 +238,7 @@ fn project_json(project: &Project, hidden: &Hidden, now: SystemTime) -> Value {
         "hidden": hidden.group(project, now) == Group::Bottom { hidden: true },
         "hidden_tasks": hidden.hidden_count(project),
         "name": project.name,
+        "chat_at": project.chat_at,
         "path": project.path.display().to_string(),
         "file": project.file.display().to_string(),
         "ready": project.ready(),

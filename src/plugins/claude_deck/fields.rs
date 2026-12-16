@@ -160,6 +160,18 @@ pub(super) fn fields() -> Vec<SettingField> {
             kind: FieldKind::Text,
         },
         SettingField {
+            key: tasks::sort::KEY,
+            label: tasks::sort::LABEL,
+            help: tasks::sort::HELP,
+            kind: FieldKind::Choice(&[
+                tasks::sort::LATEST,
+                tasks::sort::READY,
+                tasks::sort::CHANGED,
+                tasks::sort::OLDEST,
+                tasks::sort::NAME,
+            ]),
+        },
+        SettingField {
             key: tasks::hide::PROJECTS_KEY,
             label: tasks::hide::PROJECTS_LABEL,
             help: tasks::hide::PROJECTS_HELP,
