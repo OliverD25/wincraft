@@ -1,14 +1,20 @@
 //! The user switched to the Claude app while a question waits on the
-//! answer card: the app greys a held question out, so every held question
-//! goes to the app at once and the card closes, with nothing else shown.
-//! The window watch (`core::front_watch`) runs only while something is
-//! held; the card's one-second look checks too, in case a change was
-//! missed.
+//! answer card: the app greys a held question out, so the held questions
+//! of the chat that window shows go to the app at once, with nothing else
+//! shown. A Claude window whose chat WinCraft cannot tell (the main
+//! window titled "Claude") lets every held question go; one that shows
+//! another chat lets none go, so a question from chat A stays on the card
+//! while the user works in chat B. The window watch
+//! (`core::front_watch`) runs only while something is held; the card's
+//! one-second look checks too, in case a change was missed (a chat picked
+//! inside the main window changes its title, not the window in front).
 
 use std::sync::Arc;
 
-use crate::core::{claude_hold, front_watch, host};
+use crate::core::claude_hold::{self, Release, Reply};
+use crate::core::{clock, front_watch, host};
 
+use super::super::answer::form::Done;
 use super::super::ClaudeDeck;
 
 /// The `host::post_to_plugins` id the window watch sends.
@@ -25,19 +31,44 @@ impl ClaudeDeck {
         }
     }
 
-    /// Lets every held question go to the app when the Claude app came
-    /// to the front.
+    /// Lets held questions go to the app when a Claude app window is in
+    /// front: the ones of the chat it shows, or all of them.
     pub(in crate::plugins::claude_deck) fn front_check(&mut self) {
+        // Tests run while the tester's own Claude app may be in front.
+        if cfg!(test) {
+            return;
+        }
         let holding = self
             .notice
             .answers
             .lock()
             .is_ok_and(|board| board.open().next().is_some());
-        // Tests run while the tester's own Claude app may be in front.
-        if cfg!(test) || !holding || !claude_hold::releases(claude_hold::front_now(&[])) {
+        if !holding {
             return;
         }
-        log::info!("ClaudeDeck: the Claude app came to the front; held questions go to it");
-        self.pass_all();
+        let (front, shows) = claude_hold::front_now(&[]);
+        let release = claude_hold::releases(front, shows);
+        match &release {
+            Release::Nothing => {}
+            Release::All => {
+                log::info!("ClaudeDeck: the Claude app came to the front; held questions go to it");
+                self.pass_all();
+            }
+            Release::Chat(chat) => {
+                let now = clock::now_ms();
+                let Ok(mut board) = self.notice.answers.lock() else {
+                    return;
+                };
+                let ids = board.released(&release);
+                if !ids.is_empty() {
+                    log::info!(
+                        "ClaudeDeck: chat {chat} came to the front; its held questions go to it"
+                    );
+                }
+                for id in ids {
+                    board.finish(&id, Done::Reply(Reply::Pass), now);
+                }
+            }
+        }
     }
 }

@@ -215,31 +215,44 @@ pub fn sweep(dir: &Path, now: u64) {
 pub enum Front {
     /// The chat's own window.
     Chat,
-    /// Any window of the Claude desktop app. A chat shown inside the main
-    /// Claude window has no window of its own, so the user may be looking
-    /// at it; the app greys a held question out, so WinCraft lets it be.
+    /// A window of the Claude desktop app whose chat WinCraft cannot tell
+    /// (the main window titled "Claude"). The user may be looking at the
+    /// asking chat there; the app greys a held question out, so WinCraft
+    /// lets it be.
     ClaudeApp,
+    /// A window of the Claude desktop app that shows another chat, known
+    /// by its title or size. The user is busy with that chat, so the
+    /// question can wait on the card (2026-12-16: a question asked while
+    /// another chat was in front showed only "needs you").
+    OtherChat,
     /// One of WinCraft's own windows, the answer card among them.
     Own,
     Other,
 }
 
 /// Sorts the window in front: `is_chat` when it is the chat's own
-/// window, `pid` its process, `exe` that process's program path.
-pub fn front_kind(is_chat: bool, pid: u32, own_pid: u32, exe: &str) -> Front {
+/// window, `shows_chat` when it shows a chat WinCraft can name, `pid` its
+/// process, `exe` that process's program path.
+pub fn front_kind(is_chat: bool, shows_chat: bool, pid: u32, own_pid: u32, exe: &str) -> Front {
     if is_chat {
         Front::Chat
     } else if pid != 0 && pid == own_pid {
         Front::Own
     } else if crate::core::claude_waits::is_claude_app(exe) {
-        Front::ClaudeApp
+        if shows_chat {
+            Front::OtherChat
+        } else {
+            Front::ClaudeApp
+        }
     } else {
         Front::Other
     }
 }
 
-/// The window in front now, sorted; `chat` are the chat's own windows.
-pub fn front_now(chat: &[isize]) -> Front {
+/// The window in front now, sorted, and for a Claude app window the chat
+/// it shows (ClaudeDeck's id), when WinCraft can tell; `chat` are the
+/// asking chat's own windows.
+pub fn front_now(chat: &[isize]) -> (Front, Option<String>) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetWindowThreadProcessId,
     };
@@ -253,17 +266,23 @@ pub fn front_now(chat: &[isize]) -> Front {
     } else {
         crate::core::windows_list::exe_path(pid)
     };
-    front_kind(
-        chat.contains(&(hwnd as isize)),
-        pid,
-        std::process::id(),
-        &exe,
-    )
+    let is_chat = chat.contains(&(hwnd as isize));
+    let shows = if !is_chat && crate::core::claude_waits::is_claude_app(&exe) {
+        crate::core::claude_windows::chats_of(&[hwnd as isize])
+            .into_iter()
+            .next()
+            .map(|(_, id)| id)
+    } else {
+        None
+    };
+    let front = front_kind(is_chat, shows.is_some(), pid, std::process::id(), &exe);
+    (front, shows)
 }
 
 /// Why WinCraft does not hold; None when it holds. It holds only when the
-/// user switched it on, neither the chat's own window nor the Claude app is
-/// in front, Windows does not ask for quiet, and the hook's timeout in
+/// user switched it on, neither the chat's own window nor a Claude app
+/// window that may show it is in front (one that shows another chat is
+/// fine), Windows does not ask for quiet, and the hook's timeout in
 /// settings.json leaves room for the hold.
 pub fn refusal(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> Option<&'static str> {
     if hold_s == 0 {
@@ -291,11 +310,27 @@ pub fn agree(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> u64 {
     }
 }
 
-/// While questions are held: whether the window that came to the front
-/// lets them go to the app at once. Only the Claude app does; WinCraft's
-/// own card taking the keyboard never does.
-pub fn releases(front: Front) -> bool {
-    front == Front::ClaudeApp
+/// Which held questions the window in front lets go to the app at once.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Release {
+    Nothing,
+    /// A Claude app window whose chat WinCraft cannot tell: the user may
+    /// be looking at any of them.
+    All,
+    /// A Claude app window that shows this chat (ClaudeDeck's id): only
+    /// its questions go.
+    Chat(String),
+}
+
+/// While questions are held: which ones the window in front (`front_now`
+/// with no chat windows) lets go to the app. Only the Claude app does;
+/// WinCraft's own card taking the keyboard never does.
+pub fn releases(front: Front, shows: Option<String>) -> Release {
+    match (front, shows) {
+        (Front::ClaudeApp, _) | (Front::OtherChat, None) => Release::All,
+        (Front::OtherChat, Some(chat)) => Release::Chat(chat),
+        _ => Release::Nothing,
+    }
 }
 
 /// The `WM_COPYDATA` result for a hold of `secs`.

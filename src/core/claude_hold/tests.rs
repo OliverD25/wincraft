@@ -171,19 +171,55 @@ fn answered_chats_and_new_requests_are_remembered() {
 #[test]
 fn the_window_in_front_is_sorted_and_only_the_claude_app_releases() {
     let claude = r"C:\Program Files\WindowsApps\Claude_1.2.3_x64__abc\app\claude.exe";
-    assert_eq!(front_kind(true, 7, 1, claude), Front::Chat);
-    assert_eq!(front_kind(false, 7, 1, claude), Front::ClaudeApp);
+    assert_eq!(front_kind(true, false, 7, 1, claude), Front::Chat);
+    assert_eq!(front_kind(true, true, 7, 1, claude), Front::Chat);
+    assert_eq!(front_kind(false, false, 7, 1, claude), Front::ClaudeApp);
+    assert_eq!(front_kind(false, true, 7, 1, claude), Front::OtherChat);
     assert_eq!(
-        front_kind(false, 1, 1, r"C:\Tools\wincraft.exe"),
+        front_kind(false, false, 1, 1, r"C:\Tools\wincraft.exe"),
         Front::Own
     );
     assert_eq!(
-        front_kind(false, 9, 1, r"C:\Windows\notepad.exe"),
+        front_kind(false, false, 9, 1, r"C:\Windows\notepad.exe"),
         Front::Other
     );
-    assert_eq!(front_kind(false, 0, 0, ""), Front::Other, "no window");
-    assert!(releases(Front::ClaudeApp));
-    assert!(!releases(Front::Own), "the card taking the keyboard");
-    assert!(!releases(Front::Other));
-    assert!(!releases(Front::Chat), "a terminal chat's own window");
+    assert_eq!(
+        front_kind(false, false, 0, 0, ""),
+        Front::Other,
+        "no window"
+    );
+    assert_eq!(releases(Front::ClaudeApp, None), Release::All);
+    assert_eq!(
+        releases(Front::OtherChat, Some("b".into())),
+        Release::Chat("b".into())
+    );
+    assert_eq!(releases(Front::OtherChat, None), Release::All);
+    assert_eq!(
+        releases(Front::Own, None),
+        Release::Nothing,
+        "the card taking the keyboard"
+    );
+    assert_eq!(releases(Front::Other, None), Release::Nothing);
+    assert_eq!(
+        releases(Front::Chat, None),
+        Release::Nothing,
+        "a terminal chat's own window"
+    );
+}
+
+/// 2026-12-16: chat A asked with AskUserQuestion while the user had chat B
+/// in front in the Claude app. WinCraft refused the hold ("Claude in
+/// front"), so only "needs you" showed and no answer card came up.
+#[test]
+fn a_question_waits_on_the_card_while_the_claude_app_shows_another_chat() {
+    let claude = r"C:\Program Files\WindowsApps\Claude_1.2.3_x64__abc\app\claude.exe";
+    let other_chat = front_kind(false, true, 7, 1, claude);
+    assert_eq!(agree(120, other_chat, false, true), 120);
+    assert_eq!(refusal(120, other_chat, false, true), None);
+    let unknown = front_kind(false, false, 7, 1, claude);
+    assert_eq!(
+        agree(120, unknown, false, true),
+        0,
+        "a Claude window whose chat WinCraft cannot tell may show the asking chat"
+    );
 }
