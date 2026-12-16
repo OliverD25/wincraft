@@ -8,57 +8,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
-### 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.165)
-
-- **State:** Ready to test. 0.20.165 is released (checked 2026-12-15). The hotkey is now Win+Alt+Q, because PowerToys Advanced Paste holds Win+Alt+V.
-- **Kind:** test · **Added:** 2026-12-15 (PC)
-- **Why:** you asked to search your Bitwarden passwords from WinCraft
-  (Q&A 2026-12-15). The new Bitwarden plugin uses the official Bitwarden
-  CLI (`bw`), which this chat installed on 2026-12-15 (version 2026.11.2).
-  The CLI needs one sign-in, which only you can do, because it asks for
-  your master password.
-- **Agent can check:** that `bw status` says "locked" or "unlocked" after
-  step 2 (it prints no secrets).
-
-**Steps**
-
-1. Open a new PowerShell window (Start menu, type "PowerShell", `Enter`).
-   It must be PowerShell, not WSL: WinCraft uses the Windows `bw`.
-2. Type the command below and press `Enter`. Type your Bitwarden email,
-   your master password and, if asked, your two-step code. It ends with
-   "You are logged in!". Close the window.
-
-   ```powershell
-   bw login
-   ```
-
-3. Update WinCraft: press `Alt+Space`, type "update", pick
-   **Update WinCraft**, press `Enter`. The palette's last line then shows
-   v0.20.165.
-4. Your WinCraft saved the old hotkey, so set the new one once: right-click
-   the WinCraft tray icon, click **Settings…**, then **Hotkeys** in the
-   left list. Type "Bitwarden" in **Search by name, plugin or keys**.
-   Click the row **Bitwarden: Search** and click **Reset to default**. The
-   row now shows `Win+Alt+Q`. Close Settings.
-   Then press `Win+Alt+Q`. The palette opens with `bw ` typed and one row,
-   **Unlock Bitwarden**. Press `Enter`. The box **WinCraft · Unlock
-   Bitwarden** opens. Type your master password and press `Enter`.
-5. The palette opens again on `bw `. Type part of a site name, for
-   example "git". Your matching logins show.
-6. Press `Enter` on one. A balloon says "Password copied. WinCraft clears
-   it in 30 seconds." Paste it into Notepad to see it arrived, then wait
-   30 seconds and paste again: nothing comes. Press `Win+V`: the password
-   is not in the clipboard history.
-7. On another login try `Shift+Enter` (copies the username), `Tab` (opens
-   the site), and `Ctrl+Enter` on one with a 2FA code (copies the code;
-   Bitwarden gives codes only with Premium).
-8. Press `Win+L` and sign in to Windows again. Press `Win+Alt+Q`: the row
-   is **Unlock Bitwarden** again.
-9. Tell this chat "done 80", or what looked wrong.
-
-**Done when:** search finds your logins, the copies work and clear, and
-the vault locks with Windows.
-
 ### 83. Try Bitwarden word search, cards and notes (0.20.168)
 
 - **State:** Ready to test. 0.20.168 is released (checked 2026-12-15); it adds card fields from notes and the Show window keys.

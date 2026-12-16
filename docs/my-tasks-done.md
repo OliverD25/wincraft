@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 80. Sign in to the Bitwarden CLI once, then try Bitwarden search (0.20.165) (done 2026-12-16): works; the user asked for a key for the Show action, sent to WinCraft Rust.
 - 70. Try "Always keep" and the moving status marks in ClaudeDeck (added 2026-12-14, done 2026-12-16): closed by the user ("done 70") before its wait date of 2026-12-28.
 - 79. Try Recently handled in the Waits for you tab (0.20.162) (done 2026-12-16): works, the user said "done 79".
 - 78. Try kept chats without their own window in ClaudeDeck (0.20.161) (done 2026-12-16): works, the user said "task 78 done".
