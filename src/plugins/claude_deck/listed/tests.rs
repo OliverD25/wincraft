@@ -247,6 +247,7 @@ fn searched(kept: bool, can_keep: bool) -> Searched {
         away: None,
         kept,
         can_keep,
+        server: None,
     }
 }
 

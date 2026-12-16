@@ -352,6 +352,15 @@ The palette (`Alt+Space` or your palette hotkey) finds the same chats under
 **ClaudeDeck chats**: `Enter` brings an open chat's window to the front, or
 opens a closed chat in the Claude app.
 
+Type `cc` and a space in the palette to search only ClaudeDeck chats. Inside
+this scope the chats on your servers are found too, with the same keys:
+`Enter` opens a terminal on the server in the chat's folder (what a click on
+it does in the window), and `Shift+Enter` keeps it or stops keeping it. An
+empty `cc ` lists every chat, newest first. The scope matches names, notes,
+projects and groups only, never the text of a chat. Server chats are known
+only while the ClaudeDeck window has read the servers; hidden chats are not
+listed. Without `cc` the palette shows the PC chats only, as before.
+
 ## Quick access numbers
 
 ClaudeDeck can give a chat a QuickJump number, so `` Win+` `` and a digit

@@ -7,6 +7,12 @@
 //! are listed also after the app archived them: "· archived" ends their
 //! second line. Shift+Enter keeps a chat always listed, or stops keeping
 //! it, as K does in the list; the palette stays open.
+//!
+//! Behind the scope word `cc` ("cc verdict") the same provider searches
+//! only ClaudeDeck chats and adds the chats on the servers; an empty `cc `
+//! lists them all, newest first. Only names, notes, projects and groups are
+//! matched, never the text of a chat. Enter on a server chat opens a
+//! terminal there, as a click on it in the window does.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -19,6 +25,8 @@ use super::super::keep::{self, Away};
 use super::super::labels::{status_words, time_label};
 use super::super::model::{self, Archived, Chat, Line, Mark, View};
 use super::super::open_app;
+use super::super::servers::draw::OPEN_TERMINAL;
+use super::super::servers::{group_name, HostView};
 use super::super::store::{self, Saved};
 use super::super::window::DeckUi;
 use super::super::{Handle, ID};
@@ -27,7 +35,10 @@ use super::{hits, needle, parts, project_of, unfolded, Head, COLD_GROUP};
 pub const GROUP: &str = "ClaudeDeck chats";
 pub const BRING: &str = "Bring to front";
 pub const OPENS: &str = "Opens the chat";
+/// The word that, with a space after it, searches only ClaudeDeck chats.
+pub const SCOPE: &str = "cc";
 const OPEN_COMMAND: &str = "open:";
+const TERMINAL_COMMAND: &str = "term:";
 const KEEP_COMMAND: &str = "keep:";
 /// A match outside the name ranks a little below one in it.
 const NOT_IN_NAME: i32 = 5;
@@ -50,6 +61,16 @@ pub struct Searched {
     pub kept: bool,
     /// Can be kept: not a fork in a terminal.
     pub can_keep: bool,
+    /// Set for a chat on a server.
+    pub server: Option<ServerAt>,
+}
+
+/// Where a server chat runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerAt {
+    /// The server's ssh name.
+    pub name: String,
+    pub folder: Option<String>,
 }
 
 /// The chats that can be searched, from lines built with nothing folded.
@@ -74,6 +95,7 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
                 away: line.chat.away,
                 kept: line.kept,
                 can_keep: keep::can_keep(line),
+                server: None,
             });
         }
     }
@@ -97,6 +119,33 @@ pub fn from_chats(
         cold_ms: settings.cold_ms(),
     };
     searched(&model::lines(chats, archived, &view, now))
+}
+
+/// The chats on the servers, as the window lists them (not the hidden ones).
+pub fn from_servers(views: &[(String, HostView)], saved: &Saved) -> Vec<Searched> {
+    let mut out = Vec::new();
+    for (server, host) in views {
+        for chat in host.chats.iter().filter(|c| !saved.hidden.contains(&c.id)) {
+            out.push(Searched {
+                id: chat.id.clone(),
+                title: chat.title.clone(),
+                note: saved.notes.get(&chat.id).cloned(),
+                project: chat.folder.as_deref().map(model::group_name),
+                group: group_name(server),
+                mark: chat.mark,
+                since: chat.since,
+                window: None,
+                away: None,
+                kept: saved.kept.contains_key(&chat.id),
+                can_keep: true,
+                server: Some(ServerAt {
+                    name: server.clone(),
+                    folder: chat.folder.clone(),
+                }),
+            });
+        }
+    }
+    out
 }
 
 /// How well a chat matches, or None when it does not.
@@ -125,8 +174,18 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
     parts.push(status_words(chat.mark).to_string());
     parts.push(time_label(chat.since, now));
     parts.extend(chat.away.map(|away| away.tag().to_string()));
-    let (icon, choice) = match chat.window {
-        Some(hwnd) => (
+    let (icon, choice) = match (&chat.server, chat.window) {
+        (Some(_), _) => (
+            IconRef::Glyph(Glyph::Deck),
+            Choice {
+                label: OPEN_TERMINAL.to_string(),
+                action: Action::Provider {
+                    provider: ID.to_string(),
+                    command: format!("{TERMINAL_COMMAND}{}", chat.id),
+                },
+            },
+        ),
+        (None, Some(hwnd)) => (
             IconRef::Window {
                 hwnd,
                 exe: PathBuf::new(),
@@ -136,7 +195,7 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
                 action: Action::Activate(hwnd),
             },
         ),
-        None => (
+        (None, None) => (
             IconRef::Glyph(Glyph::Deck),
             Choice {
                 label: OPENS.to_string(),
@@ -191,10 +250,38 @@ pub fn rows(chats: &[Searched], text: &str, limit: usize, now: u64) -> Vec<Resul
         .collect()
 }
 
+/// The rows inside the scope: every chat, the PC's and the servers', that
+/// matches, best first; with nothing typed, all of them, newest first.
+pub fn scoped_rows(chats: &[&Searched], text: &str, limit: usize, now: u64) -> Vec<ResultItem> {
+    let needle = needle(text);
+    let limit = limit.max(1);
+    if needle.is_empty() {
+        let mut all: Vec<&Searched> = chats.to_vec();
+        all.sort_by_key(|chat| std::cmp::Reverse(chat.since));
+        return all
+            .into_iter()
+            .take(limit)
+            .map(|chat| row(chat, 0, now))
+            .collect();
+    }
+    let mut found: Vec<(i32, &Searched)> = chats
+        .iter()
+        .filter_map(|chat| score(chat, text, &needle).map(|score| (score, *chat)))
+        .collect();
+    found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
+    found
+        .into_iter()
+        .take(limit)
+        .map(|(score, chat)| row(chat, score, now))
+        .collect()
+}
+
 pub struct Chats {
     shared: Handle,
     state: Arc<Mutex<DeckUi>>,
-    chats: Vec<Searched>,
+    pub(super) chats: Vec<Searched>,
+    /// The chats on the servers, which only the scope `cc` lists.
+    pub(super) servers: Vec<Searched>,
     /// The arrangement read from its file, while the window has none.
     saved: Option<Saved>,
 }
@@ -205,6 +292,7 @@ impl Chats {
             shared,
             state,
             chats: Vec::new(),
+            servers: Vec::new(),
             saved: None,
         }
     }
@@ -223,6 +311,8 @@ impl Chats {
         };
         if !state.chats.is_empty() {
             self.chats = from_chats(&state.chats, &state.archived, &state.saved, &settings, now);
+            let views = state.servers.views_with(|_| true);
+            self.servers = from_servers(&views, &state.saved);
             return;
         }
         drop(state);
@@ -249,7 +339,8 @@ impl Chats {
     /// Keeps the chat or stops keeping it, in the window's arrangement
     /// when the window has read it, else in the file.
     fn toggle_keep(&mut self, id: &str) {
-        let Some(chat) = self.chats.iter_mut().find(|chat| chat.id == id) else {
+        let all = self.chats.iter_mut().chain(self.servers.iter_mut());
+        let Some(chat) = all.into_iter().find(|chat| chat.id == id) else {
             return;
         };
         if !chat.can_keep {
@@ -283,11 +374,19 @@ impl SearchProvider for Chats {
     }
 
     fn name(&self) -> &'static str {
-        GROUP
+        "ClaudeDeck"
     }
 
     fn description(&self) -> &'static str {
-        "Find a ClaudeDeck chat by its name, note, project or group"
+        "Find a ClaudeDeck chat by its name, note, project or group; here also the chats on your servers"
+    }
+
+    fn scope(&self) -> Option<&'static str> {
+        Some(SCOPE)
+    }
+
+    fn placeholder(&self) -> &'static str {
+        "Search ClaudeDeck chats\u{2026}"
     }
 
     fn blended(&self) -> bool {
@@ -303,18 +402,25 @@ impl SearchProvider for Chats {
         if self.chats.is_empty() {
             self.take();
         }
-        rows(
-            &self.chats,
-            &query.text,
-            query.limit,
-            claude_sessions::now_ms(),
-        )
+        let now = claude_sessions::now_ms();
+        if query.prefix.is_some() {
+            let all: Vec<&Searched> = self.chats.iter().chain(&self.servers).collect();
+            return scoped_rows(&all, &query.text, query.limit, now);
+        }
+        rows(&self.chats, &query.text, query.limit, now)
     }
 
     fn act(&mut self, command: &str, _context: &Context) -> crate::search::Reply {
         if let Some(id) = command.strip_prefix(KEEP_COMMAND) {
             self.toggle_keep(id);
             return crate::search::Reply::Stay;
+        }
+        if let Some(id) = command.strip_prefix(TERMINAL_COMMAND) {
+            let at = self.servers.iter().find(|chat| chat.id == id);
+            if let Some(at) = at.and_then(|chat| chat.server.as_ref()) {
+                super::super::servers::open_terminal(&at.name, at.folder.as_deref());
+            }
+            return crate::search::Reply::Hide;
         }
         let id = command.strip_prefix(OPEN_COMMAND);
         let chat = id.and_then(|id| self.chats.iter().find(|chat| chat.id == id));
