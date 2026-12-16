@@ -20,6 +20,26 @@
 //!   (PC)` line; either may be missing.
 //! - CRLF and LF both work.
 
+/// How many first lines hold the `Next number:` line.
+pub const HEAD_LINES: usize = 20;
+
+/// The `Next number: N` of a file's first lines; 0 when there is none.
+pub fn next_number(head: &str) -> u32 {
+    head.trim_start_matches('\u{feff}')
+        .lines()
+        .take(HEAD_LINES)
+        .find_map(|line| {
+            let rest = strip_prefix_ignore_case(
+                line.trim().trim_start_matches(['-', '*', ' ']),
+                "next number",
+            )?;
+            let rest = rest.trim_start_matches(['*', ':', ' ']);
+            let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+            digits.parse().ok()
+        })
+        .unwrap_or(0)
+}
+
 /// One open task.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Task {

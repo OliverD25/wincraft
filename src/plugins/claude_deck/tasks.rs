@@ -15,7 +15,7 @@
 //! ClaudeDeck is hidden.
 //!
 //! - `parse`: one file's text into tasks (pure).
-//! - `read`: the projects, their newest copy, the cache.
+//! - `read`: the projects, the copy to read, the cache.
 //! - `draw`, `keys`: the tab.
 //! - `open`: the two buttons.
 //! - `cli`: `wincraft tasks list`.

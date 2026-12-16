@@ -2,7 +2,10 @@
 //! network and no git commands: a project is a git repository's main
 //! folder, found by walking up from a chat's folder to its `.git`; its
 //! worktrees are named in `.git\worktrees\*\gitdir`. Of the main folder's
-//! and the worktrees' `docs\my-tasks.md`, the newest one is read. A file
+//! and the worktrees' `docs\my-tasks.md`, the one with the highest
+//! `Next number:` is read (it goes up with every task added, while a fresh
+//! worktree checkout has a new time but old content); on a tie, the newest
+//! file. A file
 //! is parsed again only when its modification time changed.
 
 use std::collections::{BTreeMap, HashMap};
@@ -28,7 +31,7 @@ pub struct Project {
     pub name: String,
     /// The repository's main folder.
     pub path: PathBuf,
-    /// The copy that was read: the newest of the main folder's and the
+    /// The copy that was read (`best_copy`) of the main folder's and the
     /// worktrees'.
     pub file: PathBuf,
     pub tasks: Arc<Vec<Task>>,
@@ -89,7 +92,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
     let mut projects: Vec<Project> = repos
         .into_iter()
         .filter_map(|(at, repo)| {
-            let (file, modified) = newest_copy(&repo)?;
+            let (file, modified) = best_copy(&repo)?;
             let tasks = tasks_of(&file, modified, cache)?;
             Some(Project {
                 name: name_of(&repo),
@@ -174,16 +177,32 @@ pub fn worktrees(repo: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The newest `docs\my-tasks.md` of the main folder and its worktrees.
-pub fn newest_copy(repo: &Path) -> Option<(PathBuf, SystemTime)> {
+/// The `docs\my-tasks.md` of the main folder and its worktrees with the
+/// highest `Next number:` (none counts as 0); on a tie, the newest file.
+pub fn best_copy(repo: &Path) -> Option<(PathBuf, SystemTime)> {
     std::iter::once(repo.to_path_buf())
         .chain(worktrees(repo))
         .filter_map(|folder| {
             let file = folder.join(FILE);
             let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
-            Some((file, modified))
+            Some((next_number_of(&file), modified, file))
         })
-        .max_by_key(|(_, modified)| *modified)
+        .max_by_key(|(next, modified, _)| (*next, *modified))
+        .map(|(_, modified, file)| (file, modified))
+}
+
+/// The `Next number:` of a file, from its first lines only.
+fn next_number_of(file: &Path) -> u32 {
+    use std::io::{BufRead, BufReader};
+    let Ok(opened) = std::fs::File::open(file) else {
+        return 0;
+    };
+    let head: Vec<String> = BufReader::new(opened)
+        .lines()
+        .take(parse::HEAD_LINES)
+        .map_while(Result::ok)
+        .collect();
+    parse::next_number(&head.join("\n"))
 }
 
 fn tasks_of(file: &Path, modified: SystemTime, cache: &mut Cache) -> Option<Arc<Vec<Task>>> {

@@ -83,7 +83,50 @@ fn a_worktree_folder_maps_to_its_main_folder() {
 }
 
 #[test]
-fn the_newest_copy_wins() {
+fn the_highest_next_number_wins_over_a_newer_file() {
+    let (main, inside, _) = repo("nextnum");
+    let file = |folder: &Path| folder.join("docs").join("my-tasks.md");
+    write(
+        &file(&main),
+        "# Tasks\n\nNext number: 88\n\n### 87. Main copy\n",
+    );
+    write(
+        &file(&inside),
+        "# Tasks\n\nNext number: 85\n\n### 84. Old copy\n",
+    );
+    set_time(&file(&main), 300);
+    set_time(&file(&inside), 10);
+    let sessions = [session("s1", &main, 5, false)];
+    let projects = read::read(&sessions, &[], &mut Cache::default());
+    assert_eq!(projects[0].file, file(&main));
+    assert_eq!(projects[0].tasks[0].title, "Main copy");
+}
+
+#[test]
+fn equal_next_numbers_take_the_newer_file() {
+    let (main, inside, _) = repo("tie");
+    let file = |folder: &Path| folder.join("docs").join("my-tasks.md");
+    write(&file(&main), "Next number: 9\n### 8. Main copy\n");
+    write(&file(&inside), "Next number: 9\n### 8. Worktree copy\n");
+    set_time(&file(&main), 300);
+    set_time(&file(&inside), 10);
+    let sessions = [session("s1", &main, 5, false)];
+    let projects = read::read(&sessions, &[], &mut Cache::default());
+    assert_eq!(projects[0].file, file(&inside));
+}
+
+#[test]
+fn next_number_is_read_from_the_head() {
+    use super::parse::next_number;
+    assert_eq!(next_number("# Tasks\r\n\r\nNext number: 12\r\n"), 12);
+    assert_eq!(next_number("**Next number:** 7"), 7);
+    assert_eq!(next_number("# Tasks\n### 3. No header"), 0);
+    let late = format!("{}Next number: 5\n", "x\n".repeat(30));
+    assert_eq!(next_number(&late), 0, "only the head counts");
+}
+
+#[test]
+fn with_no_next_number_the_newest_copy_wins() {
     let (main, inside, beside) = repo("newest");
     let file = |folder: &Path| folder.join("docs").join("my-tasks.md");
     write(&file(&main), "### 1. Main copy\n");

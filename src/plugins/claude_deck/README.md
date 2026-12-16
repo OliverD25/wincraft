@@ -573,7 +573,9 @@ close a task in the project's chat, as before ("done 3").
 - Which projects: the folders of your Claude chats (a worktree counts as
   its repository), plus the folders of **Task folders** in Settings, each
   looked through two folders deep. Of the main folder's and its worktrees'
-  copies of the list, the newest file is read.
+  copies of the list, the one with the highest "Next number:" is read
+  (a fresh worktree has a new file time but old content); on a tie, the
+  newest file.
 - Ready or waiting: a task waits when its State starts with "Wait:" (or
   "Waiting"), or when it has a "Wait:" line that is not "none". Everything
   else is ready, "Waits for your answer" and "Partly ready" too.
