@@ -69,3 +69,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | claudedeck | Tasks tab: a Sort: button at the top picks the order of your projects: Latest chat (the default), Most ready tasks, Recently changed list, Oldest task first or Name A-Z, each with a one-line explanation; WinCraft remembers it; agents: wincraft tasks list --sort | pending
 - 2026-12-16 | claudedeck | the answer card is bigger by default (720 px wide, 15 px text) and two new settings, Answer card width and Answer card text size, set its size; the rest of the card grows with the text | pending
 - 2026-12-16 | claudedeck | a new ClaudeDeck icon, a fanned deck of three amber cards: in the tray, the taskbar, the window title, the plugin tile and the palette's ClaudeDeck chats rows | 485bf37
+- 2026-12-16 | bitwarden | Ctrl+O opens the Show window on a selected card, secure note or login with notes; the key is drawn next to Show in the palette's right panel | HASH | open

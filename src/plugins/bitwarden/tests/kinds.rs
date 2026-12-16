@@ -129,12 +129,11 @@ fn a_card_row_shows_brand_and_last_four_and_copies_on_demand() {
     );
     assert_eq!(
         labels(&row),
-        [
-            "Copy expiry",
-            "Copy security code",
-            "Copy cardholder name",
-            "Show"
-        ]
+        ["Copy expiry", "Copy security code", "Copy cardholder name",]
+    );
+    assert_eq!(
+        command(row.show.as_ref()),
+        Some(Command::Show("card-1".into()))
     );
     assert_eq!(
         command(row.more.get(1)),
@@ -159,9 +158,9 @@ fn a_note_row_copies_its_text_and_a_login_without_password_its_notes() {
         command(note.enter.as_ref()),
         Some(Command::Notes("note-1".into()))
     );
-    assert_eq!(labels(&note), ["Show"]);
+    assert!(labels(&note).is_empty());
     assert_eq!(
-        command(note.more.first()),
+        command(note.show.as_ref()),
         Some(Command::Show("note-1".into()))
     );
     assert!(
@@ -171,15 +170,18 @@ fn a_note_row_copies_its_text_and_a_login_without_password_its_notes() {
 
     let forum = rows::item_row(&find(&handle, "login-1"), 0);
     assert_eq!(forum.enter.as_ref().unwrap().label, "Copy notes");
-    assert_eq!(labels(&forum), ["Show"]);
+    assert!(labels(&forum).is_empty());
+    assert_eq!(forum.show.as_ref().unwrap().label, "Show");
     assert_eq!(forum.shift_enter.as_ref().unwrap().label, "Copy username");
 
     let shop = rows::item_row(&find(&handle, "login-2"), 0);
     assert_eq!(shop.enter.as_ref().unwrap().label, "Copy password");
-    assert_eq!(labels(&shop), ["Copy notes", "Show"]);
+    assert_eq!(labels(&shop), ["Copy notes"]);
+    assert_eq!(shop.show.as_ref().unwrap().label, "Show");
 
     let plain = rows::item_row(&example(), 0);
     assert!(plain.more.is_empty(), "no notes, nothing more");
+    assert!(plain.show.is_none(), "no notes, nothing to show");
 }
 
 #[test]

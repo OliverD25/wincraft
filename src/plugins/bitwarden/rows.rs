@@ -267,11 +267,9 @@ fn login_row(item: &Item, score: i32) -> ResultItem {
     if notes && (card_first || !notes_first) {
         more.push(notes_choice(item));
     }
-    if notes {
-        more.push(show_choice(item));
-    }
     ResultItem {
         enter: Some(enter),
+        show: notes.then(|| show_choice(item)),
         shift_enter: (!item.username.is_empty())
             .then(|| provider(COPY_USERNAME, Command::Username(item.id.clone()))),
         ctrl_enter: item
@@ -296,7 +294,7 @@ fn with_folder(line: String, item: &Item) -> String {
 
 fn note_row(item: &Item, score: i32) -> ResultItem {
     let mut subtitle = with_folder(NOTE_LINE.to_string(), item);
-    let (enter, mut more) = match notes_card::find(item.notes.expose()) {
+    let (enter, more) = match notes_card::find(item.notes.expose()) {
         Some(card) => {
             subtitle = format!("{subtitle} \u{b7} {}", notes_card_line(&card));
             let number = Command::NotesCard(Fetch::CardNumber, item.id.clone());
@@ -306,9 +304,9 @@ fn note_row(item: &Item, score: i32) -> ResultItem {
         }
         None => (notes_choice(item), Vec::new()),
     };
-    more.push(show_choice(item));
     ResultItem {
         enter: Some(enter),
+        show: Some(show_choice(item)),
         more,
         ..row(item, subtitle, Glyph::Command, score)
     }
@@ -325,9 +323,9 @@ fn card_row(item: &Item, score: i32) -> ResultItem {
     if !item.notes.is_empty() {
         more.push(notes_choice(item));
     }
-    more.push(show_choice(item));
     ResultItem {
         enter: Some(card(COPY_CARD_NUMBER, Fetch::CardNumber)),
+        show: Some(show_choice(item)),
         more,
         ..row(item, line, Glyph::Command, score)
     }

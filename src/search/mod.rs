@@ -224,7 +224,7 @@ pub enum IconRef {
 }
 
 /// One row of the palette. The action slots are the keys that act on it:
-/// Enter, Shift+Enter, Ctrl+Enter and Tab.
+/// Enter, Shift+Enter, Ctrl+Enter, Tab and Ctrl+O.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ResultItem {
     /// Rows are listed under one header per group, as the palette always did
@@ -269,6 +269,10 @@ pub struct ResultItem {
     /// Ctrl+K: change this command's shortcut.
     #[serde(default)]
     pub shortcut: Option<Choice>,
+    /// Ctrl+O: open a fuller view of the row, such as Bitwarden's Show
+    /// window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show: Option<Choice>,
     /// The command's shortcut, drawn as keycaps at the right in place of
     /// `hint`; empty for none.
     #[serde(default)]

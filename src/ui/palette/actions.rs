@@ -197,6 +197,9 @@ pub fn row_actions(item: &ResultItem, situation: &Situation) -> Vec<RowAction> {
         // An answer's footer keeps to its copy and paste keys.
         actions.push(if item.answer { action.quiet() } else { action });
     }
+    if let Some(choice) = &item.show {
+        actions.push(RowAction::from_choice(Key::CtrlO, choice).quiet());
+    }
     if let Some(choice) = &item.bookmark {
         actions.push(RowAction::from_choice(Key::CtrlB, choice));
     }
@@ -664,6 +667,24 @@ mod tests {
             ["\u{21B5}", "\u{2191}\u{2193}", "\u{2192}", "Ctrl+P", "Esc"]
         );
         assert_eq!(hints[0].label, "Run");
+    }
+
+    #[test]
+    fn a_show_slot_is_listed_on_ctrl_o_before_the_extra_actions() {
+        let item = ResultItem {
+            enter: choice("Copy notes"),
+            show: choice("Show"),
+            more: vec![Choice {
+                label: "Copy expiry".to_string(),
+                action: Action::Copy("x".to_string()),
+            }],
+            ..Default::default()
+        };
+        let actions = row_actions(&item, &Situation::default());
+        assert_eq!(keys(&actions), [Key::Enter, Key::CtrlO, Key::Menu]);
+        assert_eq!(actions[1].label, "Show");
+        assert_eq!(Key::CtrlO.caps(), "Ctrl+O");
+        assert!(actions[1].listed && !actions[1].hinted);
     }
 
     #[test]

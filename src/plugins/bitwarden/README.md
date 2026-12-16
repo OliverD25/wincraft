@@ -36,12 +36,13 @@ Each row shows the item's name, and under it the username and the site.
 | `Shift+Enter` | **Copy username** |
 | `Ctrl+Enter` | **Copy 2FA code** (only on items with a 2FA code) |
 | `Tab` | **Open site** in your browser (only http and https addresses) |
-| `→`, then pick | **Copy notes** and **Show** (only on logins with notes) |
+| `Ctrl+O` | **Show** (only on logins with notes) |
+| `→`, then pick | **Copy notes** (only on logins with a password and notes) |
 
 ### Secure notes
 
-The second line reads "Secure note". `Enter` is **Copy notes**; `→` then
-**Show** opens the note in a small window.
+The second line reads "Secure note". `Enter` is **Copy notes**; `Ctrl+O`
+is **Show**, which opens the note in a small window.
 
 ### Cards
 
@@ -52,7 +53,8 @@ palette.
 | Key | What it does |
 |---|---|
 | `Enter` | **Copy card number** |
-| `→`, then pick | **Copy expiry** (MM/YYYY), **Copy security code**, **Copy cardholder name**, **Copy notes** (with notes), **Show** |
+| `Ctrl+O` | **Show** |
+| `→`, then pick | **Copy expiry** (MM/YYYY), **Copy security code**, **Copy cardholder name**, **Copy notes** (with notes) |
 
 ### A card kept in notes
 
@@ -63,8 +65,8 @@ number** on a secure note or a login with no password; a login with a
 password keeps **Copy password** on `Enter` and puts **Copy card number**
 first after `→`. After `→` come **Copy expiry**, **Copy security code** and
 **Copy cardholder name**, each only when the notes hold it, then **Copy
-notes** and **Show**. The Show window lists the same fields before the
-notes.
+notes**. `Ctrl+O` is **Show**. The Show window lists the same fields
+before the notes.
 
 What WinCraft reads in the notes:
 

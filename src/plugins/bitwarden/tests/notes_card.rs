@@ -82,17 +82,13 @@ fn a_login_kept_for_a_card_in_its_notes_copies_the_number_on_enter() {
     assert_eq!(row.enter.as_ref().unwrap().label, rows::COPY_CARD_NUMBER);
     assert_eq!(
         labels(&row),
-        [
-            rows::COPY_EXPIRY,
-            rows::COPY_CODE,
-            rows::COPY_NOTES,
-            rows::SHOW
-        ]
+        [rows::COPY_EXPIRY, rows::COPY_CODE, rows::COPY_NOTES,]
     );
     assert_eq!(
         command(row.more.get(1)),
         Some(Command::NotesCard(Fetch::CardCode, "login-c".into()))
     );
+    assert_eq!(row.show.as_ref().unwrap().label, rows::SHOW);
     no_full_number(&row);
 }
 
@@ -108,10 +104,8 @@ fn a_login_with_a_password_keeps_it_on_enter() {
         command(row.enter.as_ref()),
         Some(Command::Password("login-p".into()))
     );
-    assert_eq!(
-        labels(&row),
-        [rows::COPY_CARD_NUMBER, rows::COPY_NOTES, rows::SHOW]
-    );
+    assert_eq!(labels(&row), [rows::COPY_CARD_NUMBER, rows::COPY_NOTES]);
+    assert_eq!(row.show.as_ref().unwrap().label, rows::SHOW);
     no_full_number(&row);
 }
 
@@ -129,13 +123,9 @@ fn a_secure_note_with_a_card_copies_the_number_on_enter() {
     );
     assert_eq!(
         labels(&row),
-        [
-            rows::COPY_EXPIRY,
-            rows::COPY_HOLDER,
-            rows::COPY_NOTES,
-            rows::SHOW
-        ]
+        [rows::COPY_EXPIRY, rows::COPY_HOLDER, rows::COPY_NOTES,]
     );
+    assert_eq!(row.show.as_ref().unwrap().label, rows::SHOW);
     no_full_number(&row);
     let plain = self::row(&handle, "note-p");
     assert_eq!(plain.subtitle, "Secure note");

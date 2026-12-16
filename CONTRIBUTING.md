@@ -342,7 +342,9 @@ What to know:
   thread and let `query` read the result, as the apps provider does with the
   Start menu.
 - **It is only asked while your plugin is on.**
-- **A row's keys** are `enter`, `shift_enter`, `ctrl_enter` and `tab`. The
+- **A row's keys** are `enter`, `shift_enter`, `ctrl_enter`, `tab` and
+  `show` (`Ctrl+O`, for a fuller view of the row). Actions with no key go in
+  `more`, reached with `→`. The
   `Action`s a row can carry are listed in `src/search/mod.rs`; the host runs
   most of them. `Action::Provider` comes back to your provider's `act()` on
   the UI thread, for work only it can do, such as starting a command whose
