@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; F1: Favorite chats
+Current stage: A1: Agent door
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -35,26 +35,6 @@ Done when:
 - `wincraft describe` lists every command with its risk level
 - each change through the door writes one audit line
 Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](roadmap/stage-A1.md), queue [agents-tasks-queue.md](agents-tasks-queue.md)
-
-## Stage F1: Favorite chats
-
-Status: current (added 2026-12-16 on the creator's word, Q&A in the chat; build waits for the design approval)
-Size: M
-Goal: the chats you use most sit in a Favorites group at the top of ClaudeDeck, each with a Quick access number by its place, so `` Win+` `` and a digit opens it.
-Scope:
-- a Favorites group at the top of the Chats tab; a favorite leaves its project group and comes back on unfavorite; its forks stay under it
-- **Add to favorites** / **Remove from favorites** replace **Pin to the top**; today's pins become favorites in their order
-- only top chats (not forks, not server chats) can be favorites
-- favorite N holds Quick access number N (1 to 9, then 0); favorites past 10 have no number; a hand-given number of another chat or window moves after the favorites, with the usual notice and Undo
-- a grey number badge at the left of each favorite row, the Quick access look
-- reorder by dragging inside the group, or `Alt+↑` / `Alt+↓`; the numbers follow
-- agent-first: commands to add, remove and move a favorite, with `--dry-run`
-Done when:
-- [ ] a favorite shows only in Favorites, with its forks under it, and goes back to its group when removed
-- [ ] `` Win+` `` and a digit opens favorite N, and the numbers follow a reorder by drag or by keys
-- [ ] today's pinned chats became favorites on the first start, in their order
-- [ ] `wincraft` can add, remove and move a favorite, with `--dry-run`
-Links:
 
 ## Stage Q1: Letters in Quick access
 
@@ -118,6 +98,26 @@ Done when:
 Links:
 
 ## Finished stages
+
+### Stage F1: Favorite chats
+
+Status: done, 2026-12-16 (added and designed 2026-12-16; released in 0.20.184; all 4 points ticked)
+Size: M
+Goal: the chats you use most sit in a Favorites group at the top of ClaudeDeck, each with a Quick access number by its place, so `` Win+` `` and a digit opens it.
+Scope:
+- a Favorites group at the top of the Chats tab; a favorite leaves its project group and comes back on unfavorite; its forks stay under it
+- **Add to favorites** / **Remove from favorites** replace **Pin to the top**; today's pins become favorites in their order
+- only top chats (not forks, not server chats) can be favorites
+- favorite N holds Quick access number N (1 to 9, then 0); favorites past 10 have no number; a hand-given number of another chat or window moves after the favorites, with the usual notice and Undo
+- a grey number badge at the left of each favorite row, the Quick access look
+- reorder by dragging inside the group, or `Alt+↑` / `Alt+↓`; the numbers follow
+- agent-first: commands to add, remove and move a favorite, with `--dry-run`
+Done when:
+- [x] a favorite shows only in Favorites, with its forks under it, and goes back to its group when removed (task 91 parts A-D passed on 0.20.184, the user's word 2026-12-16)
+- [x] `` Win+` `` and a digit opens favorite N, and the numbers follow a reorder by drag or by keys (task 91 parts A-D passed on 0.20.184, the user's word 2026-12-16)
+- [x] today's pinned chats became favorites on the first start, in their order (task 91 parts A-D passed on 0.20.184, the user's word 2026-12-16)
+- [x] `wincraft` can add, remove and move a favorite, with `--dry-run` (2026-12-16 on 0.20.184: `favorites list` gave 6 favorites with digits 1-6; `move` with `--dry-run` showed from/to and changed nothing)
+Links:
 
 ### Stage T1: My tasks in ClaudeDeck
 
