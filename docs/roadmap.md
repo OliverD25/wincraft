@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door
+Current stage: A1: Agent door; Q1: Letters in Quick access
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -38,7 +38,7 @@ Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](ro
 
 ## Stage Q1: Letters in Quick access
 
-Status: draft (added 2026-12-16 on the creator's word; planned and designed after F1)
+Status: current (planned 2026-12-16 on the creator's word, after F1 was done; build waits for the design approval)
 Size: M
 Goal: besides 1 to 0, Quick access has 26 letter places, so `` Win+` `` and `C` jumps to the window or chat you gave the letter C.
 Scope:
