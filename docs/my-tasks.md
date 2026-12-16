@@ -25,7 +25,8 @@ pick **Update WinCraft**, press `Enter`.
 **Part A. The submenu opens at the side** (Wait: deploy the submenu fix)
 
 1. In ClaudeDeck, right-click a chat.
-2. Rest the mouse on **Give a Quick access number**.
+2. Rest the mouse on **Give a Quick access number** (on a chat that
+   has a number it reads **Quick access number 1**, with its digit).
 3. Expect: the list opens in its own small window, to the right of the
    menu, even past ClaudeDeck's edge.
 4. Move ClaudeDeck to the right edge of the screen. Do steps 1-2 again.
