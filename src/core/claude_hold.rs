@@ -392,6 +392,36 @@ pub fn note_answered(session: &str, now: u64) {
     }
 }
 
+/// When this chat was last answered, in Unix ms.
+pub fn answered_at(session: &str) -> Option<u64> {
+    ANSWERED
+        .lock()
+        .ok()
+        .and_then(|answered| answered.as_ref()?.get(session).copied())
+}
+
+/// The log's detail for "the chat in front": which window was given to
+/// the chat and how, whether the mouse is over it, and how long ago the
+/// chat was last answered. So a refusal the user disputes explains itself.
+pub fn chat_front_detail(
+    hwnd: isize,
+    title: &str,
+    by: &str,
+    mouse_over: bool,
+    answered_ago_ms: Option<u64>,
+) -> String {
+    let mouse = if mouse_over {
+        "mouse over it"
+    } else {
+        "mouse over another window"
+    };
+    let answered = answered_ago_ms.map_or_else(
+        || "not answered lately".to_string(),
+        |ago| format!("answered {} s ago", ago / 1000),
+    );
+    format!("window {hwnd:#x} \"{title}\" matched by {by}, {mouse}, {answered}")
+}
+
 /// Whether this chat was answered at `since` or later.
 pub fn answered_since(session: &str, since: u64) -> bool {
     ANSWERED.lock().is_ok_and(|answered| {

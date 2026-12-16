@@ -6,8 +6,12 @@ use super::*;
 use crate::core::claude_waits::{self, Ask, Kind};
 use crate::core::windows_list;
 use crate::core::{attention, claude_hold, clock};
+use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::UI::WindowsAndMessaging::{FlashWindowEx, FLASHWINFO, FLASHW_TRAY};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetAncestor, GetCursorPos, WindowFromPoint, GA_ROOT,
+};
 
 /// How often WinCraft flashes a waiting window's taskbar button. After the
 /// last flash the button stays orange until the window is activated.
@@ -65,23 +69,45 @@ fn hold(bytes: &[u8]) -> LRESULT {
     let Some(request) = request.filter(|_| hold_s > 0) else {
         return claude_hold::reply_code(0);
     };
-    let (front, _) = claude_hold::front_now(&super::claude::windows_of_session(&request.session));
+    let matched = super::claude::windows_of_session_how(&request.session);
+    let hwnds: Vec<isize> = matched.iter().map(|window| window.hwnd).collect();
+    let (front, _) = claude_hold::front_now(&hwnds);
     let fits = crate::core::claude_hook::settings::settings_path().is_some_and(|path| {
         crate::core::claude_hook::settings::status_of(&path, hold_s).connected()
     });
     let quiet = crate::core::notice::quiet::now();
     let secs = claude_hold::agree(hold_s, front, quiet, fits);
-    log::info!(
-        "claude hold: {} for {} s ({})",
-        request.id,
-        secs,
-        claude_hold::refusal(hold_s, front, quiet, fits).unwrap_or("held")
-    );
+    let why = claude_hold::refusal(hold_s, front, quiet, fits).unwrap_or("held");
+    let detail = if front == claude_hold::Front::Chat {
+        chat_in_front(&matched, &request.session)
+    } else {
+        String::new()
+    };
+    log::info!("claude hold: {} for {} s ({why}{detail})", request.id, secs);
     if secs > 0 {
         claude_hold::push_new(&request.id);
         crate::core::host::post_to_plugins(claude_hold::POST_ID);
     }
     claude_hold::reply_code(secs)
+}
+
+/// ": window ... matched by title, ..." for the chat window in front.
+fn chat_in_front(matched: &[super::claude::Matched], session: &str) -> String {
+    let front = unsafe { GetForegroundWindow() } as isize;
+    let Some(window) = matched.iter().find(|window| window.hwnd == front) else {
+        return String::new();
+    };
+    let mut point = POINT { x: 0, y: 0 };
+    let under = if unsafe { GetCursorPos(&mut point) } != 0 {
+        (unsafe { GetAncestor(WindowFromPoint(point), GA_ROOT) }) as isize
+    } else {
+        0
+    };
+    let ago = claude_hold::answered_at(session).map(|at| clock::now_ms().saturating_sub(at));
+    format!(
+        ": {}",
+        claude_hold::chat_front_detail(window.hwnd, &window.title, window.by, under == front, ago)
+    )
 }
 
 /// The visible Claude windows whose app title is `title`, or the one named

@@ -63,3 +63,28 @@ fn a_waiting_chat_with_no_window_still_gets_a_row_mark() {
     assert!(waits[0].approval);
     assert!(waits[0].waiting_since.is_some());
 }
+
+#[test]
+fn each_window_of_a_chat_says_how_it_was_matched() {
+    let mut fork = session("local_f", "cli-f", "WinCraft (fork) - Tasks");
+    fork.previous_titles = vec!["WinCraft Rust (fork)".into()];
+    let sessions = vec![session("local_p", "cli-p", "WinCraft Rust"), fork];
+    let windows = vec![
+        shown(1, "WinCraft Rust"),
+        shown(2, " WinCraft (fork) - Tasks "),
+        shown(3, "WinCraft Rust (fork)"),
+    ];
+    let matched = showing_how(&sessions, &[], &windows, "cli-f");
+    let how: Vec<(isize, &str, &str)> = matched
+        .iter()
+        .map(|m| (m.hwnd, m.title.as_str(), m.by))
+        .collect();
+    assert_eq!(
+        how,
+        [
+            (2, "WinCraft (fork) - Tasks", "title"),
+            (3, "WinCraft Rust (fork)", "old title"),
+        ],
+        "the parent's window is never the fork's"
+    );
+}

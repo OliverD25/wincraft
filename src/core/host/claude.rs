@@ -166,17 +166,47 @@ fn windowless_waits(
 /// The windows that show the chat with this Claude Code session id now,
 /// matched the way ClaudeDeck matches them, from what was read last.
 pub(super) fn windows_of_session(cli_session_id: &str) -> Vec<isize> {
-    claude_sessions::read_soon();
-    let (sessions, popouts) = claude_sessions::sessions();
-    showing(&sessions, &popouts, &claude_windows_now(), cli_session_id)
+    windows_of_session_how(cli_session_id)
+        .into_iter()
+        .map(|matched| matched.hwnd)
+        .collect()
 }
 
+/// A window `windows_of_session` gave the chat, with its title and how it
+/// was matched, for the log.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Matched {
+    pub hwnd: isize,
+    pub title: String,
+    pub by: &'static str,
+}
+
+/// `windows_of_session`, with how each window was matched.
+pub(super) fn windows_of_session_how(cli_session_id: &str) -> Vec<Matched> {
+    claude_sessions::read_soon();
+    let (sessions, popouts) = claude_sessions::sessions();
+    showing_how(&sessions, &popouts, &claude_windows_now(), cli_session_id)
+}
+
+#[cfg(test)]
 fn showing(
     sessions: &[Session],
     popouts: &[Popout],
     shown: &[ShownWindow],
     cli_session_id: &str,
 ) -> Vec<isize> {
+    showing_how(sessions, popouts, shown, cli_session_id)
+        .into_iter()
+        .map(|matched| matched.hwnd)
+        .collect()
+}
+
+fn showing_how(
+    sessions: &[Session],
+    popouts: &[Popout],
+    shown: &[ShownWindow],
+    cli_session_id: &str,
+) -> Vec<Matched> {
     let Some(wanted) = sessions
         .iter()
         .find(|s| !cli_session_id.is_empty() && s.cli_session_id == cli_session_id)
@@ -189,7 +219,11 @@ fn showing(
         .filter(|seen| {
             session_for(sessions, popouts, &by_size, seen).is_some_and(|s| s.id == wanted.id)
         })
-        .map(|seen| seen.hwnd)
+        .map(|seen| Matched {
+            hwnd: seen.hwnd,
+            title: seen.title.trim().to_string(),
+            by: claude_windows::matched_by(wanted, popouts, seen),
+        })
         .collect()
 }
 

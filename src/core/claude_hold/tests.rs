@@ -223,3 +223,18 @@ fn a_question_waits_on_the_card_while_the_claude_app_shows_another_chat() {
         "a Claude window whose chat WinCraft cannot tell may show the asking chat"
     );
 }
+
+#[test]
+fn a_refusal_for_the_chat_in_front_names_the_window_and_how_it_matched() {
+    assert_eq!(
+        chat_front_detail(0x209ae, "Fix the tray", "title", false, Some(12_400)),
+        "window 0x209ae \"Fix the tray\" matched by title, mouse over another window, answered 12 s ago"
+    );
+    assert_eq!(
+        chat_front_detail(7, "A", "size", true, None),
+        "window 0x7 \"A\" matched by size, mouse over it, not answered lately"
+    );
+    note_answered("chat-detail", 9000);
+    assert_eq!(answered_at("chat-detail"), Some(9000));
+    assert_eq!(answered_at("chat-none"), None);
+}
