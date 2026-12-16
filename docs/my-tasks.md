@@ -337,9 +337,9 @@ WinCraft restart.
 **Done when:** the notice showed, Undo put the old value back, and
 `wincraft` works in a new terminal.
 
-### 88. Look at the new Tasks tab in ClaudeDeck (0.20.172)
+### 88. Look at the new Tasks tab in ClaudeDeck (0.20.173)
 
-- **State:** Ready to test. 0.20.172 is released (checked 2026-12-16).
+- **State:** Wait: 0.20.173 (the hide buttons) is being released.
 - **Kind:** test · **Added:** 2026-12-16
 - **Why:** stage T1 'My tasks in ClaudeDeck' is built; only you can see the tab on screen.
 
@@ -350,5 +350,8 @@ WinCraft restart.
 3. Check that each project shows "N ready · M waiting", and that the numbers look right.
 4. Click a project, then a task: its steps unfold. Click **Open the file**: your editor opens at the task's heading.
 5. Click **Open the project's chat**: the newest chat of that project opens.
+6. At the bottom, click **Old and hidden projects**: `_unicomos` is there, and its tasks no longer count on the tab.
+7. Unfold a project and click **Hide project**: it moves into that bottom group. Click **Show project** there: it comes back.
+8. Unfold a task and click **Hide this task**: the project row now says "1 hidden". Click **Show hidden tasks**, then **Show this task**: it comes back.
 
-**Done when:** the tab shows the right counts, a task unfolds, and both buttons work. Tell me "done 88", or what was wrong.
+**Done when:** the tab shows the right counts, a task unfolds, the two Open buttons work, and hiding and showing a project and a task work. Tell me "done 88", or what was wrong.
