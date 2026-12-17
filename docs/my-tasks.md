@@ -10,9 +10,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
 
-- **State:** Partly ready: part C. Part A waits: deploy the monitor
-  move fix (failed on 0.20.187: the keys moved nothing). Part B passed
-  on 0.20.187 (2026-12-17).
+- **State:** Ready to test, parts A, C and D on 0.21.0 (released and
+  checked 2026-12-17). Part B passed on 0.20.187 (2026-12-17). Part A
+  failed on 0.20.187; 0.21.0 has the fix.
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage M1, the three things you asked for on 2026-12-17. The
   move with `Win+Shift+arrows` is not checked on a real PC yet.
@@ -24,8 +24,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 Before any part: update WinCraft. Press `Alt+Space`, type "update",
 pick **Update WinCraft**, press `Enter`.
 
-**Part A. Move ClaudeDeck to the other monitor** (Wait: deploy the
-monitor move fix)
+**Part A. Move ClaudeDeck to the other monitor** (Ready to test, 0.21.0)
 
 1. Open ClaudeDeck and click in it.
 2. Press `Win+Shift+→` (or `Win+Shift+←`).
@@ -35,8 +34,11 @@ monitor move fix)
 4. Drag it to another spot on that monitor. Press `Win+Shift+←` to go
    back, then `Win+Shift+→` again.
 5. Expect: it lands on the spot you dragged it to in step 4.
-6. If nothing moves in step 2, tell this chat. Say whether **Live in
-   the tray (no taskbar button)** is on (Settings → ClaudeDeck).
+6. With three monitors: on the right one, press `Win+Shift+→`.
+   Expect: it goes round to the left monitor.
+7. Expect: the Start menu does not open when you let go of `Win`.
+8. If nothing moves, just tell this chat. The log now shows where it
+   stops, and I read it myself.
 
 **Part B. The focus frame** (passed on 0.20.187, 2026-12-17)
 
@@ -52,10 +54,26 @@ monitor move fix)
 4. Expect: the answer card stays until you answer or close it (at most
    1 hour).
 
-**Report:** tell this chat "94 A done" and "94 C done", or which part and step
+**Part D. The View submenu of the gear menu** (Ready to test, 0.21.0)
+
+1. In ClaudeDeck, click the gear in the header (or press `Ctrl+,`).
+2. Rest the mouse on **View**.
+3. Expect: the View list opens in its own small window beside the
+   menu, to the right (or to the left when there is no room). It does
+   not cover **All settings…**.
+4. Close it, open the gear menu again, and use only keys: `↓` to
+   **View**, then `Enter` or `→`. Expect: the list opens with the first
+   item picked.
+5. Press `Esc` or `←`. Expect: only the View list closes; the gear menu
+   stays open.
+6. Open View again, pick an item with `Enter`. Expect: it turns on or
+   off; `→` takes you back into the list.
+7. In mini mode, the View items still open under the row (no change).
+
+**Report:** tell this chat "94 A C D done", or which part and step
 looked wrong.
 
-**Done when:** all three parts work.
+**Done when:** all four parts work.
 
 ### 93. Try letters in Quick access
 
