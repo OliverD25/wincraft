@@ -52,9 +52,9 @@ Done when:
 - [ ] `Shift+R` re-pins, and `R` is a letter place
 Links:
 
-## Stage M1: ClaudeDeck across monitors
+## Stage M1: ClaudeDeck: monitors, focus frame, answer card time
 
-Status: planned (added 2026-12-17 on the creator's word)
+Status: current (added 2026-12-17 on the creator's word; widened the same day with the focus frame and the answer card time)
 Size: S
 Goal: `Win+Shift+←` / `Win+Shift+→` moves ClaudeDeck to the next monitor, to the place it was last left there, not full screen.
 Scope:
@@ -62,9 +62,13 @@ Scope:
 - the first time on a monitor: the same distance to the same edges as on the monitor it came from
 - the size stays; it shrinks only when the target monitor is too small, and never grows
 - works in mini mode and with "Live in the tray"; if Windows ignores the keys for ClaudeDeck, ClaudeDeck takes them while it has the keyboard
+- a thin accent-coloured frame around ClaudeDeck while it has the keyboard, the normal grey border when it does not, in mini mode too
+- the answer card can be held until the user answers or closes it ("Hold until I answer"), next to the seconds setting; agents can set it
 Done when:
 - [ ] `Win+Shift+→` and `Win+Shift+←` move ClaudeDeck to the next monitor, to its last place there
 - [ ] after a restart, the per-monitor places are still used
+- [ ] the accent frame shows only while ClaudeDeck has the keyboard
+- [ ] with "Hold until I answer" on, a question stays on the card until it is answered or closed
 Links:
 
 ## Stage A2: MCP tools
