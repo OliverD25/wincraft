@@ -34,9 +34,6 @@ pub fn slot_of_digit(digit: u8) -> Option<usize> {
     }
 }
 
-/// The digit that reaches a place.
-pub use crate::core::quick_pins::digit_of_slot;
-
 /// The number the user reads for a place: 1 to 10.
 pub fn number_of_slot(slot: usize) -> usize {
     slot + 1
@@ -342,18 +339,10 @@ impl Slots {
         Some((self.places[slot].take()?, undo))
     }
 
-    /// Moves a pin to another place: its old place is free, then it is put
-    /// there by the rule of `put_in`. None when nothing moved.
-    pub fn move_to(&mut self, from: usize, to: usize) -> Option<Undo> {
-        match self.place_at(from, to)? {
-            (done, undo) if done.changed() => Some(undo),
-            _ => None,
-        }
-    }
-
-    /// Moves the pin at `from` to place `to`, as `move_to` does, and says
-    /// what it did: a letter that another pin held unpins that pin. None
-    /// when there is no pin at `from`.
+    /// Moves the pin at `from` to place `to`: its old place is free, then
+    /// it is put there by the rule of `put_in`. Says what it did: a letter
+    /// that another pin held unpins that pin. None when there is no pin at
+    /// `from`.
     pub fn place_at(&mut self, from: usize, to: usize) -> Option<(Pinned, Undo)> {
         let to = place_or_last(to);
         self.get(from)?;
@@ -532,6 +521,17 @@ fn valid_numbers(numbers: &[usize], pins: usize) -> bool {
 #[cfg(test)]
 pub mod tests {
     use super::*;
+    use crate::core::quick_pins::digit_of_slot;
+
+    impl Slots {
+        /// `place_at`, with the Undo only when something moved.
+        fn move_to(&mut self, from: usize, to: usize) -> Option<Undo> {
+            match self.place_at(from, to)? {
+                (done, undo) if done.changed() => Some(undo),
+                _ => None,
+            }
+        }
+    }
 
     pub fn pin(app: &str, hwnd: Option<isize>) -> Pin {
         Pin {
