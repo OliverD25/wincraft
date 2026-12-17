@@ -10,8 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
 
-- **State:** Ready to test, on 0.20.187 (released and checked
-  2026-12-17).
+- **State:** Partly ready: parts B and C. Part A waits: deploy the
+  monitor move fix (failed on 0.20.187: the keys moved nothing).
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage M1, the three things you asked for on 2026-12-17. The
   move with `Win+Shift+arrows` is not checked on a real PC yet.
@@ -23,7 +23,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 Before any part: update WinCraft. Press `Alt+Space`, type "update",
 pick **Update WinCraft**, press `Enter`.
 
-**Part A. Move ClaudeDeck to the other monitor** (Ready to test)
+**Part A. Move ClaudeDeck to the other monitor** (Wait: deploy the
+monitor move fix)
 
 1. Open ClaudeDeck and click in it.
 2. Press `Win+Shift+→` (or `Win+Shift+←`).
