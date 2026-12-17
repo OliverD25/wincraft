@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; Q1: Letters in Quick access
+Current stage: A1: Agent door
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -38,7 +38,7 @@ Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](ro
 
 ## Stage Q1: Letters in Quick access
 
-Status: current (planned 2026-12-16 on the creator's word, after F1 was done; design approved 2026-12-16, "Quick Access Letters" page; building). The creator also chose: after `` Win+` ``, **Add this window** moves to `Shift+A` and **Unpin this window** to `Shift+U`, so all 26 letters are places
+Status: done 2026-12-17 (released in 0.20.186, compact layout and the Win+Alt+` pin key in 0.24.0; the creator passed test task 93, parts A-F, on 0.24.0). Planned 2026-12-16 on the creator's word, after F1 was done; design approved 2026-12-16, "Quick Access Letters" page. The creator also chose: after `` Win+` ``, **Add this window** moves to `Shift+A` and **Unpin this window** to `Shift+U`, so all 26 letters are places
 Size: M
 Goal: besides 1 to 0, Quick access has 26 letter places, so `` Win+` `` and `C` jumps to the window or chat you gave the letter C.
 Scope:
@@ -47,9 +47,9 @@ Scope:
 - a letter is given by a **Put at letter** submenu (on a Quick access card, and in ClaudeDeck next to **Give a Quick access number**), or by pressing the letter in **Pin this window…**
 - agent-first: the pin commands take a letter too
 Done when:
-- [ ] `` Win+` `` and a letter jumps to the window or chat that holds it
-- [ ] a letter can be given from both menus and from **Pin this window…**
-- [ ] `Shift+R` re-pins, and `R` is a letter place
+- [x] `` Win+` `` and a letter jumps to the window or chat that holds it (proof: task 93 on 0.24.0)
+- [x] a letter can be given from both menus and from **Pin this window…** (proof: task 93 on 0.24.0)
+- [x] `Shift+R` re-pins, and `R` is a letter place (proof: task 93 on 0.24.0)
 Links:
 
 ## Stage M1: ClaudeDeck: monitors, focus frame, answer card time
