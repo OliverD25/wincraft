@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; Q1: Letters in Quick access
+Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search; K1: ClaudeDeck page on intellekt.dev
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -70,6 +70,35 @@ Done when:
 - [ ] the accent frame shows only while ClaudeDeck has the keyboard
 - [ ] with "Hold until I answer" on, a question stays on the card until it is answered or closed
 Links:
+
+## Stage S1: Settings search
+
+Status: current (added 2026-12-17 on the creator's word, after a Q&A)
+Size: M
+Goal: any WinCraft setting is found by typing a few letters, from the Settings window or the palette.
+Scope:
+- a search box at the top of the Settings window's left list (`Ctrl+F` focuses it); results list every matching setting from all pages and all plugins, with the page and plugin it is on
+- the palette (`Alt+Space`) shows matching settings as results too
+- picking a result opens the right page, scrolls to the setting, highlights it for a moment and gives it the keyboard
+- fuzzy match on the setting's name, its help text, its plugin and section, and hotkey names: letters in order, words in any order; name matches rank first
+- one index of all settings, built from the declared fields (Principle 3), shared by both doors
+Done when:
+- [ ] typing part of a setting's name in Settings finds it, and Enter jumps to it highlighted
+- [ ] the palette finds the same setting and opens Settings at it
+- [ ] a test checks that every declared setting field is in the index
+
+## Stage K1: ClaudeDeck page on intellekt.dev
+
+Status: current (added 2026-12-17 on the creator's word)
+Size: S
+Goal: intellekt.dev/claudedeck explains, in English and Ukrainian, which problems ClaudeDeck solves, with real screenshots.
+Scope:
+- a ClaudeDeck demo scene in WinCraft's screenshot tool, with made-up chats and projects, light and dark (nothing private on a public page)
+- the page in the intellekt.dev repo, built from its own design, text from `marketing/features/claudedeck.md` with every claim sourced
+- a private preview link first; it goes live only after the creator's yes, then the WinCraft card links to it
+Done when:
+- [ ] the demo screenshots exist in light and dark
+- [ ] the preview link is approved and intellekt.dev/claudedeck is live
 
 ## Stage A2: MCP tools
 
