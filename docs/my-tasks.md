@@ -10,10 +10,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 93. Try letters in Quick access
 
-- **State:** Wait: deploy 0.24.0 (the compact Quick access and the
-  Win+Alt+` pin shortcut). On 2026-12-17 you found the window taller than
-  the screen; you approved the compact design the same day. The steps
-  will be rewritten for 0.24.0.
+- **State:** Ready to test, on 0.24.0 (released and checked
+  2026-12-17). 0.24.0 adds the compact Quick access and the Win+Alt+`
+  pin shortcut (parts E and F), after you found the window taller than
+  the screen.
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage Q1 "Letters in Quick access", built from the design you
   approved on 2026-12-16.
@@ -70,8 +70,40 @@ pick **Update WinCraft**, press `Enter`.
    **Remove the Quick access letter**, and no number items.
 5. Press `` Win+` `` and that letter. Expect: the chat opens.
 
-**Report:** tell this chat "93 A B C D done", or which part and step
-looked wrong, and whether the three coder decisions are fine.
+**Part E. Quick access fits the screen** (Ready to test, 0.24.0)
 
-**Done when:** all four parts work, and the agent check passes.
+1. Press `` Win+` `` twice. Quick access opens.
+2. Expect: six cards in a row, each with a small live picture of its
+   window. The whole window, the **Letters** section too, fits on the
+   screen with no scroll bar, near the top.
+3. Rest the mouse on a card with a long title. Expect: the title ends
+   with "…" on the card, and the tooltip shows the whole title.
+4. If you have many pins (more than about 24), expect one-line cards:
+   the key, an icon and the title, still on one screen.
+
+**Part F. Pin the window in front with Win+Alt+`** (Ready to test, 0.24.0)
+
+1. Go to a window that has no place yet, for example Notion.
+2. Press `` Win+Alt+` ``. Expect: a tip **Pin this window** with the
+   line "Taken now. Any other digit or letter is free:", your taken
+   places, then **Put this window at a number or letter**, **Add this
+   window (first free number)**, **Unpin this window**, `Esc` **Cancel**.
+3. Press a free letter, for example `N`. Expect: a QuickJump notice
+   "Put Notion at letter N" with **Undo**.
+4. Press `` Win+` ``, then `N`, from another window. Expect: Notion
+   comes to the front.
+5. In Notion again, press `` Win+Alt+` ``, then a letter another window
+   holds. Expect: "Put Notion at letter {L}. {other} is unpinned.",
+   with **Undo**. Click **Undo**: both are back.
+6. Press `` Win+Alt+` ``, then `Esc`. Expect: the tip closes, nothing
+   changes.
+
+**Not in the design, decided by the coder** (say if one is wrong): a
+16 px app icon on each card's title line; the window's top is 5 % down
+the screen; with **Details** (`F2`) open the window keeps 640 px.
+
+**Report:** tell this chat "93 done", or which part and step looked
+wrong, and whether the coder decisions are fine.
+
+**Done when:** all six parts work, and the agent check passes.
 
