@@ -10,8 +10,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
 
-- **State:** Partly ready: parts B and C. Part A waits: deploy the
-  monitor move fix (failed on 0.20.187: the keys moved nothing).
+- **State:** Partly ready: part C. Part A waits: deploy the monitor
+  move fix (failed on 0.20.187: the keys moved nothing). Part B passed
+  on 0.20.187 (2026-12-17).
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage M1, the three things you asked for on 2026-12-17. The
   move with `Win+Shift+arrows` is not checked on a real PC yet.
@@ -37,12 +38,7 @@ monitor move fix)
 6. If nothing moves in step 2, tell this chat. Say whether **Live in
    the tray (no taskbar button)** is on (Settings → ClaudeDeck).
 
-**Part B. The focus frame** (Ready to test)
-
-1. Click in ClaudeDeck.
-   Expect: a thin line in the accent colour around the whole window.
-2. Click another window. Expect: the line turns grey.
-3. Try the same in mini mode.
+**Part B. The focus frame** (passed on 0.20.187, 2026-12-17)
 
 **Part C. The answer card stays until you answer** (Ready to test)
 
@@ -56,7 +52,7 @@ monitor move fix)
 4. Expect: the answer card stays until you answer or close it (at most
    1 hour).
 
-**Report:** tell this chat "94 A B C done", or which part and step
+**Report:** tell this chat "94 A done" and "94 C done", or which part and step
 looked wrong.
 
 **Done when:** all three parts work.
