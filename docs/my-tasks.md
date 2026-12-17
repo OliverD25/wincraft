@@ -74,8 +74,8 @@ looked wrong. Say if the icon window's place or look feels wrong.
 
 ### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
 
-- **State:** Ready to test, parts C and D on 0.21.0 (released and
-  checked 2026-12-17). Part A passed on 0.21.0 (2026-12-17). Part B
+- **State:** Ready to test, part D on 0.21.0 (released and checked
+  2026-12-17). Parts A and C passed on 0.21.0 (2026-12-17). Part B
   passed on 0.20.187 (2026-12-17).
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage M1, the three things you asked for on 2026-12-17. The
@@ -106,7 +106,7 @@ pick **Update WinCraft**, press `Enter`.
 
 **Part B. The focus frame** (passed on 0.20.187, 2026-12-17)
 
-**Part C. The answer card stays until you answer** (Ready to test)
+**Part C. The answer card stays until you answer** (passed on 0.21.0, 2026-12-17)
 
 1. Open Settings → ClaudeDeck. Turn on **Hold until I answer**.
    Expect: **Hold a question on the card (seconds)** greys out.
