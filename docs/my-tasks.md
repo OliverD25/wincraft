@@ -1,9 +1,9 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-16. Kept by the my-tasks skill. `/my-tasks` shows this
+Updated: 2026-12-17. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 92
+Next number: 93
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open

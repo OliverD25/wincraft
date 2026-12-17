@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 92. Try the Stay on top keys in ClaudeDeck (added 2026-12-17, done 2026-12-17): Ctrl+T and the palette command work on 0.20.185.
 - 91. Try Favorites in ClaudeDeck (added 2026-12-16, done 2026-12-16): parts A-D work on 0.20.184; favorites list and move --dry-run checked by the agent.
 - 90. Try ClaudeDeck changes: the submenu, the answer card, the cc search and the menu keys (0.20.183) (added 2026-12-16, done 2026-12-16): all parts work, the user said "task 90 done, keys work now".
 - 86. Watch an agent change WinCraft, and press Undo (0.20.180) (added 2026-12-16, done 2026-12-16): notice, Undo and PATH work; terminal output checked live by WinCraft Rust on 0.20.180.
