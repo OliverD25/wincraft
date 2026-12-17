@@ -188,12 +188,12 @@ fn the_window_in_front_is_sorted_and_only_the_claude_app_releases() {
         Front::Other,
         "no window"
     );
-    assert_eq!(releases(Front::ClaudeApp, None, false), Release::All);
+    assert_eq!(releases(Front::ClaudeApp, None, true), Release::All);
     assert_eq!(
         releases(Front::OtherChat, Some("b".into()), true),
         Release::Chat("b".into())
     );
-    assert_eq!(releases(Front::OtherChat, None, false), Release::All);
+    assert_eq!(releases(Front::OtherChat, None, true), Release::All);
     assert_eq!(
         releases(Front::Own, None, true),
         Release::Nothing,
@@ -265,4 +265,20 @@ fn a_chat_with_the_keyboard_but_not_the_mouse_gets_its_question_held() {
         "a held question goes to the app once the user is at its chat"
     );
     assert!(!at_chat(false, true), "the mouse alone is not enough");
+}
+
+/// 2026-12-17: 15 of 19 early card ends came when a Claude app window came
+/// to the front by Alt+Tab; a window WinCraft cannot name needs the mouse too.
+#[test]
+fn a_claude_window_in_front_without_the_mouse_keeps_the_questions_held() {
+    assert_eq!(releases(Front::ClaudeApp, None, false), Release::Nothing);
+    assert_eq!(releases(Front::OtherChat, None, false), Release::Nothing);
+    assert_eq!(with_mouse(Front::ClaudeApp, false), Front::Other);
+    assert_eq!(with_mouse(Front::ClaudeApp, true), Front::ClaudeApp);
+    assert_eq!(with_mouse(Front::OtherChat, false), Front::OtherChat);
+    assert_eq!(
+        agree(120, with_mouse(Front::ClaudeApp, false), false, true),
+        120,
+        "a new question is held too"
+    );
 }

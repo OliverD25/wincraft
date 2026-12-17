@@ -624,7 +624,8 @@ below), with either setting.
   chat's window, or a Claude app window that may show it, is in front
   (the app greys a held question out, so it could not be answered
   there; a Claude window that shows another chat does not count, and
-  the chat's own window counts only with the mouse pointer over it), while
+  the chat's own window, and a Claude window whose chat WinCraft cannot
+  tell, count only with the mouse pointer over them), while
   Windows asks for quiet, when
   **Answer from the card** or **Notify when a chat needs you** is off,
   when WinCraft is not running, and for server chats.

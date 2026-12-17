@@ -318,11 +318,26 @@ pub fn front_now(chat: &[isize]) -> FrontNow {
         && (under == front_hwnd
             || chat.contains(&under)
             || shows.is_some() && chat_of(under) == shows);
-    let front = front_kind(is_chat, shows.is_some(), pid, std::process::id(), &exe);
+    let front = with_mouse(
+        front_kind(is_chat, shows.is_some(), pid, std::process::id(), &exe),
+        mouse_on_it,
+    );
     FrontNow {
         front,
         shows,
         mouse_on_it,
+    }
+}
+
+/// A Claude app window whose chat WinCraft cannot tell counts only while
+/// the mouse is on it too (decided 2026-12-17: switching windows with
+/// Alt+Tab ended 15 of 19 cards early); without the mouse it is any other
+/// window.
+pub fn with_mouse(front: Front, mouse_on_it: bool) -> Front {
+    if front == Front::ClaudeApp && !mouse_on_it {
+        Front::Other
+    } else {
+        front
     }
 }
 
@@ -377,7 +392,7 @@ pub enum Release {
 /// does not close its next question's card.
 pub fn releases(front: Front, shows: Option<String>, mouse_on_it: bool) -> Release {
     match (front, shows) {
-        (Front::ClaudeApp, _) | (Front::OtherChat, None) => Release::All,
+        (Front::ClaudeApp, _) | (Front::OtherChat, None) if mouse_on_it => Release::All,
         (Front::OtherChat, Some(chat)) if mouse_on_it => Release::Chat(chat),
         _ => Release::Nothing,
     }
