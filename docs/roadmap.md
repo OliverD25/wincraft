@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search; K1: ClaudeDeck page on intellekt.dev
+Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search; K1: ClaudeDeck page on intellekt.dev; E1: Chat icons
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -99,6 +99,22 @@ Scope:
 Done when:
 - [ ] the demo screenshots exist in light and dark
 - [ ] the preview link is approved and intellekt.dev/claudedeck is live
+
+## Stage E1: Chat icons
+
+Status: current (added 2026-12-17 on the creator's word; design "ClaudeDeck Chat Icons" approved the same day)
+Size: M
+Goal: each ClaudeDeck chat can have a colour emoji icon, like in Notion, so chats are easy to tell apart, also in mini mode.
+Scope:
+- the icon shows after the status mark in the full list and in mini mode (the column grows to about 52 px); the hover panel shows it before the name
+- **Set an icon…** on a chat (a grid of 40 emoji, a box for any emoji, **Remove the icon** / **Cancel** / **Save**), and a group icon from the group header menu; a chat without its own icon shows its group's or its parent's, faded
+- full colour from the Windows emoji font (Segoe UI Emoji)
+- search finds a chat by its emoji; the icon survives the 30-day clean-up
+- agent-first: `wincraft chats icon` and `wincraft groups icon`, with `--dry-run`
+Done when:
+- [ ] a chat's icon shows in colour in the full list and in mini mode
+- [ ] icons are set and removed from both menus and by the agent commands
+- [ ] an inherited icon shows faded
 
 ## Stage A2: MCP tools
 
