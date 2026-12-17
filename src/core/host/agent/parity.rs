@@ -43,6 +43,9 @@ impl Target for Real {
         all.extend(registry::settings(&self.plugins));
         all
     }
+    fn settings_index(&self) -> Vec<crate::core::settings_index::Entry> {
+        crate::core::settings_index::build(&self.infos(), &[])
+    }
     fn setting(&self, _name: &str) -> Option<Value> {
         None
     }
@@ -79,6 +82,33 @@ impl Target for Real {
     }
     fn set_plugin_on(&mut self, _id: &str, _on: bool) {}
     fn run(&mut self, _id: CommandId) {}
+}
+
+impl Real {
+    /// The plugins as the Settings window gets them, with every field and
+    /// hotkey they declare.
+    fn infos(&self) -> Vec<crate::core::ui_bridge::PluginInfo> {
+        self.plugins
+            .iter()
+            .map(|plugin| crate::core::ui_bridge::PluginInfo {
+                id: plugin.metadata().id.to_string(),
+                name: plugin.metadata().name.to_string(),
+                fields: crate::core::host::view::field_infos(plugin.as_ref(), &Value::Null),
+                hotkeys: plugin
+                    .hotkey_actions()
+                    .into_iter()
+                    .map(|action| crate::core::ui_bridge::HotkeyInfo {
+                        action: action.name.to_string(),
+                        label: action.label.to_string(),
+                        binding: String::new(),
+                        default_binding: String::new(),
+                        registered: true,
+                    })
+                    .collect(),
+                ..Default::default()
+            })
+            .collect()
+    }
 }
 
 fn real() -> Real {
@@ -300,4 +330,50 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
             verb.name
         );
     }
+}
+
+#[test]
+fn every_declared_plugin_setting_and_hotkey_is_in_the_settings_index() {
+    let target = real();
+    let index = target.settings_index();
+    let keys: BTreeSet<&str> = index.iter().map(|entry| entry.key.as_str()).collect();
+    let missing: Vec<String> = registry::settings(&target.plugins)
+        .into_iter()
+        .map(|entry| entry.full_name)
+        .chain(target.plugins.iter().flat_map(|plugin| {
+            let id = plugin.metadata().id;
+            plugin
+                .hotkey_actions()
+                .into_iter()
+                .map(move |action| format!("{id}.{}", action.name))
+        }))
+        .filter(|name| !keys.contains(name.as_str()))
+        .collect();
+    assert!(missing.is_empty(), "not in the settings index: {missing:?}");
+}
+
+#[test]
+fn setting_find_answers_the_best_matches_with_where_they_are() {
+    let mut target = real();
+    let reply = ask(&mut target, "setting.find", "dark", None);
+    assert_eq!(reply["ok"], true, "{reply}");
+    let matches = reply["data"]["matches"].as_array().unwrap();
+    let mode = matches
+        .iter()
+        .find(|row| row["key"] == "wincraft.mode")
+        .unwrap_or_else(|| panic!("{reply}"));
+    assert_eq!(mode["where"], "Themes");
+    assert_eq!(mode["kind"], "setting");
+    assert!(mode["score"].is_i64());
+    let scores: Vec<i64> = matches
+        .iter()
+        .map(|row| row["score"].as_i64().unwrap())
+        .collect();
+    assert!(
+        scores.windows(2).all(|pair| pair[0] >= pair[1]),
+        "{scores:?}"
+    );
+
+    let empty = ask(&mut target, "setting.find", "  ", None);
+    assert_eq!(empty["ok"], false);
 }

@@ -165,6 +165,9 @@ impl Target for Fake {
     fn settings(&self) -> Vec<SettingEntry> {
         self.fields.clone()
     }
+    fn settings_index(&self) -> Vec<crate::core::settings_index::Entry> {
+        crate::core::settings_index::build(&[], &[])
+    }
     fn setting(&self, name: &str) -> Option<Value> {
         self.values.get(name).cloned()
     }

@@ -174,6 +174,11 @@ impl Target for Host {
         all
     }
 
+    fn settings_index(&self) -> Vec<crate::core::settings_index::Entry> {
+        let snapshot = self.snapshot();
+        crate::core::settings_index::build(&snapshot.plugins, &snapshot.shortcuts)
+    }
+
     fn setting(&self, name: &str) -> Option<Value> {
         let (owner, key) = name.split_once('.')?;
         if owner == "wincraft" {

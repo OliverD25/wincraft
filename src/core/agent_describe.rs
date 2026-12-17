@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 25] = [
+pub const VERBS: [Verb; 26] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -52,6 +52,13 @@ pub const VERBS: [Verb; 25] = [
         name: "setting.get",
         usage: "wincraft setting get <plugin>.<key>",
         summary: "One setting's kind and value",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "setting.find",
+        usage: "wincraft setting find <text>",
+        summary: "Settings whose name, help, plugin or section match the words, best first, with where they are in Settings",
         risk: Risk::Low,
         changes: false,
     },

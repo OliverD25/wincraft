@@ -12,6 +12,7 @@ use crate::core::registry::{CommandEntry, SettingEntry};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
 
+mod find;
 mod hotkey;
 pub(super) mod notice;
 #[cfg(test)]
@@ -63,6 +64,9 @@ pub(super) trait Target {
     fn plugins(&self) -> Vec<PluginRow>;
     /// The plugins' settings and WinCraft's own as "wincraft.<key>".
     fn settings(&self) -> Vec<SettingEntry>;
+    /// Every row Settings shows, for `setting find`: the same index the
+    /// Settings search box and the palette search.
+    fn settings_index(&self) -> Vec<crate::core::settings_index::Entry>;
     fn setting(&self, name: &str) -> Option<Value>;
     fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String>;
     /// Presses a `Button` field, as a click on the settings page does.
@@ -134,10 +138,11 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 14] = [
+pub(super) const ACTIONS: [&str; 15] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
+    "setting.find",
     "setting.get",
     "setting.set",
     "setting.press",
@@ -164,6 +169,7 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "cmd.list" => Outcome::reply(agent_door::ok(action, cmd_list(target))),
         "cmd.run" => cmd_run(target, request),
         "setting.list" => setting_list(target, &request.target),
+        "setting.find" => find::setting_find(target, &request.target),
         "setting.get" => setting_get(target, &request.target),
         "setting.set" => setting_set(target, request),
         "setting.press" => setting_press(target, request),

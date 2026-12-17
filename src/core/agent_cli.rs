@@ -264,6 +264,13 @@ fn door_or_describe(
             )
         }
         ("setting", "list") => request("setting.list", word(2), None),
+        ("setting", "find") => request(
+            "setting.find",
+            Some(rest_from(2).ok_or_else(|| {
+                needs("the words to look for", "wincraft setting find dark mode")
+            })?),
+            None,
+        ),
         ("cmd", "run") => request(
             "cmd.run",
             Some(word(2).ok_or_else(|| {
