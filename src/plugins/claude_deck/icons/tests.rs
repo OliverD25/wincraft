@@ -4,7 +4,7 @@
 use egui::Key;
 
 use super::cli::{self, Kind, Known};
-use super::picker::{Outcome, Picker, Target};
+use super::picker::{closes_on_focus_loss, Foreground, Outcome, Picker, Target};
 use super::*;
 use crate::plugins::claude_deck::store::Group;
 
@@ -216,4 +216,75 @@ fn the_cli_line_reaches_the_door_as_one_request() {
     assert_eq!(request.target, "Svitlo design");
     assert_eq!(request.value, Some(serde_json::json!(CRAB)));
     assert!(request.dry_run);
+}
+
+fn front(exe: &str, class: &str, title: &str) -> Foreground {
+    Foreground {
+        exe: exe.into(),
+        class: class.into(),
+        title: title.into(),
+    }
+}
+
+#[test]
+fn the_emoji_panel_in_front_keeps_the_window_open_and_any_other_window_closes_it() {
+    let panel = front(
+        "TextInputHost.exe",
+        "Windows.UI.Core.CoreWindow",
+        "Windows Input Experience",
+    );
+    assert!(!closes_on_focus_loss(Some(&panel)));
+    let lower = front("textinputhost.exe", "", "");
+    assert!(!closes_on_focus_loss(Some(&lower)), "any case");
+    let unread = front("", "Windows.UI.Core.CoreWindow", "Windows Input Experience");
+    assert!(
+        !closes_on_focus_loss(Some(&unread)),
+        "known by class and title when its process cannot be read"
+    );
+    assert!(!closes_on_focus_loss(None), "nothing in front yet: wait");
+    let list = front("wincraft.exe", "Window Class", "WinCraft \u{b7} ClaudeDeck");
+    assert!(
+        closes_on_focus_loss(Some(&list)),
+        "a click back in the list"
+    );
+    let other = front("Notepad.exe", "Notepad", "Untitled - Notepad");
+    assert!(closes_on_focus_loss(Some(&other)));
+    let store_app = front(
+        "ApplicationFrameHost.exe",
+        "Windows.UI.Core.CoreWindow",
+        "Calculator",
+    );
+    assert!(closes_on_focus_loss(Some(&store_app)));
+}
+
+#[test]
+fn an_input_methods_commit_and_a_paste_put_the_whole_emoji_in_the_box() {
+    use egui::{Event, ImeEvent};
+    let mut window = picker(None);
+    assert_eq!(
+        window.event(&Event::Ime(ImeEvent::Commit(CODER.into()))),
+        None
+    );
+    assert_eq!(window.typed, CODER, "the emoji panel's emoji");
+    let mut window = picker(None);
+    window.event(&Event::Paste(format!("{FLAG_UA}{CRAB}")));
+    assert_eq!(window.typed, FLAG_UA, "a pasted flag stays whole");
+    window.event(&Event::Text(WAVE_DARK.into()));
+    assert_eq!(window.typed, WAVE_DARK);
+    window.event(&Event::Ime(ImeEvent::Preedit {
+        text: String::new(),
+        active_range_chars: None,
+    }));
+    assert_eq!(
+        window.typed, WAVE_DARK,
+        "an empty composition changes nothing"
+    );
+    let enter = Event::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    assert_eq!(window.event(&enter), Some(Outcome::Save(WAVE_DARK.into())));
 }

@@ -336,8 +336,8 @@ not show notes.
 Give a chat an emoji, as in Notion, to find it at a glance without
 reading: right-click it and pick **Set an icon…**. A small window opens
 (**Icon for "{chat name}"**) with 40 common emoji in 8 columns, a box to
-type or paste any emoji (**Type or paste any emoji**; 👩‍💻 and flags stay
-whole), and **Remove the icon**, **Cancel** and **Save**. The arrows move
+type or paste any emoji (**Type or paste any emoji**, or press `Win+.` for the Windows emoji
+panel; 👩‍💻 and flags stay whole), and **Remove the icon**, **Cancel** and **Save**. The arrows move
 in the grid, `Enter` saves, `Esc` closes; a click on an emoji saves it at
 once. **Remove the icon** is also in the chat's menu, on a chat with its
 own icon.

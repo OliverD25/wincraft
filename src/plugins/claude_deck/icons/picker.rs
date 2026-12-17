@@ -4,10 +4,17 @@
 //! "Save". The arrows move in the grid, Enter saves, Esc closes, and a
 //! click on an emoji saves it at once. It is a small window of its own, as
 //! the mini mode's quick settings are, so it fits beside a narrow
-//! ClaudeDeck; it takes the keyboard, and closes when it loses it.
+//! ClaudeDeck; it takes the keyboard, and closes when it loses it, except
+//! to the Windows emoji panel (`Win+.`), whose emoji must reach the box.
 
-use egui::{pos2, vec2, CursorIcon, Event, Key, Pos2, Rect, Sense, Stroke, StrokeKind, Ui};
-use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
+use egui::{
+    pos2, vec2, CursorIcon, Event, ImeEvent, Key, Pos2, Rect, Sense, Stroke, StrokeKind, Ui,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetWindowThreadProcessId, SW_SHOW,
+};
+
+use crate::core::windows_list;
 
 use crate::core::theme::{self, Tokens};
 use crate::ui::reveal::Immediate;
@@ -77,6 +84,56 @@ pub struct Picker {
     pub typed: String,
     reveal: Immediate,
     focused: bool,
+    /// The emoji panel is in front: logged once each time.
+    panel_logged: bool,
+}
+
+/// The window in front when the icon window lost the keyboard.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Foreground {
+    /// The file name of its process, such as "TextInputHost.exe".
+    pub exe: String,
+    pub class: String,
+    pub title: String,
+}
+
+/// Windows' emoji panel (`Win+.`) and touch keyboard. They take the
+/// front while open and type their emoji back into the window that had the
+/// keyboard, so that window must stay open.
+fn is_input_host(window: &Foreground) -> bool {
+    const HOSTS: [&str; 2] = [
+        "TextInputHost.exe",
+        // Windows 10 before 21H1.
+        "WindowsInternal.ComposableShell.Experiences.TextInput.InputApp.exe",
+    ];
+    HOSTS
+        .iter()
+        .any(|host| window.exe.eq_ignore_ascii_case(host))
+        || (window.class == "Windows.UI.Core.CoreWindow"
+            && window.title == "Windows Input Experience")
+}
+
+/// Whether losing the keyboard closes the window: yes when another
+/// window (another app, or ClaudeDeck's list) is in front; no while the
+/// emoji panel is, or while no window is in front yet.
+pub fn closes_on_focus_loss(foreground: Option<&Foreground>) -> bool {
+    foreground.is_some_and(|window| !is_input_host(window))
+}
+
+/// The window in front now; None when there is none.
+fn foreground() -> Option<Foreground> {
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.is_null() {
+        return None;
+    }
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    let path = windows_list::exe_path(pid);
+    Some(Foreground {
+        exe: path.rsplit('\\').next().unwrap_or("").to_string(),
+        class: windows_list::class_name(hwnd),
+        title: windows_list::raw_window_text(hwnd),
+    })
 }
 
 impl Picker {
@@ -98,6 +155,7 @@ impl Picker {
             typed,
             reveal: Immediate::default(),
             focused: false,
+            panel_logged: false,
         }
     }
 
@@ -136,6 +194,25 @@ impl Picker {
             self.typed.clear();
         }
         None
+    }
+
+    /// One input event of the window: keys, typed or pasted text, and the
+    /// text an input method sends (the emoji panel does, as a commit).
+    pub fn event(&mut self, event: &Event) -> Option<Outcome> {
+        match event {
+            Event::Key {
+                key, pressed: true, ..
+            } => self.key(*key),
+            Event::Text(text) | Event::Paste(text) => {
+                self.text(text);
+                None
+            }
+            Event::Ime(ImeEvent::Commit(text)) | Event::Ime(ImeEvent::Preedit { text, .. }) => {
+                self.text(text);
+                None
+            }
+            _ => None,
+        }
     }
 
     /// Text typed or pasted: its first emoji goes in the box, whole.
@@ -223,29 +300,38 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
     let id = egui::ViewportId::from_hash_of("wincraft-claude-deck-icon");
     let tokens = *tokens;
     let (outcome, focused) = ctx.show_viewport_immediate(id, builder, |ui, _class| {
-        let mut outcome = body(ui, picker, &tokens);
         let (events, focused) = ui.input(|i| (i.events.clone(), i.focused));
-        for event in events {
-            let ended = match event {
-                Event::Key {
-                    key, pressed: true, ..
-                } => picker.key(key),
-                Event::Text(text) | Event::Paste(text) => {
-                    picker.text(&text);
-                    None
-                }
-                _ => None,
-            };
-            outcome = outcome.or(ended);
+        let (mut outcome, field) = body(ui, picker, &tokens, focused);
+        for event in &events {
+            outcome = outcome.or(picker.event(event));
         }
+        // Without this the window has no input method, and the emoji
+        // panel's emoji never arrive.
+        ui.ctx().output_mut(|out| {
+            out.ime = Some(egui::output::IMEOutput {
+                purpose: egui::IMEPurpose::Normal,
+                rect: field,
+                cursor_rect: Rect::from_min_size(field.right_top(), vec2(1.0, field.height())),
+                should_interrupt_composition: false,
+            });
+        });
         (outcome, focused)
     });
     picker.reveal.after_call(ctx, id, TITLE, SW_SHOW);
     if focused {
         picker.focused = true;
+        picker.panel_logged = false;
     }
     // A click back in the list or in another app closes it, as a menu.
-    let lost = picker.focused && !focused;
+    let lost = picker.focused && !focused && {
+        let front = foreground();
+        let closes = closes_on_focus_loss(front.as_ref());
+        if !closes && !picker.panel_logged {
+            picker.panel_logged = true;
+            log::info!("ClaudeDeck: the icon window stays open: {front:?} is in front");
+        }
+        closes
+    };
     let outcome = outcome.or(lost.then_some(Outcome::Cancel));
     let Some(outcome) = outcome else {
         ctx.request_repaint_of(id);
@@ -259,8 +345,14 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
     ctx.request_repaint();
 }
 
-/// The window's parts, top to bottom; a click that ends it is returned.
-fn body(ui: &mut Ui, picker: &mut Picker, tokens: &Tokens) -> Option<Outcome> {
+/// The window's parts, top to bottom; a click that ends it is returned,
+/// with the emoji box's place. `keyboard`: the window has the keyboard.
+fn body(
+    ui: &mut Ui,
+    picker: &mut Picker,
+    tokens: &Tokens,
+    keyboard: bool,
+) -> (Option<Outcome>, Rect) {
     let full = ui.ctx().content_rect();
     let painter = ui.painter().clone();
     painter.rect(
@@ -337,13 +429,15 @@ fn body(ui: &mut Ui, picker: &mut Picker, tokens: &Tokens) -> Option<Outcome> {
     y += rows * CELL_H + (rows - 1.0) * CELL_GAP + GAP;
 
     let field = Rect::from_min_size(pos2(inner.left(), y), vec2(BOX_W, BOX_H));
-    painter.rect(
-        field,
-        5.0,
-        tokens.window_bg,
-        Stroke::new(1.0, tokens.accent),
-        StrokeKind::Inside,
-    );
+    ui.interact(field, ui.id().with("cd-icon-box"), Sense::click())
+        .on_hover_cursor(CursorIcon::Text);
+    // The accent frame and the caret show that typing goes into the box.
+    let frame = if keyboard {
+        Stroke::new(1.5, tokens.accent)
+    } else {
+        Stroke::new(1.0, tokens.border)
+    };
+    painter.rect(field, 5.0, tokens.window_bg, frame, StrokeKind::Inside);
     let mut caret_x = field.left() + 8.0;
     if !picker.typed.is_empty() {
         let em = Rect::from_min_size(
@@ -353,11 +447,13 @@ fn body(ui: &mut Ui, picker: &mut Picker, tokens: &Tokens) -> Option<Outcome> {
         draw::paint(&painter, em, &picker.typed, false, tokens);
         caret_x += BOX_EM + 3.0;
     }
-    painter.vline(
-        caret_x,
-        (field.center().y - 8.0)..=(field.center().y + 8.0),
-        Stroke::new(1.0, tokens.text_primary),
-    );
+    if keyboard {
+        painter.vline(
+            caret_x,
+            (field.center().y - 8.0)..=(field.center().y + 8.0),
+            Stroke::new(1.0, tokens.text_primary),
+        );
+    }
     let hint = painter.layout_no_wrap(
         HINT.to_string(),
         theme::regular(12.0),
@@ -393,5 +489,5 @@ fn body(ui: &mut Ui, picker: &mut Picker, tokens: &Tokens) -> Option<Outcome> {
 
     let keys = painter.layout_no_wrap(KEYS.to_string(), theme::regular(12.0), tokens.text_disabled);
     put(&painter, inner.left(), y + FOOT / 2.0, keys);
-    outcome
+    (outcome, field)
 }
