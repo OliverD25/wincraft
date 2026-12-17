@@ -9,7 +9,7 @@ use crate::core::quick_pins::{Ask, Favorite};
 use super::deck::chat_pin;
 use super::matching::Live;
 use super::notice;
-use super::pins::{Pin, Slots, Undo, SLOTS};
+use super::pins::{Pin, Slots, Undo, PLACES, SLOTS};
 use super::Engine;
 
 /// A hand-given pin that had to make room: its name, its old place, and
@@ -37,12 +37,13 @@ fn is_chat(pin: &Option<Pin>, session: &str) -> bool {
 
 /// Puts `wanted` (the favorites' pins, in order) at numbers 1 to 10 and
 /// takes the pins of `dropped` away. A favorite that has a pin already
-/// keeps it, with what the user set for it.
+/// keeps it, with what the user set for it, and leaves its old place (a
+/// letter too: favorites own the numbers). The letters of other pins stay.
 pub fn arrange(slots: &mut Slots, wanted: Vec<Pin>, dropped: &[String]) -> Arranged {
     let (mut old, undo) = slots.take_all();
     let before = old.clone();
     let count = wanted.len().min(SLOTS);
-    let mut places: Vec<Option<Pin>> = vec![None; SLOTS];
+    let mut places: Vec<Option<Pin>> = vec![None; PLACES];
     for (at, pin) in wanted.into_iter().enumerate() {
         let session = pin.claude_session.clone().unwrap_or_default();
         let own = old.iter().position(|place| is_chat(place, &session));
@@ -235,5 +236,25 @@ mod tests {
         let again = arrange(&mut slots, chats(&["a", "b"]), &[]);
         assert!(!again.changed);
         assert_eq!(again.undo, Undo::default());
+    }
+
+    #[test]
+    fn favorites_leave_the_letters_alone_and_a_favorite_leaves_its_letter() {
+        let mut slots = list(&["notepad"]);
+        slots.pin(SLOTS + 2, pin_of("mail"));
+        slots.pin(SLOTS + 1, chat("b"));
+        let done = arrange(&mut slots, chats(&["a", "b"]), &[]);
+        assert!(done.changed);
+        assert_eq!(&shape(&slots)[..3], ["a", "b", "notepad"]);
+        assert_eq!(
+            slots.get(SLOTS + 2).map(|pin| pin.app_name.as_str()),
+            Some("mail"),
+            "letter C keeps its pin"
+        );
+        assert!(slots.get(SLOTS + 1).is_none(), "b holds a number now");
+    }
+
+    fn pin_of(app: &str) -> Pin {
+        crate::plugins::quick_jump::pins::tests::pin(app, Some(77))
     }
 }

@@ -3,7 +3,7 @@
 
 use crate::core::window_identity::{bare_title, exe_key, program_name, title_contains};
 
-use super::pins::{digit_of_slot, Pin, Slots, SLOTS};
+use super::pins::{key_of_slot, Pin, Slots, SLOTS};
 
 /// One open app window, as read for matching and for the screens.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -182,7 +182,8 @@ pub enum State {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SlotView {
     pub slot: usize,
-    pub digit: u8,
+    /// The key that reaches the place: '1' to '0', or 'A' to 'Z'.
+    pub key: char,
     pub state: State,
     /// The label, else the app's name.
     pub name: String,
@@ -229,7 +230,7 @@ pub fn slot_views(slots: &Slots, live: &[Live], front: isize) -> Vec<SlotView> {
     slots
         .iter()
         .map(|(slot, pin)| {
-            let digit = digit_of_slot(slot);
+            let key = key_of_slot(slot);
             let found = find(pin, live);
             let state = match found {
                 Some(window) if window.hwnd == front => State::InFront,
@@ -238,7 +239,7 @@ pub fn slot_views(slots: &Slots, live: &[Live], front: isize) -> Vec<SlotView> {
             };
             SlotView {
                 slot,
-                digit,
+                key,
                 state,
                 name: pin.name().to_string(),
                 app_name: pin.app_name.clone(),
@@ -257,14 +258,22 @@ pub fn slot_views(slots: &Slots, live: &[Live], front: isize) -> Vec<SlotView> {
         .collect()
 }
 
-/// "7 of 10 pinned".
-pub fn pinned_line(count: usize) -> String {
-    format!("{count} of {SLOTS} pinned")
+/// "7 of 10 pinned"; "12 pinned" once a letter is used, as the letters
+/// are not out of ten.
+pub fn pinned_line(views: &[SlotView]) -> String {
+    match views.iter().any(|view| super::pins::is_letter(view.slot)) {
+        false => format!("{} of {SLOTS} pinned", views.len()),
+        true => format!("{} pinned", views.len()),
+    }
 }
 
-/// "3 of 10 windows", under "Open quick access" in the palette.
-pub fn windows_line(count: usize) -> String {
-    format!("{count} of {SLOTS} windows")
+/// "3 of 10 windows", under "Open quick access" in the palette; "12
+/// windows" once a letter is used.
+pub fn windows_line(views: &[SlotView]) -> String {
+    match views.iter().any(|view| super::pins::is_letter(view.slot)) {
+        false => format!("{} of {SLOTS} windows", views.len()),
+        true => format!("{} windows", views.len()),
+    }
 }
 
 #[cfg(test)]
@@ -372,7 +381,7 @@ pub mod tests {
         assert_eq!(views[1].place, "Desktop 3 \u{b7} Left");
         assert_eq!(views[2].state, State::NotOpen);
         assert_eq!(views[2].hwnd, None);
-        assert_eq!(views[2].digit, 3);
+        assert_eq!(views[2].key, '3');
         assert_eq!(views[0].badge, None, "this desktop needs no badge");
     }
 
@@ -381,7 +390,16 @@ pub mod tests {
         assert_eq!(place(None, None), "");
         assert_eq!(place(Some(2), None), "Desktop 2");
         assert_eq!(place(None, Some("Centre")), "Centre");
-        assert_eq!(pinned_line(7), "7 of 10 pinned");
-        assert_eq!(windows_line(7), "7 of 10 windows");
+        let at = |slot| SlotView {
+            slot,
+            ..SlotView::default()
+        };
+        let numbers: Vec<SlotView> = (0..7).map(at).collect();
+        assert_eq!(pinned_line(&numbers), "7 of 10 pinned");
+        assert_eq!(windows_line(&numbers), "7 of 10 windows");
+        let mut both = numbers;
+        both.push(at(12));
+        assert_eq!(pinned_line(&both), "8 pinned");
+        assert_eq!(windows_line(&both), "8 windows");
     }
 }

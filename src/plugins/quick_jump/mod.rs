@@ -1,6 +1,7 @@
-//! QuickJump: keep up to ten windows in a numbered list and jump back to
-//! one from anywhere, like Harpoon in Neovim. Win+`, then a digit, jumps;
-//! Win+`, then A, adds the window in front; Win+` twice opens Quick access.
+//! QuickJump: keep up to ten windows in a numbered list, and more at the
+//! letters A to Z, and jump back to one from anywhere, like Harpoon in
+//! Neovim. Win+`, then a digit or a letter, jumps; Win+`, then Shift+A,
+//! adds the window in front; Win+` twice opens Quick access.
 //!
 //! The plugin keeps a hidden window of its own: the next-key wait posts to
 //! it, its timer runs the notice's clock, and the Quick access window on
@@ -348,7 +349,7 @@ impl Engine {
     fn jump(&mut self, slot: usize, front: isize) -> Option<String> {
         let from = hint::from(front, self.quick_access.take());
         let Some(pin) = self.slots.get(slot).cloned() else {
-            log::info!("QuickJump: number {} is empty", pins::number_of_slot(slot));
+            log::info!("QuickJump: {} is empty", pins::place_name(slot));
             self.notify(notice::empty(slot, &self.jump_keys), None);
             return None;
         };
@@ -358,7 +359,7 @@ impl Engine {
                 Some(pin.name().to_string())
             }
             Some(hwnd) => {
-                log::info!("QuickJump: jump to number {}", pins::number_of_slot(slot));
+                log::info!("QuickJump: jump to {}", pins::place_name(slot));
                 if self.activate(hwnd) && self.hint {
                     hint::point(&pin, &self.live, hwnd, from);
                 }
@@ -381,12 +382,12 @@ impl Engine {
     /// shows it in its main window; never starts the app or presses keys
     /// in it. False, with the reason in the log, when that did not work.
     fn open_chat(&mut self, slot: usize, pin: &Pin, id: &str) -> bool {
-        let number = pins::number_of_slot(slot);
+        let place = pins::place_name(slot);
         if !claude_app::show_chat(id) {
-            log::warn!("QuickJump: the chat of number {number} did not open by its link");
+            log::warn!("QuickJump: the chat of {place} did not open by its link");
             return false;
         }
-        log::info!("QuickJump: opening the chat of number {number} by its link");
+        log::info!("QuickJump: opening the chat of {place} by its link");
         self.notify(notice::opening_chat(pin.name()), None);
         true
     }
@@ -402,8 +403,8 @@ impl Engine {
             return;
         }
         log::info!(
-            "QuickJump: starting {target} for number {}",
-            pins::number_of_slot(slot)
+            "QuickJump: starting {target} for {}",
+            pins::place_name(slot)
         );
         actions::perform(&Action::Open(PathBuf::from(&target)), self.hwnd);
         self.starting = Some(Starting {
@@ -501,14 +502,27 @@ impl Engine {
     }
 
     /// Quick access moved the pin at `from` to `to`: as a drag does, or
-    /// with `push` as Put at number does.
+    /// with `push` as Put at number and Put at letter do. A letter another
+    /// pin held unpins that pin, and the notice names both.
     fn move_pin(&mut self, from: usize, to: usize, push: bool) {
-        let undo = if push {
-            self.slots.move_to(from, to)
-        } else {
-            self.slots.reorder(from, to)
-        };
-        let Some(undo) = undo else {
+        if push {
+            let Some((done, undo)) = self.slots.place_at(from, to) else {
+                return;
+            };
+            let name = done.at().and_then(|at| self.slots.get(at));
+            let message = notice::pinned(name.map(Pin::name).unwrap_or_default(), &done);
+            if !done.changed() {
+                self.publish();
+                self.notify(message, None);
+                return;
+            }
+            self.save();
+            self.publish();
+            let text = message.text.clone();
+            self.notify(message, Some((undo, text)));
+            return;
+        }
+        let Some(undo) = self.slots.reorder(from, to) else {
             return;
         };
         let name = self.slots.get(to).map(|pin| pin.name().to_string());
@@ -551,7 +565,10 @@ impl Engine {
                 let window = self.slots.get(slot).and_then(|pin| find(pin, &self.live));
                 match window.map(|window| window.hwnd) {
                     Some(hwnd) => {
-                        log::info!("QuickJump: closing the window of number {}", slot + 1);
+                        log::info!(
+                            "QuickJump: closing the window of {}",
+                            pins::place_name(slot)
+                        );
                         // The read-only test instance turns this down itself.
                         actions::perform(&Action::Close(vec![hwnd]), self.hwnd);
                     }
@@ -840,17 +857,19 @@ impl WinCraftPlugin for QuickJump {
     }
 
     fn palette_subtitle(&self, kind: ActionKind, action_id: u32) -> Option<String> {
-        let count = self
+        let views = self
             .shared
             .lock()
-            .map(|shared| shared.view.slots.len())
-            .unwrap_or(0);
+            .map(|shared| shared.view.slots.clone())
+            .unwrap_or_default();
         match (kind, action_id) {
             (ActionKind::Hotkey, ACTION_PIN) => {
-                Some("Choose a number for the window in front".to_string())
+                Some("Choose a number or letter for the window in front".to_string())
             }
-            (ActionKind::Hotkey, ACTION_JUMP) => Some("Then press the window's number".to_string()),
-            (ActionKind::Tray, TRAY_LIST) => Some(matching::windows_line(count)),
+            (ActionKind::Hotkey, ACTION_JUMP) => {
+                Some("Then press the window's number or letter".to_string())
+            }
+            (ActionKind::Tray, TRAY_LIST) => Some(matching::windows_line(&views)),
             (ActionKind::Palette, PALETTE_ADD) => Some("Choose from the open windows".to_string()),
             (ActionKind::Palette, PALETTE_ADD_FRONT) => {
                 Some("Adds the window in front at the first free number".to_string())
@@ -862,7 +881,7 @@ impl WinCraftPlugin for QuickJump {
     fn palette_keys(&self, kind: ActionKind, action_id: u32) -> Option<String> {
         let second = match (kind, action_id) {
             (ActionKind::Tray, TRAY_LIST) => "`",
-            (ActionKind::Palette, PALETTE_ADD_FRONT) => "A",
+            (ActionKind::Palette, PALETTE_ADD_FRONT) => "Shift+A",
             _ => return None,
         };
         let jump = self.shared.lock().ok()?.view.jump_keys.clone();
@@ -871,7 +890,6 @@ impl WinCraftPlugin for QuickJump {
 
     fn status(&self) -> Option<String> {
         let shared = self.shared.lock().ok()?;
-        let count = shared.view.slots.len();
         let open = shared
             .view
             .slots
@@ -880,7 +898,7 @@ impl WinCraftPlugin for QuickJump {
             .count();
         Some(format!(
             "{}, {open} of them open",
-            matching::pinned_line(count)
+            matching::pinned_line(&shared.view.slots)
         ))
     }
 

@@ -1,7 +1,8 @@
 //! The link between QuickJump and ClaudeDeck, so neither plugin calls the
-//! other. QuickJump writes what each Quick access number holds here every
-//! time its pins change; ClaudeDeck reads it to show a chat's number and
-//! asks QuickJump through here to give a chat a number or take it away.
+//! other. QuickJump writes what each Quick access place (a number or a
+//! letter) holds here every time its pins change; ClaudeDeck reads it to
+//! show a chat's place and asks QuickJump through here to give a chat a
+//! place or take it away.
 //! QuickJump applies the asks on its own thread. While QuickJump is off,
 //! nothing is written and every ask is dropped.
 
@@ -14,17 +15,27 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 /// The most numbers Quick access has: one per digit.
 pub const SLOTS: usize = 10;
 
+/// The letter places A to Z, which come after the numbers: place 10 is A.
+pub const LETTERS: usize = 26;
+
+/// Every place: the ten numbers, then the 26 letters.
+pub const PLACES: usize = SLOTS + LETTERS;
+
+mod grid;
+pub use grid::{cells as letter_cells, letter_grid, pressed_letter, LetterCell};
+
 /// Posted to QuickJump's window when an ask waits.
 pub const WM_APP_QUICK_PINS: u32 = WM_APP + 44;
 
 /// What a number in the menu says when no pin holds it.
 pub const FREE: &str = "free";
 
-/// What one taken Quick access number holds; the list is in number order
-/// and leaves out the free numbers.
+/// What one taken Quick access place holds; the list is in place order
+/// (the numbers, then the letters) and leaves out the free places.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Held {
-    /// The number's place, counted from 0.
+    /// The place, counted from 0: 0 to 9 are the numbers, 10 on the
+    /// letters.
     pub slot: usize,
     /// What the pin is called.
     pub name: String,
@@ -35,15 +46,16 @@ pub struct Held {
 /// What ClaudeDeck asks QuickJump to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ask {
-    /// Give the chat a number: `at` (a place counted from 0), or the first
-    /// free number when None. `window` is the chat's open window.
+    /// Give the chat a place: `at` (a number or a letter, counted from 0),
+    /// or the first free number when None. `window` is the chat's open
+    /// window.
     Put {
         session: String,
         name: String,
         window: Option<isize>,
         at: Option<usize>,
     },
-    /// Take the chat's number away.
+    /// Take the chat's place away.
     Remove { session: String },
     /// ClaudeDeck's favorites changed: favorite N holds number N (the
     /// first ten), and a hand-given pin on one of those numbers moves to
@@ -82,6 +94,35 @@ pub fn digit_of_slot(slot: usize) -> u8 {
     }
 }
 
+/// Whether a place is one of the letters A to Z.
+pub fn is_letter(slot: usize) -> bool {
+    (SLOTS..PLACES).contains(&slot)
+}
+
+/// The key that reaches a place: '1' to '9' and '0' for the numbers, 'A'
+/// to 'Z' for the letters.
+pub fn key_of_slot(slot: usize) -> char {
+    if is_letter(slot) {
+        char::from(b'A' + (slot - SLOTS) as u8)
+    } else {
+        char::from(b'0' + digit_of_slot(slot))
+    }
+}
+
+/// The place of a letter, in either case; None for anything else.
+pub fn slot_of_letter(letter: char) -> Option<usize> {
+    let letter = letter.to_ascii_uppercase();
+    letter
+        .is_ascii_uppercase()
+        .then(|| SLOTS + (letter as u8 - b'A') as usize)
+}
+
+/// How many of `held` are at a number; a full set of numbers takes no
+/// new pin.
+pub fn numbers_held(held: &[Held]) -> usize {
+    held.iter().filter(|held| held.slot < SLOTS).count()
+}
+
 /// QuickJump is on: asks go to `owner`, and this is what it holds.
 pub fn open(owner: isize, held: Vec<Held>) {
     OWNER.store(owner, Ordering::Release);
@@ -101,18 +142,19 @@ pub fn publish(held: Vec<Held>, jump_keys: &str) {
     }
 }
 
-/// The tip of a chat's number box: "Win+` then 3 jumps here".
+/// The tip of a chat's place box: "Win+` then 3 jumps here".
 pub fn tip(slot: usize) -> String {
     let keys = KEYS.lock().map(|keys| keys.clone()).unwrap_or_default();
     tip_text(&keys, slot)
 }
 
 pub fn tip_text(jump_keys: &str, slot: usize) -> String {
-    let digit = digit_of_slot(slot);
+    let key = key_of_slot(slot);
+    let kind = if is_letter(slot) { "letter" } else { "number" };
     if jump_keys.trim().is_empty() {
-        format!("Quick access number {digit}")
+        format!("Quick access {kind} {key}")
     } else {
-        format!("{} then {digit} jumps here", jump_keys.trim())
+        format!("{} then {key} jumps here", jump_keys.trim())
     }
 }
 
@@ -131,7 +173,7 @@ pub fn held() -> Option<Vec<Held>> {
 }
 
 /// The chat's place: None while QuickJump is off, Some(None) when the
-/// chat has no number.
+/// chat has no number and no letter.
 pub fn number_of(session: &str) -> Option<Option<usize>> {
     let latest = HELD.lock().ok()?;
     latest.as_deref().map(|held| slot_of(held, session))
@@ -144,7 +186,8 @@ pub fn slot_of(held: &[Held], session: &str) -> Option<usize> {
         .map(|held| held.slot)
 }
 
-/// The lowest free place; None when all ten are taken.
+/// The lowest free number; None when all ten are taken. Letters are
+/// never filled by themselves.
 pub fn first_free(held: &[Held]) -> Option<usize> {
     (0..SLOTS).find(|&slot| held.iter().all(|held| held.slot != slot))
 }
@@ -160,10 +203,11 @@ pub fn menu_line(slot: usize, held: &[Held]) -> String {
 
 /// Whether the number menu lets the user pick `slot`. A pin keeps its
 /// number, so any number but the chat's own (`own`) can be picked: a free
-/// one simply takes the chat, and a pin at a taken one is pushed down. A
-/// full list (`count` pins) takes no new chat.
+/// one simply takes the chat, and a pin at a taken one is pushed down.
+/// Full numbers (`count` pins at a number) take no chat that has none.
 pub fn can_pick(slot: usize, count: usize, own: Option<usize>) -> bool {
-    slot < SLOTS && own != Some(slot) && (own.is_some() || count < SLOTS)
+    let has_number = own.is_some_and(|own| own < SLOTS);
+    slot < SLOTS && own != Some(slot) && (has_number || count < SLOTS)
 }
 
 /// Hands an ask to QuickJump; dropped while QuickJump is off.
@@ -248,6 +292,43 @@ mod tests {
     fn the_tip_names_the_jump_keys_and_the_digit() {
         assert_eq!(tip_text("Win+`", 2), "Win+` then 3 jumps here");
         assert_eq!(tip_text("", 9), "Quick access number 0");
+    }
+
+    #[test]
+    fn the_letters_come_after_the_numbers_and_have_their_own_key() {
+        assert_eq!(key_of_slot(0), '1');
+        assert_eq!(key_of_slot(9), '0');
+        assert_eq!(key_of_slot(10), 'A');
+        assert_eq!(key_of_slot(PLACES - 1), 'Z');
+        assert_eq!(slot_of_letter('c'), Some(12));
+        assert_eq!(slot_of_letter('Z'), Some(35));
+        assert_eq!(slot_of_letter('3'), None);
+        assert!(!is_letter(9) && is_letter(10) && !is_letter(PLACES));
+        assert_eq!(tip_text("Win+`", 12), "Win+` then C jumps here");
+        assert_eq!(tip_text("", 12), "Quick access letter C");
+    }
+
+    #[test]
+    fn letters_never_fill_by_themselves_and_do_not_fill_the_numbers() {
+        let mut list = held(&[("X", None); SLOTS - 1]);
+        list.push(Held {
+            slot: 12,
+            name: "Mail".to_string(),
+            session: Some("local_m".to_string()),
+        });
+        assert_eq!(first_free(&list), Some(9), "a number, never a letter");
+        assert_eq!(numbers_held(&list), 9);
+        assert!(can_pick(9, numbers_held(&list), None));
+        // A chat at a letter is no number: full numbers take it no more
+        // than a chat with no place.
+        list.push(Held {
+            slot: 9,
+            name: "Y".to_string(),
+            session: None,
+        });
+        assert_eq!(first_free(&list), None);
+        assert!(!can_pick(0, numbers_held(&list), Some(12)));
+        assert!(can_pick(0, numbers_held(&list), Some(9)));
     }
 
     #[test]

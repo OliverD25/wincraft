@@ -1,7 +1,8 @@
 //! What ClaudeDeck asks of QuickJump through `core::quick_pins`: give a
-//! Claude chat a Quick access number, or take it away. The same rules as
-//! Put at number: a chat that has a number moves and leaves it free, and a
-//! pin at the new number is pushed down. The chat need not have a window
+//! Claude chat a Quick access number or letter, or take it away. The same
+//! rules as Put at number and Put at letter: a chat that has a place moves
+//! and leaves it free, a pin at the new number is pushed down, and a pin
+//! at the new letter is unpinned. The chat need not have a window
 //! open; its pin then opens the chat by its link.
 
 use crate::core::quick_pins::{self, Ask, Held};
@@ -15,7 +16,7 @@ use super::Engine;
 const CLAUDE_EXE: &str = "claude.exe";
 const CLAUDE_NAME: &str = "Claude";
 
-/// What each number holds, for ClaudeDeck. Only a pin that knows its chat
+/// What each number and letter holds, for ClaudeDeck. Only a pin that knows its chat
 /// gives a session.
 pub fn held(slots: &Slots) -> Vec<Held> {
     slots
@@ -89,16 +90,15 @@ pub fn chat_pin(
     }
 }
 
-/// Gives the chat of `pin` the number at `at`, or the lowest free one.
-/// A chat that has a number moves there; "first free" leaves it where it
-/// is.
+/// Gives the chat of `pin` the place at `at` (a number or a letter), or
+/// the lowest free number. A chat that has a place moves there; "first
+/// free" leaves it where it is.
 pub fn put(slots: &mut Slots, pin: Pin, at: Option<usize>) -> (Pinned, Undo) {
     let session = pin.claude_session.clone().unwrap_or_default();
     match (slot_of_chat(slots, &session), at) {
-        (Some(from), Some(to)) => match slots.move_to(from, to) {
-            Some(undo) => (Pinned::Moved { from, to }, undo),
-            None => (Pinned::Same { at: from }, Undo::default()),
-        },
+        (Some(from), Some(to)) => slots
+            .place_at(from, to)
+            .unwrap_or((Pinned::Same { at: from }, Undo::default())),
         (Some(from), None) => (Pinned::Same { at: from }, Undo::default()),
         (None, Some(to)) => slots.pin(to, pin),
         (None, None) => slots.add(pin),
@@ -130,13 +130,10 @@ impl Engine {
         let open = window.and_then(|hwnd| self.live.iter().find(|live| live.hwnd == hwnd));
         let pin = chat_pin(session, name, open, &self.live, &self.slots);
         let (done, undo) = put(&mut self.slots, pin, at);
-        let shown = match done {
-            Pinned::New { at } | Pinned::Moved { to: at, .. } => self
-                .slots
-                .get(at)
-                .map_or_else(|| name.to_string(), |pin| pin.name().to_string()),
-            _ => name.to_string(),
-        };
+        let shown = done
+            .at()
+            .and_then(|at| self.slots.get(at))
+            .map_or_else(|| name.to_string(), |pin| pin.name().to_string());
         let message = notice::pinned(&shown, &done);
         log::info!("QuickJump: from ClaudeDeck: {}", message.text);
         if !done.changed() {
@@ -178,6 +175,30 @@ mod tests {
         assert_eq!(slot_of_chat(&slots, "local_x"), Some(0));
         slots.undo(undo);
         assert_eq!(slot_of_chat(&slots, "local_x"), Some(2));
+    }
+
+    #[test]
+    fn a_chat_given_a_letter_leaves_its_number_and_takes_a_held_letter() {
+        let mut slots = list(&["a", "b"]);
+        put(&mut slots, chat("local_x", "X"), None);
+        let c = SLOTS + 2;
+        let (done, _) = put(&mut slots, chat("local_x", "X"), Some(c));
+        assert_eq!(done, Pinned::Moved { from: 2, to: c });
+        assert!(slots.get(2).is_none(), "its number is free");
+        let held = held(&slots);
+        assert_eq!(held.last().map(|held| held.slot), Some(c));
+        let (done, undo) = put(&mut slots, chat("local_y", "Y"), Some(c));
+        assert_eq!(
+            done,
+            Pinned::Took {
+                at: c,
+                from: None,
+                unpinned: "X".to_string()
+            }
+        );
+        assert_eq!(slot_of_chat(&slots, "local_x"), None, "X is unpinned");
+        slots.undo(undo);
+        assert_eq!(slot_of_chat(&slots, "local_x"), Some(c));
     }
 
     #[test]

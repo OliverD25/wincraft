@@ -5,7 +5,7 @@ use crate::core::notice::Glyph;
 pub use crate::core::notice::{click_point, Clock, Message, Notice, UNDO_MS};
 pub use crate::core::notice::{WM_APP_NOTICE_CLICK, WM_APP_NOTICE_HOVER};
 
-use super::pins::{number_of_slot, Pinned};
+use super::pins::{place_key, place_name, Pinned};
 
 /// QuickJump's own class for its notice window.
 pub const CLASS_NAME: &str = "WinCraftQuickJumpNotice";
@@ -18,12 +18,10 @@ fn message(glyph: Glyph, text: String) -> Message {
 /// already, or a full list, says so without Undo, since nothing changed.
 pub fn pinned(name: &str, done: &Pinned) -> Message {
     match done {
-        Pinned::New { at } => message(
-            Glyph::Pin,
-            format!("Added {name} as number {}", number_of_slot(*at)),
-        )
-        .with_undo_key("Ctrl+Z"),
+        Pinned::New { at } => message(Glyph::Pin, format!("Added {name} as {}", place_name(*at)))
+            .with_undo_key("Ctrl+Z"),
         Pinned::Moved { from, to } => moved(name, *from, *to),
+        Pinned::Took { at, unpinned, .. } => took(name, *at, unpinned),
         Pinned::Same { at } => message(Glyph::Info, already(*at)),
         Pinned::Full => message(Glyph::Info, FULL.to_string()),
     }
@@ -34,17 +32,24 @@ pub const FULL: &str = "Quick access is full";
 
 /// What the tip and a notice say when the window is in the list already.
 pub fn already(at: usize) -> String {
-    format!("Already number {}", number_of_slot(at))
+    format!("Already {}", place_name(at))
+}
+
+/// A window took a letter another window held; that one is unpinned, as
+/// it had no other place.
+pub fn took(name: &str, at: usize, unpinned: &str) -> Message {
+    message(Glyph::Pin, format!("Put {name} at {}", place_name(at)))
+        .detail(format!(
+            "{unpinned} had {} and is unpinned now.",
+            place_name(at)
+        ))
+        .with_undo_key("Ctrl+Z")
 }
 
 pub fn moved(name: &str, from: usize, to: usize) -> Message {
     message(
         Glyph::Pin,
-        format!(
-            "Moved {name} from {} to {}",
-            number_of_slot(from),
-            number_of_slot(to)
-        ),
+        format!("Moved {name} from {} to {}", place_key(from), place_key(to)),
     )
     .with_undo_key("Ctrl+Z")
 }
@@ -52,7 +57,7 @@ pub fn moved(name: &str, from: usize, to: usize) -> Message {
 pub fn removed(name: &str, slot: usize) -> Message {
     message(
         Glyph::Trash,
-        format!("Unpinned {name} (was number {})", number_of_slot(slot)),
+        format!("Unpinned {name} (was {})", place_name(slot)),
     )
     .with_undo_key("Ctrl+Z")
 }
@@ -60,31 +65,33 @@ pub fn removed(name: &str, slot: usize) -> Message {
 pub fn changed(name: &str, slot: usize) -> Message {
     message(
         Glyph::Pin,
-        format!("Changed how number {} finds {name}", number_of_slot(slot)),
+        format!("Changed how {} finds {name}", place_name(slot)),
     )
     .with_undo_key("Ctrl+Z")
 }
 
 /// `jump_keys` is the jump shortcut as the user set it, or empty for none.
 pub fn empty(slot: usize, jump_keys: &str) -> Message {
+    // "Number 5 is empty", "Letter C is empty".
+    let place = place_name(slot);
+    let (first, rest) = place.split_at(1);
     let message = message(
         Glyph::Info,
-        format!("Number {} is empty", number_of_slot(slot)),
+        format!("{}{rest} is empty", first.to_uppercase()),
     );
     if jump_keys.is_empty() {
         message.detail("Open Quick access to see the pinned windows.".to_string())
     } else {
-        message.detail(format!("{jump_keys}, then A adds the window in front."))
+        message.detail(format!(
+            "{jump_keys}, then Shift+A adds the window in front."
+        ))
     }
 }
 
 pub fn starting(name: &str, slot: usize) -> Message {
     message(
         Glyph::Loader,
-        format!(
-            "Starting {name} for number {}\u{2026}",
-            number_of_slot(slot)
-        ),
+        format!("Starting {name} for {}\u{2026}", place_name(slot)),
     )
 }
 
@@ -96,7 +103,7 @@ pub fn opening_chat(name: &str) -> Message {
 pub fn repinned(name: &str, at: usize) -> Message {
     message(
         Glyph::Pin,
-        format!("Re-pinned {name} as number {}", number_of_slot(at)),
+        format!("Re-pinned {name} as {}", place_name(at)),
     )
     .with_undo_key("Ctrl+Z")
 }
@@ -104,7 +111,7 @@ pub fn repinned(name: &str, at: usize) -> Message {
 pub fn not_open(name: &str, slot: usize) -> Message {
     message(
         Glyph::Info,
-        format!("{name} at number {} is not open", number_of_slot(slot)),
+        format!("{name} at {} is not open", place_name(slot)),
     )
     .detail("Its pin is set not to start the app.".to_string())
 }
@@ -177,7 +184,26 @@ mod tests {
         assert_eq!(empty.text, "Number 5 is empty");
         assert_eq!(
             empty.detail.as_deref(),
-            Some("Win+`, then A adds the window in front.")
+            Some("Win+`, then Shift+A adds the window in front.")
+        );
+        assert_eq!(super::empty(12, "Win+`").text, "Letter C is empty");
+        let took = pinned(
+            "Code",
+            &Pinned::Took {
+                at: 29,
+                from: Some(1),
+                unpinned: "Terminal".to_string(),
+            },
+        );
+        assert_eq!(took.text, "Put Code at letter T");
+        assert_eq!(
+            took.detail.as_deref(),
+            Some("Terminal had letter T and is unpinned now.")
+        );
+        assert!(took.has_button(), "Undo gives Terminal its letter back");
+        assert_eq!(
+            pinned("Code", &Pinned::Moved { from: 0, to: 12 }).text,
+            "Moved Code from 1 to C"
         );
         assert_eq!(
             starting("Claude", 1).text,

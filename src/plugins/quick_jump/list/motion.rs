@@ -14,7 +14,7 @@ use egui::{Pos2, Rect, Vec2};
 use crate::ui::slide::{self, SlideKey, Slides, CLOSE_TIME};
 
 use super::super::matching::SlotView;
-use super::super::pins::{put_at, reorder_at, SLOTS};
+use super::super::pins::{put_in, reorder_at, PLACES, SLOTS};
 use super::super::shared::{Request, View};
 use super::grid::card_rect;
 
@@ -101,28 +101,31 @@ pub fn order_of(numbers: &[Option<usize>]) -> Vec<usize> {
     order
 }
 
-/// Each card's number after `card` goes to number `to`: as a drag moves
-/// it, or with `push` as Put at number does.
+/// Each card's place after `card` goes to place `to`: as a drag moves it
+/// among the numbers, or with `push` as Put at number or Put at letter
+/// does. A card whose letter is taken loses its place.
 pub fn moved_numbers(
     numbers: &[Option<usize>],
     card: usize,
     to: usize,
     push: bool,
 ) -> Vec<Option<usize>> {
-    let mut places: Vec<Option<usize>> = vec![None; SLOTS];
+    let mut places: Vec<Option<usize>> = vec![None; PLACES];
     for (index, number) in numbers.iter().enumerate() {
         if let Some(place) = number.and_then(|number| places.get_mut(number)) {
             *place = Some(index);
         }
     }
-    let Some(from) = numbers.get(card).copied().flatten().filter(|&n| n < SLOTS) else {
+    let Some(from) = numbers.get(card).copied().flatten().filter(|&n| n < PLACES) else {
         return numbers.to_vec();
     };
     if push {
         places[from] = None;
-        put_at(&mut places, to, card);
-    } else {
-        reorder_at(&mut places, from, to);
+        if let Err(card) = put_in(&mut places, to, card) {
+            places[from] = Some(card);
+        }
+    } else if from < SLOTS && to < SLOTS {
+        reorder_at(&mut places[..SLOTS], from, to);
     }
     let mut moved = vec![None; numbers.len()];
     for (number, index) in places.into_iter().enumerate() {
@@ -178,7 +181,9 @@ impl Motion {
         }
     }
 
-    fn settled(&self, numbers: &[usize]) -> Vec<Option<usize>> {
+    /// Each card's place, a change on its way counted; None for a card
+    /// that is leaving.
+    pub fn settled(&self, numbers: &[usize]) -> Vec<Option<usize>> {
         match &self.pending {
             Some(pending) => pending.numbers.clone(),
             None => numbers.iter().copied().map(Some).collect(),

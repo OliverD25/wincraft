@@ -43,7 +43,7 @@ fn frames(view: &View, state: &mut ListUi, frames: Vec<Vec<egui::Event>>) -> Vec
         .into_iter()
         .map(|events| (ThemeName::Classic, events))
         .chain(themes);
-    let size = window_size(view.slots.len(), true);
+    let size = window_size(super::sections::Sections::new(view.slots.len(), 0), true);
     for (name, events) in steps {
         theme::apply(&ctx, name, crate::core::config::ThemeChoice::Dark);
         let input = egui::RawInput {
@@ -190,7 +190,7 @@ fn run(
         ThemeName::Classic,
         crate::core::config::ThemeChoice::Dark,
     );
-    let size = window_size(view.slots.len(), true);
+    let size = window_size(super::sections::Sections::new(view.slots.len(), 0), true);
     let mut out = Vec::new();
     for events in frames {
         let input = egui::RawInput {
@@ -249,7 +249,7 @@ fn a_card_dragged_onto_another_place_sends_the_move() {
 #[test]
 fn with_a_gap_the_cards_send_their_own_numbers() {
     let view = gapped();
-    assert_eq!(view.slots[1].digit, 9);
+    assert_eq!(view.slots[1].key, '9');
     let mut state = ListUi::default();
     let out = draw(&view, &mut state, vec![key(Key::Num9)]);
     assert!(out.contains(&Outcome::Send(Request::Jump(8))), "{out:?}");

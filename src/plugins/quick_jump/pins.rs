@@ -1,14 +1,24 @@
-//! The pinned windows at the ten Quick access numbers, and every change to
-//! them, with what Undo needs to put a change back. A pin keeps its number
-//! until the user moves it: unpinning leaves the number free, and numbers
-//! may be empty. Nothing here calls Windows, so all of it is tested.
+//! The pinned windows at the ten Quick access numbers and the 26 letters
+//! (`letters`), and every change to them, with what Undo needs to put a
+//! change back. A pin keeps its place until the user moves it: unpinning
+//! leaves the place free, and places may be empty. A window holds one
+//! place, a number or a letter. Nothing here calls Windows, so all of it
+//! is tested.
 
+mod letters;
+
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-/// The most windows the list holds: one per digit.
+/// The numbers: one per digit.
 pub const SLOTS: usize = crate::core::quick_pins::SLOTS;
+
+/// Every place: the numbers, then the letters A to Z.
+pub const PLACES: usize = crate::core::quick_pins::PLACES;
+
+pub use letters::{is_letter, key_of_slot, place_key, place_name, put_in};
 
 /// Where the file before 0.20.74 (ten fixed slots) is kept once it was
 /// turned into the list.
@@ -30,6 +40,16 @@ pub use crate::core::quick_pins::digit_of_slot;
 /// The number the user reads for a place: 1 to 10.
 pub fn number_of_slot(slot: usize) -> usize {
     slot + 1
+}
+
+/// A place asked for: a number or a letter, and anything past the letters
+/// is number 10, as before there were letters.
+fn place_or_last(slot: usize) -> usize {
+    if slot < PLACES {
+        slot
+    } else {
+        SLOTS - 1
+    }
 }
 
 fn yes() -> bool {
@@ -105,13 +125,32 @@ pub enum Pinned {
     Moved { from: usize, to: usize },
     /// The window is at that place already; nothing changed.
     Same { at: usize },
+    /// The window took letter `at`, which `unpinned` held: that window
+    /// lost its only place. `from` is the window's old place, if any.
+    Took {
+        at: usize,
+        from: Option<usize>,
+        unpinned: String,
+    },
     /// All ten numbers are taken; nothing changed.
     Full,
 }
 
 impl Pinned {
     pub fn changed(&self) -> bool {
-        matches!(self, Pinned::New { .. } | Pinned::Moved { .. })
+        matches!(
+            self,
+            Pinned::New { .. } | Pinned::Moved { .. } | Pinned::Took { .. }
+        )
+    }
+
+    /// The place the window is at after the change.
+    pub fn at(&self) -> Option<usize> {
+        match self {
+            Pinned::New { at } | Pinned::Same { at } | Pinned::Took { at, .. } => Some(*at),
+            Pinned::Moved { to, .. } => Some(*to),
+            Pinned::Full => None,
+        }
     }
 }
 
@@ -163,7 +202,7 @@ pub fn reorder_at<T>(places: &mut [Option<T>], from: usize, to: usize) -> bool {
     true
 }
 
-/// The ten numbers, each empty or holding a pin.
+/// The ten numbers and the 26 letters, each empty or holding a pin.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Slots {
     places: Vec<Option<Pin>>,
@@ -172,7 +211,7 @@ pub struct Slots {
 impl Default for Slots {
     fn default() -> Self {
         Self {
-            places: vec![None; SLOTS],
+            places: vec![None; PLACES],
         }
     }
 }
@@ -191,6 +230,10 @@ struct Saved {
     /// null.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     slots: Option<Vec<Option<Pin>>>,
+    /// The pins at the letters, by letter ("C"). Kept apart from `pins`,
+    /// so a WinCraft before the letters reads the numbers as they are.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    letters: BTreeMap<String, Pin>,
 }
 
 impl Slots {
@@ -202,7 +245,8 @@ impl Slots {
         self.places.get_mut(slot)?.as_mut()
     }
 
-    /// The pins with their places, in number order; empty places skipped.
+    /// The pins with their places, the numbers then the letters; empty
+    /// places skipped.
     pub fn iter(&self) -> impl Iterator<Item = (usize, &Pin)> {
         self.places
             .iter()
@@ -221,13 +265,15 @@ impl Slots {
         self.places.iter().flatten().count()
     }
 
+    /// All ten numbers are taken. The letters do not count: they are
+    /// never filled by themselves.
     pub fn is_full(&self) -> bool {
-        self.count() >= SLOTS
+        self.places[..SLOTS].iter().all(Option::is_some)
     }
 
-    /// The lowest free place.
+    /// The lowest free number.
     pub fn first_free(&self) -> Option<usize> {
-        self.places.iter().position(Option::is_none)
+        self.places[..SLOTS].iter().position(Option::is_none)
     }
 
     /// The place of this live window.
@@ -257,22 +303,33 @@ impl Slots {
         (Pinned::New { at }, undo)
     }
 
-    /// Puts `pin` at place `slot` by the rule of `put_at`. A window that is
-    /// pinned already leaves its old place free first and moves with what
-    /// the user set for it. A full list takes no new window.
+    /// Puts `pin` at place `slot` by the rule of `put_in`: a number by the
+    /// rule of `put_at`, a letter in its place, unpinning what held it. A
+    /// window that is pinned already leaves its old place free first and
+    /// moves with what the user set for it. Full numbers take no new
+    /// window.
     pub fn pin(&mut self, slot: usize, pin: Pin) -> (Pinned, Undo) {
-        let to = slot.min(SLOTS - 1);
+        let to = place_or_last(slot);
         match pin.hwnd.and_then(|hwnd| self.slot_of_window(hwnd)) {
             Some(from) if from == to => (Pinned::Same { at: to }, Undo::default()),
-            Some(from) => match self.move_to(from, to) {
-                Some(undo) => (Pinned::Moved { from, to }, undo),
-                None => (Pinned::Same { at: from }, Undo::default()),
-            },
-            None if self.is_full() => (Pinned::Full, Undo::default()),
+            Some(from) => self
+                .place_at(from, to)
+                .unwrap_or((Pinned::Same { at: from }, Undo::default())),
+            None if !is_letter(to) && self.is_full() => (Pinned::Full, Undo::default()),
             None => {
                 let undo = self.record();
-                put_at(&mut self.places, to, pin);
-                (Pinned::New { at: to }, undo)
+                match put_in(&mut self.places, to, pin) {
+                    Ok(None) => (Pinned::New { at: to }, undo),
+                    Ok(Some(old)) => (
+                        Pinned::Took {
+                            at: to,
+                            from: None,
+                            unpinned: letters::told_name(&old),
+                        },
+                        undo,
+                    ),
+                    Err(_) => (Pinned::Full, Undo::default()),
+                }
             }
         }
     }
@@ -286,28 +343,51 @@ impl Slots {
     }
 
     /// Moves a pin to another place: its old place is free, then it is put
-    /// there by the rule of `put_at`. None when nothing moved.
+    /// there by the rule of `put_in`. None when nothing moved.
     pub fn move_to(&mut self, from: usize, to: usize) -> Option<Undo> {
-        let to = to.min(SLOTS - 1);
-        if from == to {
-            return None;
+        match self.place_at(from, to)? {
+            (done, undo) if done.changed() => Some(undo),
+            _ => None,
         }
-        self.get(from)?;
-        let undo = self.record();
-        let moving = self.places[from].take()?;
-        put_at(&mut self.places, to, moving);
-        Some(undo)
     }
 
-    /// Quick access's drag and Ctrl+arrows, by the rule of `reorder_at`.
-    /// None when nothing moved.
+    /// Moves the pin at `from` to place `to`, as `move_to` does, and says
+    /// what it did: a letter that another pin held unpins that pin. None
+    /// when there is no pin at `from`.
+    pub fn place_at(&mut self, from: usize, to: usize) -> Option<(Pinned, Undo)> {
+        let to = place_or_last(to);
+        self.get(from)?;
+        if from == to {
+            return Some((Pinned::Same { at: to }, Undo::default()));
+        }
+        let undo = self.record();
+        let moving = self.places[from].take()?;
+        Some(match put_in(&mut self.places, to, moving) {
+            Ok(None) => (Pinned::Moved { from, to }, undo),
+            Ok(Some(old)) => (
+                Pinned::Took {
+                    at: to,
+                    from: Some(from),
+                    unpinned: letters::told_name(&old),
+                },
+                undo,
+            ),
+            Err(moving) => {
+                self.places[from] = Some(moving);
+                (Pinned::Full, Undo::default())
+            }
+        })
+    }
+
+    /// Quick access's drag and Ctrl+arrows, by the rule of `reorder_at`,
+    /// among the numbers only. None when nothing moved.
     pub fn reorder(&mut self, from: usize, to: usize) -> Option<Undo> {
-        if from == to || to >= SLOTS {
+        if from == to || to >= SLOTS || from >= SLOTS {
             return None;
         }
         self.get(from)?;
         let undo = self.record();
-        reorder_at(&mut self.places, from, to);
+        reorder_at(&mut self.places[..SLOTS], from, to);
         Some(undo)
     }
 
@@ -341,12 +421,15 @@ impl Slots {
     /// (`favorites::arrange`) can build the new list; `replace` puts it in.
     pub(super) fn take_all(&mut self) -> (Vec<Option<Pin>>, Undo) {
         let undo = self.record();
-        (std::mem::replace(&mut self.places, vec![None; SLOTS]), undo)
+        (
+            std::mem::replace(&mut self.places, vec![None; PLACES]),
+            undo,
+        )
     }
 
     pub(super) fn replace(&mut self, places: Vec<Option<Pin>>) {
         self.places = places;
-        self.places.resize(SLOTS, None);
+        self.places.resize(PLACES, None);
     }
 
     /// Puts back the list as it was before a change.
@@ -357,10 +440,12 @@ impl Slots {
     }
 
     pub fn to_json(&self) -> String {
+        let numbers = || self.iter().filter(|(slot, _)| *slot < SLOTS);
         let saved = Saved {
-            pins: Some(self.iter().map(|(_, pin)| pin.clone()).collect()),
-            numbers: Some(self.iter().map(|(slot, _)| slot).collect()),
+            pins: Some(numbers().map(|(_, pin)| pin.clone()).collect()),
+            numbers: Some(numbers().map(|(slot, _)| slot).collect()),
             slots: None,
+            letters: letters::to_saved(self),
         };
         serde_json::to_string_pretty(&saved).unwrap_or_default()
     }
@@ -370,12 +455,14 @@ impl Slots {
     /// `numbers` take 1, 2, 3 and on. Anything it cannot read gives no
     /// pins.
     pub fn read(text: &str) -> (Self, bool) {
-        let saved: Saved =
-            serde_json::from_str(crate::core::config::strip_bom(text)).unwrap_or(Saved {
+        let mut saved: Saved = serde_json::from_str(crate::core::config::strip_bom(text))
+            .unwrap_or(Saved {
                 pins: None,
                 numbers: None,
                 slots: None,
+                letters: BTreeMap::new(),
             });
+        let letters = letters::from_saved(std::mem::take(&mut saved.letters));
         let (placed, old): (Vec<(usize, Pin)>, bool) = match (saved.pins, saved.slots) {
             (Some(pins), _) => {
                 let numbers = saved
@@ -398,6 +485,9 @@ impl Slots {
             if at < SLOTS && !pin.exe.is_empty() {
                 slots.places[at] = Some(pin);
             }
+        }
+        for (at, pin) in letters {
+            slots.places[at] = Some(pin);
         }
         (slots, old)
     }

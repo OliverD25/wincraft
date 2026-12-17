@@ -51,7 +51,8 @@ pub enum Piece {
     Cap(String),
 }
 
-/// "In any window, press [Win] [`] then [A] to add it here as number 1."
+/// "In any window, press [Win] [`] then [Shift] [A] to add it here as
+/// number 1."
 /// from the jump shortcut as written ("Win+`", or a chord such as
 /// "Win+Alt+K, J"). None while that shortcut has no keys.
 pub fn how_to_add(jump_keys: &str) -> Option<Vec<Piece>> {
@@ -64,6 +65,7 @@ pub fn how_to_add(jump_keys: &str) -> Option<Vec<Piece>> {
         pieces.extend(step.into_iter().map(Piece::Cap));
     }
     pieces.push(Piece::Words("then".to_string()));
+    pieces.push(Piece::Cap("Shift".to_string()));
     pieces.push(Piece::Cap("A".to_string()));
     pieces.push(Piece::Words("to add it here as number 1.".to_string()));
     Some(pieces)
@@ -254,6 +256,7 @@ mod tests {
                 "[Win]",
                 "[`]",
                 "then",
+                "[Shift]",
                 "[A]",
                 "to add it here as number 1."
             ]
@@ -273,6 +276,7 @@ mod tests {
                 "then",
                 "[J]",
                 "then",
+                "[Shift]",
                 "[A]",
                 "to add it here as number 1."
             ]

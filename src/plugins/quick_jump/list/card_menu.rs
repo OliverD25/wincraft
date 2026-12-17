@@ -5,6 +5,8 @@
 
 use egui::Ui;
 
+use crate::core::quick_pins::{self, Held, LetterCell};
+
 use super::super::matching::{SlotView, State};
 use super::super::pins::{number_of_slot, SLOTS};
 use super::super::shared::Request;
@@ -14,6 +16,7 @@ use super::super::shared::Request;
 pub enum Item {
     Jump,
     PutAt,
+    PutLetter,
     Repin,
     Edit,
     Unpin,
@@ -25,7 +28,8 @@ pub enum Item {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Choice {
     Jump,
-    /// Put the card at this number's place (from 0).
+    /// Put the card at this place (from 0): a number, or a letter from
+    /// "Put at letter".
     PutAt(usize),
     Repin,
     Edit,
@@ -50,6 +54,7 @@ impl Choice {
 
 pub const JUMP: &str = "Jump to it";
 pub const PUT_AT: &str = "Put at number";
+pub const PUT_LETTER: &str = "Put at letter";
 pub const REPIN: &str = "Re-pin the window I was in";
 pub const EDIT: &str = "Edit details";
 pub const UNPIN: &str = "Unpin";
@@ -57,7 +62,7 @@ pub const CLOSE: &str = "Close the window";
 
 /// The lines of the menu for `card`, in order.
 pub fn items(card: &SlotView) -> Vec<Item> {
-    let mut items = vec![Item::Jump, Item::PutAt];
+    let mut items = vec![Item::Jump, Item::PutAt, Item::PutLetter];
     if can_repin(card) {
         items.push(Item::Repin);
     }
@@ -68,12 +73,13 @@ pub fn items(card: &SlotView) -> Vec<Item> {
     items
 }
 
-/// Only a card that is not open can take another window: R and the menu.
+/// Only a card that is not open can take another window: Shift+R and the
+/// menu.
 pub fn can_repin(card: &SlotView) -> bool {
     !is_open(card)
 }
 
-/// What R asks of the engine for the card at place `slot`; nothing on an
+/// What Shift+R asks of the engine for the card at place `slot`; nothing on an
 /// open card.
 pub fn repin_request(card: &SlotView, slot: usize) -> Option<Request> {
     can_repin(card).then_some(Request::Repin(slot))
@@ -92,8 +98,22 @@ pub fn numbers(slot: usize) -> Vec<(usize, bool)> {
         .collect()
 }
 
-/// Draws the menu for `card`.
-pub fn show(ui: &mut Ui, card: &SlotView) -> Option<Choice> {
+/// The letters "Put at letter" offers: all 26, with what holds each of
+/// `cards` and the card's own letter marked.
+pub fn letters(card: &SlotView, cards: &[SlotView]) -> Vec<LetterCell> {
+    let held: Vec<Held> = cards
+        .iter()
+        .map(|card| Held {
+            slot: card.slot,
+            name: card.name.clone(),
+            session: None,
+        })
+        .collect();
+    quick_pins::letter_cells(&held, Some(card.slot))
+}
+
+/// Draws the menu for `card`; `cards` are all of Quick access's cards.
+pub fn show(ui: &mut Ui, card: &SlotView, cards: &[SlotView]) -> Option<Choice> {
     let mut chosen = None;
     for item in items(card) {
         match item {
@@ -112,9 +132,17 @@ pub fn show(ui: &mut Ui, card: &SlotView) -> Option<Choice> {
                     }
                 });
             }
+            Item::PutLetter => {
+                ui.menu_button(PUT_LETTER, |ui| {
+                    let cells = letters(card, cards);
+                    if let Some(slot) = quick_pins::letter_grid(ui, PUT_LETTER, &cells) {
+                        chosen = Some(Choice::PutAt(slot));
+                    }
+                });
+            }
             Item::Repin => {
                 if ui
-                    .add(egui::Button::new(REPIN).shortcut_text("R"))
+                    .add(egui::Button::new(REPIN).shortcut_text("Shift+R"))
                     .clicked()
                 {
                     chosen = Some(Choice::Repin);
@@ -171,13 +199,14 @@ mod tests {
             vec![
                 Item::Jump,
                 Item::PutAt,
+                Item::PutLetter,
                 Item::Edit,
                 Item::Unpin,
                 Item::Separator,
                 Item::CloseWindow
             ]
         );
-        assert_eq!(items(&card(State::InFront, Some(7))).len(), 6);
+        assert_eq!(items(&card(State::InFront, Some(7))).len(), 7);
     }
 
     #[test]
@@ -188,6 +217,7 @@ mod tests {
             vec![
                 Item::Jump,
                 Item::PutAt,
+                Item::PutLetter,
                 Item::Repin,
                 Item::Edit,
                 Item::Unpin
@@ -230,5 +260,26 @@ mod tests {
         assert_eq!(numbers[0], (1, false));
         assert_eq!(numbers[2], (3, true), "the card's own number");
         assert_eq!(numbers[9], (10, false), "free numbers can be picked too");
+    }
+
+    #[test]
+    fn put_at_letter_offers_all_26_with_their_holders_and_the_own_letter_marked() {
+        let at = |slot: usize, name: &str| SlotView {
+            slot,
+            name: name.to_string(),
+            ..SlotView::default()
+        };
+        let cards = [at(0, "Notepad"), at(11, "GitHub"), at(29, "Terminal")];
+        let cells = letters(&cards[2], &cards);
+        assert_eq!(cells.len(), 26);
+        assert_eq!(cells[1].line(), "GitHub");
+        assert_eq!(cells[0].line(), "free");
+        assert!(cells[19].own, "T is the card's own");
+        // A number card has no own letter.
+        assert!(letters(&cards[0], &cards).iter().all(|cell| !cell.own));
+        assert_eq!(
+            Choice::PutAt(12).request(0),
+            Some(Request::PutAt { from: 0, to: 12 })
+        );
     }
 }

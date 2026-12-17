@@ -39,6 +39,7 @@ mod empty;
 mod find;
 mod grid;
 mod motion;
+mod sections;
 
 use buttons::Extra;
 use grid::window_size;
@@ -118,7 +119,7 @@ impl PinList {
         Self {
             shared,
             state: Arc::new(Mutex::new(ListUi::default())),
-            size: window_size(1, false),
+            size: window_size(sections::Sections::new(1, 0), false),
         }
     }
 }
@@ -168,7 +169,8 @@ impl PluginWindow for PinList {
         // (`reveal::try_both`).
         if let Some((shared, mut state)) = reveal::try_both(ctx, &self.shared, &self.state) {
             reveal_step(ctx, &shared, &mut state, frame.palette_hwnd);
-            self.size = window_size(shared.view.slots.len(), state.details.is_some());
+            let cards = sections::Sections::of(shared.view.slots.iter().map(|card| card.slot));
+            self.size = window_size(cards, state.details.is_some());
         }
         let size = self.size;
         let mut builder = egui::ViewportBuilder::default()
