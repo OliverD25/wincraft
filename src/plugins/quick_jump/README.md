@@ -1,7 +1,7 @@
 # QuickJump
 
-Keep up to ten windows in a numbered list and jump back to any of them
-from anywhere, on any virtual desktop. It works like Harpoon in Neovim,
+Keep up to ten windows in a numbered list, and more at the letters A to
+Z, and jump back to any of them from anywhere, on any virtual desktop. It works like Harpoon in Neovim,
 for windows.
 
 ## Keys
@@ -11,13 +11,17 @@ Press **Win+`** (the key left of 1), then one more key:
 | Then | What it does |
 |---|---|
 | 1 to 9, 0 | Jump to the window at number 1 to 10 |
+| A to Z | Jump to the window at that letter |
 | ` (Win+` twice) | Open Quick access |
-| A | Add the window in front at the first free number |
+| Shift+A | Add the window in front at the first free number |
 | Alt+1 to Alt+9, Alt+0 | Put the window in front at that number |
-| U | Unpin the window in front |
+| Alt+A to Alt+Z | Put the window in front at that letter |
+| Shift+U | Unpin the window in front |
 | Esc | Cancel |
 
-0 is number 10, as with Win+number. You can keep Win held while you press
+0 is number 10, as with Win+number. Every plain letter is a place, so
+Add and Unpin take Shift (they were A and U before the letters came). A free number
+or letter jumps nowhere; the notice says it is empty. You can keep Win held while you press
 the next key, or let it go first. QuickJump waits 3 seconds for it.
 
 While it waits, a tip at the bottom of the screen shows the keys you
@@ -29,8 +33,8 @@ assigned to X" for a key with no job (that key does not reach the app
 either), or "Cancelled".
 
 Every shortcut can be changed in Settings, Hotkeys. "Pin this window…"
-has no keys at first; give it keys there and then a digit puts the window
-in front at that number. "Open quick access" has a row there too, with no
+has no keys at first; give it keys there and then a digit or a letter puts
+the window in front at that number or letter. "Open quick access" has a row there too, with no
 keys at first.
 
 ### When Win+` does nothing
@@ -53,11 +57,12 @@ Or give QuickJump other keys in WinCraft's Settings, Hotkeys.
 
 ## The list
 
-The list holds up to ten windows, one per number. A window keeps its
-number until you move it, so a digit keeps reaching the same window. A
-number can be empty:
+The list holds up to ten windows at the numbers, and up to 26 more at the
+letters A to Z. A window keeps its place until you move it, so a key keeps
+reaching the same window. A place can be empty. A window holds one place,
+a number or a letter, never both:
 
-- **A** adds the window in front at the lowest free number. With ten
+- **Shift+A** adds the window in front at the lowest free number. With ten
   windows the tip says "Quick access is full", and nothing changes. A
   window that is in the list already keeps its number, and the tip says
   "Already number N".
@@ -68,11 +73,21 @@ number can be empty:
   free, those windows move up one instead, into the nearest free number
   before it. A window that is in the list already leaves its old number
   free first, so moving 2 to 9 leaves 2 empty.
-- **U**, or Del in Quick access, unpins a window. Its number is free now,
-  and no other window moves.
+- **Alt and a letter** (or a letter after "Pin this window…") puts the
+  window in front at that letter. A window that had a number leaves it
+  free. A letter another window holds goes to this window, and that window
+  is unpinned, as it had no other place; the notice names both. Letters
+  are never filled by themselves: Shift+A and ClaudeDeck's "First free
+  number" use the numbers only.
+- **Shift+U**, or Del in Quick access, unpins a window. Its place is free
+  now, and no other window moves.
 
 Every change shows a notice with **Undo**; Ctrl+Z works too while the
 notice is on screen. The notice stays longer while the mouse rests on it.
+
+The letters are saved in a field of their own, `letters`, next to the
+numbers' `pins` and `numbers`, so an older WinCraft still reads the numbers
+as they are (and drops the letters).
 
 Before 0.20.74 the pins sat in ten fixed slots. A file from then is read
 with each pin at its old number and saved again in the new form; a copy of
@@ -96,14 +111,15 @@ its main window. QuickJump presses nothing in the app. When the pin has no
 link the app takes, it starts the app as before and says why in the log.
 
 ClaudeDeck can pin a chat too: its right-click menu has **Give a Quick
-access number** (with **First free number** and the numbers 1 to 9 and 0)
-and **Remove the Quick access number**. The chat need not have a window
+access number** (with **First free number** and the numbers 1 to 9 and 0),
+**Give a Quick access letter** (the grid of 26 letters) and the matching
+**Remove** item. The chat need not have a window
 open; its pin then holds the chat's name as its title and opens the chat by
 its link. The same rules as **Put at number** apply, with the same notice
 and Undo. The two plugins do not call each other: QuickJump writes what
-each number holds to `core::quick_pins` whenever its pins change and takes
+each place holds to `core::quick_pins` whenever its pins change and takes
 ClaudeDeck's asks from there on its own window's thread. ClaudeDeck shows a
-chat's number in a small box on its row.
+chat's number or letter in a small box on its row.
 
 ### On another monitor
 
@@ -161,7 +177,8 @@ The pins are saved in
 Open it with Win+` twice, from the tray menu or from the palette. It shows
 the pinned windows as cards in rows of four, in list order, each with a
 live picture of the window, its title and app, and the key that reaches it
-under the card.
+under the card. The numbers come first; while a letter is used, the letter
+cards follow in a section of their own under a thin "Letters" heading.
 
 It opens in the middle of the monitor under the mouse. To open it where you
 last left it instead:
@@ -177,12 +194,12 @@ A spot on a monitor that is gone or smaller is moved onto the nearest screen.
 | Key | What it does |
 |---|---|
 | ↑ ↓ ← → | Select a card |
-| Enter, double-click, 1 to 0 | Jump, and close Quick access |
-| Ctrl+Left, Ctrl+Right | Move the window to the number before or after; a window there takes its old number |
-| Ctrl+Up, Ctrl+Down, drag | Move the window onto another card: it takes that card's number, and the cards between shift one |
+| Enter, double-click, 1 to 0, A to Z | Jump, and close Quick access |
+| Ctrl+Left, Ctrl+Right | Move the window to the number before or after; a window there takes its old number (number cards only) |
+| Ctrl+Up, Ctrl+Down, drag | Move the window onto another number card: it takes that card's number, and the cards between shift one |
 | Del, middle click | Unpin the window; the others keep their numbers |
 | F2, click the selected card | Open the details |
-| R, on a card that is not open | Re-pin: the window that was in front when Quick access opened takes this number, with the card's label |
+| Shift+R, on a card that is not open | Re-pin: the window that was in front when Quick access opened takes this number, with the card's label |
 | Right click, Menu key, Shift+F10 | Open the card's menu |
 | Esc | Close the menu, or stop a drag; then the details, then Quick access |
 
@@ -196,7 +213,9 @@ Windows setting "Animation effects" off, the cards change places at once.
 
 The card's menu has "Jump to it", "Put at number" (1 to 10, free or
 taken, with the card's own number marked; the same rule as Alt and a
-digit), "Re-pin the window I was in" (R, only while the
+digit), "Put at letter" (a grid of the 26 letters in six columns, each with
+what holds it or "free", the card's own letter framed; press a letter or
+click it), "Re-pin the window I was in" (Shift+R, only while the
 window is not open), "Edit details" (F2), "Unpin" (Del) and, only while the
 window is open, "Close the window". That one closes the real
 window, as its own close button would, and only when you pick it. Every
@@ -204,10 +223,10 @@ move and unpin shows the notice with Undo (Ctrl+Z), whichever way you made
 it.
 
 Re-pin mends a pin whose window is gone for good. Go to the window, open
-Quick access, pick the card that says "not open" and press R. The window
-takes that number and keeps the card's label. A window that was pinned at
-another number moves here and leaves that number free. The header shows the
-hint "R Re-pin" only while the picked card is not open.
+Quick access, pick the card that says "not open" and press Shift+R. The window
+takes that place and keeps the card's label. A window that was pinned at
+another place moves here and leaves that place free. The header shows the
+hint "Shift+R Re-pin" only while the picked card is not open.
 
 The details give a pin a label, which the tip and Quick access show instead
 of the window's title, and set how QuickJump finds the window: the app, and
