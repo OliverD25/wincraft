@@ -90,3 +90,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-17 | deck-monitor-keys | Win+Shift+Left and Right now move ClaudeDeck between monitors also as a tray window: ClaudeDeck takes these keys itself while it has the keyboard | 84b1b64 | open
 - 2026-12-17 | deck-gear-view | The gear menu's View submenu opens beside the menu, so it no longer hides All settings… or runs past ClaudeDeck's edge | 4e01e09 | open
 - 2026-12-17 | settings-search | Search settings: a box at the top of the Settings window (Ctrl+F) finds any setting of any page or plugin by a few letters, shows where it is, and Enter opens it marked; the palette and `wincraft setting find` find settings too | e7f3fac | open
+- 2026-12-17 | bg-subagents | A chat whose finished background subagent was sent a new message shows Bg with its job again, not Done, until the subagent ends | e09e46e | open
