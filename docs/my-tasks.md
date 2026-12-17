@@ -3,10 +3,61 @@
 Updated: 2026-12-17. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 95
+Next number: 96
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
+
+### 95. Try the search in Settings
+
+- **State:** Ready to test, on 0.22.0 (released and checked 2026-12-17).
+- **Kind:** test · **Added:** 2026-12-17 (PC)
+- **Why:** stage S1, settings search. Two coder decisions to judge: `Enter`
+  empties the box so the opened page shows, and a hotkey can show twice
+  (on its plugin's page and on the Hotkeys page).
+- **Agent can check:** after you update, `wincraft setting find tray`
+  returns a JSON list.
+
+**Steps**
+
+Before any part: update WinCraft. Press `Alt+Space`, type "update",
+pick **Update WinCraft**, press `Enter`.
+
+**Part A. Find a setting in Settings** (Ready to test)
+
+1. Open Settings. Press `Ctrl+F`.
+2. Expect: the keyboard is in the box at the top of the left list, with
+   the grey text **Search settings**.
+3. Type `tray`. Expect: the right side shows **Search results** with
+   settings from many plugins, each with where it is (for example
+   "ClaudeDeck › …") and its help text in grey.
+4. Type a few letters with gaps, for example `stytop`. Expect: **Stay on
+   top** is still found.
+5. Type nonsense, for example `qqzz`. Expect: **No setting matches**.
+
+**Part B. Open a result** (Ready to test)
+
+1. Search `hold until`. Press `↓` to pick **Hold until I answer**, then
+   `Enter`.
+2. Expect: Settings → Plugins → ClaudeDeck opens, scrolled to the
+   setting, which is marked for a moment. The box is empty.
+3. Search again, then press `Esc`. Expect: the page you were on comes
+   back.
+4. Search a hotkey name, for example `mini mode`, and open the result
+   that says "Hotkeys". Expect: the Hotkeys page opens, filtered to it.
+
+**Part C. Settings in the palette** (Ready to test)
+
+1. Press `Alt+Space` and type `stay on top`.
+2. Expect: a **Settings** group with the matching settings, after the
+   commands.
+3. Pick one, press `Enter` (**Open in Settings**). Expect: Settings
+   opens at that setting, marked.
+
+**Report:** tell this chat "95 A B C done", or which part and step
+looked wrong. Say if one of the two coder decisions feels wrong.
+
+**Done when:** all three parts work.
 
 ### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
 
