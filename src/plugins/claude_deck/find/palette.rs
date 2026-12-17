@@ -172,7 +172,7 @@ pub fn score(chat: &Searched, text: &str, needle: &str) -> Option<i32> {
 /// in the name ranks above one in the note, project or group. Only the
 /// scope uses it: a few scattered letters would flood the blended list.
 pub fn fuzzy_score(chat: &Searched, text: &str) -> Option<i32> {
-    if let Some(score) = words_score(text, &chat.title) {
+    if let Some(score) = fuzzy::words_score(text, &chat.title) {
         return Some(score);
     }
     [
@@ -182,21 +182,9 @@ pub fn fuzzy_score(chat: &Searched, text: &str) -> Option<i32> {
     ]
     .into_iter()
     .flatten()
-    .filter_map(|field| words_score(text, field))
+    .filter_map(|field| fuzzy::words_score(text, field))
     .max()
     .map(|score| score - NOT_IN_NAME)
-}
-
-/// The whole text as one run of letters, or each of its words on its own,
-/// whichever scores better; None when neither matches.
-fn words_score(text: &str, field: &str) -> Option<i32> {
-    let whole = fuzzy::score(text.trim(), field);
-    let words: Vec<&str> = text.split_whitespace().collect();
-    if words.len() < 2 {
-        return whole;
-    }
-    let each: Option<i32> = words.iter().map(|word| fuzzy::score(word, field)).sum();
-    whole.max(each)
 }
 
 /// The palette's row for a chat.
