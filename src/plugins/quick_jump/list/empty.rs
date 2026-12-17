@@ -10,10 +10,18 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::button::Kind;
 
 use super::buttons::{self, Extra};
-use super::grid::{card_rect, CAP, CAP_GAP, CARD_H};
 use super::Outcome;
 use crate::plugins::quick_jump::shared::Request;
 
+// The empty state keeps its two big outlines (design 4); the compact
+// cards are for windows that are pinned.
+const CARD_W: f32 = 300.0;
+const CARD_H: f32 = 250.0;
+const CARD_GAP: f32 = 20.0;
+const CAP: f32 = 30.0;
+const CAP_GAP: f32 = 10.0;
+/// The two outlines side by side.
+pub const WIDTH: f32 = 2.0 * CARD_W + CARD_GAP;
 const CORNER: f32 = 9.0;
 /// Between the cards' row and the text, and between the text and the button.
 const BLOCK_GAP: f32 = 18.0;
@@ -142,7 +150,10 @@ pub fn draw(ui: &mut Ui, painter: &Painter, origin: Pos2, jump_keys: &str, out: 
     let tokens = Tokens::get(ui.ctx());
     let dash = Stroke::new(2.0, tokens.border);
     for index in 0..2 {
-        let card = card_rect(origin, index);
+        let card = Rect::from_min_size(
+            origin + vec2(index as f32 * (CARD_W + CARD_GAP), 0.0),
+            vec2(CARD_W, CARD_H),
+        );
         dashed(painter, card.shrink(1.0), CORNER, dash, 6.0, 4.0);
         plus(painter, card.center(), tokens.text_disabled);
         let cap = Rect::from_center_size(

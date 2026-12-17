@@ -37,6 +37,7 @@ mod card;
 mod card_menu;
 mod empty;
 mod find;
+mod fit;
 mod grid;
 mod motion;
 mod sections;
@@ -83,6 +84,9 @@ struct ListUi {
     refreshed: Option<Instant>,
     closed: bool,
     size: Option<egui::Vec2>,
+    /// The work area of the monitor Quick access opens on, read once per
+    /// open; the cards take the shape that fits it.
+    room: Option<fit::Room>,
     /// Windows of earlier opens. A fast reopen must not take a dying one
     /// for the new window.
     retired: Vec<isize>,
@@ -142,6 +146,7 @@ impl PluginWindow for PinList {
             state.focused = false;
             state.reveal = Reveal::Hidden;
             state.window = 0;
+            state.room = None;
         }
     }
 
@@ -169,8 +174,11 @@ impl PluginWindow for PinList {
         // (`reveal::try_both`).
         if let Some((shared, mut state)) = reveal::try_both(ctx, &self.shared, &self.state) {
             reveal_step(ctx, &shared, &mut state, frame.palette_hwnd);
+            let room = *state
+                .room
+                .get_or_insert_with(|| fit::room_at(opens_at(&shared)));
             let cards = sections::Sections::of(shared.view.slots.iter().map(|card| card.slot));
-            self.size = window_size(cards, state.details.is_some());
+            self.size = window_size(cards.fitted(room), state.details.is_some());
         }
         let size = self.size;
         let mut builder = egui::ViewportBuilder::default()
@@ -259,6 +267,7 @@ impl PluginWindow for PinList {
                 state.details = None;
                 state.retire_window();
                 state.size = None;
+                state.room = None;
                 state.reveal = Reveal::Hidden;
                 ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
             }
@@ -296,13 +305,23 @@ fn reveal_step(ctx: &egui::Context, shared: &Shared, state: &mut ListUi, palette
     }
 }
 
-/// Puts a freshly opened Quick access in the middle of the monitor under
-/// the mouse, or where the user left it when the setting says so.
+/// Puts a freshly opened Quick access in the middle near the top of the
+/// monitor under the mouse, or where the user left it when the setting
+/// says so.
 fn put_in_place(shared: &Shared, window: isize) {
     let hwnd = window as HWND;
     match spot::place(!shared.keep_spot, shared.spot) {
-        Place::Centre => window_place::centre_on_cursor_monitor(hwnd),
+        Place::Centre => window_place::near_top_on_cursor_monitor(hwnd),
         Place::At(x, y) => window_place::place_at(hwnd, (x, y)),
+    }
+}
+
+/// A point on the monitor Quick access opens on: under the mouse, or the
+/// spot the user left it at.
+fn opens_at(shared: &Shared) -> (i32, i32) {
+    match spot::place(!shared.keep_spot, shared.spot) {
+        Place::Centre => window_place::cursor().unwrap_or((0, 0)),
+        Place::At(x, y) => (x, y),
     }
 }
 
@@ -402,29 +421,13 @@ fn paint_keycap(painter: &Painter, rect: Rect, key: &str, tokens: &Tokens) {
 
 /// The text cut with an ellipsis to fit `width`.
 pub fn clip_text(painter: &Painter, text: &str, font: egui::FontId, width: f32) -> String {
-    let fits = |candidate: &str| {
+    fit::cut(text, |candidate| {
         painter
             .layout_no_wrap(candidate.to_string(), font.clone(), Color32::WHITE)
             .size()
             .x
             <= width
-    };
-    if fits(text) {
-        return text.to_string();
-    }
-    let chars: Vec<char> = text.chars().collect();
-    let mut keep = chars.len();
-    while keep > 0 {
-        keep -= 1;
-        let candidate = format!(
-            "{}\u{2026}",
-            chars[..keep].iter().collect::<String>().trim_end()
-        );
-        if fits(&candidate) {
-            return candidate;
-        }
-    }
-    "\u{2026}".to_string()
+    })
 }
 
 fn details_panel(ui: &mut Ui, view: &View, area: Rect, state: &mut ListUi, out: &mut Vec<Outcome>) {

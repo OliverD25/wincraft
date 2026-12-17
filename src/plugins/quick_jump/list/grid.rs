@@ -1,6 +1,8 @@
-//! Quick access (design 4a): the pinned windows as cards in rows of four,
-//! in number order, each with its live picture, title and app, and the key
-//! that reaches it in a keycap under it. Free numbers have no card. ↑↓←→
+//! Quick access (designs 4a and "Quick Access Compact"): the pinned
+//! windows as cards in rows of six, in number order, each with a small
+//! live picture, title and app, and the key that reaches it in a keycap
+//! under it; on a short screen one line per card (`fit`). Free numbers
+//! have no card. ↑↓←→
 //! select, Enter or a double click jumps, 1–0 jumps, Ctrl+←→ move a card
 //! to the number before or after it, Ctrl+↑↓ or a drag move it onto
 //! another card's number (the cards between shift one and slide aside),
@@ -19,55 +21,33 @@ use crate::ui::widgets::icons::{self, Icon};
 use super::super::matching::State;
 use super::super::pins::{slot_of_digit, SLOTS};
 use super::super::shared::{Request, View};
-use super::card::{draw_card, Look};
+use super::card::{draw_card, tooltip, Look};
 use super::card_menu::{self, Choice};
+use super::fit::{self, CARD_PAD, HEADER, HEADER_GAP, PAD_TOP, PAD_X};
 use super::motion::{card_keys, gap_at, slide_key};
 use super::sections::Sections;
 use super::{details_panel, draft, ListUi, Outcome, DETAILS};
 
-/// Cards in a row.
-pub const COLUMNS: usize = 4;
-const PAD_X: f32 = 20.0;
-const PAD_TOP: f32 = 18.0;
-/// The app icon left of a card's title and app line.
-pub(super) const ICON: f32 = 32.0;
-/// How far the title and app line start right of the icon's left edge.
-pub(super) const TEXT_SHIFT: f32 = ICON + 10.0;
-const PAD_BOTTOM: f32 = 22.0;
-const HEADER: f32 = 28.0;
-const HEADER_GAP: f32 = 18.0;
-const CARD_W: f32 = 300.0;
-pub(super) const CARD_H: f32 = 250.0;
-pub(super) const PICTURE_H: f32 = 175.0;
-const COLUMN_GAP: f32 = 20.0;
-pub(super) const ROW_GAP: f32 = 28.0;
-pub(super) const CAP: f32 = 30.0;
-pub(super) const CAP_GAP: f32 = 10.0;
-
-pub(super) fn row_height() -> f32 {
-    CARD_H + CAP_GAP + CAP
-}
-
-/// The window's size for the cards of `sections`: as wide as the cards in
-/// a row (two at least, four at most), as tall as their rows and
-/// headings; wider with the details.
+/// The window's size for the cards of `sections`, in their shape; wider
+/// with the details. With no cards it shows the empty state, two of its
+/// big outlines wide.
 pub fn window_size(sections: Sections, details: bool) -> egui::Vec2 {
-    let top = PAD_TOP + HEADER + HEADER_GAP;
-    let columns = sections.columns().max(2) as f32;
-    let width = 2.0 * PAD_X + columns * CARD_W + (columns - 1.0) * COLUMN_GAP;
     if sections.count() == 0 && !details {
         return vec2(
-            width,
-            top + super::empty::body_height() + super::empty::BOTTOM,
+            2.0 * PAD_X + super::empty::WIDTH,
+            PAD_TOP + HEADER + HEADER_GAP + super::empty::body_height() + super::empty::BOTTOM,
         );
     }
-    let height = top + sections.height() + PAD_BOTTOM;
+    let cards = fit::cards_size(sections);
     if details {
-        vec2(width + DETAILS, height.max(640.0))
+        vec2(cards.x + DETAILS, cards.y.max(DETAILS_H))
     } else {
-        vec2(width, height)
+        cards
     }
 }
+
+/// The details need this much height even beside few cards.
+const DETAILS_H: f32 = 640.0;
 
 /// A key Quick access acts on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -242,19 +222,6 @@ fn pressed_keys(ui: &Ui, typing: bool, details: bool) -> Vec<ListKey> {
     })
 }
 
-/// Where card `index` sits, from the top left of the first card.
-pub fn card_rect(origin: egui::Pos2, index: usize) -> Rect {
-    let column = (index % COLUMNS) as f32;
-    let row = (index / COLUMNS) as f32;
-    Rect::from_min_size(
-        pos2(
-            origin.x + column * (CARD_W + COLUMN_GAP),
-            origin.y + row * (row_height() + ROW_GAP),
-        ),
-        vec2(CARD_W, CARD_H),
-    )
-}
-
 pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut Vec<Outcome>) {
     let tokens = Tokens::get(ui.ctx());
     let numbers = numbers(view);
@@ -310,7 +277,11 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
     }
 
     let painter = ui.painter().clone();
-    let letters = Sections::of(numbers.iter().copied()).letters;
+    let cards = Sections::of(numbers.iter().copied());
+    let shape = state
+        .room
+        .map_or(cards.shape, |room| cards.fitted(room).shape);
+    let letters = cards.letters;
     let left = area.left() + PAD_X;
     let right = area.right() - PAD_X;
     let repin = view
@@ -346,8 +317,10 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
         .filter_map(|card| card.hwnd)
         .filter_map(|hwnd| state.pictures.source_size(hwnd))
         .collect();
-    state.picture_scale =
-        super::super::pictures::common_scale(&sources, vec2(CARD_W - 20.0, PICTURE_H));
+    state.picture_scale = super::super::pictures::common_scale(
+        &sources,
+        vec2(shape.card_w - 2.0 * CARD_PAD, shape.picture_h.max(1.0)),
+    );
 
     let animate = animations::on();
     // DWM draws live pictures above everything, so they give way to a menu.
@@ -357,15 +330,15 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
     let settled = state.motion.settled(&numbers);
     // The cards stand where the change on its way puts them, so a card
     // given a letter goes to the letters at once.
-    let sections = Sections::of(order.iter().filter_map(|&index| settled[index]));
+    let sections = Sections::of(order.iter().filter_map(|&index| settled[index])).with_shape(shape);
     // The gap follows the middle of the dragged card; a drag moves only
     // among the numbers.
     if let (Some(drag), Some(at)) = (state.motion.drag, pointer) {
-        let centre = at - drag.grab + vec2(CARD_W, CARD_H) / 2.0;
+        let centre = at - drag.grab + shape.card_size() / 2.0;
         let numbers_at = sections.numbers_origin(origin);
         state
             .motion
-            .drag_to(gap_at(numbers_at, centre, sections.numbers));
+            .drag_to(gap_at(&shape, numbers_at, centre, sections.numbers));
     }
     let dragged = state.motion.drag.map(|drag| drag.card);
     heading_lines(&painter, &sections, origin, right - left, &tokens);
@@ -448,8 +421,12 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
             hovered: response.hovered(),
             live,
             alpha: 1.0,
+            shape,
         };
-        draw_card(ui, &painter, drawn, card, look, state);
+        let cut = draw_card(ui, &painter, drawn, card, look, state);
+        if cut || shape.one_line() {
+            response.on_hover_text(tooltip(card));
+        }
     }
 
     // An unpinned card fades out where it was.
@@ -462,14 +439,15 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
             hovered: false,
             live,
             alpha,
+            shape,
         };
-        draw_card(ui, &faded, rect, &gone.card, look, state);
+        let _ = draw_card(ui, &faded, rect, &gone.card, look, state);
     }
 
     // The dragged card rides above the others, following the pointer.
     match (dragged, state.motion.drag, pointer) {
         (Some(index), Some(drag), Some(at)) => {
-            let rect = Rect::from_min_size(at - drag.grab, vec2(CARD_W, CARD_H));
+            let rect = Rect::from_min_size(at - drag.grab, shape.card_size());
             let layer = ui.ctx().layer_painter(egui::LayerId::new(
                 egui::Order::Tooltip,
                 egui::Id::new("quick-access-drag"),
@@ -480,8 +458,9 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
                 hovered: true,
                 live,
                 alpha: 1.0,
+                shape,
             };
-            draw_card(ui, &layer, rect, &view.slots[index], look, state);
+            let _ = draw_card(ui, &layer, rect, &view.slots[index], look, state);
             state.motion.slides.float(slide_key(keys[index]), rect);
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
             if !ui.ctx().input(|i| i.pointer.primary_down()) {
@@ -631,10 +610,10 @@ fn heading_lines(
             at,
             Align2::LEFT_TOP,
             text,
-            theme::semibold(13.0),
+            theme::semibold(12.0),
             tokens.text_secondary,
         );
-        let y = at.y + 26.0;
+        let y = at.y + 19.0;
         painter.hline(
             at.x..=at.x + width,
             y,
@@ -655,22 +634,22 @@ fn header(
     let middle = top + HEADER / 2.0;
     icons::paint(
         painter,
-        Rect::from_center_size(pos2(left + 11.0, middle), vec2(18.0, 18.0)),
+        Rect::from_center_size(pos2(left + 9.0, middle), vec2(16.0, 16.0)),
         Icon::Pin,
         tokens.accent,
     );
     let title = painter.text(
-        pos2(left + 32.0, middle),
+        pos2(left + 26.0, middle),
         Align2::LEFT_CENTER,
         "Quick access",
-        theme::semibold(20.0),
+        theme::semibold(15.0),
         tokens.text_primary,
     );
     let counted = painter.text(
-        pos2(title.right() + 12.0, middle),
+        pos2(title.right() + 10.0, middle),
         Align2::LEFT_CENTER,
         count_line(count, letters),
-        theme::regular(14.0),
+        theme::regular(12.0),
         tokens.text_disabled,
     );
     let mut x = right;
@@ -685,22 +664,22 @@ fn header(
                 .size()
                 .x
         };
-        let cap_w = (width(key, 12.0) + 14.0).max(24.0);
+        let cap_w = (width(key, 12.0) + 10.0).max(20.0);
         // A narrow window has no room for every hint: the rest are left
         // out rather than drawn over the count.
-        if x - width(label, 13.0) - 7.0 - cap_w < counted.right() + 16.0 {
+        if x - width(label, 12.0) - 6.0 - cap_w < counted.right() + 16.0 {
             break;
         }
         let words = painter.text(
             pos2(x, middle),
             Align2::RIGHT_CENTER,
             label,
-            theme::regular(13.0),
+            theme::regular(12.0),
             tokens.text_secondary,
         );
         let cap = Rect::from_min_size(
-            pos2(words.left() - 7.0 - cap_w, middle - 12.0),
-            vec2(cap_w, 24.0),
+            pos2(words.left() - 6.0 - cap_w, middle - 10.0),
+            vec2(cap_w, 20.0),
         );
         painter.rect(
             cap,
@@ -716,7 +695,7 @@ fn header(
             theme::regular(12.0),
             tokens.text_secondary,
         );
-        x = cap.left() - 16.0;
+        x = cap.left() - 12.0;
     }
 }
 

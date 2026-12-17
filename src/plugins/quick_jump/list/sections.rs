@@ -1,29 +1,41 @@
 //! Where Quick access draws its cards: the numbers first, as they always
 //! were, then the letters in a section of their own under a thin "Letters"
-//! heading, four cards in a row each. Only used places have a card, and
+//! heading, six cards in a row each. Only used places have a card, and
 //! while no letter is used there are no headings at all, so the window
 //! looks as it did before the letters.
 
 use egui::{pos2, vec2, Pos2, Rect};
 
 use super::super::pins::is_letter;
-use super::grid::{card_rect, row_height, COLUMNS, ROW_GAP};
+use super::fit::{self, Room, Shape, COLUMNS};
 
-/// A heading's height with the space under it, down to the first card.
-pub const HEADING: f32 = 40.0;
 pub const NUMBERS: &str = "Numbers";
 pub const LETTERS: &str = "Letters";
 
-/// How many cards each section has.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// How many cards each section has, and how they look.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Sections {
     pub numbers: usize,
     pub letters: usize,
+    pub shape: Shape,
 }
 
 impl Sections {
     pub fn new(numbers: usize, letters: usize) -> Self {
-        Self { numbers, letters }
+        Self {
+            numbers,
+            letters,
+            shape: Shape::default(),
+        }
+    }
+
+    /// The same cards in the shape that fits them on `room`.
+    pub fn fitted(self, room: Room) -> Self {
+        self.with_shape(fit::fit(room, self.numbers, self.letters))
+    }
+
+    pub fn with_shape(self, shape: Shape) -> Self {
+        Self { shape, ..self }
     }
 
     /// The sections of cards at these places, in place order.
@@ -48,11 +60,6 @@ impl Sections {
         self.letters > 0
     }
 
-    /// The most cards in one row of the window.
-    pub fn columns(&self) -> usize {
-        self.numbers.max(self.letters).min(COLUMNS)
-    }
-
     fn number_rows(&self) -> usize {
         self.numbers.div_ceil(COLUMNS)
     }
@@ -75,18 +82,18 @@ impl Sections {
             .collect()
     }
 
-    fn block(rows: usize) -> f32 {
+    fn block(&self, rows: usize) -> f32 {
         if rows == 0 {
             0.0
         } else {
-            rows as f32 * row_height() + (rows - 1) as f32 * ROW_GAP
+            rows as f32 * self.shape.row_height() + (rows - 1) as f32 * self.shape.row_gap()
         }
     }
 
     /// The top left of the first number card.
     pub fn numbers_origin(&self, origin: Pos2) -> Pos2 {
         if self.headed() && self.numbers > 0 {
-            origin + vec2(0.0, HEADING)
+            origin + vec2(0.0, self.shape.heading())
         } else {
             origin
         }
@@ -98,20 +105,21 @@ impl Sections {
         if rows == 0 {
             return origin;
         }
-        self.numbers_origin(origin) + vec2(0.0, Self::block(rows) + ROW_GAP)
+        self.numbers_origin(origin) + vec2(0.0, self.block(rows) + self.shape.row_gap())
     }
 
     /// The top left of the first letter card.
     pub fn letters_origin(&self, origin: Pos2) -> Pos2 {
-        self.letters_heading(origin) + vec2(0.0, HEADING)
+        self.letters_heading(origin) + vec2(0.0, self.shape.heading())
     }
 
     /// Where card `index` sits.
     pub fn card_rect(&self, origin: Pos2, index: usize) -> Rect {
         if index < self.numbers {
-            card_rect(self.numbers_origin(origin), index)
+            self.shape.card_rect(self.numbers_origin(origin), index)
         } else {
-            card_rect(self.letters_origin(origin), index - self.numbers)
+            self.shape
+                .card_rect(self.letters_origin(origin), index - self.numbers)
         }
     }
 
@@ -132,16 +140,15 @@ impl Sections {
     pub fn height(&self) -> f32 {
         let letter_rows = self.letters.div_ceil(COLUMNS);
         if letter_rows == 0 {
-            return Self::block(self.number_rows().max(1));
+            return self.block(self.number_rows().max(1));
         }
         let origin = pos2(0.0, 0.0);
-        self.letters_origin(origin).y + Self::block(letter_rows)
+        self.letters_origin(origin).y + self.block(letter_rows)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::grid::CARD_H;
     use super::*;
 
     #[test]
@@ -150,31 +157,38 @@ mod tests {
         let origin = pos2(10.0, 20.0);
         assert!(sections.headings(origin).is_empty());
         for index in 0..6 {
-            assert_eq!(sections.card_rect(origin, index), card_rect(origin, index));
+            assert_eq!(
+                sections.card_rect(origin, index),
+                sections.shape.card_rect(origin, index)
+            );
         }
         assert_eq!(Sections::of([0, 3, 9]), Sections::new(3, 0));
     }
 
     #[test]
     fn the_letters_start_a_row_of_their_own_under_their_heading() {
-        let sections = Sections::of([0, 1, 2, 3, 4, 11, 12]);
-        assert_eq!(sections, Sections::new(5, 2));
+        let sections = Sections::of([0, 1, 2, 3, 4, 5, 6, 11, 12]);
+        assert_eq!(sections, Sections::new(7, 2));
         let origin = pos2(0.0, 0.0);
         let headings = sections.headings(origin);
         assert_eq!(
             headings.iter().map(|(_, text)| *text).collect::<Vec<_>>(),
             [NUMBERS, LETTERS]
         );
-        assert_eq!(sections.cell(4), (1, 0));
-        assert_eq!(sections.cell(5), (2, 0), "B starts a new row");
-        assert_eq!(sections.row(2), [5, 6]);
-        let last_number = sections.card_rect(origin, 4);
+        assert_eq!(sections.cell(5), (0, 5), "six in a row");
+        assert_eq!(sections.cell(6), (1, 0));
+        assert_eq!(sections.cell(7), (2, 0), "B starts a new row");
+        assert_eq!(sections.row(2), [7, 8]);
+        let last_number = sections.card_rect(origin, 6);
         let letters_heading = headings[1].0;
-        let first_letter = sections.card_rect(origin, 5);
+        let first_letter = sections.card_rect(origin, 7);
         assert!(letters_heading.y > last_number.bottom());
-        assert_eq!(first_letter.top(), letters_heading.y + HEADING);
+        assert_eq!(
+            first_letter.top(),
+            letters_heading.y + sections.shape.heading()
+        );
         assert_eq!(first_letter.left(), 0.0);
-        assert!(sections.height() >= first_letter.top() + CARD_H);
+        assert!(sections.height() >= first_letter.top() + sections.shape.card_h());
     }
 
     #[test]
@@ -182,7 +196,9 @@ mod tests {
         let sections = Sections::new(0, 3);
         let origin = pos2(0.0, 0.0);
         assert_eq!(sections.headings(origin), [(origin, LETTERS)]);
-        assert_eq!(sections.card_rect(origin, 0).top(), HEADING);
-        assert_eq!(sections.columns(), 3);
+        assert_eq!(
+            sections.card_rect(origin, 0).top(),
+            sections.shape.heading()
+        );
     }
 }
