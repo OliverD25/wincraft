@@ -1,7 +1,7 @@
 # Agent-first
 
 Agent-first: yes (since 2026-12-15; the conversion runs as stages A1-A4 of [roadmap.md](roadmap.md))
-CLI: `wincraft <noun> <verb>`: `describe`, `cmd list|run`, `setting list|get|set|press`, `hotkey get|set`, `plugin list|on|off`, `path add|remove|status`, `tasks list [--project <name>] [--sort <order>]`, `tasks hide|show <project> [<number>]`, `favorites list|add|remove|move`, `help` (stage A1 steps 2-4); JSON out, exit 0 done, 1 failed, 2 refused; `--dry-run` on every change. It talks to the running WinCraft through one `WM_COPYDATA` (src/core/agent_door.rs); `describe`, `help`, `path`, `tasks list` and `favorites list` work without it. Try it on a test copy: `WINCRAFT_INSTANCE=<suffix>` on both the test WinCraft and the command (CONTRIBUTING.md, "Testing next to your own WinCraft").
+CLI: `wincraft <noun> <verb>`: `describe`, `cmd list|run`, `setting list|find|get|set|press`, `hotkey get|set`, `plugin list|on|off`, `path add|remove|status`, `tasks list [--project <name>] [--sort <order>]`, `tasks hide|show <project> [<number>]`, `favorites list|add|remove|move`, `help` (stage A1 steps 2-4); JSON out, exit 0 done, 1 failed, 2 refused; `--dry-run` on every change. It talks to the running WinCraft through one `WM_COPYDATA` (src/core/agent_door.rs); `describe`, `help`, `path`, `tasks list` and `favorites list` work without it. Try it on a test copy: `WINCRAFT_INSTANCE=<suffix>` on both the test WinCraft and the command (CONTRIBUTING.md, "Testing next to your own WinCraft").
 
 In a terminal: `wincraft.exe` is a windows-subsystem exe, so a command typed with nothing after it attaches to the terminal's console to print (src/core/console.rs, since 0.20.180). An interactive PowerShell does not wait for such an exe: its prompt shows first, the output after it, and `$LASTEXITCODE` does not get the exit code. Piped (`wincraft describe | Out-String`, or any agent's captured run) it waits, and the exit code arrives.
 Audit: one JSON line per change in `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl` (never a secret); a WinCraft notice with Undo after each change.
@@ -27,6 +27,7 @@ can be undone; High is refused until stage A4):
 | `cmd list` | Every palette command, its risk, and whether it can run now | Low |
 | `cmd run <name>` | Runs a palette command; High, list-pick and Bitwarden secret commands are refused | Medium |
 | `setting list [<plugin>]`, `setting get <name>` | Settings, plugin and WinCraft's own, dynamic fields included | Low |
+| `setting find <text>` | The Settings search: rows whose name, help, plugin or section match, best first, each with `key`, `kind` (setting, hotkey, row, page), `label`, `where` and `score` | Low |
 | `setting set <name> <value>` | Changes a setting; read back, logged, Undo | Medium |
 | `setting press <name>` | Presses a button field; buttons named reset, clear, delete, forget or connect are refused | Medium |
 | `path status` / `path add` / `path remove` | Whether the WinCraft folder is on the user PATH; puts it there or takes it out. Runs in the terminal, WinCraft need not be running | Low / Medium |
