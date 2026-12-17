@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search; K1: ClaudeDeck page on intellekt.dev; E1: Chat icons
+Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search; E1: Chat icons
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -89,7 +89,7 @@ Done when:
 
 ## Stage K1: ClaudeDeck page on intellekt.dev
 
-Status: current (added 2026-12-17 on the creator's word)
+Status: done 2026-12-17 (live at https://intellekt.dev/claudedeck/ after the creator approved the preview)
 Size: S
 Goal: intellekt.dev/claudedeck explains, in English and Ukrainian, which problems ClaudeDeck solves, with real screenshots.
 Scope:
@@ -97,8 +97,8 @@ Scope:
 - the page in the intellekt.dev repo, built from its own design, text from `marketing/features/claudedeck.md` with every claim sourced
 - a private preview link first; it goes live only after the creator's yes, then the WinCraft card links to it
 Done when:
-- [ ] the demo screenshots exist in light and dark
-- [ ] the preview link is approved and intellekt.dev/claudedeck is live
+- [x] the demo screenshots exist in light and dark (10 PNGs in `marketing/media/claudedeck/`, made-up chats, from `tools/claudedeck-demo-shots.ps1`)
+- [x] the preview link is approved and intellekt.dev/claudedeck is live (approved 2026-12-17; /claudedeck/ and /uk/claudedeck/ answer 200, in the sitemap, no noindex, the WinCraft card links to it; intellekt.dev commit on main, Worker version a950dbe9)
 
 ## Stage E1: Chat icons
 
