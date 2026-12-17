@@ -10,7 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 96. Try chat icons in ClaudeDeck, and the Bg status fix
 
-- **State:** Ready to test, on 0.23.0 (released and checked 2026-12-17).
+- **State:** Ready to test, on 0.23.1 (released and checked 2026-12-17).
+  Update WinCraft first: 0.23.1 fixes the emoji box of Part A.
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage E1, chat icons, which you designed and approved on
   2026-12-17; plus the fix for the Rodovid chat that showed Done while
@@ -24,10 +25,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 Before any part: update WinCraft. Press `Alt+Space`, type "update",
 pick **Update WinCraft**, press `Enter`.
 
-**Part A. Give a chat an icon** (Partly ready: steps 1-3, 5-6. Wait: deploy 0.23.1 for step 4)
+**Part A. Give a chat an icon** (Ready to test, 0.23.1)
 
-Result 2026-12-17: step 4 failed on 0.23.0. The "Type or paste any emoji"
-box takes no text. Sent to WinCraft Rust.
+Result 2026-12-17: step 4 failed on 0.23.0 (the emoji panel closed the
+window). Fixed in 0.23.1.
 
 1. In ClaudeDeck, right-click a chat and pick **Set an icon…**.
 2. Expect: a small window over the top of the list, titled **Icon for
@@ -35,9 +36,13 @@ box takes no text. Sent to WinCraft Rust.
    paste any emoji**, and **Remove the icon**, **Cancel**, **Save**.
 3. Click an emoji in the grid. Expect: the window closes and the emoji,
    in colour, shows between the status mark and the chat's name.
-4. Open the window again, type or paste an emoji that is not in the
-   grid (for example with `Win+.`), press `Enter`. Expect: that emoji
-   shows.
+4. Open the window again and press `Win+.` (the Windows emoji panel).
+   Pick an emoji that is not in the grid. Expect: the icon window stays
+   open, the box shows that emoji with an accent frame, and `Enter`
+   saves it to the chat.
+4a. Copy an emoji (for example 🦀), open the window, press `Ctrl+V`,
+   then `Enter`. Expect: that emoji shows on the chat. Typed letters
+   such as "rocket" are ignored on purpose.
 5. Open it once more and click somewhere outside it. Expect: it closes,
    nothing changes.
 6. Right-click the chat. Expect: **Remove the icon**. Click it: the
