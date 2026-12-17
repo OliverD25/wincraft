@@ -74,9 +74,9 @@ looked wrong. Say if the icon window's place or look feels wrong.
 
 ### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
 
-- **State:** Ready to test, parts A, C and D on 0.21.0 (released and
-  checked 2026-12-17). Part B passed on 0.20.187 (2026-12-17). Part A
-  failed on 0.20.187; 0.21.0 has the fix.
+- **State:** Ready to test, parts C and D on 0.21.0 (released and
+  checked 2026-12-17). Part A passed on 0.21.0 (2026-12-17). Part B
+  passed on 0.20.187 (2026-12-17).
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage M1, the three things you asked for on 2026-12-17. The
   move with `Win+Shift+arrows` is not checked on a real PC yet.
@@ -88,7 +88,7 @@ looked wrong. Say if the icon window's place or look feels wrong.
 Before any part: update WinCraft. Press `Alt+Space`, type "update",
 pick **Update WinCraft**, press `Enter`.
 
-**Part A. Move ClaudeDeck to the other monitor** (Ready to test, 0.21.0)
+**Part A. Move ClaudeDeck to the other monitor** (passed on 0.21.0, 2026-12-17)
 
 1. Open ClaudeDeck and click in it.
 2. Press `Win+Shift+→` (or `Win+Shift+←`).
