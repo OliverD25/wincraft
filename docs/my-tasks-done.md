@@ -2,7 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
-- 95. Try the search in Settings (added **, done 2026-12-17): parts A, B, C passed on 0.22.0; search, open result and palette settings work.
+- 95. Try the search in Settings (added 2026-12-17, done 2026-12-17): parts A, B, C passed on 0.22.0; search, open result and palette settings work.
 - 92. Try the Stay on top keys in ClaudeDeck (added 2026-12-17, done 2026-12-17): Ctrl+T and the palette command work on 0.20.185.
 - 91. Try Favorites in ClaudeDeck (added 2026-12-16, done 2026-12-16): parts A-D work on 0.20.184; favorites list and move --dry-run checked by the agent.
 - 90. Try ClaudeDeck changes: the submenu, the answer card, the cc search and the menu keys (0.20.183) (added 2026-12-16, done 2026-12-16): all parts work, the user said "task 90 done, keys work now".
