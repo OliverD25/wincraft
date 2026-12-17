@@ -206,6 +206,13 @@ pub fn show<R>(
     picked
 }
 
+/// Whether the submenu of `row`, a row `show` drew, is open in its own
+/// window.
+pub fn is_open(ui: &Ui, row: &Response) -> bool {
+    let sub_id = SubMenu::id_from_widget_id(row.id);
+    MenuState::from_ui(ui, |state, _| state.open_item) == Some(sub_id)
+}
+
 /// What a submenu window keeps from pass to pass.
 #[derive(Default)]
 struct Window {

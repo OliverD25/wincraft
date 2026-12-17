@@ -1,7 +1,7 @@
 //! The right-click menus of ClaudeDeck: one for a chat, one for a group.
 //! The Menu key and Shift+F10 open them for the selected line. Every item
-//! changes only ClaudeDeck's own list, except the Quick access number
-//! items, which ask QuickJump to change its pins; none closes, archives or
+//! changes only ClaudeDeck's own list, except the Quick access number and
+//! letter items, which ask QuickJump to change its pins; none closes, archives or
 //! renames a real chat. A note is ClaudeDeck's own too.
 
 use egui::{Color32, Response, Ui};
@@ -27,6 +27,10 @@ pub const FIRST_FREE: &str = "First free number";
 pub const REMOVE_NUMBER: &str = "Remove the Quick access number";
 /// Followed by the chat's digit: "Quick access number 3".
 pub const HAS_NUMBER: &str = "Quick access number";
+pub const GIVE_LETTER: &str = "Give a Quick access letter";
+pub const REMOVE_LETTER: &str = "Remove the Quick access letter";
+/// Followed by the chat's letter: "Quick access letter C".
+pub const HAS_LETTER: &str = "Quick access letter";
 pub const HIDE: &str = "Hide this chat";
 pub const SHOW: &str = "Show this chat";
 pub const COPY: &str = "Copy the name";
@@ -64,9 +68,12 @@ pub enum Item {
     AddNote,
     EditNote,
     RemoveNote,
-    /// QuickJump's number of the chat: its place, None for no number.
+    /// QuickJump's number of the chat: its place, None for no place.
     Quick(Option<usize>),
     RemoveQuick,
+    /// QuickJump's letter of the chat: its place, None for no place.
+    QuickLetter(Option<usize>),
+    RemoveQuickLetter,
     Hide,
     Show,
     Copy,
@@ -104,8 +111,8 @@ pub enum Choice {
     /// Open the note box on the row (to add or to edit).
     Note,
     RemoveNote,
-    /// Give the chat this Quick access number (a place from 0), or the
-    /// first free one when None.
+    /// Give the chat this Quick access number or letter (a place from 0),
+    /// or the first free number when None.
     QuickAt(Option<usize>),
     RemoveQuick,
     Hide(bool),
@@ -197,12 +204,14 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     items
 }
 
-/// Adds the Quick access number items after the favorites and the note
-/// items (or after Show in the Claude app for a chat that has neither)
-/// when `number` says
-/// QuickJump is on: Some(the chat's place, if any). Only a chat of the
-/// Claude app on this PC has a link a Quick access pin can open. A
-/// favorite has none: its place in Favorites gives its number.
+/// Adds the Quick access items after the favorites and the note items (or
+/// after Show in the Claude app for a chat that has neither) when `number`
+/// says QuickJump is on: Some(the chat's place, if any). A chat with no
+/// place gets both "Give" items; a chat holds one place, so one with a
+/// number gets only the number items and one with a letter only the
+/// letter items. Only a chat of the Claude app on this PC has a link a
+/// Quick access pin can open. A favorite has none: its place in Favorites
+/// gives its number.
 pub fn with_quick(
     mut items: Vec<Item>,
     line: &ChatLine,
@@ -227,10 +236,13 @@ pub fn with_quick(
     let Some(after) = after else {
         return items;
     };
-    let mut quick = vec![Item::Quick(number)];
-    if number.is_some() {
-        quick.push(Item::RemoveQuick);
-    }
+    let quick = match number {
+        None => vec![Item::Quick(None), Item::QuickLetter(None)],
+        Some(slot) if quick_pins::is_letter(slot) => {
+            vec![Item::QuickLetter(Some(slot)), Item::RemoveQuickLetter]
+        }
+        Some(slot) => vec![Item::Quick(Some(slot)), Item::RemoveQuick],
+    };
     items.splice(after + 1..after + 1, quick);
     items
 }
@@ -238,6 +250,19 @@ pub fn with_quick(
 /// "Quick access number 3".
 pub fn has_number(slot: usize) -> String {
     format!("{HAS_NUMBER} {}", quick_pins::digit_of_slot(slot))
+}
+
+/// "Quick access letter C".
+pub fn has_letter(slot: usize) -> String {
+    format!("{HAS_LETTER} {}", quick_pins::key_of_slot(slot))
+}
+
+/// The letter grid, A to Z, each with what holds it; the chat's own
+/// letter has the accent frame.
+fn letters(ui: &mut Ui, own: Option<usize>) -> Option<Choice> {
+    let held = quick_pins::held().unwrap_or_default();
+    let cells = quick_pins::letter_cells(&held, own);
+    quick_pins::letter_grid(ui, GIVE_LETTER, &cells).map(|slot| Choice::QuickAt(Some(slot)))
 }
 
 /// The numbers 1-9 and 0, each with what holds it; a chat with no number
@@ -252,7 +277,7 @@ fn numbers(ui: &mut Ui, own: Option<usize>) -> Option<Choice> {
         ui.separator();
     }
     for slot in 0..quick_pins::SLOTS {
-        let can = quick_pins::can_pick(slot, held.len(), own);
+        let can = quick_pins::can_pick(slot, quick_pins::numbers_held(&held), own);
         let line = quick_pins::menu_line(slot, &held);
         if ui.add_enabled(can, egui::Button::new(line)).clicked() {
             pick = Some(Choice::QuickAt(Some(slot)));
@@ -376,6 +401,22 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                 None
             }
             Item::RemoveQuick => Some(plain(ui, REMOVE_NUMBER, "", Choice::RemoveQuick)),
+            Item::QuickLetter(own) => {
+                let title = own.map_or_else(|| GIVE_LETTER.to_string(), has_letter);
+                let (pick, row) = side_menu::show(ui, &title, |ui| letters(ui, *own));
+                // A submenu window opened by the mouse leaves the keyboard
+                // with the menu, so a letter key is read here too.
+                let key = side_menu::is_open(ui, &row)
+                    .then(|| quick_pins::pressed_letter(ui.ctx()))
+                    .flatten()
+                    .filter(|&slot| Some(slot) != *own);
+                rows.push(row);
+                chosen = pick
+                    .or(key.map(|slot| Choice::QuickAt(Some(slot))))
+                    .or(chosen);
+                None
+            }
+            Item::RemoveQuickLetter => Some(plain(ui, REMOVE_LETTER, "", Choice::RemoveQuick)),
             Item::Hide => Some(plain(ui, HIDE, "", Choice::Hide(true))),
             Item::Show => Some(plain(ui, SHOW, "", Choice::Hide(false))),
             Item::Copy => Some(plain(ui, COPY, "Ctrl+C", Choice::Copy)),

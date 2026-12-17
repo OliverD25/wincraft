@@ -4,7 +4,9 @@
 use super::*;
 use crate::plugins::claude_deck::drop::*;
 use crate::plugins::claude_deck::edit::{GroupSpot, Spot};
-use crate::plugins::claude_deck::menu::{chat_items, group_items, has_number, with_quick, Item};
+use crate::plugins::claude_deck::menu::{
+    chat_items, group_items, has_letter, has_number, with_quick, Item,
+};
 
 fn group(id: &str, folded: bool, top: f32) -> Placed {
     Placed {
@@ -355,13 +357,26 @@ fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_des
     // design page.
     let at = free.iter().position(|item| *item == Item::AddNote).unwrap();
     assert_eq!(free[at - 2..at], [Item::Favorite(true), Item::Keep(true)]);
-    assert_eq!(free[at + 1], Item::Quick(None));
+    assert_eq!(
+        free[at + 1..at + 3],
+        [Item::Quick(None), Item::QuickLetter(None)],
+        "the letter item right under the number item"
+    );
     assert!(!free.contains(&Item::RemoveQuick));
     let held = items(Some(Some(2)));
     assert_eq!(
         &held[at + 1..at + 3],
         &[Item::Quick(Some(2)), Item::RemoveQuick]
     );
+    assert!(!held.iter().any(|item| matches!(item, Item::QuickLetter(_))));
+    // A chat holds one place: with letter C, only the letter items.
+    let lettered = items(Some(Some(12)));
+    assert_eq!(
+        &lettered[at + 1..at + 3],
+        &[Item::QuickLetter(Some(12)), Item::RemoveQuickLetter]
+    );
+    assert!(!lettered.iter().any(|item| matches!(item, Item::Quick(_))));
+    assert_eq!(has_letter(12), "Quick access letter C");
     // A chat with no local id has no link a pin could open.
     let other = line(0, Fold::None);
     assert_eq!(
@@ -382,5 +397,6 @@ fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_des
             Item::Quick(None)
         ]
     );
+    assert_eq!(fork_items[5], Item::QuickLetter(None));
     assert_eq!(has_number(9), "Quick access number 0");
 }
