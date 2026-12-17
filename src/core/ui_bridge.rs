@@ -908,6 +908,8 @@ pub struct FieldInfo {
     /// Pictures of a choice's options, from the plugin's
     /// `choice_sketches`; empty for none.
     pub sketches: &'static [crate::core::traits::Sketch],
+    /// Drawn greyed out, from the plugin's `field_greyed`.
+    pub greyed: bool,
 }
 
 #[derive(Clone, Debug, Default)]

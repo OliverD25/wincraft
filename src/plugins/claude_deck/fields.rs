@@ -74,6 +74,12 @@ pub(super) fn fields() -> Vec<SettingField> {
             kind: FieldKind::Toggle,
         },
         SettingField {
+            key: answer::UNTIL_KEY,
+            label: answer::UNTIL_LABEL,
+            help: answer::UNTIL_HELP,
+            kind: FieldKind::Toggle,
+        },
+        SettingField {
             key: HOLD_KEY,
             label: answer::HOLD_LABEL,
             help: answer::HOLD_HELP,

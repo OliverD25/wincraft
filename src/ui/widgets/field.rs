@@ -36,13 +36,11 @@ pub fn show(ui: &mut egui::Ui, field: &FieldInfo) -> Option<Value> {
 
     let left = ui.cursor().left();
     let width = ui.available_width();
-    row::settings_row_ruled(
-        ui,
-        &field.key,
-        text,
-        false,
-        pictured.is_none(),
-        |ui| match field.kind {
+    row::settings_row_ruled(ui, &field.key, text, false, pictured.is_none(), |ui| {
+        if field.greyed {
+            ui.disable();
+        }
+        match field.kind {
             FieldKind::Toggle => {
                 let mut on = field.value.as_bool().unwrap_or(false);
                 if toggle::toggle(ui, &mut on).changed() {
@@ -99,8 +97,8 @@ pub fn show(ui: &mut egui::Ui, field: &FieldInfo) -> Option<Value> {
                     changed = Some(Value::Bool(true));
                 }
             }
-        },
-    );
+        }
+    });
     if let Some(options) = pictured {
         let current = field.value.as_str().unwrap_or_default();
         let selected = options.iter().position(|option| *option == current);

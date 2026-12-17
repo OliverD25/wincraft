@@ -517,6 +517,13 @@ a job's command line as the server reports it.
 - **Answer from the card**: a question or an approval from a chat on this
   PC waits on the card, so you answer it there or in **Waits for you**
   (on by default; see "Answer from the card").
+- **Hold until I answer** (off by default): a question or an approval
+  stays on the card until you answer it or close the card, and the chat
+  waits all that time. WinCraft holds for at most one hour (the longest
+  its hook takes), then the question goes to the chat. While it is on,
+  the seconds box below is greyed out. It needs **Connect to Claude Code**
+  again, so the hook's timeout fits the hour. Agents set it with
+  `wincraft setting set claude_deck.hold_until_answered true`.
 - **Hold a question on the card (seconds)**: how long it waits there
   before it goes to the chat as before (10 to 600, 120 by default). A
   longer time needs **Connect to Claude Code** again.
@@ -571,8 +578,10 @@ server. The × closes the card; the mark and the tray count stay.
 A chat on this PC that asks a question (Claude's question card) or waits
 for a permission can be answered on the card, without opening the chat.
 WinCraft's hook keeps the chat waiting for up to **Hold a question on the
-card (seconds)**, 2 minutes by default; then the question goes to the
-chat as before.
+card (seconds)**, 2 minutes by default (up to an hour with **Hold until
+I answer**); then the question goes to the chat as before. A Claude app
+window in front still lets a held question go to the app at once (see
+below), with either setting.
 
 - A question: its options as rows. One question with one choice: a click
   sends it. Check boxes: tick, then **Send**. **Other: type your own

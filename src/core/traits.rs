@@ -405,6 +405,13 @@ pub trait WinCraftPlugin {
         &[]
     }
 
+    /// Whether the field of `settings_fields` with this key is greyed out
+    /// on the settings page while the plugin's settings are `settings`:
+    /// another field makes it count for nothing now. It still shows.
+    fn field_greyed(&self, _key: &str, _settings: &serde_json::Value) -> bool {
+        false
+    }
+
     /// Settings drawn after `settings_fields`, built from what the plugin
     /// sees now. Asked each time the settings window gets fresh data.
     fn dynamic_fields(&self) -> Vec<DynamicField> {

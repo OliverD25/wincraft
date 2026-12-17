@@ -17,6 +17,12 @@ pub const HOLD_KEY: &str = "hold_seconds";
 pub const HOLD_LABEL: &str = "Hold a question on the card (seconds)";
 pub const HOLD_HELP: &str = "How long a question or an approval waits on the card before it goes to the chat. A longer time needs Connect to Claude Code again.";
 pub const DEFAULT_HOLD_S: u64 = 120;
+pub const UNTIL_KEY: &str = "hold_until_answered";
+pub const UNTIL_LABEL: &str = "Hold until I answer";
+pub const UNTIL_HELP: &str = "A question or an approval stays on the card until you answer it or close the card, and the chat waits all that time. WinCraft holds a question for at most one hour, so after an hour it goes to the chat. Needs Connect to Claude Code again.";
+/// The hold "Hold until I answer" asks for: the longest WinCraft's hook
+/// takes (`claude_hold::reply_code` stops at an hour).
+pub const UNTIL_ANSWER_S: u64 = 3600;
 pub const MIN_HOLD_S: u64 = 10;
 pub const MAX_HOLD_S: u64 = 600;
 
@@ -67,8 +73,12 @@ pub fn command() -> PaletteCommand {
 }
 
 /// The saved hold time, rounded and kept between the smallest and the
-/// largest; a missing or broken value is the default.
+/// largest; a missing or broken value is the default. "Hold until I
+/// answer" holds for `UNTIL_ANSWER_S` instead.
 pub fn read_hold(settings: &Value) -> u64 {
+    if settings.get(UNTIL_KEY).and_then(Value::as_bool) == Some(true) {
+        return UNTIL_ANSWER_S;
+    }
     settings
         .get(HOLD_KEY)
         .and_then(Value::as_f64)
@@ -130,6 +140,21 @@ mod tests {
             read_hold(&serde_json::json!({ HOLD_KEY: "x" })),
             DEFAULT_HOLD_S
         );
+    }
+
+    #[test]
+    fn hold_until_i_answer_holds_for_the_longest_time_the_hook_takes() {
+        let until = serde_json::json!({ UNTIL_KEY: true, HOLD_KEY: 30 });
+        assert_eq!(read_hold(&until), UNTIL_ANSWER_S);
+        assert_eq!(
+            crate::core::claude_hold::secs_from(
+                crate::core::claude_hold::reply_code(UNTIL_ANSWER_S) as usize
+            ),
+            UNTIL_ANSWER_S,
+            "the hook gets the whole hour"
+        );
+        let off = serde_json::json!({ UNTIL_KEY: false, HOLD_KEY: 30 });
+        assert_eq!(read_hold(&off), 30, "off: the seconds count");
     }
 
     #[test]
