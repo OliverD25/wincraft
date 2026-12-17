@@ -202,29 +202,18 @@ pub(super) fn plan(
     })
 }
 
-fn place_of(request: &Request, action: &str) -> Result<usize, Outcome> {
-    request
-        .value
-        .as_ref()
-        .and_then(Value::as_str)
-        .and_then(quick_pins::slot_of_key)
-        .ok_or_else(|| {
-            Outcome::reply(agent_door::failed(
-                action,
-                "the place is missing or wrong",
-                PLACE_HINT,
-            ))
-        })
-}
-
 pub(super) fn pins_put(target: &mut dyn Target, request: &Request) -> Outcome {
     let action = "pins.put";
     let Some(held) = target.pins() else {
         return off(action);
     };
-    let to = match place_of(request, action) {
-        Ok(to) => to,
-        Err(outcome) => return outcome,
+    let place = request.value.as_ref().and_then(Value::as_str);
+    let Some(to) = place.and_then(quick_pins::slot_of_key) else {
+        return Outcome::reply(agent_door::failed(
+            action,
+            "the place is missing or wrong",
+            PLACE_HINT,
+        ));
     };
     let plan = match plan(&held, &request.target, to, |id| target.chat_title(id)) {
         Ok(plan) => plan,
