@@ -3,10 +3,62 @@
 Updated: 2026-12-17. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 94
+Next number: 95
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
+
+### 94. Try ClaudeDeck on two monitors, the focus frame and the card time
+
+- **State:** Ready to test, on 0.20.187 (released and checked
+  2026-12-17).
+- **Kind:** test · **Added:** 2026-12-17 (PC)
+- **Why:** stage M1, the three things you asked for on 2026-12-17. The
+  move with `Win+Shift+arrows` is not checked on a real PC yet.
+- **Agent can check:** after you update, `wincraft setting get
+  claude_deck.hold_until_answered`.
+
+**Steps**
+
+Before any part: update WinCraft. Press `Alt+Space`, type "update",
+pick **Update WinCraft**, press `Enter`.
+
+**Part A. Move ClaudeDeck to the other monitor** (Ready to test)
+
+1. Open ClaudeDeck and click in it.
+2. Press `Win+Shift+→` (or `Win+Shift+←`).
+3. Expect: ClaudeDeck jumps to the other monitor, the same size, not
+   full screen. The first time it keeps the same distance to the same
+   edges as before.
+4. Drag it to another spot on that monitor. Press `Win+Shift+←` to go
+   back, then `Win+Shift+→` again.
+5. Expect: it lands on the spot you dragged it to in step 4.
+6. If nothing moves in step 2, tell this chat. Say whether **Live in
+   the tray (no taskbar button)** is on (Settings → ClaudeDeck).
+
+**Part B. The focus frame** (Ready to test)
+
+1. Click in ClaudeDeck.
+   Expect: a thin line in the accent colour around the whole window.
+2. Click another window. Expect: the line turns grey.
+3. Try the same in mini mode.
+
+**Part C. The answer card stays until you answer** (Ready to test)
+
+1. Open Settings → ClaudeDeck. Turn on **Hold until I answer**.
+   Expect: **Hold a question on the card (seconds)** greys out.
+2. On the same page, click **Connect to Claude Code** once more, so the
+   hook gets the longer time.
+3. Ask a chat for a test question, for example "AskUserQuestion red or
+   green". Then work in other windows, also with `Alt+Tab`, for more
+   than 2 minutes.
+4. Expect: the answer card stays until you answer or close it (at most
+   1 hour).
+
+**Report:** tell this chat "94 A B C done", or which part and step
+looked wrong.
+
+**Done when:** all three parts work.
 
 ### 93. Try letters in Quick access
 
