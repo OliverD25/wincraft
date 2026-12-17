@@ -10,8 +10,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 93. Try letters in Quick access
 
-- **State:** Ready to test, on 0.20.186 (released and checked
-  2026-12-17).
+- **State:** Wait: deploy 0.24.0 (the compact Quick access and the
+  Win+Alt+` pin shortcut). On 2026-12-17 you found the window taller than
+  the screen; you approved the compact design the same day. The steps
+  will be rewritten for 0.24.0.
 - **Kind:** test · **Added:** 2026-12-17 (PC)
 - **Why:** stage Q1 "Letters in Quick access", built from the design you
   approved on 2026-12-16.
