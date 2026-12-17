@@ -38,7 +38,7 @@ Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](ro
 
 ## Stage Q1: Letters in Quick access
 
-Status: current (planned 2026-12-16 on the creator's word, after F1 was done; build waits for the design approval)
+Status: current (planned 2026-12-16 on the creator's word, after F1 was done; design approved 2026-12-16, "Quick Access Letters" page; building). The creator also chose: after `` Win+` ``, **Add this window** moves to `Shift+A` and **Unpin this window** to `Shift+U`, so all 26 letters are places
 Size: M
 Goal: besides 1 to 0, Quick access has 26 letter places, so `` Win+` `` and `C` jumps to the window or chat you gave the letter C.
 Scope:
