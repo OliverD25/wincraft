@@ -486,3 +486,7 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 ## 2026-12-16: Quick Access Letters, a new page (stage Q1, waits for approval)
 
 - Artifact version 1797457844-69bf: new page `Quick Access Letters.dc.html` (19727 bytes), drawn from the Q1 "Letters in Quick access" Q&A of 2026-12-16. Five sections: the Quick access window with a Numbers section and a Letters section (B, C, M, T); the card menu with **Put at letter** and its 6-column letter grid; ClaudeDeck's **Give a Quick access letter**; the Win+` tip and the **Pin this window…** tip with Shift+A, Shift+U and Shift+R (the user chose Shift for Add and Unpin, 2026-12-16); and the build rules. Not yet approved by the user.
+
+## 2026-12-17: ClaudeDeck Chat Icons, a new page (waits for approval)
+
+- Artifact version 1797506985-5791: new page `ClaudeDeck Chat Icons.dc.html` (48719 bytes), from the emoji icon Q&A of 2026-12-17. Four sections: the full list (status mark, emoji, name; group icons, faded inherited icons, forks); mini mode at 52 px with mark plus emoji; the chat and group menus with **Set an icon…** / **Set a group icon…** and the icon window (40 emoji, a box for any emoji); and the build rules. Not yet approved by the user.
