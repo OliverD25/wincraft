@@ -105,3 +105,17 @@ fn while_hidden_in_the_tray_the_builder_keeps_its_pin() {
     shared.lock().unwrap().settings.stay_on_top = false;
     assert!(main_frame(&ctx, &shared, &state, 0).is_some_and(|(pin, _)| !pin));
 }
+
+#[test]
+fn the_frame_is_the_accent_only_while_the_window_has_the_keyboard() {
+    use crate::core::config::ThemeName;
+    for dark in [false, true] {
+        let tokens = Tokens::of(ThemeName::ALL[0], dark);
+        assert_eq!(frame_colour(&tokens, true), tokens.accent, "dark {dark}");
+        assert_eq!(frame_colour(&tokens, false), tokens.border, "dark {dark}");
+        assert_ne!(
+            tokens.accent, tokens.border,
+            "the two must differ, dark {dark}"
+        );
+    }
+}

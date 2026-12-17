@@ -52,6 +52,18 @@ and which one is idle.
   opens ClaudeDeck with the menu open.
 - Drag the header to move the window, and its edges to resize it. It opens
   again at the same place and size.
+- Focus frame: while ClaudeDeck has the keyboard, the thin line around the
+  whole window is the accent colour; when another window has the keyboard
+  it is the normal grey border. Mini mode's column does the same.
+- Across monitors: `Win+Shift+←` and `Win+Shift+→` move ClaudeDeck to the
+  monitor on the left or right, as for any window. It goes to the place it
+  had last on that monitor; the first time there it keeps the same distance
+  to the same edges (20 px from the right and 40 px from the bottom stays
+  so). Its size stays; it shrinks only when that monitor is too small. Mini
+  mode's column moves the same way, and the full list comes back on the new
+  monitor. A drag to another monitor is not answered: where it ends becomes
+  the place on that monitor. The places are kept per monitor (by its
+  rectangle) in `claude_deck.monitors.json`, so they survive a restart.
 - The window stays covered until it has drawn itself, so it never shows a
   white flash when it opens, comes back from the tray or is restored.
 - **Live in the tray (no taskbar button)** (on by default): ClaudeDeck has
@@ -516,6 +528,13 @@ a job's command line as the server reports it.
 - **Answer from the card**: a question or an approval from a chat on this
   PC waits on the card, so you answer it there or in **Waits for you**
   (on by default; see "Answer from the card").
+- **Hold until I answer** (off by default): a question or an approval
+  stays on the card until you answer it or close the card, and the chat
+  waits all that time. WinCraft holds for at most one hour (the longest
+  its hook takes), then the question goes to the chat. While it is on,
+  the seconds box below is greyed out. It needs **Connect to Claude Code**
+  again, so the hook's timeout fits the hour. Agents set it with
+  `wincraft setting set claude_deck.hold_until_answered true`.
 - **Hold a question on the card (seconds)**: how long it waits there
   before it goes to the chat as before (10 to 600, 120 by default). A
   longer time needs **Connect to Claude Code** again.
@@ -570,8 +589,10 @@ server. The × closes the card; the mark and the tray count stay.
 A chat on this PC that asks a question (Claude's question card) or waits
 for a permission can be answered on the card, without opening the chat.
 WinCraft's hook keeps the chat waiting for up to **Hold a question on the
-card (seconds)**, 2 minutes by default; then the question goes to the
-chat as before.
+card (seconds)**, 2 minutes by default (up to an hour with **Hold until
+I answer**); then the question goes to the chat as before. A Claude app
+window in front still lets a held question go to the app at once (see
+below), with either setting.
 
 - A question: its options as rows. One question with one choice: a click
   sends it. Check boxes: tick, then **Send**. **Other: type your own

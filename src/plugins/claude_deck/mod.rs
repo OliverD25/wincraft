@@ -39,6 +39,7 @@ mod menu_keys;
 mod mini;
 mod model;
 mod modes;
+mod monitors;
 mod motion;
 mod news;
 mod no_windows;
@@ -448,6 +449,7 @@ impl WinCraftPlugin for ClaudeDeck {
             TRAY_KEY: true,
             NOTIFY_KEY: true,
             ANSWER_KEY: true,
+            answer::UNTIL_KEY: false,
             HOLD_KEY: answer::DEFAULT_HOLD_S,
             answer::WIDTH_KEY: answer::DEFAULT_WIDTH,
             answer::TEXT_KEY: answer::DEFAULT_TEXT,
@@ -472,6 +474,10 @@ impl WinCraftPlugin for ClaudeDeck {
 
     fn settings_group(&self, key: &str) -> Option<&'static str> {
         fields::group(key)
+    }
+
+    fn field_greyed(&self, key: &str, settings: &Value) -> bool {
+        key == HOLD_KEY && settings.get(answer::UNTIL_KEY).and_then(Value::as_bool) == Some(true)
     }
 
     fn dynamic_fields(&self) -> Vec<DynamicField> {

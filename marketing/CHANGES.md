@@ -83,3 +83,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-17 | quick-access-letters | Quick access has 26 letter places A to Z next to the numbers: Win+` then a letter jumps; "Put at letter" in Quick access and "Give a Quick access letter" in ClaudeDeck give one; Add, Unpin and Re-pin move to Shift+A, Shift+U and Shift+R | e19f7ef | open
 - 2026-12-17 | quick-access-letters | Agents can read and set Quick access pins: `wincraft pins list`, `pins put <pin> <place>` and `pins remove <place>`, numbers and letters, with `--dry-run`, read back and an audit line | b322539 | open
 - 2026-12-17 | quick-access-letters | The Win+` tip shows "Put this window at a number or letter" in full on a line of its own instead of cutting it | 0105743 | open
+- 2026-12-17 | deck-monitors | Win+Shift+Left and Right move ClaudeDeck to the next monitor, to its last place there (the first time: the same distance to the same edges), with its size kept or shrunk to fit | 4466c19 | open
+- 2026-12-17 | deck-focus-frame | A thin accent line around ClaudeDeck while it has the keyboard, the grey border when it does not, also in mini mode | b73f8db | open
+- 2026-12-17 | deck-hold-until | "Hold until I answer": a question stays on the answer card until you answer or close it (at most one hour), and the seconds box greys out | 5cf4478 | open

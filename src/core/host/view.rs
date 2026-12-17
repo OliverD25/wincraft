@@ -305,6 +305,7 @@ pub(super) fn field_infos(plugin: &dyn WinCraftPlugin, settings: &Value) -> Vec<
         value: settings.get(field.key).cloned().unwrap_or(Value::Null),
         group: plugin.settings_group(field.key).map(str::to_string),
         sketches: plugin.choice_sketches(field.key),
+        greyed: plugin.field_greyed(field.key, settings),
     });
     let dynamic = plugin.dynamic_fields().into_iter().map(|field| FieldInfo {
         group: plugin.settings_group(&field.key).map(str::to_string),
@@ -314,6 +315,7 @@ pub(super) fn field_infos(plugin: &dyn WinCraftPlugin, settings: &Value) -> Vec<
         kind: field.kind,
         value: field.value,
         sketches: &[],
+        greyed: false,
     });
     fixed.chain(dynamic).collect()
 }

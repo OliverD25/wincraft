@@ -54,7 +54,15 @@ impl ClaudeDeck {
         match &release {
             Release::Nothing => {}
             Release::All => {
-                log::info!("ClaudeDeck: the Claude app came to the front; held questions go to it");
+                // The window's title tells the main window apart from a
+                // chat window WinCraft could not name, the two causes of
+                // a card that leaves early.
+                let front =
+                    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() };
+                log::info!(
+                    "ClaudeDeck: the Claude app came to the front (\"{}\"); held questions go to it",
+                    crate::core::windows_list::raw_window_text(front)
+                );
                 self.pass_all();
             }
             Release::Chat(chat) => {

@@ -98,6 +98,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Show a count on the tray icon",
             "Notify when a chat needs you",
             "Answer from the card",
+            "Hold until I answer",
             "Hold a question on the card (seconds)",
             "Answer card width",
             "Answer card text size",
@@ -205,4 +206,21 @@ fn the_place_is_kept_only_when_it_is_worth_it_and_reads_back() {
     std::fs::write(&path, r#"{"x":1,"y":2,"width":0,"height":5}"#).expect("written");
     assert_eq!(load(&path), None);
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn the_seconds_box_is_greyed_only_while_hold_until_i_answer_is_on() {
+    use crate::core::traits::WinCraftPlugin;
+    use crate::plugins::claude_deck::answer::{self, HOLD_KEY};
+    use crate::plugins::claude_deck::ANSWER_KEY;
+    let deck = crate::plugins::claude_deck::ClaudeDeck::new();
+    let on = serde_json::json!({ answer::UNTIL_KEY: true });
+    let off = serde_json::json!({ answer::UNTIL_KEY: false });
+    assert!(deck.field_greyed(HOLD_KEY, &on));
+    assert!(!deck.field_greyed(HOLD_KEY, &off));
+    assert!(
+        !deck.field_greyed(answer::UNTIL_KEY, &on),
+        "the box itself stays"
+    );
+    assert!(!deck.field_greyed(ANSWER_KEY, &on));
 }
