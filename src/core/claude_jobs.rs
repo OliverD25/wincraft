@@ -10,6 +10,12 @@
 //! (`<task-id><id></task-id>` and a `<status>`), or when the chat stops it
 //! with the `TaskStop` tool.
 //!
+//! A notice is written up to three times: a `queue-operation` "enqueue"
+//! when it arrives, then "remove" and a `queued_command` attachment when
+//! the chat reads it. The chat may resume the subagent between the two, so
+//! only the first copy ends the job (a resumed subagent showed as Done on
+//! 2026-12-17).
+//!
 //! The same pass keeps the chat's last records for ClaudeDeck
 //! (`claude_turns`): how its last turn ended and what Claude said last.
 //!
@@ -50,6 +56,9 @@ pub struct Scan {
     /// Jobs that ended. A later line that only quotes such an id (a grep
     /// result, a log) must not open it again.
     ended: HashSet<String>,
+    /// Ids whose notice was queued and not yet read by the chat: the later
+    /// copies of that notice end nothing.
+    queued: HashSet<String>,
 }
 
 impl Scan {
@@ -124,6 +133,10 @@ impl Scan {
                 self.end(&id);
             }
         }
+        let copy = notice_copy(line);
+        // One line can hold the same notice more than once (the attachment
+        // repeats it), and each notice counts once.
+        let mut noticed = HashSet::new();
         let mut rest = text.as_str();
         while let Some(found) = rest.find("<task-id>") {
             rest = &rest[found + "<task-id>".len()..];
@@ -140,8 +153,8 @@ impl Scan {
             let window = window
                 .find("<task-id>")
                 .map_or(window, |next| &window[..next]);
-            if window.contains("<status>") && is_id(id) {
-                self.end(id);
+            if window.contains("<status>") && is_id(id) && noticed.insert(id) {
+                self.notice(id, copy);
             }
         }
     }
@@ -156,6 +169,21 @@ impl Scan {
     fn resume(&mut self, id: String, at: u64) {
         self.ended.remove(&id);
         self.open.insert(id, at);
+    }
+
+    fn notice(&mut self, id: &str, copy: NoticeCopy) {
+        match copy {
+            NoticeCopy::Queued => {
+                self.end(id);
+                self.queued.insert(id.to_string());
+            }
+            NoticeCopy::Dequeued => {}
+            NoticeCopy::Read => {
+                if !self.queued.remove(id) {
+                    self.end(id);
+                }
+            }
+        }
     }
 
     fn end(&mut self, id: &str) {
@@ -210,6 +238,32 @@ pub(crate) fn is_request_copy(line: &str) -> bool {
         end -= 1;
     }
     line[..end].contains("\"type\":\"api-request-blob\"")
+}
+
+/// Which copy of a task notice a line is.
+#[derive(Clone, Copy)]
+enum NoticeCopy {
+    /// `queue-operation` "enqueue": the notice arrived.
+    Queued,
+    /// Any other `queue-operation` ("remove"): the queued notice is taken.
+    Dequeued,
+    /// The notice as the chat reads it, or as an older Claude Code wrote it.
+    Read,
+}
+
+fn notice_copy(line: &str) -> NoticeCopy {
+    let mut end = line.len().min(COPY_HEAD);
+    while !line.is_char_boundary(end) {
+        end -= 1;
+    }
+    let head = &line[..end];
+    if !head.contains("\"type\":\"queue-operation\"") {
+        NoticeCopy::Read
+    } else if head.contains("\"operation\":\"enqueue\"") {
+        NoticeCopy::Queued
+    } else {
+        NoticeCopy::Dequeued
+    }
 }
 
 /// How much of a line's start holds its top-level type.
