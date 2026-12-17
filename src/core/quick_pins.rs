@@ -23,6 +23,8 @@ pub const LETTERS: usize = 26;
 pub const PLACES: usize = SLOTS + LETTERS;
 
 mod grid;
+#[cfg(test)]
+pub mod painted;
 pub use grid::{cells as letter_cells, letter_grid, pressed_letter, LetterCell};
 
 /// Posted to QuickJump's window when an ask waits.

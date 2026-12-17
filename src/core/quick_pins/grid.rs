@@ -200,4 +200,44 @@ mod tests {
             "numbers are not letters"
         );
     }
+
+    #[test]
+    fn the_drawn_grid_shows_every_letter_and_holder_with_no_text_on_text() {
+        use super::super::painted;
+        let held: Vec<Held> = [(11, "GitHub"), (12, "Mail"), (35, "Terminal")]
+            .into_iter()
+            .map(|(slot, name)| Held {
+                slot,
+                name: name.to_string(),
+                ..Held::default()
+            })
+            .collect();
+        let cells = cells(&held, Some(12));
+        let size = vec2(
+            COLUMNS as f32 * CELL_W + (COLUMNS - 1) as f32 * GAP + 16.0,
+            420.0,
+        );
+        for texts in painted::texts(size, |ui| {
+            letter_grid(ui, "Put at letter", &cells);
+        }) {
+            let words: Vec<&str> = texts.iter().map(|(text, _)| text.as_str()).collect();
+            for letter in 'A'..='Z' {
+                let letter = letter.to_string();
+                assert!(
+                    words.contains(&letter.as_str()),
+                    "{letter} missing: {words:?}"
+                );
+            }
+            for name in ["GitHub", "Mail", "Terminal", "Put at letter"] {
+                assert!(words.contains(&name), "{name} missing: {words:?}");
+            }
+            assert_eq!(words.iter().filter(|text| **text == FREE).count(), 23);
+            assert!(
+                words.iter().all(|text| !text.contains('\u{2026}')),
+                "cut: {words:?}"
+            );
+            assert_eq!(painted::overlaps(&texts), Vec::<(String, String)>::new());
+            assert_eq!(painted::off_screen(&texts, size), Vec::<String>::new());
+        }
+    }
 }

@@ -329,3 +329,40 @@ fn shift_f10_opens_the_card_menu_and_esc_closes_only_the_menu() {
     assert!(!out.contains(&Outcome::Close), "Quick access stays open");
     assert!(!egui::Popup::is_any_open(&ctx), "the menu closed");
 }
+
+#[test]
+fn quick_access_with_two_numbers_and_two_letters_draws_with_no_text_on_text() {
+    use crate::core::quick_pins::{painted, SLOTS};
+    let mut slots = list(&["Claude", "Code"]);
+    slots.pin(SLOTS, super::super::pins::tests::pin("Mail", Some(3)));
+    slots.pin(SLOTS + 2, super::super::pins::tests::pin("Notes", Some(4)));
+    let view = view_of(slots);
+    let size = window_size(super::sections::Sections::new(2, 2), false);
+    // Claude's card is open; Mail's is not, so it adds the Shift+R hint.
+    for selected in [0, 2] {
+        let mut state = ListUi {
+            selected,
+            ..ListUi::default()
+        };
+        let mut out = Vec::new();
+        for texts in painted::texts(size, |ui| grid::contents(ui, &view, &mut state, &mut out)) {
+            let words: Vec<&str> = texts.iter().map(|(text, _)| text.as_str()).collect();
+            for name in [
+                "Claude", "Code", "Mail", "Notes", "Numbers", "Letters", "Close",
+            ] {
+                assert!(
+                    words.iter().any(|text| text.contains(name)),
+                    "{name} missing: {words:?}"
+                );
+            }
+            assert!(
+                words.iter().all(|text| !text.contains('\u{2026}')),
+                "cut: {words:?}"
+            );
+            assert_eq!(painted::overlaps(&texts), Vec::<(String, String)>::new());
+            assert_eq!(painted::off_screen(&texts, size), Vec::<String>::new());
+        }
+        assert!(out.is_empty(), "drawing alone asks nothing: {out:?}");
+        assert!(window_of(&state).is_null(), "no real window is touched");
+    }
+}

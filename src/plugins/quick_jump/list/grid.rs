@@ -666,7 +666,7 @@ fn header(
         theme::semibold(20.0),
         tokens.text_primary,
     );
-    painter.text(
+    let counted = painter.text(
         pos2(title.right() + 12.0, middle),
         Align2::LEFT_CENTER,
         count_line(count, letters),
@@ -675,6 +675,22 @@ fn header(
     );
     let mut x = right;
     for (key, label) in hints(count, repin) {
+        let width = |text: &str, size: f32| {
+            painter
+                .layout_no_wrap(
+                    text.to_string(),
+                    theme::regular(size),
+                    tokens.text_secondary,
+                )
+                .size()
+                .x
+        };
+        let cap_w = (width(key, 12.0) + 14.0).max(24.0);
+        // A narrow window has no room for every hint: the rest are left
+        // out rather than drawn over the count.
+        if x - width(label, 13.0) - 7.0 - cap_w < counted.right() + 16.0 {
+            break;
+        }
         let words = painter.text(
             pos2(x, middle),
             Align2::RIGHT_CENTER,
@@ -682,16 +698,9 @@ fn header(
             theme::regular(13.0),
             tokens.text_secondary,
         );
-        let text_w = painter
-            .layout_no_wrap(key.to_string(), theme::regular(12.0), tokens.text_secondary)
-            .size()
-            .x;
         let cap = Rect::from_min_size(
-            pos2(
-                words.left() - 7.0 - (text_w + 14.0).max(24.0),
-                middle - 12.0,
-            ),
-            vec2((text_w + 14.0).max(24.0), 24.0),
+            pos2(words.left() - 7.0 - cap_w, middle - 12.0),
+            vec2(cap_w, 24.0),
         );
         painter.rect(
             cap,
