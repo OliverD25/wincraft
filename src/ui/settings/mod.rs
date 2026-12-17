@@ -6,6 +6,7 @@ mod hotkey_status;
 mod layout;
 mod path_row;
 mod plugins;
+mod search;
 mod shortcuts;
 mod store;
 mod themes;
@@ -253,6 +254,8 @@ pub struct SettingsState {
     pub theme_preview: theme_tile::HoverPreview,
     /// The Hotkeys page's search, filter and recording.
     pub shortcuts: shortcuts::View,
+    /// The search box over the side menu, and its results.
+    pub search: search::Search,
 }
 
 impl SettingsState {
@@ -473,6 +476,16 @@ impl Settings {
         }
     }
 
+    /// The palette's settings rows: Settings at that setting, marked.
+    /// `id` is a `settings_index::Entry::id`.
+    pub fn open_setting(&self, id: &str) {
+        if let Ok(mut shared) = self.shared.lock() {
+            shared.state.search.open_later(id);
+            shared.closed = false;
+            shared.raise = true;
+        }
+    }
+
     pub fn was_closed(&self) -> bool {
         self.shared
             .lock()
@@ -589,11 +602,15 @@ impl Settings {
                             tokens.text_disabled,
                         );
                     });
-                    ui.add_space(20.0);
+                    ui.add_space(16.0);
+                    search::nav(ui, snapshot, state, !wide);
+                    ui.add_space(12.0);
                     for (page, label) in PAGES {
-                        if row::nav_item(ui, label, state.page == *page).clicked() {
+                        let shown = state.page == *page && !state.search.active();
+                        if row::nav_item(ui, label, shown).clicked() {
                             state.page = *page;
                             state.open_plugin = None;
+                            state.search.query.clear();
                             state.close_hotkey();
                         }
                     }
@@ -611,6 +628,7 @@ impl Settings {
                         }),
                 )
                 .show(ui, |ui| match state.page {
+                    _ if state.search.active() => search::results(ui, snapshot, state),
                     Page::General => general::show(ui, snapshot, state, to_host),
                     Page::Themes => themes::show(ui, snapshot, state, to_host),
                     Page::Plugins => plugins::show(ui, snapshot, state, to_host),
@@ -623,7 +641,7 @@ impl Settings {
                     Page::Store => store::show(ui, snapshot, state, to_host),
                     Page::About => about::show(ui, snapshot, state, to_host),
                 });
-            if state.page != Page::Shortcuts {
+            if state.page != Page::Shortcuts || state.search.active() {
                 state.shortcuts.leave();
             }
             state.draw_hotkey_dialog(ui.ctx(), snapshot, to_host);
@@ -714,6 +732,16 @@ mod tests {
         settings.raise_if_asked();
         assert!(bridge.host_rx.try_recv().is_err());
         assert!(settings.shared.lock().unwrap().raise);
+    }
+
+    #[test]
+    fn search_results_name_each_page_as_the_side_menu_does() {
+        use crate::core::settings_index::HOST_ROWS;
+        for (page, label) in PAGES {
+            for row in HOST_ROWS.iter().filter(|row| row.page == *page) {
+                assert!(row.entry().at.starts_with(label), "{page:?}");
+            }
+        }
     }
 
     #[test]

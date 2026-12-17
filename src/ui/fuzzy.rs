@@ -87,6 +87,19 @@ pub fn score_words(query: &str, words: &str) -> Option<i32> {
     Some(total)
 }
 
+/// Letters in order, words in any order: the whole text as one run of
+/// letters, or each of its words on its own, whichever scores better; None
+/// when neither matches. "wcr" and "rust win" both find "WinCraft Rust".
+pub fn words_score(text: &str, field: &str) -> Option<i32> {
+    let whole = score(text.trim(), field);
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.len() < 2 {
+        return whole;
+    }
+    let each: Option<i32> = words.iter().map(|word| score(word, field)).sum();
+    whole.max(each)
+}
+
 /// The character positions in `text` that the query matched, found the same
 /// way `score` finds them, so the palette can underline exactly those.
 pub fn positions(query: &str, text: &str) -> Option<Vec<usize>> {

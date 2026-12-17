@@ -135,6 +135,7 @@ impl Palette {
     ) -> Outcome {
         match action {
             Action::OpenPlugin(plugin) => Outcome::OpenPlugin(plugin),
+            Action::OpenSetting(id) => Outcome::OpenSetting(id),
             Action::ChangeShortcut { id, label } => match Target::find(&snapshot.shortcuts, &id) {
                 Some(target) => {
                     // The old dialog's drop removes the hook, so it goes

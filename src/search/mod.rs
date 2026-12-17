@@ -74,6 +74,8 @@ pub enum Action {
     Command(CommandId),
     /// Opens a plugin's settings page, for a command whose plugin is off.
     OpenPlugin(String),
+    /// Opens Settings at one setting, by its `settings_index::Entry::id`.
+    OpenSetting(String),
     /// Opens a file, folder or shortcut the way Explorer would.
     Open(PathBuf),
     /// Opens the folder that holds this file, with the file selected.

@@ -167,6 +167,7 @@ pub fn settings_row_ruled(
 
     let response = scoped.response;
     let rect = response.rect;
+    super::row_flash::paint(ui, id_salt, rect, background);
     if rule {
         let line = theme::line(ui.ctx(), tokens.border);
         ui.painter()

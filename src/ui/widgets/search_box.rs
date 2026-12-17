@@ -21,19 +21,44 @@ pub fn search_box(
     placeholder: &str,
     width: f32,
 ) -> Response {
+    draw(ui, id, query, placeholder, width, true)
+}
+
+/// `search_box` without the "Ctrl+F" chip, for a box too narrow to hold it.
+pub fn search_box_plain(
+    ui: &mut Ui,
+    id: Id,
+    query: &mut String,
+    placeholder: &str,
+    width: f32,
+) -> Response {
+    draw(ui, id, query, placeholder, width, false)
+}
+
+fn draw(
+    ui: &mut Ui,
+    id: Id,
+    query: &mut String,
+    placeholder: &str,
+    width: f32,
+    chip: bool,
+) -> Response {
     let tokens = Tokens::get(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(width, HEIGHT), Sense::hover());
 
-    let hint_width = ui
-        .painter()
-        .layout_no_wrap(
-            HINT.to_string(),
-            theme::regular(12.0),
-            tokens.text_secondary,
-        )
-        .size()
-        .x
-        + 16.0;
+    let hint_width = if chip {
+        ui.painter()
+            .layout_no_wrap(
+                HINT.to_string(),
+                theme::regular(12.0),
+                tokens.text_secondary,
+            )
+            .size()
+            .x
+            + 16.0
+    } else {
+        -8.0
+    };
     let icon_rect = Rect::from_center_size(
         pos2(rect.left() + SIDE + ICON / 2.0, rect.center().y),
         vec2(ICON, ICON),
@@ -71,6 +96,9 @@ pub fn search_box(
     );
     icons::paint(painter, icon_rect, Icon::Search, tokens.text_disabled);
 
+    if !chip {
+        return response;
+    }
     let hint_rect = Rect::from_min_max(
         pos2(rect.right() - SIDE - hint_width, rect.top()),
         pos2(rect.right() - SIDE, rect.bottom()),

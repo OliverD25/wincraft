@@ -313,6 +313,11 @@ A bare key without modifiers is accepted in the file too, such as `F13` or `Paus
 
 ## Clean, Safe Configuration
 
+To find a setting, type a few letters of it in **Search settings** at the top
+of the Settings window (`Ctrl+F`). Every setting of every page and plugin is
+listed with where it is; `Enter` opens its page and marks it. The palette finds
+settings by name too.
+
 Everything lives in human-readable JSON under `%LOCALAPPDATA%\WinCraft` (`C:\Users\<you>\AppData\Local\WinCraft`):
 
 ```text
@@ -463,6 +468,7 @@ not be running.
 
 ```
 wincraft describe --goal "change a hotkey"
+wincraft setting find dark mode
 wincraft setting set bitwarden.lock_after week --dry-run
 wincraft hotkey set bitwarden.search Win+Alt+Q
 wincraft hotkey set wincraft.palette Win+Alt+P

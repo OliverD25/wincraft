@@ -209,3 +209,11 @@ fn tasks_list_takes_a_sort_word() {
         .is_err());
     assert!(parse(&args(&["tasks", "list", "--sort"])).unwrap().is_err());
 }
+
+#[test]
+fn setting_find_sends_all_the_words_and_needs_at_least_one() {
+    let request = door(&["setting", "find", "dark", "mode", "--json"]);
+    assert_eq!(request.action, "setting.find");
+    assert_eq!(request.target, "dark mode");
+    assert!(parse(&args(&["setting", "find"])).unwrap().is_err());
+}

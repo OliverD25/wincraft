@@ -70,6 +70,7 @@ pub fn perform(action: &Action, owner: HWND) {
         // The palette and the host handle these before they reach here.
         Action::Command(_)
         | Action::OpenPlugin(_)
+        | Action::OpenSetting(_)
         | Action::SetPrefix(_)
         | Action::ChangeShortcut { .. }
         | Action::Arrange(_)

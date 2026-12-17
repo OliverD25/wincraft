@@ -13,6 +13,7 @@ mod installed;
 mod oledb;
 mod paths;
 mod process;
+pub mod settings;
 pub mod shell;
 mod terminal;
 pub mod web;
@@ -25,6 +26,7 @@ use crate::search::SearchProvider;
 pub fn built_in() -> Vec<Box<dyn SearchProvider>> {
     vec![
         Box::new(commands::Commands),
+        Box::new(settings::Settings),
         Box::new(apps::Apps::new()),
         Box::new(windows::Windows::default()),
         Box::new(bookmarks::Bookmarks::new()),
