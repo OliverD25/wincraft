@@ -220,6 +220,11 @@ Cold and hidden chats are left out.
 - The button at the top (**Full list**) brings the full list back, at the
   place and size it had.
 
+When some chat has an icon (see "Icons" below), the column grows from 30
+to 52 px and shows each chat's emoji after its mark; the marks stay in one
+line, and a chat with no icon leaves that place empty. The hover panel
+shows the emoji before the name.
+
 Mini mode is remembered when WinCraft starts again. While some replies
 are unseen (see "News" below), an amber count sits under **Full list**; a
 click on it brings the full window back on the News tab.
@@ -325,6 +330,33 @@ Each chat has its own note, forks too. A note is saved with the list, so
 it stays after a restart, when the chat goes cold and when it moves. It
 changes nothing in the real chat. Mini mode, the Board, News and Stats do
 not show notes.
+
+## Icons
+
+Give a chat an emoji, as in Notion, to find it at a glance without
+reading: right-click it and pick **Set an icon…**. A small window opens
+(**Icon for "{chat name}"**) with 40 common emoji in 8 columns, a box to
+type or paste any emoji (**Type or paste any emoji**; 👩‍💻 and flags stay
+whole), and **Remove the icon**, **Cancel** and **Save**. The arrows move
+in the grid, `Enter` saves, `Esc` closes; a click on an emoji saves it at
+once. **Remove the icon** is also in the chat's menu, on a chat with its
+own icon.
+
+The row shows the status mark, the emoji, then the name, in full colour
+(Windows draws it with the Segoe UI Emoji font). A group can have one too:
+**Set a group icon…** and **Remove the group icon** in the group header's
+menu, after **Colour**; it takes the colour dot's place. A chat with no
+icon of its own shows its chat's icon if it is a fork, else its group's,
+faded, until it gets its own. While no chat shows an emoji, the rows keep
+no empty place for one.
+
+The search (`Ctrl+F`) and the palette's `cc ` find a chat by its emoji. An
+icon is saved with the list, like a note: it stays when the chat goes
+cold, and goes 30 days after the chat is gone, unless the chat is kept.
+It changes nothing in the real chat. Agents set them too:
+`wincraft chats icon <chat> <emoji>` and `wincraft groups icon <group>
+<emoji>`, each with `--dry-run`; `""` as the emoji removes it, and the
+notice has Undo.
 
 ## Always keep
 
