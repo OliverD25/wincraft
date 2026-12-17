@@ -63,6 +63,11 @@ pub struct Content {
     /// pinned windows): they are drawn as one two-column grid, then a
     /// hairline, then the other rows as a second grid. 0 for one grid.
     pub pins: usize,
+    /// Words after the empty keycap that name what the keys are for
+    /// ("Pin this window"); empty for none.
+    pub title: String,
+    /// A line over the pin grid ("Taken now. ..."); empty for none.
+    pub caption: String,
 }
 
 impl Content {
@@ -75,6 +80,8 @@ impl Content {
                 .collect(),
             rows,
             pins: 0,
+            title: String::new(),
+            caption: String::new(),
         }
     }
 }
@@ -248,6 +255,8 @@ pub(crate) const ROW: f32 = 34.0;
 pub(crate) const BAR: f32 = 3.0;
 /// Between the pin grid and the command grid: 6 px, the hairline, 6 px.
 pub(crate) const GROUP_GAP: f32 = 13.0;
+/// The line over the pin grid, when the content has one.
+pub(crate) const CAPTION: f32 = 26.0;
 
 /// Where each row of one group goes, as (line, column), and how many
 /// lines the group takes. Rows fill two columns line by line; a `wide`

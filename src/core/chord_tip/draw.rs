@@ -10,7 +10,8 @@ use crate::core::panel_look as look;
 use crate::core::theme::{self, Tokens};
 
 use super::{
-    dot, panel_size_of_lines, places, Content, End, Tone, GROUP_GAP, HEADER, LIST_TOP, ROW, WIDTH,
+    dot, panel_size_of_lines, places, Content, End, Tone, CAPTION, GROUP_GAP, HEADER, LIST_TOP,
+    ROW, WIDTH,
 };
 
 const PAD_X: f32 = 18.0;
@@ -134,6 +135,7 @@ pub fn render(content: &Content, ending: Option<&End>, tokens: &Tokens, s: f32) 
     let fonts = fonts(s);
     let layout = layout(&fonts, content, (px(WIDTH) - 2.0 * px(PAD_X)).round(), s);
     let (width, height) = panel_size_of_lines(layout.pin_lines, layout.command_lines, list);
+    let height = height + caption_height(content, list);
     let mut canvas = Canvas::new(
         (px(width) + 2.0 * margin).round() as i32,
         (px(height) + 2.0 * margin).round() as i32,
@@ -199,7 +201,20 @@ pub fn render(content: &Content, ending: Option<&End>, tokens: &Tokens, s: f32) 
                 Some(3.0 * s),
             );
             slot = Some(area);
-            esc_cancel(&mut canvas, &fonts, tokens, right, middle, s);
+            let name_left = esc_cancel(&mut canvas, &fonts, tokens, right, middle, s);
+            if !content.title.is_empty() {
+                let from = area.right() + px(12.0);
+                let room = (name_left - px(12.0) - from).max(0.0);
+                let words = fonts.fit(&content.title, TEXT_FONT, room.round() as i32);
+                text(
+                    &mut canvas,
+                    &fonts,
+                    &words,
+                    TEXT_FONT,
+                    tokens.text_secondary,
+                    (from, middle),
+                );
+            }
         }
         Some(end) => {
             let room = (right - x - px(12.0)).max(0.0);
@@ -236,8 +251,18 @@ pub fn render(content: &Content, ending: Option<&End>, tokens: &Tokens, s: f32) 
     }
 }
 
+/// The room the line over the pin grid takes, when there is one.
+pub(super) fn caption_height(content: &Content, list: bool) -> f32 {
+    if list && !content.caption.is_empty() && content.pins.min(content.rows.len()) > 0 {
+        CAPTION
+    } else {
+        0.0
+    }
+}
+
 /// "WinCraft" (Principle 1: the user knows who holds the keys) and "Esc
-/// Cancel" at the right end of the first line.
+/// Cancel" at the right end of the first line. Returns where "WinCraft"
+/// starts.
 fn esc_cancel(
     canvas: &mut Canvas,
     fonts: &Fonts,
@@ -245,7 +270,7 @@ fn esc_cancel(
     right: f32,
     middle: f32,
     s: f32,
-) {
+) -> f32 {
     let (word_w, _) = fonts.measure("Cancel", PLUS_FONT);
     let (esc_w, _) = fonts.measure("Esc", SMALL_FONT);
     let (name_w, _) = fonts.measure("WinCraft", PLUS_FONT);
@@ -253,13 +278,14 @@ fn esc_cancel(
         .max(ESC_CAP * s)
         .round();
     let start = right - word_w as f32 - 7.0 * s - cap_w;
+    let name_left = start - 12.0 * s - name_w as f32;
     text(
         canvas,
         fonts,
         "WinCraft",
         PLUS_FONT,
         tokens.text_disabled,
-        (start - 12.0 * s - name_w as f32, middle),
+        (name_left, middle),
     );
     let cap = Cap {
         font: SMALL_FONT,
@@ -286,6 +312,7 @@ fn esc_cancel(
         tokens.text_secondary,
         (start + width + 7.0 * s, middle),
     );
+    name_left
 }
 
 /// Where one row goes: its line in its group, its column, and whether it
@@ -399,7 +426,20 @@ fn rows(
     let left = panel.x + px(PAD_X);
     let inner = panel.w - 2.0 * px(PAD_X);
     let column = (inner - px(COLUMN_GAP)) / 2.0;
-    let first = divider + s.round().max(1.0) + px(LIST_TOP);
+    let mut first = divider + s.round().max(1.0) + px(LIST_TOP);
+    let caption = caption_height(content, true);
+    if caption > 0.0 {
+        let words = fonts.fit(&content.caption, PLUS_FONT, inner.round() as i32);
+        text(
+            canvas,
+            fonts,
+            &words,
+            PLUS_FONT,
+            tokens.text_secondary,
+            (left, first + px(caption) / 2.0),
+        );
+        first += px(caption);
+    }
     let cap = Cap {
         edge: tokens.border,
         text: tokens.text_primary,
