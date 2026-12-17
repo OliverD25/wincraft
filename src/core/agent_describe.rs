@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 22] = [
+pub const VERBS: [Verb; 25] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -164,6 +164,27 @@ pub const VERBS: [Verb; 22] = [
         name: "favorites.move",
         usage: "wincraft favorites move <chat> <number> [--dry-run]",
         summary: "Move a favorite to place <number> (from 1) in ClaudeDeck's Favorites group; the Quick access numbers follow the new order. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "pins.list",
+        usage: "wincraft pins list",
+        summary: "QuickJump's Quick access pins: each taken place (1 to 9, 0, A to Z) with its name, chat id and window handle. Needs the running WinCraft with QuickJump on",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "pins.put",
+        usage: "wincraft pins put <pin> <place> [--dry-run]",
+        summary: "Put a pin at a place: 1 to 9, 0, or a letter A to Z. <pin> is a place that holds a pin (3 or C), a chat id (local_...), or an open window's handle (0x1A2B); a place is read first. A window has one place, so it leaves its old one; a letter another pin held unpins that pin; a pin at a taken number moves down. Letters never fill by themselves. QuickJump's notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "pins.remove",
+        usage: "wincraft pins remove <place> [--dry-run]",
+        summary: "Take the pin at a place away; the other pins keep their places. QuickJump's notice has Undo",
         risk: Risk::Medium,
         changes: true,
     },

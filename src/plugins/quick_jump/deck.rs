@@ -25,6 +25,7 @@ pub fn held(slots: &Slots) -> Vec<Held> {
             slot,
             name: shown_name(pin),
             session: pin.claude_session.clone(),
+            window: pin.hwnd,
         })
         .collect()
 }
@@ -121,6 +122,9 @@ impl Engine {
                     None => log::info!("QuickJump: the chat to unpin has no number"),
                 },
                 favorites @ Ask::Favorites { .. } => self.deck_favorites(favorites),
+                Ask::Move { from, to } => self.move_pin(from, to, true),
+                Ask::Window { window, to } => self.deck_window(window, to),
+                Ask::Clear { at } => self.unpin(at),
             }
         }
     }
@@ -130,12 +134,27 @@ impl Engine {
         let open = window.and_then(|hwnd| self.live.iter().find(|live| live.hwnd == hwnd));
         let pin = chat_pin(session, name, open, &self.live, &self.slots);
         let (done, undo) = put(&mut self.slots, pin, at);
+        self.deck_done(name, done, undo);
+    }
+
+    /// An agent asked to pin the open window `window` at place `to`.
+    fn deck_window(&mut self, window: isize, to: usize) {
+        self.refresh();
+        let Some(live) = self.live.iter().find(|live| live.hwnd == window).cloned() else {
+            self.notify(notice::no_window(), None);
+            return;
+        };
+        let (done, undo) = self.slots.pin(to, live.to_pin());
+        self.deck_done(&live.app_name(), done, undo);
+    }
+
+    fn deck_done(&mut self, name: &str, done: Pinned, undo: Undo) {
         let shown = done
             .at()
             .and_then(|at| self.slots.get(at))
             .map_or_else(|| name.to_string(), |pin| pin.name().to_string());
         let message = notice::pinned(&shown, &done);
-        log::info!("QuickJump: from ClaudeDeck: {}", message.text);
+        log::info!("QuickJump: asked from outside: {}", message.text);
         if !done.changed() {
             self.notify(message, None);
             return;

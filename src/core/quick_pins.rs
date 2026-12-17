@@ -2,7 +2,8 @@
 //! other. QuickJump writes what each Quick access place (a number or a
 //! letter) holds here every time its pins change; ClaudeDeck reads it to
 //! show a chat's place and asks QuickJump through here to give a chat a
-//! place or take it away.
+//! place or take it away. The agent door (`wincraft pins`) asks the same
+//! way.
 //! QuickJump applies the asks on its own thread. While QuickJump is off,
 //! nothing is written and every ask is dropped.
 
@@ -10,7 +11,7 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::Mutex;
 
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
+use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, SendMessageW, WM_APP};
 
 /// The most numbers Quick access has: one per digit.
 pub const SLOTS: usize = 10;
@@ -41,6 +42,8 @@ pub struct Held {
     pub name: String,
     /// The Claude chat (its `local_` sessionId) when the pin is a chat.
     pub session: Option<String>,
+    /// The pin's open window, when QuickJump has found it.
+    pub window: Option<isize>,
 }
 
 /// What ClaudeDeck asks QuickJump to do.
@@ -57,6 +60,13 @@ pub enum Ask {
     },
     /// Take the chat's place away.
     Remove { session: String },
+    /// Move the pin at place `from` to place `to`, as Put at number and
+    /// Put at letter do.
+    Move { from: usize, to: usize },
+    /// Pin the open window `window` at place `to`.
+    Window { window: isize, to: usize },
+    /// Take the pin at place `at` away.
+    Clear { at: usize },
     /// ClaudeDeck's favorites changed: favorite N holds number N (the
     /// first ten), and a hand-given pin on one of those numbers moves to
     /// the next free number after them. The pins of `dropped` (chats that
@@ -106,6 +116,20 @@ pub fn key_of_slot(slot: usize) -> char {
         char::from(b'A' + (slot - SLOTS) as u8)
     } else {
         char::from(b'0' + digit_of_slot(slot))
+    }
+}
+
+/// The place a key names: "1" to "9" and "0" for the numbers, "A" to
+/// "Z" in either case for the letters; None for anything else.
+pub fn slot_of_key(key: &str) -> Option<usize> {
+    let mut chars = key.trim().chars();
+    let (Some(key), None) = (chars.next(), chars.next()) else {
+        return None;
+    };
+    match key.to_digit(10) {
+        Some(0) => Some(9),
+        Some(digit) => Some(digit as usize - 1),
+        None => slot_of_letter(key),
     }
 }
 
@@ -222,6 +246,22 @@ pub fn ask(ask: Ask) {
     unsafe { PostMessageW(owner as HWND, WM_APP_QUICK_PINS, 0, 0) };
 }
 
+/// Hands an ask to QuickJump and lets it run it before this returns, so
+/// the caller can read the result back. It must be called on QuickJump's
+/// thread, the host's; a busy QuickJump runs it a moment later instead.
+/// False while QuickJump is off.
+pub fn ask_now(ask: Ask) -> bool {
+    let owner = OWNER.load(Ordering::Acquire);
+    if owner == 0 {
+        return false;
+    }
+    if let Ok(mut asks) = ASKS.lock() {
+        asks.push(ask);
+    }
+    unsafe { SendMessageW(owner as HWND, WM_APP_QUICK_PINS, 0, 0) };
+    true
+}
+
 pub fn take_asks() -> Vec<Ask> {
     ASKS.lock()
         .map(|mut asks| std::mem::take(&mut *asks))
@@ -237,11 +277,26 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(slot, (name, session))| Held {
+                window: None,
                 slot,
                 name: name.to_string(),
                 session: session.map(str::to_string),
             })
             .collect()
+    }
+
+    #[test]
+    fn a_key_names_its_place_and_anything_else_names_none() {
+        assert_eq!(slot_of_key("1"), Some(0));
+        assert_eq!(slot_of_key("0"), Some(9));
+        assert_eq!(slot_of_key("A"), Some(SLOTS));
+        assert_eq!(slot_of_key(" z "), Some(PLACES - 1));
+        for key in ["", "10", "AB", "#", "\u{e9}"] {
+            assert_eq!(slot_of_key(key), None, "{key}");
+        }
+        for slot in 0..PLACES {
+            assert_eq!(slot_of_key(&key_of_slot(slot).to_string()), Some(slot));
+        }
     }
 
     #[test]
@@ -315,6 +370,7 @@ mod tests {
             slot: 12,
             name: "Mail".to_string(),
             session: Some("local_m".to_string()),
+            window: None,
         });
         assert_eq!(first_free(&list), Some(9), "a number, never a letter");
         assert_eq!(numbers_held(&list), 9);
@@ -325,6 +381,7 @@ mod tests {
             slot: 9,
             name: "Y".to_string(),
             session: None,
+            window: None,
         });
         assert_eq!(first_free(&list), None);
         assert!(!can_pick(0, numbers_held(&list), Some(12)));

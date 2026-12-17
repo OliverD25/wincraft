@@ -21,9 +21,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::{dispatch, HotkeyRow, PluginRow, Target};
 use crate::core::agent_door::{self, MAX_BYTES, REPLY_CODE, TAKEN};
+use crate::core::claude_sessions;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
 use crate::core::hotkeys;
+use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting, ShortcutChange};
 
@@ -318,5 +320,21 @@ impl Target for Host {
 
     fn run(&mut self, id: CommandId) {
         self.handle_request(HostRequest::RunCommand(id));
+    }
+
+    fn pins(&self) -> Option<Vec<Held>> {
+        quick_pins::held()
+    }
+
+    fn ask_pins(&mut self, ask: Ask) {
+        quick_pins::ask_now(ask);
+    }
+
+    fn chat_title(&self, id: &str) -> Option<String> {
+        // What ClaudeDeck read last; never a read of the files on the UI
+        // thread.
+        claude_sessions::sessions_where(|session| session.id == id)
+            .first()
+            .map(|session| session.title.clone())
     }
 }

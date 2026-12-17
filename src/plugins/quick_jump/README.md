@@ -239,3 +239,13 @@ Type "jump" in the palette for one row per pinned window, such as "Jump to
 3 · Claude". "Add a window to Quick access…" lists the open windows to
 choose from, and adds the one you pick at the first free number. "Pin this window…" and
 "Open quick access" are there too.
+
+## For agents
+
+`wincraft pins list` shows each taken place with its name, chat id and
+window handle. `wincraft pins put <pin> <place>` puts a pin at a number or
+a letter: `<pin>` is a place that holds a pin (`3`, `C`), a chat id
+(`local_...`) or an open window's handle (`0x1A2B`). `wincraft pins remove
+<place>` takes a pin away. Both take `--dry-run`, follow the same rules as
+Put at number and Put at letter, and show QuickJump's notice with Undo.
+`wincraft describe pins.put` has the details.

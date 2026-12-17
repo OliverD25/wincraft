@@ -17,7 +17,7 @@ use crate::plugins::claude_deck::tasks::cli::Verb as TasksVerb;
 use crate::plugins::claude_deck::tasks::sort::Sort;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 11] = [
+const NOUNS: [&str; 12] = [
     "describe",
     "cmd",
     "setting",
@@ -26,6 +26,7 @@ const NOUNS: [&str; 11] = [
     "path",
     "tasks",
     "favorites",
+    "pins",
     "help",
     "--help",
     "-h",
@@ -251,7 +252,17 @@ fn door_or_describe(
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             }
         }
-        ("cmd", "list") | ("plugin", "list") => request(&format!("{noun}.list"), None, None),
+        ("cmd", "list") | ("plugin", "list") | ("pins", "list") => {
+            request(&format!("{noun}.list"), None, None)
+        }
+        ("pins", "put" | "remove") => {
+            let (pin, place) = pins::words(&verb, &words[2..])?;
+            request(
+                &format!("pins.{verb}"),
+                Some(pin),
+                place.map(|place| json!(place)),
+            )
+        }
         ("setting", "list") => request("setting.list", word(2), None),
         ("cmd", "run") => request(
             "cmd.run",
@@ -553,5 +564,6 @@ fn plain_data(data: &Value) -> String {
     text
 }
 
+mod pins;
 #[cfg(test)]
 mod tests;

@@ -173,16 +173,19 @@ mod tests {
                 slot: 0,
                 name: "Notepad".to_string(),
                 session: None,
+                window: None,
             },
             Held {
                 slot: 11,
                 name: "GitHub".to_string(),
                 session: None,
+                window: None,
             },
             Held {
                 slot: 29,
                 name: "Terminal".to_string(),
                 session: None,
+                window: None,
             },
         ];
         let cells = cells(&held, Some(29));

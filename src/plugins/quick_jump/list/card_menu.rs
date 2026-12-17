@@ -107,6 +107,7 @@ pub fn letters(card: &SlotView, cards: &[SlotView]) -> Vec<LetterCell> {
             slot: card.slot,
             name: card.name.clone(),
             session: None,
+            window: None,
         })
         .collect();
     quick_pins::letter_cells(&held, Some(card.slot))
