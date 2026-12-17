@@ -24,7 +24,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 Before any part: update WinCraft. Press `Alt+Space`, type "update",
 pick **Update WinCraft**, press `Enter`.
 
-**Part A. Give a chat an icon** (Ready to test)
+**Part A. Give a chat an icon** (Partly ready: steps 1-3, 5-6. Wait: deploy 0.23.1 for step 4)
+
+Result 2026-12-17: step 4 failed on 0.23.0. The "Type or paste any emoji"
+box takes no text. Sent to WinCraft Rust.
 
 1. In ClaudeDeck, right-click a chat and pick **Set an icon…**.
 2. Expect: a small window over the top of the list, titled **Icon for
