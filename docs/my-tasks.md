@@ -3,10 +3,71 @@
 Updated: 2026-12-17. Kept by the my-tasks skill. `/my-tasks` shows this
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 96
+Next number: 97
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
+
+### 96. Try chat icons in ClaudeDeck, and the Bg status fix
+
+- **State:** Ready to test, on 0.23.0 (released and checked 2026-12-17).
+- **Kind:** test · **Added:** 2026-12-17 (PC)
+- **Why:** stage E1, chat icons, which you designed and approved on
+  2026-12-17; plus the fix for the Rodovid chat that showed Done while
+  its background subagent still ran. The icon window was not seen on a
+  real screen by the coder yet.
+- **Agent can check:** after you update, `wincraft chats icon <chat> 🦀
+  --dry-run` answers with the change.
+
+**Steps**
+
+Before any part: update WinCraft. Press `Alt+Space`, type "update",
+pick **Update WinCraft**, press `Enter`.
+
+**Part A. Give a chat an icon** (Ready to test)
+
+1. In ClaudeDeck, right-click a chat and pick **Set an icon…**.
+2. Expect: a small window over the top of the list, titled **Icon for
+   "{chat name}"**, with 40 emoji in 8 columns, a box with **Type or
+   paste any emoji**, and **Remove the icon**, **Cancel**, **Save**.
+3. Click an emoji in the grid. Expect: the window closes and the emoji,
+   in colour, shows between the status mark and the chat's name.
+4. Open the window again, type or paste an emoji that is not in the
+   grid (for example with `Win+.`), press `Enter`. Expect: that emoji
+   shows.
+5. Open it once more and click somewhere outside it. Expect: it closes,
+   nothing changes.
+6. Right-click the chat. Expect: **Remove the icon**. Click it: the
+   emoji goes away.
+
+**Part B. Group icons and faded icons** (Ready to test)
+
+1. Right-click a group header, pick **Set a group icon…**, pick an emoji.
+2. Expect: the emoji replaces the group's colour dot. Chats in that
+   group without their own icon show it faded.
+3. A fork (an indented chat) without its own icon shows its parent
+   chat's icon faded, if the parent has one.
+
+**Part C. Mini mode and search** (Ready to test)
+
+1. Press `Ctrl+M` for mini mode. Expect: the column is wider, with the
+   status mark and the emoji in each row; a chat with no icon has an
+   empty place.
+2. Rest the mouse on a mark. Expect: the panel shows the emoji before
+   the name.
+3. Back in the full list, press `Ctrl+F` and paste an emoji you used.
+   Expect: the chats with it are found.
+
+**Part D. Bg while a subagent runs** (Ready to test)
+
+1. When a chat runs a background subagent (the Claude app shows "1
+   subagent working" under its last message), look at its row.
+2. Expect: **Bg** with "1 job", not **Done**, until the subagent ends.
+
+**Report:** tell this chat "96 A B C D done", or which part and step
+looked wrong. Say if the icon window's place or look feels wrong.
+
+**Done when:** all four parts work.
 
 ### 95. Try the search in Settings
 
