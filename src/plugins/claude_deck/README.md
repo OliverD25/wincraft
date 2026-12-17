@@ -44,8 +44,11 @@ and which one is idle.
   **Show a count on the tray icon**, then the submenu **View** with what
   each row shows (the same items as the Settings page's **View** heading).
   A click (or `Enter` on a row picked with the arrow keys) turns it on or
-  off and saves it at once; the menu stays open. `Enter` on **View** opens
-  it with the keyboard on its first item. **All settings…** opens ClaudeDeck's page
+  off and saves it at once; the menu stays open. **View** opens in a small
+  window of its own beside the menu, to the right, or to the left when
+  there is no room, as the chat menu's submenus do; it never covers the
+  menu and can go past ClaudeDeck's edge. `Enter` or `→` on **View** opens
+  it with the keyboard on its first item; `Esc` or `←` closes only it. **All settings…** opens ClaudeDeck's page
   in WinCraft's Settings window. `Esc` closes the menu. While a menu is
   open the window does not fade. In mini mode `Ctrl+,` opens the same menu
   beside the column; there the **View** items open under the **View** row. The palette command **ClaudeDeck: Quick settings**

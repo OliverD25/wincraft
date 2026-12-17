@@ -1,19 +1,21 @@
 //! The **View** submenu of the quick settings menu: what each chat row
 //! shows, with the labels and the order of the Settings page's **View**
-//! heading. In the full list it opens to the side, as egui submenus do;
-//! the mini mode's menu window is too small for that, so there the items
-//! open below the **View** row. A click or `Enter` changes a setting and
+//! heading. In the full list it opens in a small window of its own beside
+//! the menu (`side_menu`, as the chat menu's submenus), to the right or to
+//! the left when there is no room, so it never covers the menu and can go
+//! past ClaudeDeck's edge. The mini mode's menu is a window of its own
+//! already, so there the items open below the **View** row. A click or `Enter` changes a setting and
 //! saves it; the menu stays open. When the keyboard opens the submenu, its
 //! first item takes the keyboard. Its last part is the token mark: on or
 //! off, its three styles, and what it counts.
 
-use egui::containers::menu::{MenuConfig, SubMenuButton};
-use egui::{Id, PopupCloseBehavior, Ui};
+use egui::{Id, Ui};
 use serde_json::Value;
 
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
 use super::quick::{Pick, Toggle};
+use super::side_menu;
 use super::token_mark::{self, Counts, Style};
 use super::{MarkStyle, Settings, ID};
 
@@ -91,16 +93,14 @@ pub fn entry(ui: &mut Ui, settings: &Settings, below: Option<&mut bool>) -> Opti
             (response, picked)
         }
         None => {
-            let config = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
-            let (response, shown) = SubMenuButton::new(VIEW)
-                .config(config)
-                .ui(ui, |ui| items(ui, settings));
-            (response, shown.and_then(|shown| shown.inner))
+            let (picked, response) = side_menu::show(ui, VIEW, |ui| items(ui, settings));
+            (response, picked)
         }
     };
     // `clicked` also counts Enter and Space; a mouse click leaves the
-    // keyboard where it is.
-    if response.clicked() && !response.clicked_by(egui::PointerButton::Primary) {
+    // keyboard where it is. The Right arrow opens the side window too.
+    let right_key = response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::ArrowRight));
+    if right_key || (response.clicked() && !response.clicked_by(egui::PointerButton::Primary)) {
         ui.ctx().data_mut(|data| data.insert_temp(focus_id(), true));
     }
     picked

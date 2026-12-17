@@ -130,6 +130,7 @@ mod news;
 mod no_windows;
 mod note;
 mod plugin;
+mod quick_menu;
 mod screen;
 mod servers_keys;
 mod servers_tab;
