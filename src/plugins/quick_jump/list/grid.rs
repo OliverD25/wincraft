@@ -22,6 +22,7 @@ use super::super::shared::{Request, View};
 use super::card::{draw_card, Look};
 use super::card_menu::{self, Choice};
 use super::motion::{card_keys, gap_at, slide_key};
+use super::sections::Sections;
 use super::{details_panel, draft, ListUi, Outcome, DETAILS};
 
 /// Cards in a row.
@@ -39,28 +40,28 @@ const CARD_W: f32 = 300.0;
 pub(super) const CARD_H: f32 = 250.0;
 pub(super) const PICTURE_H: f32 = 175.0;
 const COLUMN_GAP: f32 = 20.0;
-const ROW_GAP: f32 = 28.0;
+pub(super) const ROW_GAP: f32 = 28.0;
 pub(super) const CAP: f32 = 30.0;
 pub(super) const CAP_GAP: f32 = 10.0;
 
-fn row_height() -> f32 {
+pub(super) fn row_height() -> f32 {
     CARD_H + CAP_GAP + CAP
 }
 
-/// The window's size for `count` pins: as wide as the cards in a row (two
-/// at least, four at most), as tall as their rows; wider with the details.
-pub fn window_size(count: usize, details: bool) -> egui::Vec2 {
+/// The window's size for the cards of `sections`: as wide as the cards in
+/// a row (two at least, four at most), as tall as their rows and
+/// headings; wider with the details.
+pub fn window_size(sections: Sections, details: bool) -> egui::Vec2 {
     let top = PAD_TOP + HEADER + HEADER_GAP;
-    let columns = count.clamp(2, COLUMNS) as f32;
+    let columns = sections.columns().max(2) as f32;
     let width = 2.0 * PAD_X + columns * CARD_W + (columns - 1.0) * COLUMN_GAP;
-    if count == 0 && !details {
+    if sections.count() == 0 && !details {
         return vec2(
             width,
             top + super::empty::body_height() + super::empty::BOTTOM,
         );
     }
-    let rows = count.div_ceil(COLUMNS).max(1) as f32;
-    let height = top + rows * row_height() + (rows - 1.0) * ROW_GAP + PAD_BOTTOM;
+    let height = top + sections.height() + PAD_BOTTOM;
     if details {
         vec2(width + DETAILS, height.max(640.0))
     } else {
@@ -81,9 +82,12 @@ pub enum ListKey {
     CtrlRight,
     Enter,
     Digit(u8),
+    /// A plain letter, A as 0 to Z as 25: jump to the card at that letter.
+    Letter(u8),
     Delete,
     F2,
-    /// R: re-pin the window that was in front, on a card that is not open.
+    /// Shift+R: re-pin the window that was in front, on a card that is not
+    /// open. A plain R is letter R.
     Repin,
     Escape,
 }
@@ -92,7 +96,8 @@ pub enum ListKey {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Select(usize),
-    /// The card at `from` goes to number `to` (a place from 0).
+    /// The card at `from` goes to number `to` (a place from 0); only
+    /// number cards move by keys.
     Move {
         from: usize,
         to: usize,
@@ -106,19 +111,18 @@ pub enum Step {
     Nothing,
 }
 
-/// The card an arrow leads to from `at`, in rows of four. Down from a row
-/// with a shorter row under it lands on the last card.
-fn neighbour(key: ListKey, at: usize, count: usize) -> usize {
-    let last = count.saturating_sub(1);
+/// The card an arrow leads to from `at`, in rows of four, the letters in
+/// rows of their own. Up or down to a shorter row lands on its last card.
+fn neighbour(key: ListKey, at: usize, sections: Sections) -> usize {
+    let last = sections.count().saturating_sub(1);
+    let (row, column) = sections.cell(at);
+    let in_row = |row: usize| {
+        let cards = sections.row(row);
+        cards.get(column).or(cards.last()).copied().unwrap_or(at)
+    };
     match key {
-        ListKey::Up | ListKey::CtrlUp => at.checked_sub(COLUMNS).unwrap_or(at),
-        ListKey::Down | ListKey::CtrlDown => {
-            if at / COLUMNS < last / COLUMNS {
-                (at + COLUMNS).min(last)
-            } else {
-                at
-            }
-        }
+        ListKey::Up | ListKey::CtrlUp => row.checked_sub(1).map_or(at, in_row),
+        ListKey::Down | ListKey::CtrlDown => in_row(row + 1),
         ListKey::Left | ListKey::CtrlLeft => at.saturating_sub(1),
         ListKey::Right | ListKey::CtrlRight => (at + 1).min(last),
         _ => at,
@@ -140,9 +144,16 @@ pub fn step(key: ListKey, selected: usize, numbers: &[usize], details: bool) -> 
         return Step::Nothing;
     }
     let selected = selected.min(count - 1);
+    let sections = Sections::of(numbers.iter().copied());
+    let is_number = |index: usize| numbers[index] < SLOTS;
     match key {
         ListKey::Up | ListKey::Down | ListKey::Left | ListKey::Right => {
-            Step::Select(neighbour(key, selected, count))
+            Step::Select(neighbour(key, selected, sections))
+        }
+        ListKey::CtrlLeft | ListKey::CtrlRight | ListKey::CtrlUp | ListKey::CtrlDown
+            if !is_number(selected) =>
+        {
+            Step::Nothing
         }
         ListKey::CtrlLeft | ListKey::CtrlRight => {
             let number = numbers[selected];
@@ -152,8 +163,8 @@ pub fn step(key: ListKey, selected: usize, numbers: &[usize], details: bool) -> 
             };
             to.map_or(Step::Nothing, |to| Step::Move { from: selected, to })
         }
-        ListKey::CtrlUp | ListKey::CtrlDown => match neighbour(key, selected, count) {
-            to if to == selected => Step::Nothing,
+        ListKey::CtrlUp | ListKey::CtrlDown => match neighbour(key, selected, sections) {
+            to if to == selected || !is_number(to) => Step::Nothing,
             to => Step::Move {
                 from: selected,
                 to: numbers[to],
@@ -162,6 +173,10 @@ pub fn step(key: ListKey, selected: usize, numbers: &[usize], details: bool) -> 
         ListKey::Enter => Step::Jump(selected),
         ListKey::Digit(digit) => slot_of_digit(digit)
             .and_then(|slot| numbers.iter().position(|&number| number == slot))
+            .map_or(Step::Nothing, Step::Jump),
+        ListKey::Letter(letter) => numbers
+            .iter()
+            .position(|&number| number == SLOTS + letter as usize)
             .map_or(Step::Nothing, Step::Jump),
         ListKey::Delete => Step::Remove(selected),
         ListKey::F2 => Step::Details(selected),
@@ -196,8 +211,15 @@ fn pressed_keys(ui: &Ui, typing: bool, details: bool) -> Vec<ListKey> {
         if i.key_pressed(Key::Enter) && !details {
             keys.push(ListKey::Enter);
         }
-        if i.key_pressed(Key::R) && !ctrl && !i.modifiers.alt {
+        let plain = !i.modifiers.any();
+        if i.key_pressed(Key::R) && i.modifiers.shift && !ctrl && !i.modifiers.alt {
             keys.push(ListKey::Repin);
+        }
+        for letter in 0..26u8 {
+            let name = char::from(b'A' + letter).to_string();
+            if plain && Key::from_name(&name).is_some_and(|key| i.key_pressed(key)) {
+                keys.push(ListKey::Letter(letter));
+            }
         }
         let digits = [
             Key::Num0,
@@ -288,6 +310,7 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
     }
 
     let painter = ui.painter().clone();
+    let letters = Sections::of(numbers.iter().copied()).letters;
     let left = area.left() + PAD_X;
     let right = area.right() - PAD_X;
     let repin = view
@@ -299,7 +322,7 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
         &painter,
         (left, right),
         area.top() + PAD_TOP,
-        (count, repin),
+        (count, letters, repin),
     );
     let origin = pos2(left, area.top() + PAD_TOP + HEADER + HEADER_GAP);
     if count == 0 {
@@ -330,19 +353,28 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
     // DWM draws live pictures above everything, so they give way to a menu.
     let live = !menu_open;
     let pointer = ui.ctx().pointer_interact_pos();
-    // The gap follows the middle of the dragged card.
+    let order = state.motion.order(&numbers);
+    let settled = state.motion.settled(&numbers);
+    // The cards stand where the change on its way puts them, so a card
+    // given a letter goes to the letters at once.
+    let sections = Sections::of(order.iter().filter_map(|&index| settled[index]));
+    // The gap follows the middle of the dragged card; a drag moves only
+    // among the numbers.
     if let (Some(drag), Some(at)) = (state.motion.drag, pointer) {
         let centre = at - drag.grab + vec2(CARD_W, CARD_H) / 2.0;
-        state.motion.drag_to(gap_at(origin, centre, count));
+        let numbers_at = sections.numbers_origin(origin);
+        state
+            .motion
+            .drag_to(gap_at(numbers_at, centre, sections.numbers));
     }
-    let order = state.motion.order(&numbers);
     let dragged = state.motion.drag.map(|drag| drag.card);
+    heading_lines(&painter, &sections, origin, right - left, &tokens);
     for (place, &index) in order.iter().enumerate() {
         if dragged == Some(index) {
             continue;
         }
         let card = &view.slots[index];
-        let target = card_rect(origin, place);
+        let target = sections.card_rect(origin, place);
         let response = ui.interact(
             target,
             ui.id().with(("quick-access-card", index)),
@@ -365,7 +397,7 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
         if response.middle_clicked() {
             unpin(view, state, &keys, index, out);
         }
-        if response.drag_started_by(egui::PointerButton::Primary) {
+        if response.drag_started_by(egui::PointerButton::Primary) && card.slot < SLOTS {
             if let Some(at) = response.interact_pointer_pos() {
                 state.motion.start(index, place, at - target.min);
                 state.selected = index;
@@ -393,7 +425,7 @@ pub(super) fn contents(ui: &mut Ui, view: &View, state: &mut ListUi, out: &mut V
         egui::Popup::menu(&response)
             .open_memory(set)
             .at_position(state.menu_at.unwrap_or(target.center()))
-            .show(|ui| choice = card_menu::show(ui, card));
+            .show(|ui| choice = card_menu::show(ui, card, &view.slots));
         if choice == Some(Choice::Edit) {
             state.selected = index;
             state.details = draft(view, index);
@@ -557,27 +589,58 @@ fn lift(painter: &Painter, rect: Rect, tokens: &Tokens) {
     painter.rect_filled(rect, 9, tokens.window_bg);
 }
 
-/// "2 of 10", next to the title.
-pub(super) fn count_line(count: usize) -> String {
-    format!("{count} of {}", super::super::pins::SLOTS)
+/// "2 of 10" next to the title; "8 pinned" once letters are used, as the
+/// letters are not out of ten.
+pub(super) fn count_line(count: usize, letters: usize) -> String {
+    if letters == 0 {
+        format!("{count} of {SLOTS}")
+    } else {
+        format!("{count} pinned")
+    }
 }
 
 /// The key hints at the header's right end, from the right: nothing but
-/// Esc while the list is empty, and R only while the picked card is not
-/// open.
+/// Esc while the list is empty, and Shift+R only while the picked card is
+/// not open.
 pub(super) fn hints(count: usize, repin: bool) -> Vec<(&'static str, &'static str)> {
     let mut hints = vec![("Esc", "Close")];
     if count > 0 {
         hints.extend([
             ("Del", "Unpin"),
             ("F2", "Details"),
-            ("1\u{2013}0", "Switch"),
+            ("1\u{2013}0 \u{b7} A\u{2013}Z", "Switch"),
         ]);
         if repin {
-            hints.push(("R", "Re-pin"));
+            hints.push(("Shift+R", "Re-pin"));
         }
     }
     hints
+}
+
+/// The thin "Numbers" and "Letters" headings, each with its hairline;
+/// none while no letter is used.
+fn heading_lines(
+    painter: &Painter,
+    sections: &Sections,
+    origin: egui::Pos2,
+    width: f32,
+    tokens: &Tokens,
+) {
+    for (at, text) in sections.headings(origin) {
+        painter.text(
+            at,
+            Align2::LEFT_TOP,
+            text,
+            theme::semibold(13.0),
+            tokens.text_secondary,
+        );
+        let y = at.y + 26.0;
+        painter.hline(
+            at.x..=at.x + width,
+            y,
+            Stroke::new(1.0, theme::with_alpha(tokens.text_primary, 0.08)),
+        );
+    }
 }
 
 /// The pin icon, "Quick access", how many are pinned, and the key hints.
@@ -586,7 +649,7 @@ fn header(
     painter: &Painter,
     (left, right): (f32, f32),
     top: f32,
-    (count, repin): (usize, bool),
+    (count, letters, repin): (usize, usize, bool),
 ) {
     let tokens = Tokens::get(ui.ctx());
     let middle = top + HEADER / 2.0;
@@ -603,15 +666,31 @@ fn header(
         theme::semibold(20.0),
         tokens.text_primary,
     );
-    painter.text(
+    let counted = painter.text(
         pos2(title.right() + 12.0, middle),
         Align2::LEFT_CENTER,
-        count_line(count),
+        count_line(count, letters),
         theme::regular(14.0),
         tokens.text_disabled,
     );
     let mut x = right;
     for (key, label) in hints(count, repin) {
+        let width = |text: &str, size: f32| {
+            painter
+                .layout_no_wrap(
+                    text.to_string(),
+                    theme::regular(size),
+                    tokens.text_secondary,
+                )
+                .size()
+                .x
+        };
+        let cap_w = (width(key, 12.0) + 14.0).max(24.0);
+        // A narrow window has no room for every hint: the rest are left
+        // out rather than drawn over the count.
+        if x - width(label, 13.0) - 7.0 - cap_w < counted.right() + 16.0 {
+            break;
+        }
         let words = painter.text(
             pos2(x, middle),
             Align2::RIGHT_CENTER,
@@ -619,16 +698,9 @@ fn header(
             theme::regular(13.0),
             tokens.text_secondary,
         );
-        let text_w = painter
-            .layout_no_wrap(key.to_string(), theme::regular(12.0), tokens.text_secondary)
-            .size()
-            .x;
         let cap = Rect::from_min_size(
-            pos2(
-                words.left() - 7.0 - (text_w + 14.0).max(24.0),
-                middle - 12.0,
-            ),
-            vec2((text_w + 14.0).max(24.0), 24.0),
+            pos2(words.left() - 7.0 - cap_w, middle - 12.0),
+            vec2(cap_w, 24.0),
         );
         painter.rect(
             cap,

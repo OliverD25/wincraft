@@ -1,5 +1,5 @@
-//! A chat's Quick access number from QuickJump: the box with its digit on
-//! the chat's row, and the asks the right-click menu sends. QuickJump
+//! A chat's Quick access place from QuickJump: the box with its digit or
+//! letter on the chat's row, and the asks the right-click menu sends. QuickJump
 //! keeps the numbers; ClaudeDeck only reads them and asks through
 //! `core::quick_pins`.
 
@@ -34,8 +34,8 @@ pub fn tip(response: &Response, quick_box: Option<Rect>, session: &str) {
     }
 }
 
-/// The number's box: the size of the keyboard digit's box, but outlined
-/// in the accent colour with the digit in it, so the two never look
+/// The place's box: the size of the keyboard digit's box, but outlined
+/// in the accent colour with the digit or letter in it, so the two never look
 /// alike. Returns its rect.
 pub fn paint(painter: &Painter, at: Pos2, slot: usize, tokens: &Tokens) -> Rect {
     let rect = Rect::from_min_size(at, vec2(marks::SIZE, marks::SIZE));
@@ -46,7 +46,7 @@ pub fn paint(painter: &Painter, at: Pos2, slot: usize, tokens: &Tokens) -> Rect 
         StrokeKind::Inside,
     );
     let galley = painter.layout_job(text::job(
-        &quick_pins::digit_of_slot(slot).to_string(),
+        &quick_pins::key_of_slot(slot).to_string(),
         theme::regular(TEXT),
         tokens.accent,
         None,

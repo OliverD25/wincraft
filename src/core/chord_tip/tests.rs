@@ -5,6 +5,71 @@ use super::*;
 use crate::core::config::ThemeName;
 use crate::core::theme::Tokens;
 
+/// The panel of `pins` and `commands` short rows, two to a line.
+fn panel_size(pins: usize, commands: usize, list: bool) -> (f32, f32) {
+    panel_size_of_lines(pins.div_ceil(2), commands.div_ceil(2), list)
+}
+
+/// QuickJump's rows while it waits for a key after Win+`, two pins.
+fn quick_access_rows() -> Vec<Row> {
+    vec![
+        Row::new("1", "Notepad"),
+        Row::new("C", "WinCraft Rust Master"),
+        Row::new("`", "Open quick access"),
+        Row::new("Shift+A", "Add this window"),
+        Row::new(
+            "Alt+1\u{2013}0 \u{b7} Alt+A\u{2013}Z",
+            "Put this window at a number or letter",
+        ),
+        Row::new("Shift+U", "Unpin this window"),
+    ]
+}
+
+#[test]
+fn a_wide_row_takes_a_line_of_its_own_and_the_others_still_pair_up() {
+    let (spots, lines) = places(&[false, false, false, true, false, false]);
+    assert_eq!(spots, vec![(0, 0), (0, 1), (1, 0), (2, 0), (3, 0), (3, 1)]);
+    assert_eq!(lines, 4);
+    assert_eq!(places(&[false, true]).1, 2, "a half line ends before it");
+    assert_eq!(places(&[]).1, 0);
+}
+
+#[test]
+fn the_put_row_of_quick_access_is_never_cut_short() {
+    let content = Content {
+        pins: 2,
+        ..Content::of_keys("Win+`", quick_access_rows())
+    };
+    for s in [1.0, 1.25, 1.5, 2.0] {
+        let fonts = draw::fonts(s);
+        let inner = ((WIDTH - 36.0) * s).round();
+        let layout = draw::layout(&fonts, &content, inner, s);
+        let words = draw::words(&fonts, &content, &layout, inner, s);
+        for (row, words) in content.rows.iter().zip(&words) {
+            assert_eq!(&row.text, words, "cut at scale {s}");
+        }
+        let put = layout.spots[4];
+        assert!(put.wide && put.column == 0, "{put:?} at scale {s}");
+        assert_ne!(
+            layout.spots[5].line, put.line,
+            "Shift+U starts the next line"
+        );
+        assert_eq!(layout.pin_lines, 1);
+        let tokens = Tokens::of(ThemeName::ALL[0], true);
+        let picture = draw::render(&content, None, &tokens, s);
+        let height = |pins: usize, commands: usize| {
+            ((panel_size_of_lines(pins, commands, true).1 + 2.0 * crate::core::panel_look::SHADOW)
+                * s)
+                .round() as i32
+        };
+        assert_eq!(
+            picture.base.height,
+            height(1, 3),
+            "the wide row adds a line"
+        );
+    }
+}
+
 fn matched() -> End {
     End::Matched {
         key: "1".to_string(),

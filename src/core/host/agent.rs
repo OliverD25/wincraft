@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 
 use crate::core::agent_door::{self, Change, Request, Verdict, Verify, HIGH_RISK, SWITCHED_OFF};
 use crate::core::hotkeys;
+use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
@@ -15,6 +16,7 @@ mod hotkey;
 pub(super) mod notice;
 #[cfg(test)]
 mod parity;
+mod pins;
 mod record;
 mod settings;
 pub(super) mod target;
@@ -76,6 +78,17 @@ pub(super) trait Target {
     fn hotkey_holder(&self, keys: &str) -> Option<String>;
     fn set_plugin_on(&mut self, id: &str, on: bool);
     fn run(&mut self, id: CommandId);
+    /// What each Quick access place holds; None while QuickJump is off.
+    fn pins(&self) -> Option<Vec<Held>> {
+        None
+    }
+    /// Hands QuickJump an ask and lets it run it before this returns.
+    fn ask_pins(&mut self, _ask: Ask) {}
+    /// A Claude chat's title by its id; None for a chat WinCraft does not
+    /// know now.
+    fn chat_title(&self, _id: &str) -> Option<String> {
+        None
+    }
 }
 
 /// How to put a change back, for the notice's Undo.
@@ -121,7 +134,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 11] = [
+pub(super) const ACTIONS: [&str; 14] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -133,6 +146,9 @@ pub(super) const ACTIONS: [&str; 11] = [
     "plugin.list",
     "plugin.on",
     "plugin.off",
+    "pins.list",
+    "pins.put",
+    "pins.remove",
 ];
 
 pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
@@ -157,6 +173,9 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "plugin.on" | "plugin.off" => {
             plugin_switch(target, request, &request.target, action == "plugin.on")
         }
+        "pins.list" => pins::pins_list(target),
+        "pins.put" => pins::pins_put(target, request),
+        "pins.remove" => pins::pins_remove(target, request),
         _ => Outcome::reply(agent_door::failed(
             action,
             &format!("unknown action \"{action}\""),

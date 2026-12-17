@@ -245,6 +245,11 @@ fn the_menu_offers_favorites_only_to_a_top_chat_and_a_favorite_has_no_number_ite
         items,
         "its place gives its number"
     );
+    assert_eq!(
+        with_quick(items.clone(), &desktop, Some(None)),
+        items,
+        "a favorite has no letter items either"
+    );
     let plain = chat_line(&got, "b");
     assert!(chat_items(plain, true).contains(&Item::Favorite(true)));
     let fork = chat_line(&got, "f");

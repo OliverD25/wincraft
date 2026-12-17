@@ -1,7 +1,7 @@
 //! What each key does while QuickJump waits after its shortcut (Win+`):
-//! a digit jumps, Alt and a digit puts the window in front at that number,
-//! ` opens Quick access, A adds and U unpins the window in front, Esc
-//! cancels. Any other key is kept from the app in front too, and the tip
+//! a digit or a letter jumps, Alt and a digit or a letter puts the window
+//! in front at that place, ` opens Quick access, Shift+A adds and Shift+U
+//! unpins the window in front, Esc cancels. Any other key is kept from the app in front too, and the tip
 //! says nothing is assigned to it. The shortcut itself once more goes on
 //! to Windows, which hands it back as the hotkey: the "twice".
 
@@ -17,6 +17,7 @@ const NUMPAD_0: u32 = 0x60;
 const Z: u32 = 0x5A;
 const A: u32 = 0x41;
 const U: u32 = 0x55;
+const SHIFT: u32 = MOD_SHIFT;
 /// The key left of 1 on a US keyboard: ` and ~.
 pub const BACKTICK: u32 = 0xC0;
 
@@ -27,13 +28,18 @@ pub enum Key {
     Digit(u8),
     /// Alt and a digit: put the window in front at that number.
     AltDigit(u8),
+    /// A letter, A as 0 to Z as 25, alone or with Win still held: jump to
+    /// that letter.
+    Letter(u8),
+    /// Alt and a letter: put the window in front at that letter.
+    AltLetter(u8),
     /// ` alone: open Quick access.
     Access,
     /// One of QuickJump's own shortcuts once more.
     Again,
-    /// A: add the window in front at the lowest free number.
+    /// Shift+A: add the window in front at the lowest free number.
     Add,
-    /// U: unpin the window in front.
+    /// Shift+U: unpin the window in front.
     Unpin,
     Cancel,
     /// Nothing is assigned to it; it is kept from the app all the same.
@@ -71,14 +77,30 @@ pub fn kind(stroke: Stroke, again: &[Hotkey]) -> Key {
             Key::Digit(digit)
         };
     }
-    if alt {
-        return Key::Other;
+    if (A..=Z).contains(&stroke.vk) {
+        let letter = (stroke.vk - A) as u8;
+        let shift = stroke.modifiers & SHIFT != 0;
+        return match (alt, shift, stroke.vk) {
+            (true, false, _) => Key::AltLetter(letter),
+            (false, false, _) => Key::Letter(letter),
+            (false, true, A) => Key::Add,
+            (false, true, U) => Key::Unpin,
+            _ => Key::Other,
+        };
     }
     match stroke.vk {
-        BACKTICK => Key::Access,
-        A => Key::Add,
-        U => Key::Unpin,
+        BACKTICK if !alt => Key::Access,
         _ => Key::Other,
+    }
+}
+
+/// The key as `kind` reads it, with Shift taken off when the shortcut
+/// itself holds Shift: the user may still hold it, and then a letter is
+/// meant, not Shift and the letter.
+pub fn without_held_shift(stroke: Stroke, held: u32) -> Stroke {
+    Stroke {
+        modifiers: stroke.modifiers & !(held & SHIFT),
+        ..stroke
     }
 }
 
@@ -160,16 +182,39 @@ mod tests {
     }
 
     #[test]
-    fn the_letters_and_backtick_have_their_jobs_and_other_keys_none() {
-        assert_eq!(kind(stroke(A, 0), &[]), Key::Add);
-        assert_eq!(kind(stroke(A, MOD_WIN), &[]), Key::Add, "Win still held");
-        assert_eq!(kind(stroke(U, 0), &[]), Key::Unpin);
-        assert_eq!(kind(stroke(BACKTICK, 0), &[]), Key::Access);
-        assert_eq!(kind(stroke(A, MOD_ALT), &[]), Key::Other);
+    fn every_plain_letter_is_a_place_and_add_and_unpin_moved_to_shift() {
+        assert_eq!(kind(stroke(A, 0), &[]), Key::Letter(0));
+        assert_eq!(kind(stroke(U, 0), &[]), Key::Letter(20));
+        assert_eq!(kind(stroke(0x52, 0), &[]), Key::Letter(17), "R");
+        assert_eq!(
+            kind(stroke(Z, MOD_WIN), &[]),
+            Key::Letter(25),
+            "Win still held"
+        );
+        assert_eq!(kind(stroke(A, MOD_SHIFT), &[]), Key::Add);
+        assert_eq!(kind(stroke(A, MOD_SHIFT | MOD_WIN), &[]), Key::Add);
+        assert_eq!(kind(stroke(U, MOD_SHIFT), &[]), Key::Unpin);
+        assert_eq!(kind(stroke(0x52, MOD_SHIFT), &[]), Key::Other, "Shift+R");
+        assert_eq!(kind(stroke(A, MOD_ALT), &[]), Key::AltLetter(0));
+        assert_eq!(
+            kind(stroke(0x43, MOD_WIN | MOD_ALT), &[]),
+            Key::AltLetter(2)
+        );
+        assert_eq!(kind(stroke(A, MOD_ALT | MOD_SHIFT), &[]), Key::Other);
         assert_eq!(kind(stroke(U, MOD_CONTROL), &[]), Key::Other);
-        assert_eq!(kind(stroke(0x58, 0), &[]), Key::Other, "X");
+        assert_eq!(kind(stroke(BACKTICK, 0), &[]), Key::Access);
+        assert_eq!(kind(stroke(BACKTICK, MOD_ALT), &[]), Key::Other);
+        assert_eq!(kind(stroke(0x70, 0), &[]), Key::Other, "F1");
         assert_eq!(kind(stroke(ESCAPE, 0), &[]), Key::Cancel);
         assert_eq!(kind(stroke(ESCAPE, MOD_WIN), &[]), Key::Cancel);
+    }
+
+    #[test]
+    fn shift_still_held_from_the_shortcut_means_the_plain_letter() {
+        let held = MOD_WIN | MOD_SHIFT;
+        let shifted = stroke(A, MOD_WIN | MOD_SHIFT);
+        assert_eq!(kind(without_held_shift(shifted, held), &[]), Key::Letter(0));
+        assert_eq!(kind(without_held_shift(shifted, MOD_WIN), &[]), Key::Add);
     }
 
     #[test]

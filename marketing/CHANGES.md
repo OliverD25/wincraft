@@ -80,3 +80,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | claudedeck | The right-click menu works from the keyboard: arrows move, → opens a submenu, Enter picks | 35909ca | open
 - 2026-12-16 | claudedeck | Favorites: "Add to favorites" puts a chat in a Favorites group at the top, and favorite 1 to 10 hold Quick access numbers 1 to 0; replaces "Pin to the top" | 3cbafed | open
 - 2026-12-16 | claudedeck | Ctrl+T and a palette command switch Stay on top | c443719 | open
+- 2026-12-17 | quick-access-letters | Quick access has 26 letter places A to Z next to the numbers: Win+` then a letter jumps; "Put at letter" in Quick access and "Give a Quick access letter" in ClaudeDeck give one; Add, Unpin and Re-pin move to Shift+A, Shift+U and Shift+R | e19f7ef | open
+- 2026-12-17 | quick-access-letters | Agents can read and set Quick access pins: `wincraft pins list`, `pins put <pin> <place>` and `pins remove <place>`, numbers and letters, with `--dry-run`, read back and an audit line | b322539 | open
+- 2026-12-17 | quick-access-letters | The Win+` tip shows "Put this window at a number or letter" in full on a line of its own instead of cutting it | 0105743 | open

@@ -9,7 +9,9 @@ use crate::core::layered::Image;
 use crate::core::panel_look as look;
 use crate::core::theme::{self, Tokens};
 
-use super::{dot, lines, panel_size, Content, End, Tone, GROUP_GAP, HEADER, LIST_TOP, ROW};
+use super::{
+    dot, panel_size_of_lines, places, Content, End, Tone, GROUP_GAP, HEADER, LIST_TOP, ROW, WIDTH,
+};
 
 const PAD_X: f32 = 18.0;
 const CAP: f32 = 30.0;
@@ -42,7 +44,7 @@ pub struct Picture {
     scale: f32,
 }
 
-fn fonts(scale: f32) -> Fonts {
+pub(super) fn fonts(scale: f32) -> Fonts {
     let px = |size: f32| (size * scale).round() as i32;
     Fonts::new(&[
         (Weight::Semibold, px(15.0)),
@@ -129,8 +131,9 @@ pub fn render(content: &Content, ending: Option<&End>, tokens: &Tokens, s: f32) 
     let px = |logical: f32| logical * s;
     let margin = (look::SHADOW * s).round();
     let list = ending.is_none();
-    let pins = content.pins.min(content.rows.len());
-    let (width, height) = panel_size(pins, content.rows.len() - pins, list);
+    let fonts = fonts(s);
+    let layout = layout(&fonts, content, (px(WIDTH) - 2.0 * px(PAD_X)).round(), s);
+    let (width, height) = panel_size_of_lines(layout.pin_lines, layout.command_lines, list);
     let mut canvas = Canvas::new(
         (px(width) + 2.0 * margin).round() as i32,
         (px(height) + 2.0 * margin).round() as i32,
@@ -145,7 +148,6 @@ pub fn render(content: &Content, ending: Option<&End>, tokens: &Tokens, s: f32) 
         }
         _ => {}
     }
-    let fonts = fonts(s);
     let tone = ending.map_or(Tone::Accent, End::tone);
     let (cap_colour, text_colour) = tone_colours(tone, tokens);
     let big = Cap {
@@ -213,7 +215,7 @@ pub fn render(content: &Content, ending: Option<&End>, tokens: &Tokens, s: f32) 
         }
     }
     if list && !content.rows.is_empty() {
-        rows(&mut canvas, &fonts, content, panel, tokens, s);
+        rows(&mut canvas, &fonts, content, &layout, panel, tokens, s);
     }
     let bar_h = px(super::BAR).round().max(1.0);
     let bar = Area::new(
@@ -286,12 +288,103 @@ fn esc_cancel(
     );
 }
 
+/// Where one row goes: its line in its group, its column, and whether it
+/// takes the whole line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Spot {
+    pub line: usize,
+    pub column: usize,
+    pub wide: bool,
+}
+
+pub(super) struct Layout {
+    pub spots: Vec<Spot>,
+    pub pin_lines: usize,
+    pub command_lines: usize,
+}
+
+fn small_cap() -> Cap {
+    Cap {
+        font: SMALL_FONT,
+        height: SMALL_CAP,
+        pad: SMALL_CAP_PAD,
+        bottom: 2.0,
+        edge: Color32::TRANSPARENT,
+        text: Color32::TRANSPARENT,
+        face: Color32::TRANSPARENT,
+    }
+}
+
+/// The width `keycap` gives `key`.
+fn cap_width(fonts: &Fonts, key: &str, cap: &Cap, s: f32) -> f32 {
+    let (text_w, _) = fonts.measure(key, cap.font);
+    (text_w as f32 + 2.0 * cap.pad * s)
+        .max((cap.height * s).round())
+        .round()
+}
+
+/// The room a row's words get: its column, or the whole `inner` width of
+/// the list for a wide row.
+fn room(fonts: &Fonts, key: &str, wide: bool, inner: f32, s: f32) -> f32 {
+    let column = (inner - COLUMN_GAP * s) / 2.0;
+    let space = if wide { inner } else { column };
+    (space - cap_width(fonts, key, &small_cap(), s) - 12.0 * s).max(0.0)
+}
+
+/// Where every row goes. A row whose words do not fit its column takes a
+/// line of its own, so it is never cut short with "…".
+pub(super) fn layout(fonts: &Fonts, content: &Content, inner: f32, s: f32) -> Layout {
+    let wide: Vec<bool> = content
+        .rows
+        .iter()
+        .map(|row| {
+            let room = room(fonts, &row.key, false, inner, s).round() as i32;
+            fonts.measure(&row.text, TEXT_FONT).0 > room
+        })
+        .collect();
+    let pins = content.pins.min(content.rows.len());
+    let (pin_spots, pin_lines) = places(&wide[..pins]);
+    let (command_spots, command_lines) = places(&wide[pins..]);
+    let spots = pin_spots
+        .into_iter()
+        .chain(command_spots)
+        .zip(wide)
+        .map(|((line, column), wide)| Spot { line, column, wide })
+        .collect();
+    Layout {
+        spots,
+        pin_lines,
+        command_lines,
+    }
+}
+
+/// The words of each row as they are drawn: cut with "…" only when even
+/// a whole line is too short.
+pub(super) fn words(
+    fonts: &Fonts,
+    content: &Content,
+    layout: &Layout,
+    inner: f32,
+    s: f32,
+) -> Vec<String> {
+    content
+        .rows
+        .iter()
+        .zip(&layout.spots)
+        .map(|(row, spot)| {
+            let room = room(fonts, &row.key, spot.wide, inner, s);
+            fonts.fit(&row.text, TEXT_FONT, room.round() as i32)
+        })
+        .collect()
+}
+
 /// The keys that can follow, in two columns, filled row by row. The pin
 /// rows are a grid of their own, a hairline under it, then the others.
 fn rows(
     canvas: &mut Canvas,
     fonts: &Fonts,
     content: &Content,
+    layout: &Layout,
     panel: Area,
     tokens: &Tokens,
     s: f32,
@@ -304,41 +397,42 @@ fn rows(
         tokens.border,
     );
     let left = panel.x + px(PAD_X);
-    let column = (panel.w - 2.0 * px(PAD_X) - px(COLUMN_GAP)) / 2.0;
+    let inner = panel.w - 2.0 * px(PAD_X);
+    let column = (inner - px(COLUMN_GAP)) / 2.0;
     let first = divider + s.round().max(1.0) + px(LIST_TOP);
     let cap = Cap {
-        font: SMALL_FONT,
-        height: SMALL_CAP,
-        pad: SMALL_CAP_PAD,
-        bottom: 2.0,
         edge: tokens.border,
         text: tokens.text_primary,
         face: tokens.elevated_bg,
+        ..small_cap()
     };
     let pins = content.pins.min(content.rows.len());
-    let first_lines = lines(pins);
     let grouped = pins > 0 && pins < content.rows.len();
     if grouped {
-        let at = first + px(first_lines as f32 * ROW) + px((GROUP_GAP - 1.0) / 2.0);
+        let at = first + px(layout.pin_lines as f32 * ROW) + px((GROUP_GAP - 1.0) / 2.0);
         canvas.fill(
-            Area::new(left, at, panel.w - 2.0 * px(PAD_X), s.round().max(1.0)),
+            Area::new(left, at, inner, s.round().max(1.0)),
             0.0,
             tokens.border,
         );
     }
-    for (index, row) in content.rows.iter().enumerate() {
-        let (line, place) = if index < pins {
-            (0, index)
+    let words = words(fonts, content, layout, inner, s);
+    for (index, ((row, spot), words)) in content
+        .rows
+        .iter()
+        .zip(&layout.spots)
+        .zip(words)
+        .enumerate()
+    {
+        let (line, gap) = if index < pins {
+            (spot.line, 0.0)
+        } else if grouped {
+            (layout.pin_lines + spot.line, GROUP_GAP)
         } else {
-            (first_lines, index - pins)
+            (spot.line, 0.0)
         };
-        let x = left + (place % 2) as f32 * (column + px(COLUMN_GAP));
-        let gap = if index >= pins && grouped {
-            GROUP_GAP
-        } else {
-            0.0
-        };
-        let middle = first + px((line + place / 2) as f32 * ROW + gap) + px(ROW) / 2.0;
+        let x = left + spot.column as f32 * (column + px(COLUMN_GAP));
+        let middle = first + px(line as f32 * ROW + gap) + px(ROW) / 2.0;
         let width = keycap(
             canvas,
             fonts,
@@ -347,8 +441,6 @@ fn rows(
             &cap,
             s,
         );
-        let room = (column - width - px(12.0)).max(0.0);
-        let words = fonts.fit(&row.text, TEXT_FONT, room.round() as i32);
         text(
             canvas,
             fonts,

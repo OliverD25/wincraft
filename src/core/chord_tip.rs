@@ -249,15 +249,33 @@ pub(crate) const BAR: f32 = 3.0;
 /// Between the pin grid and the command grid: 6 px, the hairline, 6 px.
 pub(crate) const GROUP_GAP: f32 = 13.0;
 
-/// The lines of rows a group of `rows` takes in two columns.
-pub(crate) fn lines(rows: usize) -> usize {
-    rows.div_ceil(2)
+/// Where each row of one group goes, as (line, column), and how many
+/// lines the group takes. Rows fill two columns line by line; a `wide`
+/// row, whose words would not fit one column, takes a line of its own.
+pub(crate) fn places(wide: &[bool]) -> (Vec<(usize, usize)>, usize) {
+    let (mut line, mut column) = (0, 0);
+    let mut spots = Vec::with_capacity(wide.len());
+    for &wide in wide {
+        if wide && column > 0 {
+            line += 1;
+            column = 0;
+        }
+        spots.push((line, column));
+        if wide || column == 1 {
+            line += 1;
+            column = 0;
+        } else {
+            column = 1;
+        }
+    }
+    (spots, line + usize::from(column > 0))
 }
 
 /// The panel's size without its shadow: the list only while it waits.
-/// `pins` rows are a grid of their own, then `commands` rows another.
-pub fn panel_size(pins: usize, commands: usize, list: bool) -> (f32, f32) {
-    let all = lines(pins) + lines(commands);
+/// The pin rows are a grid of their own that takes `pins` lines, then the
+/// command rows another that takes `commands` lines.
+pub(crate) fn panel_size_of_lines(pins: usize, commands: usize, list: bool) -> (f32, f32) {
+    let all = pins + commands;
     let list = if list && all > 0 {
         let between = if pins > 0 && commands > 0 {
             GROUP_GAP

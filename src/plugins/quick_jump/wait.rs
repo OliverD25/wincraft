@@ -1,6 +1,6 @@
 //! The wait after QuickJump's shortcut (Win+`) and what the next key does
-//! with the window in front: jump, add, put at a number, unpin, or open
-//! Quick access. The host's chord tip shows the keys that can follow while
+//! with the window in front: jump, add, put at a number or a letter,
+//! unpin, or open Quick access. The host's chord tip shows the keys that can follow while
 //! it waits, and how the wait ended.
 
 use std::time::Instant;
@@ -20,10 +20,10 @@ use super::{live, Engine, Waiting, WM_APP_KEY};
 /// Which shortcut started the wait.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// The jump shortcut: a digit jumps.
+    /// The jump shortcut: a digit or a letter jumps.
     Jump,
-    /// The pin shortcut, when the user gave it keys: a digit puts the
-    /// window in front at that number.
+    /// The pin shortcut, when the user gave it keys: a digit or a letter
+    /// puts the window in front at that place.
     Pin,
 }
 
@@ -42,9 +42,12 @@ pub enum Act {
 
 pub fn act(mode: Mode, key: Key) -> Act {
     let slot = |digit: u8| pins::slot_of_digit(digit).unwrap_or(0);
+    let letter = |letter: u8| pins::SLOTS + letter as usize;
     match (mode, key) {
         (Mode::Jump, Key::Digit(digit)) => Act::Jump(slot(digit)),
+        (Mode::Jump, Key::Letter(l)) => Act::Jump(letter(l)),
         (Mode::Pin, Key::Digit(digit)) | (_, Key::AltDigit(digit)) => Act::PutAt(slot(digit)),
+        (Mode::Pin, Key::Letter(l)) | (_, Key::AltLetter(l)) => Act::PutAt(letter(l)),
         (_, Key::Add) => Act::Add,
         (_, Key::Unpin) => Act::Unpin,
         (_, Key::Access) => Act::Access,
@@ -54,26 +57,30 @@ pub fn act(mode: Mode, key: Key) -> Act {
     }
 }
 
-/// The keys the tip lists: each pinned window by its number while the
-/// jump shortcut waits, then what the other keys do.
+/// What the keys that put the window at a place do.
+const PUT_AT: &str = "Put this window at a number or letter";
+
+/// The keys the tip lists: each pinned window by its key (the numbers,
+/// then the letters) while the jump shortcut waits, then what the other
+/// keys do.
 pub fn rows(mode: Mode, views: &[SlotView]) -> Vec<Row> {
     let mut rows = Vec::new();
     match mode {
         Mode::Jump => {
             for view in views {
-                rows.push(Row::new(view.digit.to_string(), view.title_line()));
+                rows.push(Row::new(view.key.to_string(), view.title_line()));
             }
             rows.push(Row::new("`", "Open quick access"));
-            rows.push(Row::new("A", "Add this window"));
-            rows.push(Row::new("Alt+1\u{2013}0", "Put this window at a number"));
+            rows.push(Row::new("Shift+A", "Add this window"));
+            rows.push(Row::new("Alt+1\u{2013}0 \u{b7} Alt+A\u{2013}Z", PUT_AT));
         }
         Mode::Pin => {
-            rows.push(Row::new("1\u{2013}0", "Put this window at a number"));
-            rows.push(Row::new("A", "Add this window"));
+            rows.push(Row::new("1\u{2013}0 \u{b7} A\u{2013}Z", PUT_AT));
+            rows.push(Row::new("Shift+A", "Add this window"));
             rows.push(Row::new("`", "Open quick access"));
         }
     }
-    rows.push(Row::new("U", "Unpin this window"));
+    rows.push(Row::new("Shift+U", "Unpin this window"));
     rows
 }
 
@@ -225,7 +232,10 @@ impl Engine {
         };
         let held = held(self.keys_of(mode));
         for stroke in news.taken {
-            let act = act(mode, keys::kind(stroke, &[]));
+            let act = act(
+                mode,
+                keys::kind(keys::without_held_shift(stroke, held), &[]),
+            );
             if act == Act::Nothing {
                 continue;
             }
@@ -315,7 +325,9 @@ impl Engine {
         }
         let done = self.place(act, target);
         match done {
-            Pinned::New { .. } | Pinned::Moved { .. } => chord_tip::hide(owner),
+            Pinned::New { .. } | Pinned::Moved { .. } | Pinned::Took { .. } => {
+                chord_tip::hide(owner)
+            }
             Pinned::Same { at } => self.refuse(key, notice::already(at)),
             Pinned::Full => self.refuse(key, notice::FULL.to_string()),
         }
@@ -329,13 +341,10 @@ impl Engine {
         if !done.changed() {
             return done;
         }
-        let name = match done {
-            Pinned::New { at } | Pinned::Moved { to: at, .. } => self
-                .slots
-                .get(at)
-                .map_or_else(|| window.app_name(), |pin| pin.name().to_string()),
-            _ => window.app_name(),
-        };
+        let name = done
+            .at()
+            .and_then(|at| self.slots.get(at))
+            .map_or_else(|| window.app_name(), |pin| pin.name().to_string());
         let message = notice::pinned(&name, &done);
         log::info!("QuickJump: {}", message.text);
         self.save();
@@ -353,7 +362,7 @@ impl Engine {
         }
     }
 
-    /// Quick access's R (or "Re-pin the window I was in") on the card at
+    /// Quick access's Shift+R (or "Re-pin the window I was in") on the card at
     /// `slot`: the window in front when Quick access opened takes the
     /// card's place with its label. A card whose window is open keeps it.
     pub(super) fn repin(&mut self, slot: usize) {
@@ -362,7 +371,10 @@ impl Engine {
             return;
         };
         if super::find(pin, &self.live).is_some() {
-            log::info!("QuickJump: number {} is open; nothing to re-pin", slot + 1);
+            log::info!(
+                "QuickJump: {} is open; nothing to re-pin",
+                pins::place_name(slot)
+            );
             return;
         }
         let before = self.before_list;
@@ -385,7 +397,7 @@ impl Engine {
         self.notify(message, Some((undo, text)));
     }
 
-    /// Takes the pin at `slot` out; its number is free now.
+    /// Takes the pin at `slot` out; its place is free now.
     pub(super) fn unpin(&mut self, slot: usize) {
         if let Some((pin, undo)) = self.slots.remove(slot) {
             let message = notice::removed(pin.name(), slot);
@@ -450,6 +462,8 @@ mod tests {
         assert_eq!(act(Mode::Jump, Key::Cancel), Act::Cancel);
         assert_eq!(act(Mode::Jump, Key::Other), Act::Unassigned);
         assert_eq!(act(Mode::Jump, Key::Again), Act::Nothing);
+        assert_eq!(act(Mode::Jump, Key::Letter(2)), Act::Jump(12), "C");
+        assert_eq!(act(Mode::Jump, Key::AltLetter(0)), Act::PutAt(10), "A");
     }
 
     #[test]
@@ -457,6 +471,8 @@ mod tests {
         assert_eq!(act(Mode::Pin, Key::Digit(4)), Act::PutAt(3));
         assert_eq!(act(Mode::Pin, Key::AltDigit(4)), Act::PutAt(3));
         assert_eq!(act(Mode::Pin, Key::Add), Act::Add);
+        assert_eq!(act(Mode::Pin, Key::Letter(0)), Act::PutAt(10), "A");
+        assert_eq!(act(Mode::Pin, Key::AltLetter(25)), Act::PutAt(35), "Z");
     }
 
     #[test]
@@ -477,9 +493,12 @@ mod tests {
                 ("1", "Wincraft"),
                 ("2", "Dashboards"),
                 ("`", "Open quick access"),
-                ("A", "Add this window"),
-                ("Alt+1\u{2013}0", "Put this window at a number"),
-                ("U", "Unpin this window"),
+                ("Shift+A", "Add this window"),
+                (
+                    "Alt+1\u{2013}0 \u{b7} Alt+A\u{2013}Z",
+                    "Put this window at a number or letter"
+                ),
+                ("Shift+U", "Unpin this window"),
             ]
         );
         assert_eq!(
@@ -489,8 +508,31 @@ mod tests {
         );
         assert_eq!(pin_rows(Mode::Pin, &views), 0);
         let pin = rows_for_pin();
-        assert_eq!(pin[0].key, "1\u{2013}0");
-        assert_eq!(pin.last().map(|row| row.key.as_str()), Some("U"));
+        assert_eq!(pin[0].key, "1\u{2013}0 \u{b7} A\u{2013}Z");
+        assert_eq!(pin[0].text, "Put this window at a number or letter");
+        assert_eq!(pin[1].key, "Shift+A");
+        assert_eq!(pin[2].key, "`");
+        assert_eq!(pin.last().map(|row| row.key.as_str()), Some("Shift+U"));
+    }
+
+    #[test]
+    fn the_jump_tip_lists_the_numbers_then_the_letters() {
+        let mut slots = list(&["Wincraft"]);
+        slots.pin(
+            pins::SLOTS + 19,
+            super::super::pins::tests::pin("Terminal", Some(9)),
+        );
+        slots.pin(
+            pins::SLOTS + 1,
+            super::super::pins::tests::pin("GitHub", Some(8)),
+        );
+        let views = slot_views(&slots, &[], 0);
+        let keys: Vec<String> = rows(Mode::Jump, &views)
+            .iter()
+            .take(pin_rows(Mode::Jump, &views))
+            .map(|row| row.key.clone())
+            .collect();
+        assert_eq!(keys, ["1", "B", "T"]);
     }
 
     fn rows_for_pin() -> Vec<Row> {

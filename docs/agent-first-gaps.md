@@ -85,7 +85,7 @@ Legend: Cmd = a CLI command exists; MCP = an MCP tool exists; JSON = output is J
 | LayoutKeeper | Restore layout, Save layout now, move window left/right in taskbar (4 commands, 4 hotkeys) | no | no | no | no | M | Y (`on_hotkey`/`on_palette_command`) | small | `src/plugins/layout_keeper/mod.rs`, `requests.rs:47-62` |
 | ScreenDimmer | Wake all monitors, test monitors again, darkness | no | no | no | no | L / M | Y | small | `src/plugins/screen_dimmer/mod.rs:634` |
 | WindowDeck | Open, taskbar hover on/off; card right-click actions (close window, move, group) | no | no | no | no | L / H (close) | P: commands Y; strip and card menus are UI | big | `src/plugins/window_deck/`, ui-map "WindowDeck card, right-click menu" |
-| QuickJump | Jump to a pinned window, pin this window | no | no | no | no | L / M | P: "pin" asks a prompt | small | `src/plugins/quick_jump/mod.rs`, `ui_bridge.rs:742` |
+| QuickJump | Jump to a pinned window, pin this window | no | no | no | no | L / M | P: "pin" asks a prompt | **partly done (Q1): `pins list`, `pins put <pin> <place>` and `pins remove <place>` read and change the Quick access pins, numbers and letters (JSON, `--dry-run`, read back, audit line); jumping to a pin is not a door yet**; was: small | `src/plugins/quick_jump/mod.rs`, `ui_bridge.rs:742` |
 | WindowNamer | Rename the active window, clear all names | no | no | no | no | M | P: rename asks for a name through a prompt (`PromptAnswer`) | small | `requests.rs:270`, `ui_bridge.rs:742` |
 | ShortcutManager | Open, show free combinations | no | no | no | no | L | Y | small | `src/plugins/shortcut_detector/` |
 | LanguageIndicator | Show current input language | no | no | no | no | L | Y | small | `src/plugins/language_indicator/` |

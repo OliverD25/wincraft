@@ -378,7 +378,18 @@ down one, as with QuickJump's Put at number. A chat that has a number shows **Qu
 {n}** instead (the same list, to move it) and **Remove the Quick access
 number**. QuickJump shows its usual notice with Undo.
 
-A chat with a number shows its digit in a small box with an accent outline
+Under it, **Give a Quick access letter** gives the chat one of the letters
+A to Z instead, so `` Win+` `` and that letter reach it. Its submenu is a
+grid of the 26 letters in six columns, each with what holds it now or
+"free"; click a letter or press its key. A letter another window or chat
+holds goes to this chat, and that one is unpinned, as it had no other
+place; QuickJump's notice names both, with Undo. A chat holds one place, a
+number or a letter: a chat with a letter shows **Quick access letter {L}**
+(the grid, its own letter in an accent frame, to move it) and **Remove the
+Quick access letter**, and no number items. Letters are never filled by
+themselves: **First free number** takes a number.
+
+A chat with a number or a letter shows it in a small box with an accent outline
 after its mark (the keyboard's digits sit in plain boxes before the mark).
 Rest the mouse on the box to see the keys. Mini mode does not show it. The
 setting **Quick access numbers** (under **View**, on by default) hides the
@@ -405,8 +416,8 @@ gap. To reorder, drag a favorite inside the group, or pick it and press
 `Alt+Up` or `Alt+Down`; the numbers follow at once. If you gave a number
 by hand to another window and a favorite needs it, that pin moves after
 the favorites to the next free number, and QuickJump shows its notice with
-Undo. A favorite has no **Give a Quick access number**: its place is its
-number. **Move to group** on a favorite picks the group it goes back to.
+Undo. A favorite has no **Give a Quick access number** and no **Give a
+Quick access letter**: its place is its number. **Move to group** on a favorite picks the group it goes back to.
 
 The order is the setting `claude_deck.favorites`, so agents change it too:
 `wincraft favorites list`, `add`, `remove` and `move <chat> <place>`, each

@@ -19,18 +19,18 @@ pub struct Slots {
 
 /// What a row of a pinned slot says.
 pub fn row(view: &SlotView, jump_keys: &str) -> ResultItem {
-    let digit = view.digit;
+    let key = view.key;
     let subtitle = match view.state {
         State::NotOpen => view.closed_note().to_string(),
         State::InFront => "in front".to_string(),
         _ if view.place.is_empty() => view.title.clone(),
         _ => view.place.clone(),
     };
-    // A single press with the digit after it reads as two steps; a chord
-    // with a digit after it would need three, which keycaps cannot show.
+    // A single press with the key after it reads as two steps; a chord
+    // with a key after it would need three, which keycaps cannot show.
     let keys = shortcuts::parse(jump_keys)
         .filter(|keys| !keys.is_chord())
-        .map(|_| format!("{jump_keys}, {digit}"))
+        .map(|_| format!("{jump_keys}, {key}"))
         .unwrap_or_default();
     let icon = match view.hwnd {
         Some(hwnd) => IconRef::Window {
@@ -41,7 +41,7 @@ pub fn row(view: &SlotView, jump_keys: &str) -> ResultItem {
     };
     ResultItem {
         group: GROUP.to_string(),
-        title: format!("Jump to {digit} \u{b7} {}", view.name),
+        title: format!("Jump to {key} \u{b7} {}", view.name),
         subtitle,
         icon,
         keys,
@@ -159,7 +159,7 @@ mod tests {
     #[test]
     fn a_chord_or_no_shortcut_leaves_the_keys_out() {
         let view = SlotView {
-            digit: 3,
+            key: '3',
             name: "Claude".to_string(),
             state: State::Open,
             ..SlotView::default()

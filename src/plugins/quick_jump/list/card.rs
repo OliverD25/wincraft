@@ -181,7 +181,7 @@ pub(super) fn draw_card(
     painter.text(
         cap.center() - vec2(0.0, 1.0),
         Align2::CENTER_CENTER,
-        card.digit.to_string(),
+        card.key.to_string(),
         theme::semibold(15.0),
         cap_text,
     );

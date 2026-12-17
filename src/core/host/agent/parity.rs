@@ -257,6 +257,7 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
                     word.replace("[.<action>]", "")
                         .replace("<plugin>.<key>", "a.b")
                         .replace("<number>", "1")
+                        .replace("<place>", "C")
                         .replace(['<', '>'], "")
                 }),
         );

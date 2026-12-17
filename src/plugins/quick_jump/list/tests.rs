@@ -43,7 +43,7 @@ fn frames(view: &View, state: &mut ListUi, frames: Vec<Vec<egui::Event>>) -> Vec
         .into_iter()
         .map(|events| (ThemeName::Classic, events))
         .chain(themes);
-    let size = window_size(view.slots.len(), true);
+    let size = window_size(super::sections::Sections::new(view.slots.len(), 0), true);
     for (name, events) in steps {
         theme::apply(&ctx, name, crate::core::config::ThemeChoice::Dark);
         let input = egui::RawInput {
@@ -190,7 +190,7 @@ fn run(
         ThemeName::Classic,
         crate::core::config::ThemeChoice::Dark,
     );
-    let size = window_size(view.slots.len(), true);
+    let size = window_size(super::sections::Sections::new(view.slots.len(), 0), true);
     let mut out = Vec::new();
     for events in frames {
         let input = egui::RawInput {
@@ -249,7 +249,7 @@ fn a_card_dragged_onto_another_place_sends_the_move() {
 #[test]
 fn with_a_gap_the_cards_send_their_own_numbers() {
     let view = gapped();
-    assert_eq!(view.slots[1].digit, 9);
+    assert_eq!(view.slots[1].key, '9');
     let mut state = ListUi::default();
     let out = draw(&view, &mut state, vec![key(Key::Num9)]);
     assert!(out.contains(&Outcome::Send(Request::Jump(8))), "{out:?}");
@@ -328,4 +328,41 @@ fn shift_f10_opens_the_card_menu_and_esc_closes_only_the_menu() {
     );
     assert!(!out.contains(&Outcome::Close), "Quick access stays open");
     assert!(!egui::Popup::is_any_open(&ctx), "the menu closed");
+}
+
+#[test]
+fn quick_access_with_two_numbers_and_two_letters_draws_with_no_text_on_text() {
+    use crate::core::quick_pins::{painted, SLOTS};
+    let mut slots = list(&["Claude", "Code"]);
+    slots.pin(SLOTS, super::super::pins::tests::pin("Mail", Some(3)));
+    slots.pin(SLOTS + 2, super::super::pins::tests::pin("Notes", Some(4)));
+    let view = view_of(slots);
+    let size = window_size(super::sections::Sections::new(2, 2), false);
+    // Claude's card is open; Mail's is not, so it adds the Shift+R hint.
+    for selected in [0, 2] {
+        let mut state = ListUi {
+            selected,
+            ..ListUi::default()
+        };
+        let mut out = Vec::new();
+        for texts in painted::texts(size, |ui| grid::contents(ui, &view, &mut state, &mut out)) {
+            let words: Vec<&str> = texts.iter().map(|(text, _)| text.as_str()).collect();
+            for name in [
+                "Claude", "Code", "Mail", "Notes", "Numbers", "Letters", "Close",
+            ] {
+                assert!(
+                    words.iter().any(|text| text.contains(name)),
+                    "{name} missing: {words:?}"
+                );
+            }
+            assert!(
+                words.iter().all(|text| !text.contains('\u{2026}')),
+                "cut: {words:?}"
+            );
+            assert_eq!(painted::overlaps(&texts), Vec::<(String, String)>::new());
+            assert_eq!(painted::off_screen(&texts, size), Vec::<String>::new());
+        }
+        assert!(out.is_empty(), "drawing alone asks nothing: {out:?}");
+        assert!(window_of(&state).is_null(), "no real window is touched");
+    }
 }
