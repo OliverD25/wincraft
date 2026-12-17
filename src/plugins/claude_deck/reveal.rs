@@ -8,7 +8,9 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::WindowsAndMessaging::{IsWindow, SW_RESTORE, SW_SHOW};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, IsWindow, SW_RESTORE, SW_SHOW,
+};
 
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
@@ -99,6 +101,16 @@ pub(super) fn covered_again(state: &mut DeckUi) {
     state.reveal.covered_again(Instant::now());
 }
 
+/// The line around the window: the accent while it has the keyboard, so
+/// the user sees where the keys go; the normal grey border otherwise.
+pub(super) fn frame_colour(tokens: &Tokens, has_keyboard: bool) -> egui::Color32 {
+    if has_keyboard {
+        tokens.accent
+    } else {
+        tokens.border
+    }
+}
+
 /// Finds the window egui made, gives it rounded corners and a border, and
 /// puts it where it was the first time.
 pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens) {
@@ -118,9 +130,11 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
     }
     dpi_follow::follow(state.window);
     super::monitors::watch(state.window);
-    if state.border != Some(tokens.border) {
-        state.border = Some(tokens.border);
-        dwm_thumbs::round_corners(state.window as HWND, theme::colorref(tokens.border));
+    let has_keyboard = unsafe { GetForegroundWindow() } == state.window as HWND;
+    let border = frame_colour(tokens, has_keyboard);
+    if state.border != Some(border) {
+        state.border = Some(border);
+        dwm_thumbs::round_corners(state.window as HWND, theme::colorref(border));
     }
     if !std::mem::replace(&mut state.placed, true) {
         if state.kept.is_none() {

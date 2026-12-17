@@ -52,6 +52,9 @@ and which one is idle.
   opens ClaudeDeck with the menu open.
 - Drag the header to move the window, and its edges to resize it. It opens
   again at the same place and size.
+- Focus frame: while ClaudeDeck has the keyboard, the thin line around the
+  whole window is the accent colour; when another window has the keyboard
+  it is the normal grey border. Mini mode's column does the same.
 - Across monitors: `Win+Shift+←` and `Win+Shift+→` move ClaudeDeck to the
   monitor on the left or right, as for any window. It goes to the place it
   had last on that monitor; the first time there it keeps the same distance
