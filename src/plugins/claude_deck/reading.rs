@@ -9,6 +9,7 @@ use crate::core::{animations, claude_sessions, claude_windows};
 
 use super::arrange::arrange;
 use super::data;
+use super::demo;
 use super::forks;
 use super::keep;
 use super::news;
@@ -19,6 +20,9 @@ use super::window::DeckUi;
 /// Builds the chats again from what was read last. `cold_ms` is the cold
 /// time ("Cold after").
 pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
+    if demo::on() {
+        return demo::read(state, cold_ms);
+    }
     state.built = Some(Instant::now());
     state.started.get_or_insert_with(Instant::now);
     state.animate = animations::on();

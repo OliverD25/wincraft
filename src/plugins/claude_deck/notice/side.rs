@@ -39,7 +39,7 @@ pub(in crate::plugins::claude_deck) struct NoticeSide {
     timer: bool,
     pub(super) hover: bool,
     /// The held questions and approvals, shared with the Waits for you tab.
-    pub(super) answers: Handle,
+    pub(in crate::plugins::claude_deck) answers: Handle,
     /// The answer card, and the held question it shows.
     pub(super) answer: Option<AnswerWindow>,
     pub(super) answer_id: Option<String>,

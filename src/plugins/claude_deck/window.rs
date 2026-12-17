@@ -290,7 +290,7 @@ impl PluginWindow for DeckWindow {
             .with_title(TITLE)
             .with_decorations(false)
             .with_resizable(true)
-            .with_inner_size(SIZE)
+            .with_inner_size(super::demo::size().unwrap_or(SIZE))
             .with_min_inner_size(min_size(mini))
             // Shown by `reveal` once it is in its place.
             .with_visible(false);
@@ -301,6 +301,7 @@ impl PluginWindow for DeckWindow {
         let to_host = Arc::clone(&frame.to_host);
         ctx.show_viewport_deferred(viewport_id(), builder, move |ui, _class| {
             focus::track(ui.ctx());
+            super::demo::calm(ui.ctx());
             let (Ok(mut shared), Ok(mut state)) = (shared.lock(), state.lock()) else {
                 return;
             };

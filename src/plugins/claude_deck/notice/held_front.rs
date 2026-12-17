@@ -36,8 +36,9 @@ impl ClaudeDeck {
     /// Lets held questions go to the app when a Claude app window is in
     /// front: the ones of the chat it shows, or all of them.
     pub(in crate::plugins::claude_deck) fn front_check(&mut self) {
-        // Tests run while the tester's own Claude app may be in front.
-        if cfg!(test) {
+        // Tests run while the tester's own Claude app may be in front, and
+        // so does a scene picture of the invented card.
+        if cfg!(test) || super::super::demo::on() {
             return;
         }
         let holding = self

@@ -10,6 +10,7 @@ use crate::core::claude_windows;
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
 use super::super::arrange::hidden_chats;
+use super::super::demo;
 use super::super::front;
 use super::super::listed;
 use super::super::model::{self, Chat, Line, View};
@@ -112,7 +113,7 @@ pub(super) fn save(to_host: &HostChannel, key: &str, on: bool) {
 /// Asks the host for fresh data, and builds the chats again from what was
 /// read last.
 pub(super) fn refresh(state: &mut DeckUi, to_host: &HostChannel, cold_ms: u64) {
-    if state.asked.is_none_or(|at| at.elapsed() >= ASK_EVERY) {
+    if !demo::on() && state.asked.is_none_or(|at| at.elapsed() >= ASK_EVERY) {
         state.asked = Some(Instant::now());
         claude_windows::set_wanted(true);
         to_host.send(HostRequest::ClaudeDeckRefresh);
