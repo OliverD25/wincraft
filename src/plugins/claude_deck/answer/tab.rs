@@ -44,7 +44,6 @@ pub fn show(
     egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
-            state.digit_rows.clear();
             let mut menu_found = false;
             for held in open.iter().filter(|held| !listed(held)) {
                 ui.add_space(LIST_TOP_PAD);

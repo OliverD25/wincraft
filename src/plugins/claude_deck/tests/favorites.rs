@@ -517,7 +517,6 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
             &look,
             false,
             false,
-            None,
         ));
         boxes.push(rows::chat(
             ui.painter(),
@@ -526,7 +525,6 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
             &look,
             false,
             false,
-            None,
         ));
         boxes.push(rows::chat(
             ui.painter(),
@@ -535,7 +533,6 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
             &look,
             false,
             false,
-            None,
         ));
     });
     assert!(painted.has("2"), "a is favorite 2: {:?}", painted.texts);

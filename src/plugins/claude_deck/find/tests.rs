@@ -201,6 +201,7 @@ fn no_matches_say_so_and_the_letter_rules_keep_n_and_digits() {
     assert_eq!(opening_letter("n"), None);
     assert_eq!(opening_letter("N"), None);
     assert_eq!(opening_letter("3"), None);
+    assert_eq!(opening_letter("0"), None);
     assert_eq!(opening_letter(" "), None);
 }
 

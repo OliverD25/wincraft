@@ -1,6 +1,7 @@
 //! The keyboard in ClaudeDeck's list (design section 9). Up and Down pick a
-//! chat or a group, Home and End the first and the last, 1 to 9 the chat
-//! with that digit, Left and Right fold and unfold. Enter opens the chat
+//! chat or a group, Home and End the first and the last, 0 to 9 the chat
+//! that holds that Quick access number (the one `` Win+` `` and the digit
+//! opens), Left and Right fold and unfold. Enter opens the chat
 //! (or folds the group, the cold chats or the "Add a chat…" line; Space
 //! does that too; on a chat under that line Enter keeps it instead),
 //! Ctrl+Enter shows the chat in the Claude app's main window, Alt+Up and
@@ -19,6 +20,7 @@ use egui::{Key, Ui};
 use windows_sys::Win32::Foundation::HWND;
 
 use crate::core::clipboard;
+use crate::core::quick_pins;
 use crate::core::ui_bridge::HostChannel;
 
 use super::drop::{self, kinds, Placed};
@@ -29,7 +31,7 @@ use super::menu;
 use super::model::{Fold, Line};
 use super::note;
 use super::open_app;
-use super::select::DIGITS;
+use super::select::NUMBER_KEYS;
 use super::servers;
 use super::window::{DeckUi, Pick};
 
@@ -58,9 +60,10 @@ struct Pressed {
 }
 
 impl Pressed {
-    /// A key that picks a line: the list then shows the digits.
-    fn picks(&self) -> bool {
-        self.up || self.down || self.home || self.end || self.digit.is_some()
+    /// A key that picks a line: the keyboard is then in use. A digit counts
+    /// only once it names a shown chat (see `quick_chat`).
+    fn picks(&self, by_digit: bool) -> bool {
+        self.up || self.down || self.home || self.end || by_digit
     }
 }
 
@@ -123,6 +126,19 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
         .collect()
 }
 
+/// The shown chat that holds Quick access number `digit` (0 to 9), the one
+/// `` Win+` `` and that digit opens. None when no chat holds it, or when
+/// its chat is not among the `picks` (a hidden chat, or one inside a
+/// folded group): nothing unfolds by itself.
+pub fn quick_chat(digit: usize, held: &[quick_pins::Held], picks: &[Pick]) -> Option<Pick> {
+    let slot = quick_pins::slot_of_key(&digit.to_string())?;
+    let session = held.iter().find(|h| h.slot == slot)?.session.as_deref()?;
+    picks
+        .iter()
+        .find(|pick| matches!(pick, Pick::Chat(id) if id == session))
+        .cloned()
+}
+
 /// The pick after (or before, `up`) the current one; the first or the last
 /// when nothing is picked.
 pub fn step<T: PartialEq + Clone>(picks: &[T], current: Option<&T>, up: bool) -> Option<T> {
@@ -167,7 +183,7 @@ fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
             left: i.key_pressed(Key::ArrowLeft),
             right: i.key_pressed(Key::ArrowRight),
             digit: (!i.modifiers.any())
-                .then(|| DIGITS.iter().position(|key| i.key_pressed(*key)))
+                .then(|| NUMBER_KEYS.iter().position(|key| i.key_pressed(*key)))
                 .flatten(),
             esc: i.key_pressed(Key::Escape),
             mini: i.modifiers.command && i.key_pressed(Key::M),
@@ -209,7 +225,10 @@ pub fn keys(
         // "Recently handled" comes after the server chats that wait.
         super::handled::last(&mut picks, &state.waits.order);
     }
-    if pressed.picks() {
+    let by_digit = pressed
+        .digit
+        .and_then(|n| quick_chat(n, &quick_pins::held()?, &picks));
+    if pressed.picks(by_digit.is_some()) {
         state.keyboard = true;
     }
     if pressed.alt && (pressed.up || pressed.down) {
@@ -232,10 +251,7 @@ pub fn keys(
     } else if pressed.end {
         picks.last().cloned()
     } else {
-        pressed
-            .digit
-            .and_then(|n| state.digit_rows.get(n))
-            .map(|id| Pick::Chat(id.clone()))
+        by_digit
     };
     if let Some(next) = next {
         state.selected = Some(next);

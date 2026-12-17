@@ -34,7 +34,7 @@ pub(super) use draw::{field, icon, marked, no_match, ROOM};
 pub const PLACEHOLDER: &str = "Search chats";
 pub const TIP: &str = "Search chats (Ctrl+F)";
 pub const CLEAR_TIP: &str = "Clear the search (Esc)";
-pub const KEEP_KEYS: &str = "N and 1\u{2013}9 keep their keys";
+pub const KEEP_KEYS: &str = "N and 0\u{2013}9 keep their keys";
 pub const ESC_CLEARS: &str = "Esc clears the search.";
 pub const NOT_SEARCHED: &str = "Hidden chats and server chats are not searched.";
 /// The name of the cold area's chats in the palette's second line.

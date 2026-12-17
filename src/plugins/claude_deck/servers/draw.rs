@@ -284,15 +284,7 @@ pub(super) fn row(
             if *greyed {
                 row_painter.multiply_opacity(OFFLINE_OPACITY);
             }
-            rows::chat(
-                &row_painter,
-                rect,
-                &row,
-                look,
-                response.hovered(),
-                selected,
-                None,
-            );
+            rows::chat(&row_painter, rect, &row, look, response.hovered(), selected);
             if response.clicked() {
                 terminal::open(server, chat.folder.as_deref());
             }

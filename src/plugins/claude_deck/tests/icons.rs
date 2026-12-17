@@ -237,7 +237,6 @@ fn a_rows_emoji_sits_between_the_mark_and_the_name_and_never_under_text() {
                     &look(&tokens, &settings),
                     false,
                     false,
-                    None,
                 );
             })
         };

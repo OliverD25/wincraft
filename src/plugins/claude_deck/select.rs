@@ -1,5 +1,5 @@
 //! Small rules for the keyboard and the tray count: which row the hotkey
-//! selects, which rows get the digits 1 to 9, and what the tray tooltip
+//! selects, and what the tray tooltip
 //! says.
 
 use std::collections::BTreeMap;
@@ -9,8 +9,9 @@ use egui::Key;
 use super::model::{Chat, Line, Mark};
 use super::window::Pick;
 
-/// The digits 1 to 9, in order.
-pub const DIGITS: [Key; 9] = [
+/// The digit keys 0 to 9, so the position in the list is the digit.
+pub const NUMBER_KEYS: [Key; 10] = [
+    Key::Num0,
     Key::Num1,
     Key::Num2,
     Key::Num3,
@@ -94,16 +95,6 @@ pub fn front_pick(lines: &[Line], front: isize, home: Option<(isize, &str)>) -> 
     lines
         .iter()
         .find_map(|line| shown(line, &|chat| chat.window == Some(front)))
-}
-
-/// The digit a chat row shows: the first nine chat rows on screen get 1
-/// to 9, top to bottom. `seen` counts the ones already numbered.
-pub fn digit_for(on_screen: bool, stand_in: bool, seen: &mut usize) -> Option<u8> {
-    if !on_screen || stand_in || *seen >= DIGITS.len() {
-        return None;
-    }
-    *seen += 1;
-    u8::try_from(*seen).ok()
 }
 
 /// How many listed chats wait for the user.

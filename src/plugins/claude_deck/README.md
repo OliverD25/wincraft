@@ -170,8 +170,10 @@ How WinCraft tells each status:
   folded group or under a folded chat, the folded line is selected; it
   does not unfold by itself.
 - `Up` and `Down` move, `Home` and `End` go to the first and the last line.
-- `1` to `9` pick the chat with that digit. While you use the keyboard, the
-  first nine chat rows on screen show their digit in a small box.
+- `0` to `9` pick the chat that holds that Quick access number: the same
+  chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
+  does nothing. Forks and chats without a number use the arrows, `Home`,
+  `End` and the search.
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -391,7 +393,7 @@ no window.
 Find a chat by typing instead of looking for it. On the **Chats** tab,
 press `Ctrl+F`, click the small magnifier at the right of the tabs, or just
 type a letter: a box opens under the tabs with that letter in it. `N` and
-the digits `1`–`9` keep their jobs (a note, a jump), so for a word that
+the digits `0`–`9` keep their jobs (a jump), so for a word that
 starts with N press `Ctrl+F` first. The list then shows only the chats
 whose name, note, project folder or group name holds the text; case does
 not matter, and the text can be anywhere in a word. A group whose name
@@ -442,7 +444,7 @@ Quick access letter**, and no number items. Letters are never filled by
 themselves: **First free number** takes a number.
 
 A chat with a number or a letter shows it in a small box with an accent outline
-after its mark (the keyboard's digits sit in plain boxes before the mark).
+after its mark (a digit key picks the chat that holds that number).
 Rest the mouse on the box to see the keys. Mini mode does not show it. The
 setting **Quick access numbers** (under **View**, on by default) hides the
 boxes; the numbers still work.

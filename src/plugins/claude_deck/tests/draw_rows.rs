@@ -147,7 +147,7 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
         model: true,
         ..Settings::default()
     };
-    let mut paint = |settings: &Settings, selected: bool, hovered: bool, key: Option<u8>| {
+    let mut paint = |settings: &Settings, selected: bool, hovered: bool| {
         let look = Look {
             tokens: &tokens,
             settings,
@@ -157,26 +157,17 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
             find: "",
         };
         screen.frame(Vec::new(), |ui| {
-            rows::chat(
-                ui.painter(),
-                row_rect(),
-                &line,
-                &look,
-                hovered,
-                selected,
-                key,
-            );
+            rows::chat(ui.painter(), row_rect(), &line, &look, hovered, selected);
         })
     };
-    let plain = paint(&full, false, false, None);
+    let plain = paint(&full, false, false);
     assert!(plain.has("Chat a"));
     assert!(plain.has("main"), "the branch");
     assert!(plain.has("Run the tests?"), "the text line");
-    let hovered = paint(&full, false, true, None);
-    let selected = paint(&full, true, false, Some(3));
+    let hovered = paint(&full, false, true);
+    let selected = paint(&full, true, false);
     assert!(hovered.shapes > plain.shapes, "a hover fill");
     assert!(selected.shapes > hovered.shapes, "a fill and a border");
-    assert!(selected.has("3"), "the digit's box");
 
     let bare = Settings {
         text: false,
@@ -186,7 +177,7 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
         mark: MarkStyle::Off,
         ..Settings::default()
     };
-    let painted = paint(&bare, false, false, None);
+    let painted = paint(&bare, false, false);
     assert!(painted.has("Chat a"));
     assert!(!painted.has("Run the tests?"));
     assert!(!painted.has("main"));
@@ -208,7 +199,7 @@ fn forks_stand_ins_and_folded_parents_are_drawn_differently() {
             find: "",
         };
         screen.frame(Vec::new(), |ui| {
-            rows::chat(ui.painter(), row_rect(), line, &look, false, false, None);
+            rows::chat(ui.painter(), row_rect(), line, &look, false, false);
         })
     };
     let top = line_of(chat("p", Some(r"E:\code\WinCraft"), 1));
@@ -282,7 +273,7 @@ fn a_long_name_is_cut_and_a_narrow_row_does_not_panic() {
         };
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 34.0));
         let painted = screen.frame(Vec::new(), |ui| {
-            rows::chat(ui.painter(), rect, &line, &look, false, false, Some(1));
+            rows::chat(ui.painter(), rect, &line, &look, false, false);
         });
         assert!(painted.shapes > 0, "width {width}");
     }

@@ -229,7 +229,7 @@ fn lifted(
                 badge: badge.or(c.badge),
                 ..(**c).clone()
             };
-            rows::chat(painter, rect, &line, look, false, false, None);
+            rows::chat(painter, rect, &line, look, false, false);
         }
         Line::Group(g) => {
             rows::group(painter, rect, g, look, GroupState::default());

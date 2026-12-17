@@ -24,7 +24,6 @@ use super::note;
 use super::quick_number;
 use super::rows::{self, GroupState, Look};
 use super::sections;
-use super::select;
 use super::window::{DeckUi, Pick, Rename};
 use drag::dragging;
 use pick::{apply, popup, Act};
@@ -52,7 +51,6 @@ pub(super) fn show(
     egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
-            state.digit_rows.clear();
             let mut menu_found = rows_of(
                 ui,
                 lines,
@@ -119,8 +117,6 @@ pub(super) fn rows_of(
     let mut family: Option<&str> = None;
     let mut cold = false;
     let mut menu_found = false;
-    // The digits go on from the rows drawn above.
-    let mut numbered = state.digit_rows.len();
     for (at, (line, kind)) in lines.iter().zip(&kinds).enumerate() {
         let height = height_of(at, line);
         let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height));
@@ -209,18 +205,12 @@ pub(super) fn rows_of(
                     can_open: c.chat.window.is_some(),
                     colour: &|colour| rows::colour_of(colour, look.tokens),
                 };
-                let quiet = c.stand_in || c.hidden || c.adding;
-                let key = select::digit_for(true, quiet, &mut numbered);
-                if key.is_some() {
-                    state.digit_rows.push(c.chat.id.clone());
-                }
                 let row = Row {
                     rect,
                     line: c,
                     group,
                     family: family.filter(|_| !waits_tab),
                     cold,
-                    key: key.filter(|_| state.keyboard),
                 };
                 let draw = Draw {
                     painter: &painter,
@@ -387,8 +377,6 @@ struct Row<'a> {
     family: Option<&'a str>,
     /// Under the cold line: no group, but it can still be dragged into one.
     cold: bool,
-    /// The digit shown before the mark.
-    key: Option<u8>,
 }
 
 /// One chat row. True when the mouse rests on it, for the hover panel.
@@ -420,7 +408,7 @@ fn chat_line(
     if state.drag.as_ref() == Some(&pick) {
         row_painter.multiply_opacity(0.4);
     }
-    let room = rows::note_room(row.rect, line, look.settings, row.key);
+    let room = rows::note_room(row.rect, line, look.settings);
     let noting = state.noting.as_ref().is_some_and(|n| n.id == line.chat.id);
     let without_note;
     let painted = if noting && line.note.is_some() {
@@ -444,15 +432,7 @@ fn chat_line(
     } else {
         look
     };
-    let quick_box = rows::chat(
-        &row_painter,
-        row.rect,
-        painted,
-        row_look,
-        hovered,
-        selected,
-        row.key,
-    );
+    let quick_box = rows::chat(&row_painter, row.rect, painted, row_look, hovered, selected);
     if noting {
         note::field(ui, room, state, look);
     }

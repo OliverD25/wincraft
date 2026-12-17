@@ -12,7 +12,7 @@
 //! reply), Left collapses it to its block line, Space does what the arrow
 //! does, Enter opens the chat.
 //! On a reply Space or Right opens it in place, Left closes it, Enter
-//! opens the chat. The digits 1 to 9 stay on the Chats tab.
+//! opens the chat. The digits 0 to 9 stay on the Chats tab.
 
 use egui::{Key, Ui};
 

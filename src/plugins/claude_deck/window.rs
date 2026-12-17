@@ -153,13 +153,11 @@ pub(super) struct DeckUi {
     pub(super) kept: Option<Place>,
     pub(super) started: Option<Instant>,
     pub(super) seen: Seen,
-    /// The keyboard is in use: the rows show their digits.
+    /// The keyboard is in use.
     pub keyboard: bool,
     /// When the hotkey opened the window and the keyboard has not reached
     /// it yet (`keeps_keyboard`).
     pub(super) keyboard_coming: Option<Instant>,
-    /// The chat ids the digits 1 to 9 pick, top to bottom.
-    pub digit_rows: Vec<String>,
     /// The hotkey opened the window: select the row it should.
     select_on_open: bool,
     /// The window in front when the list last looked, once chats are in.
@@ -369,9 +367,7 @@ impl PluginWindow for DeckWindow {
                     let rest = Rect::from_min_max(pos2(full.left(), top.bottom()), full.max);
                     news::draw::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
-            if settings.mini {
-                state.digit_rows = mini::first_nine(&lines);
-            } else {
+            if !settings.mini {
                 edges::resize(ui);
             }
             let (any_click, focused) = ui.ctx().input(|i| (i.pointer.any_click(), i.focused));

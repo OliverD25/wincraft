@@ -184,7 +184,6 @@ pub(super) fn show(
     }
     if waiting == 0 && state.waits.order.is_empty() {
         state.servers.keyed.clear();
-        state.digit_rows.clear();
         empty_words(ui, look.tokens, EMPTY);
         return;
     }

@@ -62,26 +62,19 @@ fn the_arrows_walk_the_list_and_home_and_end_jump_to_its_ends() {
     assert_eq!(selected(&deck), first);
     deck.key(Key::ArrowUp);
     assert_eq!(selected(&deck), first, "the top stays the top");
-    let painted = deck.settle();
-    assert!(painted.has("1"), "the row digits show: {:?}", painted.texts);
 }
 
 #[test]
-fn a_digit_picks_the_chat_with_that_number() {
+fn using_the_keyboard_paints_no_digit_boxes() {
     let mut deck = deck();
-    deck.key(Key::Num2);
-    let second = deck.state.digit_rows[1].clone();
-    assert_eq!(selected(&deck), format!("chat {second}"));
-    deck.key(Key::Num1);
+    let before = deck.settle().texts;
+    deck.key(Key::ArrowDown);
+    deck.key(Key::ArrowDown);
+    assert!(deck.state.keyboard);
+    let after = deck.settle().texts;
     assert_eq!(
-        selected(&deck),
-        format!("chat {}", deck.state.digit_rows[0])
-    );
-    deck.key(Key::Num9);
-    assert_eq!(
-        selected(&deck),
-        format!("chat {}", deck.state.digit_rows[0]),
-        "no ninth chat: nothing changes"
+        before, after,
+        "the keyboard adds no text to the rows, no pick digits"
     );
 }
 
@@ -262,18 +255,11 @@ fn the_mini_column_clicks_bring_windows_forward_and_the_button_goes_back_to_the_
     )));
     deck.click(pos2(180.0, mini::TOP / 2.0));
     assert_eq!(deck.clicked, [Click::Mini]);
-    assert!(!deck.state.digit_rows.is_empty());
-    assert_eq!(deck.state.digit_rows, mini::first_nine(&deck.lines()));
 }
 
 #[test]
 fn mini_mode_keys_pick_marks_and_a_group_mark_has_a_tip() {
     let mut deck = mini_deck();
-    deck.key(Key::Num1);
-    assert_eq!(
-        selected(&deck),
-        format!("chat {}", deck.state.digit_rows[0])
-    );
     deck.key(Key::ArrowDown);
     assert!(selected(&deck).starts_with("chat") || selected(&deck).starts_with("group"));
     let painted = deck.settle();
@@ -281,7 +267,17 @@ fn mini_mode_keys_pick_marks_and_a_group_mark_has_a_tip() {
         painted.shapes > 10,
         "a mark for each chat and a line between groups"
     );
-    let first = deck.state.digit_rows[0].clone();
+    let first = match &deck.lines()[mini::items(&deck.lines())
+        .iter()
+        .find_map(|item| match item {
+            mini::Item::Chat(at) => Some(*at),
+            _ => None,
+        })
+        .expect("a mark")]
+    {
+        Line::Chat(line) => line.chat.id.clone(),
+        _ => unreachable!(),
+    };
     let at = mark_at(&deck, &first);
     deck.rest(at, 12);
     deck.state.selected = None;

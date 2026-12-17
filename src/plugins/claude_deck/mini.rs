@@ -82,21 +82,6 @@ pub fn items(lines: &[Line]) -> Vec<Item> {
     items
 }
 
-/// The chats the digits 1 to 9 pick in mini mode: the first nine marks.
-pub fn first_nine(lines: &[Line]) -> Vec<String> {
-    items(lines)
-        .iter()
-        .filter_map(|item| match item {
-            Item::Chat(at) => match &lines[*at] {
-                Line::Chat(line) => Some(line.chat.id.clone()),
-                _ => None,
-            },
-            _ => None,
-        })
-        .take(9)
-        .collect()
-}
-
 fn item_height(item: &Item) -> f32 {
     match item {
         Item::Gap => 1.0,

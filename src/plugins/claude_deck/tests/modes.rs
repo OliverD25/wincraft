@@ -39,7 +39,6 @@ fn the_column_has_one_mark_per_chat_and_a_line_between_groups() {
         ["n", "|", "a1", "f", "a2"],
         "a fork keeps its place; the cold chats stay out"
     );
-    assert_eq!(mini::first_nine(&got), ["n", "a1", "f", "a2"]);
 
     let tops = mini::tops(&items);
     assert_eq!(tops[0], 6.0);

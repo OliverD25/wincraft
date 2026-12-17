@@ -203,9 +203,6 @@ fn window_frame(
             let rest = egui::Rect::from_min_max(egui::pos2(full.left(), top.bottom()), full.max);
             news::draw::body(ui, rest, &lines, &look, state, &bridge.to_host);
         });
-    if settings.mini {
-        state.digit_rows = mini::first_nine(&lines);
-    }
     if ui.ctx().input(|i| i.pointer.any_click() || !i.focused) {
         state.keyboard = false;
     }

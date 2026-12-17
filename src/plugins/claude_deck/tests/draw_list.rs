@@ -39,16 +39,6 @@ fn the_list_shows_groups_chats_forks_the_cold_line_and_the_header() {
     assert!(painted.has(COLD_TITLE), "the cold chat is folded away");
     assert!(!painted.has("Chat old"));
     assert!(painted.has("Chat not found"), "the stand-in");
-    assert!(
-        deck.state.digit_rows.len() >= 6,
-        "{:?}",
-        deck.state.digit_rows
-    );
-    assert!(deck.state.digit_rows.contains(&"n".to_string()));
-    assert!(
-        !deck.state.digit_rows.contains(&"gone".to_string()),
-        "a stand-in has no digit"
-    );
 }
 
 #[test]

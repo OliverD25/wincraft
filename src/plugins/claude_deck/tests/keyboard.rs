@@ -1,7 +1,9 @@
-//! The keyboard (stage 4): the row the hotkey selects, the digits, and the
+//! The keyboard (stage 4): the row the hotkey selects, the digit keys, and the
 //! tray count's words.
 
 use super::*;
+use crate::core::quick_pins;
+use crate::plugins::claude_deck::keys::quick_chat;
 use crate::plugins::claude_deck::select::*;
 use crate::plugins::claude_deck::window::Pick;
 
@@ -57,24 +59,53 @@ fn with_nothing_waiting_the_row_used_last_stays_selected() {
     assert_eq!(open_pick(&[], None), None);
 }
 
+fn pin(slot: usize, session: &str) -> quick_pins::Held {
+    quick_pins::Held {
+        slot,
+        name: session.into(),
+        session: Some(session.into()),
+        window: None,
+    }
+}
+
 #[test]
-fn the_digits_go_to_the_first_nine_chat_rows_on_screen() {
-    let mut seen = 0;
-    let rows: Vec<Option<u8>> = (0..12)
-        .map(|at| {
-            let on_screen = at >= 1;
-            let stand_in = at == 3;
-            digit_for(on_screen, stand_in, &mut seen)
-        })
-        .collect();
-    assert_eq!(rows[0], None, "off screen");
-    assert_eq!(rows[1], Some(1));
-    assert_eq!(rows[2], Some(2));
-    assert_eq!(rows[3], None, "a stand-in has no digit");
-    assert_eq!(rows[4], Some(3));
-    assert_eq!(rows[10], Some(9));
-    assert_eq!(rows[11], None, "only nine digits");
-    assert_eq!(DIGITS.len(), 9);
+fn a_digit_picks_the_chat_that_holds_that_quick_access_number() {
+    let shown = [
+        Pick::Chat("fav".into()),
+        Pick::Chat("hand".into()),
+        Pick::Chat("tenth".into()),
+        Pick::Group("g".into()),
+    ];
+    // Slot 0 is number 1 (a favorite), slot 4 is 5 (given by hand), slot 9
+    // is 0; slot 10 is the letter A, which no digit reaches.
+    let held = [
+        pin(0, "fav"),
+        pin(4, "hand"),
+        pin(9, "tenth"),
+        pin(10, "fav"),
+        pin(6, "hidden"),
+    ];
+    assert_eq!(quick_chat(1, &held, &shown), Some(Pick::Chat("fav".into())));
+    assert_eq!(
+        quick_chat(5, &held, &shown),
+        Some(Pick::Chat("hand".into()))
+    );
+    assert_eq!(
+        quick_chat(0, &held, &shown),
+        Some(Pick::Chat("tenth".into()))
+    );
+    assert_eq!(quick_chat(2, &held, &shown), None, "no chat holds 2");
+    assert_eq!(
+        quick_chat(7, &held, &shown),
+        None,
+        "its chat is not shown (hidden or in a folded group)"
+    );
+    assert_eq!(quick_chat(3, &[], &shown), None, "QuickJump holds nothing");
+    let pin = quick_pins::Held {
+        session: None,
+        ..pin(1, "a window pin")
+    };
+    assert_eq!(quick_chat(2, &[pin], &shown), None, "a pin that is no chat");
 }
 
 #[test]
