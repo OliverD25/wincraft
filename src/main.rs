@@ -210,6 +210,7 @@ fn main() {
         "--show-update-available",
         "--select-update",
         "--allow-hide-popup",
+        "--open-quick-access",
     ] {
         if !has_flag(&args, flag) {
             continue;
@@ -232,6 +233,8 @@ fn main() {
             scene.allow_hide_popup = true;
         } else if flag == "--show-window-hint" {
             scene.window_hint = true;
+        } else if flag == "--open-quick-access" {
+            scene.quick_access = true;
         } else {
             scene.restore_panel = true;
         }

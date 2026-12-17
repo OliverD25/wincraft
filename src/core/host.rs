@@ -97,6 +97,9 @@ const MENU_PLUGIN_ACTION_BASE: u32 = 1000;
 
 const DETECTOR_ID: &str = "shortcut_detector";
 const DETECTOR_OPEN_ACTION: u32 = 1;
+const QUICK_JUMP_ID: &str = "quick_jump";
+/// QuickJump's tray action "Open quick access".
+const QUICK_ACCESS_ACTION: u32 = 1;
 /// Window names go to this plugin, whichever plugin draws the strip.
 const NAMER_ID: &str = "window_namer";
 
@@ -312,6 +315,8 @@ pub struct SceneFlags {
     pub restore_panel: bool,
     /// Show the window hint around a test window of WinCraft's own.
     pub window_hint: bool,
+    /// Open QuickJump's Quick access, with the test instance's own pins.
+    pub quick_access: bool,
     /// Let the hover strip hide Windows' taskbar preview, for a supervised
     /// live test of it.
     pub allow_hide_popup: bool,
@@ -559,6 +564,9 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     }
     if flags.scene.window_hint {
         crate::core::window_hint::show_demo();
+    }
+    if flags.scene.quick_access {
+        run_tray_action(QUICK_JUMP_ID, QUICK_ACCESS_ACTION);
     }
     match flags.scene.settings {
         Some(SettingsTarget::Page(page)) => {
