@@ -307,6 +307,7 @@ impl PluginWindow for DeckWindow {
             // egui can draw the window once more after it was closed. That
             // frame must not find the dying window and mark it as placed.
             if !shared.open || shared.home.hidden {
+                super::monitor_keys::off("ClaudeDeck is hidden");
                 return;
             }
             let tokens = Tokens::get(ui.ctx());

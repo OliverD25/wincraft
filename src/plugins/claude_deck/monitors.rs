@@ -1,6 +1,7 @@
-//! ClaudeDeck across monitors. Windows moves the window in front to the
-//! next monitor on Win+Shift+Left or Right. ClaudeDeck lets it, then goes
-//! to the place it had last on that monitor, or, the first time there, as
+//! ClaudeDeck across monitors. On Win+Shift+Left or Right ClaudeDeck goes
+//! to the next monitor: by its own keys hook (`monitor_keys`), since
+//! Windows leaves a tray window where it is, or after Windows moved it.
+//! It goes to the place it had last on that monitor, or, the first time there, as
 //! far from the same edges as on the monitor it came from. Its size stays;
 //! it only shrinks when the monitor is too small for it.
 //!
@@ -16,19 +17,21 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, VK_DOWN, VK_LEFT, VK_LWIN, VK_RIGHT, VK_RWIN, VK_UP,
+    VK_DOWN, VK_LEFT, VK_LWIN, VK_RIGHT, VK_RWIN, VK_UP,
 };
 use windows_sys::Win32::UI::Shell::{
     DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    IsIconic, IsWindowVisible, IsZoomed, SetWindowPos, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, WINDOWPOS, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE, WM_NCDESTROY, WM_WINDOWPOSCHANGING,
+    GetForegroundWindow, IsIconic, IsWindowVisible, IsZoomed, SetWindowPos, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WINDOWPOS, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE,
+    WM_NCDESTROY, WM_WINDOWPOSCHANGING,
 };
 
 use crate::core::monitors::{self, Rect, Screen};
-use crate::core::{config, key_state, window_place};
+use crate::core::{config, instance, key_state, window_place};
 
+use super::monitor_keys;
 use super::place::{self, Place};
 use super::window::{keep_place, viewport_id, DeckUi};
 
@@ -49,6 +52,8 @@ const FRESH: Duration = Duration::from_secs(3);
 
 /// True between the start and the end of a drag or a resize by the mouse.
 static DRAGGING: AtomicBool = AtomicBool::new(false);
+/// True while ClaudeDeck moves itself, so the watcher leaves that move be.
+static SELF_MOVE: AtomicBool = AtomicBool::new(false);
 /// Where the window was when Windows started to move it by the keys.
 static KEY_MOVE: Mutex<Option<(Rect, Instant)>> = Mutex::new(None);
 /// Asks ClaudeDeck's window for a frame, so it answers the move at once.
@@ -219,10 +224,7 @@ fn note_key_move(hwnd: HWND) {
             *slot = Some((rect, Instant::now()));
         }
     }
-    let wake = WAKE.lock().ok().and_then(|wake| wake.clone());
-    if let Some(wake) = wake {
-        wake();
-    }
+    wake();
 }
 
 unsafe extern "system" fn proc(
@@ -238,7 +240,12 @@ unsafe extern "system" fn proc(
         WM_EXITSIZEMOVE => DRAGGING.store(false, Ordering::Relaxed),
         WM_WINDOWPOSCHANGING if lparam != 0 => {
             let flags = unsafe { (*(lparam as *const WINDOWPOS)).flags };
-            if flags & SWP_NOMOVE == 0 && !DRAGGING.load(Ordering::Relaxed) && arrow_keys_held() {
+            let ours = SELF_MOVE.load(Ordering::Relaxed);
+            if flags & SWP_NOMOVE == 0
+                && !ours
+                && !DRAGGING.load(Ordering::Relaxed)
+                && arrow_keys_held()
+            {
                 note_key_move(hwnd);
             }
         }
@@ -250,27 +257,21 @@ unsafe extern "system" fn proc(
     unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
 }
 
-/// Win+Shift+Left or Right that reached ClaudeDeck: Windows did not move
-/// it (it may leave a tray window alone), so it moves itself. -1 is left.
-fn own_keys(ctx: &egui::Context) -> Option<isize> {
-    // egui has no Win key; this thread's key state goes with its events.
-    let win = unsafe { GetKeyState(i32::from(VK_LWIN)) < 0 || GetKeyState(i32::from(VK_RWIN)) < 0 };
-    if !win {
-        return None;
+/// Asks ClaudeDeck's window for a frame now, from any thread.
+pub fn wake() {
+    let wake = WAKE.lock().ok().and_then(|wake| wake.clone());
+    if let Some(wake) = wake {
+        wake();
     }
-    ctx.input_mut(|i| {
-        if i.consume_key(egui::Modifiers::SHIFT, egui::Key::ArrowLeft) {
-            Some(-1)
-        } else if i.consume_key(egui::Modifiers::SHIFT, egui::Key::ArrowRight) {
-            Some(1)
-        } else {
-            None
-        }
-    })
 }
 
-/// One frame of ClaudeDeck's window: answers a move to another monitor
-/// that Windows made by the keys, or the keys that reached ClaudeDeck.
+fn rect_text(rect: Rect) -> String {
+    format!("{},{} to {},{}", rect[0], rect[1], rect[2], rect[3])
+}
+
+/// One frame of ClaudeDeck's window: keeps the monitor keys hook in only
+/// while ClaudeDeck has the keyboard, moves where the hook asked, and
+/// answers a move to another monitor that Windows made by the keys.
 pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     if state.window == 0 {
         return;
@@ -282,44 +283,104 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
         }
     }
     let hwnd = state.window as HWND;
-    let steady =
-        unsafe { IsIconic(hwnd) == 0 && IsZoomed(hwnd) == 0 && IsWindowVisible(hwnd) != 0 };
-    let step = own_keys(ctx);
-    let moved = KEY_MOVE.lock().ok().and_then(|mut slot| slot.take());
-    if !steady {
-        return;
+    let shown = unsafe { IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 };
+    let has_keyboard = unsafe { GetForegroundWindow() } == hwnd;
+    let test_copy = instance::is_test();
+    if test_copy && has_keyboard {
+        monitor_keys::say_test_copy();
     }
-    let screens = monitors::screens();
+    let want = monitor_keys::wanted(has_keyboard, shown, test_copy);
+    let why = if want {
+        "ClaudeDeck has the keyboard"
+    } else if !shown {
+        "ClaudeDeck is hidden"
+    } else {
+        "ClaudeDeck lost the keyboard"
+    };
+    monitor_keys::keep(state.window, want, why);
+    if let Some(line) = monitor_keys::take_seen() {
+        log::info!("{line}");
+    }
+    let step = monitor_keys::take_step();
+    let moved = KEY_MOVE.lock().ok().and_then(|mut slot| slot.take());
+    let steady = shown && unsafe { IsZoomed(hwnd) == 0 };
     if let Some(step) = step {
+        let side = if step < 0 { "left" } else { "right" };
+        if !steady {
+            log::info!("ClaudeDeck: no move to the {side}: the window is hidden or maximised");
+            return;
+        }
+        let screens = monitors::screens();
         let (Some(from), Some(before)) = (
             monitors::screen_of(hwnd, &screens),
             window_place::rect(hwnd),
         ) else {
+            log::info!("ClaudeDeck: no move to the {side}: its monitor was not found");
             return;
         };
         let to = step_screen(from, step, screens.len());
-        if to != from {
-            go_to(state, &screens, from, to, before);
+        if to == from {
+            log::info!("ClaudeDeck: no move to the {side}: only one monitor");
+            return;
         }
+        log::info!("ClaudeDeck: the keys move it to the monitor on the {side}");
+        go_to(state, &screens, from, to, before);
         return;
     }
     let Some((before, _)) = moved.filter(|(_, at)| at.elapsed() < FRESH) else {
         return;
     };
+    if !steady {
+        log::info!("ClaudeDeck: Windows moved it by the keys; not followed: hidden or maximised");
+        return;
+    }
+    let screens = monitors::screens();
     let (Some(from), Some(to)) = (
         monitors::screen_at(before, &screens),
         monitors::screen_of(hwnd, &screens),
     ) else {
         return;
     };
-    if from != to {
-        go_to(state, &screens, from, to, before);
+    if from == to {
+        return;
     }
+    log::info!("ClaudeDeck: Windows moved it by the keys to another monitor; it follows");
+    go_to(state, &screens, from, to, before);
 }
 
 /// Puts the window on monitor `to` by `choose`. It was at `before` on
 /// monitor `from`.
 fn go_to(state: &mut DeckUi, screens: &[Screen], from: usize, to: usize, before: Rect) {
+    // The watcher must not take this move for one Windows made.
+    SELF_MOVE.store(true, Ordering::Relaxed);
+    let chosen = place_on(state, screens, from, to, before);
+    SELF_MOVE.store(false, Ordering::Relaxed);
+    let (source, target) = (screens[from], screens[to]);
+    match chosen {
+        Some((rect, remembered)) => log::info!(
+            "ClaudeDeck: monitor {} to monitor {}; placed at {} ({})",
+            rect_text(source.rect),
+            rect_text(target.rect),
+            rect_text(rect),
+            if remembered {
+                "its last place there"
+            } else {
+                "the same edge distances"
+            }
+        ),
+        None => log::info!("ClaudeDeck: no move: its window rectangle could not be read"),
+    }
+}
+
+/// `go_to`'s work. Returns the place it chose and whether it was the
+/// remembered one.
+fn place_on(
+    state: &mut DeckUi,
+    screens: &[Screen],
+    from: usize,
+    to: usize,
+    before: Rect,
+) -> Option<(Rect, bool)> {
     let hwnd = state.window as HWND;
     let (source, target) = (screens[from], screens[to]);
     let mini = state.mini_on == Some(true);
@@ -335,9 +396,7 @@ fn go_to(state: &mut DeckUi, screens: &[Screen], from: usize, to: usize, before:
         // the size below is the one it has there.
         window_place::place_at(hwnd, (target.work[0], target.work[1]));
     }
-    let Some([left, top, right, bottom]) = window_place::rect(hwnd) else {
-        return;
-    };
+    let [left, top, right, bottom] = window_place::rect(hwnd)?;
     let remembered = load(&path()).get(&key(target.rect)).copied();
     let rect = choose(
         source.work,
@@ -373,6 +432,7 @@ fn go_to(state: &mut DeckUi, screens: &[Screen], from: usize, to: usize, before:
     } else {
         keep_place(state);
     }
+    Some((rect, remembered.is_some()))
 }
 
 #[cfg(test)]

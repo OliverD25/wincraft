@@ -56,7 +56,12 @@ and which one is idle.
   whole window is the accent colour; when another window has the keyboard
   it is the normal grey border. Mini mode's column does the same.
 - Across monitors: `Win+Shift+←` and `Win+Shift+→` move ClaudeDeck to the
-  monitor on the left or right, as for any window. It goes to the place it
+  monitor on the left or right, going round at the ends. Windows does not
+  move a tray window on these keys, so while ClaudeDeck has the keyboard,
+  and only then, it takes these two combinations itself with a keyboard
+  hook (every other key goes on untouched, and the Start menu does not
+  open when Win goes up). When Windows does move it (with **Live in the
+  tray** off), ClaudeDeck follows the same way. It goes to the place it
   had last on that monitor; the first time there it keeps the same distance
   to the same edges (20 px from the right and 40 px from the bottom stays
   so). Its size stays; it shrinks only when that monitor is too small. Mini

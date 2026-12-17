@@ -80,6 +80,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
 /// it wanted read and the list of open chat windows.
 pub(in crate::plugins::claude_deck) fn forget(state: &mut DeckUi) {
     front::stop();
+    super::super::monitor_keys::off("ClaudeDeck closed");
     if state.window != 0 {
         keep_place(state);
         taskbar::release(state.window);

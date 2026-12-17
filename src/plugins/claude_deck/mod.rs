@@ -39,6 +39,7 @@ mod menu_keys;
 mod mini;
 mod model;
 mod modes;
+mod monitor_keys;
 mod monitors;
 mod motion;
 mod news;
@@ -779,6 +780,7 @@ impl WinCraftPlugin for ClaudeDeck {
         self.stop_tray();
         self.notice_stop();
         front::stop();
+        monitor_keys::off("the plugin is off");
     }
 }
 
