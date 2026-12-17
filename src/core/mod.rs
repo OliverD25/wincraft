@@ -61,6 +61,7 @@ pub mod release_notes;
 pub mod server_jobs;
 pub mod server_mark;
 pub mod session;
+pub mod settings_index;
 pub mod sha256;
 pub mod shortcuts;
 pub mod strip_groups;
