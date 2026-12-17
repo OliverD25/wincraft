@@ -52,6 +52,21 @@ Done when:
 - [ ] `Shift+R` re-pins, and `R` is a letter place
 Links:
 
+## Stage M1: ClaudeDeck across monitors
+
+Status: planned (added 2026-12-17 on the creator's word)
+Size: S
+Goal: `Win+Shift+←` / `Win+Shift+→` moves ClaudeDeck to the next monitor, to the place it was last left there, not full screen.
+Scope:
+- ClaudeDeck remembers its place per monitor, and the places survive a restart
+- the first time on a monitor: the same distance to the same edges as on the monitor it came from
+- the size stays; it shrinks only when the target monitor is too small, and never grows
+- works in mini mode and with "Live in the tray"; if Windows ignores the keys for ClaudeDeck, ClaudeDeck takes them while it has the keyboard
+Done when:
+- [ ] `Win+Shift+→` and `Win+Shift+←` move ClaudeDeck to the next monitor, to its last place there
+- [ ] after a restart, the per-monitor places are still used
+Links:
+
 ## Stage A2: MCP tools
 
 Status: draft
