@@ -13,11 +13,12 @@ use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
 use crate::plugins::claude_deck::favorites::cli::{self as favorites, Verb as FavoritesVerb};
+use crate::plugins::claude_deck::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::claude_deck::tasks::cli::Verb as TasksVerb;
 use crate::plugins::claude_deck::tasks::sort::Sort;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 12] = [
+const NOUNS: [&str; 14] = [
     "describe",
     "cmd",
     "setting",
@@ -27,6 +28,8 @@ const NOUNS: [&str; 12] = [
     "tasks",
     "favorites",
     "pins",
+    "chats",
+    "groups",
     "help",
     "--help",
     "-h",
@@ -262,6 +265,15 @@ fn door_or_describe(
                 Some(pin),
                 place.map(|place| json!(place)),
             )
+        }
+        ("chats", "icon") | ("groups", "icon") => {
+            let kind = if noun == "chats" {
+                IconKind::Chat
+            } else {
+                IconKind::Group
+            };
+            let (who, emoji) = deck_icons::words(kind, &words[2..])?;
+            request(kind.action(), Some(who), Some(json!(emoji)))
         }
         ("setting", "list") => request("setting.list", word(2), None),
         ("setting", "find") => request(

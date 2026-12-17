@@ -21,6 +21,9 @@ pub struct Painted {
     pub texts: Vec<String>,
     /// Where each text was painted, on the screen.
     pub rects: Vec<(String, Rect)>,
+    /// Where each picture (a mesh with a texture of its own, such as an
+    /// emoji) was painted.
+    pub images: Vec<Rect>,
 }
 
 impl Painted {
@@ -49,6 +52,14 @@ fn collect(shape: &Shape, out: &mut Painted) {
             out.texts.push(text.galley.text().to_string());
             let rect = text.galley.rect.translate(text.pos.to_vec2());
             out.rects.push((text.galley.text().to_string(), rect));
+        }
+        Shape::Mesh(mesh) if mesh.texture_id != egui::TextureId::default() => {
+            out.shapes += 1;
+            let mut rect = Rect::NOTHING;
+            for vertex in &mesh.vertices {
+                rect.extend_with(vertex.pos);
+            }
+            out.images.push(rect);
         }
         _ => out.shapes += 1,
     }
@@ -93,6 +104,7 @@ impl Screen {
             shapes: 0,
             texts: Vec::new(),
             rects: Vec::new(),
+            images: Vec::new(),
         };
         for clipped in &output.shapes {
             collect(&clipped.shape, &mut painted);

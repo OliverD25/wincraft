@@ -2,8 +2,9 @@
 //! next to the window's place: the groups (name, colour, fold, order), which
 //! chat sits in which group and where, folded forks, hidden and pinned
 //! chats, whether the Favorites group is folded, the user's notes on
-//! chats, and whether the cold line is open. All of it is about
-//! ClaudeDeck's list only; nothing here touches a real chat.
+//! chats, the emoji of chats and groups, and whether the cold line is
+//! open. All of it is about ClaudeDeck's list only; nothing here touches a
+//! real chat.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -59,6 +60,9 @@ pub struct Group {
     pub folder: Option<String>,
     /// The user made or changed it: it stays even with no chats in it.
     pub keep: bool,
+    /// The group's emoji (`icons`): its chats show it until they get
+    /// their own. Older versions ignore the field.
+    pub icon: Option<String>,
     /// The chats at the top of their family, in the user's order. A fork
     /// is not here: it hangs under its chat.
     pub chats: Vec<String>,
@@ -96,6 +100,9 @@ pub struct Saved {
     /// Chats marked "Always keep", with their last known name, by chat
     /// id. They never go cold, and nothing of theirs is ever dropped.
     pub kept: BTreeMap<String, String>,
+    /// The emoji the user gave a chat (`icons`), by chat id. Kept and
+    /// dropped with the chat, like its note. Older versions ignore it.
+    pub icons: BTreeMap<String, String>,
 }
 
 /// How long a chat that is no longer listed keeps its place.

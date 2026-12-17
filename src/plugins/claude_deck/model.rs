@@ -301,6 +301,8 @@ pub struct GroupLine {
     pub colour: Option<Colour>,
     pub chats: usize,
     pub folded: bool,
+    /// The group's emoji; it takes the colour dot's place.
+    pub icon: Option<String>,
     /// The most urgent mark inside, shown while folded.
     pub roll: Mark,
     /// Since when the chat behind `roll` is in that state.
@@ -335,6 +337,8 @@ pub struct ChatLine {
     pub no_window: bool,
     /// The user's note on the chat, shown as a third line.
     pub note: Option<String>,
+    /// What the row shows in the emoji's place (`icons::apply`).
+    pub icon: super::icons::Slot,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -444,6 +448,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
             colour: group.colour,
             chats: members.len(),
             folded: group.folded,
+            icon: group.icon.clone(),
             roll,
             roll_since: urgent.and_then(|c| c.since),
         }));
@@ -490,6 +495,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         super::listed::add_lines(&mut lines, &tree, view.add_open);
     }
     hidden_lines(&mut lines, chats, archived, &saved, view.hidden_open);
+    super::icons::apply(&mut lines, chats, &saved);
     lines
 }
 
@@ -529,6 +535,7 @@ fn hidden_lines(
             kept: !stand_in && saved.kept.contains_key(&id),
             hidden: true,
             adding: false,
+            icon: Default::default(),
             no_window: false,
             note: None,
         })));

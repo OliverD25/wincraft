@@ -15,6 +15,8 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::context;
+use super::icons::draw as icon_draw;
+use super::icons::Slot;
 use super::labels::{status_words, time_label, NO_WINDOW};
 use super::marks;
 use super::model::{group_name, Chat, NEW_GROUP};
@@ -94,7 +96,26 @@ pub struct Panel {
     token: Option<Arc<Galley>>,
     body: Option<Arc<Galley>>,
     no_window: Option<Arc<Galley>>,
+    /// The chat's emoji before the name (mini mode).
+    icon: Slot,
     pub size: egui::Vec2,
+}
+
+impl Panel {
+    /// The panel with the chat's emoji before the name, as mini mode's
+    /// panel shows it; the first line is laid out again, narrower.
+    pub fn with_icon(mut self, painter: &Painter, icon: &Slot) -> Panel {
+        if icon.emoji().is_none() {
+            return self;
+        }
+        let mut job = (*self.head.job).clone();
+        job.wrap.max_width -= icon_draw::EM + GAP;
+        let before = self.head.size().y.max(marks::SIZE);
+        self.head = painter.layout_job(job);
+        self.size.y += self.head.size().y.max(marks::SIZE) - before;
+        self.icon = icon.clone();
+        self
+    }
 }
 
 /// Lays the panel out at `width`, with the chat's note when it has one.
@@ -163,6 +184,7 @@ pub fn layout(
         token,
         body,
         no_window,
+        icon: Slot::Off,
         size: vec2(width, height),
     }
 }
@@ -207,6 +229,7 @@ pub fn paint(painter: &Painter, rect: Rect, radius: u8, panel: Panel, chat: &Cha
         token,
         body,
         no_window,
+        icon,
         ..
     } = panel;
     painter.rect(
@@ -227,7 +250,18 @@ pub fn paint(painter: &Painter, rect: Rect, radius: u8, panel: Panel, chat: &Cha
         look.clock,
     );
     let head_height = head.size().y.max(marks::SIZE);
-    painter.galley(pos2(x + marks::SIZE + GAP, y), head, Color32::PLACEHOLDER);
+    let mut head_x = x + marks::SIZE + GAP;
+    if icon.emoji().is_some() {
+        let middle = y + marks::SIZE / 2.0;
+        icon_draw::at(
+            painter,
+            pos2(head_x, middle - icon_draw::EM / 2.0),
+            &icon,
+            tokens,
+        );
+        head_x += icon_draw::EM + GAP;
+    }
+    painter.galley(pos2(head_x, y), head, Color32::PLACEHOLDER);
     y += head_height + GAP;
     let place_height = place.size().y;
     painter.galley(pos2(x, y), place, Color32::PLACEHOLDER);

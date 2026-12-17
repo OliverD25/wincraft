@@ -65,6 +65,9 @@ pub enum Item {
     Favorite(bool),
     /// "Always keep", or "Stop keeping" on a kept chat.
     Keep(bool),
+    /// "Set an icon…" and "Remove the icon" (`icons`).
+    SetIcon,
+    RemoveIcon,
     AddNote,
     EditNote,
     RemoveNote,
@@ -91,6 +94,8 @@ pub enum Item {
     FoldAll,
     UnfoldAll,
     Colour,
+    SetGroupIcon,
+    RemoveGroupIcon,
     NewGroup,
     MoveUp,
     MoveDown,
@@ -108,6 +113,11 @@ pub enum Choice {
     Favorite(bool),
     /// Keep the chat always listed (true), or stop keeping it.
     Keep(bool),
+    /// Open the icon window for the chat, or for the group.
+    Icon,
+    RemoveIcon,
+    GroupIcon,
+    RemoveGroupIcon,
     /// Open the note box on the row (to add or to edit).
     Note,
     RemoveNote,
@@ -172,6 +182,7 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     if super::favorites::can_be(line, in_group) {
         items.push(Item::Favorite(!line.favorite));
     }
+    items.extend(super::icons::chat_items(line));
     items.extend(keep_item(line));
     if super::note::can_note(line) {
         if line.note.is_some() {
@@ -305,9 +316,10 @@ fn fork_item(line: &ChatLine) -> Vec<Item> {
     }
 }
 
-/// The menu of a group header.
-pub fn group_items(folded: bool) -> Vec<Item> {
-    vec![
+/// The menu of a group header. `has_icon`: the group has an emoji, so
+/// "Remove the group icon" is there too.
+pub fn group_items(folded: bool, has_icon: bool) -> Vec<Item> {
+    let mut items = vec![
         Item::Rename,
         if folded {
             Item::UnfoldGroup
@@ -317,13 +329,17 @@ pub fn group_items(folded: bool) -> Vec<Item> {
         Item::FoldAll,
         Item::UnfoldAll,
         Item::Colour,
+    ];
+    items.extend(super::icons::group_items(has_icon));
+    items.extend([
         Item::Separator,
         Item::NewGroup,
         Item::MoveUp,
         Item::MoveDown,
         Item::Separator,
         Item::Ungroup,
-    ]
+    ]);
+    items
 }
 
 /// The menu of the Favorites group's header: only folding. Its name, its
@@ -390,6 +406,15 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                 let label = if *on { keep::KEEP } else { keep::STOP };
                 Some(plain(ui, label, "K", Choice::Keep(*on)))
             }
+            Item::SetIcon => Some(plain(ui, super::icons::SET, "", Choice::Icon)),
+            Item::RemoveIcon => Some(plain(ui, super::icons::REMOVE, "", Choice::RemoveIcon)),
+            Item::SetGroupIcon => Some(plain(ui, super::icons::SET_GROUP, "", Choice::GroupIcon)),
+            Item::RemoveGroupIcon => Some(plain(
+                ui,
+                super::icons::REMOVE_GROUP,
+                "",
+                Choice::RemoveGroupIcon,
+            )),
             Item::AddNote => Some(plain(ui, ADD_NOTE, "N", Choice::Note)),
             Item::EditNote => Some(plain(ui, EDIT_NOTE, "N", Choice::Note)),
             Item::RemoveNote => Some(plain(ui, REMOVE_NOTE, "", Choice::RemoveNote)),

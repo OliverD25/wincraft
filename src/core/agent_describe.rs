@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 26] = [
+pub const VERBS: [Verb; 28] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -192,6 +192,20 @@ pub const VERBS: [Verb; 26] = [
         name: "pins.remove",
         usage: "wincraft pins remove <place> [--dry-run]",
         summary: "Take the pin at a place away; the other pins keep their places. QuickJump's notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "chats.icon",
+        usage: "wincraft chats icon <chat> <emoji> [--dry-run]",
+        summary: "Give a ClaudeDeck chat an emoji icon, shown before its name and in mini mode; \"\" removes it. <chat> is its id (local_...) or name. Only ClaudeDeck's list changes; its notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "groups.icon",
+        usage: "wincraft groups icon <group> <emoji> [--dry-run]",
+        summary: "Give a ClaudeDeck group an emoji icon; its chats show it faded until they get their own; \"\" removes it. <group> is its id (g1) or name. Its notice has Undo",
         risk: Risk::Medium,
         changes: true,
     },

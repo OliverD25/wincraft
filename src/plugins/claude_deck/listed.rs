@@ -100,6 +100,7 @@ pub fn add_lines(lines: &mut Vec<Line>, tree: &Tree, open: bool) {
             kept: false,
             hidden: false,
             adding: true,
+            icon: Default::default(),
             no_window: false,
             note: None,
         })));

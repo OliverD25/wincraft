@@ -91,6 +91,7 @@ impl Emit<'_> {
             kept: false,
             hidden: false,
             adding: false,
+            icon: Default::default(),
             no_window: false,
             note: None,
             depth: 0,
@@ -149,6 +150,7 @@ impl Emit<'_> {
             kept: chat.terminal.is_none() && self.kept.contains_key(&chat.id),
             hidden: false,
             adding: false,
+            icon: Default::default(),
             no_window: self.only_open
                 && chat.window.is_none()
                 && chat.terminal.is_none()

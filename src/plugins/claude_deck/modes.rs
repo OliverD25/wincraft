@@ -34,7 +34,9 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
         return;
     }
     let top = mini::counted(state.news.count) + no_windows::mini_room(state.cache.all_shown);
-    let size = mini.then(|| mini::size(&mini::items(lines)) + vec2(0.0, top));
+    let items = mini::items(lines);
+    let wide = mini::wide(lines, &items);
+    let size = mini.then(|| mini::size(&items, wide) + vec2(0.0, top));
     if state.mini_on == Some(mini) && state.mini_size == size {
         return;
     }

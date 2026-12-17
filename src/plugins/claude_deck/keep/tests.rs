@@ -94,6 +94,7 @@ fn row_line(chat: Chat, kept: bool) -> ChatLine {
         kept,
         hidden: false,
         adding: false,
+        icon: Default::default(),
         no_window: false,
         note: None,
     }
@@ -246,14 +247,15 @@ fn the_menu_has_always_keep_after_add_to_favorites_and_stop_keeping_on_a_kept_ch
         .iter()
         .position(|item| *item == Item::Favorite(true))
         .unwrap();
-    assert_eq!(items[pin + 1], Item::Keep(true));
+    // The icon item sits between them (design "ClaudeDeck Chat Icons").
+    assert_eq!(items[pin + 1..pin + 3], [Item::SetIcon, Item::Keep(true)]);
     let kept = row_line(idle("local_a", 0), true);
     let items = chat_items(&kept, true);
     let pin = items
         .iter()
         .position(|item| *item == Item::Favorite(true))
         .unwrap();
-    assert_eq!(items[pin + 1], Item::Keep(false));
+    assert_eq!(items[pin + 2], Item::Keep(false));
     assert_eq!((KEEP, STOP), ("Always keep", "Stop keeping"));
 
     let mut fork = row_line(idle("local_f", 0), false);

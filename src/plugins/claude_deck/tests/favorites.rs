@@ -562,6 +562,7 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
         colour: None,
         chats: 2,
         folded: false,
+        icon: None,
         roll: Mark::Unknown,
         roll_since: None,
     };

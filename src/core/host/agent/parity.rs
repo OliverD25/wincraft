@@ -288,6 +288,7 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
                         .replace("<plugin>.<key>", "a.b")
                         .replace("<number>", "1")
                         .replace("<place>", "C")
+                        .replace("<emoji>", "\u{1f980}")
                         .replace(['<', '>'], "")
                 }),
         );

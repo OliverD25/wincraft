@@ -29,6 +29,7 @@ mod handled_rows;
 mod header;
 mod hook_link;
 mod hover;
+pub mod icons;
 mod keep;
 mod keys;
 mod labels;

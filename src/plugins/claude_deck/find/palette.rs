@@ -1,5 +1,5 @@
 //! The palette's group "ClaudeDeck chats" (design section 19): the same
-//! search as the box, over chat names, notes, projects and groups. Enter
+//! search as the box, over chat names, notes, projects, groups and emoji. Enter
 //! brings an open chat's window to the front, or opens a closed chat in
 //! the Claude app. The row of an open chat stands for its window, so the
 //! palette leaves that window out of "Windows" (`ResultItem::stands_for`).
@@ -49,6 +49,8 @@ pub struct Searched {
     pub id: String,
     pub title: String,
     pub note: Option<String>,
+    /// The emoji the chat shows (`icons`).
+    pub icon: Option<String>,
     pub project: Option<String>,
     /// The group's name, or "Cold chats".
     pub group: String,
@@ -87,6 +89,7 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
                 id: line.chat.id.clone(),
                 title: line.chat.title.clone(),
                 note: line.note.clone(),
+                icon: line.icon.emoji().map(str::to_string),
                 project: project_of(line),
                 group: group.clone(),
                 mark: line.chat.mark,
@@ -131,6 +134,7 @@ pub fn from_servers(views: &[(String, HostView)], saved: &Saved) -> Vec<Searched
                 id: chat.id.clone(),
                 title: chat.title.clone(),
                 note: saved.notes.get(&chat.id).cloned(),
+                icon: saved.icons.get(&chat.id).cloned(),
                 project: chat.folder.as_deref().map(model::group_name),
                 group: group_name(server),
                 mark: chat.mark,
@@ -154,6 +158,9 @@ pub fn score(chat: &Searched, text: &str, needle: &str) -> Option<i32> {
     if hits(&chat.title, needle) {
         return Some(fuzzy::score(text.trim(), &chat.title).unwrap_or(1));
     }
+    if icon_hits(chat, text) {
+        return Some(1 - NOT_IN_NAME);
+    }
     let other = [
         chat.note.as_deref(),
         chat.project.as_deref(),
@@ -175,6 +182,9 @@ pub fn fuzzy_score(chat: &Searched, text: &str) -> Option<i32> {
     if let Some(score) = fuzzy::words_score(text, &chat.title) {
         return Some(score);
     }
+    if icon_hits(chat, text) {
+        return Some(1 - NOT_IN_NAME);
+    }
     [
         chat.note.as_deref(),
         chat.project.as_deref(),
@@ -185,6 +195,16 @@ pub fn fuzzy_score(chat: &Searched, text: &str) -> Option<i32> {
     .filter_map(|field| fuzzy::words_score(text, field))
     .max()
     .map(|score| score - NOT_IN_NAME)
+}
+
+/// The chat's emoji is the typed text: an emoji has no letters to match.
+fn icon_hits(chat: &Searched, text: &str) -> bool {
+    let text = text.trim();
+    super::super::icons::clean(text).as_deref() == Some(text)
+        && chat
+            .icon
+            .as_deref()
+            .is_some_and(|icon| super::super::icons::hits(icon, text))
 }
 
 /// The palette's row for a chat.

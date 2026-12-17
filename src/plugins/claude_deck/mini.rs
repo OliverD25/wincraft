@@ -3,7 +3,10 @@
 //! groups. A click on a mark brings the chat's window to the front; resting
 //! the mouse on one shows the hover panel beside the column, in a small
 //! window of its own that never takes the mouse or the keyboard. The
-//! button at the top brings the full list back.
+//! button at the top brings the full list back. When chats have emoji
+//! (`icons`), the column grows from 30 to 52 px and each mark has its
+//! chat's emoji beside it; a chat with none leaves that place empty, so
+//! the marks stay in one line.
 
 use std::time::Duration;
 
@@ -15,6 +18,8 @@ use crate::ui::reveal::Immediate;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNA;
 
 use super::hover;
+use super::icons::draw as icon_draw;
+use super::icons::Slot;
 use super::marks;
 use super::model::{Chat, Line, Mark};
 use super::news;
@@ -26,6 +31,10 @@ use super::MarkStyle;
 
 /// The column's width, as on the design page.
 pub const WIDTH: f32 = 30.0;
+/// Its width when chats have emoji: the mark, a 4 px gap, the emoji.
+pub const WIDE: f32 = 52.0;
+const ICON_GAP: f32 = 4.0;
+const WIDE_SEP: f32 = 30.0;
 /// The strip at the top with the button back to the full list.
 pub const TOP: f32 = 24.0;
 const PAD: f32 = 6.0;
@@ -108,11 +117,50 @@ pub fn tops(items: &[Item]) -> Vec<f32> {
         .collect()
 }
 
+/// Whether the column shows emoji: some chat in it has one, or a folded
+/// group in it.
+pub fn wide(lines: &[Line], items: &[Item]) -> bool {
+    items.iter().any(|item| match item {
+        Item::Chat(at) => matches!(&lines[*at], Line::Chat(row) if row.icon.emoji().is_some()),
+        Item::Group(at) => matches!(&lines[*at], Line::Group(group) if group.icon.is_some()),
+        Item::Gap => false,
+    })
+}
+
+/// The column's width.
+pub fn width(wide: bool) -> f32 {
+    if wide {
+        WIDE
+    } else {
+        WIDTH
+    }
+}
+
 /// The size the window takes in mini mode, in points.
-pub fn size(items: &[Item]) -> egui::Vec2 {
+pub fn size(items: &[Item], wide: bool) -> egui::Vec2 {
     let marks: f32 =
         items.iter().map(item_height).sum::<f32>() + GAP * items.len().saturating_sub(1) as f32;
-    vec2(WIDTH, (TOP + 2.0 * PAD + marks).min(TALLEST))
+    vec2(width(wide), (TOP + 2.0 * PAD + marks).min(TALLEST))
+}
+
+/// Where a mark's top-left corner is in its cell: in the middle, or at the
+/// left of the mark and its emoji, which sit together in the middle.
+pub fn mark_at(cell: Rect, wide: bool) -> egui::Pos2 {
+    let mark = vec2(marks::SIZE / 2.0, marks::SIZE / 2.0);
+    if !wide {
+        return cell.center() - mark;
+    }
+    let both = marks::SIZE + ICON_GAP + icon_draw::EM;
+    pos2(cell.center().x - both / 2.0, cell.center().y - mark.y)
+}
+
+/// Where the emoji's place starts in a wide cell.
+pub fn icon_at(cell: Rect) -> egui::Pos2 {
+    let mark = mark_at(cell, true);
+    pos2(
+        mark.x + marks::SIZE + ICON_GAP,
+        cell.center().y - icon_draw::EM / 2.0,
+    )
 }
 
 /// One frame of the column. True when the button asks for the full list.
@@ -158,34 +206,40 @@ pub(super) fn show(
 
     let items = items(lines);
     let tops = tops(&items);
+    let wide = wide(lines, &items);
+    let column_width = width(wide);
     let column = Rect::from_min_max(pos2(full.left(), badge.bottom()), full.max);
-    let mut resting: Option<(Rect, &Chat)> = None;
+    let mut resting: Option<(Rect, &Chat, &Slot)> = None;
     let mut column_ui = ui.new_child(egui::UiBuilder::new().max_rect(column));
     egui::ScrollArea::vertical()
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
         .auto_shrink(false)
         .show(&mut column_ui, |ui| {
-            let height = (size(&items).y - TOP).max(column.height());
-            let (area, _) = ui.allocate_exact_size(vec2(WIDTH, height), Sense::hover());
+            let height = (size(&items, wide).y - TOP).max(column.height());
+            let (area, _) = ui.allocate_exact_size(vec2(column_width, height), Sense::hover());
             let painter = ui.painter_at(area);
             for (item, top) in items.iter().zip(&tops) {
                 let y = area.top() + top;
                 match item {
                     Item::Gap => {
-                        let x = area.center().x - SEP_WIDTH / 2.0;
-                        painter.hline(x..=x + SEP_WIDTH, y + 0.5, Stroke::new(1.0, tokens.border));
+                        let sep = if wide { WIDE_SEP } else { SEP_WIDTH };
+                        let x = area.center().x - sep / 2.0;
+                        painter.hline(x..=x + sep, y + 0.5, Stroke::new(1.0, tokens.border));
                     }
                     Item::Chat(at) => {
                         let Line::Chat(line) = &lines[*at] else {
                             continue;
                         };
-                        let cell = cell(area, y);
+                        let cell = cell(area, y, column_width);
                         let pick = Pick::Chat(line.chat.id.clone());
                         let id = ui.id().with(("cd-mini", &line.chat.id));
                         let response = ui.interact(cell, id, Sense::click());
                         let selected = state.selected.as_ref() == Some(&pick);
                         paint_cell(&painter, cell, selected, response.hovered(), tokens);
-                        mark(&painter, cell, line.chat.mark, look);
+                        mark(&painter, mark_at(cell, wide), line.chat.mark, look);
+                        if wide {
+                            icon_draw::at(&painter, icon_at(cell), &line.icon, tokens);
+                        }
                         if selected && std::mem::take(&mut state.scroll_to_selected) {
                             ui.scroll_to_rect(cell, None);
                         }
@@ -194,28 +248,33 @@ pub(super) fn show(
                             open_chat(line.chat.window, &line.chat.id, &line.chat.title, to_host);
                         }
                         if response.hovered() {
-                            resting = Some((cell, &line.chat));
+                            resting = Some((cell, &line.chat, &line.icon));
                         }
                     }
                     Item::Group(at) => {
                         let Line::Group(group) = &lines[*at] else {
                             continue;
                         };
-                        let cell = cell(area, y);
+                        let cell = cell(area, y, column_width);
                         let id = ui.id().with(("cd-mini-g", &group.key));
                         let response = ui
                             .interact(cell, id, Sense::hover())
                             .on_hover_text(format!("{} \u{b7} {} chats", group.name, group.chats));
                         paint_cell(&painter, cell, false, response.hovered(), tokens);
-                        mark(&painter, cell, group.roll, look);
+                        mark(&painter, mark_at(cell, wide), group.roll, look);
+                        if let Some(emoji) = group.icon.as_deref().filter(|_| wide) {
+                            let slot = Slot::Own(emoji.to_string());
+                            icon_draw::at(&painter, icon_at(cell), &slot, tokens);
+                        }
                     }
                 }
             }
         });
-    if let Some((cell, chat)) = resting.filter(|_| ui.ctx().input(|i| i.pointer.has_pointer())) {
+    let resting = resting.filter(|_| ui.ctx().input(|i| i.pointer.has_pointer()));
+    if let Some((cell, chat, icon)) = resting {
         let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
         if still >= hover::DELAY {
-            panel(ui.ctx(), cell, chat, look, &mut state.mini_hover);
+            panel(ui.ctx(), cell, (chat, icon), look, &mut state.mini_hover);
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -236,10 +295,10 @@ pub fn counted(count: usize) -> f32 {
 
 /// The place of one mark: the column's width, a little taller than the
 /// mark.
-fn cell(area: Rect, top: f32) -> Rect {
+fn cell(area: Rect, top: f32, width: f32) -> Rect {
     Rect::from_min_size(
         pos2(area.left() + 2.0, top - GAP / 2.0),
-        vec2(WIDTH - 4.0, marks::SIZE + GAP),
+        vec2(width - 4.0, marks::SIZE + GAP),
     )
 }
 
@@ -257,8 +316,7 @@ fn paint_cell(painter: &Painter, cell: Rect, selected: bool, hovered: bool, toke
     }
 }
 
-fn mark(painter: &Painter, cell: Rect, mark: Mark, look: &Look) {
-    let at = cell.center() - vec2(marks::SIZE / 2.0, marks::SIZE / 2.0);
+fn mark(painter: &Painter, at: egui::Pos2, mark: Mark, look: &Look) {
     marks::paint(
         painter,
         at,
@@ -285,12 +343,20 @@ const HOVER_TITLE: &str = "WinCraft \u{b7} ClaudeDeck chat";
 /// column is too narrow to hold it. It never takes the mouse or the
 /// keyboard, and it goes when the mouse leaves the mark. It is made hidden
 /// and shown once it has drawn (`reveal`), so it never shows white first.
-fn panel(ctx: &egui::Context, cell: Rect, chat: &Chat, look: &Look, reveal: &mut Immediate) {
+fn panel(
+    ctx: &egui::Context,
+    cell: Rect,
+    (chat, icon): (&Chat, &Slot),
+    look: &Look,
+    reveal: &mut Immediate,
+) {
     let Some(outer) = ctx.input(|i| i.viewport().outer_rect) else {
         return;
     };
     let painter = ctx.layer_painter(egui::LayerId::background());
-    let size = hover::layout(&painter, chat, look, hover::OWN_WIDTH, None).size;
+    let size = hover::layout(&painter, chat, look, hover::OWN_WIDTH, None)
+        .with_icon(&painter, icon)
+        .size;
     let monitor = ctx.input(|i| i.viewport().monitor_size);
     let right_room = monitor.is_none_or(|m| outer.right() + GAP + size.x <= m.x);
     let left = if right_room {
@@ -324,7 +390,8 @@ fn panel(ctx: &egui::Context, cell: Rect, chat: &Chat, look: &Look, reveal: &mut
         };
         let rect = ui.ctx().content_rect();
         let painter = ui.painter().clone();
-        let laid = hover::layout(&painter, chat, &look, hover::OWN_WIDTH, None);
+        let laid =
+            hover::layout(&painter, chat, &look, hover::OWN_WIDTH, None).with_icon(&painter, icon);
         hover::paint(&painter, rect, 0, laid, chat, &look);
     });
     reveal.after_call(ctx, id, HOVER_TITLE, SW_SHOWNA);

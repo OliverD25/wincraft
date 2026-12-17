@@ -7,7 +7,7 @@ use crate::core::agent_door::{exit_of, Exit};
 use crate::core::registry::Kind;
 use crate::core::ui_bridge::ActionKind;
 
-struct Fake {
+pub(super) struct Fake {
     door: bool,
     plugins: Vec<(String, String, bool)>,
     fields: Vec<SettingEntry>,
@@ -18,7 +18,9 @@ struct Fake {
     ran: Vec<CommandId>,
     pressed: Vec<String>,
     /// A set that does not stick, to see verify fail.
-    deaf: bool,
+    pub(super) deaf: bool,
+    /// ClaudeDeck's emoji, by "chat:<id>" and "group:<id>".
+    pub(super) icons: BTreeMap<String, String>,
 }
 
 fn command(name: &str, risk: Risk, id: CommandId, list: bool) -> CommandEntry {
@@ -41,7 +43,7 @@ fn plugin_command(index: usize, action: u32) -> CommandId {
     }
 }
 
-fn fake() -> Fake {
+pub(super) fn fake() -> Fake {
     let field = |name: &str, label: &str, kind| SettingEntry {
         full_name: name.to_string(),
         label: label.to_string(),
@@ -142,6 +144,7 @@ fn fake() -> Fake {
         ran: Vec::new(),
         pressed: Vec::new(),
         deaf: false,
+        icons: BTreeMap::new(),
     }
 }
 
@@ -222,9 +225,37 @@ impl Target for Fake {
     fn run(&mut self, id: CommandId) {
         self.ran.push(id);
     }
+    fn deck_icon_plan(
+        &self,
+        kind: IconKind,
+        who: &str,
+        emoji: &str,
+    ) -> Result<IconPlan, (String, String)> {
+        if who == "nobody" {
+            return Err(("no chat".into(), "use the id".into()));
+        }
+        Ok(IconPlan {
+            id: who.to_string(),
+            name: format!("Chat {who}"),
+            from: self.deck_icon(kind, who),
+            to: crate::plugins::claude_deck::icons::clean(emoji),
+        })
+    }
+    fn set_deck_icon(&mut self, kind: IconKind, id: &str, emoji: Option<&str>) -> bool {
+        let key = format!("{}:{id}", kind.entity());
+        match emoji {
+            Some(emoji) if !self.deaf => self.icons.insert(key, emoji.to_string()),
+            Some(_) => None,
+            None => self.icons.remove(&key),
+        };
+        true
+    }
+    fn deck_icon(&self, kind: IconKind, id: &str) -> Option<String> {
+        self.icons.get(&format!("{}:{id}", kind.entity())).cloned()
+    }
 }
 
-fn ask(
+pub(super) fn ask(
     target: &mut Fake,
     action: &str,
     name: &str,

@@ -275,6 +275,7 @@ pub(super) fn row(
                 kept: *kept,
                 hidden: false,
                 adding: false,
+                icon: Default::default(),
                 no_window: false,
                 note: None,
             };

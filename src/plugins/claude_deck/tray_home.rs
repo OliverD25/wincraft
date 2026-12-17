@@ -75,6 +75,7 @@ impl ClaudeDeck {
     pub(super) fn start_tray(&mut self, hwnd: HWND) {
         self.home.hwnd = hwnd as isize;
         self.home.running = true;
+        super::icons::cli::connect(&self.home.state);
         self.tray_settings_changed();
     }
 
@@ -85,6 +86,7 @@ impl ClaudeDeck {
 
     pub(super) fn stop_tray(&mut self) {
         self.home.running = false;
+        super::icons::cli::disconnect();
         self.set_timer(false);
         if let Ok(mut shared) = self.shared.lock() {
             shared.home.counts = None;

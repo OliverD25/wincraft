@@ -49,7 +49,7 @@ fn the_column_has_one_mark_per_chat_and_a_line_between_groups() {
         "the line sits one gap below a mark"
     );
     assert_eq!(tops[2], tops[1] + 1.0 + 6.0);
-    let size = mini::size(&items);
+    let size = mini::size(&items, false);
     assert_eq!(size.x, 30.0, "as wide as the design's column");
     assert_eq!(size.y, mini::TOP + 6.0 * 2.0 + 14.0 * 4.0 + 1.0 + 6.0 * 4.0);
 }

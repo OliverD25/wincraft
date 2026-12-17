@@ -243,6 +243,31 @@ pub fn list(now: u64) -> Vec<Chat> {
         .collect()
 }
 
+/// The emoji of a few chats and of two groups (`icons`), set once while
+/// the list has none: own ones, a fork that shows its chat's, chats that
+/// show their group's faded, and chats with none.
+pub fn icons(saved: &mut super::super::store::Saved) {
+    if !saved.icons.is_empty() {
+        return;
+    }
+    for (id, emoji) in [
+        (STRIPE, "\u{1f6d2}"),
+        (ROADMAP, "\u{1f9ed}"),
+        (DRAFT, "\u{1f4dd}"),
+        ("local_demo-geo", "\u{1f3a8}"),
+        ("local_demo-invoices", "\u{1f4b0}"),
+    ] {
+        saved.icons.insert(id.to_string(), emoji.to_string());
+    }
+    for group in &mut saved.groups {
+        group.icon = match group.name.as_str() {
+            "invoice-bot" => Some("\u{1f916}".to_string()),
+            "photo-tagger" => Some("\u{1f9ea}".to_string()),
+            _ => group.icon.take(),
+        };
+    }
+}
+
 /// The favorites, in order: favorite N holds Quick access number N.
 pub fn favorites() -> Vec<String> {
     [STRIPE, DATABASE, FLAKY]
