@@ -989,7 +989,7 @@ stays (Principle 7).
 - Flag `--answered`: only documents mention it; no script or installer uses it (README.md, docs/agent-first-gaps.md, docs/claude-deck-hook-kind.md).
 - Flag `--claude-app-find`: only documents mention it; no script or installer uses it (docs/agent-first-gaps.md).
 - Flag `--ddc-test`: only documents mention it; no script or installer uses it (CONTRIBUTING.md, docs/agent-first-gaps.md).
-- Flag `--dry-run`: only documents mention it; no script or installer uses it (README.md, docs/agent-first-gaps.md, docs/agent-first.md, docs/my-tasks-done.md, docs/my-tasks.md, docs/roadmap.md, docs/ui-map.md, src/plugins/claude_deck/README.md, src/plugins/quick_jump/README.md).
+- Flag `--dry-run`: only documents mention it; no script or installer uses it (README.md, docs/agent-first-gaps.md, docs/agent-first.md, docs/my-tasks-done.md, docs/roadmap.md, docs/ui-map.md, src/plugins/claude_deck/README.md, src/plugins/quick_jump/README.md).
 - Flag `--force`: only documents mention it; no script or installer uses it (README.md, docs/ui-map.md, src/plugins/claude_deck/README.md).
 - Flag `--fork-session`: only documents mention it; no script or installer uses it (src/plugins/claude_deck/README.md).
 - Flag `--goal`: only documents mention it; no script or installer uses it (README.md, docs/agent-first.md).
@@ -1028,7 +1028,7 @@ mentions it.
 | `--claude-deck-demo` | `src/plugins/claude_deck/demo.rs` | `CONTRIBUTING.md`, `tools/claudedeck-demo-shots.ps1` |
 | `--ddc-test` | `src/main.rs` | `CONTRIBUTING.md`, `docs/agent-first-gaps.md` |
 | `--distribution` | `src/core/claude_turns/ssh.rs` | nobody |
-| `--dry-run` | `src/core/agent_cli.rs`, `src/plugins/claude_deck/tests/favorites.rs` | `README.md`, `docs/agent-first-gaps.md`, `docs/agent-first.md`, `docs/my-tasks-done.md`, `docs/my-tasks.md`, `docs/roadmap.md`, `docs/ui-map.md`, `src/plugins/claude_deck/README.md`, `src/plugins/quick_jump/README.md` |
+| `--dry-run` | `src/core/agent_cli.rs`, `src/plugins/claude_deck/tests/favorites.rs` | `README.md`, `docs/agent-first-gaps.md`, `docs/agent-first.md`, `docs/my-tasks-done.md`, `docs/roadmap.md`, `docs/ui-map.md`, `src/plugins/claude_deck/README.md`, `src/plugins/quick_jump/README.md` |
 | `--force` | `src/plugins/claude_deck/answer/risky.rs` | `README.md`, `docs/ui-map.md`, `src/plugins/claude_deck/README.md` |
 | `--force-with-lease` | `src/plugins/claude_deck/answer/risky.rs` | nobody |
 | `--fork-session` | `src/plugins/claude_deck/fork.rs` | `src/plugins/claude_deck/README.md` |
