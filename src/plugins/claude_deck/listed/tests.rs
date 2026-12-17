@@ -236,6 +236,7 @@ fn the_no_window_sign_marks_only_listed_pc_chats_without_a_window() {
 
 fn searched(kept: bool, can_keep: bool) -> Searched {
     Searched {
+        icon: None,
         id: "local_a".into(),
         title: "A chat".into(),
         note: None,

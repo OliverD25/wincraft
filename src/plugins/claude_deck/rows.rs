@@ -117,6 +117,7 @@ pub fn note_room(row: Rect, line: &ChatLine, settings: &Settings, key: Option<u8
     if mark > 0.0 {
         left += mark + GAP;
     }
+    left += super::icons::draw::row_width(&line.icon);
     let top = row.top() + if settings.text { ROW_TWO } else { ROW };
     Rect::from_min_max(pos2(left, top), pos2(row.right() - PAD_RIGHT, top + NOTE))
 }
@@ -260,6 +261,8 @@ pub fn chat(
             x += used + GAP;
         }
     }
+    let mark_middle = mark_at.y + marks::SIZE / 2.0;
+    x += super::icons::draw::row(&painter, x, mark_middle, &line.icon, tokens);
     // A favorite's number is its badge; the box after the mark is for a
     // number given by hand.
     let quick = (!line.stand_in && settings.quick_numbers && line.badge.is_none())
@@ -498,7 +501,7 @@ pub struct GroupState {
     pub renaming: bool,
 }
 
-/// A group's header: the fold arrow, its colour dot, the name, and the
+/// A group's header: the fold arrow, its emoji or colour dot, the name, and the
 /// count, or while folded the most urgent mark and "N chats". Returns the
 /// room the name has.
 pub fn group(
@@ -554,7 +557,10 @@ pub fn group(
     if line.key == favorites::GROUP_ID {
         name_left += favorites::draw::star(painter, name_left, middle, tokens) + PART_GAP;
     }
-    if let Some(colour) = line.colour {
+    if let Some(emoji) = &line.icon {
+        name_left +=
+            super::icons::draw::group(painter, name_left, middle, emoji, tokens) + PART_GAP;
+    } else if let Some(colour) = line.colour {
         let dot = Rect::from_min_size(pos2(name_left, middle - DOT / 2.0), vec2(DOT, DOT));
         painter.rect_filled(dot, 2.0, colour_of(colour, tokens));
         name_left += DOT + PART_GAP;

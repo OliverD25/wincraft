@@ -296,7 +296,7 @@ fn group_line(
     let items = if line.key == favorites::GROUP_ID {
         menu::favorites_items(line.folded)
     } else {
-        menu::group_items(line.folded)
+        menu::group_items(line.folded, line.icon.is_some())
     };
     if let Some(choice) = popup(&response, state, &pick, &items, draw.menu) {
         acts.push(Act {

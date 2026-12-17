@@ -23,8 +23,13 @@ fn sample() -> Saved {
             folded: true,
             folder: Some(r"e:\code\wincraft".into()),
             keep: true,
+            icon: Some("\u{1f6e0}\u{fe0f}".into()),
             chats: vec!["a".into(), "b".into()],
         }],
+        icons: std::collections::BTreeMap::from([(
+            "a".to_string(),
+            "\u{1f469}\u{200d}\u{1f4bb}".to_string(),
+        )]),
         hidden: BTreeSet::from(["c".to_string()]),
         pinned: BTreeSet::from(["a".to_string()]),
         cold_open: true,

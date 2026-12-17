@@ -110,6 +110,7 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
         kept: false,
         hidden,
         adding: false,
+        icon: Default::default(),
         no_window: false,
         note: Some("a note".into()),
     }))

@@ -11,9 +11,11 @@ use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
+pub(super) use crate::plugins::claude_deck::icons::cli::{Kind as IconKind, Plan as IconPlan};
 
 mod find;
 mod hotkey;
+mod icons;
 pub(super) mod notice;
 #[cfg(test)]
 mod parity;
@@ -93,6 +95,28 @@ pub(super) trait Target {
     fn chat_title(&self, _id: &str) -> Option<String> {
         None
     }
+    /// What `wincraft chats|groups icon` would change in ClaudeDeck's
+    /// list; Err is what is wrong and a hint.
+    fn deck_icon_plan(
+        &self,
+        _kind: IconKind,
+        _who: &str,
+        _emoji: &str,
+    ) -> Result<IconPlan, (String, String)> {
+        Err((
+            "ClaudeDeck's list is not reachable here".to_string(),
+            "run it against the running WinCraft".to_string(),
+        ))
+    }
+    /// Gives a chat or group its emoji (None removes it); false when the
+    /// list could not be written.
+    fn set_deck_icon(&mut self, _kind: IconKind, _id: &str, _emoji: Option<&str>) -> bool {
+        false
+    }
+    /// The emoji a chat or group has now.
+    fn deck_icon(&self, _kind: IconKind, _id: &str) -> Option<String> {
+        None
+    }
 }
 
 /// How to put a change back, for the notice's Undo.
@@ -110,6 +134,11 @@ pub(super) enum Undo {
     Plugin {
         id: String,
         on: bool,
+    },
+    Icon {
+        kind: IconKind,
+        id: String,
+        from: Option<String>,
     },
 }
 
@@ -138,7 +167,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 15] = [
+pub(super) const ACTIONS: [&str; 17] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -154,6 +183,8 @@ pub(super) const ACTIONS: [&str; 15] = [
     "pins.list",
     "pins.put",
     "pins.remove",
+    "chats.icon",
+    "groups.icon",
 ];
 
 pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
@@ -182,6 +213,8 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "pins.list" => pins::pins_list(target),
         "pins.put" => pins::pins_put(target, request),
         "pins.remove" => pins::pins_remove(target, request),
+        "chats.icon" => icons::icon(target, request, IconKind::Chat),
+        "groups.icon" => icons::icon(target, request, IconKind::Group),
         _ => Outcome::reply(agent_door::failed(
             action,
             &format!("unknown action \"{action}\""),
@@ -399,5 +432,10 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
             from,
         } => target.set_hotkey(plugin, action, from),
         Undo::Plugin { id, on } => target.set_plugin_on(id, *on),
+        Undo::Icon { kind, id, from } => {
+            if !target.set_deck_icon(*kind, id, from.as_deref()) {
+                log::warn!("agent undo of the icon of {id}: the list could not be written");
+            }
+        }
     }
 }

@@ -52,6 +52,7 @@ pub(in crate::plugins::claude_deck) fn group(
         colour: None,
         chats: members.len() + lost,
         folded: saved.favorites_folded,
+        icon: None,
         roll: urgent.map_or(Mark::Unknown, |chat| chat.mark),
         roll_since: urgent.and_then(|chat| chat.since),
     }));
@@ -92,6 +93,7 @@ fn lost_line(emit: &Emit, id: &str) -> Line {
         kept: false,
         hidden: false,
         adding: false,
+        icon: Default::default(),
         no_window: false,
         note: None,
     }))

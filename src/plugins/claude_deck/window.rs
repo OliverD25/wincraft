@@ -136,6 +136,8 @@ pub(super) struct DeckUi {
     pub renaming: Option<Rename>,
     /// The note box open on a chat's row.
     pub(super) noting: Option<super::note::NoteEdit>,
+    /// The icon window, while it is open (`icons::picker`).
+    pub(super) icon_picker: Option<super::icons::picker::Picker>,
     /// The held questions and approvals, shared with the card.
     pub answers: super::answer::held::Handle,
     /// An answer's "Other" field has the keyboard: the list's keys wait.
@@ -407,6 +409,7 @@ impl PluginWindow for DeckWindow {
             if let Some(pick) = quick::show(ui, &mut state, &settings, &tokens) {
                 clicked = quick::apply(&mut shared.settings, pick, &to_host).or(clicked);
             }
+            super::icons::picker::show(ui.ctx(), &mut state, &tokens, settings.mini);
             commit(&mut state);
             shared.picked = picked_chat(&lines, &state);
             match clicked {

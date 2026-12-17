@@ -122,6 +122,7 @@ mod favorites;
 mod find;
 mod frame_cost;
 mod handled;
+mod icons;
 mod keyboard;
 mod list;
 mod menu_keys;

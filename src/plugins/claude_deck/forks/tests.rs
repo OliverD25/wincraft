@@ -230,6 +230,7 @@ fn the_menu_of_a_terminal_fork_is_open_and_copy_only() {
         badge: None,
         hidden: false,
         adding: false,
+        icon: Default::default(),
         no_window: false,
         note: None,
     };

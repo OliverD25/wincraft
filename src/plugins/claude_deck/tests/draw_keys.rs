@@ -302,7 +302,7 @@ fn mini_mode_paints_a_folded_group_as_one_mark() {
     let lines = deck.lines();
     let items = mini::items(&lines);
     assert!(items.iter().any(|item| matches!(item, Item::Group(_))));
-    let size = mini::size(&items);
+    let size = mini::size(&items, false);
     assert_eq!(size.x, mini::WIDTH);
     let tops = mini::tops(&items);
     let group_at = items

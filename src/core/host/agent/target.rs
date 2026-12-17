@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
 };
 
-use super::{dispatch, HotkeyRow, PluginRow, Target};
+use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, Target};
 use crate::core::agent_door::{self, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::claude_sessions;
 use crate::core::config::{ThemeChoice, ThemeName};
@@ -28,6 +28,7 @@ use crate::core::hotkeys;
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting, ShortcutChange};
+use crate::plugins::claude_deck::icons::cli as deck_icons;
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 
@@ -341,5 +342,22 @@ impl Target for Host {
         claude_sessions::sessions_where(|session| session.id == id)
             .first()
             .map(|session| session.title.clone())
+    }
+
+    fn deck_icon_plan(
+        &self,
+        kind: IconKind,
+        who: &str,
+        emoji: &str,
+    ) -> Result<IconPlan, (String, String)> {
+        deck_icons::door_plan(kind, who, emoji)
+    }
+
+    fn set_deck_icon(&mut self, kind: IconKind, id: &str, emoji: Option<&str>) -> bool {
+        deck_icons::door_set(kind, id, emoji)
+    }
+
+    fn deck_icon(&self, kind: IconKind, id: &str) -> Option<String> {
+        deck_icons::door_read(kind, id)
     }
 }

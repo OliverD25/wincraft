@@ -98,6 +98,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
         state.writable = writable;
     }
     state.saved = arrange::arrange(&state.saved, &state.chats, now, cold_ms);
+    chats::icons(&mut state.saved);
     state.favorites.set(chats::favorites());
     state.stats.rows = std::sync::Arc::new(RowShares::from_marks(&chats::token_shares()));
     start_once(state);

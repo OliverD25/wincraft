@@ -39,6 +39,7 @@ fn line_of(chat: Chat) -> ChatLine {
         badge: None,
         hidden: false,
         adding: false,
+        icon: Default::default(),
         no_window: false,
         note: None,
     }
@@ -294,6 +295,7 @@ fn group_line(name: &str, folded: bool, colour: Option<Colour>, roll: Mark) -> G
         colour,
         chats: 4,
         folded,
+        icon: None,
         roll,
         roll_since: Some(NOW - MIN),
     }

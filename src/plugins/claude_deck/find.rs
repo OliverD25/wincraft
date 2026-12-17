@@ -1,6 +1,6 @@
 //! Search in ClaudeDeck (design section 19): a magnifier at the right of
 //! the tabs, a box under them, and the list cut down to the chats whose
-//! name, note, project or group holds the typed text. Case does not
+//! name, note, project, group or emoji holds the typed text. Case does not
 //! matter and the text may sit anywhere in a word. Hidden chats and server
 //! chats are not searched. Groups and the cold area keep their fold state
 //! and shrink to their matches; their counts count the matches. The search
@@ -150,12 +150,17 @@ pub fn project_of(line: &ChatLine) -> Option<String> {
     line.chat.folder.as_deref().map(model::group_name)
 }
 
-/// The chat itself matches: by its name, its note or its project.
+/// The chat itself matches: by its name, its note, its project or the
+/// emoji it shows.
 pub fn chat_hits(line: &ChatLine, needle: &str) -> bool {
     !line.stand_in
         && (hits(&line.chat.title, needle)
             || line.note.as_deref().is_some_and(|note| hits(note, needle))
-            || project_of(line).is_some_and(|project| hits(&project, needle)))
+            || project_of(line).is_some_and(|project| hits(&project, needle))
+            || line
+                .icon
+                .emoji()
+                .is_some_and(|emoji| super::icons::hits(emoji, needle)))
 }
 
 /// What a chat line's tag shows while searching: the project name when the

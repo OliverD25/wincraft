@@ -132,6 +132,7 @@ fn line(depth: usize, fold: Fold) -> ChatLine {
         badge: None,
         hidden: false,
         adding: false,
+        icon: Default::default(),
         no_window: false,
         note: None,
     }
@@ -145,6 +146,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
         [
             Open,
             Favorite(true),
+            SetIcon,
             Keep(true),
             AddNote,
             Hide,
@@ -159,7 +161,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
     // A fork stays under its chat: no favorite, no move; it has its own note.
     assert_eq!(
         chat_items(&line(1, Fold::None), true),
-        [Open, Keep(true), AddNote, Hide, Copy, RenameChat]
+        [Open, SetIcon, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
     // A favorite: Remove from favorites in the same place, and Move to
     // group (the group it goes back to), but no new group with it.
@@ -173,6 +175,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
         [
             Open,
             Favorite(false),
+            SetIcon,
             Keep(true),
             AddNote,
             Hide,
@@ -202,7 +205,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
     // Under the cold line: no favorite and no move.
     assert_eq!(
         chat_items(&line(0, Fold::None), false),
-        [Open, Keep(true), AddNote, Hide, Copy, RenameChat]
+        [Open, SetIcon, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
 }
 
@@ -218,6 +221,7 @@ fn a_chat_with_a_note_can_edit_or_remove_it_and_stand_ins_and_hidden_chats_have_
         [
             Open,
             Favorite(true),
+            SetIcon,
             Keep(true),
             EditNote,
             RemoveNote,
@@ -253,13 +257,30 @@ fn a_chat_with_a_note_can_edit_or_remove_it_and_stand_ins_and_hidden_chats_have_
 fn the_group_menu_matches_the_design_with_fold_all_added() {
     use Item::*;
     assert_eq!(
-        group_items(false),
+        group_items(false, false),
         [
-            Rename, FoldGroup, FoldAll, UnfoldAll, Colour, Separator, NewGroup, MoveUp, MoveDown,
-            Separator, Ungroup
+            Rename,
+            FoldGroup,
+            FoldAll,
+            UnfoldAll,
+            Colour,
+            SetGroupIcon,
+            Separator,
+            NewGroup,
+            MoveUp,
+            MoveDown,
+            Separator,
+            Ungroup
         ]
     );
-    assert_eq!(group_items(true)[1], UnfoldGroup);
+    assert_eq!(group_items(true, false)[1], UnfoldGroup);
+    let with_icon = group_items(false, true);
+    let colour = with_icon.iter().position(|item| *item == Colour).unwrap();
+    assert_eq!(
+        with_icon[colour + 1..colour + 3],
+        [SetGroupIcon, RemoveGroupIcon],
+        "the icon items follow Colour, and Remove only with an icon"
+    );
 }
 
 #[test]
@@ -293,6 +314,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
         [
             Open,
             Favorite(true),
+            SetIcon,
             Keep(true),
             AddNote,
             Hide,
@@ -356,7 +378,10 @@ fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_des
     // After Add to favorites, Always keep and the note item, as on the
     // design page.
     let at = free.iter().position(|item| *item == Item::AddNote).unwrap();
-    assert_eq!(free[at - 2..at], [Item::Favorite(true), Item::Keep(true)]);
+    assert_eq!(
+        free[at - 3..at],
+        [Item::Favorite(true), Item::SetIcon, Item::Keep(true)]
+    );
     assert_eq!(
         free[at + 1..at + 3],
         [Item::Quick(None), Item::QuickLetter(None)],
@@ -388,15 +413,16 @@ fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_des
     fork.chat.id = "local_ab".to_string();
     let fork_items = with_quick(chat_items(&fork, true), &fork, Some(None));
     assert_eq!(
-        &fork_items[..5],
+        &fork_items[..6],
         &[
             Item::Open,
             Item::ShowInApp,
+            Item::SetIcon,
             Item::Keep(true),
             Item::AddNote,
             Item::Quick(None)
         ]
     );
-    assert_eq!(fork_items[5], Item::QuickLetter(None));
+    assert_eq!(fork_items[6], Item::QuickLetter(None));
     assert_eq!(has_number(9), "Quick access number 0");
 }
