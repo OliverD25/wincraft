@@ -337,6 +337,7 @@ impl PluginWindow for DeckWindow {
             front::follow(&mut state, &lines);
             keep_min_size(ui.ctx(), &mut state, settings.mini);
             switch_mode(ui.ctx(), &mut state, settings.mini, &lines);
+            super::monitors::frame(ui.ctx(), &mut state);
             let clock = mark_clock(&state, settings.animate);
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());

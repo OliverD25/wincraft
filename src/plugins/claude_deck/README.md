@@ -52,6 +52,15 @@ and which one is idle.
   opens ClaudeDeck with the menu open.
 - Drag the header to move the window, and its edges to resize it. It opens
   again at the same place and size.
+- Across monitors: `Win+Shift+←` and `Win+Shift+→` move ClaudeDeck to the
+  monitor on the left or right, as for any window. It goes to the place it
+  had last on that monitor; the first time there it keeps the same distance
+  to the same edges (20 px from the right and 40 px from the bottom stays
+  so). Its size stays; it shrinks only when that monitor is too small. Mini
+  mode's column moves the same way, and the full list comes back on the new
+  monitor. A drag to another monitor is not answered: where it ends becomes
+  the place on that monitor. The places are kept per monitor (by its
+  rectangle) in `claude_deck.monitors.json`, so they survive a restart.
 - The window stays covered until it has drawn itself, so it never shows a
   white flash when it opens, comes back from the tray or is restored.
 - **Live in the tray (no taskbar button)** (on by default): ClaudeDeck has

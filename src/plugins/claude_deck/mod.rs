@@ -39,6 +39,7 @@ mod menu_keys;
 mod mini;
 mod model;
 mod modes;
+mod monitors;
 mod motion;
 mod news;
 mod no_windows;

@@ -179,6 +179,7 @@ pub(in crate::plugins::claude_deck) fn keep_place(state: &mut DeckUi) {
     if state.kept != Some(now) {
         state.kept = Some(now);
         place::save(&place::path(), now);
+        super::super::monitors::remember(now);
     }
 }
 

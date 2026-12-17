@@ -117,6 +117,7 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
         return;
     }
     dpi_follow::follow(state.window);
+    super::monitors::watch(state.window);
     if state.border != Some(tokens.border) {
         state.border = Some(tokens.border);
         dwm_thumbs::round_corners(state.window as HWND, theme::colorref(tokens.border));
