@@ -352,7 +352,7 @@ fn draw(factories: &Factories, emoji: &str, pixels: u32) -> Result<Bitmap, Strin
         bottom: side,
     };
     ok(
-        unsafe { bind(target.as_raw(), canvas.dc as *mut c_void, &whole) },
+        unsafe { bind(target.as_raw(), canvas.dc, &whole) },
         "BindDC",
     )?;
 
@@ -457,10 +457,12 @@ pub fn cut(bgra: &[u8], side: usize) -> Option<Bitmap> {
     })
 }
 
-/// The textures drawn so far, by emoji and pixel size; None for one that
-/// Windows could not draw.
+/// The textures drawn so far, by emoji and pixel size.
 #[derive(Clone, Default)]
-struct Cache(Arc<std::sync::Mutex<HashMap<(String, u32), Option<TextureHandle>>>>);
+struct Cache(Arc<std::sync::Mutex<Textures>>);
+
+/// None for an emoji Windows could not draw.
+type Textures = HashMap<(String, u32), Option<TextureHandle>>;
 
 fn cache_id() -> egui::Id {
     egui::Id::new("wincraft-emoji-bitmaps")

@@ -3,7 +3,7 @@ use super::*;
 /// Whether some pixel has a colour that is not grey: the emoji came out in
 /// colour, not as a one-colour glyph.
 fn has_colour(bitmap: &Bitmap) -> bool {
-    bitmap.rgba.chunks_exact(4).any(|px| {
+    bitmap.rgba.as_chunks::<4>().0.iter().any(|px| {
         let (r, g, b, a) = (px[0] as i32, px[1] as i32, px[2] as i32, px[3]);
         a > 0 && ((r - g).abs() > 24 || (g - b).abs() > 24 || (r - b).abs() > 24)
     })

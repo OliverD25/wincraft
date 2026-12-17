@@ -183,7 +183,7 @@ pub fn clean(text: &str) -> Option<String> {
             _ => break,
         }
     }
-    let ascii_only = out.chars().all(|c| c.is_ascii());
+    let ascii_only = out.is_ascii();
     let plain = first.is_alphanumeric() && out.chars().count() == 1;
     (!ascii_only && !plain && !first.is_whitespace() && !first.is_control()).then_some(out)
 }
