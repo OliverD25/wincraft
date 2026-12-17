@@ -35,15 +35,29 @@ pub fn already(at: usize) -> String {
     format!("Already {}", place_name(at))
 }
 
-/// A window took a letter another window held; that one is unpinned, as
-/// it had no other place.
+/// A window was put at a free place it was asked for, by the pin
+/// shortcut or Alt with a key after the jump shortcut.
+pub fn put(name: &str, at: usize) -> Message {
+    message(Glyph::Pin, format!("Put {name} at {}", place_name(at))).with_undo_key("Ctrl+Z")
+}
+
+/// After putting a window at a place: a free place it was asked for says
+/// "Put", the other changes say what `pinned` says.
+pub fn put_at(name: &str, done: &Pinned) -> Message {
+    match done {
+        Pinned::New { at } => put(name, *at),
+        _ => pinned(name, done),
+    }
+}
+
+/// A window took a place another window held; that one is unpinned, as a
+/// window holds one place. One line, so both names show at once.
 pub fn took(name: &str, at: usize, unpinned: &str) -> Message {
-    message(Glyph::Pin, format!("Put {name} at {}", place_name(at)))
-        .detail(format!(
-            "{unpinned} had {} and is unpinned now.",
-            place_name(at)
-        ))
-        .with_undo_key("Ctrl+Z")
+    message(
+        Glyph::Pin,
+        format!("Put {name} at {}. {unpinned} is unpinned.", place_name(at)),
+    )
+    .with_undo_key("Ctrl+Z")
 }
 
 pub fn moved(name: &str, from: usize, to: usize) -> Message {
@@ -195,15 +209,32 @@ mod tests {
                 unpinned: "Terminal".to_string(),
             },
         );
-        assert_eq!(took.text, "Put Code at letter T");
-        assert_eq!(
-            took.detail.as_deref(),
-            Some("Terminal had letter T and is unpinned now.")
-        );
+        assert_eq!(took.text, "Put Code at letter T. Terminal is unpinned.");
+        assert_eq!(took.detail, None, "one line, as the design shows");
         assert!(took.has_button(), "Undo gives Terminal its letter back");
         assert_eq!(
             pinned("Code", &Pinned::Moved { from: 0, to: 12 }).text,
             "Moved Code from 1 to C"
+        );
+        let put = put_at("Notion", &Pinned::New { at: 23 });
+        assert_eq!(put.text, "Put Notion at letter N");
+        assert!(put.has_button(), "Undo takes it out again");
+        assert_eq!(
+            put_at("Notion", &Pinned::New { at: 2 }).text,
+            "Put Notion at number 3"
+        );
+        let wincraft = Pinned::Took {
+            at: 32,
+            from: None,
+            unpinned: "WinCraft Rust".to_string(),
+        };
+        assert_eq!(
+            put_at("Notion", &wincraft).text,
+            "Put Notion at letter W. WinCraft Rust is unpinned."
+        );
+        assert_eq!(
+            put_at("Notion", &Pinned::Moved { from: 8, to: 23 }).text,
+            "Moved Notion from 9 to N"
         );
         assert_eq!(
             starting("Claude", 1).text,

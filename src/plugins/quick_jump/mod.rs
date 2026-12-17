@@ -32,7 +32,7 @@ use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::MOD_WIN;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_WIN};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetForegroundWindow, KillTimer, PostMessageW,
     RegisterClassW, SetTimer, HWND_MESSAGE, WM_APP, WM_TIMER, WNDCLASSW,
@@ -65,13 +65,18 @@ const ACTION_PIN: u32 = 2;
 const JUMP_ACTION: &str = "jump";
 const PIN_ACTION: &str = "pin";
 /// The defaults before 0.20.74. Win+` took the jump's place, and the pin
-/// shortcut has no keys by default now: Win+` then Alt and a digit does it.
+/// shortcut had no keys until 0.24.0 gave it `PIN_KEYS`.
 const OLD_JUMP_KEYS: &str = "Win+Alt+Q";
 const JUMP_KEYS: &str = "Win+`";
 const OLD_PIN_KEYS: &str = "Win+Alt+Shift+Q";
+/// The pin shortcut's default since 0.24.0.
+const PIN_KEYS: &str = "Win+Alt+`";
 /// Written once the old defaults were looked at, so keys the user picks
 /// later stay.
 const MOVED_NOTE: &str = "keys_moved_0_20_74";
+/// Written once the pin shortcut got its default, so keys the user clears
+/// later stay cleared.
+const PIN_NOTE: &str = "pin_keys_0_24_0";
 const TRAY_LIST: u32 = 1;
 const PALETTE_ADD: u32 = 1;
 const PALETTE_ADD_FRONT: u32 = 2;
@@ -137,6 +142,26 @@ fn move_old_defaults(hotkeys: &mut BTreeMap<String, String>, settings: &mut Valu
         }
     }
     moved
+}
+
+/// The pin shortcut had no default keys before 0.24.0, so the empty keys
+/// stored then were never a choice: they take the new default, once. The
+/// host fills in the default for a new install before this runs. Returns
+/// whether the keys changed.
+fn give_pin_default(hotkeys: &mut BTreeMap<String, String>, settings: &mut Value) -> bool {
+    if settings.get(PIN_NOTE).and_then(Value::as_bool) == Some(true) {
+        return false;
+    }
+    if let Some(object) = settings.as_object_mut() {
+        object.insert(PIN_NOTE.to_string(), Value::Bool(true));
+    }
+    let empty = hotkeys
+        .get(PIN_ACTION)
+        .is_some_and(|keys| keys.trim().is_empty());
+    if empty {
+        hotkeys.insert(PIN_ACTION.to_string(), PIN_KEYS.to_string());
+    }
+    empty
 }
 
 /// What the wait after the shortcut is for, and the window it acts on.
@@ -767,7 +792,10 @@ impl WinCraftPlugin for QuickJump {
                 id: ACTION_PIN,
                 name: PIN_ACTION,
                 label: "Pin this window\u{2026}",
-                default: Hotkey::NONE,
+                default: Hotkey {
+                    modifiers: MOD_WIN | MOD_ALT,
+                    vk: keys::BACKTICK,
+                },
             },
         ]
     }
@@ -777,6 +805,9 @@ impl WinCraftPlugin for QuickJump {
             log::info!(
                 "QuickJump: the old default {OLD_JUMP_KEYS} is now {JUMP_KEYS}; {OLD_PIN_KEYS} is free"
             );
+        }
+        if give_pin_default(hotkeys, settings) {
+            log::info!("QuickJump: Pin this window\u{2026} had no keys; now {PIN_KEYS}");
         }
     }
 

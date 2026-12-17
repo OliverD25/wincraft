@@ -12,14 +12,20 @@ const FOUR: [usize; 4] = [0, 1, 2, 3];
 #[test]
 fn the_gap_follows_the_pointer_to_the_nearest_place() {
     let origin = pos2(20.0, 64.0);
-    for place in 0..6 {
-        let centre = card_rect(origin, place).center() + vec2(30.0, -20.0);
-        assert_eq!(gap_at(origin, centre, 6), place);
+    let one_line = Shape {
+        picture_h: 0.0,
+        ..Shape::default()
+    };
+    for shape in [Shape::default(), one_line] {
+        for place in 0..8 {
+            let centre = shape.card_rect(origin, place).center() + vec2(20.0, -5.0);
+            assert_eq!(gap_at(&shape, origin, centre, 8), place);
+        }
+        // Below the last card the gap stays at the last place.
+        let far = shape.card_rect(origin, 7).center() + vec2(0.0, 400.0);
+        assert_eq!(gap_at(&shape, origin, far, 8), 7);
+        assert_eq!(gap_at(&shape, origin, pos2(-500.0, -500.0), 8), 0);
     }
-    // Below the last card the gap stays at the last place.
-    let far = card_rect(origin, 5).center() + vec2(0.0, 400.0);
-    assert_eq!(gap_at(origin, far, 6), 5);
-    assert_eq!(gap_at(origin, pos2(-500.0, -500.0), 6), 0);
 }
 
 #[test]

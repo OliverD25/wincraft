@@ -22,8 +22,8 @@ use super::{live, Engine, Waiting, WM_APP_KEY};
 pub enum Mode {
     /// The jump shortcut: a digit or a letter jumps.
     Jump,
-    /// The pin shortcut, when the user gave it keys: a digit or a letter
-    /// puts the window in front at that place.
+    /// The pin shortcut (Win+Alt+` unless the user changed it): a digit or
+    /// a letter puts the window in front at that place.
     Pin,
 }
 
@@ -60,36 +60,52 @@ pub fn act(mode: Mode, key: Key) -> Act {
 /// What the keys that put the window at a place do.
 const PUT_AT: &str = "Put this window at a number or letter";
 
+/// What Shift+A does after the pin shortcut, which can name the place.
+pub const ADD_FIRST_FREE: &str = "Add this window (first free number)";
+/// The line over the taken places in the pin shortcut's tip.
+pub const TAKEN: &str = "Taken now. Any other digit or letter is free:";
+/// The name of the pin shortcut's tip, after its keys.
+pub const PIN_TITLE: &str = "Pin this window";
+
 /// The keys the tip lists: each pinned window by its key (the numbers,
-/// then the letters) while the jump shortcut waits, then what the other
-/// keys do.
+/// then the letters), then what the other keys do. After the jump
+/// shortcut the key jumps there; after the pin shortcut the list shows
+/// which places are taken.
 pub fn rows(mode: Mode, views: &[SlotView]) -> Vec<Row> {
-    let mut rows = Vec::new();
+    let mut rows: Vec<Row> = views
+        .iter()
+        .map(|view| Row::new(view.key.to_string(), view.title_line()))
+        .collect();
     match mode {
         Mode::Jump => {
-            for view in views {
-                rows.push(Row::new(view.key.to_string(), view.title_line()));
-            }
             rows.push(Row::new("`", "Open quick access"));
             rows.push(Row::new("Shift+A", "Add this window"));
             rows.push(Row::new("Alt+1\u{2013}0 \u{b7} Alt+A\u{2013}Z", PUT_AT));
+            rows.push(Row::new("Shift+U", "Unpin this window"));
         }
         Mode::Pin => {
             rows.push(Row::new("1\u{2013}0 \u{b7} A\u{2013}Z", PUT_AT));
-            rows.push(Row::new("Shift+A", "Add this window"));
-            rows.push(Row::new("`", "Open quick access"));
+            rows.push(Row::new("Shift+A", ADD_FIRST_FREE));
+            rows.push(Row::new("Shift+U", "Unpin this window"));
+            rows.push(Row::new("Esc", "Cancel"));
         }
     }
-    rows.push(Row::new("Shift+U", "Unpin this window"));
     rows
 }
 
 /// How many of the tip's first rows are the pinned windows, which the tip
 /// draws as a grid of their own.
-pub fn pin_rows(mode: Mode, views: &[SlotView]) -> usize {
+pub fn pin_rows(views: &[SlotView]) -> usize {
+    views.len()
+}
+
+/// The tip's name after its keys and the line over its pinned windows:
+/// only the pin shortcut has them.
+pub fn title_and_caption(mode: Mode, views: &[SlotView]) -> (String, String) {
     match mode {
-        Mode::Jump => views.len(),
-        Mode::Pin => 0,
+        Mode::Jump => (String::new(), String::new()),
+        Mode::Pin if views.is_empty() => (PIN_TITLE.to_string(), String::new()),
+        Mode::Pin => (PIN_TITLE.to_string(), TAKEN.to_string()),
     }
 }
 
@@ -144,12 +160,15 @@ impl Engine {
         }
         let views = self.views(front);
         let keys = self.keys_of(mode).to_string();
+        let (title, caption) = title_and_caption(mode, &views);
         chord_tip::show(
             self.hwnd as isize,
             Content {
                 keys: caps(&keys),
                 rows: rows(mode, &views),
-                pins: pin_rows(mode, &views),
+                pins: pin_rows(&views),
+                title,
+                caption,
             },
             shortcuts::CHORD_WAIT,
         );
@@ -345,7 +364,10 @@ impl Engine {
             .at()
             .and_then(|at| self.slots.get(at))
             .map_or_else(|| window.app_name(), |pin| pin.name().to_string());
-        let message = notice::pinned(&name, &done);
+        let message = match act {
+            Act::PutAt(_) => notice::put_at(&name, &done),
+            _ => notice::pinned(&name, &done),
+        };
         log::info!("QuickJump: {}", message.text);
         self.save();
         self.publish();
@@ -501,18 +523,53 @@ mod tests {
                 ("Shift+U", "Unpin this window"),
             ]
         );
+        assert_eq!(pin_rows(&views), 2, "the pins are the first rows");
         assert_eq!(
-            pin_rows(Mode::Jump, &views),
-            2,
-            "the pins are the first rows"
+            title_and_caption(Mode::Jump, &views),
+            (String::new(), String::new())
         );
-        assert_eq!(pin_rows(Mode::Pin, &views), 0);
-        let pin = rows_for_pin();
-        assert_eq!(pin[0].key, "1\u{2013}0 \u{b7} A\u{2013}Z");
-        assert_eq!(pin[0].text, "Put this window at a number or letter");
-        assert_eq!(pin[1].key, "Shift+A");
-        assert_eq!(pin[2].key, "`");
-        assert_eq!(pin.last().map(|row| row.key.as_str()), Some("Shift+U"));
+    }
+
+    #[test]
+    fn the_pin_tip_lists_the_taken_places_then_its_keys() {
+        let mut slots = list(&["Notion"]);
+        slots.pin(
+            pins::SLOTS + 22,
+            super::super::pins::tests::pin("WinCraft Rust", Some(9)),
+        );
+        let views = slot_views(&slots, &[], 0);
+        let rows = rows(Mode::Pin, &views);
+        let pairs: Vec<(&str, &str)> = rows
+            .iter()
+            .map(|row| (row.key.as_str(), row.text.as_str()))
+            .collect();
+        assert_eq!(
+            pairs,
+            [
+                ("1", "Notion"),
+                ("W", "WinCraft Rust"),
+                (
+                    "1\u{2013}0 \u{b7} A\u{2013}Z",
+                    "Put this window at a number or letter"
+                ),
+                ("Shift+A", "Add this window (first free number)"),
+                ("Shift+U", "Unpin this window"),
+                ("Esc", "Cancel"),
+            ]
+        );
+        assert_eq!(pin_rows(&views), 2);
+        assert_eq!(
+            title_and_caption(Mode::Pin, &views),
+            (
+                "Pin this window".to_string(),
+                "Taken now. Any other digit or letter is free:".to_string()
+            )
+        );
+        // Nothing taken: no line over an empty list.
+        let none = rows_for_pin();
+        assert_eq!(none.len(), 4);
+        assert_eq!(none[0].key, "1\u{2013}0 \u{b7} A\u{2013}Z");
+        assert_eq!(title_and_caption(Mode::Pin, &[]).1, "");
     }
 
     #[test]
@@ -529,7 +586,7 @@ mod tests {
         let views = slot_views(&slots, &[], 0);
         let keys: Vec<String> = rows(Mode::Jump, &views)
             .iter()
-            .take(pin_rows(Mode::Jump, &views))
+            .take(pin_rows(&views))
             .map(|row| row.key.clone())
             .collect();
         assert_eq!(keys, ["1", "B", "T"]);

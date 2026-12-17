@@ -301,3 +301,50 @@ fn the_tip_draws_in_every_theme_and_the_bar_shrinks() {
         }
     }
 }
+
+#[test]
+fn the_pin_tip_has_a_line_over_its_pins_and_a_name_after_its_keys() {
+    let rows = vec![
+        Row::new("1", "Notion"),
+        Row::new("W", "WinCraft Rust"),
+        Row::new("Shift+U", "Unpin this window"),
+    ];
+    let plain = Content {
+        pins: 2,
+        ..Content::of_keys("Win+Alt+`", rows)
+    };
+    let named = Content {
+        title: "Pin this window".to_string(),
+        caption: "Taken now. Any other digit or letter is free:".to_string(),
+        ..plain.clone()
+    };
+    let tokens = Tokens::of(ThemeName::ALL[0], true);
+    let without = draw::render(&plain, None, &tokens, 1.0);
+    let with = draw::render(&named, None, &tokens, 1.0);
+    assert_eq!(
+        with.base.height - without.base.height,
+        CAPTION as i32,
+        "the caption's line"
+    );
+    let unnamed = Content {
+        title: String::new(),
+        ..named.clone()
+    };
+    let unnamed = draw::render(&unnamed, None, &tokens, 1.0);
+    assert_eq!(unnamed.base.height, with.base.height);
+    assert_ne!(
+        unnamed.base.clone().into_image().pixels,
+        with.base.clone().into_image().pixels,
+        "the name is drawn"
+    );
+    // A tip without pins has nothing to put the line over.
+    let flat = Content {
+        pins: 0,
+        ..named.clone()
+    };
+    assert_eq!(draw::caption_height(&flat, true), 0.0);
+    // The closing tip shows no list, so no line either.
+    let closing = draw::render(&named, Some(&End::Cancelled), &tokens, 1.0);
+    assert_eq!(draw::caption_height(&named, false), 0.0);
+    assert!(closing.base.height < with.base.height);
+}

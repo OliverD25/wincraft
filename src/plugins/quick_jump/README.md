@@ -33,8 +33,11 @@ assigned to X" for a key with no job (that key does not reach the app
 either), or "Cancelled".
 
 Every shortcut can be changed in Settings, Hotkeys. "Pin this window…"
-has no keys at first; give it keys there and then a digit or a letter puts
-the window in front at that number or letter. "Open quick access" has a row there too, with no
+is Win+Alt+` (since 0.24.0; keys you gave it before stay). After it a tip
+lists the places that are taken ("Taken now. Any other digit or letter is
+free:"), and a digit or a letter puts the window in front there. Shift+A
+adds it at the first free number, Shift+U unpins it, and Esc or any other
+key cancels. "Open quick access" has a row there too, with no
 keys at first.
 
 ### When Win+` does nothing
@@ -74,9 +77,11 @@ a number or a letter, never both:
   before it. A window that is in the list already leaves its old number
   free first, so moving 2 to 9 leaves 2 empty.
 - **Alt and a letter** (or a letter after "Pin this window…") puts the
-  window in front at that letter. A window that had a number leaves it
-  free. A letter another window holds goes to this window, and that window
-  is unpinned, as it had no other place; the notice names both. Letters
+  window in front at that letter: "Put Notion at letter N". A window that
+  had a place moves: "Moved Notion from 9 to N". A letter another window
+  holds goes to this window, and that window is unpinned, as a window
+  holds one place; the notice names both: "Put Notion at letter W.
+  WinCraft Rust is unpinned." Letters
   are never filled by themselves: Shift+A and ClaudeDeck's "First free
   number" use the numbers only.
 - **Shift+U**, or Del in Quick access, unpins a window. Its place is free
@@ -175,12 +180,22 @@ The pins are saved in
 ## Quick access
 
 Open it with Win+` twice, from the tray menu or from the palette. It shows
-the pinned windows as cards in rows of four, in list order, each with a
-live picture of the window, its title and app, and the key that reaches it
-under the card. The numbers come first; while a letter is used, the letter
-cards follow in a section of their own under a thin "Letters" heading.
+the pinned windows as cards in rows of six, in list order, each with a
+small live picture of the window, its title and app, and the key that
+reaches it under the card. The numbers come first; while a letter is used,
+the letter cards follow in a section of their own under a thin "Letters"
+heading.
 
-It opens in the middle of the monitor under the mouse. To open it where you
+Quick access always fits the screen, with no scroll bar: it is never
+taller than 90 % of the work area (the screen without the taskbar) of the
+monitor it opens on. When the cards do not fit, their pictures get
+smaller; when even small pictures do not fit, each card becomes one line
+with its key, the app icon and the title, and the app shows when the
+mouse rests on the card. A wider screen gives wider cards, never more of
+them in a row. A title too long for its card ends with "…"; the mouse on
+the card shows all of it.
+
+It opens in the middle near the top of the monitor under the mouse. To open it where you
 last left it instead:
 
 1. Open WinCraft's Settings, click "Plugins", then click "QuickJump".

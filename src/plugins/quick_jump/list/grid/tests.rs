@@ -9,23 +9,23 @@ fn first(count: usize) -> Vec<usize> {
 }
 
 #[test]
-fn arrows_move_in_rows_of_four() {
-    // Six cards: 0 1 2 3 / 4 5.
-    assert_eq!(step(ListKey::Right, 0, &first(6), false), Step::Select(1));
-    assert_eq!(step(ListKey::Right, 5, &first(6), false), Step::Select(5));
-    assert_eq!(step(ListKey::Left, 0, &first(6), false), Step::Select(0));
-    assert_eq!(step(ListKey::Down, 1, &first(6), false), Step::Select(5));
+fn arrows_move_in_rows_of_six() {
+    // Eight cards: 0 1 2 3 4 5 / 6 7.
+    assert_eq!(step(ListKey::Right, 0, &first(8), false), Step::Select(1));
+    assert_eq!(step(ListKey::Right, 7, &first(8), false), Step::Select(7));
+    assert_eq!(step(ListKey::Left, 0, &first(8), false), Step::Select(0));
+    assert_eq!(step(ListKey::Down, 1, &first(8), false), Step::Select(7));
     assert_eq!(
-        step(ListKey::Down, 3, &first(6), false),
-        Step::Select(5),
+        step(ListKey::Down, 5, &first(8), false),
+        Step::Select(7),
         "shorter row"
     );
-    assert_eq!(step(ListKey::Down, 5, &first(6), false), Step::Select(5));
-    assert_eq!(step(ListKey::Up, 5, &first(6), false), Step::Select(1));
-    assert_eq!(step(ListKey::Up, 2, &first(6), false), Step::Select(2));
+    assert_eq!(step(ListKey::Down, 7, &first(8), false), Step::Select(7));
+    assert_eq!(step(ListKey::Up, 7, &first(8), false), Step::Select(1));
+    assert_eq!(step(ListKey::Up, 2, &first(8), false), Step::Select(2));
     assert_eq!(
-        step(ListKey::Down, 9, &first(6), false),
-        Step::Select(5),
+        step(ListKey::Down, 9, &first(8), false),
+        Step::Select(7),
         "past the end"
     );
 }
@@ -37,8 +37,8 @@ fn ctrl_arrows_reorder_and_the_other_keys_jump_unpin_or_close() {
         Step::Move { from: 0, to: 1 }
     );
     assert_eq!(
-        step(ListKey::CtrlDown, 2, &first(6), false),
-        Step::Move { from: 2, to: 5 }
+        step(ListKey::CtrlDown, 2, &first(8), false),
+        Step::Move { from: 2, to: 7 }
     );
     assert_eq!(step(ListKey::CtrlLeft, 0, &first(6), false), Step::Nothing);
     assert_eq!(step(ListKey::Enter, 2, &first(6), false), Step::Jump(2));
@@ -108,32 +108,20 @@ fn a_card_that_is_not_open_has_the_quiet_title() {
 
 #[test]
 fn the_window_fits_the_rows_of_cards() {
+    let empty = window_size(Sections::new(0, 0), false);
+    assert_eq!(empty.x, 652.0, "empty: the two outlines");
+    let one = window_size(Sections::new(1, 0), false);
     assert_eq!(
-        window_size(Sections::new(0, 0), false).x,
-        660.0,
-        "empty: the two-card width"
+        one.x,
+        window_size(Sections::new(10, 0), false).x,
+        "six columns, however many cards"
     );
-    assert_eq!(
-        window_size(Sections::new(0, 0), false).x,
-        window_size(Sections::new(2, 0), false).x
-    );
-    assert_eq!(
-        window_size(Sections::new(0, 0), false).y,
-        538.0,
-        "the design's empty window"
-    );
-    assert_eq!(
-        window_size(Sections::new(1, 0), false).x,
-        660.0,
-        "two columns at least"
-    );
-    assert_eq!(window_size(Sections::new(4, 0), false).x, 1300.0);
-    assert_eq!(window_size(Sections::new(10, 0), false).x, 1300.0);
-    assert!(window_size(Sections::new(5, 0), false).y > window_size(Sections::new(4, 0), false).y);
-    assert_eq!(window_size(Sections::new(3, 0), true).x, 980.0 + DETAILS);
-    let second = card_rect(pos2(0.0, 0.0), 4);
-    assert_eq!(second.left(), 0.0);
-    assert!(second.top() > CARD_H + CAP);
+    assert!(window_size(Sections::new(7, 0), false).y > window_size(Sections::new(6, 0), false).y);
+    assert_eq!(window_size(Sections::new(3, 0), true).x, one.x + DETAILS);
+    let shape = Sections::new(7, 0).shape;
+    let seventh = shape.card_rect(pos2(0.0, 0.0), 6);
+    assert_eq!(seventh.left(), 0.0);
+    assert!(seventh.top() > shape.card_h() + fit::CAP);
 }
 
 #[test]
@@ -151,11 +139,6 @@ fn the_fallback_icon_shows_the_apps_first_letter() {
 }
 
 #[test]
-fn the_title_starts_right_of_the_icon_with_a_10_px_gap() {
-    assert_eq!(TEXT_SHIFT, 42.0);
-}
-
-#[test]
 fn a_plain_letter_jumps_to_its_card_and_a_free_letter_does_nothing() {
     // Cards at numbers 1 and 2, and at letters B and T.
     let cards = [0, 1, 11, 29];
@@ -167,19 +150,19 @@ fn a_plain_letter_jumps_to_its_card_and_a_free_letter_does_nothing() {
 
 #[test]
 fn the_letters_sit_in_their_own_rows_and_only_numbers_move_by_keys() {
-    // Numbers 1 to 5 (0 1 2 3 / 4), then letters A and B in a row of
+    // Numbers 1 to 7 (0 1 2 3 4 5 / 6), then letters A and B in a row of
     // their own.
-    let cards = [0, 1, 2, 3, 4, 10, 11];
-    assert_eq!(step(ListKey::Down, 4, &cards, false), Step::Select(5));
-    assert_eq!(step(ListKey::Down, 1, &cards, false), Step::Select(4));
-    assert_eq!(step(ListKey::Up, 6, &cards, false), Step::Select(4));
-    assert_eq!(step(ListKey::Right, 4, &cards, false), Step::Select(5));
-    assert_eq!(step(ListKey::CtrlLeft, 5, &cards, false), Step::Nothing);
-    assert_eq!(step(ListKey::CtrlUp, 6, &cards, false), Step::Nothing);
-    assert_eq!(step(ListKey::CtrlDown, 4, &cards, false), Step::Nothing);
+    let cards = [0, 1, 2, 3, 4, 5, 6, 10, 11];
+    assert_eq!(step(ListKey::Down, 6, &cards, false), Step::Select(7));
+    assert_eq!(step(ListKey::Down, 1, &cards, false), Step::Select(6));
+    assert_eq!(step(ListKey::Up, 8, &cards, false), Step::Select(6));
+    assert_eq!(step(ListKey::Right, 6, &cards, false), Step::Select(7));
+    assert_eq!(step(ListKey::CtrlLeft, 7, &cards, false), Step::Nothing);
+    assert_eq!(step(ListKey::CtrlUp, 8, &cards, false), Step::Nothing);
+    assert_eq!(step(ListKey::CtrlDown, 6, &cards, false), Step::Nothing);
     assert_eq!(
         step(ListKey::CtrlDown, 0, &cards, false),
-        Step::Move { from: 0, to: 4 }
+        Step::Move { from: 0, to: 6 }
     );
 }
 
@@ -188,5 +171,5 @@ fn letters_make_the_window_taller_by_their_rows_and_headings() {
     let numbers = window_size(Sections::new(5, 0), false);
     let both = window_size(Sections::new(5, 2), false);
     assert_eq!(numbers.x, both.x);
-    assert!(both.y > numbers.y + CARD_H);
+    assert!(both.y > numbers.y + Sections::new(5, 2).shape.card_h());
 }

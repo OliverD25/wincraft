@@ -366,3 +366,68 @@ fn quick_access_with_two_numbers_and_two_letters_draws_with_no_text_on_text() {
         assert!(window_of(&state).is_null(), "no real window is touched");
     }
 }
+
+/// `numbers` pins at the numbers and `letters` at the first letters.
+fn many(numbers: usize, letters: usize) -> View {
+    use crate::core::quick_pins::SLOTS;
+    let names: Vec<String> = (0..numbers).map(|n| format!("Window {n}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let mut slots = list(&names);
+    for letter in 0..letters {
+        let name = format!("Letter {letter}");
+        slots.pin(
+            SLOTS + letter,
+            super::super::pins::tests::pin(&name, Some(100 + letter as isize)),
+        );
+    }
+    view_of(slots)
+}
+
+#[test]
+fn compact_quick_access_fits_the_screen_with_no_text_on_text() {
+    use crate::core::quick_pins::painted;
+    let short = fit::Room {
+        width: 1280.0,
+        height: 688.0,
+    };
+    let tall = fit::Room {
+        width: 1920.0,
+        height: 1032.0,
+    };
+    // Previews on the tall screen, one line per card for all 36 places on
+    // the short one.
+    for (room, numbers, letters, one_line) in [(tall, 10, 6, false), (short, 10, 26, true)] {
+        let view = many(numbers, letters);
+        let sections = sections::Sections::new(numbers, letters).fitted(room);
+        assert_eq!(sections.shape.one_line(), one_line, "{room:?}");
+        let size = window_size(sections, false);
+        assert!(size.y + fit::TITLE_BAR <= room.height * fit::HEIGHT_SHARE);
+        assert!(size.x <= room.width);
+        let mut state = ListUi {
+            room: Some(room),
+            ..ListUi::default()
+        };
+        let mut out = Vec::new();
+        for texts in painted::texts(size, |ui| grid::contents(ui, &view, &mut state, &mut out)) {
+            let words: Vec<&str> = texts.iter().map(|(text, _)| text.as_str()).collect();
+            for name in ["Window 0", "Window 9", "Letter 0", "Letters"] {
+                assert!(words.contains(&name), "{name} missing: {words:?}");
+            }
+            assert_eq!(painted::overlaps(&texts), Vec::<(String, String)>::new());
+            assert_eq!(painted::off_screen(&texts, size), Vec::<String>::new());
+            // Principle 6: no text under 12 px, whose line is about 14 px.
+            for (text, rect) in &texts {
+                assert!(rect.height() >= 13.0, "{text} is {}", rect.height());
+            }
+        }
+        assert!(out.is_empty(), "{out:?}");
+    }
+}
+
+#[test]
+fn a_card_tooltip_has_the_whole_title_and_the_line_under_it() {
+    let view = view();
+    let tip = card::tooltip(&view.slots[0]);
+    assert!(tip.starts_with("Claude\n"), "{tip}");
+    assert!(tip.ends_with(&card::second_line(&view.slots[0])), "{tip}");
+}

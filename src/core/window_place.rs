@@ -21,6 +21,16 @@ pub fn centred(work: Area, size: (i32, i32)) -> (i32, i32) {
     (x, y)
 }
 
+/// The top-left corner that puts a `size` window in the middle across
+/// `work` and near its top: a twentieth of the height down, or in the
+/// middle when it is too tall for that.
+pub fn near_top(work: Area, size: (i32, i32)) -> (i32, i32) {
+    let height = work.3 - work.1;
+    let spare = (height - size.1).max(0);
+    let x = (work.0 + (work.2 - work.0 - size.0) / 2).max(work.0);
+    (x, work.1 + (spare / 2).min(height / 20))
+}
+
 /// `at` moved just enough to keep the whole `size` window inside `work`, so
 /// a monitor that got smaller or went away never hides it.
 pub fn kept_inside(work: Area, size: (i32, i32), at: (i32, i32)) -> (i32, i32) {
@@ -52,6 +62,23 @@ pub fn rect(hwnd: HWND) -> Option<[i32; 4]> {
         return None;
     }
     Some([rect.left, rect.top, rect.right, rect.bottom])
+}
+
+/// Where the mouse is, in physical pixels.
+pub fn cursor() -> Option<(i32, i32)> {
+    let mut point = POINT { x: 0, y: 0 };
+    (unsafe { GetCursorPos(&mut point) } != 0).then_some((point.x, point.y))
+}
+
+/// Puts the window near the top of the monitor under the mouse
+/// (`near_top`).
+pub fn near_top_on_cursor_monitor(hwnd: HWND) {
+    let Some((x, y)) = cursor() else {
+        return;
+    };
+    if let (Some(work), Some(size)) = (work_area_at(POINT { x, y }), size_of(hwnd)) {
+        move_and_settle(hwnd, size, |size| near_top(work, size));
+    }
 }
 
 /// Puts the window in the middle of the monitor under the mouse.
@@ -126,6 +153,15 @@ mod tests {
     fn a_window_goes_in_the_middle_of_the_work_area() {
         assert_eq!(centred(WORK, (1000, 600)), (460, 220));
         assert_eq!(centred((1920, 0, 3840, 1040), (1000, 600)), (2380, 220));
+    }
+
+    #[test]
+    fn near_top_is_a_twentieth_down_or_in_the_middle_when_tall() {
+        assert_eq!(near_top(WORK, (1000, 300)), (460, 52));
+        // 90 % of the height leaves 52 px under and over it.
+        assert_eq!(near_top(WORK, (1000, 936)), (460, 52));
+        assert_eq!(near_top(WORK, (1000, 1000)), (460, 20));
+        assert_eq!(near_top((0, 40, 1920, 1080), (2500, 1200)), (0, 40));
     }
 
     #[test]

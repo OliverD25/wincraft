@@ -453,15 +453,20 @@ pub(super) fn show_palette() {
 }
 
 pub(super) fn open_shortcut_detector() {
+    run_tray_action(DETECTOR_ID, DETECTOR_OPEN_ACTION);
+}
+
+/// Runs a tray action of the plugin `id`, when it is on.
+pub(super) fn run_tray_action(id: &str, action: u32) {
     with_host(|host| {
         let slot = host
             .plugins
             .slots
             .iter_mut()
-            .find(|slot| slot.enabled && slot.plugin.metadata().id == DETECTOR_ID);
+            .find(|slot| slot.enabled && slot.plugin.metadata().id == id);
         match slot {
-            Some(slot) => slot.plugin.on_tray_action(DETECTOR_OPEN_ACTION),
-            None => log::info!("no enabled {DETECTOR_ID} plugin to open"),
+            Some(slot) => slot.plugin.on_tray_action(action),
+            None => log::info!("no enabled {id} plugin to open"),
         }
     });
 }

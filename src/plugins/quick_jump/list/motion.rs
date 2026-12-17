@@ -16,7 +16,7 @@ use crate::ui::slide::{self, SlideKey, Slides, CLOSE_TIME};
 use super::super::matching::SlotView;
 use super::super::pins::{put_in, reorder_at, PLACES, SLOTS};
 use super::super::shared::{Request, View};
-use super::grid::card_rect;
+use super::fit::Shape;
 
 /// A change the engine has not shown yet is given up after this long, and
 /// the cards slide back to the view's order.
@@ -138,11 +138,11 @@ pub fn moved_numbers(
 
 /// The place a card whose centre is at `centre` lands in: the nearest of
 /// the `count` places.
-pub fn gap_at(origin: Pos2, centre: Pos2, count: usize) -> usize {
+pub fn gap_at(shape: &Shape, origin: Pos2, centre: Pos2, count: usize) -> usize {
     (0..count)
         .min_by(|a, b| {
-            let da = card_rect(origin, *a).center().distance_sq(centre);
-            let db = card_rect(origin, *b).center().distance_sq(centre);
+            let da = shape.card_rect(origin, *a).center().distance_sq(centre);
+            let db = shape.card_rect(origin, *b).center().distance_sq(centre);
             da.total_cmp(&db)
         })
         .unwrap_or(0)
