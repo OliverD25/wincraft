@@ -80,3 +80,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-16 | claudedeck | The right-click menu works from the keyboard: arrows move, → opens a submenu, Enter picks | 35909ca | open
 - 2026-12-16 | claudedeck | Favorites: "Add to favorites" puts a chat in a Favorites group at the top, and favorite 1 to 10 hold Quick access numbers 1 to 0; replaces "Pin to the top" | 3cbafed | open
 - 2026-12-16 | claudedeck | Ctrl+T and a palette command switch Stay on top | c443719 | open
+- 2026-12-17 | deck-monitors | Win+Shift+Left and Right move ClaudeDeck to the next monitor, to its last place there (the first time: the same distance to the same edges), with its size kept or shrunk to fit | 4466c19 | open
+- 2026-12-17 | deck-focus-frame | A thin accent line around ClaudeDeck while it has the keyboard, the grey border when it does not, also in mini mode | b73f8db | open
+- 2026-12-17 | deck-hold-until | "Hold until I answer": a question stays on the answer card until you answer or close it (at most one hour), and the seconds box greys out | 5cf4478 | open
