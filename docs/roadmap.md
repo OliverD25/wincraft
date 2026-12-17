@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search; E1: Chat icons
+Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -102,7 +102,7 @@ Done when:
 
 ## Stage E1: Chat icons
 
-Status: current (added 2026-12-17 on the creator's word; design "ClaudeDeck Chat Icons" approved the same day)
+Status: done 2026-12-17 (released in 0.23.0, emoji box fixed in 0.23.1; the creator passed test task 96, parts A-D, on 0.23.1). Added 2026-12-17 on the creator's word; design "ClaudeDeck Chat Icons" approved the same day
 Size: M
 Goal: each ClaudeDeck chat can have a colour emoji icon, like in Notion, so chats are easy to tell apart, also in mini mode.
 Scope:
@@ -112,9 +112,9 @@ Scope:
 - search finds a chat by its emoji; the icon survives the 30-day clean-up
 - agent-first: `wincraft chats icon` and `wincraft groups icon`, with `--dry-run`
 Done when:
-- [ ] a chat's icon shows in colour in the full list and in mini mode
-- [ ] icons are set and removed from both menus and by the agent commands
-- [ ] an inherited icon shows faded
+- [x] a chat's icon shows in colour in the full list and in mini mode (proof: task 96 passed on 0.23.1; demo shots chats-light/dark, mini-dark)
+- [x] icons are set and removed from both menus and by the agent commands (proof: task 96 on 0.23.1; door tests in src/core/host/agent/icons_tests.rs)
+- [x] an inherited icon shows faded (proof: task 96 on 0.23.1; icons inheritance tests)
 
 ## Stage A2: MCP tools
 
