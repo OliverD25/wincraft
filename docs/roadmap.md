@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door; Q1: Letters in Quick access; M1: ClaudeDeck: monitors, focus frame, answer card time; S1: Settings search
+Current stage: A1: Agent door; Q1: Letters in Quick access
 Notion card: none
 Board: none
 Updated: 2026-12-16
@@ -54,7 +54,7 @@ Links:
 
 ## Stage M1: ClaudeDeck: monitors, focus frame, answer card time
 
-Status: current (added 2026-12-17 on the creator's word; widened the same day with the focus frame and the answer card time)
+Status: done 2026-12-17 (released in 0.20.187 and 0.21.0; the creator passed test task 94, parts A-D, on 0.21.0). Added 2026-12-17 on the creator's word; widened the same day with the focus frame and the answer card time
 Size: S
 Goal: `Win+Shift+←` / `Win+Shift+→` moves ClaudeDeck to the next monitor, to the place it was last left there, not full screen.
 Scope:
@@ -65,15 +65,15 @@ Scope:
 - a thin accent-coloured frame around ClaudeDeck while it has the keyboard, the normal grey border when it does not, in mini mode too
 - the answer card can be held until the user answers or closes it ("Hold until I answer"), next to the seconds setting; agents can set it
 Done when:
-- [ ] `Win+Shift+→` and `Win+Shift+←` move ClaudeDeck to the next monitor, to its last place there
-- [ ] after a restart, the per-monitor places are still used
-- [ ] the accent frame shows only while ClaudeDeck has the keyboard
-- [ ] with "Hold until I answer" on, a question stays on the card until it is answered or closed
+- [x] `Win+Shift+→` and `Win+Shift+←` move ClaudeDeck to the next monitor, to its last place there (proof: task 94 part A passed on 0.21.0)
+- [x] after a restart, the per-monitor places are still used (proof: test `spots_are_kept_per_monitor_and_survive_a_restart` in src/plugins/claude_deck/monitors/tests.rs; task 94 ran across the 0.20.187 → 0.21.0 update)
+- [x] the accent frame shows only while ClaudeDeck has the keyboard (proof: task 94 on 0.21.0)
+- [x] with "Hold until I answer" on, a question stays on the card until it is answered or closed (proof: task 94 on 0.21.0)
 Links:
 
 ## Stage S1: Settings search
 
-Status: current (added 2026-12-17 on the creator's word, after a Q&A)
+Status: done 2026-12-17 (released in 0.22.0; the creator passed test task 95, parts A-C). Added 2026-12-17 on the creator's word, after a Q&A
 Size: M
 Goal: any WinCraft setting is found by typing a few letters, from the Settings window or the palette.
 Scope:
@@ -83,9 +83,9 @@ Scope:
 - fuzzy match on the setting's name, its help text, its plugin and section, and hotkey names: letters in order, words in any order; name matches rank first
 - one index of all settings, built from the declared fields (Principle 3), shared by both doors
 Done when:
-- [ ] typing part of a setting's name in Settings finds it, and Enter jumps to it highlighted
-- [ ] the palette finds the same setting and opens Settings at it
-- [ ] a test checks that every declared setting field is in the index
+- [x] typing part of a setting's name in Settings finds it, and Enter jumps to it highlighted (proof: task 95 on 0.22.0)
+- [x] the palette finds the same setting and opens Settings at it (proof: task 95 on 0.22.0)
+- [x] a test checks that every declared setting field is in the index (proof: `every_field_and_hotkey_of_a_plugin_is_in_the_index_with_its_place` in src/core/settings_index/tests.rs)
 
 ## Stage K1: ClaudeDeck page on intellekt.dev
 
