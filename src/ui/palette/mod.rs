@@ -90,6 +90,8 @@ pub enum Outcome {
     Stay,
     Hide,
     OpenPlugin(String),
+    /// Settings at one setting, from a settings row.
+    OpenSetting(String),
     /// Settings → Hotkeys on a command that the snapshot does not list:
     /// its id and name.
     OpenShortcut {
