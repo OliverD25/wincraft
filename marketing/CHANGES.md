@@ -87,3 +87,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-17 | deck-focus-frame | A thin accent line around ClaudeDeck while it has the keyboard, the grey border when it does not, also in mini mode | b73f8db | open
 - 2026-12-17 | deck-hold-until | "Hold until I answer": a question stays on the answer card until you answer or close it (at most one hour), and the seconds box greys out | 5cf4478 | open
 - 2026-12-17 | card-claude-window-mouse | A Claude window WinCraft cannot name ends the answer card only with the mouse over it, so Alt+Tab no longer ends it early | 4f88b38 | open
+- 2026-12-17 | deck-monitor-keys | Win+Shift+Left and Right now move ClaudeDeck between monitors also as a tray window: ClaudeDeck takes these keys itself while it has the keyboard | 84b1b64 | open
