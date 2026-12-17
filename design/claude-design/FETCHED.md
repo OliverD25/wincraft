@@ -490,3 +490,7 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 ## 2026-12-17: ClaudeDeck Chat Icons, a new page (waits for approval)
 
 - Artifact version 1797506985-5791: new page `ClaudeDeck Chat Icons.dc.html` (48719 bytes), from the emoji icon Q&A of 2026-12-17. Four sections: the full list (status mark, emoji, name; group icons, faded inherited icons, forks); mini mode at 52 px with mark plus emoji; the chat and group menus with **Set an icon…** / **Set a group icon…** and the icon window (40 emoji, a box for any emoji); and the build rules. Not yet approved by the user.
+
+## 2026-12-17: Quick Access Compact, a new page (waits for approval)
+
+- Artifact version 1797518988-b4f1: new page `Quick Access Compact.dc.html` (28662 bytes), from the task 93 Q&A of 2026-12-17 (Quick access was taller than the screen). Four sections: the compact window (6 cards in a row, small previews, fits 90 % of the work area); the very full case (previews go away, one line per card, all 36 places fit); **Pin this window…** with the default keys Win+Alt+` and its tip and notices; and the build rules. Not yet approved by the user.
