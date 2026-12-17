@@ -43,6 +43,13 @@ pub struct Store {
     rx: Receiver<Message>,
 }
 
+impl Store {
+    /// The tile grid with its search box is showing, not one plugin.
+    pub(super) fn browsing(&self) -> bool {
+        self.open_plugin.is_none()
+    }
+}
+
 impl Default for Store {
     fn default() -> Self {
         let (tx, rx) = channel();
