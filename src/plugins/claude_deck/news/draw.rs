@@ -58,8 +58,13 @@ pub(in crate::plugins::claude_deck) fn body(
     let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
     let waiting = super::super::waits::count(state);
     let ctx = ui.ctx().clone();
+    let roots = if super::super::demo::on() {
+        super::super::demo::task_roots()
+    } else {
+        look.settings.task_folders.clone()
+    };
     state.tasks.tick(
-        &look.settings.task_folders,
+        &roots,
         &look.settings.hidden,
         look.settings.tasks_sort,
         move || {

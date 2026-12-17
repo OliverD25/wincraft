@@ -85,3 +85,13 @@ glance which chat needs you, and you get there with one key.
   counts visible.
 - media/claudedeck-2.gif: a chat turns to "Needs approval", then
   `Win+Alt+X` and `Enter` bring that chat to the front.
+
+## Shots made
+Made with invented chats (`tools/claudedeck-demo-shots.ps1`), light and dark,
+in `marketing/media/claudedeck/` (150 % display scale, so 690 px wide for the
+window):
+- `chats-<mode>.png`: the Chats tab, 12 chats in five projects, every status.
+- `answer-<mode>.png`: the answer card with a question and three options.
+- `menu-<mode>.png`: a chat's right-click menu with the Quick access items.
+- `mini-<mode>.png`: mini mode, the column of marks.
+- `tasks-<mode>.png`: the Tasks tab with one task open.

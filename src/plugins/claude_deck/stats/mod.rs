@@ -34,6 +34,16 @@ pub struct RowShares {
 }
 
 impl RowShares {
+    /// The same marks for both spans: the invented chats of the scenes
+    /// (`demo`).
+    pub fn from_marks(marks: &[(String, Share)]) -> Self {
+        let map: HashMap<String, Share> = marks.iter().cloned().collect();
+        Self {
+            week: map.clone(),
+            today: map,
+        }
+    }
+
     /// A chat's mark; None when it used nothing in that time.
     pub fn get(&self, chat_id: &str, counts: Counts) -> Option<Share> {
         let map = match counts {

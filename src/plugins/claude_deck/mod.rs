@@ -12,6 +12,7 @@ mod arrange;
 mod cold;
 mod context;
 mod data;
+mod demo;
 mod drop;
 mod edges;
 mod edit;
@@ -278,7 +279,7 @@ impl Settings {
             hold_s: answer::read_hold(settings),
             answer_look: answer::read_look(settings),
             tray_home: flag(LIVE_KEY, defaults.tray_home),
-            mini: flag(MINI_KEY, defaults.mini),
+            mini: flag(MINI_KEY, defaults.mini) || demo::view() == Some(demo::View::Mini),
             servers: servers::parse_servers(
                 settings
                     .get(SERVERS_KEY)
@@ -499,6 +500,12 @@ impl WinCraftPlugin for ClaudeDeck {
     fn init(&mut self, ctx: &HostContext) -> Result<(), String> {
         self.share_answers();
         self.apply(ctx.settings);
+        if let Some(view) = demo::view() {
+            self.demo_start(view);
+            self.start_tray(ctx.hwnd);
+            self.notice_settings_changed();
+            return Ok(());
+        }
         let scene = |flag: &str| std::env::args().skip(1).any(|arg| arg == flag);
         if instance::is_test() && scene(SCENE_MINI_FLAG) {
             if let Ok(mut shared) = self.shared.lock() {

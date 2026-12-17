@@ -44,6 +44,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 use crate::core::claude_sessions;
 
+use super::demo;
+
 pub(super) use draw::show;
 use hide::{Group, Hidden};
 pub(super) use keys::keys;
@@ -204,7 +206,11 @@ impl TasksUi {
             .name("claude-deck-tasks".into())
             .spawn(move || {
                 let _done = Done(busy);
-                let sessions = claude_sessions::sessions_where(|_| true);
+                let sessions = if demo::on() {
+                    Vec::new()
+                } else {
+                    claude_sessions::sessions_where(|_| true)
+                };
                 let Ok(mut background) = background.lock() else {
                     return;
                 };

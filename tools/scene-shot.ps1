@@ -50,6 +50,9 @@ param(
     [string[]]$Plugins = @(),
     # Settings to put into the test instance's config.json, as JSON.
     [string]$Config,
+    # Settings of plugins for the test instance, as JSON by plugin id:
+    # '{"claude_deck":{"show_model":true}}'.
+    [string]$PluginSettings,
     [string]$Exe,
     [string]$Out,
     # How long the scene gets to draw before the picture.
@@ -152,7 +155,12 @@ New-Item -ItemType Directory -Force (Join-Path $data 'plugins') | Out-Null
 $ids = (Get-Content (Join-Path $repo 'plugins.json') -Raw | ConvertFrom-Json).plugins | ForEach-Object { $_.id }
 foreach ($id in $ids) {
     $on = if ($Plugins -contains $id) { 'true' } else { 'false' }
-    Set-Content -Path (Join-Path $data "plugins\$id.json") -Value "{`"enabled`": $on}" -Encoding utf8
+    $file = [ordered]@{ enabled = ($on -eq 'true') }
+    if ($PluginSettings) {
+        $own = ($PluginSettings | ConvertFrom-Json).$id
+        if ($own) { $file['settings'] = $own }
+    }
+    Set-Content -Path (Join-Path $data "plugins\$id.json") -Value ($file | ConvertTo-Json -Depth 8) -Encoding utf8
 }
 # A safe test config: the test copy never starts with Windows and never takes
 # the palette hotkey of the real WinCraft. -Config keys win.
