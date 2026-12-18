@@ -49,11 +49,19 @@ impl ClaudeDeck {
         if !holding {
             return;
         }
+        let away = crate::core::away::user_away();
         let now_front = claude_hold::front_now(&[]);
-        let release =
-            claude_hold::releases(now_front.front, now_front.shows, now_front.mouse_on_it);
+        let release = if away {
+            claude_hold::away_releases(true)
+        } else {
+            claude_hold::releases(now_front.front, now_front.shows, now_front.mouse_on_it)
+        };
         match &release {
             Release::Nothing => {}
+            Release::All if away => {
+                log::info!("ClaudeDeck: you are away from the PC; held questions go to the app");
+                self.pass_all();
+            }
             Release::All => {
                 // The window's title tells the main window apart from a
                 // chat window WinCraft could not name, the two causes of

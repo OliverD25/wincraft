@@ -344,11 +344,20 @@ pub fn with_mouse(front: Front, mouse_on_it: bool) -> Front {
 /// Why WinCraft does not hold; None when it holds. It holds only when the
 /// user switched it on, neither the chat's own window nor a Claude app
 /// window that may show it is in front (one that shows another chat is
-/// fine), Windows does not ask for quiet, and the hook's timeout in
-/// settings.json leaves room for the hold.
-pub fn refusal(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> Option<&'static str> {
+/// fine), Windows does not ask for quiet, the user is not away from the PC
+/// (a held question would never reach the Claude app on their phone), and
+/// the hook's timeout in settings.json leaves room for the hold.
+pub fn refusal(
+    hold_s: u64,
+    front: Front,
+    quiet: bool,
+    hook_fits: bool,
+    away: bool,
+) -> Option<&'static str> {
     if hold_s == 0 {
         Some("off")
+    } else if away {
+        Some("you are away from the PC")
     } else if front == Front::Chat {
         Some("the chat in front")
     } else if front == Front::ClaudeApp {
@@ -364,8 +373,8 @@ pub fn refusal(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> Optio
 
 /// WinCraft's answer to a hold copy: how long it holds, in seconds (0:
 /// no hold). See `refusal`.
-pub fn agree(hold_s: u64, front: Front, quiet: bool, hook_fits: bool) -> u64 {
-    if refusal(hold_s, front, quiet, hook_fits).is_some() {
+pub fn agree(hold_s: u64, front: Front, quiet: bool, hook_fits: bool, away: bool) -> u64 {
+    if refusal(hold_s, front, quiet, hook_fits, away).is_some() {
         0
     } else {
         hold_s
@@ -395,6 +404,16 @@ pub fn releases(front: Front, shows: Option<String>, mouse_on_it: bool) -> Relea
         (Front::ClaudeApp, _) | (Front::OtherChat, None) if mouse_on_it => Release::All,
         (Front::OtherChat, Some(chat)) if mouse_on_it => Release::Chat(chat),
         _ => Release::Nothing,
+    }
+}
+
+/// Which held questions the user being away lets go to the app at once:
+/// all of them, so they show in the Claude app on the phone.
+pub fn away_releases(away: bool) -> Release {
+    if away {
+        Release::All
+    } else {
+        Release::Nothing
     }
 }
 

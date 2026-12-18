@@ -19,7 +19,7 @@ pub const HOLD_HELP: &str = "How long a question or an approval waits on the car
 pub const DEFAULT_HOLD_S: u64 = 120;
 pub const UNTIL_KEY: &str = "hold_until_answered";
 pub const UNTIL_LABEL: &str = "Hold until I answer";
-pub const UNTIL_HELP: &str = "A question or an approval stays on the card until you answer it or close the card, and the chat waits all that time. WinCraft holds a question for at most one hour, so after an hour it goes to the chat. Needs Connect to Claude Code again.";
+pub const UNTIL_HELP: &str = "A question or an approval stays on the card until you answer it or close the card, and the chat waits all that time. WinCraft holds a question for at most one hour, so after an hour it goes to the chat. WinCraft does not hold while you are away from the PC (locked, or no input for 2 minutes), so the question shows in the Claude app. Needs Connect to Claude Code again.";
 /// The hold "Hold until I answer" asks for: the longest WinCraft's hook
 /// takes (`claude_hold::reply_code` stops at an hour).
 pub const UNTIL_ANSWER_S: u64 = 3600;

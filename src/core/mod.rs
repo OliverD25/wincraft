@@ -7,6 +7,7 @@ pub mod app_names;
 pub mod appid;
 pub mod attention;
 pub mod autostart;
+pub mod away;
 pub mod canvas;
 pub mod chord;
 pub mod chord_tip;

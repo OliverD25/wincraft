@@ -123,30 +123,30 @@ fn old_requests_are_swept() {
 
 #[test]
 fn wincraft_holds_only_when_on_away_from_the_chat_and_with_room() {
-    assert_eq!(agree(120, Front::Other, false, true), 120);
-    assert_eq!(agree(120, Front::Own, false, true), 120);
-    assert_eq!(agree(0, Front::Other, false, true), 0, "setting off");
+    assert_eq!(agree(120, Front::Other, false, true, false), 120);
+    assert_eq!(agree(120, Front::Own, false, true, false), 120);
+    assert_eq!(agree(0, Front::Other, false, true, false), 0, "setting off");
     assert_eq!(
-        agree(120, Front::Chat, false, true),
+        agree(120, Front::Chat, false, true, false),
         0,
         "the chat is in front"
     );
     assert_eq!(
-        agree(120, Front::ClaudeApp, false, true),
+        agree(120, Front::ClaudeApp, false, true, false),
         0,
         "the Claude app is in front"
     );
     assert_eq!(
-        refusal(120, Front::ClaudeApp, false, true),
+        refusal(120, Front::ClaudeApp, false, true, false),
         Some("Claude in front")
     );
     assert_eq!(
-        agree(120, Front::Other, true, true),
+        agree(120, Front::Other, true, true, false),
         0,
         "Windows asks for quiet"
     );
     assert_eq!(
-        agree(120, Front::Other, false, false),
+        agree(120, Front::Other, false, false, false),
         0,
         "the hook would be stopped first"
     );
@@ -214,11 +214,11 @@ fn the_window_in_front_is_sorted_and_only_the_claude_app_releases() {
 fn a_question_waits_on_the_card_while_the_claude_app_shows_another_chat() {
     let claude = r"C:\Program Files\WindowsApps\Claude_1.2.3_x64__abc\app\claude.exe";
     let other_chat = front_kind(false, true, 7, 1, claude);
-    assert_eq!(agree(120, other_chat, false, true), 120);
-    assert_eq!(refusal(120, other_chat, false, true), None);
+    assert_eq!(agree(120, other_chat, false, true, false), 120);
+    assert_eq!(refusal(120, other_chat, false, true, false), None);
     let unknown = front_kind(false, false, 7, 1, claude);
     assert_eq!(
-        agree(120, unknown, false, true),
+        agree(120, unknown, false, true, false),
         0,
         "a Claude window whose chat WinCraft cannot tell may show the asking chat"
     );
@@ -249,7 +249,11 @@ fn a_chat_with_the_keyboard_but_not_the_mouse_gets_its_question_held() {
     // The keyboard is on chat A's window, the mouse over another window.
     let away = front_kind(at_chat(true, false), true, 7, 1, claude);
     assert_eq!(away, Front::OtherChat);
-    assert_eq!(agree(120, away, false, true), 120, "held on the card");
+    assert_eq!(
+        agree(120, away, false, true, false),
+        120,
+        "held on the card"
+    );
     assert_eq!(
         releases(away, Some("a".into()), false),
         Release::Nothing,
@@ -258,7 +262,7 @@ fn a_chat_with_the_keyboard_but_not_the_mouse_gets_its_question_held() {
     // Keyboard and mouse both on chat A: the user is there.
     let there = front_kind(at_chat(true, true), true, 7, 1, claude);
     assert_eq!(there, Front::Chat);
-    assert_eq!(agree(120, there, false, true), 0);
+    assert_eq!(agree(120, there, false, true, false), 0);
     assert_eq!(
         releases(Front::OtherChat, Some("a".into()), true),
         Release::Chat("a".into()),
@@ -277,8 +281,22 @@ fn a_claude_window_in_front_without_the_mouse_keeps_the_questions_held() {
     assert_eq!(with_mouse(Front::ClaudeApp, true), Front::ClaudeApp);
     assert_eq!(with_mouse(Front::OtherChat, false), Front::OtherChat);
     assert_eq!(
-        agree(120, with_mouse(Front::ClaudeApp, false), false, true),
+        agree(120, with_mouse(Front::ClaudeApp, false), false, true, false),
         120,
         "a new question is held too"
     );
+}
+
+/// 2026-12-18: a question held while the user was away on the phone never
+/// reached the Claude app, and the chat looked stuck.
+#[test]
+fn nothing_is_held_while_the_user_is_away_and_held_questions_go() {
+    assert_eq!(agree(120, Front::Other, false, true, true), 0);
+    assert_eq!(
+        refusal(120, Front::Other, false, true, true),
+        Some("you are away from the PC")
+    );
+    assert_eq!(agree(120, Front::Other, false, true, false), 120);
+    assert_eq!(away_releases(true), Release::All);
+    assert_eq!(away_releases(false), Release::Nothing);
 }

@@ -573,7 +573,9 @@ a job's command line as the server reports it.
 - **Hold until I answer** (off by default): a question or an approval
   stays on the card until you answer it or close the card, and the chat
   waits all that time. WinCraft holds for at most one hour (the longest
-  its hook takes), then the question goes to the chat. While it is on,
+  its hook takes), then the question goes to the chat. WinCraft does not
+  hold while you are away from the PC (locked, or no input for 2
+  minutes), so the question shows in the Claude app. While it is on,
   the seconds box below is greyed out. It needs **Connect to Claude Code**
   again, so the hook's timeout fits the hour. Agents set it with
   `wincraft setting set claude_deck.hold_until_answered true`.

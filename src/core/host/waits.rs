@@ -76,8 +76,9 @@ fn hold(bytes: &[u8]) -> LRESULT {
         crate::core::claude_hook::settings::status_of(&path, hold_s).connected()
     });
     let quiet = crate::core::notice::quiet::now();
-    let secs = claude_hold::agree(hold_s, front, quiet, fits);
-    let why = claude_hold::refusal(hold_s, front, quiet, fits).unwrap_or("held");
+    let away = crate::core::away::user_away();
+    let secs = claude_hold::agree(hold_s, front, quiet, fits, away);
+    let why = claude_hold::refusal(hold_s, front, quiet, fits, away).unwrap_or("held");
     let detail = chat_in_front(&matched, &request.session);
     log::info!("claude hold: {} for {} s ({why}{detail})", request.id, secs);
     if secs > 0 {
