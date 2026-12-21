@@ -171,9 +171,12 @@ Linux and macOS. It stays in this one repository, and WinCraft keeps the deck
 as a plugin built on the same engine. Two repositories are looked at again only
 when the deck has its own contributors, or when its releases block WinCraft's.
 
+Each stage's plan is adjusted after the stage before it is done, before its
+first task (the creator, 2026-12-22).
+
 ## Stage D1: New name
 
-Status: draft
+Status: planned (planned 2026-12-22)
 Size: S
 Goal: no public text uses "Claude" as the name of our product.
 Scope:
@@ -185,11 +188,11 @@ Done when:
 - the app, the README, the web page and the post draft use the new name
 - the old page address leads to the new one
 - the creator's settings, groups and hotkeys still work after the update
-Links: [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
+Links: plan [roadmap/stage-D1-new-name.md](roadmap/stage-D1-new-name.md), [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
 
 ## Stage D2: Deck engine
 
-Status: draft
+Status: planned (planned 2026-12-22)
 Size: L
 Goal: the deck's logic is separate from Windows and from Claude.
 Scope:
@@ -202,11 +205,11 @@ Done when:
 - the engine has no Windows code, and its tests also pass on Linux
 - Claude Code is connected only through its adapter
 - the deck in WinCraft works as before
-Links:
+Links: plan [roadmap/stage-D2-deck-engine.md](roadmap/stage-D2-deck-engine.md)
 
 ## Stage D3: Terminal sessions and Codex
 
-Status: draft
+Status: planned (draft)
 Size: M
 Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
 Scope:
@@ -218,11 +221,11 @@ Done when:
 - a terminal session shows working, needs you or done
 - a Codex approval request shows as "needs approval"
 - `Enter` on a terminal session brings its terminal to the front
-Links: [Codex hooks](https://developers.openai.com/codex/hooks)
+Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
 
 ## Stage D4: Separate Windows app
 
-Status: draft
+Status: planned (draft)
 Size: L
 Goal: people install the deck without WinCraft.
 Scope:
@@ -234,11 +237,11 @@ Done when:
 - the deck app installs, runs and updates on a PC with no WinCraft
 - with both apps installed, only one runs the deck
 - the page and the download repository are live
-Links:
+Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
 
 ## Stage D5: Linux and macOS
 
-Status: draft
+Status: planned (draft)
 Size: L
 Goal: the deck app works on Linux, then on macOS.
 Scope:
@@ -247,7 +250,7 @@ Scope:
 - a Mac for testing, and an Apple developer account (paid, needs the creator's yes)
 Done when:
 - the same list and statuses work on both systems
-Links:
+Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
 

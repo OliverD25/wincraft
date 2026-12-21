@@ -1,0 +1,79 @@
+# Stage D2 'Deck engine'
+
+> **Planned** · **0 of 3 points met** · `░░░░░░░░░░` 0%
+> **Now:** waits for stage D1.
+> **Blocked by:** stage D1
+> **Goal plans:** none
+> Updated 2026-12-22 · board: none
+
+## Done when
+
+| | Point | Proof or what is missing |
+|---|---|---|
+| ⬜ | the engine has no Windows code, and its tests also pass on Linux | not started |
+| ⬜ | Claude Code is connected only through its adapter | not started |
+| ⬜ | the deck in WinCraft works as before | not started |
+
+---
+
+# Plan
+
+Plan level: detailed
+Planned: 2026-12-22 · Based on: b0459bd · Refreshed: not yet
+Roadmap: docs/roadmap.md, stage D2. Rules: the `projects-roadmap` skill.
+
+**Before the first task: adjust this plan** (the creator's rule, 2026-12-22:
+"adjust each stage after previous development ends"). When stage D1 is done,
+an agent re-reads the code, the finished stage and the open questions, corrects
+the steps, writes the date in `Refreshed:` and adds a History line. A change of
+the goal, the scope or a done-when point waits for the creator's yes.
+
+## Goal
+
+The deck's logic is separate from Windows and from Claude.
+
+## Assumes
+
+- Stage D1 is released, so labels do not change while files move.
+
+## The five hard places
+
+1. The chat model is the Claude desktop app's file format (`Session` in src/core/claude_sessions.rs).
+2. `Chat` holds window handles, and `Mark` mixes agent states with server states (src/plugins/claude_deck/model.rs).
+3. The readers keep their data in global statics, which WindowDeck and QuickJump also read.
+4. `reading::read` (src/plugins/claude_deck/reading.rs) builds the list together with servers, forks, news, statistics and saving.
+5. A wait is tied to a window: the hook's message marks windows, and the status is found through the window.
+
+## Steps
+
+Each step is its own branch and leaves WinCraft working. No step changes what the user sees.
+
+1. A Cargo workspace with the new crate `deck-engine`. Make tools/check.ps1, tools/test-map.ps1 and the coverage floor cover all crates. A script runs the engine's tests on Linux (WSL or a home server; GitHub CI stays manual) · M
+2. Move the pure code: claude_turns, claude_launches, the age and lineage parts of claude_sessions, the parser and prices of claude_usage, the fuzzy search, the clock and JSON helpers. The old paths re-export them, so callers do not change · M
+3. Neutral types: a chat id with its agent's name, a chat record, an activity, a wait. Move `Mark`, model, arrange, tree, store and listed. A window becomes an opaque number the engine never uses. The wait's time is plain Unix ms (the bug fixed in 0.24.5 came from an `Instant`) · M
+4. One engine object owns the caches instead of the statics, and gets its folders from outside. Move the readers of jobs, usage and sessions · M
+5. The adapter trait: list sessions, read turns, parse a hook event, open and fork a chat, prices. Claude Code becomes the first adapter · M
+6. The hook's decision table and the hold file protocol move to the adapter. Window messages and window search stay in WinCraft, behind two small traits · M
+7. `engine.snapshot()` replaces `reading::read`. The demo chats become a second, made-up adapter, which proves that the trait is neutral. WindowDeck and QuickJump read from the engine too · M
+8. The palette search and the view logic of waits, news and statistics move · M
+9. A short goal document for Fleet, docs/fleet/goal.md: the draft goes to the creator, who decides. The WinCraft Constitution is not touched · S
+
+Servers and My tasks stay in the plugin for now. They are not in this stage's scope.
+
+## How we know nothing broke
+
+- Before step 1: save what the demo scene shows (chats, order, marks, texts) as a test. Each step must give the same result.
+- `tools/check.ps1 -Quick` after each step, and a release after steps 3, 5 and 8, so a fault is found in daily use and not at the end.
+- The time and memory of one refresh, measured before and after the stage (Principle 5, Free and light).
+
+## Open questions
+
+- Is Rust installed in WSL or on a home server for the Linux tests? (default: install it with rustup in WSL)
+- Do the servers belong to the engine later? (default: decide in stage D4, when Fleet needs them)
+
+<details>
+<summary>History (click to open)</summary>
+
+- 2026-12-22 · planned as detailed
+
+</details>
