@@ -290,6 +290,13 @@ pub struct WindowNamer {
     /// Each window's taskbar group, read once per window: it costs a COM
     /// call and does not change.
     groups: HashMap<isize, (u32, String)>,
+    /// When each window was first seen, as a count. Windows keeps no
+    /// readable record of the taskbar order, and a new window's button goes
+    /// at the end of its group, so this is that order for the windows
+    /// opened while WinCraft runs. Windows already open at the first look
+    /// go bottom of the z-order first.
+    seen_order: HashMap<isize, u64>,
+    next_order: u64,
     file: PathBuf,
     dirty: bool,
     ticks: u64,
@@ -309,6 +316,8 @@ impl Default for WindowNamer {
             hooks: BTreeMap::new(),
             saved: Vec::new(),
             groups: HashMap::new(),
+            seen_order: HashMap::new(),
+            next_order: 0,
             file: PathBuf::new(),
             dirty: false,
             ticks: 0,
@@ -339,6 +348,50 @@ impl WindowNamer {
         self.saved
             .iter_mut()
             .find(|saved| saved.window == Some(hwnd))
+    }
+
+    /// Gives each window not seen before the next count. `hwnds` is in
+    /// Windows' order, top of the z-order first, so a batch goes bottom up:
+    /// the window under another one is usually the older.
+    fn note_order(&mut self, hwnds: &[isize]) {
+        for hwnd in hwnds.iter().rev() {
+            if !self.seen_order.contains_key(hwnd) {
+                self.seen_order.insert(*hwnd, self.next_order);
+                self.next_order += 1;
+            }
+        }
+    }
+
+    /// Where the window is among the windows of its app, first opened first.
+    fn rank_of(&self, hwnd: isize) -> Option<u32> {
+        let group = &self.groups.get(&hwnd)?.1;
+        let order = *self.seen_order.get(&hwnd)?;
+        let before = self
+            .groups
+            .iter()
+            .filter(|(other, (_, its))| {
+                its == group && self.seen_order.get(other).is_some_and(|seen| *seen < order)
+            })
+            .count();
+        u32::try_from(before).ok()
+    }
+
+    /// Saves where each named window is now among its app's windows, for
+    /// names that wait for windows equally fit (`Reason::Order`).
+    fn note_ranks(&mut self) {
+        let ranks: Vec<(usize, u32)> = self
+            .saved
+            .iter()
+            .enumerate()
+            .filter_map(|(index, saved)| Some((index, self.rank_of(saved.window?)?)))
+            .collect();
+        for (index, rank) in ranks {
+            let rule = &mut self.saved[index].rule;
+            if rule.last_order != Some(rank) {
+                rule.last_order = Some(rank);
+                self.dirty = true;
+            }
+        }
     }
 
     fn changed(&self) {
@@ -403,6 +456,8 @@ impl WindowNamer {
                 || (saved.rule.name != name && saved.rule.app_title != target.app_title)
         });
         let now = unix_now();
+        self.groups.insert(hwnd, (target.pid, target.group.clone()));
+        self.note_order(&[hwnd]);
         self.saved.push(Saved {
             rule: Rule {
                 name,
@@ -411,10 +466,12 @@ impl WindowNamer {
                 rect: target.rect,
                 created: now,
                 last_used: now,
+                last_order: None,
             },
             window: Some(hwnd),
             rested: false,
         });
+        self.note_ranks();
         self.save_now();
         self.changed();
     }
@@ -707,8 +764,13 @@ impl WindowNamer {
             .collect();
         if closed.is_empty() {
             self.groups.retain(|hwnd, (pid, _)| alive(*hwnd, *pid));
+            self.seen_order
+                .retain(|hwnd, _| self.groups.contains_key(hwnd));
             return;
         }
+        // The order as it was before these windows closed: a browser that
+        // restarts opens them again in it.
+        self.note_ranks();
         for hwnd in closed {
             let Some(live) = self.unbind(hwnd) else {
                 continue;
@@ -719,6 +781,8 @@ impl WindowNamer {
             );
         }
         self.groups.retain(|hwnd, (pid, _)| alive(*hwnd, *pid));
+        self.seen_order
+            .retain(|hwnd, _| self.groups.contains_key(hwnd));
         self.changed();
     }
 
@@ -769,8 +833,18 @@ impl WindowNamer {
                 title: record.title,
                 rect: rect_of(hwnd),
                 named: self.live.contains_key(&key),
+                order: 0,
             });
             pids.push(pid);
+        }
+        let seen: Vec<isize> = windows.iter().map(|window| window.hwnd).collect();
+        self.note_order(&seen);
+        for window in &mut windows {
+            window.order = self
+                .seen_order
+                .get(&window.hwnd)
+                .copied()
+                .unwrap_or(u64::MAX);
         }
         let wanted: Vec<Wanted> = self
             .saved
@@ -782,6 +856,7 @@ impl WindowNamer {
             .collect();
         let pairs = rules::match_rules(&wanted, &windows, !self.titles_only);
         if pairs.is_empty() {
+            self.note_ranks();
             return;
         }
         for (index, at, reason) in pairs {
@@ -805,6 +880,9 @@ impl WindowNamer {
                         Reason::Title => "same title",
                         Reason::Page => "same page",
                         Reason::Lone => "the app's only window",
+                        Reason::Order => {
+                            "names that fit equally, paired in the order of their windows"
+                        }
                     };
                     log::info!("\"{}\" is called \"{name}\" again ({how})", window.title);
                 }
@@ -815,6 +893,7 @@ impl WindowNamer {
                 ),
             }
         }
+        self.note_ranks();
         self.changed();
     }
 
@@ -1115,6 +1194,7 @@ mod tests {
             rect: [0, 0, 1, 1],
             created: 0,
             last_used: 0,
+            last_order: None,
         };
         let mut saved = Saved {
             rule,
@@ -1187,6 +1267,7 @@ mod tests {
                 rect: [0, 0, 100, 100],
                 created: 1,
                 last_used: 1,
+                last_order: None,
             })
             .collect();
         for round in 0..4 {

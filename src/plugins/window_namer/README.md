@@ -61,6 +61,13 @@ An app update does not lose the names. A Store app (Claude, Windows
 Terminal) is known by its package, not by the folder of its version.
 
 A name is never guessed: when two windows fit it equally, neither gets it.
+One case is not a guess. When several names fit several windows of one app
+equally, as many names as windows (two Chrome windows of one profile that
+both open on "New Tab", for example), they go back in order: the name whose
+window came first among the app's windows goes on the window that opened
+first now. A browser opens its windows again in the order they had. Names
+saved before WinCraft 0.24.3 have no order yet; they go by when they were
+given. Two such names both stay in the file.
 A name that has not been on any window for 30 days is forgotten. When you
 close a renamed window its name is kept, but in the same session only a
 window with the same title gets it back, not the next window of that app.

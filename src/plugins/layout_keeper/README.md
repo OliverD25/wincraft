@@ -83,6 +83,12 @@ LayoutKeeper does not save that scrambled order over the good one:
   within 3 minutes, it was a restart; saving stays held until the number of
   windows has not changed for 30 seconds. If they do not come back, you
   closed them on purpose, and saving goes on as normal.
+- If, within those 3 minutes, the windows that were left restart too (you
+  close most windows on purpose, then restart Chrome), that is a restart of
+  what was left: most of them are replaced by new windows, or all of them go
+  and new ones come. Saving stays held the same way, and the layout kept for
+  **Put back** is that of the windows that were left, not the larger one
+  saved before you closed the others.
 - If more than a third of a group's windows are replaced by new windows
   between two saves, saving is held the same way until the number is steady.
 - Before the new windows of a held group are first written into the file,

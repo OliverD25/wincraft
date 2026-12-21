@@ -31,6 +31,12 @@ pub struct Rule {
     /// Unix seconds.
     pub created: u64,
     pub last_used: u64,
+    /// Where its window was among the windows of its app, first opened
+    /// first, when it was last seen. Names that fit a set of windows
+    /// equally are paired with them in this order (`Reason::Order`).
+    /// Files from before 0.24.3 have none; such names go by `created`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_order: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -113,10 +119,12 @@ pub fn follows_title(group: &str) -> bool {
 }
 
 /// Brings saved names written by older versions up to date: Store app keys
-/// lose their version (`stable_group`), and of two names that want the same
-/// window (same app, same title) only the newer one stays, since the two
-/// would block each other and neither would come back. Returns how many
-/// names changed or went.
+/// lose their version (`stable_group`). Of two names that follow the same
+/// title (`follows_title`, one Claude chat) only the newer one stays: a chat
+/// is in one window, so the two would block each other and neither would
+/// come back. Two names of other apps with the same title both stay, as two
+/// Chrome windows on a "New Tab" do: they are paired with their windows by
+/// order (`Reason::Order`). Returns how many names changed or went.
 pub fn tidy(rules: &mut Vec<Rule>) -> usize {
     let mut changed = 0;
     for rule in rules.iter_mut() {
@@ -131,6 +139,7 @@ pub fn tidy(rules: &mut Vec<Rule>) -> usize {
     for a in 0..rules.len() {
         for b in 0..rules.len() {
             let same = a != b
+                && follows_title(&rules[a].group)
                 && rules[a].group == rules[b].group
                 && rules[a].app_title == rules[b].app_title;
             if same && (newest(&rules[b]), b) > (newest(&rules[a]), a) {
@@ -198,6 +207,9 @@ pub struct Window {
     pub rect: Rect,
     /// It already carries a name.
     pub named: bool,
+    /// When WinCraft first saw it, as a count: smaller was opened earlier.
+    /// A browser opens its windows again in the order they had.
+    pub order: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -228,6 +240,10 @@ pub enum Reason {
     Page,
     /// It is the one window of its app, and the app has one saved name.
     Lone,
+    /// Several names fit several windows of one app equally, as many as
+    /// there are of each: they were paired in the order their windows had
+    /// (`Rule::last_order`) and the order the windows were opened in now.
+    Order,
 }
 
 type Test<'a> = &'a dyn Fn(&Rule, &Window) -> bool;
@@ -236,7 +252,9 @@ type Test<'a> = &'a dyn Fn(&Rule, &Window) -> bool;
 /// strongest evidence first. A name goes to at most one window and a window
 /// gets at most one name. Two windows that fit a name equally, or two names
 /// that fit one window, are a guess, and a guess is left alone: a missing
-/// name is better than a wrong one. `lone` allows the last pass.
+/// name is better than a wrong one. One case is not a guess: as many names
+/// as windows, each name fitting each window equally. They are paired by
+/// order (`Reason::Order`). `lone` allows the last pass.
 pub fn match_rules(
     wanted: &[Wanted],
     windows: &[Window],
@@ -267,12 +285,35 @@ pub fn match_rules(
                 !window_used[at] && windows[at].group == rule.group && test(rule, &windows[at])
             };
             let found: Vec<usize> = (0..windows.len()).filter(|at| fits(rule, *at)).collect();
-            let rival = (0..wanted.len()).any(|other| {
-                other != index
-                    && !rule_used[other]
-                    && found.iter().any(|at| fits(wanted[other].rule, *at))
-            });
-            if rival {
+            let rivals: Vec<usize> = (0..wanted.len())
+                .filter(|other| {
+                    *other != index
+                        && !rule_used[*other]
+                        && found.iter().any(|at| fits(wanted[*other].rule, *at))
+                })
+                .collect();
+            if !rivals.is_empty() {
+                let mut tied = rivals;
+                tied.push(index);
+                let all_fits = |rule: &Rule| -> Vec<usize> {
+                    (0..windows.len()).filter(|at| fits(rule, *at)).collect()
+                };
+                let equal = tied.len() == found.len()
+                    && tied.iter().all(|other| {
+                        let rule = wanted[*other].rule;
+                        let here = found
+                            .iter()
+                            .filter(|at| windows[**at].rect == rule.rect)
+                            .count();
+                        all_fits(rule) == found && (here == 0 || here == found.len())
+                    });
+                if equal {
+                    for (other, at) in by_order(wanted, &tied, windows, &found) {
+                        rule_used[other] = true;
+                        window_used[at] = true;
+                        pairs.push((other, at, Reason::Order));
+                    }
+                }
                 continue;
             }
             let pick = match found.as_slice() {
@@ -321,6 +362,29 @@ pub fn match_rules(
     pairs
 }
 
+/// Tied names in the order their windows had, paired with tied windows in
+/// the order they were opened. Names with no order saved go by when they
+/// were made, and so do all of them when any has none.
+fn by_order(
+    wanted: &[Wanted],
+    tied: &[usize],
+    windows: &[Window],
+    found: &[usize],
+) -> Vec<(usize, usize)> {
+    let mut names = tied.to_vec();
+    let all_ordered = names
+        .iter()
+        .all(|index| wanted[*index].rule.last_order.is_some());
+    names.sort_by_key(|index| {
+        let rule = wanted[*index].rule;
+        let order = if all_ordered { rule.last_order } else { None };
+        (order, rule.created, *index)
+    });
+    let mut places = found.to_vec();
+    places.sort_by_key(|at| (windows[*at].order, *at));
+    names.into_iter().zip(places).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,6 +401,7 @@ mod tests {
             rect: FULL,
             created: 1_000,
             last_used: 1_000,
+            last_order: None,
         }
     }
 
@@ -347,6 +412,7 @@ mod tests {
             title: title.to_string(),
             rect: FULL,
             named: false,
+            order: hwnd as u64,
         }
     }
 
@@ -422,10 +488,95 @@ mod tests {
     }
 
     #[test]
-    fn names_with_equal_times_for_one_window_keep_exactly_one() {
-        let mut rules = vec![rule("A", NOTEPAD, "x"), rule("B", NOTEPAD, "x")];
+    fn names_with_equal_times_for_one_chat_keep_exactly_one() {
+        let key = stable_group(CLAUDE_NEW);
+        let mut rules = vec![rule("A", &key, "x"), rule("B", &key, "x")];
         assert_eq!(tidy(&mut rules), 1);
         assert_eq!(rules.len(), 1);
+    }
+
+    #[test]
+    fn tidy_keeps_two_chrome_names_with_the_same_title() {
+        // The user's file on 2026-12-21: two profile windows on a new tab.
+        let mut sandbox = rule("Dev Sandbox", CHROME, "New Tab - Google Chrome");
+        sandbox.created = 2_000;
+        let mut blogging = rule("Blogging", CHROME, "New Tab - Google Chrome");
+        blogging.created = 3_000;
+        let mut rules = vec![sandbox, blogging];
+        assert_eq!(tidy(&mut rules), 0);
+        let names: Vec<&str> = rules.iter().map(|rule| rule.name.as_str()).collect();
+        assert_eq!(names, ["Dev Sandbox", "Blogging"]);
+    }
+
+    #[test]
+    fn names_that_fit_windows_equally_are_paired_by_order() {
+        let tab = "New Tab - Google Chrome";
+        let mut sandbox = rule("Dev Sandbox", CHROME, tab);
+        sandbox.last_order = Some(4);
+        sandbox.created = 9_000;
+        let mut blogging = rule("Blogging", CHROME, tab);
+        blogging.last_order = Some(1);
+        let rules = [sandbox, blogging];
+        // Chrome opened them again: 30 first, then 20.
+        let mut late = window(20, CHROME, tab);
+        late.order = 8;
+        let mut early = window(30, CHROME, tab);
+        early.order = 7;
+        let windows = [
+            window(1, CHROME, "Inbox - Gmail - Google Chrome"),
+            late,
+            early,
+        ];
+        assert_eq!(
+            match_rules(&free(&rules), &windows, true),
+            vec![(0, 1, Reason::Order), (1, 2, Reason::Order)]
+        );
+    }
+
+    #[test]
+    fn names_from_an_older_file_are_paired_by_when_they_were_made() {
+        let tab = "New Tab - Google Chrome";
+        let mut first = rule("First", CHROME, tab);
+        first.created = 100;
+        let mut second = rule("Second", CHROME, tab);
+        second.created = 200;
+        // One name has an order and one has not: both go by `created`.
+        second.last_order = Some(0);
+        let rules = [second, first];
+        let windows = [window(5, CHROME, tab), window(3, CHROME, tab)];
+        assert_eq!(
+            match_rules(&free(&rules), &windows, false),
+            vec![(0, 0, Reason::Order), (1, 1, Reason::Order)]
+        );
+    }
+
+    #[test]
+    fn tied_names_are_left_alone_when_the_counts_differ_or_a_place_tells() {
+        let tab = "New Tab - Google Chrome";
+        let rules = [rule("A", CHROME, tab), rule("B", CHROME, tab)];
+        let three = [
+            window(1, CHROME, tab),
+            window(2, CHROME, tab),
+            window(3, CHROME, tab),
+        ];
+        assert!(match_rules(&free(&rules), &three, false).is_empty());
+
+        // One name was saved where one of the windows is now: not a tie.
+        let mut placed = rule("A", CHROME, tab);
+        placed.rect = [0, 0, 800, 600];
+        let mut there = window(1, CHROME, tab);
+        there.rect = [0, 0, 800, 600];
+        let rules = [placed, rule("B", CHROME, tab)];
+        let windows = [there, window(2, CHROME, tab)];
+        assert!(match_rules(&free(&rules), &windows, false).is_empty());
+
+        // A name that fits only one of the windows is not tied either.
+        let rules = [rule("A", CHROME, tab), rule("B", CHROME, "Thesis")];
+        let windows = [window(1, CHROME, tab), window(2, CHROME, "Thesis")];
+        assert_eq!(
+            match_rules(&free(&rules), &windows, false),
+            vec![(0, 0, Reason::Title), (1, 1, Reason::Title)]
+        );
     }
 
     #[test]
