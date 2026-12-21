@@ -1,12 +1,49 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-18
+Updated: 2026-12-21
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 99
+Next number: 100
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
+
+### 99. Restart Chrome and put its windows back
+
+- **State:** Ready to test, on the installed WinCraft (feature since 0.20; checked in docs 2026-12-21).
+- **Kind:** test · **Added:** 2026-12-21 (PC)
+- **Why:** you asked on 2026-12-21 to test that Chrome windows come back
+  in the right place after a Chrome restart.
+
+**Steps**
+
+Before you start: Chrome opens its old windows only when Chrome's
+Settings → "On start-up" is "Continue where you left off". Leave all
+Chrome windows where you want them for at least one minute, so
+LayoutKeeper saves their places.
+
+**Part A. The offer after a restart** (Ready to test)
+
+1. In any Chrome window, type `chrome://restart` in the address bar and
+   press `Enter`. Chrome closes and opens all its windows again.
+2. Wait about 30 seconds after the windows stop opening.
+3. Expect: a WinCraft notice above the taskbar, "Chrome restarted. Put its
+   {n} windows back in order?", with "Or press Win+Alt+L" and a
+   **Put back** button. {n} is your number of Chrome windows.
+4. Expect: nothing moved by itself before you click.
+
+**Part B. Put back** (Ready to test)
+
+1. Click **Put back** on the notice.
+2. Expect: the "Putting your windows back" panel shows, then every Chrome
+   window is on its old monitor, in its old place and size, in the old
+   front-to-back order and taskbar order.
+3. Expect: windows of other apps did not move.
+
+**Report:** tell this chat "99 done", or which part and step looked
+wrong (a screenshot helps).
+
+**Done when:** both parts work.
 
 ### 98. Check that a held question reaches the phone when you are away
 
