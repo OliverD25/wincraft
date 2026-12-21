@@ -2721,3 +2721,42 @@ fn two_groups_released_in_one_tick_share_one_notice_and_one_put_back() {
     assert_eq!(pending, ["Chrome", "Telegram"]);
     clean_up(&path);
 }
+
+#[test]
+fn a_restart_after_most_windows_closed_keeps_the_windows_left_for_put_back() {
+    let (mut keeper, path) = keeper_with(Programs::new(), "restart-after-drop");
+    let windows = |from: isize, count: isize, prefix: &str| -> Vec<windows::LiveWindow> {
+        (from..from + count)
+            .map(|hwnd| chrome(hwnd, &format!("{prefix}{hwnd}"), 0))
+            .collect()
+    };
+    let titles_of = |from: isize, count: isize, prefix: &str| -> BTreeSet<String> {
+        (from..from + count)
+            .map(|hwnd| format!("{prefix}{hwnd}"))
+            .collect()
+    };
+    keeper.ticks = 0;
+    save_seen(&mut keeper, &windows(1, 28, "W"), "timer");
+    assert_eq!(title_set(&path, "chrome.exe").len(), 28);
+
+    // 20 closed on purpose: timer saves hold the 28.
+    keeper.ticks = 30;
+    save_seen(&mut keeper, &windows(1, 8, "W"), "timer");
+    assert_eq!(title_set(&path, "chrome.exe").len(), 28);
+
+    // chrome://restart: the 8 go, 8 new ones come.
+    keeper.ticks = 60;
+    save_seen(&mut keeper, &[], "timer");
+    keeper.ticks = 90;
+    save_seen(&mut keeper, &windows(101, 8, "N"), "timer");
+    assert_eq!(
+        title_set(&path, "chrome.exe"),
+        titles_of(1, 8, "W"),
+        "Put back gets the 8 windows left before the restart"
+    );
+    assert!(
+        path.with_extension("prev.json").exists(),
+        "the 28 were copied aside first"
+    );
+    clean_up(&path);
+}

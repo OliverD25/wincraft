@@ -33,6 +33,13 @@ pub enum Event {
         group: String,
         now: usize,
     },
+    /// During a drop the windows that were left went through a restart of
+    /// their own, as when the user closes most windows and then restarts
+    /// the browser. The hold now waits for the count to stay put.
+    Restarted {
+        group: String,
+        now: usize,
+    },
     /// The count stayed the same long enough; timer saves resume.
     Released {
         group: String,
@@ -55,8 +62,15 @@ pub struct Timing {
 
 #[derive(Clone, Debug)]
 enum Hold {
-    /// Waiting until `deadline` for the windows to come back.
-    Dropped { before: usize, deadline: u64 },
+    /// Waiting until `deadline` for the windows to come back. `kept` are the
+    /// windows left once the drop settled: the ones a restart of what is
+    /// left replaces. `emptied`: the count went to 0 since.
+    Dropped {
+        before: usize,
+        deadline: u64,
+        kept: Vec<Handle>,
+        emptied: bool,
+    },
     /// The group went through a restart; waiting for it to settle.
     Settling,
 }
@@ -102,11 +116,12 @@ impl Guard {
                 continue;
             };
             let before = watch.handles.len();
+            let before_count = before;
             let count = handles.len();
             if count != before {
                 watch.changed_at = now;
             }
-            match watch.hold {
+            match &mut watch.hold {
                 None => {
                     let gone = watch
                         .handles
@@ -122,6 +137,8 @@ impl Guard {
                         watch.hold = Some(Hold::Dropped {
                             before,
                             deadline: now + timing.refill_seconds,
+                            kept: handles.clone(),
+                            emptied: count == 0,
                         });
                         Some(Why::Dropped { before, now: count })
                     } else if before > 0 && replaced * 3 > before {
@@ -141,16 +158,46 @@ impl Guard {
                         });
                     }
                 }
-                Some(Hold::Dropped { before, deadline }) => {
-                    if count * 2 > before {
+                Some(Hold::Dropped {
+                    before,
+                    deadline,
+                    kept,
+                    emptied,
+                }) => {
+                    let gone = kept
+                        .iter()
+                        .filter(|handle| !handles.contains(handle))
+                        .count();
+                    let new = handles
+                        .iter()
+                        .filter(|handle| !kept.contains(handle))
+                        .count();
+                    let restarted =
+                        !kept.is_empty() && new > 0 && (*emptied || gone.min(new) * 3 > kept.len());
+                    if count * 2 > *before {
                         watch.hold = Some(Hold::Settling);
                         events.push(Event::Refilled {
                             group: key.clone(),
                             now: count,
                         });
-                    } else if now >= deadline {
+                    } else if restarted {
+                        watch.hold = Some(Hold::Settling);
+                        watch.changed_at = now;
+                        self.backup_due.insert(key.clone());
+                        events.push(Event::Restarted {
+                            group: key.clone(),
+                            now: count,
+                        });
+                    } else if now >= *deadline {
                         watch.hold = None;
                         events.push(Event::Closed { group: key.clone() });
+                    } else if count == 0 {
+                        *emptied = true;
+                    } else if new == 0 && count == before_count {
+                        // The user closed more windows after the drop. A
+                        // look in the middle of a restart has a count that
+                        // is still moving, so it does not count.
+                        *kept = handles.clone();
                     }
                 }
                 Some(Hold::Settling) => {
@@ -176,6 +223,33 @@ impl Guard {
         self.watches
             .iter()
             .filter(|(_, watch)| watch.hold.is_some())
+            .map(|(key, _)| key.clone())
+            .collect()
+    }
+
+    /// The groups in a drop whose windows are all ones left when the drop
+    /// settled: what they show now is the layout a restart of them would
+    /// scramble, so it is worth keeping (see `Event::Restarted`).
+    pub fn dropped_intact(&self) -> BTreeSet<String> {
+        self.watches
+            .iter()
+            .filter(|(_, watch)| match &watch.hold {
+                Some(Hold::Dropped { kept, .. }) => {
+                    !kept.is_empty()
+                        && kept.len() == watch.handles.len()
+                        && kept.iter().all(|handle| watch.handles.contains(handle))
+                }
+                _ => false,
+            })
+            .map(|(key, _)| key.clone())
+            .collect()
+    }
+
+    /// The groups waiting in a drop.
+    pub fn dropped(&self) -> BTreeSet<String> {
+        self.watches
+            .iter()
+            .filter(|(_, watch)| matches!(watch.hold, Some(Hold::Dropped { .. })))
             .map(|(key, _)| key.clone())
             .collect()
     }
@@ -270,6 +344,103 @@ mod tests {
         let events = guard.observe(210, &look(&[("Chrome", &[1])]), TIMING);
         assert_eq!(
             events,
+            [Event::Closed {
+                group: "Chrome".into()
+            }]
+        );
+        assert!(held(&guard).is_empty());
+    }
+
+    fn range(from: Handle, count: usize) -> Vec<Handle> {
+        (from..from + count as Handle).collect()
+    }
+
+    #[test]
+    fn a_restart_of_the_windows_left_after_a_drop_is_seen() {
+        // The 2026-12-21 case: 20 of 28 Chrome windows closed on purpose,
+        // then chrome://restart closed the other 8 and opened 8 new ones.
+        let mut guard = Guard::default();
+        let all = range(1, 28);
+        let left = range(1, 8);
+        let restarted = range(101, 8);
+        guard.observe(0, &look(&[("Chrome", &all)]), TIMING);
+        let events = guard.observe(30, &look(&[("Chrome", &left)]), TIMING);
+        assert_eq!(
+            events,
+            [Event::Held {
+                group: "Chrome".into(),
+                why: Why::Dropped { before: 28, now: 8 }
+            }]
+        );
+        assert_eq!(
+            guard.dropped_intact().into_iter().collect::<Vec<_>>(),
+            ["Chrome"]
+        );
+        assert!(guard
+            .observe(60, &look(&[("Chrome", &left)]), TIMING)
+            .is_empty());
+        assert!(guard
+            .observe(90, &look(&[("Chrome", &[])]), TIMING)
+            .is_empty());
+        assert!(guard.dropped_intact().is_empty());
+        let events = guard.observe(120, &look(&[("Chrome", &restarted)]), TIMING);
+        assert_eq!(
+            events,
+            [Event::Restarted {
+                group: "Chrome".into(),
+                now: 8
+            }]
+        );
+        assert_eq!(held(&guard), ["Chrome"]);
+        assert!(guard.dropped().is_empty());
+        assert!(guard.backup_needed(false));
+        let same = look(&[("Chrome", &restarted)]);
+        assert!(guard.observe(135, &same, TIMING).is_empty());
+        assert_eq!(
+            guard.observe(150, &same, TIMING),
+            [Event::Released {
+                group: "Chrome".into(),
+                stable_seconds: 30
+            }]
+        );
+    }
+
+    #[test]
+    fn a_fast_restart_after_more_windows_closed_is_seen() {
+        let mut guard = Guard::default();
+        guard.observe(0, &look(&[("Chrome", &range(1, 28))]), TIMING);
+        guard.observe(30, &look(&[("Chrome", &range(1, 8))]), TIMING);
+        // Two more closed: once the count holds, they are what is left.
+        guard.observe(60, &look(&[("Chrome", &range(1, 6))]), TIMING);
+        assert!(guard.dropped_intact().is_empty());
+        guard.observe(90, &look(&[("Chrome", &range(1, 6))]), TIMING);
+        assert_eq!(guard.dropped_intact().len(), 1);
+        let events = guard.observe(120, &look(&[("Chrome", &range(201, 6))]), TIMING);
+        assert_eq!(
+            events,
+            [Event::Restarted {
+                group: "Chrome".into(),
+                now: 6
+            }]
+        );
+    }
+
+    #[test]
+    fn windows_left_after_a_drop_that_stay_end_the_hold_as_closed() {
+        let mut guard = Guard::default();
+        guard.observe(0, &look(&[("Chrome", &range(1, 28))]), TIMING);
+        guard.observe(30, &look(&[("Chrome", &range(1, 8))]), TIMING);
+        // One new window opened by hand is not a restart.
+        let mut one_more = range(1, 8);
+        one_more.push(500);
+        assert!(guard
+            .observe(60, &look(&[("Chrome", &one_more)]), TIMING)
+            .is_empty());
+        assert!(guard
+            .observe(120, &look(&[("Chrome", &one_more)]), TIMING)
+            .is_empty());
+        assert_eq!(
+            guard.observe(210, &look(&[("Chrome", &one_more)]), TIMING),
             [Event::Closed {
                 group: "Chrome".into()
             }]

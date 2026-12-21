@@ -650,6 +650,8 @@ impl WinCraftPlugin for LayoutKeeper {
         self.taskbar = None;
         self.mover = Mover::Untried;
         self.guard = guard::Guard::default();
+        self.before_restart.clear();
+        self.restart_layout.clear();
         self.groups.clear();
         window_census::clear();
         self.labels.clear();

@@ -192,6 +192,13 @@ pub struct LayoutKeeper {
     /// The strip needs fresh data on the next tick.
     arrange_stale: bool,
     guard: guard::Guard,
+    /// For each group in a drop whose windows are all ones left when it
+    /// settled, how they were saved at the last look: the layout Put back
+    /// uses if what is left restarts (`guard::Event::Restarted`).
+    before_restart: BTreeMap<String, Programs>,
+    /// Groups whose windows from `before_restart` replace their saved ones
+    /// at the next write.
+    restart_layout: BTreeMap<String, Programs>,
     last_saved: Option<String>,
     last_restore: Option<String>,
     /// A test instance (WINCRAFT_INSTANCE) watches, saves and shows the
@@ -253,6 +260,8 @@ impl Default for LayoutKeeper {
             explorer: explorer::Rebuild::default(),
             arrange_stale: false,
             guard: guard::Guard::default(),
+            before_restart: BTreeMap::new(),
+            restart_layout: BTreeMap::new(),
             last_saved: None,
             last_restore: None,
             read_only: instance::is_test(),

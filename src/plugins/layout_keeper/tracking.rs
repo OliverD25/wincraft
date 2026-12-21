@@ -206,6 +206,24 @@ impl LayoutKeeper {
                     );
                     self.consider_offer(&group, live);
                 }
+                guard::Event::Restarted { group, now } => {
+                    let label = self.label_of(&group);
+                    match self.before_restart.remove(&group) {
+                        Some(layout) => {
+                            let count: usize =
+                                layout.values().map(|program| program.windows.len()).sum();
+                            log::info!(
+                                "\"{label}\" restarted with {now} windows after most of its windows were closed; Put back will use the {count} windows it had before the restart, and saves stay held until the count is steady for {} s",
+                                timing.stable_seconds
+                            );
+                            self.restart_layout.insert(group, layout);
+                        }
+                        None => log::info!(
+                            "\"{label}\" restarted with {now} windows after most of its windows were closed; saves stay held until the count is steady for {} s",
+                            timing.stable_seconds
+                        ),
+                    }
+                }
                 guard::Event::Closed { group } => log::info!(
                     "\"{}\" did not come back within {} s, so its windows were closed on purpose; timer saves resume",
                     self.label_of(&group),

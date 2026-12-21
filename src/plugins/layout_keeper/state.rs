@@ -218,6 +218,22 @@ pub fn merge(
     merged
 }
 
+/// The windows of one taskbar group, and no others.
+pub fn only_group(programs: &Programs, group: &str) -> Programs {
+    programs
+        .iter()
+        .filter_map(|(exe, program)| {
+            let windows: Vec<SavedWindow> = program
+                .windows
+                .iter()
+                .filter(|window| window.group == group)
+                .cloned()
+                .collect();
+            (!windows.is_empty()).then(|| (exe.clone(), ProgramState { windows }))
+        })
+        .collect()
+}
+
 /// For the groups in `held`, the windows saved before replace the fresh ones:
 /// a group in the middle of a crash or restart has its windows in a
 /// scrambled order, or has too few of them.

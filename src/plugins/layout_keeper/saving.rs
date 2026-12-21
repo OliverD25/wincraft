@@ -119,15 +119,26 @@ impl LayoutKeeper {
                 pending.push(group);
             }
         }
+        self.keep_before_restart(&fresh);
+        // What was left of a group before it restarted is what Put back
+        // puts in order, not the larger layout saved before the drop.
+        let previous = self.writer.last().cloned().map(|mut previous| {
+            for (group, layout) in &self.restart_layout {
+                let one = BTreeSet::from([group.clone()]);
+                previous = state::keep_groups(Some(layout), previous, &one);
+            }
+            previous
+        });
+        let replaced = previous.as_ref() != self.writer.last();
         let plan = plan_save(
-            self.writer.last(),
+            previous.as_ref(),
             fresh,
             reason,
             &self.watch,
             &self.guard,
             pending,
         );
-        if plan.copy_aside && self.writer.keep_previous()? {
+        if (plan.copy_aside || replaced) && self.writer.keep_previous()? {
             log::info!(
                 "kept the previous layout as {} before writing over it",
                 self.writer.prev_path().display()
@@ -141,11 +152,26 @@ impl LayoutKeeper {
             write_when(reason),
         )?;
         self.released.clear();
+        self.restart_layout.clear();
         // The copy of the old file is still owed once the offer is gone.
         if plan.backup && !offer_holds {
             self.guard.wrote(reason == "timer");
         }
         Ok((wrote, plan.count))
+    }
+
+    /// Notes how the groups in a drop look while their windows are all ones
+    /// left when the drop settled, and forgets groups no longer in one.
+    fn keep_before_restart(&mut self, fresh: &Programs) {
+        let dropped = self.guard.dropped();
+        self.before_restart
+            .retain(|group, _| dropped.contains(group));
+        for group in self.guard.dropped_intact() {
+            let layout = state::only_group(fresh, &group);
+            if !layout.is_empty() {
+                self.before_restart.insert(group, layout);
+            }
+        }
     }
 
     /// The save every `snapshot_seconds`. The windows are read on a thread
