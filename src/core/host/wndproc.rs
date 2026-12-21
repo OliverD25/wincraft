@@ -130,6 +130,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
             HEALTHY_TIMER => "WM_TIMER (healthy report)".to_string(),
             NOTICE_TIMER => "WM_TIMER (update notice)".to_string(),
             AGENT_NOTICE_TIMER => "WM_TIMER (agent notice)".to_string(),
+            MARKS_TIMER => "WM_TIMER (save the attention marks)".to_string(),
             SEEN_TIMER => "WM_TIMER (mark all as seen, again)".to_string(),
             BADGE_TIMER => "WM_TIMER (taskbar number badges)".to_string(),
             RETRY_TIMER => "WM_TIMER (redelivery)".to_string(),
@@ -314,6 +315,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 .borrow_mut()
                 .shell_message(wparam, lparam, foreground)
         });
+        super::marks::changed();
         if (changed || window_list_changed(wparam)) && ui_bridge::arrange_window().is_some() {
             refresh_arrange();
         }
@@ -555,6 +557,10 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
             super::seen::stop_again(hwnd);
             0
         }
+        WM_TIMER if wparam == MARKS_TIMER => {
+            super::marks::on_timer(hwnd);
+            0
+        }
         WM_TIMER if wparam == NOTICE_TIMER => {
             with_host_or_later(hwnd, msg, wparam, lparam, |host| host.notice_tick());
             0
@@ -697,6 +703,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 log::info!("Windows asks if the session can end: {why}");
             } else if wparam != 0 {
                 log::info!("the session is ending: {why}");
+                super::marks::save_now();
             } else {
                 log::info!("the session did not end after all: {why}");
             }

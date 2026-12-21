@@ -155,6 +155,7 @@ fn mark_waiting(title: &str, windows: &[isize], ask: Ask) -> usize {
 
 fn clear_answered(title: &str, windows: &[isize]) -> usize {
     let cleared = ATTENTION.with(|attention| attention.borrow_mut().answered(title, windows));
+    marks::changed();
     let stopped = attention::stop_flashing(&cleared, instance::is_test());
     log::info!(
         "attention: Claude session \"{title}\" answered: {} windows matched, {} marks cleared, {stopped} taskbar buttons told to stop",

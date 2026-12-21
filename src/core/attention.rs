@@ -3,7 +3,8 @@
 //! download). The host hears of them through the shell hook messages, so no
 //! code runs inside Explorer. A window stays marked until it is activated,
 //! as the taskbar's orange does, not merely until it stops flashing.
-//! Windows that already flashed before WinCraft started cannot be known.
+//! The marks are kept across a restart of WinCraft (`saved`), but a window
+//! that flashed while WinCraft was off cannot be known.
 //!
 //! A second kind of mark comes from outside: a Claude Code hook says "the
 //! session with this title waits for you" (`wincraft.exe --waiting`). Such a
@@ -17,6 +18,7 @@ use crate::core::claude_waits::Ask;
 
 mod lines;
 mod quiet;
+pub mod saved;
 
 pub use lines::{marked_line, palette_subtitle, UNDONE_LINE};
 

@@ -36,6 +36,7 @@ impl Host {
             ATTENTION.with(|attention| attention.borrow_mut().repeat_stop(&open));
             unsafe { SetTimer(self.hwnd, SEEN_TIMER, SEEN_AGAIN_MS, None) };
         }
+        marks::changed();
         if !seen.marked.is_empty() || seen.quiet > 0 {
             refresh_arrange();
         }
@@ -57,6 +58,7 @@ impl Host {
     pub(super) fn restore_marks(&mut self, windows: &[isize]) {
         let alive = still_open(windows);
         ATTENTION.with(|attention| attention.borrow_mut().restore(&alive));
+        marks::changed();
         log::info!("attention: put the marks back on {} windows", alive.len());
         refresh_arrange();
         self.to_ui.send(UiCommand::ArrangeMarked {

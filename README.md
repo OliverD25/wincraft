@@ -322,6 +322,7 @@ Everything lives in human-readable JSON under `%LOCALAPPDATA%\WinCraft` (`C:\Use
 
 ```text
 config.json                         the host's own settings
+attention.json                      the windows WindowDeck shows in orange, kept for a restart
 palette_usage.json                  how often each palette result was picked
 bookmarks.json                      your palette bookmarks
 plugins\

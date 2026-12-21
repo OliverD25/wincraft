@@ -215,9 +215,10 @@ its height; beyond that the mouse wheel scrolls it. In both views:
   The card has a soft orange tint and an orange border until you switch to
   that window (click it, here or anywhere else); a window that only stops
   flashing keeps its mark. WinCraft only listens to what Windows tells every
-  program about windows (it changes no window). It cannot know about a
-  window that flashed before WinCraft started, so such a window shows no
-  mark until it flashes again.
+  program about windows (it changes no window). The marks stay after a
+  restart or an update of WinCraft. It cannot know about a window that
+  flashed while WinCraft was not running, so such a window shows no mark
+  until it flashes again.
 - **Ctrl+M** marks every orange card as seen, in every view, on every
   monitor and desktop (not only the cards you see). WinCraft also asks the
   taskbar to clear its orange: it tells Windows that these windows stopped

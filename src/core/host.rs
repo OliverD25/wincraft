@@ -65,6 +65,7 @@ mod arrange;
 mod bindings;
 mod claude;
 mod detailed_log;
+mod marks;
 mod own_tray;
 mod plugins;
 mod prepared;
@@ -153,6 +154,9 @@ const AGENT_NOTICE_TIMER: usize = 0x5743_0009;
 /// The second stop after "Mark all as seen" (`seen::stop_again`).
 const SEEN_TIMER: usize = 0x5743_000A;
 const SEEN_AGAIN_MS: u32 = 1_000;
+/// Saves the attention marks a moment after they changed (`marks`).
+const MARKS_TIMER: usize = 0x5743_000B;
+const MARKS_SAVE_MS: u32 = 2_000;
 const WM_APP_NOTICE_CLICK: u32 = WM_APP + 23;
 /// Win+Alt+A, then a digit: the message the keyboard hook posts for a key it
 /// kept or for the end of the wait.
@@ -497,7 +501,9 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     if unsafe { WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) } == 0 {
         log::warn!("cannot hear when Windows locks; plugins will not know");
     }
+    marks::load();
     if let Some(window) = flags.scene.attention {
+        marks::save_nothing();
         ATTENTION.with(|attention| attention.borrow_mut().mark(window));
     }
 
