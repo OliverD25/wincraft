@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-The pictures of ClaudeDeck for the product page: invented chats and
+The pictures of Fleet for the product page: invented chats and
 projects, each scene in a light and a dark picture, in marketing\media\claudedeck.
 
 .DESCRIPTION

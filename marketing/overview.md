@@ -2,7 +2,7 @@
 
 Status: draft
 Updated: 2026-11-15
-Relies on: `Win+Alt+P`, `Win+Alt+X`, `Open ClaudeDeck`, `Update WinCraft`
+Relies on: `Win+Alt+P`, `Win+Alt+X`, `Open Fleet`, `Update WinCraft`
 
 **The Windows 11 tools Microsoft forgot, in one small free tray app.**
 
@@ -13,7 +13,7 @@ Claude Code chats at once. WinCraft replaces several small tray tools with
 one, and every part can be switched off.
 
 ## Top 5 benefits
-1. Never miss a Claude Code chat that waits for you → features/claudedeck.md
+1. Never miss a Claude Code chat that waits for you → features/fleet.md
 2. QUESTION: the other four come from the next feature pages (palette,
    WindowDeck, LayoutKeeper, QuickJump). Which matter most to you?
 

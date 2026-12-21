@@ -1,9 +1,9 @@
-# ClaudeDeck
+# Fleet
 
-Feature: claudedeck
+Feature: fleet
 Status: approved 2026-11-15
 Updated: 2026-12-15
-Relies on: `Win+Alt+X`, `Open ClaudeDeck`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
+Relies on: `Win+Alt+X`, `Open Fleet`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
 
 ## The problem
 You run five or ten Claude Code chats at once in the Claude desktop app.
@@ -31,7 +31,7 @@ glance which chat needs you, and you get there with one key.
   a server, server job, background, idle, stopped, failed, unknown
   (source: src/plugins/claude_deck/README.md, "Status marks").
 - `Win+Alt+X` brings it forward with the chat that waits longest selected;
-  `Enter` opens it (source: docs/ui-map.md, ClaudeDeck "Keyboard").
+  `Enter` opens it (source: docs/ui-map.md, Fleet "Keyboard").
 - News tab: every reply finished in the last 24 hours, newest first
   (source: src/plugins/claude_deck/README.md, "News").
 - Context ring: fills as the context grows; full is the point where Claude
@@ -39,11 +39,11 @@ glance which chat needs you, and you get there with one key.
 - Rows move only by your drag or `Alt+Up` / `Alt+Down` (source: README,
   intro list).
 - Mini mode: a 30 px column of status marks (source: docs/ui-map.md,
-  ClaudeDeck "Mini mode").
+  Fleet "Mini mode").
 - Tray icon with a red badge counting the chats that wait for you (source:
-  docs/ui-map.md, "ClaudeDeck's own tray icon").
+  docs/ui-map.md, "Fleet's own tray icon").
 - Servers: lists Claude chats on the ssh names you enter; nothing on a
-  server is changed (source: docs/ui-map.md, ClaudeDeck "Servers" tab).
+  server is changed (source: docs/ui-map.md, Fleet "Servers" tab).
 - Answer from the card: a chat's question or approval waits on a card
   above the taskbar for up to 2 minutes; pick an option, tick boxes, type
   your own answer, or Allow once / Deny, without opening the chat; risky
@@ -77,7 +77,7 @@ glance which chat needs you, and you get there with one key.
   from the card (source: README, "Answer from the card").
 - "Works on Windows 10": WinCraft targets Windows 11 and is not tested on
   Windows 10.
-- Any speed number: none is measured for ClaudeDeck yet.
+- Any speed number: none is measured for Fleet yet.
 
 ## Shots needed
 - media/claudedeck-1.png: the full window with 6-10 chats in two or three
