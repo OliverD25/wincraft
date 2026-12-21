@@ -85,7 +85,7 @@ mod tests {
     fn deck() -> PluginInfo {
         PluginInfo {
             id: "claude_deck".to_string(),
-            name: "ClaudeDeck".to_string(),
+            name: "Fleet".to_string(),
             fields: vec![FieldInfo {
                 key: "sound".to_string(),
                 label: "Play a sound".to_string(),
@@ -123,7 +123,7 @@ mod tests {
             row.enter.as_ref().unwrap().action,
             Action::OpenSetting("plugin:claude_deck/sound".to_string())
         );
-        assert!(row.subtitle.starts_with("ClaudeDeck"));
+        assert!(row.subtitle.starts_with("Fleet"));
     }
 
     #[test]

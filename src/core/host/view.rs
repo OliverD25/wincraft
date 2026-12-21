@@ -83,6 +83,7 @@ impl Host {
                     author: meta.author.to_string(),
                     description: meta.description.to_string(),
                     readme: meta.readme.to_string(),
+                    former_name: slot.plugin.former_name().to_string(),
                     category: meta.category.to_string(),
                     icon: meta.icon.map(str::to_string),
                     enabled: slot.enabled,

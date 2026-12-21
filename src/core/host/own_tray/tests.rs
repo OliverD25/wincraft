@@ -11,7 +11,7 @@ fn tray(tip: &str, badge: usize) -> OwnTray {
 
 #[test]
 fn an_icon_shows_only_while_its_plugin_is_on() {
-    let a = tray("ClaudeDeck", 0);
+    let a = tray("Fleet", 0);
     assert_eq!(step(None, Some(&a), true), Step::Add);
     assert_eq!(step(None, Some(&a), false), Step::Nothing);
     assert_eq!(step(Some(&a), Some(&a), false), Step::Remove);
@@ -21,15 +21,9 @@ fn an_icon_shows_only_while_its_plugin_is_on() {
 
 #[test]
 fn the_same_icon_again_changes_nothing() {
-    let a = tray("ClaudeDeck", 2);
-    assert_eq!(
-        step(Some(&a), Some(&tray("ClaudeDeck", 2)), true),
-        Step::Nothing
-    );
-    assert_eq!(
-        step(Some(&a), Some(&tray("ClaudeDeck", 3)), true),
-        Step::Change
-    );
+    let a = tray("Fleet", 2);
+    assert_eq!(step(Some(&a), Some(&tray("Fleet", 2)), true), Step::Nothing);
+    assert_eq!(step(Some(&a), Some(&tray("Fleet", 3)), true), Step::Change);
     assert_eq!(step(Some(&a), Some(&tray("Other", 2)), true), Step::Change);
 }
 

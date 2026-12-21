@@ -32,7 +32,7 @@ use super::super::window::DeckUi;
 use super::super::{Handle, ID};
 use super::{hits, needle, parts, project_of, unfolded, Head, COLD_GROUP};
 
-pub const GROUP: &str = "ClaudeDeck chats";
+pub const GROUP: &str = "Fleet chats";
 pub const BRING: &str = "Bring to front";
 pub const OPENS: &str = "Opens the chat";
 /// The word that, with a space after it, searches only ClaudeDeck chats.
@@ -416,11 +416,11 @@ impl SearchProvider for Chats {
     }
 
     fn name(&self) -> &'static str {
-        "ClaudeDeck"
+        "Fleet"
     }
 
     fn description(&self) -> &'static str {
-        "Find a ClaudeDeck chat by its name, note, project or group; here also the chats on your servers"
+        "Find a Fleet chat by its name, note, project or group; here also the chats on your servers"
     }
 
     fn scope(&self) -> Option<&'static str> {
@@ -428,7 +428,7 @@ impl SearchProvider for Chats {
     }
 
     fn placeholder(&self) -> &'static str {
-        "Search ClaudeDeck chats\u{2026}"
+        "Search Fleet chats\u{2026}"
     }
 
     fn blended(&self) -> bool {

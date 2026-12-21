@@ -67,6 +67,9 @@ pub struct Entry {
     pub anchor: String,
     /// Where the row is, as the results list shows it: "ClaudeDeck › View".
     pub at: String,
+    /// The owner's old name and the label, which find the row without
+    /// showing it; empty when the owner never had another name.
+    pub also: String,
 }
 
 impl Entry {
@@ -112,6 +115,13 @@ const TIER_STEP: i32 = 100_000;
 pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
     let mut all: Vec<Entry> = HOST_ROWS.iter().map(HostRow::entry).collect();
     for plugin in plugins {
+        let also = |label: &str| {
+            if plugin.former_name.is_empty() {
+                String::new()
+            } else {
+                format!("{} {label}", plugin.former_name)
+            }
+        };
         for field in &plugin.fields {
             let section = field.group.clone().unwrap_or_default();
             all.push(Entry {
@@ -124,6 +134,7 @@ pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
                 section,
                 place: Place::Plugin(plugin.id.clone()),
                 anchor: field.key.clone(),
+                also: also(&field.label),
             });
         }
         for hotkey in &plugin.hotkeys {
@@ -139,6 +150,7 @@ pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
                 section: HOTKEYS.to_string(),
                 place: Place::Plugin(plugin.id.clone()),
                 anchor,
+                also: also(&hotkey.label),
             });
         }
     }
@@ -153,6 +165,7 @@ pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
             place: Place::Hotkeys,
             anchor: shortcut.id.clone(),
             at: HOTKEYS.to_string(),
+            also: String::new(),
         });
     }
     all
@@ -189,6 +202,8 @@ fn hit<'a>(entry: &'a Entry, text: &str) -> Option<Hit<'a>> {
         (Tier::Name, score, entry.label.as_str())
     } else if let Some(score) = fuzzy::words_score(text, &place) {
         (Tier::Place, score, place.as_str())
+    } else if let Some(score) = fuzzy::score_words(text, &entry.also) {
+        (Tier::Place, score, entry.also.as_str())
     } else {
         // Help text is long: a few letters in order would match almost any
         // of it, so here every typed word must start a word.

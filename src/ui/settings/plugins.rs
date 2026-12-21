@@ -243,6 +243,7 @@ mod tests {
             description: "A plugin with a description long enough to need more than one line in a tile, and then some more words so that it runs past the third line and gets cut."
                 .to_string(),
             readme: String::new(),
+            former_name: String::new(),
             category: category.to_string(),
             icon: None,
             enabled,

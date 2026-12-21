@@ -456,6 +456,7 @@ mod tests {
             author: "community".to_string(),
             description: String::new(),
             readme: String::new(),
+            former_name: String::new(),
             category: String::new(),
             icon: None,
             enabled,

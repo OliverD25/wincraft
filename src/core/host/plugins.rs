@@ -777,6 +777,15 @@ impl PluginSet {
                 entry.shortcut = entry.hint.clone();
             }
         }
+        for slot in &self.slots {
+            let id = slot.plugin.metadata().id;
+            for entry in entries
+                .iter_mut()
+                .filter(|entry| entry.plugin.as_deref() == Some(id))
+            {
+                entry.also_called(slot.plugin.former_name());
+            }
+        }
         entries
     }
 

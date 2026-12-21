@@ -220,7 +220,7 @@ pub fn beside_at(column: Rect, size: egui::Vec2, monitor_width: Option<f32>, gap
     pos2(left, column.top())
 }
 
-const BESIDE_TITLE: &str = "WinCraft \u{b7} ClaudeDeck quick settings";
+const BESIDE_TITLE: &str = "WinCraft \u{b7} Fleet quick settings";
 
 fn beside(
     ctx: &egui::Context,

@@ -166,6 +166,30 @@ mod tests {
     }
 
     #[test]
+    fn a_renamed_plugin_is_still_found_by_its_old_name() {
+        let mut quick = entry("Fleet", "Fleet: Quick settings", false);
+        quick.words = "fade".to_string();
+        quick.also_called("ClaudeDeck claude deck");
+        let commands = [quick, entry("ScreenDimmer", "Wake all monitors", false)];
+        let context = Context {
+            commands: &commands,
+            ..crate::search::test_context()
+        };
+        for text in ["claudedeck", "claude deck", "claudedeck quick", "fade"] {
+            let rows = Commands.query(
+                &Query {
+                    text: text.to_string(),
+                    prefix: None,
+                    limit: 8,
+                },
+                &context,
+            );
+            assert_eq!(rows.len(), 1, "{text}");
+            assert_eq!(rows[0].title, "Fleet: Quick settings");
+        }
+    }
+
+    #[test]
     fn a_command_is_found_by_its_extra_words() {
         let mut dark = entry("QuickActions", "Theme: Toggle Dark Mode", false);
         dark.words = "night light".to_string();

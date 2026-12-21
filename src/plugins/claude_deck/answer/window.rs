@@ -47,7 +47,7 @@ impl AnswerWindow {
         let monitor = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
         let (work, scale) = taskbar_badges::work_area(monitor)?;
         let window = Layered::create_with(class_name, answer_proc)
-            .map_err(|reason| log::warn!("the ClaudeDeck answer card could not be made: {reason}"))
+            .map_err(|reason| log::warn!("the Fleet answer card could not be made: {reason}"))
             .ok()?;
         unsafe { SetWindowLongPtrW(window.hwnd(), GWLP_USERDATA, target as isize) };
         let mut card = Self {

@@ -21,7 +21,7 @@ use super::super::ClaudeDeck;
 
 /// The `host::post_to_plugins` id the window watch sends.
 pub(super) const FRONT_POST_ID: usize = 0xC1A0_DEC6;
-const WATCH: &str = "ClaudeDeck held questions";
+const WATCH: &str = "Fleet held questions";
 
 impl ClaudeDeck {
     /// Watches the window in front while `on` (something is held).
@@ -59,7 +59,7 @@ impl ClaudeDeck {
         match &release {
             Release::Nothing => {}
             Release::All if away => {
-                log::info!("ClaudeDeck: you are away from the PC; held questions go to the app");
+                log::info!("Fleet: you are away from the PC; held questions go to the app");
                 self.pass_all();
             }
             Release::All => {
@@ -69,7 +69,7 @@ impl ClaudeDeck {
                 let front =
                     unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() };
                 log::info!(
-                    "ClaudeDeck: the Claude app came to the front (\"{}\"); held questions go to it",
+                    "Fleet: the Claude app came to the front (\"{}\"); held questions go to it",
                     crate::core::windows_list::raw_window_text(front)
                 );
                 self.pass_all();
@@ -81,9 +81,7 @@ impl ClaudeDeck {
                 };
                 let ids = board.released(&release);
                 if !ids.is_empty() {
-                    log::info!(
-                        "ClaudeDeck: chat {chat} came to the front; its held questions go to it"
-                    );
+                    log::info!("Fleet: chat {chat} came to the front; its held questions go to it");
                 }
                 for id in ids {
                     board.finish(&id, Done::Reply(Reply::Pass), now);

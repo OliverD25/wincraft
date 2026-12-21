@@ -14,7 +14,7 @@ pub(super) const KEY: &str = "/claude_code_hook";
 pub(super) const GROUP: &str = "Claude Code";
 const CONNECT: &str = "Connect to Claude Code";
 const DISCONNECT: &str = "Disconnect from Claude Code";
-const HELP: &str = "ClaudeDeck shows Asks you and Needs approval only when Claude Code tells WinCraft. Connect adds WinCraft's hook to your Claude Code settings.json and keeps a backup of the file next to it. Disconnect takes the hook out again. A chat shows the mark from its next question on.";
+const HELP: &str = "Fleet shows Asks you and Needs approval only when Claude Code tells WinCraft. Connect adds WinCraft's hook to your Claude Code settings.json and keeps a backup of the file next to it. Disconnect takes the hook out again. A chat shows the mark from its next question on.";
 
 fn status(hold_s: u64) -> Status {
     settings::settings_path().map_or(Status::NotConnected, |path| {
@@ -43,7 +43,7 @@ pub(super) fn field(hold_s: u64) -> DynamicField {
 pub(super) fn press(hold_s: u64) {
     let Some(path) = settings::settings_path() else {
         host::notify(
-            "ClaudeDeck",
+            "Fleet",
             "WinCraft did not find your Claude Code settings: USERPROFILE is not set.",
         );
         return;
@@ -68,6 +68,6 @@ pub(super) fn press(hold_s: u64) {
             path.display()
         ),
     }
-    host::notify("ClaudeDeck", &settings::balloon(connect, &result, &path));
+    host::notify("Fleet", &settings::balloon(connect, &result, &path));
     host::plugin_changed();
 }

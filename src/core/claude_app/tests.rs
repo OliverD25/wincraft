@@ -228,7 +228,7 @@ fn the_rename_notice_names_claudedeck_and_the_chat() {
     use super::menu::rename_failed_notice;
     assert_eq!(
         rename_failed_notice("My chat"),
-        "ClaudeDeck could not rename \"My chat\" in the Claude app. Rename it there."
+        "Fleet could not rename \"My chat\" in the Claude app. Rename it there."
     );
 }
 

@@ -76,7 +76,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Choice::Hide(on) => edit::hide(saved, &id, on),
         Choice::Copy => {
             if !clipboard::put_text(state.window as HWND, &act.title) {
-                log::warn!("ClaudeDeck: could not open the clipboard");
+                log::warn!("Fleet: could not open the clipboard");
             }
         }
         Choice::RenameChat => open_app::ask_rename(&id, &act.title, act.window),

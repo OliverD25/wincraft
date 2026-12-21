@@ -330,10 +330,7 @@ fn titles_in(router: &mut Router, on: bool) -> Vec<(String, String)> {
 fn the_palette_lists_chats_while_claudedeck_is_on_and_each_window_once() {
     let mut router = router();
     let on = titles_in(&mut router, true);
-    let chat = (
-        "ClaudeDeck chats".to_string(),
-        "VerdictAI platform".to_string(),
-    );
+    let chat = ("Fleet chats".to_string(), "VerdictAI platform".to_string());
     assert!(on.contains(&chat), "{on:?}");
     assert!(
         !on.contains(&("Windows".to_string(), "VerdictAI platform".to_string())),
@@ -398,7 +395,7 @@ fn the_scope_word_is_cc_and_a_space_starts_it() {
     assert_eq!(palette::SCOPE, "cc");
     assert_eq!(router.split("cc foo"), Some(("cc".to_string(), "foo")));
     assert_eq!(router.split("cc"), None);
-    assert_eq!(router.chip("cc", "").0, "ClaudeDeck");
+    assert_eq!(router.chip("cc", "").0, "Fleet");
 }
 
 #[test]

@@ -16,7 +16,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
     assert_eq!(
         shown,
         vec![
-            ("Hide ClaudeDeck".to_string(), false),
+            ("Hide Fleet".to_string(), false),
             ("Mini mode".to_string(), false),
             ("-".to_string(), false),
             ("Quick settings\u{2026}".to_string(), false),
@@ -24,7 +24,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
         ]
     );
     let hidden = labels(&menu(false, true));
-    assert_eq!(hidden[0], ("Show ClaudeDeck".to_string(), false));
+    assert_eq!(hidden[0], ("Show Fleet".to_string(), false));
     assert_eq!(
         hidden[1],
         ("Mini mode".to_string(), true),
@@ -49,12 +49,12 @@ fn the_menu_ids_never_clash_with_the_hotkey_actions() {
 fn the_tooltip_names_claudedeck_and_the_badge_counts_what_waits() {
     assert_eq!(
         tip(true, Some((2, 4))),
-        "ClaudeDeck \u{2014} 2 chats wait for you, 4 new replies"
+        "Fleet \u{2014} 2 chats wait for you, 4 new replies"
     );
-    assert_eq!(tip(true, Some((0, 1))), "ClaudeDeck \u{2014} 1 new reply");
-    assert_eq!(tip(true, Some((0, 0))), "ClaudeDeck");
-    assert_eq!(tip(true, None), "ClaudeDeck", "nothing read yet");
-    assert_eq!(tip(false, Some((2, 4))), "ClaudeDeck", "the count is off");
+    assert_eq!(tip(true, Some((0, 1))), "Fleet \u{2014} 1 new reply");
+    assert_eq!(tip(true, Some((0, 0))), "Fleet");
+    assert_eq!(tip(true, None), "Fleet", "nothing read yet");
+    assert_eq!(tip(false, Some((2, 4))), "Fleet", "the count is off");
     assert_eq!(badge(true, Some((3, 9))), 3, "only the chats that wait");
     assert_eq!(badge(false, Some((3, 9))), 0);
     assert_eq!(badge(true, None), 0);
@@ -65,7 +65,7 @@ fn a_shown_window_in_front_hides_and_anything_else_comes_forward() {
     assert!(hides(true, true, false));
     assert!(!hides(true, false, false), "behind other windows: forward");
     assert!(!hides(false, true, false), "hidden: shown again");
-    assert!(!hides(true, true, true), "Show ClaudeDeck never hides");
+    assert!(!hides(true, true, true), "Show Fleet never hides");
 }
 
 #[test]

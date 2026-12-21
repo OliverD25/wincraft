@@ -157,7 +157,7 @@ pub fn plan(
                         .iter()
                         .filter(|group| group.name.trim().eq_ignore_ascii_case(who))
                         .collect(),
-                    &format!("group in ClaudeDeck is called \"{who}\""),
+                    &format!("group in Fleet is called \"{who}\""),
                     |group: &super::super::store::Group| group.id.as_str(),
                 )?,
             };
@@ -255,7 +255,7 @@ fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> 
 pub fn door_plan(kind: Kind, who: &str, emoji: &str) -> Result<Plan, Usage> {
     with_saved(false, |saved, known| plan(kind, saved, known, who, emoji)).unwrap_or_else(|| {
         Err((
-            "ClaudeDeck's list could not be read".to_string(),
+            "Fleet's list could not be read".to_string(),
             "the WinCraft log says why".to_string(),
         ))
     })

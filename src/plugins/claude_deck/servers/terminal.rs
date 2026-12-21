@@ -79,7 +79,7 @@ pub fn open_fork(host: &str, fork: &Fork, parent: &str, parent_title: &str) {
                 launch.remember(parent, &fork.folder, Some(host));
             }
         }
-        None => log::warn!("ClaudeDeck: a chat on {host} cannot be forked safely"),
+        None => log::warn!("Fleet: a chat on {host} cannot be forked safely"),
     }
 }
 
@@ -113,7 +113,7 @@ fn launch_in_wt(host: &str, args: Vec<String>, title: Option<&Launch>) -> bool {
         .creation_flags(CREATE_NEW_CONSOLE)
         .spawn();
     if let Err(err) = console {
-        log::warn!("ClaudeDeck: could not open a terminal on {host}: {err}");
+        log::warn!("Fleet: could not open a terminal on {host}: {err}");
     }
     false
 }

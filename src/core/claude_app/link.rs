@@ -64,7 +64,7 @@ pub fn show_chat(id: &str) -> bool {
 /// forward (or its wait is over), or at once when nothing was opened.
 pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> bool {
     let Some(link) = chat_link(id) else {
-        log::warn!("ClaudeDeck: \"{id}\" is not an id the Claude app can open");
+        log::warn!("Fleet: \"{id}\" is not an id the Claude app can open");
         finished();
         return false;
     };
@@ -77,7 +77,7 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
         finished();
         return true;
     }
-    log::info!("ClaudeDeck: showing a chat in the Claude app with {link}");
+    log::info!("Fleet: showing a chat in the Claude app with {link}");
     let verb = wide("open");
     let target = wide(&link);
     let result = unsafe {
@@ -92,7 +92,7 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
     };
     if result as usize <= 32 {
         log::warn!(
-            "ClaudeDeck: Windows could not open {link} (code {})",
+            "Fleet: Windows could not open {link} (code {})",
             result as usize
         );
         finished();

@@ -18,7 +18,7 @@ fn field(key: &str, label: &str, help: &str, group: Option<&str>) -> FieldInfo {
 fn deck() -> PluginInfo {
     PluginInfo {
         id: "claude_deck".to_string(),
-        name: "ClaudeDeck".to_string(),
+        name: "Fleet".to_string(),
         fields: vec![
             field("animate", "Animate cards", "Cards slide in.", Some("View")),
             field("sound", "Play a sound", "When a chat waits for you.", None),
@@ -31,7 +31,7 @@ fn deck() -> PluginInfo {
         ],
         hotkeys: vec![HotkeyInfo {
             action: "open".to_string(),
-            label: "Open ClaudeDeck".to_string(),
+            label: "Open Fleet".to_string(),
             binding: "Win+Alt+C".to_string(),
             default_binding: "Win+Alt+C".to_string(),
             registered: true,
@@ -48,17 +48,31 @@ fn labels(hits: &[Hit]) -> Vec<String> {
 fn every_field_and_hotkey_of_a_plugin_is_in_the_index_with_its_place() {
     let all = build(&[deck()], &[]);
     let animate = all.iter().find(|e| e.key == "claude_deck.animate").unwrap();
-    assert_eq!(animate.at, "ClaudeDeck \u{203a} View");
+    assert_eq!(animate.at, "Fleet \u{203a} View");
     assert_eq!(animate.place, Place::Plugin("claude_deck".to_string()));
     assert_eq!(animate.anchor, "animate");
     assert_eq!(animate.kind, Kind::Setting);
     let sound = all.iter().find(|e| e.key == "claude_deck.sound").unwrap();
-    assert_eq!(sound.at, "ClaudeDeck");
+    assert_eq!(sound.at, "Fleet");
     let open = all.iter().find(|e| e.key == "claude_deck.open").unwrap();
     assert_eq!(open.kind, Kind::Hotkey);
-    assert_eq!(open.at, "ClaudeDeck \u{203a} Hotkeys");
+    assert_eq!(open.at, "Fleet \u{203a} Hotkeys");
     assert_eq!(open.anchor, "claude_deck.open");
     assert_eq!(all.len(), HOST_ROWS.len() + 4);
+}
+
+#[test]
+fn a_renamed_plugins_rows_are_still_found_by_its_old_name() {
+    let mut renamed = deck();
+    renamed.former_name = "ClaudeDeck claude deck".to_string();
+    let all = build(&[renamed], &[]);
+    for text in ["claudedeck", "claude deck"] {
+        let hits = find(&all, text);
+        assert_eq!(hits.len(), 4, "{text}");
+        assert!(hits.iter().all(|hit| hit.strong), "{text}");
+    }
+    assert_eq!(labels(&find(&all, "claudedeck sound")), ["Play a sound"]);
+    assert_eq!(all.last().unwrap().at, "Fleet \u{203a} Hotkeys");
 }
 
 #[test]
@@ -111,7 +125,9 @@ fn words_match_in_any_order_and_letters_in_order() {
 #[test]
 fn the_plugin_and_section_names_find_their_rows() {
     let all = build(&[deck()], &[]);
-    let hits = find(&all, "deck view");
+    // "fleet view" is also scattered through some host row's name.
+    let mut hits = find(&all, "fleet view");
+    hits.retain(|hit| hit.strong);
     assert_eq!(labels(&hits)[0], "Animate cards");
     assert_eq!(hits[0].tier, Tier::Place);
 }

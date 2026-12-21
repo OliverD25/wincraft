@@ -395,7 +395,7 @@ fn the_palette_command_switches_stay_on_top_on_and_off() {
         .into_iter()
         .find(|command| command.name == "stay-on-top")
         .expect("the command");
-    assert_eq!(command.label, "ClaudeDeck: Stay on top");
+    assert_eq!(command.label, "Fleet: Stay on top");
     assert_eq!(command.risk, Risk::Low);
     let on = |plugin: &crate::plugins::claude_deck::ClaudeDeck| {
         plugin.shared.lock().unwrap().settings.stay_on_top

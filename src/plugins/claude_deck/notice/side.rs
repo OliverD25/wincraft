@@ -208,7 +208,7 @@ impl ClaudeDeck {
         if self.notice.listener.is_none() {
             match Listener::new(&instance::name(LISTEN_CLASS), POST_ID) {
                 Ok(listener) => self.notice.listener = Some(listener),
-                Err(reason) => log::warn!("the ClaudeDeck card cannot hear the mouse: {reason}"),
+                Err(reason) => log::warn!("the Fleet card cannot hear the mouse: {reason}"),
             }
         }
         let Some(target) = self.notice.listener.as_ref().map(Listener::hwnd) else {
@@ -216,7 +216,7 @@ impl ClaudeDeck {
         };
         self.notice.card =
             CardNotice::show(card(wait, others), &instance::name(CARD_CLASS), target);
-        log::info!("ClaudeDeck: card for \"{}\" ({others} more)", wait.title);
+        log::info!("Fleet: card for \"{}\" ({others} more)", wait.title);
     }
 
     fn on_heard(&mut self, what: Heard) {
@@ -283,7 +283,7 @@ impl ClaudeDeck {
         };
         self.close_card();
         run_command(&mut self.notice.rules, &waiting, open, |text| {
-            host::notify("ClaudeDeck", text);
+            host::notify("Fleet", text);
         });
     }
 }

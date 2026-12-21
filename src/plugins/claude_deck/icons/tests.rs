@@ -242,7 +242,7 @@ fn the_emoji_panel_in_front_keeps_the_window_open_and_any_other_window_closes_it
         "known by class and title when its process cannot be read"
     );
     assert!(!closes_on_focus_loss(None), "nothing in front yet: wait");
-    let list = front("wincraft.exe", "Window Class", "WinCraft \u{b7} ClaudeDeck");
+    let list = front("wincraft.exe", "Window Class", "WinCraft \u{b7} Fleet");
     assert!(
         closes_on_focus_loss(Some(&list)),
         "a click back in the list"

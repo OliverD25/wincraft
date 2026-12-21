@@ -617,6 +617,7 @@ mod tests {
             author: "a".to_string(),
             description: String::new(),
             readme: String::new(),
+            former_name: String::new(),
             category: "Windows".to_string(),
             icon: Some("pin".to_string()),
             enabled: true,

@@ -151,7 +151,7 @@ pub fn no_window() -> Message {
 /// ClaudeDeck's favorites took numbers that pins the user placed held.
 /// None when no such pin had to move.
 pub fn made_room(pins: &[super::favorites::Moved]) -> Option<Message> {
-    let why = "ClaudeDeck's favorites hold the first numbers.".to_string();
+    let why = "Fleet's favorites hold the first numbers.".to_string();
     let message = match pins {
         [] => return None,
         [one] => match one.to {

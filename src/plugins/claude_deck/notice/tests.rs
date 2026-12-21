@@ -291,14 +291,14 @@ fn the_command_opens_the_newest_wait_which_then_shows_no_card() {
         |t| said = Some(t.to_string()),
     );
     assert_eq!(opened, None);
-    assert_eq!(said.as_deref(), Some("ClaudeDeck: no chat needs you now."));
+    assert_eq!(said.as_deref(), Some("Fleet: no chat needs you now."));
 }
 
 #[test]
 fn the_card_has_the_design_words_and_draws_its_marks() {
     let asks = &waiting(&[chat("a", Mark::AsksYou, LATER, None)])[0];
     let made = card(asks, 2);
-    assert_eq!(made.app, "ClaudeDeck");
+    assert_eq!(made.app, "Fleet");
     assert_eq!(made.button, "Open");
     assert_eq!(made.title, "Chat a asks you");
     assert_eq!(made.link.as_deref(), Some("2 more chats need you"));

@@ -114,7 +114,7 @@ pub fn open(fork: &Fork, parent: &str, parent_title: &str) {
         .creation_flags(CREATE_NEW_CONSOLE)
         .spawn();
     if let Err(err) = console {
-        log::warn!("ClaudeDeck: could not fork a chat in a terminal: {err}");
+        log::warn!("Fleet: could not fork a chat in a terminal: {err}");
     }
 }
 

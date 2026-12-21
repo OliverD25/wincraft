@@ -142,7 +142,7 @@ pub fn load(path: &Path) -> Loaded {
         Ok(text) => text,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Loaded::Missing,
         Err(err) => {
-            log::warn!("ClaudeDeck: could not read {}: {err}", path.display());
+            log::warn!("Fleet: could not read {}: {err}", path.display());
             return Loaded::Broken(None);
         }
     };
@@ -150,7 +150,7 @@ pub fn load(path: &Path) -> Loaded {
         Ok(saved) if saved.version > VERSION => Loaded::Newer(saved),
         Ok(saved) => Loaded::Read(saved),
         Err(err) => {
-            log::warn!("ClaudeDeck: {} is broken ({err})", path.display());
+            log::warn!("Fleet: {} is broken ({err})", path.display());
             Loaded::Broken(put_aside(path))
         }
     }
@@ -168,11 +168,11 @@ fn put_aside(path: &Path) -> Option<PathBuf> {
         .find(|aside| !aside.exists())?;
     match std::fs::rename(path, &aside) {
         Ok(()) => {
-            log::warn!("ClaudeDeck: kept the broken file as {}", aside.display());
+            log::warn!("Fleet: kept the broken file as {}", aside.display());
             Some(aside)
         }
         Err(err) => {
-            log::warn!("ClaudeDeck: could not move the broken file aside: {err}");
+            log::warn!("Fleet: could not move the broken file aside: {err}");
             None
         }
     }
@@ -187,6 +187,6 @@ pub fn save(path: &Path, saved: &Saved) {
         return;
     };
     if let Err(err) = config::write_atomic(path, &text) {
-        log::warn!("ClaudeDeck: could not save the list's order: {err}");
+        log::warn!("Fleet: could not save the list's order: {err}");
     }
 }

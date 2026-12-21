@@ -7,7 +7,7 @@ use crate::core::ui_bridge::{FieldInfo, HotkeyInfo, PluginInfo, ShortcutInfo};
 fn deck() -> PluginInfo {
     PluginInfo {
         id: "claude_deck".to_string(),
-        name: "ClaudeDeck".to_string(),
+        name: "Fleet".to_string(),
         enabled: true,
         fields: vec![
             FieldInfo {
@@ -35,7 +35,7 @@ fn deck() -> PluginInfo {
         ],
         hotkeys: vec![HotkeyInfo {
             action: "open".to_string(),
-            label: "Open ClaudeDeck".to_string(),
+            label: "Open Fleet".to_string(),
             binding: "Win+Alt+C".to_string(),
             default_binding: "Win+Alt+C".to_string(),
             registered: true,
@@ -148,9 +148,9 @@ fn enter_opens_the_plugin_page_at_the_field_and_marks_it() {
 fn down_then_enter_opens_the_second_result() {
     let (ctx, snapshot) = (context(), snapshot());
     let mut state = SettingsState::default();
-    typed(&ctx, &snapshot, &mut state, "deck");
+    typed(&ctx, &snapshot, &mut state, "fleet");
     let all = entries(&snapshot);
-    let second = settings_index::find(&all, "deck")[1].entry.anchor.clone();
+    let second = settings_index::find(&all, "fleet")[1].entry.anchor.clone();
     frame(
         &ctx,
         &snapshot,

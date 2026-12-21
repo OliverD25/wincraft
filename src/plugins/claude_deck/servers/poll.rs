@@ -281,7 +281,7 @@ impl Poller {
                 .name(format!("deck-server-{server}"))
                 .spawn(move || poll(&server, &*runner, &*wake, &stop, (&views, &asks, &cold)));
             if let Err(err) = spawned {
-                log::warn!("ClaudeDeck: could not start reading {name}: {err}");
+                log::warn!("Fleet: could not start reading {name}: {err}");
             }
         }
         Poller { stop, views, asks }

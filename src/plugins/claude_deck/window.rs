@@ -50,7 +50,7 @@ pub(super) use upkeep::{
 use upkeep::{picked_chat, refresh, save};
 
 pub const WINDOW_ID: &str = "deck";
-pub(super) const TITLE: &str = "WinCraft \u{b7} ClaudeDeck";
+pub(super) const TITLE: &str = "WinCraft \u{b7} Fleet";
 pub(super) const SIZE: [f32; 2] = [360.0, 480.0];
 pub(super) const MIN_SIZE: [f32; 2] = [220.0, 90.0];
 /// How often the host is asked to read the chats again; the reader itself
@@ -308,7 +308,7 @@ impl PluginWindow for DeckWindow {
             // egui can draw the window once more after it was closed. That
             // frame must not find the dying window and mark it as placed.
             if !shared.open || shared.home.hidden {
-                super::monitor_keys::off("ClaudeDeck is hidden");
+                super::monitor_keys::off("Fleet is hidden");
                 return;
             }
             let tokens = Tokens::get(ui.ctx());

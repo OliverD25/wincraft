@@ -98,7 +98,7 @@ fn two_trays_are_the_same_when_their_badges_read_the_same() {
     let icon = Arc::new(solid(2, [1, 2, 3, 4]));
     let tray = |badge| OwnTray {
         icon: Arc::clone(&icon),
-        tip: "ClaudeDeck".to_string(),
+        tip: "Fleet".to_string(),
         badge,
     };
     assert_eq!(tray(12), tray(40), "both say 9+");

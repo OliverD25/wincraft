@@ -400,7 +400,7 @@ fn chat_menu(
 
 pub(super) fn copy(window: isize, words: &str) {
     if !clipboard::put_text(window as HWND, words) {
-        log::warn!("ClaudeDeck: could not open the clipboard");
+        log::warn!("Fleet: could not open the clipboard");
     }
 }
 
