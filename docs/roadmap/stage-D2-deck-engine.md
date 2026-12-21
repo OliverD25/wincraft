@@ -19,7 +19,7 @@
 # Plan
 
 Plan level: detailed
-Planned: 2026-12-22 · Based on: b0459bd · Refreshed: not yet
+Planned: 2026-12-22 · Based on: b0459bd · Refreshed: 2026-12-22, after D1
 Roadmap: docs/roadmap.md, stage D2. Rules: the `projects-roadmap` skill.
 
 **Before the first task: adjust this plan** (the creator's rule, 2026-12-22:
@@ -62,7 +62,7 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 
 ## How we know nothing broke
 
-- Before step 1: save what the demo scene shows (chats, order, marks, texts) as a test. Each step must give the same result.
+- In step 1, before any code moves: save what the demo scene shows (chats, order, marks, texts) as a test. Each step must give the same result.
 - `tools/check.ps1 -Quick` after each step, and a release after steps 3, 5 and 8, so a fault is found in daily use and not at the end.
 - The time and memory of one refresh, measured before and after the stage (Principle 5, Free and light).
 
@@ -75,5 +75,6 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 <summary>History (click to open)</summary>
 
 - 2026-12-22 · planned as detailed
+- 2026-12-22 · adjusted after stage D1: D1 changed only texts, plus one new thing, the old-name search (`former_name` in src/core/traits.rs), which stays in WinCraft. No step changes. WSL has Rust and a C compiler, so the Linux tests run there. Saving the demo scene as a test is now part of step 1.
 
 </details>
