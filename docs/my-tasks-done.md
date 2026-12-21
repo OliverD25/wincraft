@@ -2,6 +2,9 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 99. Restart Chrome and put its windows back (added 2026-12-21, done 2026-12-21): user marked done on 0.24.3; restart notice, order and names.
+- 98. Check that a held question reaches the phone when you are away (added 2026-12-18, done 2026-12-21): user marked done on 0.24.2.
+- 97. Try one number per chat in ClaudeDeck (added 2026-12-17, done 2026-12-21): user marked done on 0.24.1.
 - 93. Try letters in Quick access (added 2026-12-17, done 2026-12-17): parts A-F passed on 0.24.0; compact layout and Win+Alt+` pin added after the first test; coder decisions accepted.
 - 94. Try ClaudeDeck on two monitors, the focus frame and the card time (added 2026-12-17, done 2026-12-17): parts A-D passed on 0.21.0 (B on 0.20.187); monitor keys fixed after a first failure.
 - 96. Try chat icons in ClaudeDeck, and the Bg status fix (added 2026-12-17, done 2026-12-17): parts A-D passed on 0.23.1; emoji box fixed after a first failure.
