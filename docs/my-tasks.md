@@ -10,7 +10,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 99. Restart Chrome and put its windows back
 
-- **State:** Ready to test, on the installed WinCraft (feature since 0.20; checked in docs 2026-12-21).
+- **State:** Wait: deploy 0.24.3 (the fixes for the missed restart notice
+  and the lost window names). First try on 2026-12-21: no notice came, and
+  "Dev Sandbox" and "Blogging" lost their names.
 - **Kind:** test · **Added:** 2026-12-21 (PC)
 - **Why:** you asked on 2026-12-21 to test that Chrome windows come back
   in the right place after a Chrome restart.
