@@ -172,7 +172,9 @@ as a plugin built on the same engine. Two repositories are looked at again only
 when the deck has its own contributors, or when its releases block WinCraft's.
 
 Each stage's plan is adjusted after the stage before it is done, before its
-first task (the creator, 2026-12-22).
+first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
+[fleet/relation.md](fleet/relation.md). Fleet's constitution is a draft:
+[fleet/constitution-draft.md](fleet/constitution-draft.md).
 
 ## Stage D1: New name
 
@@ -180,7 +182,7 @@ Status: planned (planned 2026-12-22)
 Size: S
 Goal: no public text uses "Claude" as the name of our product.
 Scope:
-- the name is Fleet and the address is `fleet.intellekt.dev` (the creator, 2026-12-22); other agent tools use "Fleet" too, so public texts say "Fleet by intellekt" or similar at first use (a proposal)
+- the name is Fleet and the address is `fleet.intellekt.dev` (the creator, 2026-12-22); other agent tools use "Fleet" too, so public texts say "Fleet by intellekt" at first use
 - the app's labels, the README, docs/ui-map.md, the web page and the post draft
 - plain text may still say that the deck works with Claude Code
 - old command names, setting keys and hotkeys keep working

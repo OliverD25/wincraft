@@ -31,7 +31,7 @@ No public text uses "Claude" as the name of our product. The deck is called Flee
 - About 180 lines of code outside the tests hold the text "ClaudeDeck", and docs/ui-map.md about 60.
 - The inner id is `claude_deck`. It names the settings, the saved files (`claude_deck.list.json` and others), the hotkeys and the agent commands.
 
-## Decisions (defaults; the creator can change them)
+## Decisions (confirmed by the creator, 2026-12-22)
 
 - **The inner id `claude_deck` does not change.** People do not see it, and a rename could lose groups and hotkeys. So nothing has to be moved.
 - **The plugin inside WinCraft is called Fleet too.** Anthropic's rule covers feature names as well.
@@ -45,15 +45,14 @@ No public text uses "Claude" as the name of our product. The deck is called Flee
 2. The taskbar and tray name, and a check that the taskbar pin survives (the AppUserModelID `WinCraft.ClaudeDeck` stays) · src/plugins/claude_deck/taskbar.rs, tray_home · S
 3. Docs: README, the plugin README, docs/ui-map.md, CONTRIBUTING.md, docs/agent-first.md, marketing/features, the Reddit draft; a line in marketing/CHANGES.md and in design/claude-design/CODE-CHANGES.md · S
 4. Release (middle number), then a test task for the creator: groups, icons, favorites, hotkeys and the pin are still there · S
-5. The site (repository intellekt.dev): the page at `fleet.intellekt.dev` in English and Ukrainian, `/claudedeck/` and `/uk/claudedeck/` forward to it, new screenshots, sitemap, and "Fleet by intellekt" at first use. The deploy needs the creator's yes · M
+5. The site (repository intellekt.dev): the page at `fleet.intellekt.dev` in English and Ukrainian, `/claudedeck/` and `/uk/claudedeck/` forward to it, new screenshots, sitemap, and "Fleet by intellekt" at first use. The creator allowed the deploy on 2026-12-22 · M
 6. The design artifact: rename the pages through the design session · S
 
 The app is released before the page, so the page never shows a name that the app does not have.
 
 ## Open questions
 
-- Should the page be a subdomain or `intellekt.dev/fleet`? (default: the subdomain `fleet.intellekt.dev`)
-- Should public texts say "Fleet by intellekt" at first use, because other agent tools are named Fleet too? (default: yes)
+None. The page is `fleet.intellekt.dev`, public texts say "Fleet by intellekt" at first use, and the release and the page may go live in the run of 2026-12-22.
 
 <details>
 <summary>History (click to open)</summary>

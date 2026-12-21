@@ -52,13 +52,13 @@ One list shows Claude Code and Codex chats, in apps and in terminals.
 3. The hook records the processes above it; `Enter` brings that terminal window to the front, and says so when it cannot find it · M
 4. The Codex adapter: a **Connect to Codex** button (its own backup and undo, as for Claude Code), the events, and the sessions as rows · M
 5. A Codex approval on the answer card, with Allow and Deny · M
-6. A small mark for the agent on each row and a filter. The design session makes options, and the creator picks · S
+6. A small mark for the agent on each row and a filter. The agent picks one of 2-3 options and saves pictures for the creator, who can change it (decided 2026-12-22) · S
 7. Docs, a user story, and a test task for the creator · S
 
 ## Open questions
 
 - Can one exact tab of Windows Terminal be brought to the front, or only its window? (default: the window is enough for this stage)
-- The Codex app's folder is on this PC, but no Codex command and no saved Codex sessions were found. Will the creator use Codex in the app, in a terminal, or both? (default: the terminal first)
+- The Codex app's folder is on this PC, but no Codex command and no saved Codex sessions were found. Decided 2026-12-22: install the official Codex command for this user and run a few tiny test sessions in an empty folder, with the sign-in that is there. The terminal comes first.
 - Does the Codex app run the same hooks as the command? To check in step 4.
 
 <details>

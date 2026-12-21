@@ -56,7 +56,7 @@ Each step is its own branch and leaves WinCraft working. No step changes what th
 6. The hook's decision table and the hold file protocol move to the adapter. Window messages and window search stay in WinCraft, behind two small traits · M
 7. `engine.snapshot()` replaces `reading::read`. The demo chats become a second, made-up adapter, which proves that the trait is neutral. WindowDeck and QuickJump read from the engine too · M
 8. The palette search and the view logic of waits, news and statistics move · M
-9. A short goal document for Fleet, docs/fleet/goal.md: the draft goes to the creator, who decides. The WinCraft Constitution is not touched · S
+9. Check the code against docs/fleet/relation.md. Fleet's constitution draft (docs/fleet/constitution-draft.md) waits for the creator. The WinCraft Constitution is not touched · S
 
 Servers and My tasks stay in the plugin for now. They are not in this stage's scope.
 
@@ -68,7 +68,7 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 
 ## Open questions
 
-- Is Rust installed in WSL or on a home server for the Linux tests? (default: install it with rustup in WSL)
+- Decided 2026-12-22: the Linux tests run in WSL, and on rdehome2 when WSL does not work. Files over 550 lines may be split while they move, each split in its own commit.
 - Do the servers belong to the engine later? (default: decide in stage D4, when Fleet needs them)
 
 <details>

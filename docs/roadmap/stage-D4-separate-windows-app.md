@@ -53,14 +53,13 @@ People install Fleet without WinCraft.
 5. First start: offer to copy groups, favorites, icons and settings from WinCraft. It copies and never deletes · S
 6. Install, update with checksum and rollback, uninstall, for Fleet's names · M
 7. The public download repository (README, releases, licence), a release workflow with the tag `fleet-v*`, and the checks for both exes · M
-8. Look and logo: the design session makes options, and the creator picks · M
+8. Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
 9. Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
 10. The launch texts. The creator posts them · S
 
 ## Open questions
 
-- When both apps are installed, which one runs the deck? (default: Fleet)
-- Does Fleet show the server and My tasks tabs? They fit the creator's own setup more than other people's (default: hidden until switched on)
+- Decided 2026-12-22: with both apps installed Fleet runs the deck. The Servers and My tasks tabs show in Fleet from the start. The agent may create the public repository OliverD25/fleet (README and downloads, no code) and publish a first pre-release there. The launch posts stay with the creator.
 - Windows shows a warning for unsigned programs, and Defender already removed wincraft.exe three times by mistake. A signing certificate costs money. Is there a free way for an open source project? To research at the refresh (default: launch unsigned, with the steps on the page)
 - Who may use the name Fleet? To check before the public launch.
 
