@@ -1,10 +1,10 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door
+Current stage: A1: Agent door (Agent-first); the Deck app track has none yet
 Notion card: none
 Board: none
-Updated: 2026-12-16
+Updated: 2026-12-22
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -17,6 +17,8 @@ agent-ready on 2026-12-15.
 ## Goal plans
 
 None. `/roadmap-plan-next-goal` makes one.
+
+# Track 1: Agent-first
 
 ## Stage A1: Agent door
 
@@ -159,6 +161,92 @@ Scope:
 Done when:
 - a high-risk command through the door lands in the queue and runs only after the creator's click
 - no command returns a secret, checked by a test
+Links:
+
+# Track 2: Deck app
+
+The creator decided on 2026-12-22 that the deck (ClaudeDeck today) becomes an
+app of its own: for any coding agent, for terminal sessions too, and later for
+Linux and macOS. It stays in this one repository, and WinCraft keeps the deck
+as a plugin built on the same engine. Two repositories are looked at again only
+when the deck has its own contributors, or when its releases block WinCraft's.
+
+## Stage D1: New name
+
+Status: draft
+Size: S
+Goal: no public text uses "Claude" as the name of our product.
+Scope:
+- the name and the web address, chosen by the creator
+- the app's labels, the README, docs/ui-map.md, the web page and the post draft
+- plain text may still say that the deck works with Claude Code
+- old command names, setting keys and hotkeys keep working
+Done when:
+- the app, the README, the web page and the post draft use the new name
+- the old page address leads to the new one
+- the creator's settings, groups and hotkeys still work after the update
+Links: [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
+
+## Stage D2: Deck engine
+
+Status: draft
+Size: L
+Goal: the deck's logic is separate from Windows and from Claude.
+Scope:
+- one Cargo workspace in this repository, with the engine as its own crate
+- chats, groups, statuses, waiting times and search live in the engine
+- an adapter interface (one small module per agent tool); Claude Code is the first adapter
+- no change that the user sees in WinCraft
+- a short goal document for the deck app, because the WinCraft Constitution covers only the Windows 11 tray app
+Done when:
+- the engine has no Windows code, and its tests also pass on Linux
+- Claude Code is connected only through its adapter
+- the deck in WinCraft works as before
+Links:
+
+## Stage D3: Terminal sessions and Codex
+
+Status: draft
+Size: M
+Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
+Scope:
+- terminal sessions of Claude Code on this PC
+- a Codex adapter on Codex's own hooks
+- a mark that shows which agent a chat belongs to
+- only these two agents until stage D4 is released
+Done when:
+- a terminal session shows working, needs you or done
+- a Codex approval request shows as "needs approval"
+- `Enter` on a terminal session brings its terminal to the front
+Links: [Codex hooks](https://developers.openai.com/codex/hooks)
+
+## Stage D4: Separate Windows app
+
+Status: draft
+Size: L
+Goal: people install the deck without WinCraft.
+Scope:
+- its own exe, icon, settings folder, updates and release
+- a rule for a PC that has both apps
+- its own page, and a small public GitHub repository with only a README and downloads
+- the public launch, posted by the creator
+Done when:
+- the deck app installs, runs and updates on a PC with no WinCraft
+- with both apps installed, only one runs the deck
+- the page and the download repository are live
+Links:
+
+## Stage D5: Linux and macOS
+
+Status: draft
+Size: L
+Goal: the deck app works on Linux, then on macOS.
+Scope:
+- starts only if stage D4 brings users
+- windows, tray, hotkeys and notices for each system
+- a Mac for testing, and an Apple developer account (paid, needs the creator's yes)
+Done when:
+- the same list and statuses work on both systems
 Links:
 
 ## Finished stages
