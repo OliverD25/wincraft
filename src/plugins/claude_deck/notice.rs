@@ -13,6 +13,8 @@
 //!   does not show them again). Such waits count as handled.
 //! - One card, for the newest wait; the others are "N more". While the
 //!   mouse rests on the card nothing changes under it.
+//! - A question the user sent to the app from the answer card (× or Answer
+//!   in the app) counts as handled: it gets no card later.
 //! - The card goes when it is clicked or closed, when its chat no longer
 //!   waits, or when the chat's window comes to the front.
 //! - It reads only what the list or the tray timer read last: while
@@ -165,6 +167,8 @@ pub struct Look<'a> {
     pub home: Option<(isize, &'a str)>,
     /// The mouse rests on the card.
     pub hover: bool,
+    /// Chats answered from the card a moment ago: no card for them yet.
+    pub hushed: &'a [String],
 }
 
 /// What the plugin does with the card after a look.
@@ -186,6 +190,9 @@ pub struct Rules {
     others: usize,
     /// When the watch started, in Unix ms.
     started: Option<u64>,
+    /// Chats whose question the user sent to the app from the answer card,
+    /// until when their waits count as that question.
+    passed: Vec<(String, u64)>,
 }
 
 impl Rules {
@@ -198,9 +205,16 @@ impl Rules {
         }
         let keys: HashSet<String> = waiting.iter().map(Waiting::key).collect();
         self.seen.retain(|key| keys.contains(key));
+        self.passed.retain(|(_, until)| *until > look.now);
+        for wait in waiting {
+            if self.passed.iter().any(|(id, _)| *id == wait.id) {
+                self.seen.insert(wait.key());
+            }
+        }
+        let hushed = |wait: &Waiting| look.hushed.contains(&wait.id);
         let mut close = false;
         if let Some(shown) = &self.shown {
-            let gone = !keys.contains(&shown.key());
+            let gone = !keys.contains(&shown.key()) || hushed(shown);
             if !look.on || gone || shown.in_front(look.front, look.home) {
                 self.shown = None;
                 close = true;
@@ -208,7 +222,7 @@ impl Rules {
         }
         let fresh: Vec<&Waiting> = waiting
             .iter()
-            .filter(|wait| !self.seen.contains(&wait.key()))
+            .filter(|wait| !hushed(wait) && !self.seen.contains(&wait.key()))
             .collect();
         for wait in &fresh {
             self.seen.insert(wait.key());
@@ -226,7 +240,11 @@ impl Rules {
         if !new.is_empty() && quiet() {
             new.clear();
         }
-        let others = waiting.len().saturating_sub(1);
+        let others = waiting
+            .iter()
+            .filter(|wait| !hushed(wait))
+            .count()
+            .saturating_sub(1);
         let newest = new.into_iter().max_by_key(|wait| wait.since.unwrap_or(0));
         if let Some(wait) = newest {
             self.shown = Some(wait.clone());
@@ -260,6 +278,12 @@ impl Rules {
             .iter()
             .filter(|wait| Some(wait.key()) != shown)
             .min_by_key(|wait| wait.since.unwrap_or(u64::MAX))
+    }
+
+    /// The user sent this chat's question to the app from the answer card:
+    /// what the chat waits for until then is that question.
+    pub fn passed(&mut self, chat: &str, until: u64) {
+        self.passed.push((chat.to_string(), until));
     }
 
     /// A wait opened another way (the command) does not show a card later.

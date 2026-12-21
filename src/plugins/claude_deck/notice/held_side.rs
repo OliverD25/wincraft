@@ -390,10 +390,31 @@ impl ClaudeDeck {
             .lock()
             .ok()
             .and_then(|mut board| board.finish(&id, done, clock::now_ms()));
-        if end == Some(End::InApp) && open_chat {
-            self.open_held_chat(&id);
+        if end == Some(End::InApp) {
+            self.passed_to_app(&id);
+            if open_chat {
+                self.open_held_chat(&id);
+            }
         }
         self.answer_look();
+    }
+
+    /// The user closed this question's card, or chose the app: the plain
+    /// card does not bring the same question back.
+    fn passed_to_app(&mut self, id: &str) {
+        let held = self
+            .notice
+            .answers
+            .lock()
+            .ok()
+            .and_then(|board| board.get(id).cloned());
+        let Some(held) = held else {
+            return;
+        };
+        let until = clock::now_ms() + HUSH_MS;
+        for chat in std::iter::once(&held.session).chain(held.chat.as_ref()) {
+            self.notice.rules.passed(chat, until);
+        }
     }
 
     /// Opens the held question's chat, as the card's Open does.

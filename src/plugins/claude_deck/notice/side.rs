@@ -172,11 +172,10 @@ impl ClaudeDeck {
         if self.answer_look() {
             return;
         }
-        let Some(mut waiting) = gather(&self.home.state) else {
+        let Some(waiting) = gather(&self.home.state) else {
             return;
         };
         let hushed = self.hushed(claude_sessions::now_ms());
-        waiting.retain(|wait| !hushed.contains(&wait.id));
         let front = claude_windows::foreground();
         let home = claude_app::home_chat();
         let look = Look {
@@ -185,6 +184,7 @@ impl ClaudeDeck {
             front,
             home: home.as_ref().map(|(hwnd, id)| (*hwnd, id.as_str())),
             hover: self.notice.hover,
+            hushed: &hushed,
         };
         match self.notice.rules.step(&waiting, &look, quiet::now) {
             Step::Nothing => {}

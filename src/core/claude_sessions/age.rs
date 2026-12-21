@@ -1,5 +1,6 @@
 //! How old a chat is: the age buckets, the time texts and the clock.
 
+use std::sync::OnceLock;
 use std::time::Instant;
 
 const MINUTE: u64 = 60_000;
@@ -86,7 +87,15 @@ fn span_text(elapsed_ms: u64) -> String {
 
 pub use crate::core::clock::now_ms;
 
-/// An `Instant` in the past as Unix milliseconds.
+/// An `Instant` as Unix milliseconds, always the same number for the same
+/// `Instant`: ClaudeDeck knows a question by this time, so a number that
+/// moved by 1 ms between two looks showed its card again. The clock is read
+/// once, because "now minus how long ago" rounds twice and moves.
 pub fn instant_ms(at: Instant) -> u64 {
-    now_ms().saturating_sub(at.elapsed().as_millis() as u64)
+    static CLOCK: OnceLock<(Instant, u64)> = OnceLock::new();
+    let (then, ms) = *CLOCK.get_or_init(|| (Instant::now(), now_ms()));
+    match at.checked_duration_since(then) {
+        Some(after) => ms + after.as_millis() as u64,
+        None => ms.saturating_sub(then.duration_since(at).as_millis() as u64),
+    }
 }

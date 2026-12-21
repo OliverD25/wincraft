@@ -35,6 +35,7 @@ fn look(now: u64) -> Look<'static> {
         front: 0,
         home: None,
         hover: false,
+        hushed: &[],
     }
 }
 
@@ -315,3 +316,66 @@ fn the_card_has_the_design_words_and_draws_its_marks() {
 }
 
 type MarkFn = fn(&mut Canvas, Area, &Tokens);
+
+#[test]
+fn a_closed_card_stays_closed_when_the_wait_comes_from_a_hook() {
+    // The hook's mark holds an `Instant`. Its Unix time used to move by
+    // 1 ms between looks, so each look showed the card again.
+    let asked = std::time::Instant::now();
+    let now = crate::core::claude_sessions::now_ms();
+    let look = |at: u64| look(now + at);
+    let mut rules = Rules::default();
+    rules.step(&[], &self::look(now - 60_000), loud);
+    let read = || {
+        let since = crate::core::claude_sessions::instant_ms(asked);
+        waiting(&[chat("a", Mark::AsksYou, since, None)])
+    };
+    assert!(matches!(
+        rules.step(&read(), &look(0), loud),
+        Step::Show(..)
+    ));
+    rules.closed();
+    for at in 1..200 {
+        std::thread::sleep(std::time::Duration::from_micros(700));
+        assert_eq!(rules.step(&read(), &look(at), loud), Step::Nothing, "{at}");
+    }
+}
+
+#[test]
+fn a_question_sent_to_the_app_gets_no_card_after_the_hush() {
+    let mut rules = rules();
+    let hushed = ["a".to_string()];
+    let asks = waiting(&[chat("a", Mark::AsksYou, LATER, None)]);
+    rules.passed("a", LATER + 15_000);
+    let mut quiet = look(LATER + 1_000);
+    quiet.hushed = &hushed;
+    assert_eq!(rules.step(&asks, &quiet, loud), Step::Nothing);
+    let after = look(LATER + 16_000);
+    assert_eq!(rules.step(&asks, &after, loud), Step::Nothing);
+
+    let next = waiting(&[chat("a", Mark::AsksYou, LATER + 20_000, None)]);
+    assert!(
+        matches!(
+            rules.step(&next, &look(LATER + 20_000), loud),
+            Step::Show(..)
+        ),
+        "a new question in the same chat"
+    );
+}
+
+#[test]
+fn an_answered_chat_is_hushed_and_not_counted() {
+    let mut rules = rules();
+    let hushed = ["a".to_string()];
+    let asks = waiting(&[
+        chat("a", Mark::AsksYou, LATER, None),
+        chat("b", Mark::AsksYou, LATER, None),
+    ]);
+    let mut quiet = look(LATER + 1_000);
+    quiet.hushed = &hushed;
+    let step = rules.step(&asks, &quiet, loud);
+    assert!(
+        matches!(&step, Step::Show(wait, 0) if wait.id == "b"),
+        "{step:?}"
+    );
+}

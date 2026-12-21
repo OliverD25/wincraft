@@ -536,3 +536,18 @@ fn the_reading_flag_is_cleared_when_the_read_panics() {
     assert!(result.is_err());
     assert!(!FLAG.load(Ordering::Acquire));
 }
+
+#[test]
+fn an_instant_has_one_unix_time() {
+    let at = std::time::Instant::now();
+    let first = instant_ms(at);
+    assert!(first.abs_diff(now_ms()) < 5_000);
+    for _ in 0..100 {
+        std::thread::sleep(std::time::Duration::from_micros(700));
+        assert_eq!(instant_ms(at), first);
+    }
+    let hour = std::time::Duration::from_secs(3600);
+    if let Some(before) = at.checked_sub(hour) {
+        assert!(first.abs_diff(instant_ms(before) + 3_600_000) <= 1);
+    }
+}
