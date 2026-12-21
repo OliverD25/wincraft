@@ -89,9 +89,16 @@ impl Attention {
     fn flash(&mut self, hwnd: isize, now: Instant) -> bool {
         self.recent
             .retain(|(at, _, _)| now.saturating_duration_since(*at) <= BURST_TIME);
+        let before = self.windows.len();
         let set = self.windows.insert(hwnd);
-        if !self.recent.iter().any(|(_, window, _)| *window == hwnd) {
-            self.recent.push((now, hwnd, set));
+        match self
+            .recent
+            .iter_mut()
+            .find(|(_, window, _)| *window == hwnd)
+        {
+            // A repeat flash can set the mark the burst took back.
+            Some((_, _, was_set)) => *was_set |= set,
+            None => self.recent.push((now, hwnd, set)),
         }
         let in_burst = self.burst_until.is_some_and(|until| now <= until);
         if !in_burst && self.recent.len() < BURST_WINDOWS {
@@ -105,15 +112,12 @@ impl Attention {
             );
         }
         self.burst_until = Some(now + BURST_TIME);
-        let mut changed = false;
         for (_, window, was_set) in &mut self.recent {
-            if *was_set {
+            if std::mem::take(was_set) {
                 self.windows.remove(window);
-                *was_set = false;
-                changed = true;
             }
         }
-        changed
+        self.windows.len() != before
     }
 
     /// Marks a window as if it had flashed, for a test scene.
@@ -298,6 +302,8 @@ pub fn palette_subtitle(count: usize) -> Option<String> {
     }
 }
 
+#[cfg(test)]
+mod burst_tests;
 #[cfg(test)]
 mod session_tests;
 
