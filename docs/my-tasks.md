@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 101
+Next number: 102
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -54,3 +54,48 @@ step 4.
 wrong.
 
 **Done when:** Parts B and C work.
+
+### 101. A ClaudeDeck card closed with × stays closed
+
+- **State:** Ready to test, on 0.24.5 (public, checked 2026-12-22).
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Why:** you could not hide a ClaudeDeck card: after a click on × it came
+  back a few seconds later. 0.24.5 fixes that. You chose no extra **Hide**
+  button. The fix passed its tests, but nobody tried it on a real chat yet.
+
+**Steps**
+
+Update first: press `Alt+Space`, type "update", pick **Update WinCraft**,
+press `Enter`. Then use any Claude chat on this PC for the test. After you
+send each message, click another program at once, so the chat is not in
+front.
+
+**Part A. The big card, with the answers on it** (Ready to test)
+
+1. Send the chat: "Wait 10 seconds, then ask me one test question with
+   buttons."
+2. Expect: a card at the bottom right with the question and its answers.
+3. Click the × at the top right of the card.
+4. Wait 30 seconds and do not open the chat.
+5. Expect: no card comes back. In ClaudeDeck the chat still has its amber
+   mark, and the question waits in the chat.
+
+**Part B. A new question still shows a card** (Ready to test)
+
+1. Open the chat, answer the question, and send the message of Part A
+   again. Click another program.
+2. Expect: a new card shows. Close it or answer it.
+
+**Part C. The small card, with only the Open button** (Ready to test)
+
+It comes when a chat ends its message with a question in plain text, or
+when a server chat asks something. You can wait for the next one.
+
+1. When a small card shows, click its ×.
+2. Wait 1 minute and do not open the chat.
+3. Expect: no card comes back, and the chat still has its amber mark.
+
+**Report:** tell this chat "101 done", or which part and step looked
+wrong.
+
+**Done when:** all three parts work.
