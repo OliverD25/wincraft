@@ -1,6 +1,6 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
 Next number: 101
@@ -10,7 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 100. Clear the red Chrome icons with Ctrl+M
 
-- **State:** Ready to test, on 0.24.4 (public, checked 2026-12-21).
+- **State:** Wait: the next time a Chrome icon is red (after a Chrome
+  restart). Nothing was red on 2026-12-22. 0.24.4 is installed.
 - **Kind:** test · **Added:** 2026-12-21 (PC)
 - **Why:** on 2026-12-21 the Chrome and Gemini taskbar icons stayed red
   after a Chrome restart, while WindowDeck showed no orange card. You
@@ -19,21 +20,17 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Steps**
 
-Update first: press `Alt+Space`, type "update", pick **Update WinCraft**,
-press `Enter`.
+**Part A. Clear the icons that were red** (looks done)
 
-**Part A. Clear the icons that are red now** (Ready to test)
+Checked 2026-12-22 in the log: on 2026-12-21 at 23:25, right after the
+update, `Ctrl+M` told 3 Gemini windows and 10 Chrome windows to stop.
+Chrome was not restarted after that, and no icon is red now.
 
-If neither icon is red any more, skip to Part B.
+**Part B. After a new Chrome restart** (Wait: the next red icon)
 
-1. Rest the mouse on the red Chrome taskbar button. WindowDeck opens.
-2. Press `Ctrl+M`.
-3. Expect: a line that starts with "No orange cards." or "Marked", and
-   the Chrome icon is not red after about 2 seconds.
-4. Do the same on the red Gemini button. Each red icon needs its own
-   `Ctrl+M` this time, because the old version saved no marks.
-
-**Part B. After a new Chrome restart** (Ready to test)
+Do this when Chrome restarts anyway, for example for its own update. To
+test sooner, start with step 1. If the icons are red already, start with
+step 4.
 
 1. Save what you are typing in Chrome. Then type `chrome://restart` in
    the address bar and press `Enter`.
@@ -44,7 +41,7 @@ If neither icon is red any more, skip to Part B.
 5. Expect: the Chrome and Gemini icons both lose the red after about
    2 seconds.
 
-**Part C. WinCraft remembers after its own restart** (Ready to test)
+**Part C. WinCraft remembers after its own restart** (Wait: the next red icon)
 
 1. Do steps 1-2 of Part B again, so the icons are red.
 2. Press `Alt+Space`, type "quit", pick **Quit WinCraft**, press `Enter`.
@@ -56,4 +53,4 @@ If neither icon is red any more, skip to Part B.
 **Report:** tell this chat "100 done", or which part and step looked
 wrong.
 
-**Done when:** all three parts work.
+**Done when:** Parts B and C work.
