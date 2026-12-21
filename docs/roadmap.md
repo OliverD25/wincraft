@@ -177,7 +177,7 @@ Status: draft
 Size: S
 Goal: no public text uses "Claude" as the name of our product.
 Scope:
-- the name and the web address, chosen by the creator
+- the name is Fleet and the address is `fleet.intellekt.dev` (the creator, 2026-12-22); other agent tools use "Fleet" too, so public texts say "Fleet by intellekt" or similar at first use (a proposal)
 - the app's labels, the README, docs/ui-map.md, the web page and the post draft
 - plain text may still say that the deck works with Claude Code
 - old command names, setting keys and hotkeys keep working
