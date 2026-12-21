@@ -10,42 +10,56 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ### 99. Restart Chrome and put its windows back
 
-- **State:** Wait: deploy 0.24.3 (the fixes for the missed restart notice
-  and the lost window names). First try on 2026-12-21: no notice came, and
-  "Dev Sandbox" and "Blogging" lost their names.
+- **State:** Ready to test, on 0.24.3 (released and checked 2026-12-21).
 - **Kind:** test · **Added:** 2026-12-21 (PC)
 - **Why:** you asked on 2026-12-21 to test that Chrome windows come back
-  in the right place after a Chrome restart.
+  in the right place after a Chrome restart. The first try found 3 bugs:
+  no restart notice after you had closed many windows, "Dev Sandbox" and
+  "Blogging" lost their names (same title "New Tab"), and one of those
+  names would have been deleted on the next WinCraft start. 0.24.3 fixes
+  all three.
 
 **Steps**
 
-Before you start: Chrome opens its old windows only when Chrome's
-Settings → "On start-up" is "Continue where you left off". Leave all
-Chrome windows where you want them for at least one minute, so
-LayoutKeeper saves their places.
+**Update first, before anything else.** Do not quit or restart WinCraft
+before the update: the old version would delete one of the two names.
+Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
 
-**Part A. The offer after a restart** (Ready to test)
+Chrome opens its old windows only when Chrome's Settings → "On start-up"
+is "Continue where you left off".
 
-1. In any Chrome window, type `chrome://restart` in the address bar and
-   press `Enter`. Chrome closes and opens all its windows again.
-2. Wait about 30 seconds after the windows stop opening.
-3. Expect: a WinCraft notice above the taskbar, "Chrome restarted. Put its
-   {n} windows back in order?", with "Or press Win+Alt+L" and a
-   **Put back** button. {n} is your number of Chrome windows.
-4. Expect: nothing moved by itself before you click.
+**Part A. The two names come back** (Ready to test)
 
-**Part B. Put back** (Ready to test)
+1. After the update, wait about 30 seconds.
+2. Open WindowDeck on Chrome (rest the mouse on Chrome's taskbar button).
+3. Expect: the two "New Tab" windows are called **Dev Sandbox** and
+   **Blogging** again (in that taskbar order: Dev Sandbox first).
+   If they are swapped, rename them once and go on.
+
+**Part B. Close some windows, then restart Chrome** (Ready to test)
+
+1. Leave the Chrome windows where you want them for at least one minute.
+2. Close two or more Chrome windows you do not need.
+3. In any Chrome window, type `chrome://restart` in the address bar and
+   press `Enter`.
+4. Wait about 30 seconds after the windows stop opening.
+5. Expect: a WinCraft notice above the taskbar, "Chrome restarted. Put
+   its {n} windows back in order?", with a **Put back** button. Nothing
+   has moved by itself.
+
+**Part C. Put back** (Ready to test)
 
 1. Click **Put back** on the notice.
-2. Expect: the "Putting your windows back" panel shows, then every Chrome
-   window is on its old monitor, in its old place and size, in the old
-   front-to-back order and taskbar order.
-3. Expect: windows of other apps did not move.
+2. Expect: every Chrome window is on its old monitor, place and size, in
+   the old taskbar order (for example "Your invoice" is again right after
+   the YouTube window). Windows of other apps did not move.
+3. Expect: **Dev Home**, **Dev Sandbox**, **Blogging** and **JOBS** still
+   have their names, and each name is on the right window.
 
 **Report:** tell this chat "99 done", or which part and step looked
-wrong (a screenshot helps).
+wrong (a WindowDeck screenshot helps).
 
-**Done when:** both parts work.
+**Done when:** all three parts work.
 
 ### 98. Check that a held question reaches the phone when you are away
 
