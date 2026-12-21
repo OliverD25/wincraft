@@ -198,8 +198,8 @@ Opened by: the hotkey `Win+Alt+A` and then a taskbar number, or Tray menu → **
 - **+ {n} other desktops**: link that shows windows of other desktops (`D`).
 - **Hide other desktops**: the same link while they are shown.
 - **Hide hints**: `Ctrl+H`; hides the key hints (**Show key hints** in the plugin settings brings them back).
-- **Mark all as seen**: `Ctrl+M`; clears the orange marks. **Undo**: `Ctrl+Z`, for a few seconds after.
-- The orange mark: a window whose taskbar button flashed. When 4 or more windows flash within 3 seconds (an app starting, or a restore moving its windows), none of them gets the mark.
+- **Mark all as seen**: `Ctrl+M`; clears the orange marks, and asks the taskbar to clear its orange for every marked window, every window of the app the strip shows, and every window that flashed without getting a mark. It works with no orange card too. The hint shows while a card is orange, or while a window flashed without getting a mark. The line after it: "Marked 3 windows as seen", or **No orange cards. WinCraft asked the taskbar to clear its orange.**, or **No windows to mark as seen**. **Undo**: `Ctrl+Z`, for a few seconds after, when there were marks.
+- The orange mark: a window whose taskbar button flashed. When 4 or more windows flash within 3 seconds (an app starting, or a restore moving its windows), none of them gets the mark, but their taskbar buttons may stay orange: `Ctrl+M` clears those too.
 - **No windows on this desktop**.
 
 ### Custom WindowDeck: the Claude desktop app's cards

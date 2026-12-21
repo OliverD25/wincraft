@@ -130,6 +130,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
             HEALTHY_TIMER => "WM_TIMER (healthy report)".to_string(),
             NOTICE_TIMER => "WM_TIMER (update notice)".to_string(),
             AGENT_NOTICE_TIMER => "WM_TIMER (agent notice)".to_string(),
+            SEEN_TIMER => "WM_TIMER (mark all as seen, again)".to_string(),
             BADGE_TIMER => "WM_TIMER (taskbar number badges)".to_string(),
             RETRY_TIMER => "WM_TIMER (redelivery)".to_string(),
             REOPEN_TIMER => "WM_TIMER (palette reopen)".to_string(),
@@ -547,6 +548,11 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
         }
         WM_TIMER if wparam == BADGE_TIMER => {
             with_host_or_later(hwnd, msg, wparam, lparam, |host| host.reveal_tick());
+            0
+        }
+        // The marks live outside Host, so a busy host does not matter.
+        WM_TIMER if wparam == SEEN_TIMER => {
+            super::seen::stop_again(hwnd);
             0
         }
         WM_TIMER if wparam == NOTICE_TIMER => {

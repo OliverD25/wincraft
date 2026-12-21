@@ -829,6 +829,7 @@ fn a_limited_strip_has_one_column_with_only_that_monitors_windows() {
         anchor: None,
         claude_animate: false,
         group_fan: false,
+        quiet_windows: false,
     };
     let widths = [179.0; 5];
     let all = Model::new(
@@ -1316,6 +1317,7 @@ fn spread() -> (ArrangeGroup, ArrangeSnapshot) {
         anchor: None,
         claude_animate: false,
         group_fan: false,
+        quiet_windows: false,
     };
     (group, snapshot)
 }

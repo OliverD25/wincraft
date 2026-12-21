@@ -233,7 +233,7 @@ pub(super) fn header(
         galley,
         tokens.text_primary,
     );
-    let hints = compact::hints(false, false, None, seen::any_marked(snapshot));
+    let hints = compact::hints(false, false, None, seen::offers_mark_all(snapshot));
     compact::hint_line(
         ui,
         pos2(row.left(), panel.top() + HEADER_TOP + HINTS_TOP),

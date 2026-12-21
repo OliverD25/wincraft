@@ -286,7 +286,7 @@ pub fn body(
             shown && snapshot.keeps_order,
             others_count > 0,
             cards_here(group, &snapshot.desktops) > 10,
-            super::super::seen::any_marked(snapshot),
+            super::super::seen::offers_mark_all(snapshot),
             shared.stacks.hints(snapshot),
         );
     }

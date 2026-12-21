@@ -52,11 +52,12 @@ impl Host {
         if need_app && under_cursor.is_none() {
             return false;
         }
-        ATTENTION.with(|attention| {
+        let quiet_windows = ATTENTION.with(|attention| {
             let attention = attention.borrow();
             for window in groups.groups.iter_mut().flat_map(|g| g.windows.iter_mut()) {
                 window.attention = attention.wants(window.hwnd);
             }
+            attention.has_quiet()
         });
         if look.claude_cards {
             super::claude::fill_claude_cards(&mut groups.groups);
@@ -108,6 +109,7 @@ impl Host {
             anchor: anchor.map(|(_, rect)| rect),
             claude_animate: look.claude_animate,
             group_fan: look.group_fan,
+            quiet_windows,
         };
         if open {
             self.deck_app = snapshot

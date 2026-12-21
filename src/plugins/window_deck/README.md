@@ -219,16 +219,24 @@ its height; beyond that the mouse wheel scrolls it. In both views:
   window that flashed before WinCraft started, so such a window shows no
   mark until it flashes again.
 - **Ctrl+M** marks every orange card as seen, in every view, on every
-  monitor and desktop (not only the cards you see). Some apps flash all
-  their windows when they start, so this clears them in one key. WinCraft
-  also tells Windows that each of those windows stopped flashing, so the
-  taskbar buttons lose their orange too. It does this only on this key (or
-  the palette command **Mark all windows as seen**), never on its own. The
-  strip stays open and shows "Marked N windows as seen · Ctrl+Z Undo" for
-  4 seconds. **Ctrl+Z** in that time brings the orange cards back (it
-  cannot make the taskbar flash again). The hint "Ctrl + M  Mark all as
-  seen" shows only while a card is orange. A test copy of WinCraft clears
-  its own marks but never touches the real taskbar buttons.
+  monitor and desktop (not only the cards you see). WinCraft also asks the
+  taskbar to clear its orange: it tells Windows that these windows stopped
+  flashing, and tells it once more a second later. These windows are every
+  marked window, every window of the app the strip shows (on all desktops
+  and monitors), and every window that flashed without getting a mark
+  (when 4 or more windows flash within 3 seconds, as when an app starts,
+  none of them gets one). So press it also when the taskbar is orange and
+  no card is. WinCraft does this only on this key (or the palette command
+  **Mark all windows as seen**, which leaves out the unmarked windows of
+  the app in the strip), never on its own. The strip stays open and shows
+  "Marked N windows as seen · Ctrl+Z Undo" for 4 seconds. **Ctrl+Z** in
+  that time brings the orange cards back (it cannot make the taskbar flash
+  again). With no orange card it shows "No orange cards. WinCraft asked the
+  taskbar to clear its orange." and there is nothing to undo; WinCraft
+  cannot see whether a taskbar button is still orange. The hint "Ctrl + M
+  Mark all as seen" shows while a card is orange, or while a window flashed
+  without getting a mark. A test copy of WinCraft clears its own marks but
+  never touches the real taskbar buttons.
 - **Keyboard (Flat):** ← and → pick a window, Ctrl+← and Ctrl+→ move it,
   Alt+← and Alt+→ change its number, D shows or hides the other desktops,
   Enter switches to it, a number switches to the window whose card shows it,

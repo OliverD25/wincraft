@@ -29,6 +29,7 @@ fn ctrl_h_flips_the_hints_now_and_asks_the_look_plugin_to_save_them() {
         anchor: None,
         claude_animate: false,
         group_fan: false,
+        quiet_windows: false,
     });
     toggle_hints(shared);
     assert!(!shared.snapshot.as_ref().is_some_and(|s| s.hints));
@@ -1128,6 +1129,7 @@ fn snapshot_of(group: ArrangeGroup, monitors: Vec<ArrangeMonitor>) -> ArrangeSna
         anchor: None,
         claude_animate: false,
         group_fan: false,
+        quiet_windows: false,
     }
 }
 
@@ -1629,4 +1631,69 @@ fn a_compact_card_dropped_on_its_own_place_changes_nothing() {
     assert!(drop_actions(&group, &rows, 0, (0, 0)).is_empty());
     assert!(drop_actions(&group, &rows, 1, (0, 1)).is_empty());
     assert_eq!(compact_drag::order(&rows[0].members, None), [0, 1]);
+}
+
+#[test]
+fn the_hints_offer_ctrl_m_for_a_quiet_window_with_no_orange_card() {
+    let mut snapshot = snapshot_of(group(&["a", "b"]), Vec::new());
+    assert!(!seen::offers_mark_all(&snapshot));
+    snapshot.quiet_windows = true;
+    assert!(seen::offers_mark_all(&snapshot));
+    snapshot.quiet_windows = false;
+    snapshot.groups[0].windows[1].attention = true;
+    assert!(seen::offers_mark_all(&snapshot));
+}
+
+#[test]
+fn ctrl_m_names_every_window_of_the_app_on_screen() {
+    let bridge = crate::core::ui_bridge::create();
+    let arrange = Arrange::new(bridge.to_host.clone(), 0);
+    let mut shared = arrange.shared.lock().expect("the strip's state");
+    let shared = &mut *shared;
+    let shown = group(&["a", "b", "b"]);
+    let expected: Vec<isize> = shown.windows.iter().map(|window| window.hwnd).collect();
+    shared.key = Some(shown.key.clone());
+    let mut snapshot = snapshot_of(shown, Vec::new());
+    let mut other = group(&["a"]);
+    other.key = "another app".to_string();
+    other.windows[0].hwnd = 0x7779;
+    snapshot.groups.push(other);
+    shared.snapshot = Some(snapshot);
+
+    let ctx = egui::Context::default();
+    let input = egui::RawInput {
+        events: vec![egui::Event::Key {
+            key: egui::Key::M,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::CTRL,
+        }],
+        ..Default::default()
+    };
+    let mut output = ctx.run_ui(input, |ui| seen::keys(ui.ctx(), shared));
+    output.textures_delta.clear();
+    match bridge.host_rx.try_recv().ok() {
+        Some(HostRequest::MarkAllSeen(windows)) => assert_eq!(windows, expected),
+        _ => panic!("expected Ctrl+M to reach the host"),
+    }
+}
+
+#[test]
+fn a_long_answer_to_ctrl_m_wraps_inside_a_narrow_popup() {
+    let text = crate::core::attention::marked_line(0, 3);
+    let drawn = |width: f32| {
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        let panel = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 200.0));
+        let mut covered = None;
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            covered = seen::line(ui.ctx(), panel, &text, false);
+        });
+        output.textures_delta.clear();
+        covered.map(|rect| (panel, rect))
+    };
+    let (panel, rect) = drawn(200.0).expect("two rows or more");
+    assert!(panel.contains_rect(rect), "{rect:?}");
+    assert_eq!(drawn(900.0), None, "one row in a wide strip");
 }

@@ -150,6 +150,9 @@ const BUTTONS_SETTLE_MS: u32 = 400;
 const WAKE_TIMER: usize = 0x5743_0008;
 /// Checks whether the notice after an agent's change is due to go.
 const AGENT_NOTICE_TIMER: usize = 0x5743_0009;
+/// The second stop after "Mark all as seen" (`seen::stop_again`).
+const SEEN_TIMER: usize = 0x5743_000A;
+const SEEN_AGAIN_MS: u32 = 1_000;
 const WM_APP_NOTICE_CLICK: u32 = WM_APP + 23;
 /// Win+Alt+A, then a digit: the message the keyboard hook posts for a key it
 /// kept or for the end of the wait.

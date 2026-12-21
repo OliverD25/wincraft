@@ -15,6 +15,11 @@ use std::time::{Duration, Instant};
 
 use crate::core::claude_waits::Ask;
 
+mod lines;
+mod quiet;
+
+pub use lines::{marked_line, palette_subtitle, UNDONE_LINE};
+
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     FlashWindowEx, FLASHWINFO, FLASHW_STOP, HSHELL_HIGHBIT, HSHELL_REDRAW, HSHELL_WINDOWACTIVATED,
     HSHELL_WINDOWDESTROYED,
@@ -35,6 +40,10 @@ const BURST_TIME: Duration = Duration::from_secs(3);
 #[derive(Debug, Default)]
 pub struct Attention {
     windows: HashSet<isize>,
+    /// Windows a burst made flash without a mark; see `quiet`.
+    quiet: HashSet<isize>,
+    /// Windows due for a second stop after "Mark all as seen".
+    stop_again: HashSet<isize>,
     /// The flashes of the last `BURST_TIME`: when, which window, and
     /// whether that flash set its mark.
     recent: Vec<(Instant, isize, bool)>,
@@ -59,8 +68,8 @@ pub struct Attention {
 impl Attention {
     /// Takes one shell hook message: `code` is its wParam, `hwnd` its
     /// lParam, and `foreground` the window in front, which a flash does not
-    /// mark since the user is already in it. Returns whether the set
-    /// changed.
+    /// mark since the user is already in it. Returns whether the marks
+    /// changed, or whether there are quiet windows at all.
     pub fn shell_message(&mut self, code: usize, hwnd: isize, foreground: isize) -> bool {
         self.shell_message_at(code, hwnd, foreground, Instant::now())
     }
@@ -73,19 +82,30 @@ impl Attention {
         foreground: isize,
         now: Instant,
     ) -> bool {
-        match (code & 0xFFFF) as u32 {
-            HSHELL_FLASH => hwnd != 0 && hwnd != foreground && self.flash(hwnd, now),
-            HSHELL_WINDOWACTIVATED | HSHELL_RUDEAPPACTIVATED => self.windows.remove(&hwnd),
+        let had_quiet = self.has_quiet();
+        let changed = match (code & 0xFFFF) as u32 {
+            HSHELL_FLASH => {
+                self.stop_again.remove(&hwnd);
+                hwnd != 0 && hwnd != foreground && self.flash(hwnd, now)
+            }
+            HSHELL_WINDOWACTIVATED | HSHELL_RUDEAPPACTIVATED => {
+                self.quiet.remove(&hwnd);
+                self.windows.remove(&hwnd)
+            }
             HSHELL_WINDOWDESTROYED => {
+                self.quiet.remove(&hwnd);
+                self.stop_again.remove(&hwnd);
                 let flashed = self.windows.remove(&hwnd);
                 self.waiting.remove(&hwnd).is_some() || flashed
             }
             _ => false,
-        }
+        };
+        changed || had_quiet != self.has_quiet()
     }
 
     /// One flash. In a burst, the marks the burst set are taken back and
-    /// later flashes of the burst set none. Returns whether the set changed.
+    /// later flashes of the burst set none; those windows are quiet then.
+    /// Returns whether the marks changed.
     fn flash(&mut self, hwnd: isize, now: Instant) -> bool {
         self.recent
             .retain(|(at, _, _)| now.saturating_duration_since(*at) <= BURST_TIME);
@@ -102,6 +122,7 @@ impl Attention {
         }
         let in_burst = self.burst_until.is_some_and(|until| now <= until);
         if !in_burst && self.recent.len() < BURST_WINDOWS {
+            self.quiet.remove(&hwnd);
             return set;
         }
         if !in_burst {
@@ -113,8 +134,8 @@ impl Attention {
         }
         self.burst_until = Some(now + BURST_TIME);
         for (_, window, was_set) in &mut self.recent {
-            if std::mem::take(was_set) {
-                self.windows.remove(window);
+            if std::mem::take(was_set) && self.windows.remove(window) {
+                self.quiet.insert(*window);
             }
         }
         self.windows.len() != before
@@ -188,6 +209,7 @@ impl Attention {
         }
         cleared.sort_unstable();
         cleared.dedup();
+        self.quiet.retain(|hwnd| !cleared.contains(hwnd));
         cleared
     }
 
@@ -247,6 +269,7 @@ impl Attention {
                 }
                 None => {
                     self.windows.insert(*hwnd);
+                    self.quiet.remove(hwnd);
                 }
             }
         }
@@ -278,28 +301,6 @@ fn stop_flashing_with(windows: &[isize], test_copy: bool, mut stop: impl FnMut(i
         stop(*hwnd);
     }
     windows.len()
-}
-
-/// What WinCraft says after "Mark all as seen" for `count` windows.
-pub fn marked_line(count: usize) -> String {
-    match count {
-        0 => "No windows to mark as seen".to_string(),
-        1 => "Marked 1 window as seen".to_string(),
-        n => format!("Marked {n} windows as seen"),
-    }
-}
-
-/// What WinCraft says after the undo. The taskbar cannot be made to flash
-/// again, so the line says so.
-pub const UNDONE_LINE: &str = "Orange frames are back. The taskbar stays as it is.";
-
-/// The second line of the palette command.
-pub fn palette_subtitle(count: usize) -> Option<String> {
-    match count {
-        0 => None,
-        1 => Some("1 window wants attention".to_string()),
-        n => Some(format!("{n} windows want attention")),
-    }
 }
 
 #[cfg(test)]
@@ -520,15 +521,5 @@ mod tests {
         assert!(called.is_empty());
         assert_eq!(stop_flashing_with(&[1, 2], false, |h| called.push(h)), 2);
         assert_eq!(called, [1, 2]);
-    }
-
-    #[test]
-    fn the_lines_name_the_count() {
-        assert_eq!(marked_line(0), "No windows to mark as seen");
-        assert_eq!(marked_line(1), "Marked 1 window as seen");
-        assert_eq!(marked_line(9), "Marked 9 windows as seen");
-        assert_eq!(palette_subtitle(0), None);
-        assert_eq!(palette_subtitle(1).unwrap(), "1 window wants attention");
-        assert_eq!(palette_subtitle(9).unwrap(), "9 windows want attention");
     }
 }

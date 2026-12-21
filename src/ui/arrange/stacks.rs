@@ -220,6 +220,15 @@ impl Stacks {
         self.picked.retain(|hwnd| all.contains(hwnd));
     }
 
+    /// The windows of this app that are in a group, folded or not.
+    pub fn members_of(&self, app: &str) -> Vec<isize> {
+        self.found
+            .iter()
+            .filter(|stack| stack.app == app)
+            .flat_map(Found::hwnds)
+            .collect()
+    }
+
     /// The closed stack whose card is `hwnd`.
     pub fn closed(&self, hwnd: isize) -> Option<&Found> {
         self.found

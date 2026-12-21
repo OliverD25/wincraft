@@ -384,7 +384,7 @@ pub fn body(
             open,
             layout.more(),
             switch_to,
-            super::seen::any_marked(snapshot),
+            super::seen::offers_mark_all(snapshot),
         ),
         layout.size(open).x - 2.0 * PAD,
     );
@@ -1053,6 +1053,7 @@ mod tests {
             anchor: None,
             claude_animate: false,
             group_fan: false,
+            quiet_windows: false,
         };
         let layout = Layout::new(&group, &snapshot, &[true; 2]);
         assert!(layout.more());
@@ -1101,6 +1102,7 @@ mod tests {
             anchor: None,
             claude_animate: false,
             group_fan: false,
+            quiet_windows: false,
         };
         let layout = Layout::new(&group, &snapshot, &[true; 4]);
         assert_eq!(layout.here, [0]);

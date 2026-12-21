@@ -62,6 +62,7 @@ fn snapshot(group: ArrangeGroup, setting: bool) -> ArrangeSnapshot {
         anchor: None,
         claude_animate: false,
         group_fan: false,
+        quiet_windows: false,
     }
 }
 

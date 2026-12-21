@@ -2957,18 +2957,24 @@ fn mark_all_seen_clears_the_marks_and_tells_the_strip_which_windows() {
         attention.mark(0x7771);
         attention.mark(0x7772);
     });
-    host.handle_request(HostRequest::MarkAllSeen);
+    // Windows that do not exist, so none is told to stop.
+    host.handle_request(HostRequest::MarkAllSeen(vec![0x7776]));
     assert_eq!(ATTENTION.with(|attention| attention.borrow().count()), 0);
     match ui.try_recv() {
-        Ok(UiCommand::ArrangeMarked { windows, undone }) => {
+        Ok(UiCommand::ArrangeMarked {
+            windows,
+            stopped,
+            undone,
+        }) => {
             assert_eq!(windows, [0x7771, 0x7772]);
+            assert_eq!(stopped, 0);
             assert!(!undone);
         }
         _ => panic!("the strip was not told"),
     }
 
     // Nothing marked: the strip still gets an answer, with no windows.
-    host.handle_request(HostRequest::MarkAllSeen);
+    host.handle_request(HostRequest::MarkAllSeen(Vec::new()));
     assert!(matches!(
         ui.try_recv(),
         Ok(UiCommand::ArrangeMarked { windows, .. }) if windows.is_empty()

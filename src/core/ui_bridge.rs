@@ -383,6 +383,9 @@ pub struct ArrangeSnapshot {
     pub claude_animate: bool,
     /// WindowDeck's "Open a group as" is "A fan".
     pub group_fan: bool,
+    /// Windows flashed in a burst and got no mark, so their taskbar buttons
+    /// may be orange: the strip offers Ctrl+M for them too.
+    pub quiet_windows: bool,
 }
 
 static ARRANGE_WINDOW: AtomicIsize = AtomicIsize::new(0);
@@ -697,9 +700,11 @@ pub enum UiCommand {
     /// A short line the open strip shows for a moment.
     ArrangeNote(String),
     /// The answer to Ctrl+M in the strip: the windows whose marks were
-    /// cleared (kept for Ctrl+Z), or `undone` after Ctrl+Z.
+    /// cleared (kept for Ctrl+Z) and how many windows were told to stop
+    /// flashing, or `undone` after Ctrl+Z.
     ArrangeMarked {
         windows: Vec<isize>,
+        stopped: usize,
         undone: bool,
     },
     /// The strip just opened for the window in front: pick its card.
@@ -802,8 +807,9 @@ pub enum HostRequest {
     /// The strip's own window, which only the host thread may bring forward
     /// right after the hotkey that opened it.
     FocusWindow(isize),
-    /// Ctrl+M in the strip: clear every window's attention mark.
-    MarkAllSeen,
+    /// Ctrl+M in the strip: clear every window's attention mark. Carries
+    /// the windows of the app the strip shows.
+    MarkAllSeen(Vec<isize>),
     /// Ctrl+Z after that: put the marks back on these windows.
     RestoreMarks(Vec<isize>),
     /// A digit typed in the strip: the strip for that taskbar button.

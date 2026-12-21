@@ -443,7 +443,8 @@ pub(super) fn strip(ui: &mut Ui, shared: &mut Shared) {
         .line(Instant::now())
         .map(|(text, left)| (text.to_string(), left))
     {
-        seen::line(&ctx, panel, &text, shared.seen.offers_undo());
+        let undo = shared.seen.offers_undo();
+        frame.covers.extend(seen::line(&ctx, panel, &text, undo));
         ctx.request_repaint_after(left);
     }
     if let Some((text, since)) = shared.note.clone() {

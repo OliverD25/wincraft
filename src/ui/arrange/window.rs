@@ -231,10 +231,11 @@ impl Arrange {
     }
 
     /// The host cleared the attention marks (`windows`), or put them back
-    /// (`undone`): the strip says so for a few seconds.
-    pub fn marked_seen(&self, windows: Vec<isize>, undone: bool) {
+    /// (`undone`): the strip says so for a few seconds. `stopped` windows
+    /// were told to stop flashing.
+    pub fn marked_seen(&self, windows: Vec<isize>, stopped: usize, undone: bool) {
         if let Ok(mut shared) = self.shared.lock() {
-            shared.seen.answer(windows, undone, Instant::now());
+            shared.seen.answer(windows, stopped, undone, Instant::now());
         }
     }
 

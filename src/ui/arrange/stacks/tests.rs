@@ -177,7 +177,21 @@ fn snapshot() -> ArrangeSnapshot {
         anchor: None,
         claude_animate: false,
         group_fan: false,
+        quiet_windows: false,
     }
+}
+
+#[test]
+fn ctrl_m_covers_the_windows_folded_into_a_group_but_not_other_apps() {
+    let mut stacks = Stacks::default();
+    let mut data = snapshot();
+    let all = hwnds(&data.groups[0]);
+    stacks.arrive(&mut data, true);
+    let mut covered = hwnds(&data.groups[0]);
+    assert!(covered.len() < all.len(), "some windows are folded away");
+    covered.extend(stacks.members_of("chrome"));
+    assert!(all.iter().all(|hwnd| covered.contains(hwnd)));
+    assert!(stacks.members_of("code").is_empty());
 }
 
 #[test]
