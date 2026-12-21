@@ -1,5 +1,5 @@
 {
-  "wincraft_version": "0.24.3",
+  "wincraft_version": "0.24.4",
   "plugins": [
     {
       "id": "screen_dimmer",
