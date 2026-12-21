@@ -32,8 +32,7 @@ const STILL_RUNNING: u32 = 259;
 /// One notch of the mouse wheel, and how far it scrolls the card.
 const WHEEL_DELTA: f32 = 120.0;
 const WHEEL_PX: f32 = 48.0;
-pub(in crate::plugins::claude_deck) const NO_CARD: &str =
-    "ClaudeDeck: no question waits on the card.";
+pub(in crate::plugins::claude_deck) const NO_CARD: &str = "Fleet: no question waits on the card.";
 
 /// Whether the hook's process still runs. A process WinCraft may not look
 /// at counts as running.
@@ -122,7 +121,7 @@ impl ClaudeDeck {
                 let held = Held::new(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON);
                 match held {
                     Some(held) => {
-                        log::info!("ClaudeDeck: holds \"{}\" ({id})", held.headline());
+                        log::info!("Fleet: holds \"{}\" ({id})", held.headline());
                         board.add(held);
                     }
                     // Nothing WinCraft can show: the app asks at once.
@@ -226,7 +225,7 @@ impl ClaudeDeck {
         if self.notice.listener.is_none() {
             match Listener::new(&instance::name(LISTEN_CLASS), POST_ID) {
                 Ok(listener) => self.notice.listener = Some(listener),
-                Err(reason) => log::warn!("the ClaudeDeck card cannot hear the mouse: {reason}"),
+                Err(reason) => log::warn!("the Fleet card cannot hear the mouse: {reason}"),
             }
         }
         let Some(target) = self.notice.listener.as_ref().map(Listener::hwnd) else {
@@ -238,7 +237,7 @@ impl ClaudeDeck {
         self.keep_scroll();
         if self.notice.answer.is_some() {
             self.notice.answer_id = Some(held.id.clone());
-            log::info!("ClaudeDeck: answer card for \"{}\"", held.headline());
+            log::info!("Fleet: answer card for \"{}\"", held.headline());
         }
     }
 
@@ -442,7 +441,7 @@ impl ClaudeDeck {
     pub(in crate::plugins::claude_deck) fn answer_on_card(&mut self) {
         self.answer_look();
         if self.notice.answer.is_none() {
-            host::notify("ClaudeDeck", NO_CARD);
+            host::notify("Fleet", NO_CARD);
             return;
         }
         self.take_keyboard();

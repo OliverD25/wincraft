@@ -133,10 +133,7 @@ pub fn pass(
                 ..FileState::default()
             });
         if let Err(err) = files::read_new(&file.path, state, slot) {
-            log::debug!(
-                "ClaudeDeck stats: could not read {}: {err}",
-                file.path.display()
-            );
+            log::debug!("Fleet stats: could not read {}: {err}", file.path.display());
         }
         changed = true;
     }
@@ -269,7 +266,7 @@ impl Reader {
             .name("deck-usage".into())
             .spawn(move || run(&worker, &projects, &book_file));
         if let Err(err) = spawned {
-            log::warn!("ClaudeDeck: could not start counting tokens: {err}");
+            log::warn!("Fleet: could not start counting tokens: {err}");
         }
         Reader { inner }
     }
@@ -349,7 +346,7 @@ fn run(inner: &Inner, projects: &Path, book_file: &Path) {
         }
         inner.publish(summary(&book, today));
         log::info!(
-            "ClaudeDeck stats: {} pass over {} files took {} ms",
+            "Fleet stats: {} pass over {} files took {} ms",
             if first { "first" } else { "a" },
             book.files.len(),
             started.elapsed().as_millis()
@@ -357,10 +354,8 @@ fn run(inner: &Inner, projects: &Path, book_file: &Path) {
         if changed {
             book.version = BOOK_VERSION;
             match serde_json::to_string(&book) {
-                Ok(text) => {
-                    write_later::write_later(book_file.to_path_buf(), text, "ClaudeDeck stats")
-                }
-                Err(err) => log::warn!("ClaudeDeck stats: could not save: {err}"),
+                Ok(text) => write_later::write_later(book_file.to_path_buf(), text, "Fleet stats"),
+                Err(err) => log::warn!("Fleet stats: could not save: {err}"),
             }
         }
         first = false;

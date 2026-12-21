@@ -51,12 +51,12 @@ pub fn own_button(hwnd: isize) {
     };
     let id = app_id();
     if !appid::set_window_identity(hwnd as HWND, Some((&id, relaunch.as_ref()))) {
-        log::warn!("ClaudeDeck: could not give its window a taskbar button of its own");
+        log::warn!("Fleet: could not give its window a taskbar button of its own");
     }
 }
 
 /// The name of ClaudeDeck's button when it is pinned to the taskbar.
-const PIN_NAME: &str = "ClaudeDeck";
+const PIN_NAME: &str = "Fleet";
 
 /// A pinned button starts WinCraft and opens ClaudeDeck.
 fn relaunch_command() -> Option<String> {
@@ -75,7 +75,7 @@ fn icon_on_disk() -> Option<String> {
     let same = std::fs::read(&path).is_ok_and(|bytes| bytes == ICON_FILE);
     if !same {
         if let Err(err) = std::fs::write(&path, ICON_FILE) {
-            log::warn!("ClaudeDeck: could not save its icon for a pinned button: {err}");
+            log::warn!("Fleet: could not save its icon for a pinned button: {err}");
             return None;
         }
     }
@@ -121,6 +121,6 @@ mod tests {
             pin_command(r"C:\Apps\WinCraft\wincraft.exe"),
             r#""C:\Apps\WinCraft\wincraft.exe" --open-claude-deck"#
         );
-        assert_eq!(PIN_NAME, "ClaudeDeck");
+        assert_eq!(PIN_NAME, "Fleet");
     }
 }

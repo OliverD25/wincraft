@@ -104,7 +104,7 @@ fn the_biggest_chat_fills_its_row_and_others_are_shares_of_it() {
     assert_eq!(shares["a"].length, 1.0);
     assert!((shares["a"].percent - 300.0 / 4.5).abs() < 1e-9);
     assert!((shares["b"].length - 1.0 / 3.0).abs() < 1e-6);
-    assert_eq!(shares.get("c"), None, "not listed in ClaudeDeck");
+    assert_eq!(shares.get("c"), None, "not listed in Fleet");
     let row = Rect::from_min_max(pos2(0.0, 0.0), pos2(224.0, 30.0));
     assert_eq!(bar::rect(row, 1.0).width(), 200.0);
     assert_eq!(bar::rect(row, 0.0).width(), 2.0, "a tiny share still shows");

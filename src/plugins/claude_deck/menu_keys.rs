@@ -60,7 +60,7 @@ fn opened(ctx: &egui::Context, by_key: bool) {
     ctx.data_mut(|data| data.insert_temp(first_row_id(), by_key));
     let focused = ctx.input(|i| i.focused);
     log::info!(
-        "ClaudeDeck: the menu opens by {}: the window has the keyboard: {focused}, \
+        "Fleet: the menu opens by {}: the window has the keyboard: {focused}, \
          WinCraft is in front: {}",
         if by_key { "the keyboard" } else { "the mouse" },
         ours_in_front()
@@ -131,7 +131,7 @@ pub fn walk(ui: &Ui, rows: &[Response]) {
         row.request_focus();
     } else if let (None, Some(key), None) = (at, other, target) {
         log::info!(
-            "ClaudeDeck: the menu ignored {key:?}: none of its rows has the keyboard; \
+            "Fleet: the menu ignored {key:?}: none of its rows has the keyboard; \
              \u{2193} or \u{2191} picks one"
         );
     }

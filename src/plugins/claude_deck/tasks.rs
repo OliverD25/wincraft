@@ -66,7 +66,7 @@ pub const SHOW_HIDDEN: &str = "Show hidden tasks";
 pub const CLOSE_HIDDEN: &str = "Close hidden tasks";
 pub const FOLDERS_KEY: &str = "task_folders";
 pub const FOLDERS_LABEL: &str = "Task folders";
-pub const FOLDERS_HELP: &str = "More folders with projects, split by semicolons, for example E:\\code; D:\\work. ClaudeDeck looks two folders deep in each for docs\\my-tasks.md. The folders of your Claude chats are always read.";
+pub const FOLDERS_HELP: &str = "More folders with projects, split by semicolons, for example E:\\code; D:\\work. Fleet looks two folders deep in each for docs\\my-tasks.md. The folders of your Claude chats are always read.";
 
 /// The task lists are read again at most this often.
 const READ_EVERY: Duration = Duration::from_secs(30);

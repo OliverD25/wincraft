@@ -19,7 +19,7 @@ pub(super) fn fields() -> Vec<SettingField> {
         SettingField {
             key: STAY_ON_TOP_KEY,
             label: "Stay on top",
-            help: "Keep ClaudeDeck above other windows. The pin in its header does the same.",
+            help: "Keep Fleet above other windows. The pin in its header does the same.",
             kind: FieldKind::Toggle,
         },
         SettingField {
@@ -31,7 +31,7 @@ pub(super) fn fields() -> Vec<SettingField> {
         SettingField {
             key: FADE_KEY,
             label: "Fade when the mouse is away",
-            help: "ClaudeDeck turns half see-through a few seconds after the mouse leaves it. It is solid again when the mouse comes back, when it has the keyboard, or when a chat starts to wait for you.",
+            help: "Fleet turns half see-through a few seconds after the mouse leaves it. It is solid again when the mouse comes back, when it has the keyboard, or when a chat starts to wait for you.",
             kind: FieldKind::Toggle,
         },
         SettingField {
@@ -52,13 +52,13 @@ pub(super) fn fields() -> Vec<SettingField> {
         SettingField {
             key: LIVE_KEY,
             label: "Live in the tray (no taskbar button)",
-            help: "ClaudeDeck gets a tray icon of its own instead of a taskbar button, and it is not in Alt+Tab. Its \u{d7} button hides it to the tray; a click on its tray icon, its hotkey or the palette brings it back where it was. While it lives in the tray, ClaudeDeck keeps reading your chats and servers, so its count and news stay current.",
+            help: "Fleet gets a tray icon of its own instead of a taskbar button, and it is not in Alt+Tab. Its \u{d7} button hides it to the tray; a click on its tray icon, its hotkey or the palette brings it back where it was. While it lives in the tray, Fleet keeps reading your chats and servers, so its count and news stay current.",
             kind: FieldKind::Toggle,
         },
         SettingField {
             key: TRAY_KEY,
             label: "Show a count on the tray icon",
-            help: "A red badge on ClaudeDeck's tray icon counts the chats that need approval or ask you, and its tooltip also says how many replies you have not seen, for example \"ClaudeDeck \u{2014} 2 chats wait for you, 4 new replies\". With Live in the tray off, WinCraft's tray icon says it in its tooltip instead, and only while ClaudeDeck is open.",
+            help: "A red badge on Fleet's tray icon counts the chats that need approval or ask you, and its tooltip also says how many replies you have not seen, for example \"Fleet \u{2014} 2 chats wait for you, 4 new replies\". With Live in the tray off, WinCraft's tray icon says it in its tooltip instead, and only while Fleet is open.",
             kind: FieldKind::Toggle,
         },
         SettingField {
@@ -157,7 +157,7 @@ pub(super) fn fields() -> Vec<SettingField> {
         SettingField {
             key: token_mark::KEY,
             label: token_mark::LABEL,
-            help: "Each chat's share of the tokens, weighed by model price: a thin line under the row, a grey fill behind it, or four small bars before the status mark. The chat that used most fills the row. WinCraft reads the chats' files on this PC once a minute while ClaudeDeck is open. The Stats tab shows the numbers.",
+            help: "Each chat's share of the tokens, weighed by model price: a thin line under the row, a grey fill behind it, or four small bars before the status mark. The chat that used most fills the row. WinCraft reads the chats' files on this PC once a minute while Fleet is open. The Stats tab shows the numbers.",
             kind: FieldKind::Choice(&[
                 token_mark::LINE,
                 token_mark::FILL,
@@ -174,7 +174,7 @@ pub(super) fn fields() -> Vec<SettingField> {
         SettingField {
             key: SERVERS_KEY,
             label: "Servers (ssh names)",
-            help: "For example rdehome1, rdehome2. Empty: no servers are read. WinCraft reads them every 30 s while the ClaudeDeck window is open, or all the time while ClaudeDeck lives in the tray, and never changes anything on them.",
+            help: "For example rdehome1, rdehome2. Empty: no servers are read. WinCraft reads them every 30 s while the Fleet window is open, or all the time while Fleet lives in the tray, and never changes anything on them.",
             kind: FieldKind::Text,
         },
         SettingField {

@@ -34,8 +34,8 @@ use super::servers::HostView;
 pub(super) const KEY: &str = "notify_waiting";
 pub(super) const LABEL: &str = "Notify when a chat needs you";
 pub(super) const HELP: &str = "A card above the taskbar when a chat asks you something or waits for your approval. A click opens the chat. Needs the Claude Code hook.";
-pub(super) const COMMAND: &str = "ClaudeDeck: Open the chat that needs you";
-pub(super) const NONE_WAITS: &str = "ClaudeDeck: no chat needs you now.";
+pub(super) const COMMAND: &str = "Fleet: Open the chat that needs you";
+pub(super) const NONE_WAITS: &str = "Fleet: no chat needs you now.";
 pub(super) const ACTION: u32 = 5;
 pub(super) const COMMAND_ID: u32 = 6;
 
@@ -355,7 +355,7 @@ pub(super) fn approval_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) 
 /// The card for a wait, with this many others waiting.
 pub fn card(wait: &Waiting, others: usize) -> Card {
     Card {
-        app: "ClaudeDeck",
+        app: "Fleet",
         mark: Some(if wait.approval {
             approval_mark
         } else {

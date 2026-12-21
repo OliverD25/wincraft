@@ -37,6 +37,7 @@ impl HostRow {
             section: self.section.to_string(),
             place: Place::Page(self.page),
             anchor: self.anchor.to_string(),
+            also: String::new(),
             at: if self.section.is_empty() {
                 page.to_string()
             } else {

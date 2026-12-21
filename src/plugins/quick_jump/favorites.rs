@@ -115,7 +115,7 @@ impl Engine {
             return;
         }
         log::info!(
-            "QuickJump: ClaudeDeck's {} favorites hold their numbers",
+            "QuickJump: Fleet's {} favorites hold their numbers",
             chats.len()
         );
         self.save();

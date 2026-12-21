@@ -1,11 +1,11 @@
-# ClaudeDeck
+# Fleet
 
 A small window that lists your Claude Code chats from the Claude desktop
 app, so you see at a glance which chat asks you something, which one works,
 and which one is idle.
 
-- Open it with `Win+Alt+X`, from the tray menu (**ClaudeDeck**), from
-  ClaudeDeck's own tray icon, or from the palette (**Open ClaudeDeck**).
+- Open it with `Win+Alt+X`, from the tray menu (**Fleet**), from
+  Fleet's own tray icon, or from the palette (**Open Fleet**).
   Press the hotkey again while it is in front to hide it to the tray (or to
   close it, with **Live in the tray (no taskbar button)** off).
 - The first time, chats are grouped by project folder. A chat in a git
@@ -33,11 +33,11 @@ and which one is idle.
 - The header shows how many chats need approval, ask you, work, or are done.
   **Only open windows** lists the chats that have a window open, the kept
   chats, and the chats that ask you or need approval. The pin
-  keeps ClaudeDeck above other windows. The arrow button switches to mini
+  keeps Fleet above other windows. The arrow button switches to mini
   mode. When the four counts need the room, the switch's label goes and its
   tooltip names it.
 - The gear in the header (tooltip **Quick settings**, or `Ctrl+,`) opens a
-  menu of ClaudeDeck's on/off settings, with the same names as on its
+  menu of Fleet's on/off settings, with the same names as on its
   Settings page: **Fade when the mouse is away**, **Only open windows**,
   **Stay on top**, **Mini mode**, **Fold idle chats** (here its name says
   the cold time: "Fold chats idle for over 2 days"),
@@ -47,24 +47,24 @@ and which one is idle.
   off and saves it at once; the menu stays open. **View** opens in a small
   window of its own beside the menu, to the right, or to the left when
   there is no room, as the chat menu's submenus do; it never covers the
-  menu and can go past ClaudeDeck's edge. `Enter` or `→` on **View** opens
-  it with the keyboard on its first item; `Esc` or `←` closes only it. **All settings…** opens ClaudeDeck's page
+  menu and can go past Fleet's edge. `Enter` or `→` on **View** opens
+  it with the keyboard on its first item; `Esc` or `←` closes only it. **All settings…** opens Fleet's page
   in WinCraft's Settings window. `Esc` closes the menu. While a menu is
   open the window does not fade. In mini mode `Ctrl+,` opens the same menu
-  beside the column; there the **View** items open under the **View** row. The palette command **ClaudeDeck: Quick settings**
-  opens ClaudeDeck with the menu open.
+  beside the column; there the **View** items open under the **View** row. The palette command **Fleet: Quick settings**
+  opens Fleet with the menu open.
 - Drag the header to move the window, and its edges to resize it. It opens
   again at the same place and size.
-- Focus frame: while ClaudeDeck has the keyboard, the thin line around the
+- Focus frame: while Fleet has the keyboard, the thin line around the
   whole window is the accent colour; when another window has the keyboard
   it is the normal grey border. Mini mode's column does the same.
-- Across monitors: `Win+Shift+←` and `Win+Shift+→` move ClaudeDeck to the
+- Across monitors: `Win+Shift+←` and `Win+Shift+→` move Fleet to the
   monitor on the left or right, going round at the ends. Windows does not
-  move a tray window on these keys, so while ClaudeDeck has the keyboard,
+  move a tray window on these keys, so while Fleet has the keyboard,
   and only then, it takes these two combinations itself with a keyboard
   hook (every other key goes on untouched, and the Start menu does not
   open when Win goes up). When Windows does move it (with **Live in the
-  tray** off), ClaudeDeck follows the same way. It goes to the place it
+  tray** off), Fleet follows the same way. It goes to the place it
   had last on that monitor; the first time there it keeps the same distance
   to the same edges (20 px from the right and 40 px from the bottom stays
   so). Its size stays; it shrinks only when that monitor is too small. Mini
@@ -74,18 +74,18 @@ and which one is idle.
   rectangle) in `claude_deck.monitors.json`, so they survive a restart.
 - The window stays covered until it has drawn itself, so it never shows a
   white flash when it opens, comes back from the tray or is restored.
-- **Live in the tray (no taskbar button)** (on by default): ClaudeDeck has
+- **Live in the tray (no taskbar button)** (on by default): Fleet has
   a tray icon of its own beside WinCraft's (an amber tile with three list
   rows) and no taskbar button and no Alt+Tab entry, in mini mode too. A
-  left click on the icon shows ClaudeDeck at its last place and tab, or
+  left click on the icon shows Fleet at its last place and tab, or
   hides it when it is shown and in front. Its right-click menu:
-  **Show ClaudeDeck** (or **Hide ClaudeDeck**), **Mini mode** (ticked while
+  **Show Fleet** (or **Hide Fleet**), **Mini mode** (ticked while
   on), a line, **Quick settings…** and **All settings…**. The window's
   close and minimise buttons hide it to the tray; its place, tab and
-  selection stay. While it is hidden, ClaudeDeck keeps reading your chats
+  selection stay. While it is hidden, Fleet keeps reading your chats
   (every 3 s) and your servers (every 30 s), so the icon's count, the news
   and the job history stay current; nothing is painted while hidden.
-- With that setting off, ClaudeDeck has a taskbar button of its own instead,
+- With that setting off, Fleet has a taskbar button of its own instead,
   apart from WinCraft's other windows such as Settings (its own
   AppUserModelID, `WinCraft.ClaudeDeck`), with the same icon, and the close
   button closes it. Mini mode's hover panel stays out of the taskbar. Dragged to a monitor with another
@@ -135,7 +135,7 @@ How WinCraft tells each status:
 
 - **Needs approval** and **Asks you**: a Claude Code hook said the chat
   waits. Click **Connect to Claude Code** under **Claude Code** on
-  ClaudeDeck's settings page, and WinCraft adds its own hook
+  Fleet's settings page, and WinCraft adds its own hook
   (`wincraft.exe --claude-hook`) to your Claude Code settings. A permission
   prompt shows **Needs approval**; a question card, or a reply whose last
   paragraph ends with "?", shows **Asks you**. The row above the button says
@@ -149,14 +149,14 @@ How WinCraft tells each status:
   turn.
 - The marked row follows you: when a chat's window comes to the front, its
   row becomes the marked one at once, so the list shows which chat you work
-  in. This works for QuickJump jumps too. When QuickJump or ClaudeDeck
+  in. This works for QuickJump jumps too. When QuickJump or Fleet
   opens a chat in the Claude app's main window, that chat is marked while
   the main window is in front. A chat you pick inside the app yourself is
-  not seen: the main window's title does not change. While ClaudeDeck is
+  not seen: the main window's title does not change. While Fleet is
   hidden in the tray, the mark still follows, so it is right when it shows.
-- **Done, not seen**: the chat's turn ended while ClaudeDeck was open, and
+- **Done, not seen**: the chat's turn ended while Fleet was open, and
   since then you have not had its window in front. A turn that ended while
-  ClaudeDeck was closed shows as Idle, because WinCraft cannot know whether
+  Fleet was closed shows as Idle, because WinCraft cannot know whether
   you saw it.
 - **Stopped**: the chat's last record is your stop. **Failed**: its last
   record is a failed request. Both only for chats active in the last day.
@@ -164,7 +164,7 @@ How WinCraft tells each status:
 
 ## The keyboard
 
-- `Win+Alt+X` brings ClaudeDeck to the front with the keyboard in it. The
+- `Win+Alt+X` brings Fleet to the front with the keyboard in it. The
   chat that has waited longest (Needs approval or Asks you) is selected;
   with none waiting, the row you used last. When that chat is inside a
   folded group or under a folded chat, the folded line is selected; it
@@ -178,35 +178,35 @@ How WinCraft tells each status:
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
   (or **Show in the Claude app** in the menu, or the palette command
-  "ClaudeDeck: Show the picked chat in the Claude app") makes the main
+  "Fleet: Show the picked chat in the Claude app") makes the main
   Claude window show the chat, also when it has a window of its own. It works
   only for a chat of the Claude app on this PC.
 - `Esc` gives the keyboard back to the window that was in front when you
   pressed `Win+Alt+X`. It closes nothing. While you rename a group, drag a
   line or have a menu open, `Esc` first ends that.
 - `Ctrl+W` does what the header's minimise button does: with **Live in the
-  tray (no taskbar button)** on it hides ClaudeDeck to the tray; with it off
+  tray (no taskbar button)** on it hides Fleet to the tray; with it off
   it minimises the window. It works on every tab and in mini mode. While a
   rename, a drag or a menu is open it does nothing.
-- The hotkey command **ClaudeDeck: Token mark on or off** (`Win+Alt+Shift+T`
+- The hotkey command **Fleet: Token mark on or off** (`Win+Alt+Shift+T`
   by default) turns the token mark off, and on again in the style it had.
-  **ClaudeDeck: Token mark, today or 7 days** switches it between today and
+  **Fleet: Token mark, today or 7 days** switches it between today and
   the last 7 days; it has no keys until you set some in Settings → Hotkeys.
-  Both work from anywhere, also while ClaudeDeck is hidden in the tray.
+  Both work from anywhere, also while Fleet is hidden in the tray.
 - `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
-  **Stay on top (Ctrl+T)**). The palette command **ClaudeDeck: Stay on
-  top** does the same from anywhere, also while ClaudeDeck is hidden.
-- `Ctrl+M` switches mini mode. The hotkey command **ClaudeDeck mini mode**
+  **Stay on top (Ctrl+T)**). The palette command **Fleet: Stay on
+  top** does the same from anywhere, also while Fleet is hidden.
+- `Ctrl+M` switches mini mode. The hotkey command **Fleet mini mode**
   does the same from anywhere; it has no keys until you set some in
   Settings → Hotkeys.
 - The arrow keys go on from the PC chats to the server lines and server
   chats. `Enter` on a server line opens a terminal in the server's home
   folder; on a server chat, in its folder. `Ctrl+C` copies the name.
-- The palette command **ClaudeDeck: Open a terminal on a server** lists
-  your servers ("ClaudeDeck: Open a terminal on home2"); `Enter` opens a
+- The palette command **Fleet: Open a terminal on a server** lists
+  your servers ("Fleet: Open a terminal on home2"); `Enter` opens a
   terminal there, in the home folder.
 - `Alt+Up` and `Alt+Down` move the picked chat or group, `F2` renames the
-  picked group, `Ctrl+C` copies the picked chat's name, `F2` on a picked chat opens the rename box for its window (WindowNamer keeps the name, and ClaudeDeck shows it), and the Menu key or
+  picked group, `Ctrl+C` copies the picked chat's name, `F2` on a picked chat opens the rename box for its window (WindowNamer keeps the name, and Fleet shows it), and the Menu key or
   `Shift+F10` opens its menu.
 
 ## Mini mode
@@ -291,7 +291,7 @@ track of it, it moves to **Recently handled** at the bottom of the same tab:
 
 How a finished reply is found: Claude's text at the end of a turn, that is
 an answer with no tool call after it before your next message. Words Claude
-writes before it calls a tool are not a reply. ClaudeDeck reads this from
+writes before it calls a tool are not a reply. Fleet reads this from
 the same part of the transcript it already reads for the statuses, so
 nothing is read twice. Which replies you read here is kept in
 `claude_deck.news.json` next to the list's file, for 7 days.
@@ -365,7 +365,7 @@ notice has Undo.
 Some chats should never go away from the list. Right-click a chat and pick
 **Always keep**, or pick it and press `K`. A small grey bookmark shows
 after its name. **Stop keeping** (or `K` again) takes the mark away. In
-the palette, `Shift+Enter` on a chat of the **ClaudeDeck chats** group
+the palette, `Shift+Enter` on a chat of the **Fleet chats** group
 does the same (**Always keep** or **Stop keeping**); the palette stays
 open. With **Only open windows** on, a kept chat is listed even when it has
 no window.
@@ -382,7 +382,7 @@ no window.
 - Server chats can be kept too: they stay on the **Servers** tab and under
   their server, read however long ago they were written, and never fold
   into the server's cold chats.
-- The palette always lists kept chats under **ClaudeDeck chats**, archived
+- The palette always lists kept chats under **Fleet chats**, archived
   ones too ("· archived" at the end of the second line).
 - Favorite and keep can both be on. **Hide this chat** still works on a kept
   chat. Terminal forks and grey stand-ins cannot be kept. Mini mode shows
@@ -406,10 +406,10 @@ stays picked. Hidden chats and server chats are not searched. In mini mode
 goes back to mini mode. The search is not kept after a restart.
 
 The palette (`Alt+Space` or your palette hotkey) finds the same chats under
-**ClaudeDeck chats**: `Enter` brings an open chat's window to the front, or
+**Fleet chats**: `Enter` brings an open chat's window to the front, or
 opens a closed chat in the Claude app.
 
-Type `cc` and a space in the palette to search only ClaudeDeck chats. Inside
+Type `cc` and a space in the palette to search only Fleet chats. Inside
 this scope the chats on your servers are found too, with the same keys:
 `Enter` opens a terminal on the server in the chat's folder (what a click on
 it does in the window), and `Shift+Enter` keeps it or stops keeping it. An
@@ -417,13 +417,13 @@ empty `cc ` lists every chat, newest first. The scope matches names, notes,
 projects and groups only, never the text of a chat. The match is loose,
 as elsewhere in the palette: `wcr` finds "WinCraft Rust", and the words of
 `rust win` may come in any order. Server chats are known
-only while the ClaudeDeck window has read the servers; hidden chats are not
+only while the Fleet window has read the servers; hidden chats are not
 listed. Without `cc` the palette shows the PC chats only, as before.
 
 ## Quick access numbers
 
-ClaudeDeck can give a chat a QuickJump number, so `` Win+` `` and a digit
-reach it from anywhere, without opening ClaudeDeck first. Right-click a
+Fleet can give a chat a QuickJump number, so `` Win+` `` and a digit
+reach it from anywhere, without opening Fleet first. Right-click a
 chat of the Claude app on this PC and pick **Give a Quick access number**:
 **First free number**, or one of the numbers 1 to 9 and 0, each with what
 holds it now ("3 · WinCraft Rust Master", "4 · free"). Any number can be
@@ -449,9 +449,9 @@ Rest the mouse on the box to see the keys. Mini mode does not show it. The
 setting **Quick access numbers** (under **View**, on by default) hides the
 boxes; the numbers still work.
 
-QuickJump keeps the numbers, not ClaudeDeck. The two plugins never call
+QuickJump keeps the numbers, not Fleet. The two plugins never call
 each other: QuickJump writes what each number holds to `core::quick_pins`,
-and ClaudeDeck reads it there and leaves its asks there. With QuickJump off
+and Fleet reads it there and leaves its asks there. With QuickJump off
 the menu items and the boxes are gone.
 
 ## Favorites
@@ -479,9 +479,9 @@ with `--dry-run`. The first start after this change made every pinned chat
 a favorite, in pin order, group by group. Server chats keep **Pin to the
 top**.
 
-All of this changes only ClaudeDeck's own list (the Quick access numbers
+All of this changes only Fleet's own list (the Quick access numbers
 below are QuickJump's). Hiding a chat hides its row
-in ClaudeDeck; it never archives, closes or renames the real chat, and
+in Fleet; it never archives, closes or renames the real chat, and
 nothing in the Claude app changes.
 
 The order is kept in `%LOCALAPPDATA%\WinCraft\plugins\claude_deck.list.json`
@@ -505,9 +505,9 @@ a chat whose size is not known yet shows only the faint track. The hover
 panel says it in words: "Context 318k of 777k (41%) · compacted 2 times".
 
 The size is the last request's input, cache reads and cache writes, from
-the transcript ClaudeDeck already reads for the line of text, so it is
+the transcript Fleet already reads for the line of text, so it is
 known for chats with an open window or activity in the last 24 hours. A
-server chat's size comes from the end of its transcript that ClaudeDeck
+server chat's size comes from the end of its transcript that Fleet
 fetches, and its compaction count only from that end; the server's own
 `settings.json` is not read. There is no setting, and mini mode has no
 ring.
@@ -526,14 +526,14 @@ Code blocks are left out, and words that look like keys or tokens show as
 shown; a tool shows only as plain words for its name. The one exception is
 a foreground ssh command to one of your servers, for **Waits on a server**:
 its first 120 characters, with the same hiding. For **Server job**,
-ClaudeDeck also keeps the ssh commands of the last 7 days (their first 120
+Fleet also keeps the ssh commands of the last 7 days (their first 120
 characters, and the names of the units and programs they start) and shows
 a job's command line as the server reports it.
 
 ## Settings
 
-- **Stay on top**: keep ClaudeDeck above other windows (the pin, `Ctrl+T`
-  and the palette command **ClaudeDeck: Stay on top** do the same).
+- **Stay on top**: keep Fleet above other windows (the pin, `Ctrl+T`
+  and the palette command **Fleet: Stay on top** do the same).
 - **Only open windows**: list the chats that have a window open, the chats
   marked **Always keep**, and the chats that ask you or need approval (until
   you answer them). A listed chat with no window of its own shows a small
@@ -544,12 +544,12 @@ a job's command line as the server reports it.
   on one keeps it, so it moves up into its group (it does not open it). The
   line folds again when the window closes. When no
   chat window is open at all (for example after the Claude app restarted),
-  ClaudeDeck shows all chats under the blue line "No chat windows are open.
+  Fleet shows all chats under the blue line "No chat windows are open.
   Showing all chats." (in mini mode, a blue info icon with that tooltip). It
   goes back to only open windows as soon as one opens; the setting stays on.
   A click opens a chat in the main Claude window, as with the setting off.
 - **Fade when the mouse is away**: 3 seconds after the mouse leaves,
-  ClaudeDeck turns half see-through. It is solid again when the mouse comes
+  Fleet turns half see-through. It is solid again when the mouse comes
   back, when it has the keyboard, or when a chat starts to wait.
 - **Fold idle chats**: chats idle for longer than **Cold after (hours)** go
   into the cold area at the end. Off, there is no cold area.
@@ -558,12 +558,12 @@ a job's command line as the server reports it.
   turns an idle mark blue, and 2 days later it gets the snowflake. It
   counts on the **Servers** tab too, and a chat you drag out of the cold
   area stays in its group for this long.
-- **Show a count on the tray icon**: ClaudeDeck's tray icon shows a red
+- **Show a count on the tray icon**: Fleet's tray icon shows a red
   badge with the number of chats that wait for you ("9+" above 9), and its
-  tooltip says it, for example "ClaudeDeck — 2 chats wait for you, 4 new
+  tooltip says it, for example "Fleet — 2 chats wait for you, 4 new
   replies". With **Live in the tray (no taskbar button)** off, WinCraft's
   tray icon says it in its tooltip instead ("WinCraft — 2 chats wait for
-  you"), and only while ClaudeDeck is open.
+  you"), and only while Fleet is open.
 - **Notify when a chat needs you**: a card above the taskbar when a chat
   asks you something or waits for your approval (on by default; see
   Notice).
@@ -606,7 +606,7 @@ a job's command line as the server reports it.
 ## Notice
 
 When a chat gets **Asks you** or **Needs approval**, a card shows above
-the taskbar at the bottom right: "WinCraft · ClaudeDeck", the status mark,
+the taskbar at the bottom right: "WinCraft · Fleet", the status mark,
 "{chat name} asks you" or "{chat name} needs your approval", the question
 or the command (two lines at most) and an amber **Open** button. A click
 on the card or on **Open** opens the chat as `Enter` on its row does: its
@@ -615,17 +615,17 @@ server. The × closes the card; the mark and the tray count stay.
 
 - One card at a time, for the newest wait. While other chats wait, the
   bottom left says "1 more chat needs you" or "3 more chats need you"; a
-  click there opens ClaudeDeck with the chat that waited longest picked.
+  click there opens Fleet with the chat that waited longest picked.
 - Each question shows once. No card when the chat's window is in front,
   while Windows asks for quiet (a full-screen app or game, presentation
   mode, quiet time, or notifications off in Windows settings), or for a
   wait that began before WinCraft started.
 - The card goes when the chat no longer waits or its window comes to the
   front. It never takes the keyboard.
-- From the keyboard: **ClaudeDeck: Open the chat that needs you** in the
+- From the keyboard: **Fleet: Open the chat that needs you** in the
   palette, also a hotkey with no keys until you set some.
-- It needs the **Claude Code hook** (Settings → ClaudeDeck → **Claude
-  Code**) for app chats, and ClaudeDeck must be reading: living in the
+- It needs the **Claude Code hook** (Settings → Fleet → **Claude
+  Code**) for app chats, and Fleet must be reading: living in the
   tray (the default) or open.
 
 ## Answer from the card
@@ -661,7 +661,7 @@ below), with either setting.
   WinCraft cannot tell (the main window titled "Claude") lets every held
   question go.
 - The same controls unfold under the chat's row in **Waits for you**.
-- `Win+Alt+U` (**ClaudeDeck: Answer on the card**) gives the card the
+- `Win+Alt+U` (**Fleet: Answer on the card**) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
   sends, a letter starts **Other**, `Esc` gives the keyboard back.
 - No hold, and the chat asks in the app at once as before: when the
@@ -728,7 +728,7 @@ close a task in the project's chat, as before ("done 3").
   `Space` does what a click does, on every button too.
 - It reads on a short background thread, only while the window shows,
   at most every 30 s, and parses a file again only when it changed.
-  Nothing reads while ClaudeDeck is hidden.
+  Nothing reads while Fleet is hidden.
 - Settings (text boxes; the tab is the main way to change them):
   **Hidden projects**, **Old projects shown** (old projects you brought
   back) and **Hidden tasks** (`folder#number#code`). Entries are split by
@@ -761,7 +761,7 @@ tokens your Claude Code chats used. **Today** and **7 days** pick the time
   cache read, cache write), the subagents' share, the cache read share and
   the chat's context now (its last reply's input and cache). A click opens
   the chat, as on the **Chats** tab.
-- **Groups**: the same, summed by your ClaudeDeck groups. A fork counts for
+- **Groups**: the same, summed by your Fleet groups. A fork counts for
   its chat's group.
 - **Days** (7 days only): one column per day.
 - **Models**: one bar cut by model, with each model's share.
@@ -785,8 +785,8 @@ row, where the chat that used most fills the row:
 **Token mark counts** picks the tokens: **The last 7 days** (the default)
 or **Today**. With Today, a chat that used no tokens today shows no mark.
 Resting the mouse on a chat says which: "12% of the last 7 days" or "12% of
-today". The hotkey commands **ClaudeDeck: Token mark on or off**
-(`Win+Alt+Shift+T`) and **ClaudeDeck: Token mark, today or 7 days** (no keys
+today". The hotkey commands **Fleet: Token mark on or off**
+(`Win+Alt+Shift+T`) and **Fleet: Token mark, today or 7 days** (no keys
 until you set some) turn the mark off and on again in the style it had, and
 switch between today and the last 7 days; the palette has both too. The gear's **View** submenu has the same choices.
 Mini mode shows no mark.
@@ -800,14 +800,14 @@ The first pass reads every such file (on the creator's PC: 1,654 files,
 passes take under a second. What it read is kept in
 `%LOCALAPPDATA%\WinCraft\plugins\claude_deck.usage.json`, so a restart
 does not read everything again. It reads once a minute, and only while
-ClaudeDeck's window shows and the **Stats** tab is open or **Token mark** is
+Fleet's window shows and the **Stats** tab is open or **Token mark** is
 on. It never changes a chat's files.
 
 Limits: chats on the homelab servers are not counted, because their files
-are not on this PC. A chat ClaudeDeck does not list shows by its project
+are not on this PC. A chat Fleet does not list shows by its project
 folder, with "(not listed)". Times are this PC's local time.
 
-## What ClaudeDeck never does
+## What Fleet never does
 
 - It never archives, closes or sends a message to a chat. A click only
   brings the chat's own window to the front. The one exception is your
@@ -903,7 +903,7 @@ on this PC"), and the hover panel says "Two chats work on this repo at the
 same time. Their changes can conflict." Only chats that work or wait on a
 server count; idle ones do not. It shows on the line of text.
 
-How it reads: while the ClaudeDeck window is open, and only then, one
+How it reads: while the Fleet window is open, and only then, one
 `ssh <name> sh -s` call per server every 30 s (the first at once), with
 Windows' own ssh, `BatchMode=yes` (never a password prompt), a 6 s connect
 time, and a stop after 20 s. The script it sends only reads: the clock, CPU,
@@ -935,8 +935,8 @@ chat yet has nothing to fork.
 
 **Rename in the Claude app.** **Rename the chat…** (`F2`) asks for the new
 name in WinCraft's rename box, then changes it in the Claude app, so the app
-and ClaudeDeck share one name. The app has no link or command for a rename,
-so this is the one place where ClaudeDeck presses the app's controls, and it
+and Fleet share one name. The app has no link or command for a rename,
+so this is the one place where Fleet presses the app's controls, and it
 checks before every step (`core/claude_app/guards.rs`):
 
 1. A chat with a window of its own is renamed through the rename button of
@@ -950,19 +950,19 @@ checks before every step (`core/claude_app/guards.rs`):
 4. The name is put in only when the edit box with the focus holds the
    chat's name now, so it never goes into the message box. Otherwise `Esc`.
 
-Every stop shows one notice ("ClaudeDeck could not rename … in the Claude
+Every stop shows one notice ("Fleet could not rename … in the Claude
 app. Rename it there.") and the log names the check that stopped it. The
-name inside WinCraft is set either way. ClaudeDeck never writes the app's
+name inside WinCraft is set either way. Fleet never writes the app's
 own files, because the app does not notice that. There is no archive: the
 app offers no direct command for it, and pressing through its screens was
 judged too fragile. A WindowNamer name on the chat's window is cleared
 after a rename. A test copy only reads.
 
 **Opening a chat with no window of its own.** Such a chat lives only in the
-Claude app's main window. ClaudeDeck opens the app's own link for it,
+Claude app's main window. Fleet opens the app's own link for it,
 `claude://code/continue?session=<id>`, with the `local_` id of the chat's
 session file; the app finds the chat, shows it in the main window and leaves
-the Chat view for the Code view. ClaudeDeck then brings that window
+the Chat view for the Code view. Fleet then brings that window
 forward. It presses no button in the app to open a chat: pressing through
 the app's screens broke whenever the app changed (it once opened the
 account menu, the "+" menu and the model menu instead of the chat). The row
@@ -983,7 +983,7 @@ row to bring the terminal forward. The starts are kept in
 window is gone is forgotten. A console window (used when Windows Terminal
 is missing) cannot be found again, so it gets no row.
 
-ClaudeDeck only reads the Claude app's own session files on this PC
+Fleet only reads the Claude app's own session files on this PC
 (`%APPDATA%\Claude\claude-code-sessions`) and the transcripts of the chats
 it lists (those with a window, or active in the last day), in steps: only
 what was added since the last read. Nothing leaves the PC, and nothing

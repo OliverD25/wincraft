@@ -388,7 +388,7 @@ impl ClaudeDeck {
     }
 }
 
-const TERMINAL_COMMAND: &str = "ClaudeDeck: Open a terminal on a server";
+const TERMINAL_COMMAND: &str = "Fleet: Open a terminal on a server";
 
 /// The palette's rows for "Open a terminal on a server": one per listed
 /// server, "ClaudeDeck: Open a terminal on home2".
@@ -399,15 +399,12 @@ fn terminal_list(servers: &[String]) -> SubList {
             .iter()
             .map(|server| ListRow {
                 id: server.clone(),
-                title: format!(
-                    "ClaudeDeck: Open a terminal on {}",
-                    servers::group_name(server)
-                ),
+                title: format!("Fleet: Open a terminal on {}", servers::group_name(server)),
                 detail: format!("ssh {server}, in the home folder"),
                 ..ListRow::default()
             })
             .collect(),
-        empty: "No servers. List them in ClaudeDeck's settings, under Homelab.".to_string(),
+        empty: "No servers. List them in Fleet's settings, under Homelab.".to_string(),
     }
 }
 
@@ -421,8 +418,8 @@ impl WinCraftPlugin for ClaudeDeck {
     fn metadata(&self) -> PluginMetadata {
         PluginMetadata {
             id: ID,
-            name: "ClaudeDeck",
-            description: "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front.",
+            name: "Fleet",
+            description: "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front. Before, it was called ClaudeDeck.",
             author: "community",
             version: "0.1.0",
             readme: include_str!("README.md"),
@@ -430,6 +427,10 @@ impl WinCraftPlugin for ClaudeDeck {
             icon: Some("claude-deck"),
             thumbnail: None,
         }
+    }
+
+    fn former_name(&self) -> &'static str {
+        "ClaudeDeck claude deck"
     }
 
     fn default_settings(&self) -> Value {
@@ -526,7 +527,7 @@ impl WinCraftPlugin for ClaudeDeck {
             HotkeyAction {
                 id: ACTION_OPEN,
                 name: "open",
-                label: "Open ClaudeDeck",
+                label: "Open Fleet",
                 default: Hotkey {
                     modifiers: MOD_NOREPEAT | MOD_WIN | MOD_ALT,
                     vk: u32::from(b'X'),
@@ -535,7 +536,7 @@ impl WinCraftPlugin for ClaudeDeck {
             HotkeyAction {
                 id: ACTION_MINI,
                 name: "mini",
-                label: "ClaudeDeck mini mode",
+                label: "Fleet mini mode",
                 default: Hotkey::NONE,
             },
             HotkeyAction {
@@ -617,7 +618,7 @@ impl WinCraftPlugin for ClaudeDeck {
     fn tray_actions(&self) -> Vec<TrayAction> {
         vec![TrayAction {
             id: ACTION_OPEN,
-            label: "ClaudeDeck",
+            label: "Fleet",
         }]
     }
 
@@ -653,7 +654,7 @@ impl WinCraftPlugin for ClaudeDeck {
                 id: COMMAND_QUICK,
                 name: "quick-settings",
                 risk: Risk::Low,
-                label: "ClaudeDeck: Quick settings",
+                label: "Fleet: Quick settings",
                 hint: "Fade, stay on top, mini mode and what each row shows",
                 words: "options preferences fade opacity",
                 confirm: "",
@@ -664,8 +665,8 @@ impl WinCraftPlugin for ClaudeDeck {
                 id: COMMAND_SHOW,
                 name: "show-chat-in-claude-app",
                 risk: Risk::Medium,
-                label: "ClaudeDeck: Show the picked chat in the Claude app",
-                hint: "The main Claude window shows the chat picked in ClaudeDeck",
+                label: "Fleet: Show the picked chat in the Claude app",
+                hint: "The main Claude window shows the chat picked in Fleet",
                 words: "open chat main window desktop",
                 confirm: "",
                 list: false,
@@ -675,8 +676,8 @@ impl WinCraftPlugin for ClaudeDeck {
                 id: COMMAND_PIN,
                 name: "stay-on-top",
                 risk: Risk::Low,
-                label: "ClaudeDeck: Stay on top",
-                hint: "Keep ClaudeDeck above other windows, or stop doing that",
+                label: "Fleet: Stay on top",
+                hint: "Keep Fleet above other windows, or stop doing that",
                 words: "pin always on top float",
                 confirm: "",
                 list: false,
@@ -716,7 +717,7 @@ impl WinCraftPlugin for ClaudeDeck {
             let picked = self.shared.lock().ok().and_then(|s| s.picked.clone());
             match picked {
                 Some((chat, title)) => open_app::show_in_app(&chat, &title),
-                None => host::notify("ClaudeDeck", "ClaudeDeck: pick a chat first."),
+                None => host::notify("Fleet", "Fleet: pick a chat first."),
             }
             return;
         }

@@ -816,6 +816,7 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
             author: String::new(),
             description: String::new(),
             readme: String::new(),
+            former_name: String::new(),
             category: String::new(),
             icon: None,
             enabled: set.slots[0].enabled,

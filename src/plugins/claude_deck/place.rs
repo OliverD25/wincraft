@@ -60,7 +60,7 @@ pub fn save(path: &Path, place: Place) {
         return;
     };
     if let Err(err) = config::write_atomic(path, &text) {
-        log::warn!("ClaudeDeck: could not save where its window was: {err}");
+        log::warn!("Fleet: could not save where its window was: {err}");
     }
 }
 

@@ -30,7 +30,7 @@ const STEP: Duration = Duration::from_millis(100);
 const SETTLE: Duration = Duration::from_millis(200);
 
 pub fn rename_failed_notice(title: &str) -> String {
-    format!("ClaudeDeck could not rename \"{title}\" in the Claude app. Rename it there.")
+    format!("Fleet could not rename \"{title}\" in the Claude app. Rename it there.")
 }
 
 /// The name of the button that opens a chat's menu.
@@ -92,7 +92,7 @@ fn press(item: &com::ComPtr, name: &str) -> Result<(), String> {
         Ok(()) => Ok(()),
         Err(reason) => match keys::menu_letter(name) {
             Some(letter) if keys::chord(&[letter]) => {
-                log::info!("ClaudeDeck: \"{name}\" pressed by its letter ({reason})");
+                log::info!("Fleet: \"{name}\" pressed by its letter ({reason})");
                 Ok(())
             }
             _ => Err(reason),
@@ -113,7 +113,7 @@ fn wait_for_name_box(automation: &Automation, title: &str) -> Result<com::ComPtr
 /// it with Enter.
 fn type_name(field: &com::ComPtr, new_name: &str) -> Result<(), Stop> {
     if let Err(reason) = uia::set_value(field, new_name) {
-        log::info!("ClaudeDeck: typing the name, as SetValue failed: {reason}");
+        log::info!("Fleet: typing the name, as SetValue failed: {reason}");
         if !keys::chord(&[keys::CONTROL, keys::KEY_A]) || !keys::type_text(new_name) {
             return Err(Stop::KeysRefused);
         }
@@ -162,7 +162,7 @@ fn rename_in_own_window(
         Ok(true) => {}
         Ok(false) => return Err(Stop::NoHeaderButton),
         Err(reason) => {
-            log::info!("ClaudeDeck: rename \"{title}\": the header button: {reason}");
+            log::info!("Fleet: rename \"{title}\": the header button: {reason}");
             return Err(Stop::NoHeaderButton);
         }
     }
@@ -200,13 +200,13 @@ fn rename_in_list(
     })
     .map_or_else(|| guards::chat_button(&tree, &root, title), Ok)?;
     if let Err(reason) = uia::set_focus(&button) {
-        log::info!("ClaudeDeck: rename \"{title}\": SetFocus on its button: {reason}");
+        log::info!("Fleet: rename \"{title}\": SetFocus on its button: {reason}");
     }
     std::thread::sleep(SETTLE);
     let in_front = unsafe { GetForegroundWindow() } == home;
     guards::ready_for_keys(tree.focused(&button), in_front)?;
     let by_more_options = open_with_more_options(&tree, &root, title).unwrap_or_else(|reason| {
-        log::info!("ClaudeDeck: rename \"{title}\": More options: {reason}");
+        log::info!("Fleet: rename \"{title}\": More options: {reason}");
         false
     });
     if !by_more_options && !keys::chord(&[keys::SHIFT, keys::F10]) {
@@ -217,7 +217,7 @@ fn rename_in_list(
         return Err(Stop::NoRenameItem);
     };
     if let Err(reason) = press(&item, RENAME) {
-        log::info!("ClaudeDeck: rename \"{title}\": pressing Rename: {reason}");
+        log::info!("Fleet: rename \"{title}\": pressing Rename: {reason}");
         keys::chord(&[keys::ESCAPE]);
         return Err(Stop::NoRenameItem);
     }
@@ -232,11 +232,11 @@ fn rename(
     dry: bool,
 ) -> Result<Option<String>, String> {
     log::info!(
-        "ClaudeDeck: renaming \"{title}\" to \"{new_name}\" in the Claude app (own window: {}, read-only: {dry})",
+        "Fleet: renaming \"{title}\" to \"{new_name}\" in the Claude app (own window: {}, read-only: {dry})",
         window.is_some()
     );
     let automation = Automation::new().map_err(|reason| {
-        log::warn!("ClaudeDeck: rename \"{title}\": UI Automation failed: {reason}");
+        log::warn!("Fleet: rename \"{title}\": UI Automation failed: {reason}");
         rename_failed_notice(title)
     })?;
     let done = match window {
@@ -245,12 +245,12 @@ fn rename(
     };
     match done {
         Ok(()) => {
-            log::info!("ClaudeDeck: rename \"{title}\": done");
+            log::info!("Fleet: rename \"{title}\": done");
             Ok(None)
         }
         Err(stop) => {
             log::warn!(
-                "ClaudeDeck: rename \"{title}\" stopped: {} ({stop:?})",
+                "Fleet: rename \"{title}\" stopped: {} ({stop:?})",
                 stop.reason()
             );
             Err(rename_failed_notice(title))
@@ -269,7 +269,7 @@ pub fn rename_chat(
 ) {
     let new_name = new_name.trim().to_string();
     if new_name.is_empty() {
-        log::info!("ClaudeDeck: rename \"{title}\": the new name is empty; nothing done");
+        log::info!("Fleet: rename \"{title}\": the new name is empty; nothing done");
         return;
     }
     if cfg!(test) {

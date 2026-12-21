@@ -253,7 +253,7 @@ fn draw(
         panel,
         tokens,
         scale,
-        "ClaudeDeck",
+        "Fleet",
     );
     pen.areas.push((close, Hit::Close));
     pen.y = panel.y + PAD_TOP * scale + header_height(fonts, scale) + pen.px(8.0);

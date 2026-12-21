@@ -926,6 +926,8 @@ pub struct PluginInfo {
     pub author: String,
     pub description: String,
     pub readme: String,
+    /// What the plugin was called before; empty when it never had another name.
+    pub former_name: String,
     /// The word that groups the plugin, from its metadata.
     pub category: String,
     /// The plugin's own icon name, from its metadata.
@@ -937,6 +939,15 @@ pub struct PluginInfo {
     pub status: Option<String>,
     /// A button on the plugin's page: its label and what it runs.
     pub page_action: Option<(String, CommandId)>,
+}
+
+impl PaletteEntry {
+    /// Found by the plugin's old name too, alone or with words of the label.
+    pub fn also_called(&mut self, former: &str) {
+        if !former.is_empty() {
+            self.words = format!("{} {former} {}", self.words, self.label);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

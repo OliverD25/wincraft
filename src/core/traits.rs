@@ -510,6 +510,13 @@ pub trait WinCraftPlugin {
         None
     }
 
+    /// What the plugin was called before, split by spaces. The palette and
+    /// the settings search find all of it by these words too, without
+    /// showing them.
+    fn former_name(&self) -> &'static str {
+        ""
+    }
+
     /// More words the palette finds a hotkey or tray command by, split by
     /// spaces, such as a plugin's old name. Palette commands carry their
     /// own `words`.

@@ -40,7 +40,7 @@ pub const DEFAULT_TEXT: u32 = 15;
 pub const MIN_TEXT: u32 = 12;
 pub const MAX_TEXT: u32 = 24;
 
-pub const COMMAND: &str = "ClaudeDeck: Answer on the card";
+pub const COMMAND: &str = "Fleet: Answer on the card";
 pub const ACTION: u32 = 6;
 pub const COMMAND_ID: u32 = 7;
 

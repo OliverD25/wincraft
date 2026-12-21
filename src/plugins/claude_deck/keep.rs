@@ -64,12 +64,12 @@ impl Away {
 
 /// The balloon when the app could not open an archived kept chat.
 pub fn archived_notice(title: &str) -> String {
-    format!("ClaudeDeck could not open \"{title}\": the Claude app archived it. Open it from the app's archive.")
+    format!("Fleet could not open \"{title}\": the Claude app archived it. Open it from the app's archive.")
 }
 
 /// The balloon when a kept chat is gone from the Claude app.
 pub fn not_found_notice(title: &str) -> String {
-    format!("ClaudeDeck cannot find \"{title}\" in the Claude app.")
+    format!("Fleet cannot find \"{title}\" in the Claude app.")
 }
 
 /// A chat row that can be kept: not a grey stand-in and not a fork in a

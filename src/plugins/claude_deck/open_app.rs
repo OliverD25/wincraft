@@ -63,7 +63,7 @@ pub(super) fn open_chat(window: Option<isize>, id: &str, title: &str, to_host: &
         OpenWay::Window(_) => bring_forward(window, to_host),
         OpenWay::Link => open_in_app(id, title),
         OpenWay::NoLink => {
-            log::info!("ClaudeDeck: \"{title}\" has no link in the Claude app; not opened");
+            log::info!("Fleet: \"{title}\" has no link in the Claude app; not opened");
             say(no_link_notice(title.trim()));
         }
     }
@@ -81,13 +81,13 @@ pub(super) fn open_without_window(id: &str, title: &str) {
 /// The words of the notice when the app has no chat to open. It names
 /// ClaudeDeck, so the user knows who is talking.
 pub fn no_link_notice(title: &str) -> String {
-    format!("ClaudeDeck cannot open \"{title}\" in the Claude app: it has no chat there. Open it where it runs.")
+    format!("Fleet cannot open \"{title}\" in the Claude app: it has no chat there. Open it where it runs.")
 }
 
 /// The words of the notice when the app cannot show the chat. It names
 /// ClaudeDeck, so the user knows who is talking.
 pub fn show_failed_notice(title: &str) -> String {
-    format!("ClaudeDeck could not show \"{title}\" in the Claude app.")
+    format!("Fleet could not show \"{title}\" in the Claude app.")
 }
 
 /// Makes the app's main window show the chat, also when the chat has a
@@ -168,7 +168,7 @@ fn open_in_app_or(id: &str, title: &str, failed: fn(&str) -> String) {
         .map(|mut opening| opening.begin(title, Instant::now()))
         .unwrap_or(true);
     if !allowed {
-        log::info!("ClaudeDeck: \"{title}\" is already being opened; the repeat is ignored");
+        log::info!("Fleet: \"{title}\" is already being opened; the repeat is ignored");
         return;
     }
     let name = title.to_string();
@@ -198,7 +198,7 @@ pub(super) fn show_opening(chats: &mut [super::model::Chat]) {
 
 /// Starts a rename: the host thread opens the rename box.
 pub(super) fn ask_rename(id: &str, title: &str, window: Option<isize>) {
-    log::info!("ClaudeDeck: asking for a new name for \"{title}\"");
+    log::info!("Fleet: asking for a new name for \"{title}\"");
     if let Ok(mut renaming) = RENAMING.lock() {
         *renaming = Some(Renaming {
             id: id.to_string(),
@@ -214,7 +214,7 @@ pub(crate) fn ask_pending_rename(plugin: &str) {
     let Some(Renaming { title, window, .. }) =
         RENAMING.lock().ok().and_then(|renaming| renaming.clone())
     else {
-        log::info!("ClaudeDeck: the rename box was asked for with no chat waiting");
+        log::info!("Fleet: the rename box was asked for with no chat waiting");
         return;
     };
     host::ask(Prompt {
@@ -252,12 +252,12 @@ pub(crate) fn plan_rename(
     namer_name: bool,
 ) -> Option<RenamePlan> {
     let Some(Renaming { id, title, .. }) = renaming else {
-        log::info!("ClaudeDeck: a rename answer came with no rename waiting; ignored");
+        log::info!("Fleet: a rename answer came with no rename waiting; ignored");
         return None;
     };
     let name = typed.trim();
     if name.is_empty() || name == title {
-        log::info!("ClaudeDeck: rename \"{title}\": the name is empty or the same; nothing done");
+        log::info!("Fleet: rename \"{title}\": the name is empty or the same; nothing done");
         return None;
     }
     Some(RenamePlan {
@@ -294,7 +294,7 @@ pub(crate) fn rename_answered_with(
         return;
     };
     log::info!(
-        "ClaudeDeck: rename answer: \"{}\" becomes \"{}\" in the Claude app",
+        "Fleet: rename answer: \"{}\" becomes \"{}\" in the Claude app",
         plan.title,
         plan.name
     );
@@ -322,7 +322,7 @@ pub(super) fn send_pending_clears(to_host: &HostChannel) {
 }
 
 fn say(text: String) {
-    log::info!("ClaudeDeck: notice waiting: {text}");
+    log::info!("Fleet: notice waiting: {text}");
     if let Ok(mut pending) = PENDING.lock() {
         pending.push(text);
     }
@@ -336,7 +336,7 @@ pub(crate) fn show_pending() {
         .map(|mut pending| std::mem::take(&mut *pending))
         .unwrap_or_default();
     for text in texts {
-        host::notify("ClaudeDeck", &text);
+        host::notify("Fleet", &text);
     }
 }
 
@@ -387,7 +387,7 @@ mod tests {
     fn the_notice_for_a_chat_that_cannot_be_shown_names_claudedeck_and_the_chat() {
         assert_eq!(
             show_failed_notice("Fix login"),
-            "ClaudeDeck could not show \"Fix login\" in the Claude app."
+            "Fleet could not show \"Fix login\" in the Claude app."
         );
     }
 
@@ -411,7 +411,7 @@ mod tests {
     fn the_notice_for_a_chat_with_no_link_names_claudedeck_and_says_what_to_do() {
         assert_eq!(
             no_link_notice("Fix login"),
-            "ClaudeDeck cannot open \"Fix login\" in the Claude app: it has no chat there. Open it where it runs."
+            "Fleet cannot open \"Fix login\" in the Claude app: it has no chat there. Open it where it runs."
         );
     }
 

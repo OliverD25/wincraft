@@ -96,7 +96,7 @@ pub fn save(path: &Path, ended: &[Ended]) {
         return;
     };
     if let Err(err) = config::write_atomic(path, &text) {
-        log::warn!("ClaudeDeck: could not save the server jobs that ended: {err}");
+        log::warn!("Fleet: could not save the server jobs that ended: {err}");
     }
 }
 

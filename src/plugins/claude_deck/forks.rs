@@ -78,7 +78,7 @@ fn save(path: &Path, records: &[Record]) {
         .map_err(|err| err.to_string())
         .and_then(|text| std::fs::write(path, text).map_err(|err| err.to_string()));
     if let Err(err) = written {
-        log::warn!("ClaudeDeck: could not write {}: {err}", path.display());
+        log::warn!("Fleet: could not write {}: {err}", path.display());
     }
 }
 
@@ -119,7 +119,7 @@ fn new_uuid() -> Option<String> {
     if status == 0 {
         Some(uuid_from(bytes))
     } else {
-        log::warn!("ClaudeDeck: Windows gave no random numbers ({status:#x})");
+        log::warn!("Fleet: Windows gave no random numbers ({status:#x})");
         None
     }
 }

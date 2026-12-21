@@ -251,14 +251,14 @@ impl Board {
         let sent = claude_hold::answer(&dir, id, &reply);
         let end = match (sent, &reply) {
             (Sent::Failed, _) => {
-                log::warn!("ClaudeDeck: the answer to {id} could not be written");
+                log::warn!("Fleet: the answer to {id} could not be written");
                 return None;
             }
             (_, Reply::Pass) => End::InApp,
             (Sent::Taken | Sent::Already, _) => End::Sent,
             (Sent::TooLate, _) => End::TooLate,
         };
-        log::info!("ClaudeDeck: {id} ended: {end:?}");
+        log::info!("Fleet: {id} ended: {end:?}");
         held.end = Some((end, now));
         Some(end)
     }
@@ -284,7 +284,7 @@ impl Board {
             } else {
                 continue;
             };
-            log::info!("ClaudeDeck: {} ended: {end:?}", held.id);
+            log::info!("Fleet: {} ended: {end:?}", held.id);
             held.end = Some((end, now));
         }
         self.held

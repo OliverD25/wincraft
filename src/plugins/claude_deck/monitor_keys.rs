@@ -84,18 +84,18 @@ pub fn keep(hwnd: isize, want: bool, why: &str) {
     let mut worker = lock(&WORKER);
     if want && worker.is_none() {
         *worker = HookThread::start(
-            "ClaudeDeck monitor keys",
+            "Fleet monitor keys",
             vec![(WH_KEYBOARD_LL, Some(hook_proc))],
         );
         match worker.is_some() {
-            true => log::info!("ClaudeDeck: monitor keys hook started ({why})"),
-            false => log::warn!("ClaudeDeck: Windows refused the monitor keys hook ({why})"),
+            true => log::info!("Fleet: monitor keys hook started ({why})"),
+            false => log::warn!("Fleet: Windows refused the monitor keys hook ({why})"),
         }
     } else if !want {
         if let Some(thread) = worker.take() {
             thread.stop();
             TAKEN.store(0, Ordering::Relaxed);
-            log::info!("ClaudeDeck: monitor keys hook stopped ({why})");
+            log::info!("Fleet: monitor keys hook stopped ({why})");
         }
     }
 }
@@ -124,11 +124,11 @@ pub fn take_step() -> Option<isize> {
 pub fn take_seen() -> Option<String> {
     let (keys, front, ours) = SEEN.try_lock().ok()?.take()?;
     Some(format!(
-        "ClaudeDeck: monitor keys {keys}; window in front {front:#x} ({})",
+        "Fleet: monitor keys {keys}; window in front {front:#x} ({})",
         if ours {
-            "ClaudeDeck's"
+            "Fleet's"
         } else {
-            "not ClaudeDeck's, passed on"
+            "not Fleet's, passed on"
         }
     ))
 }
@@ -183,7 +183,7 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
             PENDING.store(step, Ordering::Relaxed);
             // Win goes up later with nothing Windows saw in between, which
             // opens the Start menu; the mask key is that something.
-            mask_key::send("ClaudeDeck");
+            mask_key::send("Fleet");
             note(keys, front, true);
             1
         }

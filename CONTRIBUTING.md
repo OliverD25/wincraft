@@ -238,7 +238,7 @@ badge when `badge` is above 0 ("9+" above 9). `None` removes it; the host
 also removes it when your plugin is switched off or WinCraft quits. A left
 click calls `on_own_tray_click`; a right click shows the menu that
 `own_tray_menu` returns at that moment, and a pick calls `on_tray_action`
-with the entry's id. ClaudeDeck uses it for "Live in the tray".
+with the entry's id. Fleet uses it for "Live in the tray".
 
 `host::open_palette_with(text)` opens the palette with `text` in its box,
 prefix and all, as if typed: Bitwarden's hotkey opens it on `bw `. Nothing
@@ -600,8 +600,8 @@ it is a separate instance:
   | `--open-palette=<query>` | The palette with the query typed in, prefix and all: `/`, `=2+2*3`, `<chrome`, `?`. Nothing runs. |
   | `--open-settings=<page>` | `general`, `plugins`, `hotkeys` (or `shortcuts`), `layout`, `store`, `about`, or a plugin's page: `plugin:layout_keeper`. |
   | `--open-hotkey-dialog=<id>[:<keys>]` | The Hotkeys page with the hotkey dialog open on that command (`wincraft.palette`, `screen_dimmer.toggle_monitor_1`), and the keys after the colon shown as pressed: `wincraft.palette:Win+L`. No keyboard hook runs and nothing is saved. |
-  | `--open-claude-deck` | ClaudeDeck's window, with the chats of this PC. Clicks on a chat bring nothing forward in a test instance, and `Esc` gives the keyboard back to nothing. A flag without a value; `--open-claude-deck=mini` opens it in mini mode, without saving that. |
-  | `--claude-deck-demo=<view>` | ClaudeDeck with invented chats, projects and tasks, and nothing read from the real Claude app, windows or files, for the product pictures (`tools/claudedeck-demo-shots.ps1`). Views: `chats`, `mini`, `tasks`, `answer` (the answer card, no window) and `menu` (a chat's right-click menu open). Only a test instance reads it. |
+  | `--open-claude-deck` | Fleet's window, with the chats of this PC. Clicks on a chat bring nothing forward in a test instance, and `Esc` gives the keyboard back to nothing. A flag without a value; `--open-claude-deck=mini` opens it in mini mode, without saving that. |
+  | `--claude-deck-demo=<view>` | Fleet with invented chats, projects and tasks, and nothing read from the real Claude app, windows or files, for the product pictures (`tools/claudedeck-demo-shots.ps1`). Views: `chats`, `mini`, `tasks`, `answer` (the answer card, no window) and `menu` (a chat's right-click menu open). Only a test instance reads it. |
   | `--open-quick-access` | QuickJump's Quick access with the test instance's own pins (`plugins\quick_jump.state.json` in its scratch folder). A pin whose app is not running shows as not open; nothing is started or moved. Needs QuickJump on. A flag without a value. |
   | `--open-arrange=<group>` | WindowDeck on a group, by its place (`0` is the first) or its key. |
   | `--peek-card=<n>` | The strip with the hover peek on card `n` (from 0), or `chip` for the first card of a window that is not on the primary monitor. |

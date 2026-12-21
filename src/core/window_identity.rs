@@ -215,6 +215,15 @@ mod tests {
     }
 
     #[test]
+    fn the_deck_window_saved_under_its_old_title_is_still_found() {
+        let saved = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} ClaudeDeck", FULL, true)
+            .in_group("WinCraft.ClaudeDeck");
+        let live = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} Fleet", FULL, false)
+            .in_group("WinCraft.ClaudeDeck");
+        assert_eq!(match_windows(&[saved], &[live]).pairs, [(0, 0)]);
+    }
+
+    #[test]
     fn a_bare_title_drops_the_browser_name_only() {
         assert_eq!(bare_title("Inbox - Gmail - Google Chrome"), "Inbox - Gmail");
         assert_eq!(bare_title(" Thesis "), "Thesis");

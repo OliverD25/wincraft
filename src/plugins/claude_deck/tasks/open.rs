@@ -30,7 +30,7 @@ pub fn file(file: &Path, line: usize) {
             .spawn();
         match spawned {
             Ok(_) => return,
-            Err(err) => log::warn!("ClaudeDeck: cannot start {}: {err}", code.display()),
+            Err(err) => log::warn!("Fleet: cannot start {}: {err}", code.display()),
         }
     }
     let verb = wide("open");
@@ -47,7 +47,7 @@ pub fn file(file: &Path, line: usize) {
     };
     if result as usize <= 32 {
         log::warn!(
-            "ClaudeDeck: Windows could not open {} (code {})",
+            "Fleet: Windows could not open {} (code {})",
             file.display(),
             result as usize
         );

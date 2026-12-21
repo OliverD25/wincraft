@@ -24,7 +24,7 @@ use super::super::rows::{cut, put};
 use super::super::window::DeckUi;
 use super::{clean, draw, set_chat, set_group, COLUMNS, GRID, REMOVE};
 
-pub const TITLE: &str = "WinCraft \u{b7} ClaudeDeck icon";
+pub const TITLE: &str = "WinCraft \u{b7} Fleet icon";
 pub const HINT: &str = "Type or paste any emoji";
 pub const KEYS: &str = "Arrows move \u{b7} Enter saves \u{b7} Esc closes";
 pub const CANCEL: &str = "Cancel";
@@ -328,7 +328,7 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
         let closes = closes_on_focus_loss(front.as_ref());
         if !closes && !picker.panel_logged {
             picker.panel_logged = true;
-            log::info!("ClaudeDeck: the icon window stays open: {front:?} is in front");
+            log::info!("Fleet: the icon window stays open: {front:?} is in front");
         }
         closes
     };
@@ -340,7 +340,7 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
     let target = picker.target.clone();
     state.icon_picker = None;
     apply(state, &target, &outcome);
-    log::info!("ClaudeDeck: the icon window closed: {outcome:?}");
+    log::info!("Fleet: the icon window closed: {outcome:?}");
     ctx.send_viewport_cmd_to(ctx.viewport_id(), egui::ViewportCommand::Focus);
     ctx.request_repaint();
 }

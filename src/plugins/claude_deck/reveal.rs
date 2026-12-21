@@ -62,7 +62,7 @@ fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palet
         }
         Step::UncoverLate => {
             reveal::uncover(state.window);
-            log::warn!("ClaudeDeck: its window was shown before it had drawn itself");
+            log::warn!("Fleet: its window was shown before it had drawn itself");
         }
         Step::Again => {
             ctx.request_repaint_of(viewport_id());

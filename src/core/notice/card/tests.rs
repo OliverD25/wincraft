@@ -7,7 +7,7 @@ fn dot(canvas: &mut Canvas, square: Area, tokens: &Tokens) {
 
 fn card(detail: Option<&str>, link: Option<&str>) -> Card {
     Card {
-        app: "ClaudeDeck",
+        app: "Fleet",
         mark: Some(dot),
         title: "WinCraft Rust asks you".to_string(),
         detail: detail.map(str::to_string),

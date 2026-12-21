@@ -16,5 +16,5 @@ Updated: 2026-11-15
 - Words to avoid: "revolutionary", "seamless", "blazing fast",
   "game-changer", "effortless", "best", "zero bloat", any number without a
   source.
-- Name WinCraft as the app and each tool (ClaudeDeck, WindowDeck) by its
+- Name WinCraft as the app and each tool (Fleet, WindowDeck) by its
   own name.

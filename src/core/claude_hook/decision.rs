@@ -9,7 +9,7 @@ use super::json::Json;
 use crate::core::claude_hold::Reply;
 
 /// What Claude reads when the user denied a permission on the card.
-pub const DENY_MESSAGE: &str = "The user denied this from WinCraft's ClaudeDeck card.";
+pub const DENY_MESSAGE: &str = "The user denied this from WinCraft's Fleet card.";
 
 /// The hook's output for this reply: a question's answers for a
 /// PreToolUse, or allow or deny for a PermissionRequest. None for "Answer

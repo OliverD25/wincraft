@@ -14,8 +14,8 @@ pub const MENU_MINI: u32 = 13;
 pub const MENU_QUICK: u32 = 14;
 pub const MENU_SETTINGS: u32 = 15;
 
-pub const SHOW_LABEL: &str = "Show ClaudeDeck";
-pub const HIDE_LABEL: &str = "Hide ClaudeDeck";
+pub const SHOW_LABEL: &str = "Show Fleet";
+pub const HIDE_LABEL: &str = "Hide Fleet";
 pub const MINI_LABEL: &str = "Mini mode";
 pub const QUICK_LABEL: &str = "Quick settings\u{2026}";
 pub const SETTINGS_LABEL: &str = "All settings\u{2026}";
@@ -47,8 +47,8 @@ pub fn menu(shown: bool, mini: bool) -> Vec<MenuItem> {
 pub fn tip(count_on: bool, counts: Option<(usize, usize)>) -> String {
     let (waiting, news) = counts.unwrap_or_default();
     super::super::select::tray_tip(count_on, waiting, news)
-        .map(|text| text.replacen("WinCraft", "ClaudeDeck", 1))
-        .unwrap_or_else(|| "ClaudeDeck".to_string())
+        .map(|text| text.replacen("WinCraft", "Fleet", 1))
+        .unwrap_or_else(|| "Fleet".to_string())
 }
 
 /// The number on the badge: the chats that wait for you, while the count

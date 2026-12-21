@@ -86,7 +86,7 @@ fn save(path: &Path, spots: &Spots) {
         return;
     };
     if let Err(err) = config::write_atomic(path, &text) {
-        log::warn!("ClaudeDeck: could not save its place on each monitor: {err}");
+        log::warn!("Fleet: could not save its place on each monitor: {err}");
     }
 }
 
@@ -201,7 +201,7 @@ pub fn watch(hwnd: isize) {
         return;
     }
     if unsafe { SetWindowSubclass(handle, Some(proc), SUBCLASS_ID, 0) } == 0 {
-        log::warn!("ClaudeDeck: could not follow moves to another monitor");
+        log::warn!("Fleet: could not follow moves to another monitor");
     }
 }
 
@@ -291,11 +291,11 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     }
     let want = monitor_keys::wanted(has_keyboard, shown, test_copy);
     let why = if want {
-        "ClaudeDeck has the keyboard"
+        "Fleet has the keyboard"
     } else if !shown {
-        "ClaudeDeck is hidden"
+        "Fleet is hidden"
     } else {
-        "ClaudeDeck lost the keyboard"
+        "Fleet lost the keyboard"
     };
     monitor_keys::keep(state.window, want, why);
     if let Some(line) = monitor_keys::take_seen() {
@@ -307,7 +307,7 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     if let Some(step) = step {
         let side = if step < 0 { "left" } else { "right" };
         if !steady {
-            log::info!("ClaudeDeck: no move to the {side}: the window is hidden or maximised");
+            log::info!("Fleet: no move to the {side}: the window is hidden or maximised");
             return;
         }
         let screens = monitors::screens();
@@ -315,15 +315,15 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
             monitors::screen_of(hwnd, &screens),
             window_place::rect(hwnd),
         ) else {
-            log::info!("ClaudeDeck: no move to the {side}: its monitor was not found");
+            log::info!("Fleet: no move to the {side}: its monitor was not found");
             return;
         };
         let to = step_screen(from, step, screens.len());
         if to == from {
-            log::info!("ClaudeDeck: no move to the {side}: only one monitor");
+            log::info!("Fleet: no move to the {side}: only one monitor");
             return;
         }
-        log::info!("ClaudeDeck: the keys move it to the monitor on the {side}");
+        log::info!("Fleet: the keys move it to the monitor on the {side}");
         go_to(state, &screens, from, to, before);
         return;
     }
@@ -331,7 +331,7 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
         return;
     };
     if !steady {
-        log::info!("ClaudeDeck: Windows moved it by the keys; not followed: hidden or maximised");
+        log::info!("Fleet: Windows moved it by the keys; not followed: hidden or maximised");
         return;
     }
     let screens = monitors::screens();
@@ -344,7 +344,7 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     if from == to {
         return;
     }
-    log::info!("ClaudeDeck: Windows moved it by the keys to another monitor; it follows");
+    log::info!("Fleet: Windows moved it by the keys to another monitor; it follows");
     go_to(state, &screens, from, to, before);
 }
 
@@ -358,7 +358,7 @@ fn go_to(state: &mut DeckUi, screens: &[Screen], from: usize, to: usize, before:
     let (source, target) = (screens[from], screens[to]);
     match chosen {
         Some((rect, remembered)) => log::info!(
-            "ClaudeDeck: monitor {} to monitor {}; placed at {} ({})",
+            "Fleet: monitor {} to monitor {}; placed at {} ({})",
             rect_text(source.rect),
             rect_text(target.rect),
             rect_text(rect),
@@ -368,7 +368,7 @@ fn go_to(state: &mut DeckUi, screens: &[Screen], from: usize, to: usize, before:
                 "the same edge distances"
             }
         ),
-        None => log::info!("ClaudeDeck: no move: its window rectangle could not be read"),
+        None => log::info!("Fleet: no move: its window rectangle could not be read"),
     }
 }
 

@@ -511,7 +511,7 @@ fn first_look(projects: &Path, entries: &mut HashMap<String, Entry>) {
         return;
     }
     log::info!(
-        "ClaudeDeck: first look at the end of {} chat transcripts took {} ms",
+        "Fleet: first look at the end of {} chat transcripts took {} ms",
         found.len(),
         started.elapsed().as_millis()
     );

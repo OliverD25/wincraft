@@ -325,7 +325,7 @@ pub(super) fn hide(shared: &mut Shared, state: &mut DeckUi) {
     unsafe { ShowWindow(state.window as HWND, SW_HIDE) };
     front::stop();
     shared.home.hidden = true;
-    log::info!("ClaudeDeck: hidden in the tray");
+    log::info!("Fleet: hidden in the tray");
 }
 
 /// Shows the hidden window again where it was. True when it was hidden.
@@ -365,7 +365,7 @@ pub(super) fn keep_style(shared: &mut Shared, hwnd: isize) -> bool {
     let plan = style_plan(shared.home.styled, hwnd, live, style);
     shared.home.styled = Some((hwnd, live));
     if plan.lost {
-        log::info!("ClaudeDeck: Windows lost the tray window style; put back");
+        log::info!("Fleet: Windows lost the tray window style; put back");
     }
     let visible = plan.set && unsafe { IsWindowVisible(handle) } != 0;
     if plan.set {

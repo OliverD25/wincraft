@@ -549,12 +549,12 @@ WinCraft never sorts or moves them by status.
     ended, but a background job of the chat still runs (a background
     command or a background subagent). The time is how long the oldest job
     has run. It is never orange, because nothing waits for you.
-  - "Job 1 h 48 m · home2" (blue, with ClaudeDeck's outlined server mark):
+  - "Job 1 h 48 m · home2" (blue, with Fleet's outlined server mark):
     the turn ended, but a job the chat started runs on a homelab server
     ("· 2 servers" when its jobs run on more than one). The time is how
     long the oldest job has run. The mark pulses slowly while the job uses
     the CPU, and stays still when Windows' animation effects are off. It
-    shows only while ClaudeDeck reads your servers (its window is open or
+    shows only while Fleet reads your servers (its window is open or
     it lives in the tray, with **Servers (ssh names)** set); with no fresh
     read in the last 2 minutes the chat is plain Idle again.
   - "Idle" (grey): the turn ended and nothing waits for you.

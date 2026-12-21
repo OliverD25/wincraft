@@ -33,8 +33,8 @@ pub const WEEK: &str = "The last 7 days";
 /// The quick settings' words for the two counts.
 pub const COUNT_TODAY: &str = "Count today";
 pub const COUNT_WEEK: &str = "Count the last 7 days";
-pub const ON_OFF_COMMAND: &str = "ClaudeDeck: Token mark on or off";
-pub const COUNTS_COMMAND: &str = "ClaudeDeck: Token mark, today or 7 days";
+pub const ON_OFF_COMMAND: &str = "Fleet: Token mark on or off";
+pub const COUNTS_COMMAND: &str = "Fleet: Token mark, today or 7 days";
 
 /// How a chat row shows its share of the tokens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -346,7 +346,7 @@ pub(crate) fn on_com_thread(
         .spawn(move || {
             let hr = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
             if hr < 0 {
-                log::warn!("ClaudeDeck: COM did not start ({})", com::hex(hr));
+                log::warn!("Fleet: COM did not start ({})", com::hex(hr));
                 say(failed);
                 return;
             }

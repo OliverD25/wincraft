@@ -237,7 +237,7 @@ fn forget_closed(windows: &mut HashMap<Id, Window>, pass: u64) {
     windows.retain(|_, window| {
         let open = window.pass + 1 >= pass;
         if !open {
-            log::info!("ClaudeDeck: submenu window closes: the menu closed");
+            log::info!("Fleet: submenu window closes: the menu closed");
         }
         open
     });
@@ -356,7 +356,7 @@ impl Flyout {
                     };
                     let how = if by_key { "the keyboard" } else { "the mouse" };
                     log::info!(
-                        "ClaudeDeck: submenu window opens by {how}: {:?} of the menu, at {:?}, \
+                        "Fleet: submenu window opens by {how}: {:?} of the menu, at {:?}, \
                          size {:?}, work area {:?}",
                         self.side,
                         self.place(row.rect),
@@ -377,7 +377,7 @@ impl Flyout {
                 .with_borrow_mut(|windows| windows.remove(&sub_id))
                 .is_some()
             {
-                log::info!("ClaudeDeck: submenu window closes: a click or Enter on its row");
+                log::info!("Fleet: submenu window closes: a click or Enter on its row");
             }
             None
         };
@@ -399,7 +399,7 @@ impl Flyout {
                     } else {
                         "the mouse rests on another row"
                     };
-                    log::info!("ClaudeDeck: submenu window closes: {why}");
+                    log::info!("Fleet: submenu window closes: {why}");
                 }
                 (None, false)
             }
@@ -413,10 +413,10 @@ impl Flyout {
             ui.ctx().request_repaint();
         }
         if picked.is_some() {
-            log::info!("ClaudeDeck: submenu window closes: an item was picked");
+            log::info!("Fleet: submenu window closes: an item was picked");
         }
         if close {
-            log::info!("ClaudeDeck: submenu window closes: Esc or the Left arrow");
+            log::info!("Fleet: submenu window closes: Esc or the Left arrow");
             set_open = Some(false);
             row.request_focus();
         }
@@ -452,7 +452,7 @@ impl Flyout {
         let ctx = ui.ctx();
         let at = self.place(row);
         window.pass = ctx.cumulative_pass_nr();
-        let title = format!("WinCraft \u{b7} ClaudeDeck submenu {:016x}", sub_id.value());
+        let title = format!("WinCraft \u{b7} Fleet submenu {:016x}", sub_id.value());
         let builder = egui::ViewportBuilder::default()
             .with_title(title.clone())
             .with_decorations(false)
@@ -493,7 +493,7 @@ impl Flyout {
         if late && !window.reveal.is_shown() && !window.warned {
             window.warned = true;
             log::warn!(
-                "ClaudeDeck: the submenu window is not on screen {} ms after it opened",
+                "Fleet: the submenu window is not on screen {} ms after it opened",
                 SHOW_LONGEST.as_millis()
             );
         }

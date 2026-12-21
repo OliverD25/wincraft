@@ -100,14 +100,14 @@ pub fn load(path: &Path, now: u64) -> Marks {
         Ok(text) => text,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Marks::default(),
         Err(err) => {
-            log::warn!("ClaudeDeck: could not read {}: {err}", path.display());
+            log::warn!("Fleet: could not read {}: {err}", path.display());
             return Marks::default();
         }
     };
     let mut marks = match serde_json::from_str::<Marks>(&text) {
         Ok(marks) => marks,
         Err(err) => {
-            log::warn!("ClaudeDeck: the News marks file is broken, starting fresh: {err}");
+            log::warn!("Fleet: the News marks file is broken, starting fresh: {err}");
             Marks::default()
         }
     };
@@ -124,7 +124,7 @@ pub fn save(path: &Path, marks: &Marks, now: u64) {
         return;
     };
     if let Err(err) = config::write_atomic(path, &text) {
-        log::warn!("ClaudeDeck: could not save which replies were read: {err}");
+        log::warn!("Fleet: could not save which replies were read: {err}");
     }
 }
 

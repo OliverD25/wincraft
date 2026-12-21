@@ -128,6 +128,7 @@ mod tests {
             author: String::new(),
             description: String::new(),
             readme: String::new(),
+            former_name: String::new(),
             category: String::new(),
             icon: None,
             config_path: Default::default(),
