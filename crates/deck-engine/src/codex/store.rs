@@ -10,8 +10,7 @@ use super::rollout::Rollout;
 use super::tail::Tail;
 use super::{EXEC_LINGER_MS, LISTED_MOST, LISTED_MS, READ_EVERY};
 use crate::agent::Reply;
-use crate::chats::valid_id;
-use crate::claude::sessions::STALE_MS;
+use crate::chats::{valid_id, STALE_MS};
 use crate::host::Host;
 
 /// The length of a session id in a file's name.

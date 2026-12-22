@@ -15,7 +15,7 @@ mod tests;
 pub use lineage::Lineage;
 pub use neutral::project_folder;
 
-use crate::chats::{Activity, Doing};
+use crate::chats::{Activity, Doing, STALE_MS};
 use lineage::SpawnedFrom;
 
 /// One chat, as far as its session file says.
@@ -268,12 +268,6 @@ impl Transcript {
         }
     }
 }
-
-/// A chat that wrote nothing for this long is not working, even when the
-/// app still marks its turn as open. Claude Code leaves the mark after a
-/// crash or a power cut, so the chat showed Working for ever (seen on
-/// 2026-12-15; the user chose 30 minutes, task 77).
-pub const STALE_MS: u64 = 30 * 60 * 1000;
 
 /// `doing`, corrected by the transcript.
 ///

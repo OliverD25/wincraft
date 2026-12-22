@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use super::jobs::Scan;
 use super::launches::{Launch, Launches};
 use super::turns::{Replies, Reply, Tail, Turn};
+use crate::files::{line_start_after, FIRST_WINDOW};
 
 mod quick;
 #[cfg(test)]
@@ -47,14 +48,6 @@ struct Entry {
 /// session files are read again only after a refresh, so a first read of
 /// all transcripts (3.4 GB on 2026-12-14) must not hold them for minutes.
 const FIRST_READ_BUDGET: u64 = 64 * 1024 * 1024;
-
-/// A first read starts this far before a transcript's end. Nothing older
-/// is shown: a job is ignored after 3 hours (`MAX_JOB_AGE_MS`), News keeps
-/// the last 21 replies, Servers the last week of ssh calls, and the status
-/// needs the last few lines. Reading whole transcripts from the first byte
-/// meant 3.4 GB after each start (2026-12-14); this window makes it about
-/// 600 MB, and a busy chat writes far less than this in 3 hours.
-pub const FIRST_WINDOW: u64 = 8 * 1024 * 1024;
 
 /// What was read of the transcripts, and whose are read. The lists the UI
 /// asks for are written whole after each read, so it never sees a read
@@ -323,23 +316,4 @@ fn turn_or_known(tail: &Tail, known: Option<Turn>) -> Turn {
         Some(known) if tail.is_empty() => known,
         _ => tail.turn(),
     }
-}
-
-/// The offset of the first line that starts after `from`, or `len` when
-/// no line does.
-fn line_start_after(file: &mut std::fs::File, from: u64, len: u64) -> std::io::Result<u64> {
-    file.seek(SeekFrom::Start(from))?;
-    let mut chunk = vec![0u8; 64 * 1024];
-    let mut at = from;
-    while at < len {
-        let got = file.read(&mut chunk)?;
-        if got == 0 {
-            break;
-        }
-        if let Some(end) = chunk[..got].iter().position(|b| *b == b'\n') {
-            return Ok(at + end as u64 + 1);
-        }
-        at += got as u64;
-    }
-    Ok(len)
 }

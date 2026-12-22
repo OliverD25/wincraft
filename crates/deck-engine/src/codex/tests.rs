@@ -11,10 +11,10 @@ use super::tail::HEAD_WINDOW;
 use super::*;
 use crate::agent::{Agent, AgentChat, End, Open};
 use crate::chats::{ChatId, Doing};
-use crate::claude::transcript::timestamp_ms;
-use crate::claude::transcripts::FIRST_WINDOW;
 use crate::engine::Engine;
+use crate::files::FIRST_WINDOW;
 use crate::host::fake::Fake;
+use crate::time::timestamp_ms;
 use crate::time::Slot;
 
 const MIN: u64 = 60_000;

@@ -152,6 +152,12 @@ pub enum Doing {
     Idle,
 }
 
+/// A chat that wrote nothing for this long is not working, even when its
+/// files still show an open turn. An agent leaves it open after a crash or a
+/// power cut, so the chat showed Working for ever (seen on
+/// 2026-12-15; the user chose 30 minutes, task 77).
+pub const STALE_MS: u64 = 30 * 60 * 1000;
+
 /// What a chat's agent does now, since when.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Activity {

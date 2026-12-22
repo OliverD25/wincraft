@@ -4,6 +4,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::agent::event::{Call, Event, What};
+use crate::agent::words::cap;
 use crate::files::strip_bom;
 
 /// The text of a wait is cut to this many characters.
@@ -53,21 +54,7 @@ impl Hook {
             .flatten()
             .map(String::as_str)
             .collect();
-        (!parts.is_empty()).then(|| cut(&parts.join("\n"), WAIT_CAP))
-    }
-}
-
-/// `text`, cut to `most` characters with an ellipsis.
-pub(super) fn cut(text: &str, most: usize) -> String {
-    match text.char_indices().nth(most) {
-        Some(_) => {
-            let end = text
-                .char_indices()
-                .nth(most.saturating_sub(1))
-                .map_or(text.len(), |(at, _)| at);
-            format!("{}\u{2026}", text[..end].trim_end())
-        }
-        None => text.to_string(),
+        (!parts.is_empty()).then(|| cap(&parts.join("\n"), WAIT_CAP))
     }
 }
 

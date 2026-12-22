@@ -21,7 +21,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::transcript::{is_request_copy, timestamp_ms, COPY_HEAD};
+use super::transcript::{is_request_copy, COPY_HEAD};
+use crate::time::timestamp_ms;
 
 /// A job that started this long ago and never ended is ignored: the app may
 /// have been closed while it ran, and then no end notice is ever written.

@@ -184,7 +184,7 @@ fn exit_code(text: &str) -> Option<i32> {
 }
 
 fn timestamp(line: &str) -> Option<u64> {
-    crate::claude::transcript::timestamp_ms(line)
+    crate::time::timestamp_ms(line)
 }
 
 /// The values written right after `key` (which ends with an opening

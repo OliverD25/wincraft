@@ -137,6 +137,9 @@ fn scrub(word: &str) -> String {
     word.to_string()
 }
 
+/// The last text of a chat is cut to this many characters.
+pub const TEXT_CAP: usize = 600;
+
 /// The text cut to `most` characters, with an ellipsis when cut.
 pub fn cap(text: &str, most: usize) -> String {
     if text.chars().count() <= most {

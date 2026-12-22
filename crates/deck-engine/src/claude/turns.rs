@@ -32,10 +32,8 @@ pub use crate::agent::words;
 pub use crate::agent::{End, SshCall};
 pub use context::Context;
 pub use replies::{Replies, Reply};
-pub use words::{first_sentence, last_question};
+pub use words::{first_sentence, last_question, TEXT_CAP};
 
-/// The full text is cut to this many characters.
-pub const TEXT_CAP: usize = 600;
 /// How many of the chat's last records are kept, newest last.
 const KEEP: usize = 8;
 /// Where a user record names its type, and an assistant record.
@@ -111,7 +109,7 @@ impl Tail {
     /// Looks at one line of the transcript.
     pub fn line(&mut self, line: &str) {
         if line.starts_with(TAKEN) {
-            self.taken_at = crate::claude::transcript::timestamp_ms(line);
+            self.taken_at = crate::time::timestamp_ms(line);
             return;
         }
         if line.starts_with("{\"parentUuid\"") {
@@ -124,7 +122,7 @@ impl Tail {
             Kind::Assistant => self.context.assistant(line),
             Kind::User => self.context.user(line),
         }
-        if let Some(at) = crate::claude::transcript::timestamp_ms(line) {
+        if let Some(at) = crate::time::timestamp_ms(line) {
             self.newest_at = Some(self.newest_at.map_or(at, |was| was.max(at)));
         }
         if kind == Kind::Assistant
@@ -396,7 +394,7 @@ fn ssh_call(record: &Value, line: &str) -> Option<SshCall> {
     Some(SshCall {
         hosts,
         command: words::cap(&words::clean(command), COMMAND_CAP),
-        at: crate::claude::transcript::timestamp_ms(line),
+        at: crate::time::timestamp_ms(line),
     })
 }
 

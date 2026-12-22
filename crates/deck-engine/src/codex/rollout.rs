@@ -6,12 +6,10 @@ use std::collections::VecDeque;
 
 use serde_json::Value;
 
-use super::hook::cut;
 use super::tools;
+use crate::agent::words::{cap, clean, TEXT_CAP};
 use crate::agent::{End, Reply, Tool};
-use crate::claude::transcript::timestamp_ms;
-use crate::claude::turns::words::clean;
-use crate::claude::turns::TEXT_CAP;
+use crate::time::timestamp_ms;
 
 /// A title is cut to this many characters.
 pub const TITLE_CAP: usize = 80;
@@ -310,7 +308,7 @@ impl Rollout {
         self.pending = None;
         self.end = End::UserMessage;
         if self.title.is_none() {
-            let line = clean(text).lines().next().map(|line| cut(line, TITLE_CAP));
+            let line = clean(text).lines().next().map(|line| cap(line, TITLE_CAP));
             self.title = line.filter(|line| !line.is_empty());
         }
     }
@@ -318,7 +316,7 @@ impl Rollout {
     fn said(&mut self, text: &str) {
         let text = clean(text);
         if !text.is_empty() {
-            self.text = Some(cut(&text, TEXT_CAP));
+            self.text = Some(cap(&text, TEXT_CAP));
             self.end = End::Replied;
         }
     }
@@ -326,7 +324,7 @@ impl Rollout {
     fn reply(&mut self, message: &str, at: Option<u64>) {
         self.replies.push_back(Reply {
             at: at.unwrap_or(0),
-            text: cut(message.trim(), REPLY_CAP),
+            text: cap(message.trim(), REPLY_CAP),
         });
         if self.replies.len() > KEEP_REPLIES {
             self.replies.pop_front();
