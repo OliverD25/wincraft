@@ -1,0 +1,16 @@
+//! The list the deck shows: what each chat's row says, the groups, the fork
+//! tree, the user's own order and the file that keeps it. Nothing here
+//! draws, and nothing here knows which agent a chat belongs to.
+
+pub mod arrange;
+pub mod cold;
+pub mod emit;
+pub mod favorites;
+pub mod icons;
+pub mod listed;
+pub mod model;
+pub mod store;
+mod tree;
+
+#[cfg(test)]
+mod tests;

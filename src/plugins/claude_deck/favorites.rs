@@ -11,7 +11,6 @@
 
 pub mod cli;
 pub mod draw;
-pub(super) mod lines;
 
 use serde_json::Value;
 
@@ -23,37 +22,18 @@ use super::store::Saved;
 use super::window::DeckUi;
 use super::ID;
 
+#[cfg(test)]
+pub use deck_engine::list::favorites::GROUP_NAME;
+pub use deck_engine::list::favorites::{badge_of, Badge, GROUP_ID, NUMBERED};
+
+/// The first favorites hold QuickJump's Quick access numbers, one each.
+const _: () = assert!(NUMBERED == quick_pins::SLOTS);
+
 pub const KEY: &str = "favorites";
 pub const LABEL: &str = "Favorite chats";
 pub const HELP: &str = "The chats in the Favorites group at the top of the Chats tab, in their order, as chat ids split by |. Favorite 1 to 10 hold Quick access numbers 1 to 0. Change them with the chat's right-click menu.";
-/// The Favorites group's line id. No saved group has it: saved ids are
-/// "new" and "g1", "g2", ...
-pub const GROUP_ID: &str = "favorites";
-pub const GROUP_NAME: &str = "Favorites";
 pub const ADD: &str = "Add to favorites";
 pub const REMOVE: &str = "Remove from favorites";
-/// The favorites that hold a Quick access number.
-pub const NUMBERED: usize = quick_pins::SLOTS;
-
-/// The box at the very left of a row in the Favorites group.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Badge {
-    /// A favorite with its Quick access place (from 0).
-    Number(usize),
-    /// A favorite past the tenth, or a fork under a favorite: an empty
-    /// place, so the names stay in line.
-    Empty,
-}
-
-/// The badge of the favorite at `index` in the order.
-pub fn badge_of(index: usize) -> Badge {
-    if index < NUMBERED {
-        Badge::Number(index)
-    } else {
-        Badge::Empty
-    }
-}
-
 /// The setting's text as a list: no empty entries, each chat once.
 pub fn parse(text: &str) -> Vec<String> {
     let mut list: Vec<String> = Vec::new();

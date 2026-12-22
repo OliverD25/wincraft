@@ -36,11 +36,8 @@ fn a_new_chat_goes_to_the_end_of_the_group_that_holds_its_project() {
     let mut chats = vec![chat("w1", Some(WC), 1), chat("n1", Some(NEWS), 2)];
     let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
     // The user moved the WinCraft chat into the NewsHQ group, before n1.
-    crate::plugins::claude_deck::edit::place_chat(
-        &mut saved,
-        "w1",
-        &crate::plugins::claude_deck::edit::Spot::Before("n1".into()),
-    );
+    saved.groups[1].chats.clear();
+    saved.groups[0].chats.insert(0, "w1".into());
     chats.push(chat("w2", Some(WC), 3));
     chats.push(fork("w1f", "w1", 4));
     let saved = arrange(&saved, &chats, NOW, DAY_MS);
@@ -194,46 +191,6 @@ fn groups_and_chats_show_in_the_saved_order_with_colour_and_fold() {
         panic!("a group");
     };
     assert_eq!(group.colour, Some(Colour::Red));
-}
-
-#[test]
-fn an_empty_group_the_user_made_shows_unless_only_open_windows_is_on() {
-    let chats = vec![chat("a", Some(WC), 1)];
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
-    crate::plugins::claude_deck::edit::new_group(&mut saved, None, None);
-    let mut view = View {
-        saved,
-        ..View::default()
-    };
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(shape(&got), ["G WinCraft 1", "C a 0", "G New group 0"]);
-    view.only_open = true;
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(shape(&got), ["+ 1"], "only the Add line, for the chat");
-}
-
-#[test]
-fn a_renamed_new_group_no_longer_takes_chats_of_new_projects() {
-    // The user renamed "New" to "Litpolibat" and folded it; a chat of a
-    // project no group knows must still show, in a fresh unfolded "New".
-    let mut chats = vec![chat("w1", Some(WC), 1), chat("x", None, 2)];
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
-    crate::plugins::claude_deck::edit::rename(&mut saved, NEW_ID, "Litpolibat");
-    let mine = saved.groups[0].id.clone();
-    crate::plugins::claude_deck::edit::fold_group(&mut saved, &mine);
-    assert!(saved.groups[0].folded);
-    assert_ne!(saved.groups[0].id, NEW_ID);
-    chats.push(chat("pay", Some(r"E:\projects\agentic_payment_test"), 3));
-    let saved = arrange(&saved, &chats, NOW, DAY_MS);
-    let new = saved
-        .groups
-        .iter()
-        .find(|g| g.id == NEW_ID)
-        .expect("a fresh New");
-    assert_eq!(new.name, "New");
-    assert_eq!(new.chats, ["pay"]);
-    assert!(!new.folded);
-    assert!(names(&saved).contains(&"Litpolibat: x".to_string()));
 }
 
 #[test]

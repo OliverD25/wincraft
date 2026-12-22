@@ -1,42 +1,13 @@
-//! The tests of which chats "Only open windows" lists, the header's counts,
-//! the "Add a chat…" line and the palette's Shift+Enter.
-
-use std::collections::{BTreeMap, BTreeSet};
-
-use crate::core::claude_sessions::Age;
-use crate::plugins::claude_deck::find::palette::{self, Searched};
-use crate::plugins::claude_deck::keep::{KEEP, STOP};
-use crate::plugins::claude_deck::model::{lines, Archived, Chat, Line, Mark, View, DAY_MS};
-use crate::plugins::claude_deck::select;
-use crate::plugins::claude_deck::store::Saved;
-use crate::search::Action;
+//! Which chats "Only open windows" lists, the header's counts and the
+//! "Add a chat…" line.
 
 use super::*;
+use crate::list::listed::{counts, listed};
 
-const NOW: u64 = 100 * DAY_MS;
-const MIN: u64 = 60_000;
-
-fn chat(id: &str, minutes_ago: u64) -> Chat {
+fn quiet(id: &str, minutes_ago: u64) -> Chat {
     Chat {
-        id: id.into(),
-        title: format!("Chat {id}"),
-        folder: Some(r"E:\code\app".into()),
-        branch: None,
-        model: None,
-        parent: None,
-        created: 1,
-        mark: Mark::Idle(Age::Fresh),
         since: Some(NOW - minutes_ago * MIN),
-        jobs: 0,
-        window: None,
-        text: None,
-        full: None,
-        fork: None,
-        terminal: None,
-        news: false,
-        job_on: None,
-        context: None,
-        away: None,
+        ..chat(id, Some(r"E:\code\app"), 1)
     }
 }
 
@@ -48,13 +19,13 @@ fn kept(ids: &[&str]) -> BTreeMap<String, String> {
 
 /// The five kinds: with a window, kept, asks you, needs approval, other.
 fn five() -> Vec<Chat> {
-    let mut open = chat("open", 1);
+    let mut open = quiet("open", 1);
     open.window = Some(7.into());
-    let mut asks = chat("asks", 3);
+    let mut asks = quiet("asks", 3);
     asks.mark = Mark::AsksYou;
-    let mut approve = chat("approve", 4);
+    let mut approve = quiet("approve", 4);
     approve.mark = Mark::NeedsApproval;
-    vec![open, chat("kept", 2), asks, approve, chat("other", 5)]
+    vec![open, quiet("kept", 2), asks, approve, quiet("other", 5)]
 }
 
 fn only_open(saved: Saved, add_open: bool) -> View {
@@ -68,7 +39,7 @@ fn only_open(saved: Saved, add_open: bool) -> View {
 
 /// The lines as short words, as in the other tests: "+ n" is the Add line,
 /// "A id" a chat under it.
-fn shape(lines: &[Line]) -> Vec<String> {
+fn words(lines: &[Line]) -> Vec<String> {
     lines
         .iter()
         .map(|line| match line {
@@ -92,7 +63,7 @@ fn only_open_windows_lists_open_kept_and_waiting_chats() {
     assert!(rule(2, false), "asks you");
     assert!(rule(3, false), "needs approval");
     assert!(!rule(4, false), "other");
-    let mut done = chat("done", 1);
+    let mut done = quiet("done", 1);
     done.mark = Mark::DoneNotSeen;
     assert!(!listed(&done, true, false), "Done is answered: it leaves");
     assert!(
@@ -102,7 +73,7 @@ fn only_open_windows_lists_open_kept_and_waiting_chats() {
 }
 
 #[test]
-fn the_counts_and_the_waiting_count_follow_the_same_rule() {
+fn the_counts_follow_the_same_rule() {
     let mut chats = five();
     chats[1].mark = Mark::Working;
     chats[4].mark = Mark::Working;
@@ -127,15 +98,14 @@ fn the_counts_and_the_waiting_count_follow_the_same_rule() {
             (Mark::Working, 2)
         ]
     );
-    assert_eq!(select::waiting(&chats, true, &none), 2);
 }
 
 #[test]
 fn the_add_line_lists_the_chats_not_shown_newest_first() {
     let mut chats = five();
-    chats.push(chat("newer", 0));
-    chats.push(chat("hid", 1));
-    let mut terminal = chat("term", 1);
+    chats.push(quiet("newer", 0));
+    chats.push(quiet("hid", 1));
+    let mut terminal = quiet("term", 1);
     terminal.terminal = Some("home2".into());
     chats.push(terminal);
     let saved = Saved {
@@ -149,14 +119,14 @@ fn the_add_line_lists_the_chats_not_shown_newest_first() {
         &only_open(saved.clone(), false),
         NOW,
     );
-    let shape_folded = shape(&folded);
+    let shape_folded = words(&folded);
     assert_eq!(
         &shape_folded[shape_folded.len() - 2..],
         ["+ 2", "H 1"],
         "right before the hidden chats' line; not the hidden chat, not the terminal fork"
     );
     let open = lines(&chats, &Archived::new(), &only_open(saved, true), NOW);
-    let shape_open = shape(&open);
+    let shape_open = words(&open);
     let at = shape_open.iter().position(|line| line == "+ 2").unwrap();
     assert_eq!(&shape_open[at..at + 3], ["+ 2", "A newer", "A other"]);
     for id in ["open", "kept", "asks", "approve"] {
@@ -175,29 +145,29 @@ fn no_add_line_while_the_setting_is_off_or_every_chat_shows() {
         ..View::default()
     };
     let all = lines(&five(), &Archived::new(), &off, NOW);
-    assert!(!shape(&all).iter().any(|line| line.starts_with('+')));
+    assert!(!words(&all).iter().any(|line| line.starts_with('+')));
     let shown: Vec<Chat> = five().into_iter().take(4).collect();
     let saved = Saved {
         kept: kept(&["kept"]),
         ..Saved::default()
     };
     let none_left = lines(&shown, &Archived::new(), &only_open(saved, true), NOW);
-    assert!(!shape(&none_left).iter().any(|line| line.starts_with('+')));
+    assert!(!words(&none_left).iter().any(|line| line.starts_with('+')));
 }
 
 #[test]
 fn a_listed_chat_above_a_shown_fork_is_not_offered() {
-    let mut fork = chat("fork", 1);
+    let mut fork = quiet("fork", 1);
     fork.parent = Some("top".into());
     fork.window = Some(3.into());
-    let chats = vec![chat("top", 9), fork];
+    let chats = vec![quiet("top", 9), fork];
     let got = lines(
         &chats,
         &Archived::new(),
         &only_open(Saved::default(), true),
         NOW,
     );
-    assert!(!shape(&got).iter().any(|line| line.starts_with('+')));
+    assert!(!words(&got).iter().any(|line| line.starts_with('+')));
 }
 
 #[test]
@@ -232,63 +202,4 @@ fn the_no_window_sign_marks_only_listed_pc_chats_without_a_window() {
     assert!(all
         .iter()
         .all(|line| !matches!(line, Line::Chat(c) if c.no_window)));
-}
-
-fn searched(kept: bool, can_keep: bool) -> Searched {
-    Searched {
-        icon: None,
-        id: "local_a".into(),
-        title: "A chat".into(),
-        note: None,
-        project: None,
-        group: "app".into(),
-        mark: Mark::Idle(Age::Fresh),
-        since: None,
-        window: None,
-        away: None,
-        kept,
-        can_keep,
-        server: None,
-    }
-}
-
-#[test]
-fn shift_enter_in_the_palette_keeps_or_stops_keeping() {
-    let keep = palette::row(&searched(false, true), 1, NOW).shift_enter;
-    let keep = keep.expect("a chat that can be kept");
-    assert_eq!(keep.label, KEEP);
-    assert_eq!(
-        keep.action,
-        Action::Provider {
-            provider: crate::plugins::claude_deck::ID.to_string(),
-            command: "keep:local_a".into(),
-        }
-    );
-    let stop = palette::row(&searched(true, true), 1, NOW).shift_enter;
-    assert_eq!(stop.expect("a kept chat").label, STOP);
-    assert!(
-        palette::row(&searched(false, false), 1, NOW)
-            .shift_enter
-            .is_none(),
-        "a fork in a terminal cannot be kept"
-    );
-}
-
-#[test]
-fn the_palette_knows_which_chats_are_kept_and_can_be_kept() {
-    let mut terminal = chat("term", 1);
-    terminal.terminal = Some("home2".into());
-    let chats = vec![chat("a", 1), chat("b", 2), terminal];
-    let view = View {
-        saved: Saved {
-            kept: kept(&["a"]),
-            ..Saved::default()
-        },
-        ..View::default()
-    };
-    let found = palette::searched(&lines(&chats, &Archived::new(), &view, NOW));
-    let of = |id: &str| found.iter().find(|chat| chat.id == id).unwrap();
-    assert!(of("a").kept && of("a").can_keep);
-    assert!(!of("b").kept && of("b").can_keep);
-    assert!(!of("term").can_keep);
 }

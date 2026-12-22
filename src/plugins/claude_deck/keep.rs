@@ -21,6 +21,8 @@ use super::model::{self, Archived, Chat, ChatLine};
 use super::open_app;
 use super::store::Saved;
 
+pub use super::model::Away;
+
 #[cfg(test)]
 mod tests;
 
@@ -35,30 +37,19 @@ pub const NOT_FOUND_LINE: &str = "Always kept \u{b7} not found in the Claude app
 /// The id prefix of a chat of the Claude app on this PC.
 const PC_PREFIX: &str = "local_";
 
-/// Why a kept chat is not in the Claude app's list.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Away {
-    /// The app archived it.
-    Archived,
-    /// The app has no such chat any more.
-    NotFound,
+/// The small grey tag after the bookmark.
+pub fn tag(away: Away) -> &'static str {
+    match away {
+        Away::Archived => ARCHIVED_TAG,
+        Away::NotFound => NOT_FOUND_TAG,
+    }
 }
 
-impl Away {
-    /// The small grey tag after the bookmark.
-    pub fn tag(self) -> &'static str {
-        match self {
-            Away::Archived => ARCHIVED_TAG,
-            Away::NotFound => NOT_FOUND_TAG,
-        }
-    }
-
-    /// The hover panel's line after the project line.
-    pub fn hover_line(self) -> &'static str {
-        match self {
-            Away::Archived => ARCHIVED_LINE,
-            Away::NotFound => NOT_FOUND_LINE,
-        }
+/// The hover panel's line after the project line.
+pub fn hover_line(away: Away) -> &'static str {
+    match away {
+        Away::Archived => ARCHIVED_LINE,
+        Away::NotFound => NOT_FOUND_LINE,
     }
 }
 
@@ -234,7 +225,7 @@ pub fn marks(painter: &Painter, line: &ChatLine, tokens: &Tokens) -> Marks {
     }
     let tag = line.chat.away.map(|away| {
         painter.layout_job(text::job(
-            away.tag(),
+            tag(away),
             theme::regular(TAG_SIZE),
             tokens.text_secondary,
             None,

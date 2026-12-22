@@ -13,4 +13,5 @@ pub mod chats;
 pub mod claude;
 pub mod files;
 pub mod fuzzy;
+pub mod list;
 pub mod time;

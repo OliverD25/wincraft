@@ -1,4 +1,4 @@
-//! How full a chat's context is, for ClaudeDeck's context ring. Read in
+//! How full a chat's context is, for the deck's context ring. Read in
 //! the same pass as the turn (`Tail`), so nothing is read twice.
 //!
 //! What was learned from real transcripts (2026-11-14):
@@ -17,6 +17,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{prefix, suffix};
+use crate::list::model::Fill;
 
 const USAGE_KEY: &str = "\"usage\":";
 const COMPACT_KEY: &str = "\"isCompactSummary\":true";
@@ -112,6 +113,18 @@ pub fn compaction_point(setting: Option<u64>, one_million: bool, most: u64) -> u
         SMALL_WINDOW
     };
     window / 5 * 4
+}
+
+/// The fill of a chat from what its transcript tells. `setting` is the
+/// user's `autoCompactWindow`; `model` the session's model id.
+pub fn fill(context: &Context, setting: Option<u64>, model: Option<&str>) -> Option<Fill> {
+    let tokens = context.tokens?;
+    let one_million = context.one_million || model.is_some_and(|model| model.contains(ONE_MILLION));
+    Some(Fill {
+        tokens,
+        limit: compaction_point(setting, one_million, context.most),
+        compactions: context.compactions,
+    })
 }
 
 /// `autoCompactWindow` from the text of `settings.json`: the top-level key

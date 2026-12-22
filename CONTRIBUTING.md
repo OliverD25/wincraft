@@ -434,7 +434,7 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 - **Keep `docs/ui-map.md` right.** A change that adds, renames or moves a
   label the user sees (a menu item, a page, a button, a setting) updates
   `docs/ui-map.md` in the same commit. `cargo test` checks that every bold
-  label in the map is still in `src/`.
+  label in the map is still in `src/` or `crates/`.
 
 - **`core::hotkeys` knows the whole keyboard.** Letters, digits, `F1`–`F24`,
   the navigation and editing keys, the numeric keypad and the punctuation keys

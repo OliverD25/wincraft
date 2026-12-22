@@ -189,9 +189,9 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
     assert_eq!(warm, ["local_here", "local_archived", "local_gone"]);
     let archived = line_of(&shown, "local_archived");
     assert!(archived.kept && !archived.stand_in);
-    assert_eq!(archived.chat.away.map(Away::tag), Some("archived"));
+    assert_eq!(archived.chat.away.map(tag), Some("archived"));
     assert_eq!(
-        line_of(&shown, "local_gone").chat.away.map(Away::tag),
+        line_of(&shown, "local_gone").chat.away.map(tag),
         Some("not found")
     );
     assert_eq!(

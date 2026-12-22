@@ -108,6 +108,7 @@ fn every_label_in_the_ui_map_is_in_the_source() {
     let map = fs::read_to_string(root.join("docs/ui-map.md")).expect("docs/ui-map.md");
     let mut sources = Vec::new();
     rust_files(&root.join("src"), &mut sources);
+    rust_files(&root.join("crates"), &mut sources);
     assert!(!sources.is_empty(), "no .rs files under src/");
 
     let missing: Vec<String> = labels(&map)
@@ -120,7 +121,7 @@ fn every_label_in_the_ui_map_is_in_the_source() {
         .collect();
     assert!(
         missing.is_empty(),
-        "labels in docs/ui-map.md that are not in src/ (fix the map or the code):\n{}",
+        "labels in docs/ui-map.md that are not in src/ or crates/ (fix the map or the code):\n{}",
         missing.join("\n")
     );
 }

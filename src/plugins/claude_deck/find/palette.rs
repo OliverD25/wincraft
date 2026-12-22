@@ -219,7 +219,7 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
     }
     parts.push(status_words(chat.mark).to_string());
     parts.push(time_label(chat.since, now));
-    parts.extend(chat.away.map(|away| away.tag().to_string()));
+    parts.extend(chat.away.map(|away| keep::tag(away).to_string()));
     let (icon, choice) = match (&chat.server, chat.window) {
         (Some(_), _) => (
             IconRef::Glyph(Glyph::Deck),

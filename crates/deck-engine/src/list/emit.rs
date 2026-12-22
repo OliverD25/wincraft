@@ -5,17 +5,33 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use super::favorites::Badge;
-use super::labels::fork_line;
 use super::model::{stand_in, Archived, Chat, ChatLine, Fold, Line, Mark};
 use super::tree::{Family, Tree};
 
-pub(super) fn is_cold(chat: &Chat) -> bool {
+pub fn is_cold(chat: &Chat) -> bool {
     matches!(chat.mark, Mark::Idle(age) if age.is_cold())
 }
 
 /// The most urgent of these chats; on a tie the first.
-pub(super) fn most_urgent<'a>(chats: impl Iterator<Item = &'a Chat>) -> Option<&'a Chat> {
+pub fn most_urgent<'a>(chats: impl Iterator<Item = &'a Chat>) -> Option<&'a Chat> {
     chats.min_by_key(|chat| chat.mark.rank())
+}
+
+/// The start of a folded chat's line when a fork is the most urgent.
+pub fn fork_line(mark: Mark) -> &'static str {
+    match mark {
+        Mark::NeedsApproval => "A fork needs approval",
+        Mark::AsksYou => "A fork asks you",
+        Mark::DoneNotSeen => "A fork is done",
+        Mark::Working => "A fork works",
+        Mark::WaitsOnServer => "A fork waits on a server",
+        Mark::ServerJob(_) => "A fork runs a server job",
+        Mark::Background => "A fork runs jobs",
+        Mark::Idle(_) => "A fork is idle",
+        Mark::Stopped => "A fork was stopped",
+        Mark::Failed => "A fork failed",
+        Mark::Unknown => "A fork",
+    }
 }
 
 /// A folded chat shows the most urgent of its family; when that is a fork,

@@ -110,7 +110,6 @@ fn folded_chat(id: &str) -> Saved {
 mod add_chat;
 mod answer_tab;
 mod around;
-mod arrange;
 mod chats;
 mod deck;
 mod draw_keys;
@@ -125,7 +124,7 @@ mod golden;
 mod handled;
 mod icons;
 mod keyboard;
-mod list;
+mod listed;
 mod menu_keys;
 mod modes;
 mod news;

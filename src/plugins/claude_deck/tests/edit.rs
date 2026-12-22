@@ -157,3 +157,43 @@ fn ungroup_sends_each_chat_back_to_its_folder_and_loses_none() {
     ungroup(&mut saved, NEW_ID, &families);
     assert_eq!(names(&saved), ["New: x", "NewsHQ: n"]);
 }
+
+#[test]
+fn an_empty_group_the_user_made_shows_unless_only_open_windows_is_on() {
+    let chats = vec![chat("a", Some(WC), 1)];
+    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    new_group(&mut saved, None, None);
+    let mut view = View {
+        saved,
+        ..View::default()
+    };
+    let got = lines(&chats, &Archived::new(), &view, NOW);
+    assert_eq!(shape(&got), ["G WinCraft 1", "C a 0", "G New group 0"]);
+    view.only_open = true;
+    let got = lines(&chats, &Archived::new(), &view, NOW);
+    assert_eq!(shape(&got), ["+ 1"], "only the Add line, for the chat");
+}
+
+#[test]
+fn a_renamed_new_group_no_longer_takes_chats_of_new_projects() {
+    // The user renamed "New" to "Litpolibat" and folded it; a chat of a
+    // project no group knows must still show, in a fresh unfolded "New".
+    let mut chats = vec![chat("w1", Some(WC), 1), chat("x", None, 2)];
+    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    rename(&mut saved, NEW_ID, "Litpolibat");
+    let mine = saved.groups[0].id.clone();
+    fold_group(&mut saved, &mine);
+    assert!(saved.groups[0].folded);
+    assert_ne!(saved.groups[0].id, NEW_ID);
+    chats.push(chat("pay", Some(r"E:\projects\agentic_payment_test"), 3));
+    let saved = arrange(&saved, &chats, NOW, DAY_MS);
+    let new = saved
+        .groups
+        .iter()
+        .find(|g| g.id == NEW_ID)
+        .expect("a fresh New");
+    assert_eq!(new.name, "New");
+    assert_eq!(new.chats, ["pay"]);
+    assert!(!new.folded);
+    assert!(names(&saved).contains(&"Litpolibat: x".to_string()));
+}

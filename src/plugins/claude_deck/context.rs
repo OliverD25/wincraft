@@ -8,9 +8,11 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 use egui::{pos2, vec2, Color32, Painter, Pos2, Rect, Shape, Stroke};
 
-use crate::core::claude_turns::context::{self, Context, ONE_MILLION};
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
+
+pub use super::model::Fill;
+pub use crate::core::claude_turns::context::fill;
 
 /// The ring's size, its radius and its stroke, from the design page.
 pub const SIZE: f32 = 12.0;
@@ -26,29 +28,6 @@ pub const WIDEST_TIME: &str = "00 min";
 /// The gap between the ring and its neighbours, as between a row's parts.
 const GAP: f32 = 6.0;
 const TIME_SIZE: f32 = 12.0;
-
-/// A chat's context, when its size is known.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Fill {
-    /// The context of the last request, in tokens.
-    pub tokens: u64,
-    /// Where the chat is compacted, in tokens.
-    pub limit: u64,
-    /// How many times the chat was compacted.
-    pub compactions: u32,
-}
-
-/// The fill of a chat from what its transcript tells. `setting` is the
-/// user's `autoCompactWindow`; `model` the session's model id.
-pub fn fill(context: &Context, setting: Option<u64>, model: Option<&str>) -> Option<Fill> {
-    let tokens = context.tokens?;
-    let one_million = context.one_million || model.is_some_and(|model| model.contains(ONE_MILLION));
-    Some(Fill {
-        tokens,
-        limit: context::compaction_point(setting, one_million, context.most),
-        compactions: context.compactions,
-    })
-}
 
 /// The fill in whole percent, rounded; over 100 when past the limit.
 pub fn percent(fill: Fill) -> u64 {

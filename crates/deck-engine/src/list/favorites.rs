@@ -4,17 +4,42 @@
 
 use std::collections::HashMap;
 
-use super::super::emit::{most_urgent, Emit};
-use super::super::model::{stand_in, Chat, ChatLine, Fold, GroupLine, Line, Mark};
-use super::super::store::Saved;
-use super::super::tree::Family;
-use super::{badge_of, GROUP_ID, GROUP_NAME};
+use super::emit::{most_urgent, Emit};
+use super::model::{stand_in, Chat, ChatLine, Fold, GroupLine, Line, Mark};
+use super::store::Saved;
+use super::tree::Family;
+
+/// The Favorites group's line id. No saved group has it: saved ids are
+/// "new" and "g1", "g2", ...
+pub const GROUP_ID: &str = "favorites";
+pub const GROUP_NAME: &str = "Favorites";
+/// The favorites that hold a Quick access number.
+pub const NUMBERED: usize = 10;
+
+/// The box at the very left of a row in the Favorites group.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Badge {
+    /// A favorite with its Quick access place (from 0).
+    Number(usize),
+    /// A favorite past the tenth, or a fork under a favorite: an empty
+    /// place, so the names stay in line.
+    Empty,
+}
+
+/// The badge of the favorite at `index` in the order.
+pub fn badge_of(index: usize) -> Badge {
+    if index < NUMBERED {
+        Badge::Number(index)
+    } else {
+        Badge::Empty
+    }
+}
 
 /// Adds the group to `emit` and takes its families out of `by_key`.
-/// A hidden favorite stays under the hidden line. A favorite the Claude
+/// A hidden favorite stays under the hidden line. A favorite its
 /// app no longer has shows as a grey stand-in, so it can be removed;
 /// before the first read (`chats` empty) none does.
-pub(in crate::plugins::claude_deck) fn group(
+pub(super) fn group(
     emit: &mut Emit,
     by_key: &mut HashMap<String, Family>,
     shown: &[Chat],

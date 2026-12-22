@@ -1,0 +1,184 @@
+//! The user's own arrangement of the deck's list, kept in one small file
+//! next to the window's place: the groups (name, colour, fold, order), which
+//! chat sits in which group and where, folded forks, hidden and pinned
+//! chats, whether the Favorites group is folded, the user's notes on
+//! chats, the emoji of chats and groups, and whether the cold line is
+//! open. All of it is about the deck's list only; nothing here touches a
+//! real chat.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::files::strip_bom;
+
+/// The form of the file. A file from a newer version is read but never
+/// written, so fields this copy does not know are not lost.
+pub const VERSION: u32 = 1;
+
+/// The colours a group can have: a small fixed set of theme colours.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Colour {
+    Blue,
+    Green,
+    Yellow,
+    Red,
+    Grey,
+}
+
+impl Colour {
+    pub const ALL: [Colour; 5] = [
+        Colour::Blue,
+        Colour::Green,
+        Colour::Yellow,
+        Colour::Red,
+        Colour::Grey,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Colour::Blue => "Blue",
+            Colour::Green => "Green",
+            Colour::Yellow => "Yellow",
+            Colour::Red => "Red",
+            Colour::Grey => "Grey",
+        }
+    }
+}
+
+/// One group of the list.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Group {
+    pub id: String,
+    pub name: String,
+    pub colour: Option<Colour>,
+    pub folded: bool,
+    /// The project folder (lower case) the group was made for, if any.
+    pub folder: Option<String>,
+    /// The user made or changed it: it stays even with no chats in it.
+    pub keep: bool,
+    /// The group's emoji (`icons`): its chats show it until they get
+    /// their own. Older versions ignore the field.
+    pub icon: Option<String>,
+    /// The chats at the top of their family, in the user's order. A fork
+    /// is not here: it hangs under its chat.
+    pub chats: Vec<String>,
+}
+
+/// Everything the file holds.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Saved {
+    pub version: u32,
+    pub groups: Vec<Group>,
+    /// Chats whose forks are folded.
+    pub folded_chats: BTreeSet<String>,
+    /// Chats left out of the list (with everything below them).
+    pub hidden: BTreeSet<String>,
+    /// Before favorites: chats kept at the top of their group. Now only
+    /// server chats; the first start with favorites moved the rest
+    /// (`favorites_ready`).
+    pub pinned: BTreeSet<String>,
+    /// The pinned chats became favorites.
+    pub favorites_ready: bool,
+    /// The Favorites group is folded. The order of the favorites is the
+    /// setting `favorites`, not this file.
+    pub favorites_folded: bool,
+    pub cold_open: bool,
+    /// Saved chats that are not listed now, with when they were first
+    /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.
+    pub gone: BTreeMap<String, u64>,
+    /// Chats the user dragged, with when (Unix ms). Such a chat stays out
+    /// of the cold line for the cold time, so a drag from the cold line shows.
+    pub warm: BTreeMap<String, u64>,
+    /// The user's one-line note on a chat, by chat id. Older versions
+    /// ignore the field.
+    pub notes: BTreeMap<String, String>,
+    /// Chats marked "Always keep", with their last known name, by chat
+    /// id. They never go cold, and nothing of theirs is ever dropped.
+    pub kept: BTreeMap<String, String>,
+    /// The emoji the user gave a chat (`icons`), by chat id. Kept and
+    /// dropped with the chat, like its note. Older versions ignore it.
+    pub icons: BTreeMap<String, String>,
+}
+
+/// How long a chat that is no longer listed keeps its place.
+pub const KEEP_GONE_MS: u64 = 30 * super::model::DAY_MS;
+
+/// What reading the file found.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Loaded {
+    /// No file yet: the first run.
+    Missing,
+    Read(Saved),
+    /// A file from a newer version: used, but never written.
+    Newer(Saved),
+    /// A file that could not be read. It was moved aside to the path given
+    /// (None when that failed, and then nothing may be written).
+    Broken(Option<PathBuf>),
+}
+
+impl Loaded {
+    /// The arrangement to start from, and whether it may be written.
+    pub fn start(self) -> (Saved, bool) {
+        match self {
+            Loaded::Missing | Loaded::Broken(Some(_)) => (Saved::default(), true),
+            Loaded::Read(saved) => (saved, true),
+            Loaded::Newer(saved) => (saved, false),
+            Loaded::Broken(None) => (Saved::default(), false),
+        }
+    }
+}
+
+pub fn load(path: &Path) -> Loaded {
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Loaded::Missing,
+        Err(err) => {
+            log::warn!("Fleet: could not read {}: {err}", path.display());
+            return Loaded::Broken(None);
+        }
+    };
+    match serde_json::from_str::<Saved>(strip_bom(&text)) {
+        Ok(saved) if saved.version > VERSION => Loaded::Newer(saved),
+        Ok(saved) => Loaded::Read(saved),
+        Err(err) => {
+            log::warn!("Fleet: {} is broken ({err})", path.display());
+            Loaded::Broken(put_aside(path))
+        }
+    }
+}
+
+/// Moves a broken file to `<name>.bad` (or `.bad.1` to `.bad.9` when that
+/// is taken), so it is never overwritten with an empty list.
+fn put_aside(path: &Path) -> Option<PathBuf> {
+    let name = path.file_name()?.to_string_lossy().to_string();
+    let aside = (0..10)
+        .map(|n| match n {
+            0 => path.with_file_name(format!("{name}.bad")),
+            n => path.with_file_name(format!("{name}.bad.{n}")),
+        })
+        .find(|aside| !aside.exists())?;
+    match std::fs::rename(path, &aside) {
+        Ok(()) => {
+            log::warn!("Fleet: kept the broken file as {}", aside.display());
+            Some(aside)
+        }
+        Err(err) => {
+            log::warn!("Fleet: could not move the broken file aside: {err}");
+            None
+        }
+    }
+}
+
+/// The file's text for this arrangement.
+pub fn text(saved: &Saved) -> Option<String> {
+    let saved = Saved {
+        version: VERSION,
+        ..saved.clone()
+    };
+    serde_json::to_string_pretty(&saved).ok()
+}
