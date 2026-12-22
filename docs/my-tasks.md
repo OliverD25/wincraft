@@ -11,7 +11,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Time | Next |
 |---|---|---|---|
 | [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
-| [107](#t107) | A real Codex chat and approval | 6 min | step 10 |
+| [107](#t107) | A real Codex chat and approval | 5 min | step 11 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
@@ -111,7 +111,7 @@ wrong.
 
 - **State:** Ready to test. Checked 2026-12-22, 21:57: Fleet 0.6.1 runs here, and the Codex row shows.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
-- **Next:** Part B, step 10
+- **Next:** Part B, step 11
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -134,14 +134,11 @@ mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex -a on-request
 Try it:
 
 - [x] 9. The Codex chat has its row, and the others say **Claude Code** (2026-12-22; your screenshot)
-- [ ] 10. Click another window (not the terminal), then click back once and type
-    in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word
-    hi in it. Ask me for approval.` Press `Enter` and at once click the Fleet
-    window. You see: the answer card with the command, **Allow once** and
-    **Deny**.
+- [x] 10. The answer card shows the command, **Allow once** and **Deny** (2026-12-22, 22:09; your picture)
 - [ ] 11. Press **Deny** on the card. You see: the card closes, and Codex says
     that it was not allowed.
-- [ ] 12. Repeat step 10, and press **Allow once** this time. You see: Codex goes on and
+- [ ] 12. Type in Codex again: `Create the file C:\Users\Public\fleet-test.txt with the
+    word hi in it. Ask me for approval.` Press `Enter`, click Fleet's window, and press **Allow once** this time. You see: Codex goes on and
     writes the file.
 - [ ] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
     comes to the front. If you like, open a second terminal with Codex too. You
