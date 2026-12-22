@@ -2,6 +2,8 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 116. The two-part window: the picked chat at the right (added 2026-12-22, done 2026-12-22): the user says it is done, tried in WinCraft's own list; no number was named as wrong or missing.
+- 115. Nothing of yours is lost after the rename (added 2026-12-22, done 2026-12-22): the user says groups, icons, notes and favorites are there.
 - 109. Try the Fleet app next to WinCraft (added 2026-12-22, done 2026-12-22): all works. The user keeps Fleet and uses it; it is not removed.
 - 103. See that the old name still finds Fleet (added 2026-12-22, done 2026-12-22): the user says it works; "claudedeck" finds **Open Fleet**.
 - 101. See that a Fleet card closed with × stays closed (added 2026-12-22, done 2026-12-22): the user says it works.
