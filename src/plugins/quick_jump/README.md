@@ -82,7 +82,7 @@ a number or a letter, never both:
   holds goes to this window, and that window is unpinned, as a window
   holds one place; the notice names both: "Put Notion at letter W.
   WinCraft Rust is unpinned." Letters
-  are never filled by themselves: Shift+A and Fleet's "First free
+  are never filled by themselves: Shift+A and WinCraft Chats' "First free
   number" use the numbers only.
 - **Shift+U**, or Del in Quick access, unpins a window. Its place is free
   now, and no other window moves.
@@ -115,7 +115,7 @@ main window, never the closed chat. So the jump opens the chat by its link
 its main window. QuickJump presses nothing in the app. When the pin has no
 link the app takes, it starts the app as before and says why in the log.
 
-Fleet can pin a chat too: its right-click menu has **Give a Quick
+WinCraft Chats can pin a chat too: its right-click menu has **Give a Quick
 access number** (with **First free number** and the numbers 1 to 9 and 0),
 **Give a Quick access letter** (the grid of 26 letters) and the matching
 **Remove** item. The chat need not have a window
@@ -123,7 +123,7 @@ open; its pin then holds the chat's name as its title and opens the chat by
 its link. The same rules as **Put at number** apply, with the same notice
 and Undo. The two plugins do not call each other: QuickJump writes what
 each place holds to `core::quick_pins` whenever its pins change and takes
-Fleet's asks from there on its own window's thread. Fleet shows a
+WinCraft Chats' asks from there on its own window's thread. WinCraft Chats shows a
 chat's number or letter in a small box on its row.
 
 ### On another monitor

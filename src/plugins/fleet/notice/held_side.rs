@@ -9,7 +9,7 @@ use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::core::agents::{self, engine};
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
 use crate::core::{clock, host, instance, processes};
@@ -426,7 +426,7 @@ impl Fleet {
     pub(in crate::plugins::fleet) fn answer_on_card(&mut self) {
         self.answer_look();
         if self.notice.answer.is_none() {
-            host::notify("Fleet", NO_CARD);
+            host::notify(app().list_name, &app().list_words(NO_CARD));
             return;
         }
         self.take_keyboard();

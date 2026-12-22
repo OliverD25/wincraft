@@ -25,7 +25,7 @@ use super::super::rows::{cut, put};
 use super::super::window::DeckUi;
 use super::{clean, draw, set_chat, set_group, COLUMNS, GRID, REMOVE};
 
-pub static TITLE: Name = Name::new(|app| app.title("Fleet icon"));
+pub static TITLE: Name = Name::new(|app| app.list_words("Fleet icon"));
 pub const HINT: &str = "Type or paste any emoji";
 pub const KEYS: &str = "Arrows move \u{b7} Enter saves \u{b7} Esc closes";
 pub const CANCEL: &str = "Cancel";

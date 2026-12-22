@@ -1,7 +1,7 @@
 //! What QuickJump's notices say. The notice itself is the shared one in
 //! `core::notice`.
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::notice::Glyph;
 pub use crate::core::notice::{click_point, Clock, Message, Notice, UNDO_MS};
 pub use crate::core::notice::{WM_APP_NOTICE_CLICK, WM_APP_NOTICE_HOVER};
@@ -152,7 +152,7 @@ pub fn no_window() -> Message {
 /// Fleet's favorites took numbers that pins the user placed held.
 /// None when no such pin had to move.
 pub fn made_room(pins: &[super::favorites::Moved]) -> Option<Message> {
-    let why = "Fleet's favorites hold the first numbers.".to_string();
+    let why = app().list_words("Fleet's favorites hold the first numbers.");
     let message = match pins {
         [] => return None,
         [one] => match one.to {

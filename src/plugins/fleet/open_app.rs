@@ -8,6 +8,7 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use crate::core::app::app;
 use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest, Prompt};
 use crate::core::{agents, claude_app, host, terminal_window, window_names};
 
@@ -100,7 +101,7 @@ fn open_terminal(id: &str, title: &str) {
 /// The words of the notice when a session's terminal has no window that can
 /// be shown. A terminal inside another program has none either.
 pub fn terminal_gone_notice(title: &str) -> String {
-    format!("Fleet could not find the terminal of \"{title}\". It may be closed, or inside another program.")
+    format!("{list} could not find the terminal of \"{title}\". It may be closed, or inside another program.", list = app().list_name)
 }
 
 /// The words of the notice for a chat that nothing here can show.
@@ -114,19 +115,22 @@ fn not_opened_notice(id: &str, title: &str) -> String {
 /// The words of the notice for a chat of an agent with no app, when the
 /// terminal it runs in is not known.
 pub fn no_terminal_notice(title: &str, command: &str) -> String {
-    format!("Fleet knows no open terminal with \"{title}\". If the chat is closed, go on with it in a terminal: {command}")
+    format!("{list} knows no open terminal with \"{title}\". If the chat is closed, go on with it in a terminal: {command}", list = app().list_name)
 }
 
 /// The words of the notice when the app has no chat to open. It names
-/// Fleet, so the user knows who is talking.
+/// the list, so the user knows who is talking.
 pub fn no_link_notice(title: &str) -> String {
-    format!("Fleet cannot open \"{title}\" in the Claude app: it has no chat there. Open it where it runs.")
+    format!("{list} cannot open \"{title}\" in the Claude app: it has no chat there. Open it where it runs.", list = app().list_name)
 }
 
 /// The words of the notice when the app cannot show the chat. It names
-/// Fleet, so the user knows who is talking.
+/// the list, so the user knows who is talking.
 pub fn show_failed_notice(title: &str) -> String {
-    format!("Fleet could not show \"{title}\" in the Claude app.")
+    format!(
+        "{list} could not show \"{title}\" in the Claude app.",
+        list = app().list_name
+    )
 }
 
 /// Makes the app's main window show the chat, also when the chat has a
@@ -375,7 +379,7 @@ pub(crate) fn show_pending() {
         .map(|mut pending| std::mem::take(&mut *pending))
         .unwrap_or_default();
     for text in texts {
-        host::notify("Fleet", &text);
+        host::notify(app().list_name, &text);
     }
 }
 
@@ -426,7 +430,7 @@ mod tests {
     fn the_notice_for_a_chat_that_cannot_be_shown_names_fleet_and_the_chat() {
         assert_eq!(
             show_failed_notice("Fix login"),
-            "Fleet could not show \"Fix login\" in the Claude app."
+            "WinCraft Chats could not show \"Fix login\" in the Claude app."
         );
     }
 
@@ -445,7 +449,7 @@ mod tests {
         assert_eq!(agents::terminal_of("terminal/0f3a"), None);
         assert_eq!(
             terminal_gone_notice("Fix login"),
-            "Fleet could not find the terminal of \"Fix login\". It may be closed, or inside another program."
+            "WinCraft Chats could not find the terminal of \"Fix login\". It may be closed, or inside another program."
         );
     }
 
@@ -463,7 +467,7 @@ mod tests {
     fn the_notice_for_a_chat_with_no_link_names_fleet_and_says_what_to_do() {
         assert_eq!(
             no_link_notice("Fix login"),
-            "Fleet cannot open \"Fix login\" in the Claude app: it has no chat there. Open it where it runs."
+            "WinCraft Chats cannot open \"Fix login\" in the Claude app: it has no chat there. Open it where it runs."
         );
     }
 

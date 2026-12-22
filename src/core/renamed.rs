@@ -28,8 +28,9 @@ mod tests;
 pub const OLD: &str = "claude_deck";
 pub const NEW: &str = "fleet";
 
-/// What a search finds the tool by too.
-pub const FORMER_NAME: &str = "ClaudeDeck claude deck";
+/// What a search finds the tool by too: it was ClaudeDeck, and then Fleet
+/// until 2026-12-22, when "Fleet" became the name of the app alone.
+pub const FORMER_NAME: &str = "Fleet ClaudeDeck claude deck";
 /// A taskbar button pinned before starts the app with this flag.
 pub const OLD_OPEN_FLAG: &str = "--open-claude-deck";
 

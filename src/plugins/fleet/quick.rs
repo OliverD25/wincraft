@@ -1,6 +1,7 @@
 //! Quick settings: the gear in the header (or `Ctrl+,`) opens a small menu
 //! of Fleet's on/off settings, with the labels of the Settings page,
-//! the **View** submenu with what each row shows (`quick_view`), and "All
+//! the **View** submenu with what each row shows (`quick_view`), in
+//! WinCraft the way to the Fleet app, and "All
 //! settings…", which opens Fleet's page in WinCraft's Settings
 //! window. A click flips a setting and saves it at once; the menu
 //! stays open, so several can be changed. In mini mode the column is too
@@ -10,8 +11,9 @@ use egui::{pos2, vec2, Id, Pos2, Rect, Ui};
 use serde_json::Value;
 
 use crate::core::app::Name;
+use crate::core::other_install::{self, Offer};
 use crate::core::theme::Tokens;
-use crate::core::ui_bridge::{HostChannel, HostRequest};
+use crate::core::ui_bridge::{CommandId, HostChannel, HostCommand, HostRequest};
 use crate::ui::reveal::Immediate;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
 
@@ -129,8 +131,17 @@ pub enum Pick {
     All,
     /// "Update to 0.6.0".
     Update,
+    /// "Open the Fleet app" or "Install the Fleet app".
+    FleetApp,
     /// The filter by agent: a row of `by_agent::Agents::choices`.
     Agent(usize),
+}
+
+impl Pick {
+    /// The settings leave the menu open, so several can be changed.
+    fn ends_the_menu(self) -> bool {
+        matches!(self, Pick::All | Pick::Update | Pick::FleetApp)
+    }
 }
 
 /// The menu's state in the window.
@@ -138,6 +149,9 @@ pub enum Pick {
 pub struct Quick {
     /// The newer version that the header and the menu offer to install.
     pub update: Option<String>,
+    /// What WinCraft's menu offers about the Fleet app, read when the menu
+    /// opens; None in the Fleet app.
+    fleet_app: Option<Offer>,
     /// The gear's place in the header this frame.
     pub gear: Option<Rect>,
     /// The gear was clicked: open or close the menu.
@@ -173,7 +187,7 @@ fn rows(
     ui: &mut Ui,
     settings: &Settings,
     agents: &Agents,
-    (update, focus_first): (Option<&str>, bool),
+    (update, fleet_app, focus_first): (Option<&str>, Option<Offer>, bool),
     below: Option<&mut bool>,
 ) -> Option<Pick> {
     // The theme's 32 px rows would make the menu too tall for the window.
@@ -213,6 +227,16 @@ fn rows(
     }
     ui.separator();
     picked = quick_view::entry(ui, settings, below).or(picked);
+    if let Some(offer) = fleet_app {
+        ui.separator();
+        if ui
+            .button(offer.label())
+            .on_hover_text(offer.hint())
+            .clicked()
+        {
+            picked = Some(Pick::FleetApp);
+        }
+    }
     ui.separator();
     if ui.button(ALL).clicked() {
         picked = Some(Pick::All);
@@ -232,6 +256,7 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
             quick.mini_open = true;
             quick.mini_focused = false;
             quick.focus_first = true;
+            quick.fleet_app = other_install::offer();
         }
         quick.toggle = false;
         return beside(ui.ctx(), quick, (settings, agents), tokens);
@@ -246,21 +271,25 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
     if by_key {
         quick.focus_first = true;
     }
+    if command.is_some() {
+        quick.fleet_app = other_install::offer();
+    }
     let full = ui.ctx().content_rect();
     let anchor = quick
         .gear
         .unwrap_or_else(|| Rect::from_min_size(full.min + vec2(8.0, 4.0), vec2(1.0, 20.0)));
     let focus_first = std::mem::take(&mut quick.focus_first);
-    let update = quick.update.as_deref();
+    let (update, fleet_app) = (quick.update.as_deref(), quick.fleet_app);
+    let first = (update, fleet_app, focus_first);
     let shown = egui::Popup::new(popup_id(), ui.ctx().clone(), anchor, ui.layer_id())
         .kind(egui::PopupKind::Menu)
         .layout(egui::Layout::top_down_justified(egui::Align::Min))
         .style(egui::containers::menu::menu_style)
         .open_memory(command)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| rows(ui, settings, agents, (update, focus_first), None));
+        .show(|ui| rows(ui, settings, agents, first, None));
     let picked = shown.and_then(|shown| shown.inner);
-    if matches!(picked, Some(Pick::All | Pick::Update)) {
+    if picked.is_some_and(Pick::ends_the_menu) {
         egui::Popup::close_id(ui.ctx(), popup_id());
     }
     picked
@@ -278,7 +307,7 @@ pub fn beside_at(column: Rect, size: egui::Vec2, monitor_width: Option<f32>, gap
     pos2(left, column.top())
 }
 
-static BESIDE_TITLE: Name = Name::new(|app| app.title("Fleet quick settings"));
+static BESIDE_TITLE: Name = Name::new(|app| app.list_words("Fleet quick settings"));
 
 fn beside(
     ctx: &egui::Context,
@@ -313,7 +342,7 @@ fn beside(
                     ui,
                     settings,
                     agents,
-                    (quick.update.as_deref(), focus_first),
+                    (quick.update.as_deref(), quick.fleet_app, focus_first),
                     Some(&mut quick.mini_view),
                 )
             })
@@ -331,7 +360,7 @@ fn beside(
         quick.mini_focused = true;
     }
     let lost = quick.mini_focused && !focused;
-    if close || lost || matches!(picked, Some(Pick::All | Pick::Update)) {
+    if close || lost || picked.is_some_and(Pick::ends_the_menu) {
         quick.mini_open = false;
     }
     picked
@@ -347,6 +376,12 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
             return None;
         }
         Pick::Update => return Some(Click::Update),
+        Pick::FleetApp => {
+            to_host.send(HostRequest::RunCommand(CommandId::Host(
+                HostCommand::OpenFleet,
+            )));
+            return None;
+        }
         Pick::Agent(_) => return None,
         Pick::Flip(at) => TOGGLES.get(at)?,
         Pick::View(_)

@@ -228,7 +228,7 @@ fn the_rename_notice_names_fleet_and_the_chat() {
     use super::menu::rename_failed_notice;
     assert_eq!(
         rename_failed_notice("My chat"),
-        "Fleet could not rename \"My chat\" in the Claude app. Rename it there."
+        "WinCraft Chats could not rename \"My chat\" in the Claude app. Rename it there."
     );
 }
 

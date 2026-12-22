@@ -253,7 +253,7 @@ fn the_mini_column_clicks_bring_windows_forward_and_the_button_goes_back_to_the_
             ..
         }
     )));
-    deck.click(pos2(180.0, mini::TOP / 2.0));
+    deck.click(pos2(180.0, mini::TOP - 12.0));
     assert_eq!(deck.clicked, [Click::Mini]);
 }
 
@@ -395,7 +395,7 @@ fn the_palette_command_switches_stay_on_top_on_and_off() {
         .into_iter()
         .find(|command| command.name == "stay-on-top")
         .expect("the command");
-    assert_eq!(command.label, "Fleet: Stay on top");
+    assert_eq!(command.label, "WinCraft Chats: Stay on top");
     assert_eq!(command.risk, Risk::Low);
     let on =
         |plugin: &crate::plugins::fleet::Fleet| plugin.shared.lock().unwrap().settings.stay_on_top;
@@ -429,7 +429,7 @@ fn a_command_switches_the_taskbar_button_in_both_apps() {
         assert_eq!(now(&plugin), before);
         (before, after)
     };
-    let tool = flips("live-in-tray", "Fleet: Live in the tray");
+    let tool = flips("live-in-tray", "WinCraft Chats: Live in the tray");
     assert_eq!(tool, ((false, true), (true, false)));
     let app = as_app(&crate::FLEET, || {
         flips("taskbar-button", "Fleet: Show in the taskbar and Alt+Tab")

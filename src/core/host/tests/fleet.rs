@@ -4,7 +4,9 @@
 use super::*;
 use crate::core::app::tests::as_app;
 use crate::plugins::load_active_plugins;
-use crate::ui::settings::texts_of;
+use crate::search::providers::commands::Commands;
+use crate::search::{Query, SearchProvider};
+use crate::ui::settings::{texts_of, texts_of_plugin};
 
 /// Runs `work` on the host of Fleet, with the real deck marked as on.
 fn in_fleet(name: &str, work: impl FnOnce(Host, Receiver<UiCommand>)) {
@@ -229,4 +231,117 @@ fn an_agent_reaches_the_tools_settings_and_the_apps_own() {
         assert_eq!(host.setting("fleet.stay_on_top"), Some(json!(false)));
         assert!(Target::set_setting(&mut host, "fleet.agent_door", json!(false)).is_err());
     });
+}
+
+/// What WinCraft says about the Fleet app itself. Everything else in it that
+/// says "Fleet" would give its own list the name of that app.
+const ABOUT_THE_APP: [&str; 6] = [
+    "Update Fleet",
+    "Fleet checks now and installs a newer version at once",
+    "Open the Fleet app",
+    "Install the Fleet app",
+    "Opens Fleet, the chat list as an app of its own. The list in WinCraft closes while it runs.",
+    "Downloads Fleet, the chat list as an app of its own, and starts it. The list in WinCraft closes while it runs.",
+];
+
+#[test]
+fn wincrafts_own_list_never_calls_itself_fleet() {
+    let data = Scratch::new("wincraft-chats-name");
+    let keyboard = FakeKeys::default();
+    let (mut host, _ui) = test_host(Vec::new(), &keyboard, &data);
+    host.plugins = boxed_set(load_active_plugins(), &keyboard, &data);
+    let at = host.plugins.index_of("fleet").unwrap();
+    host.plugins.slots[at].enabled = true;
+    let mut snapshot = host.snapshot();
+    // The readme tells about the app too; its own test is below.
+    snapshot.plugins[at].readme.clear();
+    let mut texts = texts_of_plugin("fleet", &snapshot);
+    for expected in ["WinCraft Chats", "Stay on top", "Open WinCraft Chats"] {
+        assert!(
+            texts.iter().any(|text| text.contains(expected)),
+            "{expected}: {texts:#?}"
+        );
+    }
+    for page in [Page::Plugins, Page::Shortcuts, Page::General] {
+        texts.extend(texts_of(page, "", &snapshot));
+    }
+    for entry in host.commands() {
+        texts.extend([entry.group, entry.label]);
+        texts.extend(
+            entry
+                .subtitle
+                .into_iter()
+                .chain([entry.hint, entry.confirm]),
+        );
+    }
+    let deck = host.plugins.slots[at].plugin.as_ref();
+    texts.extend(labels(deck.own_tray_menu()));
+    texts.extend(deck.tray_actions().iter().map(|one| one.label.to_string()));
+    texts.extend(deck.dynamic_fields().into_iter().map(|field| field.help));
+    for provider in deck.search_providers() {
+        texts.extend(
+            [
+                provider.name(),
+                provider.description(),
+                provider.placeholder(),
+            ]
+            .map(String::from),
+        );
+    }
+    for text in texts {
+        let mut left = text.clone();
+        for allowed in ABOUT_THE_APP {
+            left = left.replace(allowed, "");
+        }
+        assert!(!left.contains("Fleet"), "{text:?}");
+    }
+}
+
+#[test]
+fn the_readme_says_fleet_only_about_the_app() {
+    let readme = include_str!("../../../plugins/fleet/README.md").replace("\r\n", "\n");
+    for part in readme.split("\n## ") {
+        let title = part.lines().next().unwrap_or_default();
+        if title.contains("the Fleet app") || title == "# WinCraft Chats" {
+            continue;
+        }
+        let part = part
+            .replace("the Fleet app", "")
+            .replace("`WinCraft.Fleet`", "");
+        assert!(!part.contains("Fleet"), "{title}");
+    }
+}
+
+#[test]
+fn wincrafts_list_is_still_found_by_the_names_it_had() {
+    let data = Scratch::new("wincraft-chats-search");
+    let keyboard = FakeKeys::default();
+    let (mut host, _ui) = test_host(Vec::new(), &keyboard, &data);
+    host.plugins = boxed_set(load_active_plugins(), &keyboard, &data);
+    let snapshot = host.snapshot();
+    for name in ["fleet", "claudedeck", "deck", "wincraft chats"] {
+        let context = crate::search::Context {
+            commands: &snapshot.commands,
+            ..crate::search::test_context()
+        };
+        let query = Query {
+            text: name.to_string(),
+            prefix: Some("!".to_string()),
+            limit: 100,
+        };
+        let titles: Vec<String> = Commands
+            .query(&query, &context)
+            .into_iter()
+            .map(|row| row.title)
+            .collect();
+        assert!(
+            titles.iter().any(|title| title == "Open WinCraft Chats"),
+            "{name}: {titles:?}"
+        );
+        let texts = texts_of(Page::General, name, &snapshot);
+        assert!(
+            texts.iter().any(|text| text.starts_with("WinCraft Chats")),
+            "{name}: {texts:#?}"
+        );
+    }
 }

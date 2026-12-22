@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn a_renamed_plugin_is_still_found_by_its_old_name() {
-        let mut quick = entry("Fleet", "Fleet: Quick settings", false);
+        let mut quick = entry("WinCraft Chats", "WinCraft Chats: Quick settings", false);
         quick.words = "fade".to_string();
         quick.also_called(crate::core::renamed::FORMER_NAME);
         let commands = [quick, entry("ScreenDimmer", "Wake all monitors", false)];
@@ -187,7 +187,14 @@ mod tests {
             commands: &commands,
             ..crate::search::test_context()
         };
-        for text in ["claudedeck", "claude deck", "claudedeck quick", "fade"] {
+        for text in [
+            "fleet",
+            "deck",
+            "claudedeck",
+            "claude deck",
+            "claudedeck quick",
+            "fade",
+        ] {
             let rows = Commands.query(
                 &Query {
                     text: text.to_string(),
@@ -197,7 +204,7 @@ mod tests {
                 &context,
             );
             assert_eq!(rows.len(), 1, "{text}");
-            assert_eq!(rows[0].title, "Fleet: Quick settings");
+            assert_eq!(rows[0].title, "WinCraft Chats: Quick settings");
         }
     }
 

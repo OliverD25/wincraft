@@ -25,7 +25,7 @@ fn row(status: Status) -> DynamicField {
     DynamicField {
         key: KEY.to_string(),
         label: "Codex hook".to_string(),
-        help: format!("{}. {}", status.line(), app().words(HELP)),
+        help: format!("{}. {}", status.line(), app().list_words(HELP)),
         kind: FieldKind::Button(if status.connected() {
             DISCONNECT
         } else {
@@ -39,7 +39,7 @@ fn row(status: Status) -> DynamicField {
 pub(super) fn press() {
     let Some(path) = settings::settings_path() else {
         host::notify(
-            "Fleet",
+            app().list_name,
             &app().words("WinCraft did not find Codex on this PC."),
         );
         return;
@@ -61,7 +61,7 @@ pub(super) fn press() {
         ),
         Err(err) => log::warn!("deck: Codex hook not changed in {}: {err}", path.display()),
     }
-    host::notify("Fleet", &settings::balloon(connect, &result, &path));
+    host::notify(app().list_name, &settings::balloon(connect, &result, &path));
     host::plugin_changed();
 }
 

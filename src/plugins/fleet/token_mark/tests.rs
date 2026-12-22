@@ -1,6 +1,8 @@
 use serde_json::json;
 
+use super::super::{ACTION_TOKEN_COUNTS, ACTION_TOKEN_MARK};
 use super::*;
+use crate::core::app::app;
 use crate::core::config::PluginConfig;
 use crate::core::traits::WinCraftPlugin;
 use crate::plugins::fleet::Fleet;
@@ -90,11 +92,11 @@ fn the_hotkeys_change_the_mark_and_the_menu_shows_their_keys() {
     let actions = deck.hotkey_actions();
     let flip = actions
         .iter()
-        .find(|a| a.label == ON_OFF_COMMAND)
+        .find(|a| a.id == ACTION_TOKEN_MARK)
         .expect("the on/off hotkey");
     let counts = actions
         .iter()
-        .find(|a| a.label == COUNTS_COMMAND)
+        .find(|a| a.id == ACTION_TOKEN_COUNTS)
         .expect("the counts hotkey");
     assert_ne!(flip.default, Hotkey::NONE, "the on/off hotkey has keys");
     assert_eq!(counts.default, Hotkey::NONE, "the counts hotkey has none");
@@ -136,7 +138,9 @@ fn the_tip_says_which_tokens_and_the_bars_follow_the_share() {
 fn the_palette_commands_carry_out_the_changes() {
     let deck = Fleet::new();
     let labels: Vec<&str> = deck.palette_commands().iter().map(|c| c.label).collect();
-    assert!(labels.contains(&ON_OFF_COMMAND) && labels.contains(&COUNTS_COMMAND));
+    for label in [ON_OFF_COMMAND, COUNTS_COMMAND] {
+        assert!(labels.contains(&app().list_label(label)), "{label}");
+    }
     let ids: Vec<u32> = deck.palette_commands().iter().map(|c| c.id).collect();
     let mut unique = ids.clone();
     unique.sort_unstable();

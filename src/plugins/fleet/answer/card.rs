@@ -10,6 +10,7 @@ use super::approval::{Approval, DENY, RISKY_LINE};
 use super::form::{Focus, Form};
 use super::held::{countdown, Asked, Held, Press};
 use super::{DEFAULT_TEXT, DEFAULT_WIDTH, IN_APP_BUTTON};
+use crate::core::app::app;
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::notice::card::{
     header, header_height, BUTTON_H, MARK, PAD_BOTTOM, PAD_TOP, PAD_X,
@@ -253,7 +254,7 @@ fn draw(
         panel,
         tokens,
         scale,
-        "Fleet",
+        app().list_name,
     );
     pen.areas.push((close, Hit::Close));
     pen.y = panel.y + PAD_TOP * scale + header_height(fonts, scale) + pen.px(8.0);

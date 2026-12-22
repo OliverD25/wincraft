@@ -189,7 +189,7 @@ fn addresses_of_the_updater_and_the_store() {
         "https://github.com/OliverD25/wincraft/releases/latest",
     );
     same(
-        &update::DOWNLOADS,
+        &update::downloads(crate::core::app::app()),
         "https://github.com/OliverD25/wincraft/releases/download/",
     );
     same(&update::EXE_ASSET, "wincraft.exe");
@@ -277,6 +277,7 @@ fn names_of_the_commands_and_settings() {
             "wincraft.log-file",
             "wincraft.update",
             "wincraft.update-fleet",
+            "wincraft.open-fleet-app",
             "wincraft.detailed-log",
             "wincraft.detailed-log-mark",
             "wincraft.detailed-log-report",

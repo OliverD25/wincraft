@@ -5,7 +5,10 @@
 use egui::{pos2, vec2, Event, Key, Modifiers, Rangef, Rect};
 
 use super::screen::{Painted, Screen};
+use crate::core::app::tests::as_app;
 use crate::core::config::ThemeChoice;
+use crate::core::other_install;
+use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest};
 use crate::plugins::fleet::header::Click;
 use crate::plugins::fleet::quick::{self, Pick, ALL};
 use crate::plugins::fleet::quick_view::VIEW;
@@ -180,4 +183,77 @@ fn the_keys_open_the_view_submenu_and_left_closes_only_it() {
     let closed = key(&mut screen, &mut state, Key::ArrowLeft);
     assert!(!closed.has(ITEM), "Left closes the submenu");
     assert!(closed.has(ALL), "the menu stays open");
+}
+
+/// Every text of the menu from top to bottom, in the full window or in mini
+/// mode's own window.
+fn menu_texts(mini: bool) -> Vec<String> {
+    let mut screen = Screen::sized(ThemeChoice::Dark, vec2(900.0, 900.0));
+    let mut state = DeckUi::default();
+    state.quick.by_key = true;
+    let settings = Settings {
+        mini,
+        ..Settings::default()
+    };
+    let tokens = screen.tokens();
+    let painted = screen.settle(&mut |ui: &mut egui::Ui| {
+        quick::show(ui, &mut state, &settings, &tokens);
+    });
+    let mut rects = painted.rects;
+    rects.sort_by(|a, b| a.1.top().total_cmp(&b.1.top()));
+    rects.into_iter().map(|(text, _)| text).collect()
+}
+
+#[test]
+fn wincrafts_menu_ends_with_the_way_to_the_fleet_app_and_all_settings() {
+    for installed in [false, true] {
+        other_install::INSTALLED.set(installed);
+        let label = if installed {
+            "Open the Fleet app"
+        } else {
+            "Install the Fleet app"
+        };
+        let menu = menu_texts(false);
+        assert!(
+            menu.ends_with(&[label.to_string(), ALL.to_string()]),
+            "{menu:?}"
+        );
+        as_app(&crate::FLEET, || {
+            let menu = menu_texts(false);
+            assert!(menu.ends_with(&[ALL.to_string()]), "{menu:?}");
+            assert!(!menu.iter().any(|text| text.contains("Fleet app")));
+        });
+    }
+    other_install::INSTALLED.set(false);
+}
+
+#[test]
+fn the_row_of_the_fleet_app_runs_its_command_and_closes_the_menu() {
+    let (mut screen, mut state) = opened(vec2(900.0, 900.0), None);
+    let menu = frame(&mut screen, &mut state, Vec::new());
+    let at = rect_of(&menu, "Install the Fleet app").center();
+    let mut picked = None;
+    let mut settings = Settings::default();
+    let tokens = screen.tokens();
+    screen.click(at, &mut |ui: &mut egui::Ui| {
+        picked = quick::show(ui, &mut state, &settings, &tokens).or(picked);
+    });
+    assert_eq!(picked, Some(Pick::FleetApp));
+    assert!(!state.quick.is_open(&screen.ctx));
+    let bridge = crate::core::ui_bridge::create();
+    assert_eq!(
+        quick::apply(&mut settings, Pick::FleetApp, &bridge.to_host),
+        None
+    );
+    let sent: Vec<_> = bridge.host_rx.try_iter().collect();
+    assert!(
+        matches!(
+            sent[..],
+            [HostRequest::RunCommand(CommandId::Host(
+                HostCommand::OpenFleet
+            ))]
+        ),
+        "{} requests",
+        sent.len()
+    );
 }

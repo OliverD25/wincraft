@@ -851,8 +851,8 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
     );
     assert_eq!(
         off.iter().filter(|entry| entry.group == "WinCraft").count(),
-        15,
-        "eleven commands and the detailed log's four"
+        16,
+        "twelve commands and the detailed log's four"
     );
     set.enable(0);
     let on = set.palette_entries(&plugins(&set));
@@ -921,12 +921,24 @@ fn update_fleet_is_listed_only_while_fleet_is_installed() {
             .find(|entry| entry.id == CommandId::Host(HostCommand::UpdateFleet))
     };
     assert!(listed(&mut host).is_none(), "not installed");
+    let open = |host: &mut Host| {
+        host.publish();
+        let last = snapshots(&ui).pop().unwrap();
+        let id = CommandId::Host(HostCommand::OpenFleet);
+        last.commands
+            .into_iter()
+            .find(|entry| entry.id == id)
+            .unwrap()
+            .label
+    };
+    assert_eq!(open(&mut host), "Install the Fleet app");
     let mut other = OtherUpdate {
         name: "Fleet",
         installed: "0.6.0".to_string(),
         newer: None,
     };
     host.other_update = Some(other.clone());
+    assert_eq!(open(&mut host), "Open the Fleet app");
     let entry = listed(&mut host).unwrap();
     assert!(entry.label == "Update Fleet" && entry.badge.is_none() && entry.quiet);
     other.newer = Some(crate::core::other_update::Newer {

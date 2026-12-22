@@ -453,7 +453,7 @@ impl Flyout {
         let ctx = ui.ctx();
         let at = self.place(row);
         window.pass = ctx.cumulative_pass_nr();
-        let title = app().title(&format!("Fleet submenu {:016x}", sub_id.value()));
+        let title = format!("{} submenu {:016x}", app().list_name, sub_id.value());
         let builder = egui::ViewportBuilder::default()
             .with_title(title.clone())
             .with_decorations(false)

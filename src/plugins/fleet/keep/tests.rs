@@ -207,11 +207,11 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
 fn the_balloons_name_fleet_and_the_chat() {
     assert_eq!(
         archived_notice("Court data"),
-        "Fleet could not open \"Court data\": the Claude app archived it. Open it from the app's archive."
+        "WinCraft Chats could not open \"Court data\": the Claude app archived it. Open it from the app's archive."
     );
     assert_eq!(
         not_found_notice("Old import"),
-        "Fleet cannot find \"Old import\" in the Claude app."
+        "WinCraft Chats cannot find \"Old import\" in the Claude app."
     );
 }
 

@@ -29,7 +29,7 @@ pub const SETTINGS_LABEL: &str = "All settings\u{2026}";
 pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
     let entry = |id: u32, label: &str, checked: bool| MenuItem::Entry {
         id,
-        label: label.to_string(),
+        label: app().list_words(label),
         checked,
     };
     let mut items = vec![
@@ -54,8 +54,8 @@ pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
 pub fn tip(count_on: bool, counts: Option<(usize, usize)>) -> String {
     let (waiting, news) = counts.unwrap_or_default();
     super::super::select::tray_tip(count_on, waiting, news)
-        .map(|text| text.replacen(app().name, "Fleet", 1))
-        .unwrap_or_else(|| "Fleet".to_string())
+        .map(|text| text.replacen(app().name, app().list_name, 1))
+        .unwrap_or_else(|| app().list_name.to_string())
 }
 
 /// The number on the badge: the chats that wait for you, while the count

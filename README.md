@@ -14,7 +14,7 @@ Stop running half a dozen background utilities that fight over keyboard hooks, e
 ### Why Power Users Choose WinCraft
 * **Zero-Friction Setup:** No installer wizards, no MSI bloat, no admin rights required. Download `wincraft.exe` and run it portably, or run `wincraft.exe --install` once to register it cleanly in your Start Menu and startup tasks.
 * **Unified Host Architecture:** One lightweight process owns the tray icon, the autostart entry, global hotkeys (including multi-key chords like `Win+Alt+K, S`), the command palette, and the settings UI.
-* **Ten Built-In Power Plugins:** Ships with **ScreenDimmer**, **ShortcutManager**, **LayoutKeeper**, **WindowDeck**, **LanguageIndicator**, **WindowNamer**, **QuickJump**, **QuickActions**, **Bitwarden**, and **Fleet** out of the box.
+* **Ten Built-In Power Plugins:** Ships with **ScreenDimmer**, **ShortcutManager**, **LayoutKeeper**, **WindowDeck**, **LanguageIndicator**, **WindowNamer**, **QuickJump**, **QuickActions**, **Bitwarden**, and **WinCraft Chats** out of the box.
 * **1-Trait Extensibility:** Features are written as plugins that plug into a single Rust trait, so adding a new tool in an afternoon never means touching Win32 plumbing or writing UI code.
 * **100% Local, One File per Plugin:** No telemetry, no accounts, and a separate JSON config file per plugin, so a bad edit costs one plugin, never your whole setup.
 
@@ -77,7 +77,7 @@ The result is `target\release\wincraft.exe`.
 
 ## Self-Healing Updates
 
-WinCraft checks GitHub for a newer release every hour, about 30 seconds after the PC wakes from sleep, and when you open the palette or turn to Fleet's window after 15 quiet minutes (and **About → Check for updates** checks immediately). A check that the palette starts shows its answer the next time you open the palette, so the list never changes while you look at it. When a new version arrives, you get a single tray notification, an **"Update to …"** item in the tray menu, full release notes in the Updates block at the top of the About page, and an **"Update ready"** row at the top of the palette when nothing is typed. That row is not selected, so `Enter` still opens your top recent item; `↑` selects it, `Enter` updates, `Ctrl+O` opens the release page, and `Ctrl+Del` hides it until the next version (typing **Update WinCraft** still finds it). Nothing changes until you click **Update now** or run the palette command **Update WinCraft**.
+WinCraft checks GitHub for a newer release every hour, about 30 seconds after the PC wakes from sleep, and when you open the palette or turn to WinCraft Chats' window after 15 quiet minutes (and **About → Check for updates** checks immediately). A check that the palette starts shows its answer the next time you open the palette, so the list never changes while you look at it. When a new version arrives, you get a single tray notification, an **"Update to …"** item in the tray menu, full release notes in the Updates block at the top of the About page, and an **"Update ready"** row at the top of the palette when nothing is typed. That row is not selected, so `Enter` still opens your top recent item; `↑` selects it, `Enter` updates, `Ctrl+O` opens the release page, and `Ctrl+Del` hides it until the next version (typing **Update WinCraft** still finds it). Nothing changes until you click **Update now** or run the palette command **Update WinCraft**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/updates-dark.png">
@@ -209,9 +209,11 @@ While an action is selected, the palette's inspector shows its live state and wh
 
 Searches your Bitwarden vault in the palette through the official Bitwarden CLI (`bw`), which you install and sign in to yourself. Press `Win+Alt+Q`, or type `bw` and a space: only then does the palette search the vault, never in a normal search. `Enter` copies the password, `Shift+Enter` the username, `Ctrl+Enter` the 2FA code, and `Tab` opens the site. A copied password or 2FA code is kept out of Windows clipboard history and cloud sync and cleared after 30 seconds, if it is still on the clipboard. WinCraft asks for your master password in a small box of its own, keeps the session key in memory only, and locks the vault again when Windows locks, when WinCraft quits, or with **Bitwarden: Lock**. [Full README](src/plugins/bitwarden/README.md)
 
-### 10. Fleet
+### 10. WinCraft Chats
 
 Shows all your Claude Code chats in one small window, with what each one is doing: it needs your approval, asks you something, works, or is done. `Win+Alt+X` opens it with the chat that has waited longest already picked, and `Enter` goes there. Questions and approvals can be answered from a card above the taskbar.
+
+**Fleet** is the same list as an app of its own, without WinCraft. The name at the top left of the window says which one you use: "WinCraft Chats" or "Fleet". **Open the Fleet app** (or **Install the Fleet app**) in the quick settings (`Ctrl+,`) of WinCraft Chats takes you there.
 
 The page with a demo you can click: [fleet.intellekt.dev](https://fleet.intellekt.dev/). Details: [the plugin's README](src/plugins/fleet/README.md). It is not made or endorsed by Anthropic.
 
@@ -405,7 +407,7 @@ Splitting the files this way means resetting one plugin deletes one file, and a 
 | `search.ask_ai_custom` | Custom URL with a `{query}` placeholder. |
 | `search.everything` | Whether files and folders are searched in the blended list and after `.`. |
 | `search.file_search_fallback` | Whether the Windows Search index answers file searches when Everything is not running. |
-| `updates.check_daily` | Whether GitHub is asked on its own for a newer release: every hour, after a wake, and when the palette opens or you turn to Fleet's window (the key keeps its old name). |
+| `updates.check_daily` | Whether GitHub is asked on its own for a newer release: every hour, after a wake, and when the palette opens or you turn to WinCraft Chats' window (the key keeps its old name). |
 | `updates.last_check` / `latest` | Time and tag of the last update check (written by WinCraft). |
 | `updates.download_ahead` | Mirrors "Download updates ahead": a new version is downloaded and checked in the background, never installed on its own. |
 | `updates.hidden_version` | The release hidden from the palette's "Update ready" row with `Ctrl+Del`; a newer release shows again. |
@@ -450,9 +452,9 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 | `--open-settings` | Opens the settings window at startup. |
 | `--open-detector` | Opens the ShortcutManager window at startup. |
 | `--quit` | Asks the running WinCraft to shut down cleanly and waits up to 10 s (exit codes: `0` closed, `1` none running, `2` still running). |
-| `--claude-hook` | WinCraft's own Claude Code hook. Claude Code runs it and sends the event on stdin; it prints nothing, always exits `0`, and does nothing when WinCraft is not running. Fleet's **Connect to Claude Code** button sets it up. See [Claude windows that wait for you](#claude-windows-that-wait-for-you). |
-| `--codex-hook` | The same for Codex. Codex runs it and sends the event on stdin; it prints an answer only for an approval you answered on the card. Fleet's **Connect to Codex** button sets it up. |
-| `--console-window=<process>` | Prints the window of the terminal this process runs in (`0` when there is none), and switches Windows Terminal to its tab. Fleet uses it to bring a Claude Code session in a terminal to the front. |
+| `--claude-hook` | WinCraft's own Claude Code hook. Claude Code runs it and sends the event on stdin; it prints nothing, always exits `0`, and does nothing when WinCraft is not running. WinCraft Chats' **Connect to Claude Code** button sets it up. See [Claude windows that wait for you](#claude-windows-that-wait-for-you). |
+| `--codex-hook` | The same for Codex. Codex runs it and sends the event on stdin; it prints an answer only for an approval you answered on the card. WinCraft Chats' **Connect to Codex** button sets it up. |
+| `--console-window=<process>` | Prints the window of the terminal this process runs in (`0` when there is none), and switches Windows Terminal to its tab. WinCraft Chats uses it to bring a Claude Code session in a terminal to the front. |
 | `--waiting "<title>"` / `--answered "<title>"` | Marks the Claude windows whose title is exactly `<title>` as waiting for your answer, or clears that mark. See [Claude windows that wait for you](#claude-windows-that-wait-for-you) (exit codes: `0` taken, `1` none running or no answer, `2` no title). |
 | `--install` | Copies this exe to `%LOCALAPPDATA%\Programs\WinCraft`, adds the Start menu shortcut, points the logon task at it, and starts it (`0` done, `1` failed, `2` refused inside another app's package). |
 | `--uninstall` | Closes WinCraft and removes the shortcut and logon task while keeping the program and settings. |
@@ -474,7 +476,7 @@ and updating never touch your PATH. To run `wincraft` from any terminal, press
 `wincraft path remove` (or the same button) and `--uninstall` take the entry out
 again, and `wincraft path status` says where it stands. `wincraft tasks list`
 reads the tasks that wait for you in each project's `docs/my-tasks.md`, as
-Fleet's **Tasks** tab shows them; it only reads files, so WinCraft need
+WinCraft Chats' **Tasks** tab shows them; it only reads files, so WinCraft need
 not be running.
 
 ```
@@ -503,13 +505,13 @@ WinCraft** in Settings → General.
 
 The Claude desktop app flashes its taskbar button only when the app is not in front. So when you work in one Claude window, a question in another Claude window gives no sign. A [Claude Code hook](https://docs.claude.com/en/docs/claude-code/hooks) can tell WinCraft instead.
 
-**The easy way:** open Settings → Plugins → Fleet and click **Connect to Claude Code** (under **Claude Code**). WinCraft adds its own hook, `wincraft.exe --claude-hook`, to your Claude Code settings file (`%USERPROFILE%\.claude\settings.json`). It keeps a copy of the file as it was before, `settings.json.wincraft-backup`, next to it. **Disconnect from Claude Code** takes the hook out again and leaves everything else in the file as it was. The hook marks a chat only when it really waits for you:
+**The easy way:** open Settings → Plugins → WinCraft Chats and click **Connect to Claude Code** (under **Claude Code**). WinCraft adds its own hook, `wincraft.exe --claude-hook`, to your Claude Code settings file (`%USERPROFILE%\.claude\settings.json`). It keeps a copy of the file as it was before, `settings.json.wincraft-backup`, next to it. **Disconnect from Claude Code** takes the hook out again and leaves everything else in the file as it was. The hook marks a chat only when it really waits for you:
 
 * Claude asks a question with options (`AskUserQuestion`): **Asks you**.
 * Claude asks to use a tool (a permission prompt): **Needs approval**.
 * A turn ends and the last paragraph of Claude's reply ends with "?", or the Claude app's next-step box asks you something: **Asks you**.
 
-Your next message clears the mark, and so does the end of the next turn. When Claude finishes the tool it asked about, that clears the mark too. The hook names the chat, not a window: WinCraft finds the windows that show it, and Fleet shows the mark on the chat's row even when the chat has no window of its own. A session you run in a terminal has a row in Fleet too.
+Your next message clears the mark, and so does the end of the next turn. When Claude finishes the tool it asked about, that clears the mark too. The hook names the chat, not a window: WinCraft finds the windows that show it, and WinCraft Chats shows the mark on the chat's row even when the chat has no window of its own. A session you run in a terminal has a row in WinCraft Chats too.
 
 Your own hook can also call WinCraft directly:
 
@@ -540,7 +542,7 @@ Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 WinCraft sends nothing about you anywhere: **no telemetry, no account, no analytics**. It touches the network only in these four cases:
 
-1. **Update check:** Asks `api.github.com/repos/OliverD25/wincraft` for the latest release, at most every hour and after a wake, a palette opening or a look at Fleet's window that comes 15 minutes after the last check, and never more than 6 times an hour (can be switched off in **Settings → About**). When GitHub's API is limiting requests, it asks `github.com/OliverD25/wincraft/releases/latest` instead and reads only where it redirects.
+1. **Update check:** Asks `api.github.com/repos/OliverD25/wincraft` for the latest release, at most every hour and after a wake, a palette opening or a look at WinCraft Chats' window that comes 15 minutes after the last check, and never more than 6 times an hour (can be switched off in **Settings → About**). When GitHub's API is limiting requests, it asks `github.com/OliverD25/wincraft/releases/latest` instead and reads only where it redirects.
 2. **Update now and Download updates ahead:** Downloads `wincraft.exe` and `SHA256SUMS.txt` from this repository's releases when you start an update, or in the background as soon as a new release is found while **Download updates ahead** is on (the default; never on a metered connection, never installed without you).
 3. **Plugin Store:** Reads the plugin list from this repository when you open the Plugin Store page.
 4. **Search & Ask AI:** Opens your default browser at the search or AI site you chose, only when you press `Enter`.

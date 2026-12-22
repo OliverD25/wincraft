@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::tests::as_app;
 
 fn labels(items: &[MenuItem]) -> Vec<(String, bool)> {
     items
@@ -16,7 +17,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
     assert_eq!(
         shown,
         vec![
-            ("Hide Fleet".to_string(), false),
+            ("Hide WinCraft Chats".to_string(), false),
             ("Mini mode".to_string(), false),
             ("-".to_string(), false),
             ("Quick settings\u{2026}".to_string(), false),
@@ -24,7 +25,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
         ]
     );
     let hidden = labels(&menu(false, true, false));
-    assert_eq!(hidden[0], ("Show Fleet".to_string(), false));
+    assert_eq!(hidden[0], ("Show WinCraft Chats".to_string(), false));
     assert_eq!(
         hidden[1],
         ("Mini mode".to_string(), true),
@@ -49,15 +50,24 @@ fn the_menu_ids_never_clash_with_the_hotkey_actions() {
 }
 
 #[test]
-fn the_tooltip_names_fleet_and_the_badge_counts_what_waits() {
+fn the_tooltip_names_the_list_and_the_badge_counts_what_waits() {
     assert_eq!(
         tip(true, Some((2, 4))),
-        "Fleet \u{2014} 2 chats wait for you, 4 new replies"
+        "WinCraft Chats \u{2014} 2 chats wait for you, 4 new replies"
     );
-    assert_eq!(tip(true, Some((0, 1))), "Fleet \u{2014} 1 new reply");
-    assert_eq!(tip(true, Some((0, 0))), "Fleet");
-    assert_eq!(tip(true, None), "Fleet", "nothing read yet");
-    assert_eq!(tip(false, Some((2, 4))), "Fleet", "the count is off");
+    assert_eq!(
+        tip(true, Some((0, 1))),
+        "WinCraft Chats \u{2014} 1 new reply"
+    );
+    assert_eq!(tip(true, Some((0, 0))), "WinCraft Chats");
+    assert_eq!(tip(true, None), "WinCraft Chats", "nothing read yet");
+    assert_eq!(
+        tip(false, Some((2, 4))),
+        "WinCraft Chats",
+        "the count is off"
+    );
+    let alone = as_app(&crate::FLEET, || tip(true, Some((2, 0))));
+    assert_eq!(alone, "Fleet \u{2014} 2 chats wait for you");
     assert_eq!(badge(true, Some((3, 9))), 3, "only the chats that wait");
     assert_eq!(badge(false, Some((3, 9))), 0);
     assert_eq!(badge(true, None), 0);

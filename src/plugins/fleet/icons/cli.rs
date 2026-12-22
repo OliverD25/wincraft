@@ -12,6 +12,7 @@
 use std::sync::{Arc, Mutex, Weak};
 
 use crate::core::agents::engine;
+use crate::core::app::app;
 use crate::core::claude_sessions::now_ms;
 
 use super::super::store::{self, Saved};
@@ -158,7 +159,7 @@ pub fn plan(
                         .iter()
                         .filter(|group| group.name.trim().eq_ignore_ascii_case(who))
                         .collect(),
-                    &format!("group in Fleet is called \"{who}\""),
+                    &format!("group in {} is called \"{who}\"", app().list_name),
                     |group: &super::super::store::Group| group.id.as_str(),
                 )?,
             };
@@ -257,7 +258,7 @@ fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> 
 pub fn door_plan(kind: Kind, who: &str, emoji: &str) -> Result<Plan, Usage> {
     with_saved(false, |saved, known| plan(kind, saved, known, who, emoji)).unwrap_or_else(|| {
         Err((
-            "Fleet's list could not be read".to_string(),
+            app().list_words("Fleet's list could not be read"),
             "the WinCraft log says why".to_string(),
         ))
     })

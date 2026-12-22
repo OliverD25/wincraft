@@ -10,6 +10,7 @@ use deck_engine::agent::session::{Day, SessionStats, Step, StepState};
 use deck_engine::agent::tokens::{ChatUse, ModelUse, Snapshot, Span, Tokens};
 use deck_engine::engine::Engine;
 
+use crate::core::app::app;
 use crate::core::{claude_usage, clock};
 
 use super::super::labels;
@@ -430,7 +431,7 @@ fn minute_of(at_ms: u64) -> (f32, String) {
 fn activity(knows: bool, read: Option<&SessionStats>, now: u64) -> Activity {
     let Some(stats) = read else {
         return Activity::Words(if knows {
-            words::FIRST_READ
+            app().list_label(words::FIRST_READ)
         } else {
             words::NOT_KNOWN
         });

@@ -11,11 +11,14 @@ use super::screen::Screen;
 use crate::core::app::tests::as_app;
 use crate::core::clock::now_ms;
 use crate::core::config::{ThemeChoice, ThemeName};
+use crate::core::other_install;
 use crate::core::theme::Tokens;
 use crate::plugins::fleet::answer::card::{render, Look, View};
 use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::walk;
+use crate::plugins::fleet::quick;
+use crate::plugins::fleet::window::DeckUi;
 use crate::plugins::fleet::Settings;
 use crate::plugins::fleet::{demo, mini};
 
@@ -68,11 +71,66 @@ fn update_button_pictures() {
     }
 }
 
+/// Which app is this (design section 27h): the header, the quick settings
+/// and mini mode of both apps.
+#[test]
+#[ignore]
+fn which_app_pictures() {
+    for app in [&crate::WINCRAFT, &crate::FLEET] {
+        as_app(app, || {
+            for mode in [ThemeChoice::Dark, ThemeChoice::Light] {
+                for width in [1463.0, 300.0] {
+                    let deck = deck("parts", mode, Some([width, 1598.0]));
+                    save("which-app", &format!("{}-header", app.id), mode, deck);
+                }
+                let mut deck = deck("mini", mode, None);
+                as_mini(&mut deck);
+                save("which-app", &format!("{}-mini", app.id), mode, deck);
+                for installed in [false, true] {
+                    other_install::INSTALLED.set(installed);
+                    let scene = if installed { "open" } else { "install" };
+                    menu(&format!("{}-menu-{scene}", app.id), mode);
+                }
+            }
+        });
+    }
+}
+
+/// The quick settings menu alone, which mini mode shows beside the column.
+fn menu(scene: &str, mode: ThemeChoice) {
+    let mut screen = Screen::sized(mode, egui::vec2(360.0, 420.0));
+    screen.canvas = Some(Canvas::new(1.0));
+    let tokens = screen.tokens();
+    let mut state = DeckUi::default();
+    state.quick.by_key = true;
+    let settings = Settings::default();
+    let mut draw = |ui: &mut egui::Ui| {
+        quick::show(ui, &mut state, &settings, &tokens);
+    };
+    screen.settle(&mut draw);
+    screen.settle(&mut draw);
+    screen.canvas.iter_mut().for_each(|canvas| canvas.on = true);
+    screen.frame(Vec::new(), &mut draw);
+    let name = format!("target/shots/which-app/{scene}-{}.png", word(mode));
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+    screen.canvas.as_ref().expect("a canvas").save(&file);
+}
+
+/// Mini mode, as wide as its window is.
+fn as_mini(deck: &mut Deck) {
+    deck.settings.mini = true;
+    deck.build();
+    let lines = deck.lines();
+    let items = mini::items(&lines);
+    deck.screen.size = mini::size(&items, mini::wide(&lines, &items));
+}
+
 /// What the user did on the Tasks page before the picture.
 fn walked(deck: &mut Deck, scene: &str) {
     use egui::{Event, Key};
     let weather = Path::new("C:\\code\\weather-api");
-    deck.screen.canvas = Some(Canvas::new(1.0));
+    let canvas = &mut deck.screen.canvas;
+    canvas.get_or_insert_with(|| Canvas::new(1.0));
     deck.settle();
     if scene == "tab" || scene == "over" {
         walk::open_from_tab(&mut deck.state, weather, 2);
@@ -173,17 +231,18 @@ fn demo_page_pictures_dark() {
 fn page(mode: ThemeChoice) {
     demo::connect_for_pictures();
     as_app(&crate::FLEET, || {
-        for scene in ["parts", "half", "chats", "tasks", "menu", "mini"] {
-            let mut deck = deck(scene, mode, None);
+        for scene in ["parts", "walk", "half", "chats", "tasks", "menu", "mini"] {
+            let from = if scene == "walk" { "parts" } else { scene };
+            let mut deck = deck(from, mode, None);
             deck.settings.model = true;
             // The Fleet app has no QuickJump.
             deck.settings.quick_numbers = false;
             if scene == "mini" {
-                deck.settings.mini = true;
-                deck.build();
-                let lines = deck.lines();
-                let items = mini::items(&lines);
-                deck.screen.size = mini::size(&items, mini::wide(&lines, &items));
+                as_mini(&mut deck);
+            }
+            if scene == "walk" {
+                deck.screen.canvas = Some(Canvas::new(PAGE));
+                walked(&mut deck, "task");
             }
             paint(&page_file(scene, mode), PAGE, deck);
         }

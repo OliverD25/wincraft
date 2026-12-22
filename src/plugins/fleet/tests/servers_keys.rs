@@ -95,8 +95,8 @@ fn the_palette_lists_one_terminal_command_per_server() {
     assert_eq!(
         titles,
         [
-            "Fleet: Open a terminal on home1",
-            "Fleet: Open a terminal on home2"
+            "WinCraft Chats: Open a terminal on home1",
+            "WinCraft Chats: Open a terminal on home2"
         ]
     );
     assert_eq!(list.rows[1].id, "rdehome2");

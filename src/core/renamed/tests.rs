@@ -296,9 +296,14 @@ fn layout_keeper_finds_its_window_saved_under_the_old_name() {
     let full = [-11, -11, 3851, 2099];
     let old = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} ClaudeDeck", full, true)
         .in_group("WinCraft.ClaudeDeck");
-    let live = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} Fleet", full, false)
-        .in_group("WinCraft.Fleet");
-    assert_eq!(match_windows(&[old], &[live]).pairs, [(0, 0)]);
+    for title in ["WinCraft \u{b7} Fleet", "WinCraft Chats"] {
+        let live =
+            WindowIdentity::new("wincraft.exe", title, full, false).in_group("WinCraft.Fleet");
+        assert_eq!(
+            match_windows(std::slice::from_ref(&old), &[live]).pairs,
+            [(0, 0)]
+        );
+    }
 }
 
 #[test]

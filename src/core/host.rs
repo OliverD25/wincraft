@@ -38,6 +38,7 @@ use crate::core::attention::Attention;
 use crate::core::config::{Config, PluginConfig, UpdateConfig, DEFAULT_PALETTE_HOTKEY};
 use crate::core::hotkeys::Shortcut;
 use crate::core::open_timing::{self, OpenStep};
+use crate::core::other_install::{self, Offer};
 use crate::core::other_update::OtherUpdate;
 use crate::core::registry;
 use crate::core::shortcuts::{self, FirstPress};

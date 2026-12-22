@@ -51,6 +51,8 @@ pub enum HostCommand {
     UpdateWinCraft,
     /// Asks the installed Fleet to do the same (`core::other_update`).
     UpdateFleet,
+    /// Opens the Fleet app, or installs it (`core::other_install`).
+    OpenFleet,
     /// Turns the detailed log on or off.
     DetailedLog,
     /// Asks for a few words and writes them into the detailed log.
@@ -80,6 +82,7 @@ impl HostCommand {
             HostCommand::OpenLog => "log-file",
             HostCommand::UpdateWinCraft => "update",
             HostCommand::UpdateFleet => "update-fleet",
+            HostCommand::OpenFleet => "open-fleet-app",
             HostCommand::DetailedLog => "detailed-log",
             HostCommand::DetailedLogMark => "detailed-log-mark",
             HostCommand::DetailedLogReport => "detailed-log-report",
@@ -93,7 +96,10 @@ impl HostCommand {
 
     pub fn risk(self) -> Risk {
         match self {
-            HostCommand::Exit | HostCommand::DetailedLogDelete => Risk::High,
+            // `OpenFleet` can install a program: only the user starts that.
+            HostCommand::Exit | HostCommand::DetailedLogDelete | HostCommand::OpenFleet => {
+                Risk::High
+            }
             HostCommand::UpdateWinCraft
             | HostCommand::UpdateFleet
             | HostCommand::TogglePlugin(_) => Risk::Medium,

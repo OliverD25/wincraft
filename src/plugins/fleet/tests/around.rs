@@ -26,7 +26,7 @@ fn scratch(name: &str) -> std::path::PathBuf {
 fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
     let mut deck = Fleet::new();
     let meta = deck.metadata();
-    assert_eq!(meta.name, "Fleet");
+    assert_eq!(meta.name, "WinCraft Chats");
     assert_eq!(deck.former_name(), crate::core::renamed::FORMER_NAME);
     assert!(!meta.readme.is_empty());
     let hotkeys = deck.hotkey_actions();
@@ -49,7 +49,7 @@ fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
     assert_eq!(hotkeys[1].default, crate::core::traits::Hotkey::NONE);
     let tray = deck.tray_actions();
     assert_eq!(tray.len(), 1);
-    assert_eq!(tray[0].label, "Fleet");
+    assert_eq!(tray[0].label, "WinCraft Chats");
     assert_eq!(deck.windows().len(), 1);
     assert_eq!(deck.windows()[0].id(), window::WINDOW_ID);
 

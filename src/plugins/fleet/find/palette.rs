@@ -21,6 +21,7 @@ use deck_engine::view::search;
 pub use deck_engine::view::search::Searched;
 
 use crate::core::agents::engine;
+use crate::core::app::app;
 use crate::core::claude_sessions;
 use crate::search::{Action, Choice, Context, Glyph, IconRef, Query, ResultItem, SearchProvider};
 
@@ -34,7 +35,10 @@ use super::super::store::{self, Saved};
 use super::super::window::DeckUi;
 use super::super::{Handle, ID};
 
-pub const GROUP: &str = "Fleet chats";
+/// The heading over the chats the palette found.
+pub fn group() -> &'static str {
+    app().list_name
+}
 pub const BRING: &str = "Bring to front";
 pub const OPENS: &str = "Opens the chat";
 /// The word that, with a space after it, searches only Fleet chats.
@@ -113,7 +117,7 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
         ),
     };
     ResultItem {
-        group: GROUP.to_string(),
+        group: group().to_string(),
         title: chat.title.clone(),
         subtitle: parts.join(" \u{b7} "),
         icon,
@@ -241,11 +245,11 @@ impl SearchProvider for Chats {
     }
 
     fn name(&self) -> &'static str {
-        "Fleet"
+        app().list_label("Fleet")
     }
 
     fn description(&self) -> &'static str {
-        "Find a Fleet chat by its name, note, project or group; here also the chats on your servers"
+        "Find a chat by its name, note, project or group; here also the chats on your servers"
     }
 
     fn scope(&self) -> Option<&'static str> {
@@ -253,7 +257,7 @@ impl SearchProvider for Chats {
     }
 
     fn placeholder(&self) -> &'static str {
-        "Search Fleet chats\u{2026}"
+        app().list_label("Search Fleet\u{2026}")
     }
 
     fn blended(&self) -> bool {

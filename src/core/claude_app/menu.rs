@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
+use crate::core::app::app;
 use crate::core::uia::{self, Automation};
 use crate::core::{com, instance, window_actions};
 
@@ -30,7 +31,10 @@ const STEP: Duration = Duration::from_millis(100);
 const SETTLE: Duration = Duration::from_millis(200);
 
 pub fn rename_failed_notice(title: &str) -> String {
-    format!("Fleet could not rename \"{title}\" in the Claude app. Rename it there.")
+    format!(
+        "{} could not rename \"{title}\" in the Claude app. Rename it there.",
+        app().list_name
+    )
 }
 
 /// The name of the button that opens a chat's menu.

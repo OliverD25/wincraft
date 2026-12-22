@@ -5,6 +5,7 @@ use crate::core::app::app;
 /// deck, as Fleet will.
 pub(crate) static OTHER: App = App {
     name: "Other",
+    list_name: "Other",
     id: "other",
     version: "3.2.1",
     build_date: "2020-01-01",
@@ -78,9 +79,10 @@ fn another_app_gets_names_of_its_own() {
 #[test]
 fn a_window_names_the_app_once() {
     assert_eq!(
-        crate::WINCRAFT.title("Fleet icon"),
-        "WinCraft \u{b7} Fleet icon"
+        crate::WINCRAFT.title("Shortcut manager"),
+        "WinCraft \u{b7} Shortcut manager"
     );
+    assert_eq!(crate::WINCRAFT.title("WinCraft Chats"), "WinCraft Chats");
     assert_eq!(crate::FLEET.title("Fleet icon"), "Fleet icon");
     assert_eq!(crate::FLEET.title("Fleet"), "Fleet");
 }
@@ -127,6 +129,28 @@ fn our_texts_name_the_app_they_are_in() {
     assert_eq!(OTHER.words(text), "Run other.exe to start Other");
     let own = crate::WINCRAFT.words(text);
     assert!(matches!(own, Cow::Borrowed(same) if same == text));
+}
+
+#[test]
+fn the_list_has_another_name_inside_wincraft() {
+    let text = "Fleet asks WinCraft. Show Fleet's window";
+    assert_eq!(
+        crate::WINCRAFT.list_words(text),
+        "WinCraft Chats asks WinCraft. Show WinCraft Chats' window"
+    );
+    assert_eq!(
+        crate::FLEET.list_words(text),
+        "Fleet asks Fleet. Show Fleet's window"
+    );
+    assert_eq!(
+        OTHER.list_words(text),
+        "Other asks Other. Show Other's window"
+    );
+    let label = crate::WINCRAFT.list_label("Open Fleet");
+    assert_eq!(label, "Open WinCraft Chats");
+    let again = crate::WINCRAFT.list_label("Open Fleet");
+    assert_eq!(label.as_ptr(), again.as_ptr(), "made once");
+    assert_eq!(crate::FLEET.list_label("Open Fleet"), "Open Fleet");
 }
 
 #[test]

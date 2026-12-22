@@ -9,6 +9,7 @@ use deck_engine::agent::tokens::{ChatUse, Snapshot, Span, Tokens as Used};
 
 use super::view::{build, done, Activity, Context, Piece, Plan, Used as Spent};
 use super::*;
+use crate::core::app::app;
 use crate::core::{claude_usage, clock};
 use crate::plugins::fleet::model::Fill;
 use crate::plugins::fleet::stats::split::Hue;
@@ -175,7 +176,10 @@ fn while_the_file_is_read_the_known_numbers_show() {
         page.stats = stats;
         let view = page.view();
         assert_eq!(view.plan, Plan::Words(words::READING));
-        assert_eq!(view.activity, Activity::Words(words::FIRST_READ));
+        assert_eq!(
+            view.activity,
+            Activity::Words(app().list_label(words::FIRST_READ))
+        );
         assert!(view.week.is_none());
         let Spent::Known { rows, .. } = &view.used else {
             panic!("today and 7 days are known");

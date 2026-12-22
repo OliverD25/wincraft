@@ -26,6 +26,7 @@ impl Host {
                     self.update_notice(&reason, BalloonClick::Nothing);
                 }
             }
+            CommandId::Host(HostCommand::OpenFleet) => self.open_or_install_fleet(),
             CommandId::Host(HostCommand::DetailedLog) => {
                 self.set_detailed_log(!crate::core::detailed::on());
                 self.save_config();

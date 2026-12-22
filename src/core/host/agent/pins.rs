@@ -136,8 +136,9 @@ pub(super) fn plan(
             let name = title(id).ok_or_else(|| {
                 (
                     format!("no chat \"{id}\" is known to {app} now", app = app().name),
-                    "Fleet must be on to give a chat a place; or pin its window by its handle"
-                        .to_string(),
+                    app().list_words(
+                        "Fleet must be on to give a chat a place; or pin its window by its handle",
+                    ),
                 )
             })?;
             (name, Mark::Chat(id.clone()))

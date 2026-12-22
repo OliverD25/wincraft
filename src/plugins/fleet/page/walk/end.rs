@@ -3,6 +3,7 @@
 
 use egui::{pos2, vec2, CursorIcon, Margin, Rect, Sense, Stroke, Ui};
 
+use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
@@ -137,7 +138,13 @@ pub(super) fn card(ui: &mut Ui, end: &End, face: &Face, walk: &mut WalkUi) -> Op
             words::REPORTS_ALONE
         };
         let font = theme::regular(SIZE);
-        lines::wrapped(ui, says, font.clone(), tokens.text_secondary, (LINE, 4));
+        lines::wrapped(
+            ui,
+            app().list_label(says),
+            font.clone(),
+            tokens.text_secondary,
+            (LINE, 4),
+        );
         ui.add_space(8.0);
         egui::Frame::NONE
             .fill(tokens.sunken_bg())

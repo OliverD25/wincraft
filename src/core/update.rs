@@ -24,7 +24,7 @@ use windows_sys::Win32::System::Threading::{
     CreateEventW, OpenEventW, SetEvent, WaitForMultipleObjects, EVENT_MODIFY_STATE,
 };
 
-use crate::core::app::{app, Name};
+use crate::core::app::{app, App, Name};
 use crate::core::install::{self, EXE_NAME};
 use crate::core::{config, instance, logging, package, release_notes, sha256, wide};
 use crate::store::github::{self, Release};
@@ -46,7 +46,6 @@ pub static STALE_EXES: [Name; 5] = [
     Name::new(|app| app.file("stale4.exe")),
     Name::new(|app| app.file("stale5.exe")),
 ];
-pub(crate) static DOWNLOADS: Name = Name::new(|app| app.repo_page("releases/download/"));
 /// Far above the real exe; a server that sends more is not sending WinCraft.
 const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -220,10 +219,15 @@ pub fn current_package() -> Option<String> {
     package::current(&config::log_path())
 }
 
-/// Only WinCraft's own release downloads, over HTTPS. A test instance with
+/// Where the files of an app's releases are.
+pub(crate) fn downloads(of: &App) -> String {
+    of.repo_page("releases/download/")
+}
+
+/// Only the app's own release downloads, over HTTPS. A test instance with
 /// a fake releases API may also fetch from that fake on this PC.
-pub fn allowed_asset(url: &str, local_fake: bool) -> bool {
-    url.starts_with(&*DOWNLOADS) || (local_fake && url.starts_with("http://127.0.0.1:"))
+pub fn allowed_asset(of: &App, url: &str, local_fake: bool) -> bool {
+    url.starts_with(&downloads(of)) || (local_fake && url.starts_with("http://127.0.0.1:"))
 }
 
 /// The error of a download the user cancelled; not a failure to report.
@@ -318,6 +322,20 @@ pub fn download_as(
     local_fake: bool,
     progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
 ) -> Result<(PathBuf, String), String> {
+    download_of(app(), release, dir, name, fetch, local_fake, progress)
+}
+
+/// `download_as` for a release of any app of ours.
+pub fn download_of(
+    of: &App,
+    release: &Release,
+    dir: &Path,
+    name: &str,
+    fetch: &dyn Fetch,
+    local_fake: bool,
+    progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
+) -> Result<(PathBuf, String), String> {
+    let exe_name = of.exe;
     let asset = |name: &str| {
         release
             .assets
@@ -325,23 +343,19 @@ pub fn download_as(
             .find(|asset| asset.name.eq_ignore_ascii_case(name))
             .ok_or_else(|| format!("release {} has no {name}", release.tag))
     };
-    let exe = asset(&EXE_ASSET)?;
+    let exe = asset(exe_name)?;
     let sums = asset(SUMS_ASSET)?;
     for asset in [exe, sums] {
-        if !allowed_asset(&asset.url, local_fake) {
+        if !allowed_asset(of, &asset.url, local_fake) {
             return Err(format!(
                 "refused to download {}: it is not a {app} release download on GitHub",
                 asset.url,
-                app = app().name
+                app = of.name
             ));
         }
     }
-    let expected = sha256::expected(&fetch.text(&sums.url)?, &EXE_ASSET).ok_or_else(|| {
-        format!(
-            "{SUMS_ASSET} of {} has no line for {EXE_ASSET}",
-            release.tag
-        )
-    })?;
+    let expected = sha256::expected(&fetch.text(&sums.url)?, exe_name)
+        .ok_or_else(|| format!("{SUMS_ASSET} of {} has no line for {exe_name}", release.tag))?;
     let dest = dir.join(name);
     let _ = fs::remove_file(&dest);
     let checked = fetch
@@ -841,7 +855,7 @@ mod tests {
     #[test]
     fn only_wincraft_release_downloads_over_https_are_fetched() {
         let good = "https://github.com/OliverD25/wincraft/releases/download/v0.16.0/wincraft.exe";
-        assert!(allowed_asset(good, false));
+        assert!(allowed_asset(app(), good, false));
         for bad in [
             "http://github.com/OliverD25/wincraft/releases/download/v0.16.0/wincraft.exe",
             "https://github.com/someone/wincraft/releases/download/v0.16.0/wincraft.exe",
@@ -850,13 +864,18 @@ mod tests {
             "http://127.0.0.1:5000/download/wincraft.exe",
             "",
         ] {
-            assert!(!allowed_asset(bad, false), "{bad}");
+            assert!(!allowed_asset(app(), bad, false), "{bad}");
         }
         assert!(allowed_asset(
+            app(),
             "http://127.0.0.1:5000/download/wincraft.exe",
             true
         ));
-        assert!(!allowed_asset("http://192.168.1.2:5000/wincraft.exe", true));
+        assert!(!allowed_asset(
+            app(),
+            "http://192.168.1.2:5000/wincraft.exe",
+            true
+        ));
     }
 
     struct FakeFetch {
@@ -896,7 +915,7 @@ mod tests {
     }
 
     fn url(name: &str) -> String {
-        format!("{DOWNLOADS}v9.9.9/{name}")
+        format!("{}v9.9.9/{name}", downloads(app()))
     }
 
     fn published() -> Release {
@@ -1632,11 +1651,27 @@ mod tests {
 
     #[test]
     fn only_wincrafts_own_downloads_are_allowed_unless_a_local_fake_is_on() {
-        assert!(allowed_asset(&format!("{DOWNLOADS}v1/wincraft.exe"), false));
-        assert!(!allowed_asset("https://example.com/wincraft.exe", false));
-        assert!(!allowed_asset("http://127.0.0.1:9/wincraft.exe", false));
-        assert!(allowed_asset("http://127.0.0.1:9/wincraft.exe", true));
-        assert!(!allowed_asset("http://evil.test/wincraft.exe", true));
+        assert!(allowed_asset(
+            app(),
+            &format!("{}v1/wincraft.exe", downloads(app())),
+            false
+        ));
+        assert!(!allowed_asset(
+            app(),
+            "https://example.com/wincraft.exe",
+            false
+        ));
+        assert!(!allowed_asset(
+            app(),
+            "http://127.0.0.1:9/wincraft.exe",
+            false
+        ));
+        assert!(allowed_asset(
+            app(),
+            "http://127.0.0.1:9/wincraft.exe",
+            true
+        ));
+        assert!(!allowed_asset(app(), "http://evil.test/wincraft.exe", true));
     }
 
     #[test]

@@ -52,6 +52,8 @@ fn normalize(text: &str) -> String {
 
 /// A text with the app's name in it is written `"Update {app}"` in the code
 /// (`core::app`); the map says what the user sees, with the word WinCraft.
+/// A text of the chat list is written with "Fleet", which WinCraft shows as
+/// "WinCraft Chats" (`App::list_words`), so both names are looked for.
 fn rust_files(dir: &Path, into: &mut Vec<String>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -62,7 +64,12 @@ fn rust_files(dir: &Path, into: &mut Vec<String>) {
             rust_files(&path, into);
         } else if path.extension().is_some_and(|ext| ext == "rs") {
             if let Ok(text) = fs::read_to_string(&path) {
-                into.push(normalize(&text.replace("{app}", "WinCraft")));
+                let text = normalize(&text.replace("{app}", "WinCraft"));
+                into.push(
+                    text.replace("Fleet's", "WinCraft Chats'")
+                        .replace("Fleet", "WinCraft Chats"),
+                );
+                into.push(text);
             }
         }
     }
