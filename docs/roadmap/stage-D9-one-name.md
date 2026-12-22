@@ -1,8 +1,8 @@
 # Stage D9 'One name: Fleet'
 
-> **Planned** · **0 of 5 points met**
-> **Now:** waits for the maximize button of stage D8; then this stage, then the two-part window.
-> **Blocked by:** nothing of the creator's
+> **Released** · **3 of 5 points met**
+> **Now:** WinCraft 0.30.0 and Fleet 0.4.0 are public, the website is live (2026-12-22).
+> **Blocked by:** my-task 115 (nothing is lost), and one picture link in the README of OliverD25/fleet
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
