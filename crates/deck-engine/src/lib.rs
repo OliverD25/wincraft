@@ -10,4 +10,5 @@
 
 pub mod claude;
 pub mod files;
+pub mod fuzzy;
 pub mod time;

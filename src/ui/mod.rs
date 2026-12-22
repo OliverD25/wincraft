@@ -1,6 +1,6 @@
 mod arrange;
 pub(crate) mod dwm_thumbs;
-pub mod fuzzy;
+pub use deck_engine::fuzzy;
 mod palette;
 mod peek;
 pub(crate) mod reveal;
