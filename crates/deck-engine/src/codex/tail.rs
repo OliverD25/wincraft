@@ -25,8 +25,12 @@ pub struct Tail {
     pub caught_up: bool,
 }
 
-/// The session file and what it adds up to.
 impl Tail {
+    /// The head was read: what the session is is known.
+    pub fn headed(&self) -> bool {
+        self.headed
+    }
+
     /// Reads what was appended to `path`. A file not read to its end yet
     /// takes its bytes from `budget` and stops when it is used up; the next
     /// read goes on from there. `head_only` stops after the head, for a
@@ -61,7 +65,7 @@ impl Tail {
             self.headed = true;
         }
         if head_only(rollout) {
-            return Ok(true);
+            return Ok(self.offset != before);
         }
         if len.saturating_sub(self.offset) > FIRST_WINDOW && !self.caught_up {
             self.offset = line_start_after(&mut file, len - FIRST_WINDOW, len)?;
@@ -84,10 +88,14 @@ impl Tail {
         let mut chunk = vec![0u8; CHUNK];
         file.seek(SeekFrom::Start(self.offset))?;
         while self.offset < to {
-            if !self.caught_up && *budget == 0 {
+            let mut most = (to - self.offset).min(CHUNK as u64);
+            if !self.caught_up {
+                most = most.min(*budget);
+            }
+            if most == 0 {
                 break;
             }
-            let most = (to - self.offset).min(CHUNK as u64) as usize;
+            let most = most as usize;
             let got = file.read(&mut chunk[..most])?;
             if got == 0 {
                 break;
