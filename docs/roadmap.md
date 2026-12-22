@@ -192,28 +192,9 @@ Done when:
 - ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
 Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
 
-## Stage D9: One name: Fleet
-
-Status: planned (planned 2026-12-22; released the same day in WinCraft 0.30.0 and Fleet 0.4.0; my-task 115 and one picture link are left)
-Size: M
-Goal: the old name ClaudeDeck is gone from everything in use, and nobody loses a group, a note, an icon or a hotkey.
-Scope:
-- the saved files move to new names at the first start; the old ones stay as a backup
-- the hidden id, the agent commands, the names Windows sees and the code folder; old commands still work
-- the documents, the pictures, the website and the design pages
-- a check that stops the old name from coming back
-- old records stay as they are; typing "claudedeck" still finds Fleet
-Done when:
-- the creator's groups, icons, notes, favorites, hotkeys and window place are the same after the update, in WinCraft and in Fleet
-- ✅ a failed update followed by a good one loses nothing (met 2026-12-22: src/core/renamed/tests.rs, and a trial with copies of real files)
-- ✅ an old agent command such as `claude_deck.open` still works (met 2026-12-22: src/core/renamed/tests.rs)
-- ✅ the check passes and runs before each release (met 2026-12-22: tests/one_name.rs)
-- the website, both GitHub pages and the design no longer show the old name (website and design done 2026-12-22; the README of OliverD25/fleet still loads its picture from the old folder)
-Links: plan [roadmap/stage-D9-one-name.md](roadmap/stage-D9-one-name.md)
-
 ## Stage D8: Two-part window
 
-Status: planned (released 2026-12-22 in WinCraft 0.31.0 and Fleet 0.5.0; the creator's tests 114 and 116 are left)
+Status: planned (released 2026-12-22 in WinCraft 0.31.0 and Fleet 0.5.0; the creator's test 114 is left)
 Size: M
 Goal: Fleet fills the screen: the list at the left, the picked session at the right.
 Scope:
@@ -224,9 +205,9 @@ Scope:
 - the page never waits for a chat's file (Fleet's constitution, principle 3)
 Done when:
 - Fleet maximizes and comes back to its old size and place
-- ✅ the arrow keys and a click change the session at the right, and Enter opens it (met 2026-12-22: src/plugins/fleet/tests/two_parts.rs; the mouse on a real window is in my-task 116)
+- ✅ the arrow keys and a click change the session at the right, and Enter opens it (met 2026-12-22: src/plugins/fleet/tests/two_parts.rs; the mouse on a real window: my-task 116)
 - ✅ a chat file of 300 MB does not slow the list or the page down (met 2026-12-22: a real chat of 1,020 MB was read in 3.7 seconds in the background; docs/agents-tasks-log/2026-12.md)
-- the creator has used the Stats page and says it is right
+- ✅ the creator has used the Stats page and says it is right (met 2026-12-22: my-task 116, the creator's word)
 Links: plan [roadmap/stage-D8-two-part-window.md](roadmap/stage-D8-two-part-window.md), design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D4: Separate Windows app
@@ -293,6 +274,26 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D9: One name: Fleet
+
+Status: done, 2026-12-22 (planned 2026-12-22; released in WinCraft 0.30.0 and Fleet 0.4.0; all 5 points ticked)
+Size: M
+Goal: the old name ClaudeDeck is gone from everything in use, and nobody loses a group, a note, an icon or a hotkey.
+Scope:
+- the saved files move to new names at the first start; the old ones stay as a backup
+- the hidden id, the agent commands, the names Windows sees and the code folder; old commands still work
+- the documents, the pictures, the website and the design pages
+- a check that stops the old name from coming back
+- old records stay as they are; typing "claudedeck" still finds Fleet
+Done when:
+- ✅ the creator's groups, icons, notes, favorites, hotkeys and window place are the same after the update, in WinCraft and in Fleet (met 2026-12-22: my-tasks 115 and 117 part A, the creator's word)
+- ✅ a failed update followed by a good one loses nothing (met 2026-12-22: src/core/renamed/tests.rs, and a trial with copies of real files)
+- ✅ an old agent command such as `claude_deck.open` still works (met 2026-12-22: src/core/renamed/tests.rs)
+- ✅ the check passes and runs before each release (met 2026-12-22: tests/one_name.rs)
+- ✅ the website, both GitHub pages and the design no longer show the old name (met 2026-12-22: live check of four pages and both READMEs, no hit; the picture loads from the new folder)
+Links: plan [roadmap/stage-D9-one-name.md](roadmap/stage-D9-one-name.md)
+Delivered: Fleet is the only name in use; saved files moved safely, and typing "claudedeck" still finds it.
 
 ### Stage D1: New name
 

@@ -1,8 +1,8 @@
 # Stage D9 'One name: Fleet'
 
-> **Released** · **3 of 5 points met**
+> **Done 2026-12-22** · **5 of 5 points met**
 > **Now:** WinCraft 0.30.0 and Fleet 0.4.0 are public, the website is live (2026-12-22).
-> **Blocked by:** my-task 115 (nothing is lost), and one picture link in the README of OliverD25/fleet
+> **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -99,12 +99,12 @@ goes live after step 6.
 
 ## Done when
 
-- after the update, the creator's groups, icons, notes, favorites, hotkeys and
+- ✅ after the update, the creator's groups, icons, notes, favorites, hotkeys and
   window place are the same as before, in WinCraft and in Fleet (a test task)
-- a failed update followed by a good one loses nothing (a test)
-- an old agent command such as `claude_deck.open` still works (a test)
-- the check of step 5 passes, and it runs before each release
-- fleet.intellekt.dev, both GitHub pages and the design no longer show the old name
+- ✅ a failed update followed by a good one loses nothing (a test)
+- ✅ an old agent command such as `claude_deck.open` still works (a test)
+- ✅ the check of step 5 passes, and it runs before each release
+- ✅ fleet.intellekt.dev, both GitHub pages and the design no longer show the old name
 
 ## Open questions
 
@@ -114,5 +114,6 @@ None.
 <summary>History (click to open)</summary>
 
 - 2026-12-22 · planned as detailed, after a count of all places and four answers of the creator
+- 2026-12-22 · done: the creator's word on my-task 115, and a live check that no public page shows the old name
 
 </details>

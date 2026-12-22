@@ -10,8 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2; do this first, WinCraft's own list is open now |
-| [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; it frees 113, 114 and 116 |
+| [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; it frees 113 |
+| [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2, in the window you have open now |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the other PC |
 
 ## Waiting
@@ -22,8 +22,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [107](#t107) | A real Codex chat and approval | the next Fleet version, with the card fix |
 | [117](#t117) | The Alt+Tab switch in Fleet | the next Fleet version |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | task 118 |
-| [114](#t114) | Fleet full screen: the maximize button | task 118 |
-| [116](#t116) | The two-part window: the picked chat at the right | task 118 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -246,7 +244,7 @@ you saw.
 <a id="t114"></a>
 ### 114. Fleet full screen: the maximize button (about 1 minute left)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 22:52: Fleet is not installed on this PC, and this test needs it.
+- **State:** Ready to test now, in WinCraft's own list or in Fleet. Checked 2026-12-22, 22:57: your screenshot shows the window maximized, with its **Restore** button.
 - **You do:** make Fleet full screen and small again, in four ways.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -274,73 +272,10 @@ you saw.
   tried: the double-click and the keys, because agents do not press keys on your PC.
 
 </details>
-<a id="t115"></a>
-### 115. Nothing of yours is lost after the rename (about 1 minute left)
-
-- **State:** Ready to test now, before task 118. Checked 2026-12-22, 22:52: Fleet is not installed, so the list on your screen is WinCraft's own; its file has 40 groups, 5 icons and 1 note.
-- **You do:** look at WinCraft's own list.
-- **Next:** step 2
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] 1. Fleet has your list as before (2026-12-22; your word, task 117 part A)
-- [ ] 2. Press `Win+Alt+X`. If Fleet is installed again already, first right-click its
-   tray icon and click **Quit Fleet**. Expect: WinCraft's list opens with your groups,
-   icons, notes and favorites. Icons you added only in Fleet are not in it (Fleet has 7,
-   WinCraft has 5).
-
-**Report:** "115 done", or what is missing. Nothing is deleted: the old files stay.
-
-**Done when:** step 2 shows what you had before.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you asked that the old name ClaudeDeck is gone from everything in use.
-  Your saved files moved to new names. This is your last check for roadmap
-  stage D9 (one name: Fleet).
-- **Agent can check:** `fleet.moved.json` in the `plugins` folder of WinCraft and
-  of Fleet, and the number of groups in `fleet.list.json` (40 on 2026-12-22).
-
-</details>
-
-<a id="t116"></a>
-### 116. The two-part window: the picked chat at the right (about 3 minutes left)
-
-- **State:** Wait: task 118. Checked 2026-12-22, 22:52: Fleet is not installed on this PC, and this test needs it.
-- **You do:** try three things, and say whether the page at the right is what you want.
-- **Next:** step 3
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] 1-2. The list at the left, the picked chat's page at the right (2026-12-22; your screenshot)
-- [ ] 3. Press `Down` a few times. Expect: the page follows the list at once. For a
-   very long chat some numbers say **counting…** for a few seconds.
-- [x] 4. One click opens a chat (2026-12-22; your word, task 117 part B)
-- [ ] 5. In the page, click one of your tasks. Expect: the task list opens at it.
-- [ ] 6. Press `Ctrl+E` twice. Expect: the right part goes away and comes back.
-- [x] 7. The line between the parts moves, and Fleet keeps it (2026-12-22; the saved width is 470, it starts at 360)
-- [ ] 8. Look at one chat you know well. Are the numbers believable? Which of them do
-   you not need, and what do you miss?
-
-**Report:** "116 done", or the step that looked wrong, and your answer to step 8.
-
-**Done when:** steps 3, 5 and 6 work, and you say the page is right.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you chose layout C, "work first", for a Fleet that fills the screen
-  (roadmap stage D8, the two-part window). Your word closes the stage.
-- **Checked by the agent:** on a test copy: opening, picking with the keys, a narrow and
-  a wide window, and a chat of 1,020 MB (read in under 4 seconds).
-
-</details>
-
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 
-- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:52: not public yet; 0.6.0 has no such switch.
+- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:57: your screenshot is WinCraft's own list of 0.32.0, which has no such switch.
 - **You do:** try the new Alt+Tab switch, and say which button you used for the update.
 - **Next:** Part D, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
