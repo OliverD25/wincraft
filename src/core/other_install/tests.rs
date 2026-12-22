@@ -120,3 +120,19 @@ fn wincraft_offers_what_fits_and_fleet_offers_nothing() {
     as_app(&FLEET, || assert_eq!(offer(), None));
     INSTALLED.set(false);
 }
+
+/// Downloads the real newest Fleet and checks it, and installs nothing.
+#[test]
+#[ignore = "asks GitHub"]
+fn the_real_fleet_downloads_and_passes_its_checksum() {
+    let dir = std::env::temp_dir().join(format!("wincraft-other-real-{}", std::process::id()));
+    let mut seen = 0;
+    let result = install_from(&FLEET, &update::Web, &dir, &mut |exe| {
+        seen = std::fs::metadata(exe).unwrap().len();
+        println!("{seen} bytes, sha256 {}", sha256::of_file(exe).unwrap());
+        Ok(install::DONE)
+    });
+    assert_eq!(result, Ok(()));
+    assert!(seen > 5_000_000, "{seen} bytes");
+    assert!(!dir.exists(), "nothing is left behind");
+}
