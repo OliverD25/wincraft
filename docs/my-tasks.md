@@ -10,8 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [117](#t117) | Update Fleet to 0.6.1 from its own window, and the Alt+Tab switch | 3 min | Part C, step 1; do this first |
-| [107](#t107) | A real Codex chat and approval | 8 min | step 9, right after 117 |
+| [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
+| [107](#t107) | A real Codex chat and approval | 6 min | step 10 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
@@ -107,11 +107,11 @@ wrong.
 </details>
 
 <a id="t107"></a>
-### 107. Try a real Codex chat and approval in Fleet (about 8 minutes)
+### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
 
-- **State:** Ready to test, on Fleet 0.6.1. Checked 2026-12-22: 0.6.1 is public and has the fix for Codex rows; 0.6.0 runs here.
+- **State:** Ready to test. Checked 2026-12-22, 21:57: Fleet 0.6.1 runs here, and the Codex row shows.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
-- **Next:** update Fleet (task 117), then Part B, step 9
+- **Next:** Part B, step 10
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -132,9 +132,7 @@ mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex
 
 Try it:
 
-- [ ] 9. Type `Say hello in one line` and press `Enter`. You see: a new row in
-   Fleet, with **Codex** in grey after its name. The other rows now show
-   **Claude Code** in grey.
+- [x] 9. The Codex chat has its row, and the others say **Claude Code** (2026-12-22; your screenshot)
 - [ ] 10. Click another window (not the terminal), then click back once and type
     in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word
     hi in it. Ask me for approval.` Press `Enter` and at once click the Fleet
@@ -337,11 +335,11 @@ you saw.
 </details>
 
 <a id="t117"></a>
-### 117. Update Fleet from its own window (about 3 minutes)
+### 117. Update Fleet from its own window (about 1 minute left)
 
-- **State:** Ready to test. Checked 2026-12-22, 21:35: 0.6.0 runs here; it last looked at 21:14, before 0.6.1 came out at 21:23.
-- **You do:** update Fleet once from its own window, then try the new Alt+Tab switch.
-- **Next:** Part C, step 1
+- **State:** Ready to test. Checked 2026-12-22, 21:57: Fleet updated itself to 0.6.1 at 21:54, and the button is gone.
+- **You do:** try the new Alt+Tab switch, and say which button you used for the update.
+- **Next:** Part D, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -349,19 +347,9 @@ you saw.
 - [x] Part A: Fleet updated from WinCraft's palette (2026-12-22; your word)
 - [x] Part B: one click and the task times (2026-12-22; your word)
 
-**Part C: from Fleet's own window.** State: Ready to test.
-Do not update from the palette or the tray first, or there is nothing left to test.
+- [x] Part C: Fleet updated to 0.6.1 from its own window (2026-12-22, 21:54; the log and your screenshot)
 
-- [ ] 1. Right-click Fleet's tray icon (next to the clock) and click **Check for updates**.
-   Expect: Fleet's Settings open on **About**, and after a few seconds it shows 0.6.1.
-   Do not click **Update now** there. Close Settings.
-   Open Fleet with `Win+Alt+X`. Expect: at the top right, left of the gear, the button
-   **Update to 0.6.1**.
-- [ ] 2. Click the button, or press `Ctrl+U`. Expect: the panel shows the download, the
-   window closes, and it opens again at the same place with the same chat picked.
-- [ ] 3. Look at the top right again. Expect: the button is gone.
-
-**Part D: the Alt+Tab switch.** State: Ready to test, after Part C.
+**Part D: the Alt+Tab switch.** State: Ready to test.
 
 - [ ] 1. In Fleet press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** (under
    **Stay on top**). Expect: Fleet's window stays where it is, its taskbar button goes
