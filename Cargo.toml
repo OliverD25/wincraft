@@ -78,6 +78,10 @@ winresource = "=0.1.31"
 [workspace]
 members = ["crates/deck-engine"]
 
+# Panics keep file and line; a rebuild for the tests is about a third faster.
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 opt-level = "z"
 lto = true
