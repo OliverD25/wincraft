@@ -476,8 +476,8 @@ and updating never touch your PATH. To run `wincraft` from any terminal, press
 `wincraft path remove` (or the same button) and `--uninstall` take the entry out
 again, and `wincraft path status` says where it stands. `wincraft tasks list`
 reads the tasks that wait for you in each project's `docs/my-tasks.md`, as
-WinCraft Chats' **Tasks** tab shows them; it only reads files, so WinCraft need
-not be running.
+WinCraft Chats' **Tasks** tab shows them. This command only reads files, so WinCraft
+need not be running; `wincraft tasks tick` changes the box of one step in the file.
 
 ```
 wincraft describe --goal "change a hotkey"
