@@ -14,7 +14,7 @@ Stop running half a dozen background utilities that fight over keyboard hooks, e
 ### Why Power Users Choose WinCraft
 * **Zero-Friction Setup:** No installer wizards, no MSI bloat, no admin rights required. Download `wincraft.exe` and run it portably, or run `wincraft.exe --install` once to register it cleanly in your Start Menu and startup tasks.
 * **Unified Host Architecture:** One lightweight process owns the tray icon, the autostart entry, global hotkeys (including multi-key chords like `Win+Alt+K, S`), the command palette, and the settings UI.
-* **Nine Built-In Power Plugins:** Ships with **ScreenDimmer**, **ShortcutManager**, **LayoutKeeper**, **WindowDeck**, **LanguageIndicator**, **WindowNamer**, **QuickJump**, **QuickActions**, and **Bitwarden** out of the box.
+* **Ten Built-In Power Plugins:** Ships with **ScreenDimmer**, **ShortcutManager**, **LayoutKeeper**, **WindowDeck**, **LanguageIndicator**, **WindowNamer**, **QuickJump**, **QuickActions**, **Bitwarden**, and **Fleet** out of the box.
 * **1-Trait Extensibility:** Features are written as plugins that plug into a single Rust trait, so adding a new tool in an afternoon never means touching Win32 plumbing or writing UI code.
 * **100% Local, One File per Plugin:** No telemetry, no accounts, and a separate JSON config file per plugin, so a bad edit costs one plugin, never your whole setup.
 
@@ -95,7 +95,7 @@ WinCraft checks GitHub for a newer release every hour, about 30 seconds after th
 
 ---
 
-## The Nine Built-In Plugins
+## The Ten Built-In Plugins
 
 ### 1. ScreenDimmer
 
@@ -208,6 +208,12 @@ While an action is selected, the palette's inspector shows its live state and wh
 ### 9. Bitwarden
 
 Searches your Bitwarden vault in the palette through the official Bitwarden CLI (`bw`), which you install and sign in to yourself. Press `Win+Alt+Q`, or type `bw` and a space: only then does the palette search the vault, never in a normal search. `Enter` copies the password, `Shift+Enter` the username, `Ctrl+Enter` the 2FA code, and `Tab` opens the site. A copied password or 2FA code is kept out of Windows clipboard history and cloud sync and cleared after 30 seconds, if it is still on the clipboard. WinCraft asks for your master password in a small box of its own, keeps the session key in memory only, and locks the vault again when Windows locks, when WinCraft quits, or with **Bitwarden: Lock**. [Full README](src/plugins/bitwarden/README.md)
+
+### 10. Fleet
+
+Shows all your Claude Code chats in one small window, with what each one is doing: it needs your approval, asks you something, works, or is done. `Win+Alt+X` opens it with the chat that has waited longest already picked, and `Enter` goes there. Questions and approvals can be answered from a card above the taskbar.
+
+The page with a demo you can click: [fleet.intellekt.dev](https://fleet.intellekt.dev/). Details: [the plugin's README](src/plugins/claude_deck/README.md). Fleet was called ClaudeDeck before 0.25.0. It is not made or endorsed by Anthropic.
 
 ---
 
