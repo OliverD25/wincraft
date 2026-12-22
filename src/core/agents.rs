@@ -11,7 +11,7 @@ use deck_engine::engine::Engine;
 use deck_engine::host::Host;
 use deck_engine::time::Slot;
 
-use crate::core::{claude_usage, write_later};
+use crate::core::{claude_usage, config, write_later};
 
 static CLAUDE: LazyLock<Arc<Claude>> =
     LazyLock::new(|| Arc::new(Claude::new(places(), Arc::new(Pc))));
@@ -58,6 +58,10 @@ impl Host for Pc {
 
     fn save(&self, path: &Path, text: String, what: &'static str) {
         write_later::write_later(path.to_path_buf(), text, what);
+    }
+
+    fn write(&self, path: &Path, text: &str) -> Result<(), String> {
+        config::write_atomic(path, text)
     }
 
     /// Lowers the thread's CPU and disk priority, so the first pass over

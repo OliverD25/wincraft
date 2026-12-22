@@ -42,7 +42,7 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
                     Kind::Waiting => attention.session_wait(session, ask),
                     Kind::Answered => {
                         attention.session_answered(session);
-                        claude_hold::note_answered(session, clock::now_ms());
+                        claude_hold::desk().note_answered(session, clock::now_ms());
                     }
                 }
             });
@@ -61,7 +61,7 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
 /// ClaudeDeck's card. Answers `claude_hold::reply_code` of the seconds;
 /// 1 is no hold.
 fn hold(bytes: &[u8]) -> LRESULT {
-    let hold_s = claude_hold::hold();
+    let hold_s = claude_hold::desk().hold();
     let request = claude_waits::decode_text(bytes).and_then(|id| {
         let dir = claude_hold::dir_in(&crate::core::claude_hook::state_dir());
         claude_hold::read_request(&dir, &id)
@@ -78,11 +78,12 @@ fn hold(bytes: &[u8]) -> LRESULT {
     let quiet = crate::core::notice::quiet::now();
     let away = crate::core::away::user_away();
     let secs = claude_hold::agree(hold_s, front, quiet, fits, away);
-    let why = claude_hold::refusal(hold_s, front, quiet, fits, away).unwrap_or("held");
+    let why = claude_hold::refusal(hold_s, front, quiet, fits, away)
+        .map_or("held", claude_hold::refusal_words);
     let detail = chat_in_front(&matched, &request.session);
     log::info!("claude hold: {} for {} s ({why}{detail})", request.id, secs);
     if secs > 0 {
-        claude_hold::push_new(&request.id);
+        claude_hold::desk().push_new(&request.id);
         crate::core::host::post_to_plugins(claude_hold::POST_ID);
     }
     claude_hold::reply_code(secs)
@@ -101,7 +102,9 @@ fn chat_in_front(matched: &[super::claude::Matched], session: &str) -> String {
     } else {
         0
     };
-    let ago = claude_hold::answered_at(session).map(|at| clock::now_ms().saturating_sub(at));
+    let ago = claude_hold::desk()
+        .answered_at(session)
+        .map(|at| clock::now_ms().saturating_sub(at));
     format!(
         ": {}",
         claude_hold::chat_front_detail(window.hwnd, &window.title, window.by, under == front, ago)

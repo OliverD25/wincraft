@@ -83,7 +83,7 @@ impl ClaudeDeck {
             .lock()
             .is_ok_and(|shared| shared.settings.answer);
         let hold = if on && answer { self.hold_s() } else { 0 };
-        claude_hold::set_hold(hold);
+        claude_hold::desk().set_hold(hold);
         if hold == 0 {
             self.pass_all();
         }
@@ -105,12 +105,12 @@ impl ClaudeDeck {
 
     /// The hook held new requests: they go on the board.
     pub(in crate::plugins::claude_deck) fn take_held(&mut self) {
-        let ids = claude_hold::take_new();
+        let ids = claude_hold::desk().take_new();
         if ids.is_empty() {
             return;
         }
         let now = clock::now_ms();
-        let hold_s = claude_hold::hold();
+        let hold_s = claude_hold::desk().hold();
         if let Ok(mut board) = self.notice.answers.lock() {
             let dir = board.dir();
             claude_hold::sweep(&dir, now);
@@ -143,7 +143,9 @@ impl ClaudeDeck {
         let Ok(mut board) = self.notice.answers.lock() else {
             return false;
         };
-        board.tick(now, alive, claude_hold::answered_since);
+        board.tick(now, alive, |session, since| {
+            claude_hold::desk().answered_since(session, since)
+        });
         let holding = board.open().next().is_some();
         for held in &board.held {
             let Some((end, at)) = held.end else {
