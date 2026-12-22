@@ -51,8 +51,8 @@ Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-an
 
 1. ✅ The measurements (2026-12-22): a hook can find its Windows Terminal window, a Codex approval can be allowed or denied from outside, and a killed session sends no end · S
 2. ✅ The Codex adapter in the engine (`crates/deck-engine/src/codex`): its session files, its hook events, its resume and fork commands (2026-12-22). Not connected to the app yet. It cannot read sessions that Codex packed (`.jsonl.zst`), and it does not count tokens · M
-3. Terminal sessions of Claude Code as rows. The hook sends the id of the agent's process; a row leaves the list when the session ends or that process is gone · M
-4. `Enter` brings the terminal's window to the front: from the agent's process to its console window, then to the window that owns it. The right tab is a best effort. When no window is found, Fleet says so · M
+3. ✅ Terminal sessions of Claude Code as rows (2026-12-22). The hook writes a small file per session, with the agent's process; a row leaves the list when the session ends or that process is gone. Tested with made-up hook events, not yet with a real session · M
+4. ✅ `Enter` brings the terminal's window to the front: from the agent's process to its console window, then to the window that owns it. The right tab is a best effort. When no window is found, Fleet says so (2026-12-22; the window and the tab are found and picked in a test, a real press is not tested yet) · M
 5. **Connect to Codex** on the settings page, with its own backup and undo. The command in Codex's file must not start with a quote. The page says that Codex asks once to trust the hook (`/hooks`) · M
 6. A Codex approval on the answer card, with Allow and Deny · M
 7. The agent's name in grey on a row, only when the list has more than one agent, and a filter by agent (options: design/fleet/agent-mark-options.png, my-task 104) · S
@@ -70,5 +70,6 @@ Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-an
 - 2026-12-22 · planned as draft
 - 2026-12-22 · adjusted: the measured facts, the Codex adapter first, the end of a session by its process
 - 2026-12-22 · step 2 done
+- 2026-12-22 · steps 3 and 4 done; the points wait for a try with a real session
 
 </details>

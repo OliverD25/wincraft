@@ -67,7 +67,8 @@ fn hold(bytes: &[u8]) -> LRESULT {
     let Some(request) = request.filter(|_| hold_s > 0) else {
         return claude_hold::reply_code(0);
     };
-    let matched = super::claude::windows_of_session_how(&request.session);
+    let mut matched = super::claude::windows_of_session_how(&request.session);
+    matched.extend(super::claude::terminal_of_session(&request.session));
     let hwnds: Vec<isize> = matched.iter().map(|window| window.hwnd).collect();
     let front = claude_hold::front_now(&hwnds).front;
     let fits = crate::core::claude_hook::settings::settings_path().is_some_and(|path| {

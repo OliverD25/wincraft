@@ -22,6 +22,7 @@ mod links;
 pub mod sessions;
 mod setting;
 pub mod tail;
+mod terminals;
 #[cfg(test)]
 mod tests;
 mod tools;
@@ -34,9 +35,11 @@ pub use adapter::told;
 pub use links::chat_link;
 
 use crate::host::Host;
+use crate::terminal;
 use sessions::files::SessionFiles;
 use sessions::{Popout, Session};
 use setting::Setting;
+use terminals::Terminals;
 use transcripts::Transcripts;
 use usage::reader::Reader;
 
@@ -50,6 +53,8 @@ pub struct Places {
     pub projects: Option<PathBuf>,
     /// The user's `settings.json`.
     pub settings: Option<PathBuf>,
+    /// The files the hook writes for sessions in a terminal.
+    pub terminals: Option<PathBuf>,
     /// The engine's own file with the tokens counted so far.
     pub book: Option<PathBuf>,
 }
@@ -58,6 +63,7 @@ pub struct Claude {
     places: Places,
     host: Arc<dyn Host>,
     files: SessionFiles,
+    terminals: Terminals,
     pub transcripts: Transcripts,
     setting: Setting,
     /// The one reader of tokens, while someone holds it.
@@ -81,6 +87,7 @@ impl Claude {
             places,
             host,
             files: SessionFiles::default(),
+            terminals: Terminals::default(),
             transcripts: Transcripts::default(),
             setting: Setting::default(),
             tokens: Mutex::new(Weak::new()),
@@ -103,6 +110,9 @@ impl Claude {
     /// The `cliSessionId` of the chat with this session id, which names its
     /// transcript. None when the chat is not known or has none yet.
     fn cli_of(&self, id: &str) -> Option<String> {
+        if let Some(session) = id.strip_prefix(terminal::PREFIX) {
+            return Some(session.to_string());
+        }
         self.files.cli_of(id)
     }
 
@@ -137,6 +147,10 @@ impl Claude {
     pub fn read_now(&self) {
         if let Some(app) = &self.places.app {
             self.files.read(app, &*self.host, &self.stop);
+        }
+        if let Some(folder) = &self.places.terminals {
+            let (in_app, _) = self.sessions();
+            self.terminals.read(folder, &*self.host, &in_app);
         }
     }
 

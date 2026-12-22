@@ -1,9 +1,11 @@
 //! What the engine asks of the app it runs in: the clock, the local day,
-//! and writing a file safely. Each system does these its own way.
+//! writing a file safely, and what only the system knows about processes.
+//! Each system does these its own way.
 
 use std::path::Path;
 use std::time::Duration;
 
+use crate::terminal::{Process, Program};
 use crate::time::Slot;
 
 pub trait Host: Send + Sync {
@@ -32,6 +34,28 @@ pub trait Host: Send + Sync {
     /// Gives the calling thread a low priority: it only counts in the
     /// background and must not slow the PC.
     fn calm(&self) {}
+
+    /// A variable of this process's environment.
+    fn variable(&self, _name: &str) -> Option<String> {
+        None
+    }
+
+    /// The nearest process above this one that `wanted` picks.
+    fn parent(&self, _wanted: &dyn Fn(&Program) -> bool) -> Option<Process> {
+        None
+    }
+
+    /// Whether this very process still runs, not a later one with its
+    /// number. True when the system cannot tell.
+    fn runs(&self, _process: &Process) -> bool {
+        true
+    }
+
+    /// The console window the process writes to, as a number of the system;
+    /// 0 when it has none.
+    fn console(&self, _process: &Process) -> i64 {
+        0
+    }
 }
 
 #[cfg(test)]
@@ -44,11 +68,18 @@ pub(crate) mod fake {
     use std::time::Duration;
 
     use super::Host;
+    use crate::terminal::{Process, Program};
     use crate::time::Slot;
 
     #[derive(Default)]
     pub struct Fake {
         up: Mutex<Duration>,
+        /// The clock, in Unix ms; 0 is the real one.
+        pub now: Mutex<u64>,
+        pub variables: Mutex<Vec<(&'static str, &'static str)>>,
+        /// The processes above this one, nearest first, with their path and
+        /// command line. They run while they are in this list.
+        pub parents: Mutex<Vec<(Process, &'static str, &'static str)>>,
     }
 
     impl Fake {
@@ -58,6 +89,36 @@ pub(crate) mod fake {
     }
 
     impl Host for Fake {
+        fn now_ms(&self) -> u64 {
+            match *self.now.lock().unwrap() {
+                0 => crate::time::now_ms(),
+                now => now,
+            }
+        }
+
+        fn variable(&self, name: &str) -> Option<String> {
+            let variables = self.variables.lock().unwrap();
+            let known = variables.iter().find(|(known, _)| *known == name)?;
+            Some(known.1.to_string())
+        }
+
+        fn parent(&self, wanted: &dyn Fn(&Program) -> bool) -> Option<Process> {
+            let parents = self.parents.lock().unwrap();
+            parents
+                .iter()
+                .find(|(_, path, command)| wanted(&Program { path, command }))
+                .map(|(process, ..)| *process)
+        }
+
+        fn runs(&self, process: &Process) -> bool {
+            let parents = self.parents.lock().unwrap();
+            parents.iter().any(|(known, ..)| known == process)
+        }
+
+        fn console(&self, process: &Process) -> i64 {
+            i64::from(process.pid) * 10
+        }
+
         fn uptime(&self) -> Duration {
             *self.up.lock().unwrap()
         }

@@ -17,7 +17,7 @@ use crate::core::claude_sessions::{self, Popout, Session, ShownWindow};
 use crate::core::claude_waits::Ask;
 use crate::core::claude_windows::{self, session_for, shown_window, ChatWindow};
 use crate::core::ui_bridge::ArrangeWindow;
-use crate::core::{claude_waits, server_jobs, windows_list};
+use crate::core::{claude_waits, server_jobs, terminal_window, windows_list};
 
 /// ClaudeDeck reads the background jobs only of chats active this recently,
 /// so a long list of old chats never has its transcripts read.
@@ -83,7 +83,7 @@ pub(super) fn publish_chat_windows() {
     let by_size = claude_sessions::match_by_size(&shown, &sessions, &popouts);
     let (windows, waits) = ATTENTION.with(|attention| {
         let attention = attention.borrow();
-        let windows: Vec<ChatWindow> = shown
+        let mut windows: Vec<ChatWindow> = shown
             .iter()
             .filter_map(|seen| {
                 let session = session_for(&sessions, &popouts, &by_size, seen)?;
@@ -103,7 +103,14 @@ pub(super) fn publish_chat_windows() {
                 })
             })
             .collect();
-        let waits = windowless_waits(&sessions, &windows, |cli| attention.session_waiting(cli));
+        let mut waits = windowless_waits(&sessions, &windows, |cli| attention.session_waiting(cli));
+        for chat in terminal_chats(|session| attention.session_waiting(session)) {
+            if chat.hwnd != 0 {
+                windows.push(chat);
+            } else if chat.waiting_since.is_some() {
+                waits.push(chat);
+            }
+        }
         (windows, waits)
     });
     engine().watch_shown(
@@ -120,6 +127,24 @@ pub(super) fn publish_chat_windows() {
         claude_windows::publish(Vec::new());
         claude_windows::publish_waits(Vec::new());
     }
+}
+
+/// The sessions in a terminal, each with the window of its terminal (0 when
+/// it is not known) and its wait. Tabs of one window give it more than once.
+fn terminal_chats(waiting: impl Fn(&str) -> Option<(u64, Ask)>) -> Vec<ChatWindow> {
+    engine()
+        .terminals()
+        .into_iter()
+        .map(|(chat, running)| {
+            let wait = waiting(&running.session);
+            ChatWindow {
+                hwnd: terminal_window::window_of(&running.console),
+                session_id: chat.to_string(),
+                waiting_since: wait.map(|(since, _)| since),
+                approval: wait.is_some_and(|(_, ask)| ask == Ask::Approval),
+            }
+        })
+        .collect()
 }
 
 /// The visible windows of the Claude app, as the matching sees them.
@@ -173,6 +198,18 @@ pub(super) struct Matched {
     pub hwnd: isize,
     pub title: String,
     pub by: &'static str,
+}
+
+/// The window of the terminal this session runs in, while it is on screen.
+pub(super) fn terminal_of_session(session: &str) -> Option<Matched> {
+    let terminals = engine().terminals();
+    let (_, running) = terminals.iter().find(|(_, r)| r.session == session)?;
+    let hwnd = terminal_window::window_of(&running.console);
+    (hwnd != 0).then(|| Matched {
+        hwnd,
+        title: windows_list::window_text(hwnd as HWND),
+        by: "terminal",
+    })
 }
 
 /// `windows_of_session`, with how each window was matched.

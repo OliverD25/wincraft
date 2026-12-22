@@ -159,8 +159,9 @@ pub fn can_show_in_app(line: &ChatLine) -> bool {
 /// a family; a fork stays under its chat. A favorite keeps "Move to group":
 /// it picks the group the chat goes back to when it is removed.
 pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
-    // A fork running in a terminal: only bring it forward or copy its name.
-    if line.chat.terminal.is_some() {
+    // A terminal window with no session its agent tells about: only bring it
+    // forward or copy its name.
+    if line.chat.only_a_window() {
         return vec![Item::Open, Item::Copy];
     }
     let mut items = Vec::new();
@@ -298,9 +299,11 @@ fn numbers(ui: &mut Ui, own: Option<usize>) -> Option<Choice> {
     pick
 }
 
-/// Copy, and Rename for a chat the app still lists.
+/// Copy, and Rename for a chat the app still lists: a session in a
+/// terminal is in no app that could rename it.
 fn copy_rename(line: &ChatLine) -> Vec<Item> {
     match line.chat.away {
+        _ if line.chat.terminal.is_some() => vec![Item::Copy],
         None => vec![Item::Copy, Item::RenameChat],
         Some(_) => vec![Item::Copy],
     }
@@ -312,6 +315,7 @@ fn keep_item(line: &ChatLine) -> Option<Item> {
 
 fn fork_item(line: &ChatLine) -> Vec<Item> {
     match line.chat.fork {
+        Some(_) if line.chat.terminal.is_some() => vec![Item::Fork],
         Some(_) => vec![Item::Fork, Item::ForkInApp],
         None => Vec::new(),
     }

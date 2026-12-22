@@ -13,7 +13,7 @@ use crate::files::strip_bom;
 use crate::json::Json;
 
 mod answer;
-mod turn;
+pub(super) mod turn;
 
 pub use answer::output;
 
@@ -30,6 +30,7 @@ struct Input {
     notification_type: Option<String>,
     last_assistant_message: Option<String>,
     tool_input: Option<Json>,
+    model: Option<Json>,
 }
 
 fn filled(text: Option<String>) -> Option<String> {
@@ -78,6 +79,13 @@ pub fn call(input: &str) -> Option<HookCall> {
         },
         name,
         asks,
+        model: filled(
+            input
+                .model
+                .as_ref()
+                .and_then(Json::as_str)
+                .map(str::to_string),
+        ),
     })
 }
 

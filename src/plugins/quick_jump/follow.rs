@@ -12,16 +12,16 @@ use super::pins::Pin;
 /// Titles a window has before it shows anything; a pin never follows one.
 const PLACEHOLDERS: [&str; 3] = ["untitled", "new tab", "new window"];
 
-/// The link that opens the pin's Claude chat, when it remembers one the
-/// Claude app takes.
-pub fn chat_link(pin: &Pin) -> Option<String> {
-    pin.claude_session.as_deref().and_then(agents::chat_link)
+/// Whether a jump can show the pin's chat while it has no window: by its
+/// link in the Claude app, or in the terminal it runs in.
+pub fn opens_chat(pin: &Pin) -> bool {
+    pin.claude_session.as_deref().is_some_and(agents::can_show)
 }
 
 /// What a jump does when the pin has no open window.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Closed {
-    /// Open the chat (its sessionId) in the Claude app by its link.
+    /// Show the chat with this id: in the Claude app, or in its terminal.
     OpenChat(String),
     /// Start the program.
     Start,
@@ -30,8 +30,8 @@ pub enum Closed {
 }
 
 pub fn when_closed(pin: &Pin) -> Closed {
-    match (chat_link(pin), &pin.claude_session) {
-        (Some(_), Some(id)) => Closed::OpenChat(id.clone()),
+    match &pin.claude_session {
+        Some(id) if opens_chat(pin) => Closed::OpenChat(id.clone()),
         _ if pin.start => Closed::Start,
         _ => Closed::Tell,
     }

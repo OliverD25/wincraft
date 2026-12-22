@@ -409,9 +409,14 @@ impl Engine {
     /// in it. False, with the reason in the log, when that did not work.
     fn open_chat(&mut self, slot: usize, pin: &Pin, id: &str) -> bool {
         let place = pins::place_name(slot);
+        let in_terminal = agents::terminal_of(id).is_some();
         if !agents::show_chat(id) {
             log::warn!("QuickJump: the chat of {place} did not open by its link");
             return false;
+        }
+        if in_terminal {
+            log::info!("QuickJump: bringing the terminal of {place} forward");
+            return true;
         }
         log::info!("QuickJump: opening the chat of {place} by its link");
         self.notify(notice::opening_chat(pin.name()), None);

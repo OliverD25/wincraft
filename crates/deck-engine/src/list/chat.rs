@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use super::mark::Mark;
 use crate::age::Age;
 use crate::chats::{Activity, Ask, ChatId, ChatRecord, Doing, Fork, Wait, WindowRef};
+use crate::terminal;
 
 /// One chat, as the deck needs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,7 +32,7 @@ pub struct Chat {
     pub full: Option<String>,
     /// What "Fork in a terminal" needs; None when the chat cannot be forked.
     pub fork: Option<Fork>,
-    /// Set for a fork running in a terminal: where it runs.
+    /// Set for a chat that runs in a terminal: where it runs.
     pub terminal: Option<String>,
     /// The chat has a reply the user has not seen (the News tab): its row
     /// gets an amber dot after the name.
@@ -68,6 +69,13 @@ pub enum Away {
 const QUIET_MEANS_IDLE_MS: u64 = 60 * 60 * 1000;
 
 impl Chat {
+    /// A terminal window the app lists itself (a fork it started), with no
+    /// session its agent tells about: it can be brought forward, and nothing
+    /// is saved for it.
+    pub fn only_a_window(&self) -> bool {
+        self.terminal.is_some() && !terminal::is_terminal(&self.id)
+    }
+
     /// The chat an agent's files and its wait give: its status and how long
     /// it has it. The age of an idle chat follows the cold time `cold_ms`.
     /// What only the app knows (the window, the last words, the context)

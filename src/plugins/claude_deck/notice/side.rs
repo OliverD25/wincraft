@@ -94,7 +94,17 @@ pub(super) fn open(wait: &Waiting) {
                     window_actions::activate(hwnd as HWND);
                 }
             }
-            _ => open_app::open_without_window(&wait.id, &wait.title),
+            way => {
+                // This thread got the hotkey or the click, so Windows lets
+                // it bring the window forward at once; the tab comes after.
+                let known = window.filter(|_| way == OpenWay::Terminal);
+                if let Some(hwnd) = known {
+                    if may_activate(hwnd, &claude_windows::latest(), false) {
+                        window_actions::activate(hwnd as HWND);
+                    }
+                }
+                open_app::open_without_window(&wait.id, &wait.title);
+            }
         },
         Way::Server { server, folder } => servers::open_terminal(server, folder.as_deref()),
     }

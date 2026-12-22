@@ -24,6 +24,7 @@ use crate::card::form::Question;
 use crate::chats::{Activity, ChatRecord, Fork};
 use crate::hold::Reply as Answer;
 use crate::list::chat::Fill;
+use crate::terminal::{Console, Program, Running};
 use event::{Event, What};
 use hook::{Asks, HookCall};
 use tokens::TokenCount;
@@ -110,6 +111,24 @@ pub trait Agent: Send + Sync {
         self.event(input).map(HookCall::from)
     }
 
+    /// Whether the hook runs for a session a person uses in a terminal: not
+    /// for one of the tool's own app, and not for a run without a person.
+    /// `variable` reads the hook's environment.
+    fn in_terminal(&self, _variable: &dyn Fn(&str) -> Option<String>) -> bool {
+        false
+    }
+
+    /// Whether this program is the tool itself. The hook looks for it among
+    /// the processes above its own.
+    fn is_program(&self, _program: &Program) -> bool {
+        false
+    }
+
+    /// The sessions listed now that run in a terminal.
+    fn terminals(&self) -> Vec<Running> {
+        Vec::new()
+    }
+
     /// Whether the turn that just ended leaves the user a question.
     fn turn_asks(&self, event: &Event) -> bool {
         matches!(&event.what, What::TurnEnded(Some(text)) if hook::last_paragraph_asks(text))
@@ -171,6 +190,8 @@ pub struct Told {
     pub context: Option<Fill>,
     /// None when the chat cannot be forked in a terminal.
     pub fork: Option<Fork>,
+    /// Set while the chat runs in a terminal: the folder it runs in.
+    pub terminal: Option<String>,
 }
 
 /// The end of one session's records.
@@ -190,6 +211,8 @@ pub enum Open {
     Link(String),
     /// A command to run in a terminal.
     Run(Command),
+    /// It runs in a terminal now: that terminal comes to the front.
+    Terminal(Console),
 }
 
 /// A command line, in parts.

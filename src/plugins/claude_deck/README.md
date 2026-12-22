@@ -32,7 +32,8 @@ and which one is idle.
   does nothing.
 - The header shows how many chats need approval, ask you, work, or are done.
   **Only open windows** lists the chats that have a window open, the kept
-  chats, and the chats that ask you or need approval. The pin
+  chats, the sessions that run in a terminal, and the chats that ask you
+  or need approval. The pin
   keeps Fleet above other windows. The arrow button switches to mini
   mode. When the four counts need the room, the switch's label goes and its
   tooltip names it.
@@ -142,6 +143,9 @@ How WinCraft tells each status:
   "Connected to Claude Code" or "Not connected". An older hook of your own
   can still call `wincraft.exe --waiting` (with `--kind approval` for a
   permission prompt).
+- **A session you run in a terminal**: the same hook writes it down (see
+  "Sessions in a terminal" below), with the time of your message and of the
+  turn's end; the rest comes from its transcript, as for any chat.
 - **Working**, **Background**, **Idle**: the same rules as WindowDeck.
   One addition: a chat that was active in the last hour and whose
   transcript ends in a message or a tool shows **Working**, because the
@@ -981,7 +985,41 @@ with a small terminal icon, and its status is read from its own transcript
 row to bring the terminal forward. The starts are kept in
 `claude_deck.forks.json` next to the list file: at most 20, and a fork whose
 window is gone is forgotten. A console window (used when Windows Terminal
-is missing) cannot be found again, so it gets no row.
+is missing) cannot be found again, so it gets no row. Once the hook told of
+the fork's session, the row is a full one, as below.
+
+**Sessions in a terminal.** A Claude Code session you start yourself in a
+terminal is a row too, while Fleet is connected to Claude Code. The Claude
+app keeps no file for it, so WinCraft's hook writes one:
+`%LOCALAPPDATA%\WinCraft\claude-hook\terminals\<session id>.json`, with the
+session's id, folder, transcript path and model, its Claude Code process
+(number and start time), its console window, and the times of the first and
+the last event, your last message and the last turn's end. No text of the
+chat is in it.
+
+- The hook tells such a session by the variable `CLAUDE_CODE_ENTRYPOINT`,
+  which Claude Code sets to `cli` for a session you use in a terminal.
+  `claude -p`, the Agent SDK, the desktop app and the VS Code extension have
+  other values, and a background session has `CLAUDE_CODE_SESSION_KIND` set
+  to `bg`; none of them is written down.
+- Any event of the hook registers the session, so a hook you connected
+  before works as it is. A new connection also gets `SessionStart` and
+  `SessionEnd`: then a session shows before your first message and leaves at
+  once. For an older one, disconnect and connect again. Without them it
+  leaves when its process ends. Fleet looks every few seconds, and then
+  deletes the file.
+- A session that the Claude app lists too shows once, as the app's chat.
+- `Enter` or a click asks a short `wincraft.exe --console-window=<number>`
+  process for the terminal's window, because a process can hold one console
+  at a time. In Windows Terminal it also finds the tab: it sets the tab's
+  title to a marker for a moment, switches to the tab with that name and
+  puts the title back, within one second. When that fails (a tab with a
+  fixed title), the window alone comes to the front.
+- Several sessions in tabs of one window: Fleet knows only that the window
+  is in front, not which tab. So all of them count as seen, and the marked
+  row is the first of them.
+- A terminal inside another program (VS Code) has no window of its own to
+  show, and a session in WSL runs no Windows hook.
 
 Fleet only reads the Claude app's own session files on this PC
 (`%APPDATA%\Claude\claude-code-sessions`) and the transcripts of the chats

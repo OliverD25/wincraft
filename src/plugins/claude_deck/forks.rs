@@ -1,7 +1,9 @@
 //! Forks running in a terminal. "Fork in a terminal" starts a new chat in
 //! a Windows Terminal window with a title WinCraft chose and a session id
 //! WinCraft chose. Each start is written to a small file; while the
-//! window is open, the fork shows as a row under its chat.
+//! window is open, the fork shows as a row under its chat. Once the agent's
+//! hook told of its session, the agent lists it, and this file adds only the
+//! chat it came from.
 
 use std::path::{Path, PathBuf};
 
@@ -11,6 +13,7 @@ use windows_sys::Win32::Security::Cryptography::{
 };
 
 use deck_engine::agent::{End, SessionEnd};
+use deck_engine::chats::ChatId;
 
 use crate::core::agents::engine;
 use crate::core::claude_sessions::{self, Age};
@@ -310,5 +313,33 @@ pub fn add_rows(chats: &mut Vec<Chat>, now: u64, cold_ms: u64) {
     if kept != records && !cfg!(test) && !instance::is_test() {
         save(&path, &kept);
     }
-    chats.extend(shown);
+    let listed = |session: &str| engine().chat_of(session);
+    merge(chats, shown, &records, &listed);
+}
+
+/// Adds the forks' rows. A fork whose session its agent lists by now keeps
+/// that one row, which tells more; it only learns which chat it came from.
+fn merge(
+    chats: &mut Vec<Chat>,
+    forks: Vec<Chat>,
+    records: &[Record],
+    listed: &dyn Fn(&str) -> Option<ChatId>,
+) {
+    for record in records.iter().filter(|record| record.server.is_none()) {
+        let Some(id) = listed(&record.id) else {
+            continue;
+        };
+        let parent = chats.iter().find(|chat| chat.id == record.parent);
+        let parent = parent.map(|chat| chat.id.clone());
+        if let Some(chat) = chats.iter_mut().find(|chat| chat.id == id) {
+            chat.parent = chat.parent.take().or(parent);
+        }
+    }
+    let has_row = |fork: &Chat| {
+        let session = fork.id.strip_prefix(ID_PREFIX);
+        let id = session.and_then(listed);
+        id.is_some_and(|id| chats.iter().any(|chat| chat.id == id))
+    };
+    let new: Vec<Chat> = forks.into_iter().filter(|fork| !has_row(fork)).collect();
+    chats.extend(new);
 }

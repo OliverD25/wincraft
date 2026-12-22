@@ -91,14 +91,15 @@ pub const CONTROL_GROUP: i32 = 50026;
 pub const CONTROL_EDIT: i32 = 50004;
 pub const CONTROL_MENU_ITEM: i32 = 50011;
 pub const CONTROL_RADIO: i32 = 50013;
+pub const CONTROL_TAB_ITEM: i32 = 50019;
 
-const IID_SELECTION_ITEM: GUID = GUID::from_u128(0xa8efa66a_0fda_421a_9194_38021f2797f8);
+const IID_SELECTION_ITEM: GUID = GUID::from_u128(0xa8efa66a_0fda_421a_9194_38021f3578ea);
 const PATTERN_SELECTION_ITEM: i32 = 10010;
 
 #[repr(C)]
 struct SelectionItemVtbl {
     _base: IUnknown_Vtbl,
-    _select: unsafe extern "system" fn(),
+    select: unsafe extern "system" fn(*mut c_void) -> HRESULT,
     _add_to_selection: unsafe extern "system" fn(),
     _remove_from_selection: unsafe extern "system" fn(),
     is_selected: unsafe extern "system" fn(*mut c_void, *mut BOOL) -> HRESULT,
@@ -254,14 +255,7 @@ impl Automation {
         let Some(kind) = control_type else {
             return Some(by_name);
         };
-        let by_type = self.property_condition(
-            PROPERTY_CONTROL_TYPE,
-            Variant {
-                vt: VT_I4,
-                _reserved: [0; 3],
-                value: [u64::from(kind as u32), 0],
-            },
-        )?;
+        let by_type = self.type_condition(kind)?;
         let mut raw = std::ptr::null_mut();
         let hr = unsafe {
             (self.vtable().create_and_condition)(
@@ -272,6 +266,17 @@ impl Automation {
             )
         };
         taken(hr, raw)
+    }
+
+    fn type_condition(&self, kind: i32) -> Option<ComPtr> {
+        self.property_condition(
+            PROPERTY_CONTROL_TYPE,
+            Variant {
+                vt: VT_I4,
+                _reserved: [0; 3],
+                value: [u64::from(kind as u32), 0],
+            },
+        )
     }
 
     /// The first descendant of `root` with exactly this name (and, when
@@ -299,7 +304,16 @@ impl Automation {
     /// Every descendant of `root` with exactly this name (and type), found
     /// by the app that draws them, in reading order.
     pub fn find_all(&self, root: &ComPtr, name: &str, control_type: Option<i32>) -> Vec<ComPtr> {
-        let Some(condition) = self.name_condition(name, control_type) else {
+        self.find_where(root, self.name_condition(name, control_type))
+    }
+
+    /// Every descendant of `root` of this type, whatever its name.
+    pub fn find_type(&self, root: &ComPtr, control_type: i32) -> Vec<ComPtr> {
+        self.find_where(root, self.type_condition(control_type))
+    }
+
+    fn find_where(&self, root: &ComPtr, condition: Option<ComPtr>) -> Vec<ComPtr> {
+        let Some(condition) = condition else {
             return Vec::new();
         };
         let mut raw = std::ptr::null_mut();
@@ -439,6 +453,14 @@ pub fn is_selected(element: &ComPtr) -> Option<bool> {
     com::ok(hr).then_some(value != 0)
 }
 
+/// Selects the element through its SelectionItem pattern: a tab is then the
+/// one that shows.
+pub fn select(element: &ComPtr) -> Result<(), String> {
+    let pattern = pattern(element, PATTERN_SELECTION_ITEM, &IID_SELECTION_ITEM)?;
+    let hr = unsafe { (pattern.vtable::<SelectionItemVtbl>().select)(pattern.as_raw()) };
+    com::check(hr).map_err(|hr| format!("Select failed ({})", com::hex(hr)))
+}
+
 /// Gives the element the keyboard focus.
 pub fn set_focus(element: &ComPtr) -> Result<(), String> {
     let hr = unsafe { (element_vtable(element).set_focus)(element.as_raw()) };
@@ -523,5 +545,51 @@ mod tests {
             .join()
             .unwrap();
         assert!(result.is_some_and(|reason| reason.contains("unavailable")));
+    }
+
+    /// The name Windows has for an interface id; None for an unknown one.
+    fn interface_name(id: &GUID) -> Option<String> {
+        use windows_sys::Win32::System::Registry::{
+            RegGetValueW, HKEY_CLASSES_ROOT, RRF_RT_REG_SZ,
+        };
+        let (d, tail) = (id.data4, &id.data4[2..]);
+        let tail: String = tail.iter().map(|byte| format!("{byte:02X}")).collect();
+        let key = crate::core::wide(&format!(
+            "Interface\\{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{tail}}}",
+            id.data1, id.data2, id.data3, d[0], d[1]
+        ));
+        let mut text = [0u16; 128];
+        let mut bytes = std::mem::size_of_val(&text) as u32;
+        let error = unsafe {
+            RegGetValueW(
+                HKEY_CLASSES_ROOT,
+                key.as_ptr(),
+                std::ptr::null(),
+                RRF_RT_REG_SZ,
+                std::ptr::null_mut(),
+                text.as_mut_ptr().cast(),
+                &mut bytes,
+            )
+        };
+        let end = text.iter().position(|unit| *unit == 0)?;
+        (error == 0).then(|| String::from_utf16_lossy(&text[..end]))
+    }
+
+    /// A wrong digit in the SelectionItem id went unseen: every element then
+    /// looked as if it could not be selected.
+    #[test]
+    fn windows_knows_each_interface_by_the_id_used_here() {
+        for (id, name) in [
+            (IID_IUI_AUTOMATION, "IUIAutomation"),
+            (
+                IID_IUI_AUTOMATION_INVOKE_PATTERN,
+                "IUIAutomationInvokePattern",
+            ),
+            (IID_SELECTION_ITEM, "IUIAutomationSelectionItemPattern"),
+            (IID_EXPAND_COLLAPSE, "IUIAutomationExpandCollapsePattern"),
+            (IID_VALUE, "IUIAutomationValuePattern"),
+        ] {
+            assert_eq!(interface_name(&id).as_deref(), Some(name));
+        }
     }
 }

@@ -12,6 +12,7 @@
 pub mod cli;
 pub mod draw;
 
+use deck_engine::terminal::is_terminal;
 use serde_json::Value;
 
 use crate::core::quick_pins::{self, Ask, Favorite};
@@ -62,13 +63,13 @@ pub fn read(settings: &Value) -> Vec<String> {
 
 /// Whether the chat of this row can be a favorite: a chat at the top of
 /// its family, in a group or in Favorites, that is not hidden, waiting to
-/// be added, or a terminal fork. Server chats have their own menu.
+/// be added, or a fork that is only a terminal window. Server chats have their own menu.
 pub fn can_be(line: &ChatLine, in_group: bool) -> bool {
     line.depth == 0
         && in_group
         && !line.hidden
         && !line.adding
-        && line.chat.terminal.is_none()
+        && !line.chat.only_a_window()
         && line.chat.parent.is_none()
 }
 
@@ -293,7 +294,9 @@ impl Sync {
                 Favorite {
                     session: id.clone(),
                     name,
-                    window,
+                    // Its window can hold more tabs than one, so a pin must
+                    // not follow the window.
+                    window: window.filter(|_| !is_terminal(&id.as_str().into())),
                 }
             })
             .collect();

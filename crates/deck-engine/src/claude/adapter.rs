@@ -7,8 +7,9 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::sessions::{activity, Session};
+use super::terminals::Listed;
 use super::turns::{context, Turn};
-use super::{card, hook, links, tail, tools, Claude, AGENT};
+use super::{card, hook, links, tail, terminals, tools, Claude, AGENT};
 use crate::agent::event::Event;
 use crate::agent::hook::{Asks, HookCall};
 use crate::agent::tokens::TokenCount;
@@ -17,6 +18,7 @@ use crate::card::approval::Wants;
 use crate::card::form::Question;
 use crate::chats::Fork;
 use crate::hold::Reply as Answer;
+use crate::terminal::{Program, Running, PREFIX as TERMINAL};
 
 impl From<Turn> for Last {
     fn from(turn: Turn) -> Last {
@@ -51,6 +53,7 @@ pub fn told(
         turned_at: session.last_turn_edge,
         focused_at: session.lineage.last_focused,
         fork: session.fork(),
+        terminal: None,
     }
 }
 
@@ -67,6 +70,17 @@ impl Claude {
                 now,
             ),
         }
+    }
+
+    /// A session in a terminal. Only what the hook saw is told: a session
+    /// that ended no turn yet has nothing to be done with.
+    fn terminal_chat(&self, listed: &Listed, setting: Option<u64>, now: u64) -> AgentChat {
+        let mut chat = self.chat(&listed.session, setting, now);
+        chat.told.turned_at = listed.terminal.turned;
+        chat.told.asked_at = listed.terminal.asked;
+        let folder = listed.terminal.folder.clone();
+        chat.told.terminal = Some(folder.unwrap_or_default());
+        chat
     }
 }
 
@@ -97,6 +111,12 @@ impl Agent for Claude {
         sessions
             .iter()
             .map(|session| self.chat(session, setting, now))
+            .chain(
+                self.terminals
+                    .all()
+                    .iter()
+                    .map(|listed| self.terminal_chat(listed, setting, now)),
+            )
             .collect()
     }
 
@@ -105,6 +125,13 @@ impl Agent for Claude {
         self.sessions_where(|session| wanted(&session.id))
             .iter()
             .map(|session| self.chat(session, setting, now))
+            .chain(
+                self.terminals
+                    .all()
+                    .iter()
+                    .filter(|listed| wanted(&listed.session.id))
+                    .map(|listed| self.terminal_chat(listed, setting, now)),
+            )
             .collect()
     }
 
@@ -118,8 +145,9 @@ impl Agent for Claude {
         self.transcripts.want(wanted);
     }
 
-    /// The desktop app's own ids. A chat on a server (`<server>/<file>`) and
-    /// a fork in a terminal (`fork/<id>`) are not in its files.
+    /// The desktop app's own ids. A chat on a server (`<server>/<file>`), a
+    /// session in a terminal (`terminal/<id>`) and a fork the app started in
+    /// one (`fork/<id>`) are not in its files.
     fn is_here(&self, id: &str) -> bool {
         id.starts_with(links::PREFIX)
     }
@@ -131,6 +159,11 @@ impl Agent for Claude {
             .rev()
             .find(|known| !session.is_empty() && known.cli_session_id == session)
             .map(|known| known.id.clone())
+            .or_else(|| {
+                let all = self.terminals.all();
+                let listed = all.iter().find(|l| l.terminal.session == session)?;
+                Some(listed.session.id.clone())
+            })
     }
 
     fn replies(&self, id: &str) -> Option<Arc<Vec<Reply>>> {
@@ -162,6 +195,18 @@ impl Agent for Claude {
         hook::call(input)
     }
 
+    fn in_terminal(&self, variable: &dyn Fn(&str) -> Option<String>) -> bool {
+        terminals::in_terminal(variable)
+    }
+
+    fn is_program(&self, program: &Program) -> bool {
+        terminals::is_program(program)
+    }
+
+    fn terminals(&self) -> Vec<Running> {
+        self.terminals.running()
+    }
+
     fn turn_asks(&self, event: &Event) -> bool {
         hook::turn_asks(event)
     }
@@ -179,6 +224,11 @@ impl Agent for Claude {
     }
 
     fn open(&self, id: &str) -> Option<Open> {
+        if id.starts_with(TERMINAL) {
+            let running = self.terminals.running();
+            let found = running.into_iter().find(|running| running.id == id)?;
+            return Some(Open::Terminal(found.console));
+        }
         links::chat_link(id).map(Open::Link)
     }
 

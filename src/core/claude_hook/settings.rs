@@ -23,6 +23,10 @@ pub const EVENTS: [&str; 6] = [
     "UserPromptSubmit",
     "Stop",
 ];
+/// The events that only make a session in a terminal show at once and leave
+/// at once. Connect adds them too; a hook from before 0.27 has none of them
+/// and works all the same.
+pub const MORE_EVENTS: [&str; 2] = ["SessionStart", "SessionEnd"];
 /// Claude Code stops a hook that takes longer, in seconds: the events
 /// that only mark a chat.
 const TIMEOUT_S: u64 = 5;
@@ -234,7 +238,7 @@ pub fn connect(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<
     if !matches!(hooks, Json::Object(_)) {
         return Err("its \"hooks\" is not an object".to_string());
     }
-    for event in EVENTS {
+    for event in EVENTS.into_iter().chain(MORE_EVENTS) {
         let Some(Json::Array(groups)) = hooks.entry(event, || Json::Array(Vec::new())) else {
             return Err(format!("its \"hooks\".\"{event}\" is not a list"));
         };

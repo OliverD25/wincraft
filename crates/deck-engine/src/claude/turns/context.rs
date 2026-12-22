@@ -93,7 +93,7 @@ pub fn usage_tokens(line: &str) -> Option<u64> {
     (sum > 0).then_some(sum)
 }
 
-fn model_of(line: &str) -> Option<&str> {
+pub(in crate::claude) fn model_of(line: &str) -> Option<&str> {
     let head = prefix(line, MODEL_WITHIN);
     let from = head.find(MODEL_KEY)? + MODEL_KEY.len();
     let rest = &head[from..];

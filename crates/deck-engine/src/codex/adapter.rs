@@ -88,6 +88,7 @@ fn told(id: &str, chat: &Chat, now: u64) -> Told {
                 compactions: rollout.compactions,
             }),
         fork,
+        terminal: None,
     }
 }
 
