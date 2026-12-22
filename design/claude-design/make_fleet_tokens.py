@@ -1,6 +1,6 @@
-"""Add section 16, tokens per chat, to ClaudeDeck.dc.html.
+"""Add section 16, tokens per chat, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_tokens.py <in.html> <out.html>
+Usage: python -I make_fleet_tokens.py <in.html> <out.html>
 Input is the v47 page. The section goes in before the "Rules" section.
 It shows the Stats tab and the row token bar as built in 0.20.135, then
 options for the per-chat graph (A1-A4) and the per-row indicator (B1-B4).
@@ -381,9 +381,9 @@ DECIDED = (
     "<li>A second setting, <b>Token mark counts</b>: <b>Today</b> or <b>The last 7 days</b> (the default). "
     "With Today the mark is the chat's share of today's tokens; a chat with none today shows no mark. "
     "The tooltip says which: “12% of today” or “12% of the last 7 days”.</li>"
-    "<li>Hotkeys that work from any window (changed in 0.20.138: ClaudeDeck rarely has the keyboard, so "
-    "Ctrl+B went to the Claude chat): <b>ClaudeDeck: Token mark on or off</b>, default <b>Win+Alt+Shift+T</b> "
-    "(back to the style it had), and <b>ClaudeDeck: Token mark, today or 7 days</b>, with no default keys. "
+    "<li>Hotkeys that work from any window (changed in 0.20.138: Fleet rarely has the keyboard, so "
+    "Ctrl+B went to the Claude chat): <b>Fleet: Token mark on or off</b>, default <b>Win+Alt+Shift+T</b> "
+    "(back to the style it had), and <b>Fleet: Token mark, today or 7 days</b>, with no default keys. "
     "Both are also palette commands. In the gear's <b>View</b> submenu the Token mark row shows the on/off "
     "hotkey's keys at the right (nothing when it has none); the grey note “{keys} switches the two.” "
     "shows under the Count lines only when the second hotkey has keys. Mini mode shows no mark.</li>"
@@ -398,7 +398,7 @@ DECIDED = (
     '</div><div class="side" style="margin-top:20px">'
     f'<div>{cap("Quick settings (the gear) → View, dark")}{qmenu("dark")}</div>'
     f'<div>{cap("Quick settings → View, light")}{qmenu("light")}</div>'
-    f'<div>{cap("Settings → Plugins → ClaudeDeck, under View")}{settings("dark")}</div>'
+    f'<div>{cap("Settings → Plugins → Fleet, under View")}{settings("dark")}</div>'
     "</div>"
 )
 

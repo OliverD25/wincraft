@@ -1,6 +1,6 @@
-"""Writes the ClaudeDeck icon options (SVG) and the HTML of section 12 of the ClaudeDeck page.
+"""Writes the Fleet icon options (SVG) and the HTML of section 12 of the Fleet page.
 
-Usage: make_claudedeck_icons.py <svg out dir> <section html out> <wincraft-64.rgba>
+Usage: make_fleet_icons.py <svg out dir> <section html out> <wincraft-64.rgba>
 All icons are drawn on a 32 x 32 grid with even coordinates, so they stay sharp at 16 px.
 """
 import base64
@@ -53,7 +53,7 @@ svgs = {}
 for key, (title, _, body) in ICONS.items():
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">{body}</svg>\n'
     svgs[key] = svg
-    with open(os.path.join(OUT_DIR, f"claudedeck-icon-{key}.svg"), "w", encoding="utf-8", newline="\n") as f:
+    with open(os.path.join(OUT_DIR, f"fleet-icon-{key}.svg"), "w", encoding="utf-8", newline="\n") as f:
         f.write(svg)
 
 
@@ -82,7 +82,7 @@ def strip(key, light):
     bg, fg, line = ("#f3f3f3", "#1a1a1a", "#d6d6d6") if light else ("#202020", "#f3f2f2", "#3a3a3a")
     sizes = "".join(f'<div style="display:flex;flex-direction:column;align-items:center;gap:4px">{icon(key, px)}'
                     f'<span style="font-size:12px;color:{fg};opacity:.7">{px}</span></div>' for px in (16, 24, 32, 48))
-    # A taskbar: WinCraft and ClaudeDeck side by side at the real 24 px, the ClaudeDeck button active.
+    # A taskbar: WinCraft and Fleet side by side at the real 24 px, the Fleet button active.
     bar = (f'<div style="display:flex;align-items:center;gap:4px;padding:4px 8px;border-left:1px solid {line};margin-left:4px">'
            f'<span style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:4px">'
            f'<img src="{WINCRAFT}" width="24" height="24" alt="" style="display:block"></span>'
@@ -101,16 +101,16 @@ def option(key):
             f'<div style="font-size:14px;color:var(--text2);max-width:520px">{why}</div>'
             f'<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">'
             f'<div style="display:flex;flex-direction:column;gap:8px">{strip(key, True)}{strip(key, False)}'
-            f'<div style="font-size:12px;color:var(--text2)">Sizes 16 – 48, then the taskbar: WinCraft, then ClaudeDeck (open).</div></div>'
+            f'<div style="font-size:12px;color:var(--text2)">Sizes 16 – 48, then the taskbar: WinCraft, then Fleet (open).</div></div>'
             f'<div style="display:flex;flex-direction:column;align-items:center;gap:4px">{icon(key, 256)}'
             f'<span style="font-size:12px;color:var(--text2)">256</span></div></div>'
-            f'<div style="font-size:12px;color:var(--text2)">Source: design/claude-design/claudedeck-icon/claudedeck-icon-{key}.svg</div>'
+            f'<div style="font-size:12px;color:var(--text2)">Source: design/claude-design/fleet-icon/fleet-icon-{key}.svg</div>'
             f'</div>')
 
 
 section = (
-    '<section><h2>12. The ClaudeDeck icon (pick one)</h2>'
-    '<p>ClaudeDeck gets its own icon for its taskbar button, its window title and its row on the Plugins and Store pages. '
+    '<section><h2>12. The Fleet icon (pick one)</h2>'
+    '<p>Fleet gets its own icon for its taskbar button, its window title and its row on the Plugins and Store pages. '
     'Four ideas, each at 16, 24, 32, 48 and 256 px, on a light and a dark taskbar, next to the WinCraft icon. '
     'All four use the WinCraft colours (the dark tile, the amber ring, the status mark colours) and plain shapes. '
     'They are drawn on a 32 px grid, so 16 px stays sharp. None uses the Claude or Anthropic logo.</p>'

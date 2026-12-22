@@ -243,7 +243,7 @@ Done when:
 - the arrow keys and a click change the session at the right, and Enter opens it
 - a chat file of 300 MB does not slow the list or the page down
 - the creator has used the Stats page and says it is right
-Links: design section 27 of [ClaudeDeck.dc.html](../design/claude-design/ClaudeDeck.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
+Links: design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D4: Separate Windows app
 

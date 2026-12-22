@@ -1,6 +1,6 @@
-"""Add section 19, search in ClaudeDeck, to ClaudeDeck.dc.html.
+"""Add section 19, search in Fleet, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_search.py <in.html> <out.html>
+Usage: python -I make_fleet_search.py <in.html> <out.html>
 Input is the v64 page (it has the CSS of sections 17 and 18). The section goes in before "Rules".
 """
 import re
@@ -8,7 +8,7 @@ import sys
 
 src, dst = sys.argv[1], sys.argv[2]
 page = open(src, encoding="utf-8").read()
-assert "19. Search in ClaudeDeck" not in page, "section 19 is already in the page"
+assert "19. Search in Fleet" not in page, "section 19 is already in the page"
 assert ".shelf{" in page and ".nt{" in page, "needs the CSS of sections 17 and 18"
 
 
@@ -250,17 +250,17 @@ def palette(theme):
             '<div class="pr"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2" '
             'fill="none" stroke="var(--text2)" stroke-width="1.4"/></svg><div class="pt"><div class="p1">'
             + ul("Verdict AI – Edge") + '</div><div class="p2">Window · Microsoft Edge</div></div><span class="pa">Switch to window</span></div>'
-            '<div class="pgh">ClaudeDeck chats</div>' + "".join(out) + "</div>")
+            '<div class="pgh">Fleet chats</div>' + "".join(out) + "</div>")
 
 
 REC = '<span class="rec">Recommended</span>'
 
 section = (
-    '<section><h2>19. Search in ClaudeDeck (decided 2026-11-29: a search icon, then Option A)</h2>'
+    '<section><h2>19. Search in Fleet (decided 2026-11-29: a search icon, then Option A)</h2>'
     "<p>Asked on 2026-11-29: “so I can click ctrl+f there and find session I have in mind and not look for it by eyes”. "
     "Decided in the Q&amp;A of 2026-11-29: the search looks at chat names, your notes on chats, and project and group "
     "names (not the text inside chats, not server chats). The results filter the Chats list in place. Ctrl+F or just "
-    "typing opens a search box at the top of the Chats tab; Esc clears it. The palette (Alt+Space) finds ClaudeDeck "
+    "typing opens a search box at the top of the Chats tab; Esc clears it. The palette (Alt+Space) finds Fleet "
     "chats too. The drawings search for “ver” in a list of 10 chats.</p>"
 
     + '<h3 style="margin-top:24px">Your pick: a small search icon, then the box of Option A</h3>'
@@ -309,7 +309,7 @@ section = (
     + '<h3 style="margin-top:28px">The keyboard</h3><ul>'
     "<li><b>Ctrl+F</b> opens the box and puts the keyboard in it. On another tab it switches to Chats first. With "
     "the box open, Ctrl+F selects its text.</li>"
-    "<li><b>Typing a letter</b> while ClaudeDeck is in front opens the box with that letter in it. Two keys keep "
+    "<li><b>Typing a letter</b> while Fleet is in front opens the box with that letter in it. Two keys keep "
     "their job: <b>N</b> still adds a note to the picked chat, and <b>1–9</b> still jump to a chat. The empty box "
     "says so in its hint: “N and 1–9 keep their keys”. To search for a word that starts with N, press Ctrl+F first.</li>"
     "<li>Inside the box every key types, N and digits too.</li>"
@@ -326,17 +326,17 @@ section = (
     + '<h3 style="margin-top:28px">Mini mode</h3>'
     "<p>The search does not run inside the 30 px column: there is no room for text. Ctrl+F, or typing, in mini mode "
     "opens the full list with the search box, as the <b>Full list</b> button does. After Enter opens a chat, or "
-    "after Esc, ClaudeDeck goes back to mini mode.</p>"
+    "after Esc, Fleet goes back to mini mode.</p>"
 
     + '<h3 style="margin-top:28px">The palette (Alt+Space)</h3>'
-    "<p>A new group <b>ClaudeDeck chats</b>. The palette orders its groups by the best match, as it does for every "
+    "<p>A new group <b>Fleet chats</b>. The palette orders its groups by the best match, as it does for every "
     "group. It searches the same things as the box (names, notes, projects and groups). Each row has the window's own "
     "icon for an open chat, or the palette's sparkles mark for a closed chat. The typed letters are underlined, as on "
     "every palette row. The second line is “group · status · time” for every chat, for example “Cold chats · idle · "
     "2 days”. Enter on an open chat brings its window to "
     "the front (“Bring to front”). Enter on a chat whose window is closed opens it in the Claude app (“Opens the "
     "chat”, as QuickJump says for a closed Claude chat). A chat that is also an open window shows once, in this "
-    "group. Rows show only while ClaudeDeck is switched on.</p>"
+    "group. Rows show only while Fleet is switched on.</p>"
     f'<div class="side"><div>{cap("Dark")}{palette("dark")}</div><div>{cap("Light")}{palette("light")}</div></div>'
 
     + '<h3 style="margin-top:28px">My recommendation</h3>'

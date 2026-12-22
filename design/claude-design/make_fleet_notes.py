@@ -1,6 +1,6 @@
-"""Add section 17, a note pinned to a chat (options), to ClaudeDeck.dc.html.
+"""Add section 17, a note pinned to a chat (options), to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_notes.py <in.html> <out.html>
+Usage: python -I make_fleet_notes.py <in.html> <out.html>
 Input is the v54 page. The section goes in before the "Rules" section.
 """
 import re
@@ -147,7 +147,7 @@ section = (
 
     + '<h3 style="margin-top:28px">Adding, editing and removing (the same for every option)</h3><ul>'
     "<li><b>Add:</b> right-click a chat → <b>Add a note…</b>, or pick the chat with ↑ ↓ and press <b>N</b> "
-    "(N is free in the ClaudeDeck window today). A one-line box opens on the row, where the note will show, "
+    "(N is free in the Fleet window today). A one-line box opens on the row, where the note will show, "
     "with the keyboard in it.</li>"
     "<li><b>In the box:</b> <b>Enter</b> saves, <b>Esc</b> cancels. With text in the box, the hint at the right "
     "becomes a count, “34 / 120”; typing stops at 120. Enter on an empty box removes the note.</li>"

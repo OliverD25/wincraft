@@ -1,4 +1,4 @@
-"""Adds section 25 "A new ClaudeDeck icon (pick one)" to ClaudeDeck.dc.html.
+"""Adds section 25 "A new Fleet icon (pick one)" to Fleet.dc.html.
 Usage: python add_section.py <page in> <page out>"""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,10 +17,10 @@ def strip(svg, bg, fg):
     return f'<div style="display:flex;align-items:flex-end;gap:14px;padding:10px 14px;background:{bg};border-radius:8px">{cells}</div>'
 def palette_row(svg):
     return ('<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;width:300px;background:var(--panel);border:1px solid var(--border);border-radius:8px">'
-            f'{icon(svg,24)}<div><div style="font-size:14px;color:var(--text)">Open ClaudeDeck</div><div style="font-size:12px;color:var(--text2)">ClaudeDeck chats</div></div></div>')
+            f'{icon(svg,24)}<div><div style="font-size:14px;color:var(--text)">Open Fleet</div><div style="font-size:12px;color:var(--text2)">Fleet chats</div></div></div>')
 cards = []
 for k in "abcd":
-    svg = open(os.path.join(HERE, f"claudedeck-icon-{k}.svg"), encoding="utf-8").read()
+    svg = open(os.path.join(HERE, f"fleet-icon-{k}.svg"), encoding="utf-8").read()
     cards.append(
       '<div style="display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--panel)">'
       f'<div style="font-size:16px;font-weight:600;color:var(--text)">{k.upper()}. {NAMES[k]}</div>'
@@ -28,9 +28,9 @@ for k in "abcd":
       '<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">'
       f'<div style="display:flex;flex-direction:column;gap:8px">{strip(svg,"#f3f3f3","#5d5d5d")}{strip(svg,"#202020","#c8c8c8")}{palette_row(svg)}</div>'
       f'{icon(svg,128)}</div>'
-      f'<div style="font-size:12px;color:var(--text2)">Source: design/claude-design/claudedeck-icon-2/claudedeck-icon-{k}.svg</div></div>')
-section = ('<section><h2>25. A new ClaudeDeck icon (decided 2026-12-16: Option A, Fanned deck)</h2>'
-  '<p>You did not like the ClaudeDeck icon. Today the palette rows show a blue tile with sparkles, and the window, taskbar and tray show "Amber list" from section 12. '
+      f'<div style="font-size:12px;color:var(--text2)">Source: design/claude-design/fleet-icon-2/fleet-icon-{k}.svg</div></div>')
+section = ('<section><h2>25. A new Fleet icon (decided 2026-12-16: Option A, Fanned deck)</h2>'
+  '<p>You did not like the Fleet icon. Today the palette rows show a blue tile with sparkles, and the window, taskbar and tray show "Amber list" from section 12. '
   'One new icon would cover all of them: the tray, the taskbar button, the window title, the Plugins page tile and the palette rows. '
   'Four ideas of "a deck of Claude chats", each at 16, 24, 32 and 48 px on a light and a dark taskbar, as a palette row, and large. '
   'They use the WinCraft colours and plain rounded shapes on a 32 px grid, so 16 px stays sharp. None uses the Claude or Anthropic logo.</p>'

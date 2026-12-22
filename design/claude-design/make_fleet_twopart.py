@@ -1,11 +1,11 @@
-"""Writes section 27 (the two-part window) into "ClaudeDeck.dc.html".
+"""Writes section 27 (the two-part window) into "Fleet.dc.html".
 
-Run from the repo root: python -I -X utf8 design/claude-design/make_claudedeck_twopart.py
+Run from the repo root: python -I -X utf8 design/claude-design/make_fleet_twopart.py
 Safe to run twice: it replaces its own section."""
 import re
 from pathlib import Path
 
-PAGE = Path("design/claude-design/ClaudeDeck.dc.html")
+PAGE = Path("design/claude-design/Fleet.dc.html")
 
 CSS = """
 .w2{display:flex;flex-direction:column}

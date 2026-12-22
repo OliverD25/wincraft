@@ -1,6 +1,6 @@
-"""ClaudeDeck icon, round 2 (2026-12-16): writes the four option SVGs and a
+"""Fleet icon, round 2 (2026-12-16): writes the four option SVGs and a
 preview PNG. Every SVG holds only <rect> elements on a 32 grid with even
-numbers, so tools/claudedeck-icon.py can render it and 16 px stays sharp."""
+numbers, so tools/fleet-icon.py can render it and 16 px stays sharp."""
 import importlib.util, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -26,7 +26,7 @@ OPTIONS = {
 def svg(parts):
     return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' + "".join(parts) + "</svg>"
 
-spec = importlib.util.spec_from_file_location("ci", os.path.join(ROOT, "tools", "claudedeck-icon.py"))
+spec = importlib.util.spec_from_file_location("ci", os.path.join(ROOT, "tools", "fleet-icon.py"))
 ci = importlib.util.module_from_spec(spec); spec.loader.exec_module(ci)
 
 SIZES = [16, 20, 24, 32, 48]
@@ -37,7 +37,7 @@ sheet = Image.new("RGB", (W, ROW * len(OPTIONS) + 20), "#ffffff")
 dr = ImageDraw.Draw(sheet)
 for n, (key, (name, parts)) in enumerate(OPTIONS.items()):
     text = svg(parts)
-    open(os.path.join(HERE, f"claudedeck-icon-{key}.svg"), "w", encoding="utf-8", newline="\n").write(text)
+    open(os.path.join(HERE, f"fleet-icon-{key}.svg"), "w", encoding="utf-8", newline="\n").write(text)
     y0 = 10 + n * ROW
     dr.text((20, y0 + 6), f"{key.upper()}. {name}", fill="#1b1b1b", font=bold)
     big = ci.render(text, 128)

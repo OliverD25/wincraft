@@ -1,6 +1,6 @@
-"""Draw the cold time setting (0.20.146) in ClaudeDeck.dc.html: section 10's settings and the end of section 18.
+"""Draw the cold time setting (0.20.146) in Fleet.dc.html: section 10's settings and the end of section 18.
 
-Usage: python -I make_claudedeck_coldtime.py <in.html> <out.html>
+Usage: python -I make_fleet_coldtime.py <in.html> <out.html>
 Input is the v69 page.
 """
 import re
@@ -68,7 +68,7 @@ def cap(t):
 block = (
     '<h3 style="margin-top:28px">The cold time is a setting (built in 0.20.146)</h3>'
     "<p>A chat goes cold after a time you set, 48 hours by default (it was a fixed day). Settings → Plugins → "
-    "ClaudeDeck: the toggle is now <b>Fold idle chats</b>, and right under it is the number row <b>Cold after "
+    "Fleet: the toggle is now <b>Fold idle chats</b>, and right under it is the number row <b>Cold after "
     "(hours)</b>, from 1 to 720, with the help “A chat with no activity for this many hours goes to Cold chats.” "
     "The quick settings menu row names the time: “Fold chats idle for over 2 days” by default. It says whole days "
     "when the hours make whole days, and hours otherwise, for example “Fold chats idle for over 36 h”.</p>"
@@ -82,7 +82,7 @@ block = (
     "</div>"
 )
 
-anchor = "</section><section><h2>19. Search in ClaudeDeck"
+anchor = "</section><section><h2>19. Search in Fleet"
 assert page.count(anchor) == 1
 page = page.replace(anchor, block + anchor, 1)
 open(dst, "w", encoding="utf-8", newline="").write(page)

@@ -1,4 +1,4 @@
-"""Adds section 13 (the News tab) to ClaudeDeck.dc.html. Usage: make_news_section.py <in.html> <out.html>"""
+"""Adds section 13 (the News tab) to Fleet.dc.html. Usage: make_news_section.py <in.html> <out.html>"""
 import re
 import sys
 
@@ -87,12 +87,12 @@ def item(name, proj, tm, text, unseen=False, mk=None, server=None, cls="", after
 
 
 WAIT = [
-    ("ClaudeDeck plugin", "wincraft", "2 min", "Waits for your OK to run a command.", APPROVAL, None),
+    ("Fleet plugin", "wincraft", "2 min", "Waits for your OK to run a command.", APPROVAL, None),
     ("Verdict - AI", "verdict-ai", "6 min", "Which court list should the search use first: the 2025 list or the full archive?", ASK, None),
 ]
 NEWS = [
-    ("WinCraft homelab", "wincraft", "4 min", "Released 0.20.114. ClaudeDeck opens faster, Archive is gone, and resumed agents show as Background. "
-     "Ready to test: open ClaudeDeck with Win+Alt+X and check the server groups.", True, None),
+    ("WinCraft homelab", "wincraft", "4 min", "Released 0.20.114. Fleet opens faster, Archive is gone, and resumed agents show as Background. "
+     "Ready to test: open Fleet with Win+Alt+X and check the server groups.", True, None),
     ("March import", "oriondb", "38 min", "The March import finished: 41 210 rows, 12 skipped for a missing date. The skipped rows are in "
      "_io/skipped-march.csv. Should I retry them with the file date?", True, "home1"),
     ("Playwise - Kids Learn", "playwise", "2 h", "The new lesson screen works at phone size. Two things are left: the sound button is too "
@@ -134,7 +134,7 @@ def ghead(name, n, dot="var(--accent)", server=False):
 
 
 CHATS = (ghead("WinCraft", 2)
-         + row(APPROVAL, "ClaudeDeck plugin", "claudedeck", "2 min", "Waits for your OK to run a command")
+         + row(APPROVAL, "Fleet plugin", "fleet", "2 min", "Waits for your OK to run a command")
          + row(IDLE, "WinCraft homelab", "main", "4 min", "Last: released 0.20.114", dot=True)
          + ghead("Other", 2, "var(--info)")
          + row(ASK, "Verdict - AI", "main", "6 min", "Asks you: which court list first")
@@ -142,12 +142,12 @@ CHATS = (ghead("WinCraft", 2)
          + ghead("home1", 1, server=True)
          + row(IDLE, "March import", "main", "38 min", "Last: the March import finished", dot=True))
 
-LONG = ("<p>Released 0.20.114. Three changes in ClaudeDeck:</p>"
+LONG = ("<p>Released 0.20.114. Three changes in Fleet:</p>"
         "<p>1. It opens faster. The list is drawn from the last known state first, and the servers are asked after that, so the "
         "window shows at once even when home2 is slow.</p>"
         "<p>2. The Archive item is gone from the chat menu. Archived chats were never shown, so the item only confused.</p>"
         "<p>3. A resumed agent now shows as Background, not as Working, because the chat itself waits for you.</p>"
-        "<p>Ready to test now: open ClaudeDeck with Win+Alt+X. Check that the home1 and home2 groups show within two seconds, and that "
+        "<p>Ready to test now: open Fleet with Win+Alt+X. Check that the home1 and home2 groups show within two seconds, and that "
         "the chat menu has no Archive item. Task 23 in docs/my-tasks.md has the full steps.</p>"
         "<p>Not done: the News tab. It waits for the design to be approved.</p>")
 ACT = ('<div class="nact"><button type="button" class="nbtn">Open the chat</button><span class="mk2">or Enter, or a double-click</span></div>')
@@ -255,7 +255,7 @@ section = (
     '<h3 style="margin-top:22px">Older replies</h3>'
     '<p>Replies older than 24 hours are not hidden. Below "Last 24 hours" sits the group "Older", folded at first, with its count. '
     'Unfolded, it shows the latest older reply of each chat, newest first, as the same rows; unseen ones keep the amber dot. '
-    'A click on the group line, or ← and → on it, folds and unfolds it, and ClaudeDeck remembers the choice.</p>'
+    'A click on the group line, or ← and → on it, folds and unfolds it, and Fleet remembers the choice.</p>'
     '<div class="side">'
     f'<div>{cap("Older, folded (as at first)")}{deck("dark", head("Last 24 hours", 2) + "".join(item(a, b, c, d, u, None, sv) for a, b, c, d, u, sv in NEWS[4:6]) + older_head(len(OLDER), False))}</div>'
     f'<div>{cap("Older, unfolded")}{deck("dark", OLDER_OPEN)}</div>'

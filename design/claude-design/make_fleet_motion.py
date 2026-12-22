@@ -1,6 +1,6 @@
-"""Add section 22, status marks that move, to ClaudeDeck.dc.html.
+"""Add section 22, status marks that move, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_motion.py <in.html> <out.html>
+Usage: python -I make_fleet_motion.py <in.html> <out.html>
 Input is the v80 page. The section goes in before the "Rules" section.
 """
 import re
@@ -205,13 +205,13 @@ section = (
     '<h3 style="margin-top:24px">The setting</h3>'
     "<p>Under <b>View</b>, right after <b>Status mark</b>: the dropdown <b>Animate status marks</b>. The row is never greyed: while <b>Status mark</b> is <b>Off</b>, it changes nothing.</p>"
     '<div class="side">'
-    f'<div>{cap("Settings → ClaudeDeck → View")}{settings("dark")}</div>'
+    f'<div>{cap("Settings → Fleet → View")}{settings("dark")}</div>'
     f'<div>{cap("The dropdown open")}{dmenu("dark")}</div>'
     f'<div>{cap("Light")}{settings("light")}</div>'
     "</div>"
 
     '<h3 style="margin-top:24px">Light on the PC (Principle 5)</h3><ul>'
-    "<li>ClaudeDeck paints a new frame for the motion only while a moving mark is in view and the window is shown. "
+    "<li>Fleet paints a new frame for the motion only while a moving mark is in view and the window is shown. "
     "Hidden in the tray, minimized, or with every moving chat folded or scrolled away, it paints nothing extra.</li>"
     "<li>A folded group or folded forks show the most urgent mark of their chats; that mark moves too.</li>"
     "<li><b>Never</b> (and <b>Follow Windows</b> with Windows animation effects off) draws every mark still, as "
