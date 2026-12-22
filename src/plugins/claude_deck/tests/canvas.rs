@@ -56,7 +56,7 @@ impl Canvas {
                 continue;
             };
             let clip = clip_rect.intersect(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
-            for corners in mesh.indices.chunks_exact(3) {
+            for corners in mesh.indices.as_chunks::<3>().0 {
                 let corner = |at: usize| mesh.vertices[corners[at] as usize];
                 let corners = [corner(0), corner(1), corner(2)];
                 triangle(&mut self.pixels, self.width, clip, texture, corners);
