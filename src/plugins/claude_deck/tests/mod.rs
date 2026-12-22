@@ -121,6 +121,7 @@ mod edit;
 mod favorites;
 mod find;
 mod frame_cost;
+mod golden;
 mod handled;
 mod icons;
 mod keyboard;

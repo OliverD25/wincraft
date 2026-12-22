@@ -14,6 +14,19 @@ use super::model::{self, Archived, Chat, Mark};
 use super::servers::{self, Aliases, Wait};
 use super::status::{self, Seen};
 
+/// What the chats are built from besides their sessions and windows: the
+/// readers' caches, passed in so a test can give its own.
+pub struct Sources<'a> {
+    /// The running background jobs of a `cliSessionId`.
+    pub jobs: &'a dyn Fn(&str) -> (usize, Option<u64>),
+    /// The last turn of a `cliSessionId`.
+    pub turn: &'a dyn Fn(&str) -> Option<Turn>,
+    /// Chats that wait but have no window of their own.
+    pub windowless: Vec<ChatWindow>,
+    /// The user's compaction setting.
+    pub setting: Option<u64>,
+}
+
 /// The chats, and the waits on servers among them. An idle chat's age
 /// follows the cold time `cold_ms`.
 pub fn chats(
@@ -21,23 +34,43 @@ pub fn chats(
     windows: &[ChatWindow],
     seen: &Seen,
     aliases: &Aliases,
+    times: (u64, u64),
+) -> (Vec<Chat>, Vec<Wait>) {
+    let sources = Sources {
+        jobs: &|id| claude_jobs::running(id, times.0),
+        turn: &claude_jobs::turn,
+        windowless: claude_windows::waits(),
+        setting: compact_setting(),
+    };
+    chats_from(sessions, windows, seen, aliases, times, &sources)
+}
+
+/// `chats`, from the given sources.
+pub fn chats_from(
+    sessions: &[Session],
+    windows: &[ChatWindow],
+    seen: &Seen,
+    aliases: &Aliases,
     (now, cold_ms): (u64, u64),
+    sources: &Sources,
 ) -> (Vec<Chat>, Vec<Wait>) {
     let mut waits = Vec::new();
-    let windowless = claude_windows::waits();
-    let setting = compact_setting();
     let chats = sessions
         .iter()
         .map(|session| {
             let window = claude_windows::of(windows, &session.id);
-            let jobs = claude_jobs::running(&session.cli_session_id, now);
-            let turn = claude_jobs::turn(&session.cli_session_id);
-            let wait = window.or_else(|| claude_windows::of(&windowless, &session.id));
+            let jobs = (sources.jobs)(&session.cli_session_id);
+            let turn = (sources.turn)(&session.cli_session_id);
+            let wait = window.or_else(|| claude_windows::of(&sources.windowless, &session.id));
             let transcript = turn.as_ref().map(Turn::transcript).unwrap_or_default();
             let mut chat = model::chat_after(session, wait, jobs, (now, cold_ms), transcript);
             chat.window = window.map(|w| w.hwnd);
             chat.context = turn.as_ref().and_then(|turn| {
-                context::fill(&turn.context, setting, session.lineage.model.as_deref())
+                context::fill(
+                    &turn.context,
+                    sources.setting,
+                    session.lineage.model.as_deref(),
+                )
             });
             let chat = status::refine(chat, session, &seen.evidence(&session.id, turn.as_ref()));
             waits_on_server(chat, turn.as_ref(), aliases, &mut waits)

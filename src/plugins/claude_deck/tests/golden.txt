@@ -1,0 +1,83 @@
+== demo, all
+group Favorites | chats 4 | NeedsApproval | 3 min
+  chat Add Stripe checkout to the cart | NeedsApproval | Waits for your OK to run a command | 3 min
+    chat Split the order model | Idle(Fresh) | Last: The order model is split in three files. | 25 min
+  chat Choose the forecast storage | AsksYou | Which database should the weather-api use? | 1 min
+  chat Fix the flaky forecast cache test | Working | Editing a file | 42 s
+group acme-shop | chats 1 | Idle(Cooling) | 3 h
+  chat Plan the spring release | Idle(Cooling) | Last: Three themes, six weeks, one risk: the tax rules. | 3 h
+group blog-engine | chats 2 | Working | 2 min
+  chat Draft the launch post | Working | Thinking | 2 min
+  chat Add an RSS feed | Failed | The last request failed | 40 min
+group invoice-bot | chats 3 | Idle(Fresh) | 14 min
+  chat Read invoices from PDF | Idle(Fresh) | Last: 38 of 40 sample invoices are read correctly. | 14 min
+  chat Retry failed webhooks | Stopped | You stopped it | 55 min
+  chat Try the new date library | Idle(Frozen) | Last: The new library is a good fit. | 5 days
+group photo-tagger | chats 2 | DoneNotSeen | 5 min
+  chat Tag photos by place | DoneNotSeen | 214 photos now carry a place name. | 5 min
+  chat Speed up the thumbnail step | Background | Waits for a background job | 11 min
+== demo, cold folded
+group Favorites | chats 4 | NeedsApproval | 3 min
+  chat Add Stripe checkout to the cart | NeedsApproval | Waits for your OK to run a command | 3 min
+    chat Split the order model | Idle(Fresh) | Last: The order model is split in three files. | 25 min
+  chat Choose the forecast storage | AsksYou | Which database should the weather-api use? | 1 min
+  chat Fix the flaky forecast cache test | Working | Editing a file | 42 s
+group acme-shop | chats 1 | Idle(Cooling) | 3 h
+  chat Plan the spring release | Idle(Cooling) | Last: Three themes, six weeks, one risk: the tax rules. | 3 h
+group blog-engine | chats 2 | Working | 2 min
+  chat Draft the launch post | Working | Thinking | 2 min
+  chat Add an RSS feed | Failed | The last request failed | 40 min
+group invoice-bot | chats 2 | Idle(Fresh) | 14 min
+  chat Read invoices from PDF | Idle(Fresh) | Last: 38 of 40 sample invoices are read correctly. | 14 min
+  chat Retry failed webhooks | Stopped | You stopped it | 55 min
+group photo-tagger | chats 2 | DoneNotSeen | 5 min
+  chat Tag photos by place | DoneNotSeen | 214 photos now carry a place name. | 5 min
+  chat Speed up the thumbnail step | Background | Waits for a background job | 11 min
+cold 1 | (5, 5) | open false
+== demo, open windows
+group Favorites | chats 3 | NeedsApproval | 3 min
+  chat Add Stripe checkout to the cart | NeedsApproval | Waits for your OK to run a command | 3 min
+  chat Choose the forecast storage | AsksYou | Which database should the weather-api use? | 1 min
+  chat Fix the flaky forecast cache test | Working | Editing a file | 42 s
+add 9 | open false
+== files, all
+group attic | chats 1 | Idle(Frozen) | 8 days
+  chat Old idea | Idle(Frozen) | - | 8 days
+group blog | chats 4 | Idle(Cooling) | 4 h
+  chat Draft the post | Idle(Cooling) | Last: The draft is ready. | 4 h
+  chat Summarise the log | Failed | API Error: 529 Overloaded | 45 min
+  chat The lost chat · archived | Unknown | - | –
+    chat Fork of a lost chat | Idle(Cooling) | - | 1 h
+  chat Try another layout | Stopped | You stopped it | 40 min
+group shop | chats 4 | NeedsApproval | 3 min
+  chat Deploy the site | NeedsApproval | Waits for your OK to run a command | 3 min
+  chat Ask about the schema | AsksYou | Which database should it use? | 2 min
+    chat Ask again in a fork | Idle(Cooling) | Last: Done. | 1 h
+  chat Write the tests | Working | Editing a file | 4 min
+group tools | chats 3 | DoneNotSeen | 20 min
+  chat Run the long build | Background | Last: The build runs. | 30 min
+  chat Check the server | WaitsOnServer | Waits on home2 · uptime | 5 min
+  chat Rename the module | DoneNotSeen | Renamed the module. | 20 min
+== files, cold folded
+group blog | chats 4 | Idle(Cooling) | 4 h
+  chat Draft the post | Idle(Cooling) | Last: The draft is ready. | 4 h
+  chat Summarise the log | Failed | API Error: 529 Overloaded | 45 min
+  chat The lost chat · archived | Unknown | - | –
+    chat Fork of a lost chat | Idle(Cooling) | - | 1 h
+  chat Try another layout | Stopped | You stopped it | 40 min
+group shop | chats 4 | NeedsApproval | 3 min
+  chat Deploy the site | NeedsApproval | Waits for your OK to run a command | 3 min
+  chat Ask about the schema | AsksYou | Which database should it use? | 2 min
+    chat Ask again in a fork | Idle(Cooling) | Last: Done. | 1 h
+  chat Write the tests | Working | Editing a file | 4 min
+group tools | chats 3 | DoneNotSeen | 20 min
+  chat Run the long build | Background | Last: The build runs. | 30 min
+  chat Check the server | WaitsOnServer | Waits on home2 · uptime | 5 min
+  chat Rename the module | DoneNotSeen | Renamed the module. | 20 min
+cold 1 | (8, 8) | open false
+== files, open windows
+group shop | chats 3 | NeedsApproval | 3 min
+  chat Deploy the site | NeedsApproval | Waits for your OK to run a command | 3 min
+  chat Ask about the schema | AsksYou | Which database should it use? | 2 min
+  chat Write the tests | Working | Editing a file | 4 min
+add 9 | open false
