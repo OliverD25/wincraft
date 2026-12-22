@@ -10,7 +10,7 @@ use crate::core::config::ThemeChoice;
 use crate::core::traits::{HostContext, PluginWindow, WinCraftPlugin};
 use crate::core::ui_bridge::{self, ArrangeAction, HostRequest};
 use crate::plugins::claude_deck::window::{self, DeckUi, DeckWindow};
-use crate::plugins::claude_deck::{data, modes, place, status, ClaudeDeck, Settings};
+use crate::plugins::claude_deck::{modes, place, ClaudeDeck, Settings};
 
 fn scratch(name: &str) -> std::path::PathBuf {
     let folder = std::env::temp_dir().join(format!(
@@ -130,7 +130,10 @@ fn building_the_lines_is_cached_until_the_chats_or_the_view_change() {
     );
     state.saved.hidden.insert("h".into());
     window::build(&mut state, &settings, NOW);
-    assert_eq!(window::listed(&state).len(), state.chats.len() - 1);
+    assert_eq!(
+        window::listed_where(&state, |_| true).len(),
+        state.chats.len() - 1
+    );
     let only_open = Settings {
         only_open: true,
         ..Settings::default()
@@ -325,13 +328,14 @@ fn the_kept_place_saves_loads_and_ignores_what_is_too_small_or_broken() {
 
 #[test]
 fn the_chat_list_of_an_empty_read_is_empty_and_needs_no_archive() {
-    let seen = status::Seen::default();
-    let aliases = crate::plugins::claude_deck::servers::Aliases::default();
-    let (none, waits) = data::chats(&[], &[], &seen, &aliases, (NOW, DAY_MS));
-    assert!(none.is_empty() && waits.is_empty());
-    assert!(data::archived(&none).is_empty());
+    let engine = Engine::new(Vec::new());
+    let nothing = (&[][..], &Seen::default());
+    let (none, waits) = picture(&engine, nothing, &Aliases::default(), (NOW, DAY_MS));
+    assert!(none.chats.is_empty() && waits.is_empty());
+    assert!(none.archived.is_empty() && none.saved == Saved::default());
     let whole = vec![chat("a", None, 1), fork("f", "a", 2)];
-    assert!(data::archived(&whole).is_empty(), "the parent is listed");
+    let parents = engine.archived_parents(&whole, NOW);
+    assert!(parents.is_empty(), "the parent is listed");
 }
 
 #[test]

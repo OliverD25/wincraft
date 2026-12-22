@@ -9,7 +9,7 @@ use crate::plugins::claude_deck::edit;
 use crate::plugins::claude_deck::model;
 use crate::plugins::claude_deck::news::Tab;
 use crate::plugins::claude_deck::servers::view::ServerLine;
-use crate::plugins::claude_deck::waits::{self, build, of_lines, server_chats};
+use crate::plugins::claude_deck::waits::{self, build, server_chats};
 use crate::plugins::claude_deck::window::Pick;
 use crate::plugins::claude_deck::Settings;
 
@@ -131,7 +131,7 @@ fn chats_under_the_cold_line_count_and_hidden_ones_do_not() {
         }),
         row("hidden", Mark::AsksYou, true),
     ];
-    let waits = of_lines(&all);
+    let waits = deck_engine::view::waits::of_lines(&all);
     assert_eq!(ids(&waits.lines), ["cold 0"]);
     let Line::Chat(c) = &waits.lines[0] else {
         panic!("a chat")

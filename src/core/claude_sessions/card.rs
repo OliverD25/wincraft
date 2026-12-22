@@ -1,8 +1,8 @@
 //! What a Claude window's card in WindowDeck shows: the chat's activity
 //! (`deck_engine`), the wait of its window, and its job on a server.
 
+use deck_engine::agent::AgentChat;
 use deck_engine::chats::Doing;
-use deck_engine::claude::sessions::{activity, Session, Transcript};
 
 /// What a chat is doing now, as its card says it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,17 +49,11 @@ pub struct Card {
     pub server_job: Option<OnServer>,
 }
 
-/// The card for a window that shows `session` (None when no match), with
-/// `waiting_since` when the attention hook marked it as waiting, `jobs`, its
-/// running background jobs (how many, the oldest's start), and what its
-/// transcript tells. Priority: Waiting, Working, Background, Idle.
-pub fn card_after(
-    session: Option<&Session>,
-    waiting_since: Option<u64>,
-    jobs: (usize, Option<u64>),
-    transcript: Transcript,
-) -> Card {
-    let last_activity = session.and_then(|s| s.last_activity);
+/// The card for a window that shows `chat` (None when no match), with
+/// `waiting_since` when the attention hook marked it as waiting. Priority:
+/// Waiting, Working, Background, Idle.
+pub fn card_after(chat: Option<&AgentChat>, waiting_since: Option<u64>) -> Card {
+    let last_activity = chat.and_then(|chat| chat.record.last_activity);
     if let Some(since) = waiting_since {
         return Card {
             status: Some(Status::Waiting),
@@ -68,9 +62,7 @@ pub fn card_after(
             ..Card::default()
         };
     }
-    let now = session
-        .map(|session| activity(session, jobs, transcript))
-        .unwrap_or_default();
+    let now = chat.map(|chat| chat.told.activity).unwrap_or_default();
     Card {
         status: now.doing.map(Status::from),
         since: now.since,
@@ -82,69 +74,52 @@ pub fn card_after(
 
 #[cfg(test)]
 mod tests {
+    use deck_engine::chats::Activity;
+
     use super::*;
 
-    fn card(
-        session: Option<&Session>,
-        waiting_since: Option<u64>,
-        jobs: (usize, Option<u64>),
-    ) -> Card {
-        card_after(session, waiting_since, jobs, Transcript::default())
-    }
-
-    fn session(user: u64, edge: u64) -> Session {
-        Session {
-            latest_user: Some(user),
-            last_turn_edge: Some(edge),
-            last_activity: Some(10),
-            ..Session::default()
-        }
+    fn chat(doing: Doing, since: Option<u64>, jobs: usize) -> AgentChat {
+        let mut chat = AgentChat::default();
+        chat.record.last_activity = Some(10);
+        chat.told.activity = Activity {
+            doing: Some(doing),
+            since,
+            jobs,
+        };
+        chat
     }
 
     #[test]
     fn a_waiting_mark_wins_over_working_and_idle() {
-        let working = session(200, 100);
-        let card_now = card(Some(&working), Some(150), (0, None));
+        let working = chat(Doing::Working, Some(200), 0);
+        let card_now = card_after(Some(&working), Some(150));
         assert_eq!(card_now.status, Some(Status::Waiting));
         assert_eq!(card_now.since, Some(150));
         assert_eq!(card_now.last_activity, Some(10));
 
-        let card_now = card(Some(&working), None, (0, None));
+        let card_now = card_after(Some(&working), None);
         assert_eq!(card_now.status, Some(Status::Working));
         assert_eq!(card_now.since, Some(200));
 
-        let idle = session(1, 10_000);
-        assert_eq!(
-            card(Some(&idle), None, (0, None)).status,
-            Some(Status::Idle)
-        );
-        assert_eq!(card(Some(&idle), None, (0, None)).since, None);
-        // No session, but the hook said it waits.
-        assert_eq!(card(None, Some(5), (0, None)).status, Some(Status::Waiting));
-        assert_eq!(card(None, None, (0, None)), Card::default());
+        let idle = card_after(Some(&chat(Doing::Idle, None, 0)), None);
+        assert_eq!(idle.status, Some(Status::Idle));
+        assert_eq!(idle.since, None);
+        // No chat, but the hook said it waits.
+        assert_eq!(card_after(None, Some(5)).status, Some(Status::Waiting));
+        assert_eq!(card_after(None, None), Card::default());
     }
 
     #[test]
     fn a_wait_wins_over_background_and_hides_its_jobs() {
-        let idle = session(1_000, 20_000);
-        let got = card(Some(&idle), None, (2, Some(7_000)));
+        let busy = chat(Doing::Background, Some(7_000), 2);
+        let got = card_after(Some(&busy), None);
         assert_eq!(got.status, Some(Status::Background));
         assert_eq!(got.since, Some(7_000));
         assert_eq!(got.jobs, 2);
         assert_eq!(got.last_activity, Some(10));
-        let got = card(Some(&idle), Some(9_000), (1, Some(5)));
+        let got = card_after(Some(&busy), Some(9_000));
         assert_eq!(got.status, Some(Status::Waiting));
         assert_eq!(got.since, Some(9_000));
         assert_eq!(got.jobs, 0);
-    }
-
-    #[test]
-    fn a_waiting_mark_wins_over_what_the_transcript_says() {
-        let ended = Transcript {
-            ended: Some(300),
-            ..Transcript::default()
-        };
-        let got = card_after(Some(&session(200, 100)), Some(9), (0, None), ended);
-        assert_eq!(got.status, Some(Status::Waiting));
     }
 }

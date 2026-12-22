@@ -293,7 +293,7 @@ fn ends_block(lines: &[Line], at: usize) -> bool {
 fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
     let tokens = look.tokens;
     let news = Arc::clone(&state.news.news);
-    let lines = view::lines(&news, &state.news);
+    let lines = view::lines(&news, &*state.news);
     state.news.picks = view::picks(&lines);
     if lines == [Line::Empty] {
         empty_tab(ui, tokens);
@@ -458,7 +458,12 @@ pub fn open_item(state: &mut DeckUi, item: &Item, to_host: &HostChannel, now: u6
     state.news.read(&item.key, now);
     match &item.server {
         Some(server) => servers::open_terminal(server, item.folder.as_deref()),
-        None => open_chat(item.window, &item.chat, &item.title, to_host),
+        None => open_chat(
+            item.window.map(isize::from),
+            &item.chat,
+            &item.title,
+            to_host,
+        ),
     }
 }
 

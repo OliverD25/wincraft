@@ -4,11 +4,22 @@
 
 use std::sync::Arc;
 
-use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply};
+use crate::agent::words;
+use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply, SessionEnd};
 use crate::chats::{ChatId, Fork};
 
 pub struct Engine {
     agents: Vec<Arc<dyn Agent>>,
+}
+
+/// The ids of this tool's chats among `chats`, as the tool knows them.
+fn ids_of<'a>(agent: &dyn Agent, chats: &'a [ChatId]) -> Vec<&'a str> {
+    let name = agent.name();
+    chats
+        .iter()
+        .filter(|chat| chat.agent() == name)
+        .map(ChatId::id)
+        .collect()
 }
 
 impl Engine {
@@ -62,14 +73,34 @@ impl Engine {
     /// Tells each tool which of its chats the deck shows now.
     pub fn watch(&self, chats: &[ChatId]) {
         for agent in &self.agents {
-            let name = agent.name();
-            let ids: Vec<&str> = chats
-                .iter()
-                .filter(|chat| chat.agent() == name)
-                .map(ChatId::id)
-                .collect();
-            agent.watch(&ids);
+            agent.watch(&ids_of(&**agent, chats));
         }
+    }
+
+    /// Tells each tool which of its chats an open window list shows, next to
+    /// the deck.
+    pub fn watch_windows(&self, chats: &[ChatId]) {
+        for agent in &self.agents {
+            agent.watch_windows(&ids_of(&**agent, chats));
+        }
+    }
+
+    /// Tells each tool that the deck shows its chats with an open window and
+    /// those active in the last `within` ms.
+    pub fn watch_shown(&self, has_window: impl Fn(&ChatId) -> bool, now: u64, within: u64) {
+        let shown: Vec<ChatId> = self
+            .chats(now)
+            .into_iter()
+            .map(|chat| chat.record)
+            .filter(|chat| {
+                has_window(&chat.id)
+                    || chat
+                        .last_activity
+                        .is_some_and(|at| now.saturating_sub(at) < within)
+            })
+            .map(|chat| chat.id)
+            .collect();
+        self.watch(&shown);
     }
 
     /// Whether a connected tool keeps this chat on this machine.
@@ -90,6 +121,12 @@ impl Engine {
         self.agent(chat)?.replies(chat.id())
     }
 
+    /// The end of a session that is not listed, of the tool `chat` belongs
+    /// to.
+    pub fn session_end(&self, chat: &ChatId, session: &str) -> Option<SessionEnd> {
+        self.agent(chat)?.session_end(session)
+    }
+
     pub fn launches(&self, chat: &ChatId) -> Option<Arc<Vec<Launch>>> {
         self.agent(chat)?.launches(chat.id())
     }
@@ -97,6 +134,12 @@ impl Engine {
     pub fn short_model<'a>(&self, chat: &ChatId, model: &'a str) -> &'a str {
         self.agent(chat)
             .map_or(model, |agent| agent.short_model(model))
+    }
+
+    /// A model's name as people say it, by the tool that knows its id.
+    pub fn model_name(&self, id: &str) -> String {
+        let known = self.agents.iter().map(|agent| agent.short_model(id));
+        words::model_name(known.into_iter().find(|short| *short != id).unwrap_or(id))
     }
 
     pub fn open(&self, chat: &ChatId) -> Option<Open> {

@@ -2,7 +2,10 @@
 //! the counts, the no-match words, and the palette's rows.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
 use std::sync::{Arc, Mutex};
+
+use deck_engine::view::search::COLD_GROUP;
 
 use super::palette::{self, Chats, Searched, BRING, GROUP, OPENS};
 use super::*;
@@ -10,7 +13,8 @@ use crate::core::claude_sessions::Age;
 use crate::core::config::SearchConfig;
 use crate::core::ui_bridge::PluginInfo;
 use crate::plugins::claude_deck::arrange::arrange;
-use crate::plugins::claude_deck::model::{stand_in, Archived, Chat, Mark};
+use crate::plugins::claude_deck::model::{stand_in, Archived, Chat, Mark, DAY_MS};
+use crate::plugins::claude_deck::store::Saved;
 use crate::search::{Action, Choice, Context, IconRef, Query, ResultItem, Router, SearchProvider};
 
 const MIN: u64 = 60_000;

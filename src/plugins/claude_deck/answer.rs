@@ -108,10 +108,9 @@ pub fn read_look(settings: &Value) -> card::Look {
     }
 }
 
-pub mod approval;
+pub use deck_engine::card::approval;
 pub mod form;
 pub mod held;
-mod risky;
 
 /// Whether the card and the tab offer "Answer in the app": it lets the
 /// question go to the app and opens the chat. Needed because the Claude

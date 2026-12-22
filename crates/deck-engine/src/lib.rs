@@ -11,12 +11,18 @@
 
 pub mod age;
 pub mod agent;
+pub mod card;
 pub mod chats;
 pub mod claude;
 pub mod codex;
 pub mod engine;
 pub mod files;
 pub mod fuzzy;
+pub mod hold;
+pub mod hook;
 pub mod host;
+pub mod json;
 pub mod list;
+pub mod snapshot;
 pub mod time;
+pub mod view;

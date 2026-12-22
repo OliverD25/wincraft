@@ -14,12 +14,14 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 pub const AGENT: &str = "claude-code";
 
 mod adapter;
+mod card;
 mod hook;
 pub mod jobs;
 pub mod launches;
 mod links;
 pub mod sessions;
 mod setting;
+pub mod tail;
 #[cfg(test)]
 mod tests;
 mod tools;

@@ -150,7 +150,7 @@ pub fn can_show_in_app(line: &ChatLine) -> bool {
     !line.stand_in
         && line.chat.terminal.is_none()
         && line.chat.away.is_none()
-        && crate::core::claude_app::chat_link(&line.chat.id).is_some()
+        && crate::core::agents::chat_link(&line.chat.id).is_some()
 }
 
 /// The menu of a chat row. `in_group` is false for the rows under the cold

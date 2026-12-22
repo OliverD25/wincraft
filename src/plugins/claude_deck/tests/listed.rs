@@ -5,6 +5,8 @@
 use std::collections::BTreeMap;
 
 use super::*;
+use deck_engine::view::search;
+
 use crate::plugins::claude_deck::find::palette::{self, Searched};
 use crate::plugins::claude_deck::keep::{KEEP, STOP};
 use crate::plugins::claude_deck::select;
@@ -96,7 +98,7 @@ fn the_palette_knows_which_chats_are_kept_and_can_be_kept() {
         },
         ..View::default()
     };
-    let found = palette::searched(&lines(&chats, &Archived::new(), &view, NOW));
+    let found = search::searched(&lines(&chats, &Archived::new(), &view, NOW));
     let of = |id: &str| found.iter().find(|chat| chat.id == id).unwrap();
     assert!(of("a").kept && of("a").can_keep);
     assert!(!of("b").kept && of("b").can_keep);

@@ -9,15 +9,23 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
+
 pub mod event;
+pub mod hook;
 pub mod tokens;
 mod turn;
+pub mod words;
 
 pub use turn::{End, Last, Launch, Outcome, Reply, SshCall, Tool};
 
+use crate::card::approval::Wants;
+use crate::card::form::Question;
 use crate::chats::{Activity, ChatRecord, Fork};
+use crate::hold::Reply as Answer;
 use crate::list::chat::Fill;
-use event::Event;
+use event::{Event, What};
+use hook::{Asks, HookCall};
 use tokens::TokenCount;
 
 pub trait Agent: Send + Sync {
@@ -49,6 +57,11 @@ pub trait Agent: Send + Sync {
     /// reads the last turns, replies and jobs of these only.
     fn watch(&self, _ids: &[&str]) {}
 
+    /// The chats whose windows an open window list shows, such as
+    /// WindowDeck's cards: it needs their running jobs only. The two lists
+    /// are apart, so neither drops the other's chats.
+    fn watch_windows(&self, _ids: &[&str]) {}
+
     /// Whether this is the id of a chat the tool keeps on this machine. When
     /// it is, and `find` does not have it, the chat is gone.
     fn is_here(&self, _id: &str) -> bool {
@@ -69,6 +82,12 @@ pub trait Agent: Send + Sync {
         None
     }
 
+    /// The end of a session that is not in the tool's list of chats, read
+    /// now from its file: a fork that runs in a terminal.
+    fn session_end(&self, _session: &str) -> Option<SessionEnd> {
+        None
+    }
+
     /// Counts the tokens the chats used, weighed by price, while it is held.
     fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
         None
@@ -83,6 +102,38 @@ pub trait Agent: Send + Sync {
     /// has no use for.
     fn event(&self, _input: &str) -> Option<Event> {
         None
+    }
+
+    /// `event`, with the tool's own name for it and what the hook can answer.
+    /// A tool whose hook cannot give an answer back leaves this out.
+    fn hook(&self, input: &str) -> Option<HookCall> {
+        self.event(input).map(HookCall::from)
+    }
+
+    /// Whether the turn that just ended leaves the user a question.
+    fn turn_asks(&self, event: &Event) -> bool {
+        matches!(&event.what, What::TurnEnded(Some(text)) if hook::last_paragraph_asks(text))
+    }
+
+    /// What the hook prints to give the tool the user's answer; None when
+    /// the answer does not fit the question. `denied` is what the agent
+    /// reads when the user denied it.
+    fn answer(&self, _asks: &Asks, _answer: &Answer, _denied: &str) -> Option<String> {
+        None
+    }
+
+    /// The questions in the input of a question tool, for the card.
+    fn questions(&self, _input: &Value) -> Vec<Question> {
+        Vec::new()
+    }
+
+    /// What this tool call wants to do, for the card.
+    fn wants(&self, tool: &str, input: &Value) -> Wants {
+        let text = match input {
+            Value::Null => tool.to_string(),
+            input => input.to_string(),
+        };
+        Wants { text, shell: false }
     }
 
     /// How the tool's own app shows the chat.
@@ -120,6 +171,16 @@ pub struct Told {
     pub context: Option<Fill>,
     /// None when the chat cannot be forked in a terminal.
     pub fork: Option<Fork>,
+}
+
+/// The end of one session's records.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SessionEnd {
+    pub last: Last,
+    /// The name its records give it.
+    pub title: Option<String>,
+    /// Since something was last written.
+    pub quiet_ms: u64,
 }
 
 /// How a chat is shown. The engine only says it; the app does it.

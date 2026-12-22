@@ -10,13 +10,14 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+pub use deck_engine::view::waits::flat;
+use deck_engine::view::waits::{self, order};
 use egui::Ui;
 
 use crate::core::ui_bridge::HostChannel;
 
-use super::find::unfolded;
 use super::list;
-use super::model::{self, Archived, Chat, ChatLine, Fold, Line, Mark, View};
+use super::model::{Archived, Chat, Line, View};
 use super::rows::Look;
 use super::servers::aliases::group_name;
 use super::servers::view::ServerLine;
@@ -44,80 +45,19 @@ pub struct Waits {
     pub order: Vec<Pick>,
 }
 
-/// A mark this tab lists.
-pub fn waits(mark: Mark) -> bool {
-    matches!(
-        mark,
-        Mark::NeedsApproval | Mark::AsksYou | Mark::DoneNotSeen
-    )
-}
-
-/// Needs approval, then Asks you, then Done; the oldest wait first, and a
-/// chat with no time last.
-fn order(chat: &Chat) -> (u8, u64) {
-    (chat.mark.rank(), chat.since.unwrap_or(u64::MAX))
-}
-
-/// The tab's PC chats from the chats as the Chats tab lists them, with
-/// every group, fork and the cold chats unfolded. It ignores **Only open
-/// windows**: a chat whose window is closed still waits for the user.
+/// The tab's PC chats from the chats as the Chats tab lists them.
 pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Waits {
-    let open = View {
-        saved: unfolded(&view.saved),
-        hidden_open: false,
-        only_open: false,
-        ..view.clone()
-    };
-    let all = model::lines(chats, archived, &open, now);
-    let mut waits = of_lines(&all);
-    waits.open = all;
-    waits
+    waits::build(chats, archived, view, now).into()
 }
 
-/// A chat's row as this tab draws it: flat, with nothing folded, and no
-/// Favorites badge (the box after the mark shows its number here).
-pub fn flat(line: &ChatLine) -> ChatLine {
-    ChatLine {
-        depth: 0,
-        rails: Vec::new(),
-        last: false,
-        fold: Fold::None,
-        badge: None,
-        ..line.clone()
-    }
-}
-
-/// The waiting chats of the Chats tab's lines, flat and in order.
-pub fn of_lines(all: &[Line]) -> Waits {
-    let mut group: Option<&str> = None;
-    let mut groups = HashMap::new();
-    let mut lines: Vec<ChatLine> = Vec::new();
-    for line in all {
-        match line {
-            Line::Group(g) => group = Some(&g.key),
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => group = None,
-            Line::Chat(c) if !c.hidden && !c.stand_in => {
-                // Every chat's group, for the rows of "Recently handled" too.
-                if let (0, Some(group)) = (c.depth, group) {
-                    groups.insert(c.chat.id.to_string(), group.to_string());
-                }
-                if waits(c.chat.mark) {
-                    lines.push(flat(c));
-                }
-            }
-            Line::Chat(_) => {}
+impl From<waits::Waits> for Waits {
+    fn from(waits: waits::Waits) -> Waits {
+        Waits {
+            lines: Arc::new(waits.lines),
+            groups: waits.groups,
+            open: waits.open,
+            ..Waits::default()
         }
-    }
-    lines.sort_by_key(|line| order(&line.chat));
-    Waits {
-        lines: Arc::new(
-            lines
-                .into_iter()
-                .map(|line| Line::Chat(Box::new(line)))
-                .collect(),
-        ),
-        groups,
-        ..Waits::default()
     }
 }
 

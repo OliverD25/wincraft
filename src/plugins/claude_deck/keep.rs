@@ -7,23 +7,20 @@
 //! never folds into the server's cold chats. The row shows a small grey
 //! bookmark after the name; mini mode shows none.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use egui::{pos2, vec2, Color32, Galley, Id, Painter, Rect, Response, Shape, Stroke, StrokeKind};
 
-use deck_engine::agent::AgentChat;
-
-use crate::core::agents::engine;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
-use super::model::{self, Archived, Chat, ChatLine};
+use super::model::{Chat, ChatLine};
 use super::open_app;
-use super::store::Saved;
 
 pub use super::model::Away;
+pub use deck_engine::list::keep::*;
 
 #[cfg(test)]
 mod tests;
@@ -61,94 +58,6 @@ pub fn archived_notice(title: &str) -> String {
 /// The balloon when a kept chat is gone from the Claude app.
 pub fn not_found_notice(title: &str) -> String {
     format!("Fleet cannot find \"{title}\" in the Claude app.")
-}
-
-/// A chat row that can be kept: not a grey stand-in and not a fork in a
-/// terminal, which live only while their forks or their window are there.
-pub fn can_keep(line: &ChatLine) -> bool {
-    !line.stand_in && line.chat.terminal.is_none()
-}
-
-/// Keeps a chat (saving its name, for when the app no longer has it) or
-/// stops keeping it.
-pub fn set(saved: &mut Saved, id: &str, title: &str, on: bool) {
-    if on {
-        saved.kept.insert(id.to_string(), title.to_string());
-    } else {
-        saved.kept.remove(id);
-    }
-}
-
-/// K: keeps the chat, or stops keeping a kept one.
-pub fn toggle(saved: &mut Saved, id: &str, title: &str) {
-    let on = !saved.kept.contains_key(id);
-    set(saved, id, title, on);
-}
-
-/// Saves the newest name of each kept chat that is listed, so a chat the
-/// app deletes later shows the name it had last.
-pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
-    for chat in chats
-        .iter()
-        .filter(|chat| chat.away != Some(Away::NotFound))
-    {
-        if let Some(name) = saved.kept.get_mut(chat.id.key()) {
-            if *name != chat.title && !chat.title.is_empty() {
-                name.clone_from(&chat.title);
-            }
-        }
-    }
-}
-
-/// The kept chats of the agents on this PC that are not listed now.
-/// Server chats come from their servers, and forks in a terminal are
-/// never kept.
-pub fn missing(chats: &[Chat], kept: &BTreeMap<String, String>) -> HashSet<String> {
-    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
-    kept.keys()
-        .filter(|id| !listed.contains(id.as_str()) && engine().is_here(&id.as_str().into()))
-        .cloned()
-        .collect()
-}
-
-/// The chats their app archived among these missing kept chats.
-pub fn archived_chats(missing: &HashSet<String>, now: u64) -> Vec<AgentChat> {
-    let mut found = engine().find(|id| missing.contains(id), now);
-    found.retain(|known| known.record.archived);
-    found
-}
-
-/// Adds the rows of the missing kept chats: `archived` are the rows the
-/// app's archived sessions gave (they get the archived tag); every other
-/// missing chat gets a "not found" row with its last known name.
-pub fn add_rows(
-    chats: &mut Vec<Chat>,
-    archived: Vec<Chat>,
-    missing: &HashSet<String>,
-    kept: &BTreeMap<String, String>,
-) {
-    let mut found = HashSet::new();
-    for mut chat in archived
-        .into_iter()
-        .filter(|chat| missing.contains(chat.id.key()))
-    {
-        found.insert(chat.id.to_string());
-        chat.away = Some(Away::Archived);
-        chats.push(chat);
-    }
-    let mut gone: Vec<&String> = missing.iter().filter(|id| !found.contains(*id)).collect();
-    gone.sort();
-    for id in gone {
-        chats.push(not_found(id, kept.get(id).map_or("", String::as_str)));
-    }
-}
-
-/// The row of a kept chat the app no longer has.
-pub fn not_found(id: &str, name: &str) -> Chat {
-    let mut chat = model::stand_in(&Archived::new(), id, None, 0);
-    chat.title = name.to_string();
-    chat.away = Some(Away::NotFound);
-    chat
 }
 
 /// Opens a chat as a click on its row does. A kept chat the app archived

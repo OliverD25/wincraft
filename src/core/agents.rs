@@ -3,31 +3,67 @@
 //! WindowDeck and QuickJump all read from it, so a file is read once.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::{Duration, Instant};
 
-use deck_engine::claude::{Claude, Places};
+use deck_engine::agent::{Agent, Open};
+use deck_engine::chats::ChatId;
+use deck_engine::claude::{Claude, Places, AGENT};
 use deck_engine::engine::Engine;
 use deck_engine::host::Host;
 use deck_engine::time::Slot;
 
-use crate::core::{claude_usage, write_later};
+use crate::core::{claude_app, claude_usage, config, write_later};
 
 static CLAUDE: LazyLock<Arc<Claude>> =
     LazyLock::new(|| Arc::new(Claude::new(places(), Arc::new(Pc))));
 
-static ENGINE: LazyLock<Engine> = LazyLock::new(|| Engine::new(vec![CLAUDE.clone()]));
+static ENGINE: OnceLock<Engine> = OnceLock::new();
 
 /// The agent tools WinCraft knows, behind one door. ClaudeDeck asks here;
 /// what it lists must not depend on which tool a chat belongs to.
 pub fn engine() -> &'static Engine {
-    &ENGINE
+    ENGINE.get_or_init(|| Engine::new(vec![CLAUDE.clone()]))
+}
+
+/// Connects this agent and no other, for a scene with made-up chats. Only
+/// before the first use of the engine; false when it is too late.
+pub fn connect_only(agent: Arc<dyn Agent>) -> bool {
+    ENGINE.set(Engine::new(vec![agent])).is_ok()
 }
 
 /// Claude Code as WinCraft reads it, for what is about the Claude desktop
-/// app itself: its windows, their titles and WindowDeck's cards. Nothing is read until someone asks.
+/// app itself: its windows and their titles. Nothing is read until someone
+/// asks.
 pub fn claude() -> &'static Arc<Claude> {
     &CLAUDE
+}
+
+/// The link that shows this chat in its agent's own app, when that app has
+/// one for it.
+pub fn chat_link(id: &str) -> Option<String> {
+    match engine().open(&id.into())? {
+        Open::Link(link) => Some(link),
+        Open::Run(_) => None,
+    }
+}
+
+/// Shows the chat in its agent's own app. False when the app has no link
+/// for it or Windows could not open the link.
+pub fn show_chat(id: &str) -> bool {
+    show_chat_then(id, || {})
+}
+
+/// `show_chat`, and `finished` runs once the app had its time to show it.
+/// Only the Claude app's main window is found and brought forward; another
+/// agent's app does that itself.
+pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> bool {
+    if ChatId::from(id).agent() == AGENT {
+        return claude_app::show_chat_then(id, finished);
+    }
+    let shown = chat_link(id).is_some_and(|link| claude_app::open_link(&link));
+    finished();
+    shown
 }
 
 fn places() -> Places {
@@ -39,7 +75,8 @@ fn places() -> Places {
         settings: folder("CLAUDE_CONFIG_DIR")
             .or(home)
             .map(|folder| folder.join("settings.json")),
-        book: Some(claude_usage::book_path()),
+        // No book, no count: tests never read the user's chats.
+        book: (!cfg!(test)).then(claude_usage::book_path),
     }
 }
 
@@ -60,6 +97,10 @@ impl Host for Pc {
         write_later::write_later(path.to_path_buf(), text, what);
     }
 
+    fn write(&self, path: &Path, text: &str) -> Result<(), String> {
+        config::write_atomic(path, text)
+    }
+
     /// Lowers the thread's CPU and disk priority, so the first pass over
     /// the transcripts does not slow the PC.
     fn calm(&self) {
@@ -69,5 +110,22 @@ impl Host for Pc {
         unsafe {
             SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_chat_is_shown_by_its_own_agents_link_only() {
+        assert_eq!(
+            chat_link("local_a1").as_deref(),
+            Some("claude://code/continue?session=local_a1")
+        );
+        assert!(show_chat("local_a1"));
+        // An agent that is not connected: never the Claude app instead.
+        assert_eq!(chat_link("agent:other:local_a1"), None);
+        assert!(!show_chat("agent:other:local_a1"));
     }
 }

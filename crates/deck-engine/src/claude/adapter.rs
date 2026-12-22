@@ -4,13 +4,19 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
+
 use super::sessions::{activity, Session};
 use super::turns::{context, Turn};
-use super::{hook, links, tools, Claude, AGENT};
+use super::{card, hook, links, tail, tools, Claude, AGENT};
 use crate::agent::event::Event;
+use crate::agent::hook::{Asks, HookCall};
 use crate::agent::tokens::TokenCount;
-use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, Told};
+use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, SessionEnd, Told};
+use crate::card::approval::Wants;
+use crate::card::form::Question;
 use crate::chats::Fork;
+use crate::hold::Reply as Answer;
 
 impl From<Turn> for Last {
     fn from(turn: Turn) -> Last {
@@ -107,6 +113,11 @@ impl Agent for Claude {
         self.transcripts.want_for_deck(wanted);
     }
 
+    fn watch_windows(&self, ids: &[&str]) {
+        let wanted = ids.iter().filter_map(|id| self.cli_of(id)).collect();
+        self.transcripts.want(wanted);
+    }
+
     /// The desktop app's own ids. A chat on a server (`<server>/<file>`) and
     /// a fork in a terminal (`fork/<id>`) are not in its files.
     fn is_here(&self, id: &str) -> bool {
@@ -130,6 +141,10 @@ impl Agent for Claude {
         self.transcripts.launches(&self.cli_of(id)?)
     }
 
+    fn session_end(&self, session: &str) -> Option<SessionEnd> {
+        tail::session_end(self.places.projects.as_deref()?, session)
+    }
+
     fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
         let reader = Claude::tokens(self)?;
         Some(reader)
@@ -140,7 +155,27 @@ impl Agent for Claude {
     }
 
     fn event(&self, input: &str) -> Option<Event> {
-        hook::event(input)
+        hook::call(input).map(|call| call.event)
+    }
+
+    fn hook(&self, input: &str) -> Option<HookCall> {
+        hook::call(input)
+    }
+
+    fn turn_asks(&self, event: &Event) -> bool {
+        hook::turn_asks(event)
+    }
+
+    fn answer(&self, asks: &Asks, answer: &Answer, denied: &str) -> Option<String> {
+        hook::output(asks, answer, denied)
+    }
+
+    fn questions(&self, input: &Value) -> Vec<Question> {
+        card::questions(input)
+    }
+
+    fn wants(&self, tool: &str, input: &Value) -> Wants {
+        card::wants(tool, input)
     }
 
     fn open(&self, id: &str) -> Option<Open> {

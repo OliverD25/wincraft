@@ -8,20 +8,26 @@
 //! card with a question, and no window) and `menu` (the right-click menu
 //! open on a chat).
 
+mod agent;
 mod chats;
 mod projects;
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
+#[cfg(test)]
+use deck_engine::engine::Engine;
+
+use crate::core::agents::{self, engine};
 use crate::core::{claude_hold, clock, instance, quick_pins};
 
-use super::answer::held::Held;
+use super::answer::held::held;
 use super::news::Tab;
 use super::stats::RowShares;
+#[cfg(test)]
 use super::store;
 use super::window::{DeckUi, Pick};
-use super::{arrange, ClaudeDeck};
+use super::ClaudeDeck;
 
 const FLAG: &str = "--claude-deck-demo=";
 /// The hold shown on the card: the normal one, so the countdown reads like a real card.
@@ -83,24 +89,24 @@ pub fn task_roots() -> Vec<String> {
     projects::roots()
 }
 
-/// The window's read of the chats, from the invented list. It does what
-/// `reading::read` does, minus everything that looks at the real PC.
-pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
-    use std::time::Instant;
-    state.built = Some(Instant::now());
-    state.started.get_or_insert_with(Instant::now);
-    let now = clock::now_ms();
-    state.chats = chats::list(now);
-    if state.written.is_none() {
-        let (saved, writable) = store::load(&store::path()).start();
-        state.written = Some(saved.clone());
-        state.saved = saved;
-        state.writable = writable;
+/// Lists the invented chats instead of the user's: they are the only agent
+/// tool of the engine then. Before anything asks the engine.
+pub fn connect() {
+    if on() && !agents::connect_only(Arc::new(agent::Demo)) {
+        log::warn!("Fleet: the engine was in use before the demo's chats");
     }
-    state.saved = arrange::arrange(&state.saved, &state.chats, now, cold_ms);
+}
+
+/// The window's read of the chats. It does what `reading::read` does, minus
+/// everything that looks at the real PC.
+pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
+    super::reading::begin(state);
+    let snapshot = agent::snapshot(engine(), &state.saved, (clock::now_ms(), cold_ms));
+    state.chats = snapshot.chats;
+    state.saved = snapshot.saved;
     chats::icons(&mut state.saved);
     state.favorites.set(chats::favorites());
-    state.stats.rows = std::sync::Arc::new(RowShares::from_marks(&chats::token_shares()));
+    state.stats.rows = Arc::new(RowShares::from_marks(&chats::token_shares()));
     start_once(state);
     open_tasks(state);
 }
@@ -112,10 +118,10 @@ pub(super) fn scene(
     now: u64,
     cold_ms: u64,
 ) -> (Vec<super::model::Chat>, store::Saved, Vec<String>) {
-    let chats = chats::list(now);
-    let mut saved = arrange::arrange(&store::Saved::default(), &chats, now, cold_ms);
-    chats::icons(&mut saved);
-    (chats, saved, chats::favorites())
+    let engine = Engine::new(vec![Arc::new(agent::Demo)]);
+    let mut shown = agent::snapshot(&engine, &store::Saved::default(), (now, cold_ms));
+    chats::icons(&mut shown.saved);
+    (shown.chats, shown.saved, chats::favorites())
 }
 
 /// The Tasks view shows the projects unfolded and one task open, once the
@@ -175,7 +181,7 @@ impl ClaudeDeck {
         let now = clock::now_ms();
         let request = chats::question();
         let title = chats::question_chat();
-        let Some(held) = Held::new(
+        let Some(asked) = held(
             &request,
             (title.0.to_string(), Some(title.1.to_string())),
             now,
@@ -189,7 +195,7 @@ impl ClaudeDeck {
             if claude_hold::write_request(&board.dir(), &request).is_err() {
                 return;
             }
-            board.add(held);
+            board.add(asked);
         }
         self.answer_look();
     }

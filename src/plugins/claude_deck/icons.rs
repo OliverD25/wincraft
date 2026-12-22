@@ -20,9 +20,8 @@ mod tests;
 
 use super::menu::Item;
 use super::model::ChatLine;
-use super::store::Saved;
 
-pub use deck_engine::list::icons::Slot;
+pub use deck_engine::list::icons::{clean, hits, set_chat, set_group, Slot};
 
 pub const SET: &str = "Set an icon\u{2026}";
 pub const REMOVE: &str = "Remove the icon";
@@ -101,91 +100,5 @@ pub fn group_items(has_icon: bool) -> Vec<Item> {
         vec![Item::SetGroupIcon, Item::RemoveGroupIcon]
     } else {
         vec![Item::SetGroupIcon]
-    }
-}
-
-/// Whether `c` continues the emoji before it: a variation selector, a skin
-/// tone, the keycap mark or a tag letter (the flags of England and
-/// Scotland).
-fn joins_on(c: char) -> bool {
-    matches!(c,
-        '\u{fe0e}' | '\u{fe0f}' | '\u{20e3}'
-        | '\u{1f3fb}'..='\u{1f3ff}'
-        | '\u{e0020}'..='\u{e007f}')
-}
-
-fn regional(c: char) -> bool {
-    ('\u{1f1e6}'..='\u{1f1ff}').contains(&c)
-}
-
-/// The first emoji of `text`, whole: a sequence joined by zero width
-/// joiners (👩‍💻), a flag (two regional letters), a skin tone, a keycap.
-/// None when `text` starts with no emoji: plain letters, digits and spaces
-/// are not one.
-pub fn clean(text: &str) -> Option<String> {
-    let text = text.trim();
-    let mut chars = text.chars().peekable();
-    let first = chars.next()?;
-    let mut out = String::from(first);
-    if regional(first) {
-        if let Some(&second) = chars.peek().filter(|c| regional(**c)) {
-            out.push(second);
-            chars.next();
-        }
-    }
-    loop {
-        match chars.peek().copied() {
-            Some(c) if joins_on(c) => {
-                out.push(c);
-                chars.next();
-            }
-            Some('\u{200d}') => {
-                out.push('\u{200d}');
-                chars.next();
-                match chars.next() {
-                    Some(next) => out.push(next),
-                    None => break,
-                }
-            }
-            _ => break,
-        }
-    }
-    let ascii_only = out.is_ascii();
-    let plain = first.is_alphanumeric() && out.chars().count() == 1;
-    (!ascii_only && !plain && !first.is_whitespace() && !first.is_control()).then_some(out)
-}
-
-/// Without variation selectors, which some keyboards leave out: "🛠" and
-/// "🛠️" are the same emoji.
-fn bare(text: &str) -> String {
-    text.chars()
-        .filter(|c| !matches!(c, '\u{fe0e}' | '\u{fe0f}'))
-        .collect()
-}
-
-/// The search: whether `emoji` holds the typed text (trimmed).
-pub fn hits(emoji: &str, needle: &str) -> bool {
-    let needle = bare(needle.trim());
-    !needle.is_empty() && bare(emoji).contains(&needle)
-}
-
-/// Gives the chat `id` its own emoji; None or text with no emoji removes it.
-pub fn set_chat(saved: &mut Saved, id: &str, emoji: Option<&str>) {
-    match emoji.and_then(clean) {
-        Some(emoji) => {
-            saved.icons.insert(id.to_string(), emoji);
-        }
-        None => {
-            saved.icons.remove(id);
-        }
-    }
-}
-
-/// Gives the group `id` its emoji; None or text with no emoji removes it.
-/// A group with an emoji stays, like one with a colour.
-pub fn set_group(saved: &mut Saved, id: &str, emoji: Option<&str>) {
-    if let Some(group) = saved.groups.iter_mut().find(|group| group.id == id) {
-        group.icon = emoji.and_then(clean);
-        group.keep = true;
     }
 }

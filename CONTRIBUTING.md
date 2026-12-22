@@ -489,6 +489,13 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   asks `core::agents::engine()`, never a tool's own module, about a chat
   it lists. `core::agents` also says where the files are and lends the
   engine a clock and a safe way to write (`deck_engine::host::Host`).
+- **What the deck shows is worked out in the engine, and drawn in the app.**
+  `Engine::snapshot` gives the whole list; the app gives it the windows and
+  the waits, and adds its own rows through `snapshot::Adds`. The search, the
+  waiting chats, the news and the statistics are in `deck_engine::view`, the
+  answer card's rules in `card`, what a hook event means in `hook`, and the
+  files of a held question in `hold`. The demo scenes list a made-up agent
+  through the same way (`claude_deck/demo/agent.rs`).
 - **Log with `log::info!`, `log::warn!`, `log::error!`.** They go to
   `%LOCALAPPDATA%\WinCraft\wincraft.log`. Use `log::debug!` for detail that
   only matters while debugging; it is off unless `WINCRAFT_DEBUG=1` is set.

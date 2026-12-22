@@ -8,9 +8,11 @@ pub mod cold;
 pub mod emit;
 pub mod favorites;
 pub mod icons;
+pub mod keep;
 pub mod listed;
 pub mod mark;
 pub mod model;
+pub mod status;
 pub mod store;
 mod tree;
 

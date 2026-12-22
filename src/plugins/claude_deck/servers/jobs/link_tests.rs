@@ -1,7 +1,9 @@
 //! Which PC chat a server job belongs to. The jobs are real ones seen on
 //! home1 and home2 (2026-11-13), shortened.
 
-use crate::core::claude_launches::{keys_of, Launch, Outcome};
+use deck_engine::agent::{Launch, Outcome};
+
+use crate::core::claude_launches::keys_of;
 
 use super::super::poll::HostView;
 use super::super::Aliases;

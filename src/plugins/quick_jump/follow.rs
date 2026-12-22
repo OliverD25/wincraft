@@ -3,7 +3,7 @@
 //! window shows, and its remembered title follows the window's title. Also
 //! what a jump does when the window is closed. Nothing here calls Windows.
 
-use crate::core::claude_app;
+use crate::core::agents;
 use crate::core::window_identity::{bare_title, exe_key, title_contains};
 
 use super::matching::{candidates, find_how, How, Live};
@@ -15,9 +15,7 @@ const PLACEHOLDERS: [&str; 3] = ["untitled", "new tab", "new window"];
 /// The link that opens the pin's Claude chat, when it remembers one the
 /// Claude app takes.
 pub fn chat_link(pin: &Pin) -> Option<String> {
-    pin.claude_session
-        .as_deref()
-        .and_then(claude_app::chat_link)
+    pin.claude_session.as_deref().and_then(agents::chat_link)
 }
 
 /// What a jump does when the pin has no open window.

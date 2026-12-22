@@ -9,14 +9,12 @@ use deck_engine::chats::{Activity, ChatId, ChatRecord, Doing};
 use deck_engine::engine::Engine;
 
 use super::*;
-use crate::plugins::claude_deck::servers::Aliases;
-use crate::plugins::claude_deck::status::Seen;
-use crate::plugins::claude_deck::{data, keep};
+use crate::plugins::claude_deck::keep;
 
 /// An agent with a list of chats and nothing more.
-struct Plain {
-    name: &'static str,
-    chats: Vec<AgentChat>,
+pub(super) struct Plain {
+    pub name: &'static str,
+    pub chats: Vec<AgentChat>,
 }
 
 impl Agent for Plain {
@@ -84,17 +82,11 @@ fn engine() -> Engine {
 #[test]
 fn another_agents_chat_is_listed_next_to_claudes_under_its_own_id() {
     let aliases = Aliases::build(&[], None);
-    let (chats, waits) = data::chats_from(
-        &engine().chats(NOW),
-        (&[], &[]),
-        &Seen::default(),
-        &aliases,
-        (NOW, DAY_MS),
-    );
+    let (shown, waits) = picture(&engine(), (&[], &Seen::default()), &aliases, (NOW, DAY_MS));
     assert!(waits.is_empty());
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let chats = shown.chats;
     let view = View {
-        saved,
+        saved: shown.saved,
         ..View::default()
     };
     let mut rows = shape(&lines(&chats, &Archived::new(), &view, NOW));
@@ -114,6 +106,6 @@ fn a_kept_chat_of_an_agent_that_is_not_connected_is_not_called_gone() {
         ("agent:made-up:7".to_string(), String::new()),
         ("home2/-home-x/0f3a".to_string(), String::new()),
     ]);
-    let missing = keep::missing(&[], &kept);
+    let missing = keep::missing(crate::core::agents::engine(), &[], &kept);
     assert_eq!(missing.into_iter().collect::<Vec<_>>(), ["local_gone"]);
 }

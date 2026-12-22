@@ -25,7 +25,7 @@ pub const NUMBER_KEYS: [Key; 10] = [
 
 /// Whether the chat waits for the user: it needs approval or asks.
 pub fn waits(mark: Mark) -> bool {
-    matches!(mark, Mark::NeedsApproval | Mark::AsksYou)
+    mark.asks_user()
 }
 
 /// The row the hotkey selects: the shown chat that has waited longest

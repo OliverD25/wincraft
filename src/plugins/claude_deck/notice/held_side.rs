@@ -13,11 +13,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
-use crate::core::{claude_sessions, clock, host, instance};
+use crate::core::{agents::engine, clock, host, instance};
 
 use super::super::answer::card::{Hit, View};
 use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
-use super::super::answer::held::{End, Held, Press};
+use super::super::answer::held::{held, End, Held, Press};
 use super::super::answer::window::AnswerWindow;
 use super::super::answer::IN_APP_BUTTON;
 use super::super::ClaudeDeck;
@@ -50,15 +50,14 @@ fn alive(pid: u32) -> bool {
     !read || code == STILL_RUNNING
 }
 
-/// The chat's name and ClaudeDeck's id for it, from the Claude app's
-/// sessions; a terminal chat is named by its folder.
+/// The chat's name and its key, when an agent lists it; a terminal chat is
+/// named by its folder.
 fn chat_of(request: &Request) -> (String, Option<String>) {
-    let (sessions, _) = claude_sessions::sessions();
-    if let Some(session) = sessions
-        .iter()
-        .find(|session| !request.session.is_empty() && session.cli_session_id == request.session)
-    {
-        return (session.title.clone(), Some(session.id.clone()));
+    let known = engine()
+        .chat_of(&request.session)
+        .and_then(|chat| engine().find(|id| chat.key() == id, clock::now_ms()).pop());
+    if let Some(known) = known {
+        return (known.record.title, Some(known.record.id.to_string()));
     }
     let folder = Path::new(&request.cwd)
         .file_name()
@@ -71,7 +70,7 @@ impl ClaudeDeck {
     /// The card and the Waits for you tab use one board.
     pub(in crate::plugins::claude_deck) fn share_answers(&mut self) {
         if let Ok(state) = self.home.state.lock() {
-            self.notice.answers = std::sync::Arc::clone(&state.answers);
+            self.notice.answers = state.answers.clone();
         }
     }
 
@@ -83,7 +82,7 @@ impl ClaudeDeck {
             .lock()
             .is_ok_and(|shared| shared.settings.answer);
         let hold = if on && answer { self.hold_s() } else { 0 };
-        claude_hold::set_hold(hold);
+        claude_hold::desk().set_hold(hold);
         if hold == 0 {
             self.pass_all();
         }
@@ -105,12 +104,12 @@ impl ClaudeDeck {
 
     /// The hook held new requests: they go on the board.
     pub(in crate::plugins::claude_deck) fn take_held(&mut self) {
-        let ids = claude_hold::take_new();
+        let ids = claude_hold::desk().take_new();
         if ids.is_empty() {
             return;
         }
         let now = clock::now_ms();
-        let hold_s = claude_hold::hold();
+        let hold_s = claude_hold::desk().hold();
         if let Ok(mut board) = self.notice.answers.lock() {
             let dir = board.dir();
             claude_hold::sweep(&dir, now);
@@ -118,8 +117,7 @@ impl ClaudeDeck {
                 let Some(request) = claude_hold::read_request(&dir, &id) else {
                     continue;
                 };
-                let held = Held::new(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON);
-                match held {
+                match held(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON) {
                     Some(held) => {
                         log::info!("Fleet: holds \"{}\" ({id})", held.headline());
                         board.add(held);
@@ -143,7 +141,9 @@ impl ClaudeDeck {
         let Ok(mut board) = self.notice.answers.lock() else {
             return false;
         };
-        board.tick(now, alive, claude_hold::answered_since);
+        board.tick(now, alive, |session, since| {
+            claude_hold::desk().answered_since(session, since)
+        });
         let holding = board.open().next().is_some();
         for held in &board.held {
             let Some((end, at)) = held.end else {

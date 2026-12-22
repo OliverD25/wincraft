@@ -44,7 +44,7 @@ use crate::core::traits::{
 };
 use crate::core::ui_bridge::ActionKind;
 use crate::core::{
-    chord, chord_tip, claude_app, config, host, instance, quick_pins, shortcuts, wide, window_hint,
+    agents, chord, chord_tip, config, host, instance, quick_pins, shortcuts, wide, window_hint,
 };
 use crate::search::actions;
 use crate::search::{Action, SearchProvider};
@@ -408,7 +408,7 @@ impl Engine {
     /// in it. False, with the reason in the log, when that did not work.
     fn open_chat(&mut self, slot: usize, pin: &Pin, id: &str) -> bool {
         let place = pins::place_name(slot);
-        if !claude_app::show_chat(id) {
+        if !agents::show_chat(id) {
             log::warn!("QuickJump: the chat of {place} did not open by its link");
             return false;
         }

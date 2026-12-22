@@ -1,0 +1,294 @@
+//! The questions and approvals the app holds now: what the user picked so
+//! far, when each goes to the agent's app, and how it ended.
+
+use std::path::PathBuf;
+
+use super::approval::Approval;
+use super::form::{Done, Focus, Form, Key};
+use crate::agent::Agent;
+use crate::hold::{self, Release, Reply, Request, Sent};
+
+/// How long the card says how a held question ended, in ms.
+pub const ENDED_SHOW_MS: u64 = 3000;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asked {
+    Question(Form),
+    Approval(Approval),
+}
+
+impl Asked {
+    /// What the request asks, as its agent reads it. `in_app`: the card has
+    /// the button "Answer in the app". None for a question card with no
+    /// question the app can show.
+    pub fn of(agent: &dyn Agent, request: &Request, in_app: bool) -> Option<Asked> {
+        if request.approval {
+            let wants = agent.wants(&request.tool_name, &request.tool_input);
+            return Some(Asked::Approval(Approval::new(
+                &request.tool_name,
+                wants,
+                in_app,
+            )));
+        }
+        let questions = agent.questions(&request.tool_input);
+        (!questions.is_empty()).then(|| Asked::Question(Form::new(questions, in_app)))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum End {
+    /// The answer went to the chat.
+    Sent,
+    /// "Answer in the app".
+    InApp,
+    /// The hook stopped waiting: the user answered in the app.
+    AnsweredInApp,
+    /// The answer came after the hook stopped waiting.
+    TooLate,
+    /// The hold time ran out; the app asks now.
+    TimedOut,
+}
+
+impl End {
+    /// What the card says before it closes; None closes it at once.
+    pub fn words(self) -> Option<&'static str> {
+        match self {
+            End::AnsweredInApp => Some("Answered in the app"),
+            End::TooLate => Some("Too late: the question went to the app"),
+            End::Sent | End::InApp | End::TimedOut => None,
+        }
+    }
+}
+
+/// A part of the card or the tab's panel that can be pressed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Press {
+    Option(usize),
+    Other,
+    Back,
+    Next,
+    InApp,
+    Allow,
+    Deny,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Held {
+    pub id: String,
+    /// The agent's session id.
+    pub session: String,
+    /// The chat's key, when the deck lists it.
+    pub chat: Option<String>,
+    pub title: String,
+    pub asked: Asked,
+    /// When the app took it and when it goes to the app, in Unix ms.
+    pub started: u64,
+    pub ends: u64,
+    /// The hook's process.
+    pub pid: u32,
+    /// How it ended and when.
+    pub end: Option<(End, u64)>,
+}
+
+impl Held {
+    /// `chat` is its name, and its key when the deck lists it.
+    pub fn new(
+        request: &Request,
+        asked: Asked,
+        (title, chat): (String, Option<String>),
+        now: u64,
+        hold_s: u64,
+    ) -> Self {
+        Self {
+            id: request.id.clone(),
+            session: request.session.clone(),
+            chat,
+            title,
+            asked,
+            started: now,
+            ends: now + hold_s * 1000,
+            pid: request.pid,
+            end: None,
+        }
+    }
+
+    pub fn approval(&self) -> bool {
+        matches!(self.asked, Asked::Approval(_))
+    }
+
+    /// The card's semibold line, naming the chat.
+    pub fn headline(&self) -> String {
+        let name = if self.title.trim().is_empty() {
+            "A chat"
+        } else {
+            self.title.trim()
+        };
+        if self.approval() {
+            format!("{name} needs your approval")
+        } else {
+            format!("{name} asks you")
+        }
+    }
+
+    /// Whether this is the chat the deck lists with this key.
+    pub fn shows(&self, chat_id: &str) -> bool {
+        self.chat.as_deref() == Some(chat_id) || self.session == chat_id
+    }
+
+    /// Which question of several shows now; 0 for an approval.
+    pub fn step(&self) -> usize {
+        match &self.asked {
+            Asked::Question(form) => form.step,
+            Asked::Approval(_) => 0,
+        }
+    }
+
+    pub fn focus(&self) -> Focus {
+        match &self.asked {
+            Asked::Question(form) => form.focus,
+            Asked::Approval(approval) => approval.focus,
+        }
+    }
+
+    pub fn press(&mut self, press: Press) -> Done {
+        match (&mut self.asked, press) {
+            (_, Press::InApp) => Done::Reply(Reply::Pass),
+            (Asked::Question(form), Press::Option(at)) => form.click_option(at),
+            (Asked::Question(form), Press::Other) => {
+                form.click_other();
+                Done::Nothing
+            }
+            (Asked::Question(form), Press::Back) => {
+                form.back();
+                Done::Nothing
+            }
+            (Asked::Question(form), Press::Next) => form.go_on(),
+            (Asked::Approval(approval), Press::Allow) => approval.click_allow(),
+            (Asked::Approval(approval), Press::Deny) => approval.click_deny(),
+            _ => Done::Nothing,
+        }
+    }
+
+    pub fn key(&mut self, key: Key) -> Done {
+        match &mut self.asked {
+            Asked::Question(form) => form.key(key),
+            Asked::Approval(approval) => approval.key(key),
+        }
+    }
+}
+
+/// "Goes to the app in 1:40".
+pub fn countdown(ends: u64, now: u64) -> String {
+    let left = ends.saturating_sub(now).div_ceil(1000);
+    format!("Goes to the app in {}:{:02}", left / 60, left % 60)
+}
+
+/// Every held question and approval.
+#[derive(Debug)]
+pub struct Board {
+    pub held: Vec<Held>,
+    /// The folder of the holds.
+    dir: PathBuf,
+}
+
+impl Board {
+    pub fn new(dir: PathBuf) -> Self {
+        Self {
+            held: Vec::new(),
+            dir,
+        }
+    }
+
+    pub fn dir(&self) -> PathBuf {
+        self.dir.clone()
+    }
+
+    pub fn add(&mut self, held: Held) {
+        self.held.retain(|old| old.id != held.id);
+        self.held.push(held);
+    }
+
+    /// The ones still waiting for the user.
+    pub fn open(&self) -> impl Iterator<Item = &Held> {
+        self.held.iter().filter(|held| held.end.is_none())
+    }
+
+    /// The newest one still waiting.
+    pub fn newest(&self) -> Option<&Held> {
+        self.open().max_by_key(|held| held.started)
+    }
+
+    /// The open ones the window in front lets go to the app.
+    pub fn released(&self, release: &Release) -> Vec<String> {
+        self.open()
+            .filter(|held| match release {
+                Release::Nothing => false,
+                Release::All => true,
+                Release::Chat(chat) => held.shows(chat),
+            })
+            .map(|held| held.id.clone())
+            .collect()
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Held> {
+        self.held.iter().find(|held| held.id == id)
+    }
+
+    pub fn get_mut(&mut self, id: &str) -> Option<&mut Held> {
+        self.held.iter_mut().find(|held| held.id == id)
+    }
+
+    /// Hands what a press or key did to the hook. Returns how it ended,
+    /// or None when nothing was sent (or the file could not be written).
+    pub fn finish(&mut self, id: &str, done: Done, now: u64) -> Option<End> {
+        let Done::Reply(reply) = done else {
+            return None;
+        };
+        let dir = self.dir();
+        let held = self.get_mut(id).filter(|held| held.end.is_none())?;
+        let sent = hold::answer(&dir, id, &reply);
+        let end = match (sent, &reply) {
+            (Sent::Failed, _) => {
+                log::warn!("Fleet: the answer to {id} could not be written");
+                return None;
+            }
+            (_, Reply::Pass) => End::InApp,
+            (Sent::Taken | Sent::Already, _) => End::Sent,
+            (Sent::TooLate, _) => End::TooLate,
+        };
+        log::info!("Fleet: {id} ended: {end:?}");
+        held.end = Some((end, now));
+        Some(end)
+    }
+
+    /// One look each second: a hold that ran out goes to the app; one the
+    /// hook stopped waiting for, or whose chat was answered, was answered
+    /// in the app. Ended ones go after the card said so.
+    pub fn tick(
+        &mut self,
+        now: u64,
+        alive: impl Fn(u32) -> bool,
+        answered: impl Fn(&str, u64) -> bool,
+    ) {
+        let dir = self.dir();
+        for held in self.held.iter_mut().filter(|held| held.end.is_none()) {
+            let end = if now >= held.ends {
+                End::TimedOut
+            } else if !hold::waiting(&dir, &held.id)
+                || !alive(held.pid)
+                || answered(&held.session, held.started)
+            {
+                End::AnsweredInApp
+            } else {
+                continue;
+            };
+            log::info!("Fleet: {} ended: {end:?}", held.id);
+            held.end = Some((end, now));
+        }
+        self.held
+            .retain(|held| held.end.is_none_or(|(_, at)| at + ENDED_SHOW_MS > now));
+    }
+}
+
+#[cfg(test)]
+mod tests;

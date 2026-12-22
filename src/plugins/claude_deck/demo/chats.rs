@@ -2,74 +2,84 @@
 //! favorites with Quick access numbers 1 to 3 and one chat with a letter.
 //! Every name here is made up.
 
-use deck_engine::chats::ChatId;
 use serde_json::json;
 
 use crate::core::claude_hold::Request;
-use crate::core::claude_sessions::Age;
 use crate::core::quick_pins::{self, Held};
 
-use super::super::context::Fill;
-use super::super::model::{Chat, Mark};
 use super::super::stats::view::Share;
 
 const MINUTE: u64 = 60_000;
-const HOUR: u64 = 60 * MINUTE;
+pub const HOUR: u64 = 60 * MINUTE;
 const OPUS: &str = "claude-opus-4-7";
 const SONNET: &str = "claude-sonnet-4-6";
 const HAIKU: &str = "claude-haiku-4-5";
 
-const STRIPE: &str = "local_demo-stripe";
-const DATABASE: &str = "local_demo-database";
-const FLAKY: &str = "local_demo-flaky";
-const ROADMAP: &str = "local_demo-roadmap";
-const DRAFT: &str = "local_demo-draft";
+const STRIPE: &str = "agent:demo:stripe";
+const DATABASE: &str = "agent:demo:database";
+const FLAKY: &str = "agent:demo:flaky";
+const ROADMAP: &str = "agent:demo:roadmap";
+const DRAFT: &str = "agent:demo:draft";
 
-/// One invented chat: what the table below fills in.
-struct Row {
-    id: &'static str,
-    title: &'static str,
-    project: &'static str,
-    branch: &'static str,
-    model: &'static str,
-    mark: Mark,
-    /// How long ago the status began, in ms.
-    ago: u64,
-    text: &'static str,
-    parent: Option<&'static str>,
-    context: Option<u64>,
-    jobs: usize,
-    news: bool,
+/// What an invented chat does, as its agent would tell it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Does {
+    /// It waits for the user's OK; the text says for what.
+    WantsOk,
+    /// The text is its question.
+    Asks,
+    /// It works: with a tool the text names, or it thinks.
+    Works(Option<&'static str>),
+    /// Its turn ended with the text.
+    Replied,
+    /// The same, and the user has not looked since.
+    RepliedUnseen,
+    /// Its turn ended and this many jobs run on.
+    Jobs(usize),
+    WasStopped,
+    Failed,
 }
 
-const ROWS: [Row; 12] = [
+/// One invented chat: what the table below fills in.
+pub struct Row {
+    /// Its key: `agent:demo:<id>`.
+    pub id: &'static str,
+    pub title: &'static str,
+    pub project: &'static str,
+    pub branch: &'static str,
+    pub model: &'static str,
+    pub does: Does,
+    /// How long ago that began, in ms.
+    pub ago: u64,
+    pub text: &'static str,
+    pub parent: Option<&'static str>,
+    pub context: Option<u64>,
+}
+
+pub const ROWS: [Row; 12] = [
     Row {
         id: STRIPE,
         title: "Add Stripe checkout to the cart",
         project: "acme-shop",
         branch: "feat/stripe",
         model: OPUS,
-        mark: Mark::NeedsApproval,
+        does: Does::WantsOk,
         ago: 3 * MINUTE,
         text: "Waits for your OK to run a command",
         parent: None,
         context: Some(96_000),
-        jobs: 0,
-        news: false,
     },
     Row {
-        id: "local_demo-orders",
+        id: "agent:demo:orders",
         title: "Split the order model",
         project: "acme-shop",
         branch: "refactor/orders",
         model: SONNET,
-        mark: Mark::Idle(Age::Fresh),
+        does: Does::Replied,
         ago: 25 * MINUTE,
-        text: "Last: The order model is split in three files.",
+        text: "The order model is split in three files.",
         parent: Some(STRIPE),
         context: Some(54_000),
-        jobs: 0,
-        news: false,
     },
     Row {
         id: ROADMAP,
@@ -77,13 +87,11 @@ const ROWS: [Row; 12] = [
         project: "acme-shop",
         branch: "main",
         model: OPUS,
-        mark: Mark::Idle(Age::Cooling),
+        does: Does::Replied,
         ago: 3 * HOUR,
-        text: "Last: Three themes, six weeks, one risk: the tax rules.",
+        text: "Three themes, six weeks, one risk: the tax rules.",
         parent: None,
         context: Some(41_000),
-        jobs: 0,
-        news: false,
     },
     Row {
         id: DATABASE,
@@ -91,13 +99,11 @@ const ROWS: [Row; 12] = [
         project: "weather-api",
         branch: "main",
         model: OPUS,
-        mark: Mark::AsksYou,
+        does: Does::Asks,
         ago: 90_000,
         text: "Which database should the weather-api use?",
         parent: None,
         context: Some(63_000),
-        jobs: 0,
-        news: false,
     },
     Row {
         id: FLAKY,
@@ -105,41 +111,35 @@ const ROWS: [Row; 12] = [
         project: "weather-api",
         branch: "fix/cache",
         model: SONNET,
-        mark: Mark::Working,
+        does: Does::Works(Some("Editing a file")),
         ago: 42_000,
         text: "Editing a file",
         parent: None,
         context: Some(128_000),
-        jobs: 0,
-        news: false,
     },
     Row {
-        id: "local_demo-geo",
+        id: "agent:demo:geo",
         title: "Tag photos by place",
         project: "photo-tagger",
         branch: "feat/places",
         model: SONNET,
-        mark: Mark::DoneNotSeen,
+        does: Does::RepliedUnseen,
         ago: 5 * MINUTE,
         text: "214 photos now carry a place name.",
         parent: None,
         context: Some(77_000),
-        jobs: 0,
-        news: true,
     },
     Row {
-        id: "local_demo-resize",
+        id: "agent:demo:resize",
         title: "Speed up the thumbnail step",
         project: "photo-tagger",
         branch: "perf/thumbs",
         model: HAIKU,
-        mark: Mark::Background,
+        does: Does::Jobs(2),
         ago: 11 * MINUTE,
         text: "Waits for a background job",
         parent: None,
         context: Some(30_000),
-        jobs: 2,
-        news: false,
     },
     Row {
         id: DRAFT,
@@ -147,102 +147,61 @@ const ROWS: [Row; 12] = [
         project: "blog-engine",
         branch: "content/launch",
         model: OPUS,
-        mark: Mark::Working,
+        does: Does::Works(None),
         ago: 2 * MINUTE,
         text: "Thinking",
         parent: None,
         context: Some(22_000),
-        jobs: 0,
-        news: false,
     },
     Row {
-        id: "local_demo-rss",
+        id: "agent:demo:rss",
         title: "Add an RSS feed",
         project: "blog-engine",
         branch: "feat/rss",
         model: HAIKU,
-        mark: Mark::Failed,
+        does: Does::Failed,
         ago: 40 * MINUTE,
         text: "The last request failed",
         parent: None,
         context: None,
-        jobs: 0,
-        news: false,
     },
     Row {
-        id: "local_demo-invoices",
+        id: "agent:demo:invoices",
         title: "Read invoices from PDF",
         project: "invoice-bot",
         branch: "feat/pdf-import",
         model: SONNET,
-        mark: Mark::Idle(Age::Fresh),
+        does: Does::Replied,
         ago: 14 * MINUTE,
-        text: "Last: 38 of 40 sample invoices are read correctly.",
+        text: "38 of 40 sample invoices are read correctly.",
         parent: None,
         context: Some(88_000),
-        jobs: 0,
-        news: false,
     },
     Row {
-        id: "local_demo-webhooks",
+        id: "agent:demo:webhooks",
         title: "Retry failed webhooks",
         project: "invoice-bot",
         branch: "fix/webhook-retry",
         model: SONNET,
-        mark: Mark::Stopped,
+        does: Does::WasStopped,
         ago: 55 * MINUTE,
         text: "You stopped it",
         parent: None,
         context: Some(35_000),
-        jobs: 0,
-        news: false,
     },
     Row {
-        id: "local_demo-old",
+        id: "agent:demo:old",
         title: "Try the new date library",
         project: "invoice-bot",
         branch: "spike/dates",
         model: HAIKU,
-        mark: Mark::Idle(Age::Frozen),
+        does: Does::Replied,
         ago: 5 * 24 * HOUR,
-        text: "Last: The new library is a good fit.",
+        text: "The new library is a good fit.",
         parent: None,
         context: None,
-        jobs: 0,
-        news: false,
     },
 ];
-
-pub fn list(now: u64) -> Vec<Chat> {
-    ROWS.iter()
-        .enumerate()
-        .map(|(at, row)| Chat {
-            id: row.id.into(),
-            title: row.title.to_string(),
-            folder: Some(format!("C:\\code\\{}", row.project)),
-            branch: Some(row.branch.to_string()),
-            model: Some(row.model.to_string()),
-            parent: row.parent.map(ChatId::from),
-            created: now.saturating_sub(100 * HOUR) + at as u64 * HOUR,
-            mark: row.mark,
-            since: Some(now.saturating_sub(row.ago)),
-            jobs: row.jobs,
-            window: None,
-            text: Some(row.text.to_string()),
-            full: Some(row.text.to_string()),
-            fork: None,
-            terminal: None,
-            news: row.news,
-            job_on: None,
-            context: row.context.map(|tokens| Fill {
-                tokens,
-                limit: 200_000,
-                compactions: 0,
-            }),
-            away: None,
-        })
-        .collect()
-}
 
 /// The emoji of a few chats and of two groups (`icons`), set once while
 /// the list has none: own ones, a fork that shows its chat's, chats that
@@ -255,8 +214,8 @@ pub fn icons(saved: &mut super::super::store::Saved) {
         (STRIPE, "\u{1f6d2}"),
         (ROADMAP, "\u{1f9ed}"),
         (DRAFT, "\u{1f4dd}"),
-        ("local_demo-geo", "\u{1f3a8}"),
-        ("local_demo-invoices", "\u{1f4b0}"),
+        ("agent:demo:geo", "\u{1f3a8}"),
+        ("agent:demo:invoices", "\u{1f4b0}"),
     ] {
         saved.icons.insert(id.to_string(), emoji.to_string());
     }
@@ -315,9 +274,9 @@ pub fn token_shares() -> Vec<(String, Share)> {
         (STRIPE, 0.7, 22.0),
         (DATABASE, 0.45, 14.0),
         (ROADMAP, 0.3, 9.0),
-        ("local_demo-geo", 0.55, 17.0),
+        ("agent:demo:geo", 0.55, 17.0),
         (DRAFT, 0.15, 5.0),
-        ("local_demo-invoices", 0.25, 8.0),
+        ("agent:demo:invoices", 0.25, 8.0),
     ]
     .iter()
     .map(|(id, length, percent)| {

@@ -3,6 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use deck_engine::view::search;
+
+use crate::core::agents::engine;
 use crate::core::claude_sessions::Age;
 use crate::plugins::claude_deck::arrange::arrange;
 use crate::plugins::claude_deck::find::opening_letter;
@@ -165,7 +168,7 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
         ("local_gone".to_string(), "Old import".to_string()),
         ("srv/-home-x".to_string(), "On a server".to_string()),
     ]);
-    let missing = missing(&chats, &saved_kept);
+    let missing = missing(engine(), &chats, &saved_kept);
     assert_eq!(
         missing,
         HashSet::from(["local_archived".to_string(), "local_gone".to_string()]),
@@ -346,7 +349,7 @@ fn a_kept_server_chat_skips_the_day_limit_and_the_cold_fold() {
 fn the_palette_lists_a_kept_archived_chat_with_archived_at_the_end() {
     let mut chats = vec![idle("local_here", 0)];
     let saved_kept = kept(&["local_archived"]);
-    let missing = missing(&chats, &saved_kept);
+    let missing = missing(engine(), &chats, &saved_kept);
     add_rows(
         &mut chats,
         vec![idle("local_archived", 19)],
@@ -359,7 +362,7 @@ fn the_palette_lists_a_kept_archived_chat_with_archived_at_the_end() {
         ..Saved::default()
     };
     let shown = lines(&chats, &Archived::new(), &view(saved), NOW);
-    let found = palette::searched(&shown);
+    let found = search::searched(&shown);
     let archived = found
         .iter()
         .find(|chat| chat.id == "local_archived")

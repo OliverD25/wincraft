@@ -3,8 +3,9 @@
 
 use egui::Key;
 
+use deck_engine::agent::tokens::{ChatUse, ModelUse, Progress, Snapshot, Span, Tokens};
+
 use super::deck::{sample, Deck};
-use crate::core::claude_usage::{ChatUse, ModelUse, Progress, Snapshot, Span, Tokens};
 use crate::plugins::claude_deck::news::Tab;
 use crate::plugins::claude_deck::stats::{view, Spans};
 use crate::plugins::claude_deck::token_mark::{Counts, Style};

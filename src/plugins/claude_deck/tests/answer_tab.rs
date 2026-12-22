@@ -2,14 +2,13 @@
 //! to the answer controls, and an answer there goes to the hook.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use egui::Event;
 
 use super::deck::{sample, Deck};
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::clock;
-use crate::plugins::claude_deck::answer::held::{Board, End, Held};
+use crate::plugins::claude_deck::answer::held::{held, Board, End, Handle};
 use crate::plugins::claude_deck::answer::IN_APP_BUTTON;
 use crate::plugins::claude_deck::news::Tab;
 use crate::plugins::claude_deck::Settings;
@@ -25,7 +24,7 @@ fn scratch(name: &str) -> PathBuf {
 /// The deck on Waits for you, with `request` held for chat a2 (which asks).
 fn held_deck(dir: &std::path::Path, request: Request) -> Deck {
     claude_hold::write_request(dir, &request).unwrap();
-    let held = Held::new(
+    let shown = held(
         &request,
         ("Chat a2".into(), Some("a2".into())),
         clock::now_ms(),
@@ -33,10 +32,10 @@ fn held_deck(dir: &std::path::Path, request: Request) -> Deck {
         true,
     )
     .expect("held");
-    let mut board = Board::with_dir(dir.to_path_buf());
-    board.add(held);
+    let mut board = Board::new(dir.to_path_buf());
+    board.add(shown);
     let mut deck = Deck::new(sample(), Settings::default());
-    deck.state.answers = Arc::new(std::sync::Mutex::new(board));
+    deck.state.answers = Handle::new(board);
     deck.state.news.tab = Tab::Waits;
     deck
 }

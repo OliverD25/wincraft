@@ -8,11 +8,8 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use deck_engine::agent::Open;
-
-use crate::core::agents::engine;
 use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest, Prompt};
-use crate::core::{claude_app, host, window_names};
+use crate::core::{agents, claude_app, host, window_names};
 
 use super::window::bring_forward;
 
@@ -54,7 +51,7 @@ pub(crate) enum OpenWay {
 pub(crate) fn open_way(window: Option<isize>, id: &str) -> OpenWay {
     match window {
         Some(window) => OpenWay::Window(window),
-        None if matches!(engine().open(&id.into()), Some(Open::Link(_))) => OpenWay::Link,
+        None if agents::chat_link(id).is_some() => OpenWay::Link,
         None => OpenWay::NoLink,
     }
 }
@@ -96,7 +93,7 @@ pub fn show_failed_notice(title: &str) -> String {
 /// Makes the app's main window show the chat, also when the chat has a
 /// window of its own.
 pub(super) fn show_in_app(id: &str, title: &str) {
-    if !crate::core::claude_app::show_chat(id) {
+    if !agents::show_chat(id) {
         say(show_failed_notice(title.trim()));
     }
 }
@@ -175,7 +172,7 @@ fn open_in_app_or(id: &str, title: &str, failed: fn(&str) -> String) {
         return;
     }
     let name = title.to_string();
-    let shown = claude_app::show_chat_then(id, move || {
+    let shown = agents::show_chat_then(id, move || {
         if let Ok(mut opening) = OPENING.lock() {
             opening.end(&name, Instant::now());
         }

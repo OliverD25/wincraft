@@ -23,6 +23,12 @@ pub trait Host: Send + Sync {
     /// `what` names the file in the log when the write fails.
     fn save(&self, path: &Path, text: String, what: &'static str);
 
+    /// Writes the whole file before it returns, for a process that ends
+    /// right after; a reader never sees half of it.
+    fn write(&self, path: &Path, text: &str) -> Result<(), String> {
+        crate::files::write_whole(path, text)
+    }
+
     /// Gives the calling thread a low priority: it only counts in the
     /// background and must not slow the PC.
     fn calm(&self) {}

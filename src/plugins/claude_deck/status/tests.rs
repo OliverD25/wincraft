@@ -1,9 +1,13 @@
+use deck_engine::agent::{AgentChat, End, Last};
 use deck_engine::claude::told;
+use deck_engine::engine::Engine;
 
-use super::super::data;
+use super::super::model::{Chat, Mark};
 use super::*;
+use crate::core::claude_sessions::Age;
 use crate::core::claude_sessions::{Lineage, Session};
 use crate::core::claude_turns::Turn;
+use crate::core::claude_windows::{shown, ChatWindow};
 
 const MIN: u64 = 60_000;
 const NOW: u64 = 1_000 * 24 * 60 * MIN;
@@ -246,10 +250,7 @@ fn the_line_says_what_a_chat_asks_or_does() {
     // Not read yet: no guess.
     assert_eq!(line_text(Mark::Working, None), None);
     assert_eq!(line_text(IDLE, None), None);
-    assert_eq!(
-        line_text(Mark::Unknown, None).as_deref(),
-        Some("WinCraft cannot read this chat's state")
-    );
+    assert_eq!(line_text(Mark::Unknown, None), None, "the app says that");
     assert_eq!(full_text(Mark::Unknown, Some(&plain)), None);
     let jobs = turn(End::Replied, Some("Started the build."));
     assert_eq!(
@@ -274,11 +275,12 @@ fn the_window_in_front_is_noted_from_the_first_look() {
             approval: false,
         },
     ];
+    let windows = shown(&windows, &[]);
     let mut seen = Seen::default();
     assert_eq!(seen.evidence("local_a").watching_since, None);
-    seen.note(&windows, 0, 100);
-    seen.note(&windows, 5, 200);
-    seen.note(&windows, 99, 300);
+    seen.note(&windows, None, 100);
+    seen.note(&windows, Some(5.into()), 200);
+    seen.note(&windows, Some(99.into()), 300);
     let a = seen.evidence("local_a");
     assert_eq!(a.watching_since, Some(100));
     assert_eq!(a.looked_at, Some(200));
@@ -290,7 +292,8 @@ fn archived_titles_are_read_only_for_a_missing_parent() {
     let mut fork = chat(Mark::Unknown);
     fork.id = "b".into();
     fork.parent = Some("local_a".into());
-    assert!(data::archived(&[chat(Mark::Unknown), fork]).is_empty());
+    let none = Engine::new(Vec::new()).archived_parents(&[chat(Mark::Unknown), fork], NOW);
+    assert!(none.is_empty());
 }
 
 #[test]
