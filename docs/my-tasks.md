@@ -10,10 +10,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [109](#t109) | Quit Fleet once; what WinCraft says | 3 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 2 |
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
-| [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
+| [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
@@ -187,76 +186,6 @@ you saw.
 
 </details>
 
-<a id="t109"></a>
-### 109. Try the Fleet app next to WinCraft (about 3 minutes left)
-
-- **State:** Ready to test: parts 7 and 6. Checked 2026-12-22: parts 1 to 5 done, Fleet 0.5.0 is installed; WinCraft is still 0.27.0.
-- **You do:** quit Fleet once and see that WinCraft takes the list back.
-- **Next:** Part 7, step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] Part 1: WinCraft is updated (2026-12-22; 0.27.0 runs)
-- [x] Part 3: your list is copied (2026-12-22; 40 groups, 7 favorites, 5 icons, 1 note)
-- [x] Part 4: the connection (2026-12-22; you said so)
-- [x] Part 2: Fleet is installed (2026-12-22, 19:27; 0.5.0 runs from its own folder, checked in its log)
-- [x] Part 5: a question answered on the card (2026-12-22; the log shows your answers sent back)
-
-**Part 7. Quit Fleet** (Ready to test)
-
-- [ ] 1. Right-click Fleet's tray icon.
-- [ ] 2. Click **Quit Fleet**. Expect: within three seconds WinCraft's Fleet icon is
-   in the tray again.
-- [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
-
-**Part 6. WinCraft says who runs the list** (Ready to test, on 0.28.0)
-
-You could not find the sentence in 0.27.0. In 0.28.0 it is in a clear box at
-the top of the page.
-
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
-- [ ] 2. While Fleet runs, press `Alt+Space`, type "open settings", press `Enter`.
-- [ ] 3. Click **Plugins**, then the tile **Fleet**. Expect: at the top "Fleet runs
-   the chat list now. Quit Fleet to use it here." The switch is on.
-- [ ] 4. Press `Ctrl+F` and type "token". Expect: only the settings about tokens
-   are left. Press `Esc`. Expect: the whole page is back.
-
-**Part 8. Remove Fleet** (only if you do not want to keep it)
-
-- [ ] 1. Open Windows Terminal from the Start menu.
-- [ ] 2. Paste this line and press `Enter`:
-
-   ```powershell
-   & "$env:LOCALAPPDATA\Programs\Fleet\fleet.exe" --uninstall
-   ```
-
-   Expect: Fleet's tray icon is gone, and WinCraft's Fleet icon comes back.
-- [ ] 3. Press `Win+R`, type `%LOCALAPPDATA%\Programs` and press `Enter`. Delete the
-   folder **Fleet**.
-- [ ] 4. Press `Win+R`, type `%LOCALAPPDATA%` and press `Enter`. Delete the folder
-   **Fleet**. These are Fleet's settings; WinCraft's are in the folder
-   **WinCraft** and stay.
-- [ ] 5. Press `Alt+Space`, type "open settings", press `Enter`, click **Plugins**,
-   then the tile **Fleet**, and scroll to **Claude Code**. Expect: the row says
-   "Connected to Claude Code".
-   If it says "The connection is broken", click **Connect to Claude Code**: the
-   connection was Fleet's. Expect: "Connected to Claude Code".
-
-**Report:** "109 done", or the part and step that looked wrong.
-
-**Done when:** parts 2 to 7 show what they should.
-
-<details><summary>Why and history</summary>
-
-- **Why:** on a PC with both apps, Fleet runs the chat list and WinCraft's
-  plugin steps back. Scripts tested it with made-up questions; this tests it
-  with your real chats. It is part of the roadmap stage "Separate Windows app"
-  (D4).
-- **History:** 2026-12-22: you wrote "task 109 parts 1-5 is done". Part 2 is open again only because the folder `%LOCALAPPDATA%\Programs\Fleet` does not exist.
-
-</details>
-
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
@@ -356,22 +285,22 @@ the top of the page.
 
 </details>
 <a id="t115"></a>
-### 115. Nothing of yours is lost after the rename (about 3 minutes)
+### 115. Nothing of yours is lost after the rename (about 1 minute left)
 
-- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: both are installed, and the saved files moved with the same content.
-- **You do:** look at your list in both apps.
-- **Next:** step 2, right after part 7 of task 109
+- **State:** Ready to test, on WinCraft 0.32.0. Checked 2026-12-22: Fleet shows everything; WinCraft's own list was not opened since the rename.
+- **You do:** quit Fleet once more and look at WinCraft's own list.
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
 - [x] 1. WinCraft is on 0.31.0 (2026-12-22; checked by an agent)
-- [ ] 2. While the Fleet app is quit, press `Win+Alt+X`. Expect: WinCraft's list
+- [ ] 2. Right-click Fleet's tray icon and click **Quit Fleet**. Then press `Win+Alt+X`. Expect: WinCraft's list
    opens at its old place, with the same groups, icons, notes and favorites.
 - [x] 3. Fleet 0.5.0 is installed (2026-12-22, 19:27)
-- [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window opens at its old place, with the
-   same groups, icons, notes and favorites.
-- [x] 5. A pin on the taskbar: nothing to do, Fleet is not pinned on this PC (2026-12-22; checked by an agent)
+- [x] 4. Fleet has your list as before (2026-12-22; your word, task 117 part A)
+- [ ] 5. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs again.
+- [x] 6. A pin on the taskbar: nothing to do, Fleet is not pinned on this PC (2026-12-22; checked by an agent)
 
 **Report:** "115 done", or what is missing. Nothing is deleted: the old files stay.
 
