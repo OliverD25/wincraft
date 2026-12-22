@@ -16,7 +16,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
-| [117](#t117) | Fleet 0.6.0: one-step update, one click, task times | 4 min | Part A, step 1 |
 
 ## Waiting
 
@@ -24,6 +23,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [107](#t107) | A real Codex approval | the fix: a Codex chat in a terminal shows no row |
+| [117](#t117) | The update button in Fleet's own window | the first Fleet version after 0.6.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -428,36 +428,17 @@ the top of the page.
 </details>
 
 <a id="t117"></a>
-### 117. Fleet 0.6.0: one-step update, one click, task times (about 4 minutes now, 2 at the next Fleet version)
+### 117. Fleet 0.6.0: one-step update, one click, task times (about 2 minutes left)
 
-- **State:** Partly ready: Parts A and B. Part C waits for the next Fleet version. Checked 2026-12-22: 0.32.0 and 0.6.0 are public.
-- **You do:** update Fleet from WinCraft's palette, click a few chats, look at the times of your tasks; later update from Fleet's own window.
-- **Next:** Part A, step 1
+- **State:** Wait: deploy of the first Fleet version after 0.6.0. Checked 2026-12-22: parts A and B done.
+- **You do:** update Fleet once from its own window.
+- **Next:** Part C, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-**Part A: from WinCraft's palette.** State: Ready to test.
-
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
-   Expect: WinCraft restarts as 0.32.0.
-- [ ] 2. See that Fleet runs: its icon is in the tray. (Fleet 0.5.0 can be updated this
-   way only while it runs. Later versions do not need that.)
-- [ ] 3. Press `Alt+Space`, type "update fleet", press `Enter`. Expect: a small panel at
-   the bottom right shows the download, and Fleet restarts as 0.6.0.
-- [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window with your list, as before.
-
-**Part B: one click and the task times.** State: Ready to test, after Part A.
-
-- [ ] 1. In Fleet click a chat once. Expect: it opens in Claude, and the right part shows
-   it. Try the same on the tab **Waits for you**.
-- [ ] 2. Hold `Ctrl` and click another chat. Expect: only the right part changes, nothing
-   opens.
-- [ ] 3. Double-click a chat, as out of habit. Expect: it opens once.
-- [ ] 4. Pick a chat of this project (WinCraft) and look at "Your tasks in" at the right.
-   Expect: the number of tasks and the total time, and a time at the end of each task.
-- [ ] 5. Only if you like two clicks better: Settings → **Chats** → **Open a chat with** →
-   **Double-click**. Expect: one click only shows a chat, everywhere.
+- [x] Part A: Fleet updated from WinCraft's palette (2026-12-22; your word)
+- [x] Part B: one click and the task times (2026-12-22; your word)
 
 **Part C: from Fleet's own window.** State: Wait: the first Fleet version after 0.6.0.
 You need to have 0.6.0 (Part A) when that version comes out.
@@ -468,7 +449,7 @@ You need to have 0.6.0 (Part A) when that version comes out.
    window closes, and it opens again at the same place with the same chat picked.
 - [ ] 3. Look at the top right again. Expect: the button is gone.
 
-**Report:** "117 parts A and B done", later "117 done", or the step that looked wrong.
+**Report:** "117 done", or the step that looked wrong.
 
 **Done when:** all three parts work.
 
