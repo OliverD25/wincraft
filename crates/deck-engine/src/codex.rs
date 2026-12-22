@@ -10,3 +10,6 @@
 pub const AGENT: &str = "codex";
 
 pub mod hook;
+mod rollout;
+mod tail;
+mod tools;
