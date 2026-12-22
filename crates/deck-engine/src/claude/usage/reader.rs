@@ -13,7 +13,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::files::{self, Book, BOOK_VERSION};
@@ -21,6 +21,7 @@ use super::state::FileState;
 use super::tally;
 use crate::agent::tokens::TokenCount;
 pub use crate::agent::tokens::{Progress, Snapshot};
+use crate::claude::bell::Bell;
 use crate::host::Host;
 use crate::time::Slot;
 
@@ -110,9 +111,7 @@ struct Inner {
     asked_now: AtomicBool,
     latest: Mutex<Option<Arc<Snapshot>>>,
     started: Instant,
-    /// Set when the worker must look again; it sleeps on `wake` till then.
-    poked: Mutex<bool>,
-    wake: Condvar,
+    bell: Bell,
 }
 
 impl Inner {
@@ -124,41 +123,6 @@ impl Inner {
     fn wanted(&self) -> bool {
         let at = self.wanted_at.load(Ordering::SeqCst);
         at > 0 && self.since_start().saturating_sub(at) < WANTED_FOR.as_millis() as u64
-    }
-
-    /// Wakes the worker.
-    fn poke(&self) {
-        if let Ok(mut poked) = self.poked.lock() {
-            *poked = true;
-        }
-        self.wake.notify_one();
-    }
-
-    /// Sleeps until poked, or for `most` when given.
-    fn sleep(&self, most: Option<Duration>) {
-        let Ok(mut poked) = self.poked.lock() else {
-            return;
-        };
-        let until = most.map(|most| Instant::now() + most);
-        while !*poked {
-            let woke = match until {
-                None => self.wake.wait(poked).ok(),
-                Some(until) => {
-                    let Some(left) = until.checked_duration_since(Instant::now()) else {
-                        break;
-                    };
-                    self.wake
-                        .wait_timeout(poked, left)
-                        .ok()
-                        .map(|(guard, _)| guard)
-                }
-            };
-            let Some(guard) = woke else {
-                return;
-            };
-            poked = guard;
-        }
-        *poked = false;
     }
 
     fn publish(&self, snapshot: Snapshot) {
@@ -183,8 +147,7 @@ impl Reader {
             asked_now: AtomicBool::new(true),
             latest: Mutex::new(None),
             started: Instant::now(),
-            poked: Mutex::new(false),
-            wake: Condvar::new(),
+            bell: Bell::default(),
         });
         let worker = Arc::clone(&inner);
         let spawned = std::thread::Builder::new()
@@ -207,7 +170,7 @@ impl TokenCount for Reader {
         let now = self.inner.since_start().max(1);
         let before = self.inner.wanted_at.swap(now, Ordering::SeqCst);
         if before == 0 || now.saturating_sub(before) >= WANTED_FOR.as_millis() as u64 / 2 {
-            self.inner.poke();
+            self.inner.bell.ring();
         }
     }
 
@@ -215,7 +178,7 @@ impl TokenCount for Reader {
     fn now_please(&self) {
         self.want();
         self.inner.asked_now.store(true, Ordering::SeqCst);
-        self.inner.poke();
+        self.inner.bell.ring();
     }
 
     /// The newest summary, without waiting: None while the worker holds
@@ -228,7 +191,7 @@ impl TokenCount for Reader {
 impl Drop for Reader {
     fn drop(&mut self) {
         self.inner.stop.store(true, Ordering::SeqCst);
-        self.inner.poke();
+        self.inner.bell.ring();
     }
 }
 
@@ -240,14 +203,14 @@ fn run(inner: &Inner, projects: &Path, book_file: &Path, host: &dyn Host) {
     let mut last_pass: Option<Instant> = None;
     while !inner.stop.load(Ordering::SeqCst) {
         if !inner.wanted() {
-            inner.sleep(None);
+            inner.bell.sleep(None);
             continue;
         }
         let due = last_pass.is_none_or(|at| at.elapsed() >= EVERY)
             || inner.asked_now.swap(false, Ordering::SeqCst);
         if !due {
             let next = last_pass.map_or(Duration::ZERO, |at| EVERY.saturating_sub(at.elapsed()));
-            inner.sleep(Some(next));
+            inner.bell.sleep(Some(next));
             continue;
         }
         let started = Instant::now();

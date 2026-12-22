@@ -57,10 +57,15 @@ impl Context {
 
     /// Looks at one user record of the chat.
     pub(super) fn user(&mut self, line: &str) {
-        if suffix(line, COMPACT_WITHIN).contains(COMPACT_KEY) {
+        if is_compact_summary(line) {
             self.compactions += 1;
         }
     }
+}
+
+/// The user record a compaction writes.
+pub(in crate::claude) fn is_compact_summary(line: &str) -> bool {
+    suffix(line, COMPACT_WITHIN).contains(COMPACT_KEY)
 }
 
 #[derive(Deserialize)]

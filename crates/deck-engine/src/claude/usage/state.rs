@@ -39,8 +39,14 @@ pub struct FileState {
 }
 
 impl FileState {
-    /// Counts one reply. A reply split over several lines is counted once.
+    /// Counts one reply. A reply split over several lines is counted once,
+    /// and so is one written again: Claude Code sometimes copies earlier
+    /// lines to the end of a moved chat's file, with their old times, while
+    /// a new reply is never older than the ones before it.
     pub fn count(&mut self, reply: &Reply, slot: Slot) {
+        if self.context.is_some_and(|(newest, _)| reply.at_ms < newest) {
+            return;
+        }
         if reply.id.is_some() && reply.id == self.last_id {
             if let Some(bucket) = self.last_bucket.and_then(|at| self.buckets.get_mut(at)) {
                 bucket.tokens.take(&self.last_tokens);
@@ -66,9 +72,7 @@ impl FileState {
         self.last_id = reply.id.clone();
         self.last_bucket = Some(at);
         self.last_tokens = reply.tokens;
-        if self.context.is_none_or(|(when, _)| reply.at_ms >= when) {
-            self.context = Some((reply.at_ms, reply.tokens.context()));
-        }
+        self.context = Some((reply.at_ms, reply.tokens.context()));
     }
 
     /// Forgets what was read, to read the file again from the start.

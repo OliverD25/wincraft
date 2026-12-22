@@ -68,6 +68,19 @@ fn a_reply_split_over_lines_counts_once() {
 }
 
 #[test]
+fn a_reply_written_again_later_in_the_file_counts_once() {
+    let mut state = FileState::default();
+    let at = |id: &str, stamp: &str| parse::reply(&line(id, "claude-opus-5-5", stamp, USAGE));
+    let first = at("msg_1", "2026-11-18T10:00:00Z").unwrap();
+    let second = at("msg_2", "2026-11-18T10:05:00Z").unwrap();
+    let third = at("msg_3", "2026-11-18T10:09:00Z").unwrap();
+    for reply in [&first, &second, &first, &third] {
+        state.count(reply, utc(reply.at_ms));
+    }
+    assert_eq!(state.buckets[0].tokens.output, 150);
+}
+
+#[test]
 fn days_outside_the_span_are_left_out() {
     let mut state = FileState {
         session: "s".into(),
@@ -109,11 +122,31 @@ fn tokens_are_weighed_by_model_price_and_unknown_models_fall_back() {
     // Opus 5.5: 4 + 20 + 0.20 + 5 (5-minute writes) + 8 (1-hour writes).
     assert!((tokens.weight("claude-opus-5-5") - 37.2).abs() < 1e-9);
     assert!((tokens.weight("claude-opus-5-5[1m]") - 37.2).abs() < 1e-9);
-    // Opus 5 is not Opus 5.5: the longest match wins.
+    // Opus 5 is not Opus 5.5.
     assert!((tokens.weight("claude-opus-5") - (5.0 + 25.0 + 0.5 + 6.25 + 10.0)).abs() < 1e-9);
     assert_eq!(prices::known("claude-new-9"), None);
     assert!((tokens.weight("claude-new-9") - tokens.weight("claude-sonnet-5-5")).abs() < 1e-9);
     assert!(prices::known("claude-haiku-4-5-20251001").is_some());
+}
+
+#[test]
+fn a_later_version_is_not_priced_as_the_one_its_id_starts_with() {
+    let opus = prices::known("claude-opus-5-6").expect("in the table");
+    assert_eq!(
+        (opus.input, opus.output, opus.cache_read),
+        (4.0, 20.0, 0.20)
+    );
+    let sonnet = prices::known("claude-sonnet-5-6[1m]").expect("in the table");
+    assert_eq!(
+        (sonnet.input, sonnet.output, sonnet.cache_read),
+        (2.0, 10.0, 0.10)
+    );
+    for later in ["claude-opus-5-7", "claude-opus-5-60", "claude-sonnet-5-6-x"] {
+        assert_eq!(prices::known(later), None, "{later}");
+    }
+    assert_eq!(prices::long_prompt("claude-haiku-5-5", 100_001), 5);
+    assert_eq!(prices::long_prompt("claude-haiku-5-5", 100_000), 1);
+    assert_eq!(prices::long_prompt("claude-opus-5-6", 900_000), 1);
 }
 
 #[test]

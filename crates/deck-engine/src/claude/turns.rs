@@ -43,7 +43,7 @@ const ASSISTANT_TYPE_WITHIN: usize = 3000;
 /// is a tool's big input, not words to show.
 const MOST_TEXT_LINE: usize = 512 * 1024;
 
-const INTERRUPTED: &str = "[Request interrupted by user";
+pub(super) const INTERRUPTED: &str = "[Request interrupted by user";
 pub(super) const QUESTION_TOOL: &str = "AskUserQuestion";
 /// The tools that run a shell command.
 const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
@@ -201,14 +201,14 @@ impl Tail {
 const TAKEN: &str = r#"{"type":"queue-operation","operation":"dequeue""#;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     User,
     Assistant,
 }
 
 /// A record of the chat itself (not a side chain) from the user or from
 /// Claude, told from the raw line without reading it as JSON.
-fn kind_of(line: &str) -> Option<Kind> {
+pub(super) fn kind_of(line: &str) -> Option<Kind> {
     if !line.starts_with("{\"parentUuid\"") {
         return None;
     }
@@ -257,7 +257,7 @@ fn stand_in(kind: Kind, line: &str) -> String {
     record.to_string()
 }
 
-fn prefix(line: &str, most: usize) -> &str {
+pub(super) fn prefix(line: &str, most: usize) -> &str {
     let mut end = line.len().min(most);
     while !line.is_char_boundary(end) {
         end -= 1;
@@ -273,7 +273,7 @@ fn suffix(line: &str, most: usize) -> &str {
     &line[start..]
 }
 
-fn is_meta(record: &Value) -> bool {
+pub(super) fn is_meta(record: &Value) -> bool {
     let flag = |key| record.get(key).and_then(Value::as_bool) == Some(true);
     flag("isMeta") || flag("isSidechain") || flag("isCompactSummary")
 }
@@ -306,10 +306,10 @@ fn last_of_chat<'a>(
     None
 }
 
-const COMMAND_TAG: &str = "<command-name>";
+pub(super) const COMMAND_TAG: &str = "<command-name>";
 const LOCAL_OUTPUT: [&str; 2] = ["<local-command-stdout>", "<local-command-stderr>"];
 
-fn first_text(record: &Value) -> &str {
+pub(super) fn first_text(record: &Value) -> &str {
     if record.get("type").and_then(Value::as_str) != Some("user") {
         return "";
     }
@@ -319,7 +319,7 @@ fn first_text(record: &Value) -> &str {
         .map_or("", str::trim_start)
 }
 
-fn blocks(record: &Value) -> Vec<&Value> {
+pub(super) fn blocks(record: &Value) -> Vec<&Value> {
     match record.get("message").and_then(|m| m.get("content")) {
         Some(Value::Array(list)) => list.iter().collect(),
         Some(text @ Value::String(_)) => vec![text],
@@ -327,11 +327,11 @@ fn blocks(record: &Value) -> Vec<&Value> {
     }
 }
 
-fn block_type(block: &Value) -> Option<&str> {
+pub(super) fn block_type(block: &Value) -> Option<&str> {
     block.get("type").and_then(Value::as_str)
 }
 
-fn block_text(block: &Value) -> Option<&str> {
+pub(super) fn block_text(block: &Value) -> Option<&str> {
     match block {
         Value::String(text) => Some(text.as_str()),
         _ if block_type(block) == Some("text") => block.get("text").and_then(Value::as_str),

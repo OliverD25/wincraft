@@ -124,24 +124,81 @@ pub fn list(projects: &Path, since_ms: u64) -> Vec<Found> {
     all
 }
 
+/// The transcripts of one session in its project folder: its own first, then
+/// its subagents'. Empty when the folder does not have it.
+pub fn of_session(folder: &Path, session: &str) -> Vec<Found> {
+    let name = folder
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let path = folder.join(format!("{session}.jsonl"));
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return Vec::new();
+    };
+    let mut all: Vec<Found> = found(path, &meta, (session, &name, false), 0)
+        .into_iter()
+        .collect();
+    let subagents = folder.join(session).join("subagents");
+    subagent_files(&subagents, (session, &name), 0, &mut all);
+    all
+}
+
+/// The project folder that holds a session's transcript.
+pub fn folder_of(projects: &Path, session: &str) -> Option<PathBuf> {
+    let name = format!("{session}.jsonl");
+    std::fs::read_dir(projects)
+        .ok()?
+        .flatten()
+        .map(|folder| folder.path())
+        .find(|folder| folder.join(&name).is_file())
+}
+
 /// Whether a file changed since it was last read.
 pub fn changed(state: Option<&FileState>, file: &Found) -> bool {
     state.is_none_or(|s| s.size != file.size || s.modified_ms != file.modified_ms)
 }
 
+/// What `read_lines` finds in a file.
+pub enum Added<'a> {
+    /// The file shrank: what was read of it no longer holds, and it comes
+    /// again from the start.
+    Restart,
+    /// A whole line, and the offset where it starts.
+    Line(&'a str, u64),
+}
+
 /// Reads the lines added to a file since its offset, and counts their
-/// replies. `slot` turns a reply's time into its local day and hour. A
-/// line not ended yet is left for the next pass.
+/// replies. `slot` turns a reply's time into its local day and hour.
 pub fn read_new(
     path: &Path,
     state: &mut FileState,
     slot: &dyn Fn(u64) -> Slot,
 ) -> std::io::Result<()> {
+    read_lines(path, state, &mut |state, added| {
+        if let Added::Line(line, _) = added {
+            if let Some(reply) = parse::reply(line) {
+                state.count(&reply, slot(reply.at_ms));
+            }
+        }
+        true
+    })
+    .map(|_| ())
+}
+
+/// Hands on the lines added to a file since its offset, one at a time. A
+/// line not ended yet is left for the next pass. `each` answers false to
+/// stop early; the next pass then goes on from there. True when all was read.
+pub fn read_lines(
+    path: &Path,
+    state: &mut FileState,
+    each: &mut dyn FnMut(&mut FileState, Added) -> bool,
+) -> std::io::Result<bool> {
     let mut file = std::fs::File::open(path)?;
     let meta = file.metadata()?;
     let size = meta.len();
     if size < state.offset {
         state.restart();
+        each(state, Added::Restart);
     }
     file.seek(SeekFrom::Start(state.offset))?;
     let mut reader = BufReader::with_capacity(256 * 1024, file);
@@ -152,14 +209,17 @@ pub fn read_new(
         if read == 0 || line.last() != Some(&b'\n') {
             break;
         }
+        let at = state.offset;
         state.offset += read as u64;
-        if let Some(reply) = std::str::from_utf8(&line).ok().and_then(parse::reply) {
-            state.count(&reply, slot(reply.at_ms));
+        let go_on =
+            std::str::from_utf8(&line).map_or(true, |line| each(state, Added::Line(line, at)));
+        if !go_on {
+            return Ok(false);
         }
     }
     state.size = size;
     state.modified_ms = modified_ms(&meta);
-    Ok(())
+    Ok(true)
 }
 
 /// Everything that was read, by path. Saved so a restart does not read
