@@ -175,6 +175,7 @@ fn window_frame(
     window::build(state, settings, NOW);
     let lines = crate::plugins::claude_deck::find::lines(state, settings, NOW);
     let needle = state.find.needle();
+    let agents = state.agents.names.clone();
     let counts = state.cache.counts.clone();
     let clock = window::mark_clock(state, settings.animate);
     let shares = std::sync::Arc::clone(&state.stats.rows);
@@ -191,6 +192,7 @@ fn window_frame(
                 clock,
                 shares: &shares,
                 find: &needle,
+                agents: &agents,
             };
             if settings.mini {
                 if mini::show(ui, &lines, &look, state, &bridge.to_host) {

@@ -378,6 +378,7 @@ fn panel(
             clock,
             shares: &Default::default(),
             find: "",
+            agents: &Default::default(),
         };
         let rect = ui.ctx().content_rect();
         let painter = ui.painter().clone();

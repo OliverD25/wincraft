@@ -105,6 +105,16 @@ impl Find {
     }
 }
 
+/// The list with the chats of one agent only, when that filter is on. Built
+/// like the matches of a search, so the hidden chats and "Add a chat…" are
+/// not in it.
+pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<Vec<Line>> {
+    state.agents.only(settings.mini)?;
+    let all = model::lines(&state.chats, &state.archived, &view(state, settings), now);
+    let wanted = |_: &Head, chat: &model::ChatLine| state.agents.shows(&chat.chat);
+    Some(filter_where(&all, &wanted, &state.saved, now).lines)
+}
+
 /// The view the search builds its lines from: the user's, unfolded.
 fn view(state: &DeckUi, settings: &Settings) -> View {
     View {
@@ -140,7 +150,14 @@ pub(super) fn lines(state: &mut DeckUi, settings: &Settings, now: u64) -> Arc<Ve
             .as_ref()
             .is_none_or(|found| found.needle != needle);
         let all = model::lines(&state.chats, &state.archived, &view(state, settings), now);
-        let filtered = filter(&all, &needle, &state.saved, now);
+        let agents = &state.agents;
+        let wanted = |head: &Head, chat: &model::ChatLine| {
+            agents.shows(&chat.chat)
+                && (in_group(head, &needle)
+                    || chat_hits(chat, &needle)
+                    || agents.names.hits(chat, &needle))
+        };
+        let filtered = filter_where(&all, &wanted, &state.saved, now);
         let lines = Arc::new(filtered.lines);
         if text_changed {
             if let Some(first) = matches(&lines).into_iter().next() {

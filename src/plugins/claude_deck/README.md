@@ -1051,6 +1051,12 @@ writes there. It never opens Codex's sign-in file.
 - Listed are the sessions that started in the last 14 days, and every open
   one the hook told about. Not listed: `codex exec` runs, and older sessions
   that Codex packed (`.jsonl.zst`).
+- While the list has chats of both Claude Code and Codex, each row shows its
+  agent's name in grey after the chat's name. Then you can type the agent's
+  name in the search (`Ctrl+F`, "codex"), or show only one agent's chats:
+  `Ctrl+,`, then **Chats of**. A line on top says "Only Codex chats"; click it
+  to show all again. The counts and **Waits for you** always include every
+  agent, and the filter is off after a restart.
 - When you also have hooks in Codex's `hooks.json`, Codex warns at its start
   that hooks are in two places. Both work.
 

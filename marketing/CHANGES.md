@@ -104,3 +104,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | fleet-app | Fleet can be built as an app of its own (fleet.exe): only the chats, one tray icon, its own settings; not released yet, WinCraft looks and works the same | 2e2bdff | open
 - 2026-12-22 | terminal-sessions | Fleet now also lists the Claude Code sessions you run in a terminal, with what each one is doing; Enter or a click brings its terminal to the front, in Windows Terminal with the right tab | 47fc97e | open
 - 2026-12-22 | codex | Fleet lists Codex sessions next to Claude Code; Connect to Codex (Settings) adds a hook with a backup and an undo, and then a Codex approval can be allowed or denied on the answer card and Enter shows its terminal | pending | open
+- 2026-12-22 | codex | with Claude Code and Codex chats in one Fleet list, each row names its agent in grey; type the name in the search or pick one agent under Chats of (Ctrl+,) | pending | open

@@ -15,6 +15,7 @@ use crate::core::ui_bridge::{HostChannel, HostRequest};
 use crate::ui::reveal::Immediate;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
 
+use super::by_agent::{self, Agents};
 use super::header::Click;
 use super::quick_view;
 use super::window::DeckUi;
@@ -100,6 +101,8 @@ pub enum Pick {
     TokenStyle(super::token_mark::Style),
     TokenCounts(super::token_mark::Counts),
     All,
+    /// The filter by agent: a row of `by_agent::Agents::choices`.
+    Agent(usize),
 }
 
 /// The menu's state in the window.
@@ -139,6 +142,7 @@ fn popup_id() -> Id {
 fn rows(
     ui: &mut Ui,
     settings: &Settings,
+    agents: &Agents,
     focus_first: bool,
     below: Option<&mut bool>,
 ) -> Option<Pick> {
@@ -156,6 +160,16 @@ fn rows(
             picked = Some(Pick::Flip(at));
         }
     }
+    let choices = agents.choices();
+    if !choices.is_empty() && !settings.mini {
+        ui.separator();
+        ui.weak(by_agent::TITLE);
+        for (at, (name, on)) in choices.into_iter().enumerate() {
+            if ui.radio(on, name).clicked() {
+                picked = Some(Pick::Agent(at));
+            }
+        }
+    }
     ui.separator();
     picked = quick_view::entry(ui, settings, below).or(picked);
     ui.separator();
@@ -168,6 +182,7 @@ fn rows(
 /// One frame of the menu. In the full list it hangs under the gear, as
 /// the rows' menus do; in mini mode it has a window of its own.
 pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Tokens) -> Option<Pick> {
+    let agents = &state.agents;
     let quick = &mut state.quick;
     if settings.mini {
         egui::Popup::close_id(ui.ctx(), popup_id());
@@ -178,7 +193,7 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
             quick.focus_first = true;
         }
         quick.toggle = false;
-        return beside(ui.ctx(), quick, settings, tokens);
+        return beside(ui.ctx(), quick, (settings, agents), tokens);
     }
     quick.mini_open = false;
     let by_key = std::mem::take(&mut quick.by_key);
@@ -201,7 +216,7 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
         .style(egui::containers::menu::menu_style)
         .open_memory(command)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| rows(ui, settings, focus_first, None));
+        .show(|ui| rows(ui, settings, agents, focus_first, None));
     let picked = shown.and_then(|shown| shown.inner);
     if picked == Some(Pick::All) {
         egui::Popup::close_id(ui.ctx(), popup_id());
@@ -226,7 +241,7 @@ static BESIDE_TITLE: Name = Name::new(|app| app.title("Fleet quick settings"));
 fn beside(
     ctx: &egui::Context,
     quick: &mut Quick,
-    settings: &Settings,
+    (settings, agents): (&Settings, &Agents),
     tokens: &Tokens,
 ) -> Option<Pick> {
     if !quick.mini_open {
@@ -252,7 +267,13 @@ fn beside(
             ui.set_width(300.0);
             ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
                 egui::containers::menu::menu_style(ui.style_mut());
-                rows(ui, settings, focus_first, Some(&mut quick.mini_view))
+                rows(
+                    ui,
+                    settings,
+                    agents,
+                    focus_first,
+                    Some(&mut quick.mini_view),
+                )
             })
             .inner
         });
@@ -283,6 +304,7 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
             to_host.send(HostRequest::ShowPluginPage(ID.to_string()));
             return None;
         }
+        Pick::Agent(_) => return None,
         Pick::Flip(at) => TOGGLES.get(at)?,
         Pick::View(_)
         | Pick::Mark(_)

@@ -84,6 +84,9 @@ pub(in crate::plugins::claude_deck) fn body(
     if state.news.tab == Tab::Chats && state.cache.all_shown {
         below = super::super::no_windows::line(ui, below, look.tokens);
     }
+    if state.news.tab == Tab::Chats {
+        below = super::super::by_agent::line(ui, below, &mut state.agents, look.tokens);
+    }
     let mut list_ui = ui.new_child(egui::UiBuilder::new().max_rect(below));
     if state.news.tab == Tab::Servers && !state.servers.is_on() {
         state.news.tab = Tab::Chats;

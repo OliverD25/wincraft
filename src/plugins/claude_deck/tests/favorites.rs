@@ -416,6 +416,7 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
         clock: None,
         shares: &Default::default(),
         find: "",
+        agents: &Default::default(),
     };
     let chats = family();
     let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);

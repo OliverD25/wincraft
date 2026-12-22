@@ -100,6 +100,8 @@ pub(super) struct Cache {
     built: Option<Instant>,
     saved: Saved,
     view: (bool, bool, bool, bool, u64),
+    /// The agent the filter lets through.
+    agent: Option<String>,
     favorites: Vec<String>,
     pub(super) lines: Arc<Vec<Line>>,
     pub(super) counts: Vec<(Mark, usize)>,
@@ -185,6 +187,8 @@ pub(super) struct DeckUi {
     pub(super) news: news::NewsUi,
     /// The Stats tab and the token bars.
     pub(super) stats: super::stats::StatsUi,
+    /// The agents of the list's chats, and the filter by agent.
+    pub(super) agents: super::by_agent::Agents,
     /// The search box and what it found.
     pub(super) find: super::find::Find,
     /// The Waits for you tab's chats, built with the list.
@@ -330,6 +334,7 @@ impl PluginWindow for DeckWindow {
             build(&mut state, &settings, now);
             let lines = super::find::lines(&mut state, &settings, now);
             let needle = state.find.needle();
+            let agents = state.agents.names.clone();
             let counts = state.cache.counts.clone();
             if state.select_on_open && !state.chats.is_empty() {
                 state.select_on_open = false;
@@ -356,6 +361,7 @@ impl PluginWindow for DeckWindow {
                         clock,
                         shares: &shares,
                         find: &needle,
+                        agents: &agents,
                     };
                     if settings.mini {
                         if mini::show(ui, &lines, &look, &mut state, &to_host) {
@@ -404,6 +410,9 @@ impl PluginWindow for DeckWindow {
                 state.quick.by_key = true;
             }
             if let Some(pick) = quick::show(ui, &mut state, &settings, &tokens) {
+                if let quick::Pick::Agent(at) = pick {
+                    state.agents.choose(at);
+                }
                 clicked = quick::apply(&mut shared.settings, pick, &to_host).or(clicked);
             }
             super::icons::picker::show(ui.ctx(), &mut state, &tokens, settings.mini);

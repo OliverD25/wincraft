@@ -8,6 +8,7 @@
 //! (`HostRequest::ClaudeDeckRefresh`); when it is closed nothing runs.
 
 mod answer;
+mod by_agent;
 mod codex_link;
 mod context;
 mod data;

@@ -136,14 +136,30 @@ pub struct Filtered {
 /// whose name matches shows whole. Groups and the cold area take their
 /// fold state from `saved`; a part with no match is left out.
 pub fn filter(all: &[Line], needle: &str, saved: &Saved, now: u64) -> Filtered {
+    let wanted = |head: &Head, chat: &ChatLine| in_group(head, needle) || chat_hits(chat, needle);
+    filter_where(all, &wanted, saved, now)
+}
+
+/// The part is a group whose name matches.
+pub fn in_group(head: &Head, needle: &str) -> bool {
+    matches!(head, Head::Group(group) if hits(&group.name, needle))
+}
+
+/// The lines of `all` (built from `unfolded`) with the chats that `wanted`
+/// picks, in the same shape as `filter`.
+pub fn filter_where(
+    all: &[Line],
+    wanted: &dyn Fn(&Head, &ChatLine) -> bool,
+    saved: &Saved,
+    now: u64,
+) -> Filtered {
     let mut lines = Vec::new();
     let (mut matched, mut total) = (0, 0);
     for (head, chats) in parts(all) {
         total += chats.iter().filter(|chat| !chat.stand_in).count();
-        let whole = matches!(head, Head::Group(group) if hits(&group.name, needle));
         let found: Vec<&ChatLine> = chats
             .into_iter()
-            .filter(|chat| whole || chat_hits(chat, needle))
+            .filter(|chat| wanted(&head, chat))
             .collect();
         let real: Vec<&model::Chat> = found
             .iter()
