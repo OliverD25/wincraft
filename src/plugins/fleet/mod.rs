@@ -455,12 +455,16 @@ fn terminal_list(servers: &[String]) -> SubList {
             .iter()
             .map(|server| ListRow {
                 id: server.clone(),
-                title: format!("Fleet: Open a terminal on {}", servers::group_name(server)),
+                title: format!(
+                    "{}: Open a terminal on {}",
+                    app().list_name,
+                    servers::group_name(server)
+                ),
                 detail: format!("ssh {server}, in the home folder"),
                 ..ListRow::default()
             })
             .collect(),
-        empty: "No servers. List them in Fleet's settings, under Homelab.".to_string(),
+        empty: app().list_words("No servers. List them in Fleet's settings, under Homelab."),
     }
 }
 
@@ -474,7 +478,7 @@ impl WinCraftPlugin for Fleet {
     fn metadata(&self) -> PluginMetadata {
         PluginMetadata {
             id: ID,
-            name: "Fleet",
+            name: app().list_name,
             description: if is_the_app() {
                 "Your Claude Code chats by project, with what each one is doing: what the list shows, and when Fleet tells you that a chat waits."
             } else {
@@ -560,7 +564,12 @@ impl WinCraftPlugin for Fleet {
     }
 
     fn settings_fields(&self) -> Vec<SettingField> {
-        fields::fields()
+        let mut fields = fields::fields();
+        for field in &mut fields {
+            field.label = app().list_label(field.label);
+            field.help = app().list_label(field.help);
+        }
+        fields
     }
 
     fn migrate_settings(&self, settings: &mut Value) {
@@ -632,7 +641,7 @@ impl WinCraftPlugin for Fleet {
     }
 
     fn hotkey_actions(&self) -> Vec<HotkeyAction> {
-        vec![
+        let mut actions = vec![
             HotkeyAction {
                 id: ACTION_OPEN,
                 name: "open",
@@ -665,7 +674,11 @@ impl WinCraftPlugin for Fleet {
             },
             notice::hotkey(),
             answer::hotkey(),
-        ]
+        ];
+        for action in &mut actions {
+            action.label = app().list_label(action.label);
+        }
+        actions
     }
 
     fn on_hotkey(&mut self, action_id: u32) {
@@ -727,7 +740,7 @@ impl WinCraftPlugin for Fleet {
     fn tray_actions(&self) -> Vec<TrayAction> {
         vec![TrayAction {
             id: ACTION_OPEN,
-            label: "Fleet",
+            label: app().list_name,
         }]
     }
 
@@ -801,6 +814,10 @@ impl WinCraftPlugin for Fleet {
         if is_the_app() {
             commands.push(copy::empty_command());
         }
+        for command in &mut commands {
+            command.label = app().list_label(command.label);
+            command.hint = app().list_label(command.hint);
+        }
         commands
     }
 
@@ -841,7 +858,10 @@ impl WinCraftPlugin for Fleet {
             let picked = self.shared.lock().ok().and_then(|s| s.picked.clone());
             match picked {
                 Some((chat, title)) => open_app::show_in_app(&chat, &title),
-                None => host::notify("Fleet", "Fleet: pick a chat first."),
+                None => host::notify(
+                    app().list_name,
+                    &app().list_words("Fleet: pick a chat first."),
+                ),
             }
             return;
         }

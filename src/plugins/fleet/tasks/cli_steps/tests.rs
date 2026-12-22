@@ -89,7 +89,7 @@ fn a_note_leaves_the_box_and_a_moved_step_is_said() {
     assert!(reply["box"].as_str().unwrap().starts_with("not changed"));
     let old = &project.tasks[1];
     let reply = change(&store, &project, old, ("1", Say::Done), false, 7);
-    assert_eq!(reply["box"], "none: only Fleet remembers it");
+    assert_eq!(reply["box"], "none: only WinCraft Chats remembers it");
     assert_eq!(reply["verify"]["passed"], true);
     let _ = std::fs::remove_dir_all(&dir);
 }

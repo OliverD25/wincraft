@@ -80,7 +80,7 @@
     },
     {
       "id": "fleet",
-      "name": "Fleet",
+      "name": "WinCraft Chats",
       "version": "0.1.0",
       "author": "community",
       "description": "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front.",

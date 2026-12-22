@@ -549,7 +549,7 @@ function Find-Target([System.Diagnostics.Process]$process, [string]$kind) {
                          Sort-Object { $_.Width * $_.Height } -Descending | Select-Object -First 1 }
         'strip'    { $windows | Where-Object { $_.Title -eq 'WinCraft Arrange' } | Select-Object -First 1 }
         'detector' { $windows | Where-Object { $_.Title -like 'WinCraft * Shortcut manager' } | Select-Object -First 1 }
-        'deck'     { $windows | Where-Object { $_.Title -like 'WinCraft * Fleet' } | Select-Object -First 1 }
+        'deck'     { $windows | Where-Object { $_.Title -like 'WinCraft Chats' } | Select-Object -First 1 }
         'panel'    { $windows | Where-Object { $_.Class -eq 'WinCraftRestoreNotice' } | Select-Object -First 1 }
         'update-notice' { $windows | Where-Object { $_.Class -eq 'WinCraftUpdateNotice' } | Select-Object -First 1 }
         'peek'     { $windows | Where-Object { $_.Class -eq 'WinCraftPeek' } |

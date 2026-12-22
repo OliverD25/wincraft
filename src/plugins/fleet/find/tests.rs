@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use deck_engine::view::search::COLD_GROUP;
 
-use super::palette::{self, Chats, Searched, BRING, GROUP, OPENS};
+use super::palette::{self, Chats, Searched, BRING, OPENS};
 use super::*;
 use crate::core::claude_sessions::Age;
 use crate::core::config::SearchConfig;
@@ -229,7 +229,7 @@ fn palette_rows_bring_an_open_chat_forward_and_open_a_closed_one() {
     assert!(titles.contains(&"VerdictAI platform"), "{titles:?}");
     assert!(titles.contains(&"NewsroomCMS"), "by its note: {titles:?}");
     assert!(!titles.contains(&"Hidden verdict chat"));
-    assert!(rows.iter().all(|row| row.group == GROUP));
+    assert!(rows.iter().all(|row| row.group == palette::group()));
     let open = &rows[titles
         .iter()
         .position(|t| *t == "VerdictAI platform")
@@ -334,7 +334,10 @@ fn titles_in(router: &mut Router, on: bool) -> Vec<(String, String)> {
 fn the_palette_lists_chats_while_fleet_is_on_and_each_window_once() {
     let mut router = router();
     let on = titles_in(&mut router, true);
-    let chat = ("Fleet chats".to_string(), "VerdictAI platform".to_string());
+    let chat = (
+        "WinCraft Chats".to_string(),
+        "VerdictAI platform".to_string(),
+    );
     assert!(on.contains(&chat), "{on:?}");
     assert!(
         !on.contains(&("Windows".to_string(), "VerdictAI platform".to_string())),
@@ -342,7 +345,10 @@ fn the_palette_lists_chats_while_fleet_is_on_and_each_window_once() {
     );
     assert!(on.contains(&("Windows".to_string(), "Verdict notes - Notepad".to_string())));
     let off = titles_in(&mut router, false);
-    assert!(off.iter().all(|(group, _)| group != GROUP), "{off:?}");
+    assert!(
+        off.iter().all(|(group, _)| group != palette::group()),
+        "{off:?}"
+    );
     assert!(off.contains(&("Windows".to_string(), "VerdictAI platform".to_string())));
 }
 
@@ -399,7 +405,7 @@ fn the_scope_word_is_cc_and_a_space_starts_it() {
     assert_eq!(palette::SCOPE, "cc");
     assert_eq!(router.split("cc foo"), Some(("cc".to_string(), "foo")));
     assert_eq!(router.split("cc"), None);
-    assert_eq!(router.chip("cc", "").0, "Fleet");
+    assert_eq!(router.chip("cc", "").0, "WinCraft Chats");
 }
 
 #[test]

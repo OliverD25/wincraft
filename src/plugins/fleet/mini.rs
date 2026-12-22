@@ -331,7 +331,7 @@ fn paint_full_icon(painter: &Painter, rect: Rect, tokens: &Tokens) {
     painter.line_segment([at(9.5, 6.0), at(7.5, 8.0)], stroke);
 }
 
-static HOVER_TITLE: Name = Name::new(|app| app.title("Fleet chat"));
+static HOVER_TITLE: Name = Name::new(|app| app.list_words("Fleet chat"));
 
 /// The hover panel beside the column, in a small window of its own: the
 /// column is too narrow to hold it. It never takes the mouse or the

@@ -38,7 +38,7 @@ fn help(status: Status, owner: Option<&App>, other: Option<&App>) -> String {
             other.name
         );
     }
-    text + &app().words(HELP)
+    text + &app().list_words(HELP)
 }
 
 /// The row, for the hold time set now ("Hold a question on the card").
@@ -67,7 +67,7 @@ pub(super) fn field(hold_s: u64) -> DynamicField {
 pub(super) fn press(hold_s: u64) {
     let Some(path) = settings::settings_path() else {
         host::notify(
-            "Fleet",
+            app().list_name,
             &app()
                 .words("WinCraft did not find your Claude Code settings: USERPROFILE is not set."),
         );
@@ -94,7 +94,7 @@ pub(super) fn press(hold_s: u64) {
         ),
     }
     host::notify(
-        "Fleet",
+        app().list_name,
         &settings::balloon(connect, &result, &path, other_here()),
     );
     host::plugin_changed();
@@ -110,7 +110,7 @@ mod tests {
     fn the_row_says_whose_connection_it_is_and_who_it_serves() {
         let alone = help(Status::Connected, Some(&WINCRAFT), None);
         assert!(
-            alone.starts_with("Connected to Claude Code. Fleet shows"),
+            alone.starts_with("Connected to Claude Code. WinCraft Chats shows"),
             "{alone}"
         );
         let by_fleet = help(Status::Connected, Some(&FLEET), Some(&FLEET));

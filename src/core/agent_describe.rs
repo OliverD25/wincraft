@@ -210,14 +210,14 @@ pub const VERBS: [Verb; 30] = [
     Verb {
         name: "chats.icon",
         usage: "wincraft chats icon <chat> <emoji> [--dry-run]",
-        summary: "Give a Fleet chat an emoji icon, shown before its name and in mini mode; \"\" removes it. <chat> is its id (local_...) or name. Only Fleet's list changes; its notice has Undo",
+        summary: "Give a chat in Fleet an emoji icon, shown before its name and in mini mode; \"\" removes it. <chat> is its id (local_...) or name. Only Fleet's list changes; its notice has Undo",
         risk: Risk::Medium,
         changes: true,
     },
     Verb {
         name: "groups.icon",
         usage: "wincraft groups icon <group> <emoji> [--dry-run]",
-        summary: "Give a Fleet group an emoji icon; its chats show it faded until they get their own; \"\" removes it. <group> is its id (g1) or name. Its notice has Undo",
+        summary: "Give a group in Fleet an emoji icon; its chats show it faded until they get their own; \"\" removes it. <group> is its id (g1) or name. Its notice has Undo",
         risk: Risk::Medium,
         changes: true,
     },
@@ -355,7 +355,7 @@ fn recipes() -> impl Iterator<Item = &'static Recipe> {
 /// one plugin has "groups" (its own settings, the plugin's) where WinCraft
 /// has plugins, and commands without a palette.
 fn say(text: &str) -> String {
-    let mut text = app().words(text).into_owned();
+    let mut text = app().list_words(text);
     if app().only_plugin().is_some() {
         for (from, to) in [
             ("<plugin>", "<group>"),

@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use egui::{pos2, vec2, Color32, Galley, Id, Painter, Rect, Response, Shape, Stroke, StrokeKind};
 
+use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
@@ -52,12 +53,18 @@ pub fn hover_line(away: Away) -> &'static str {
 
 /// The balloon when the app could not open an archived kept chat.
 pub fn archived_notice(title: &str) -> String {
-    format!("Fleet could not open \"{title}\": the Claude app archived it. Open it from the app's archive.")
+    format!(
+        "{} could not open \"{title}\": the Claude app archived it. Open it from the app's archive.",
+        app().list_name
+    )
 }
 
 /// The balloon when a kept chat is gone from the Claude app.
 pub fn not_found_notice(title: &str) -> String {
-    format!("Fleet cannot find \"{title}\" in the Claude app.")
+    format!(
+        "{} cannot find \"{title}\" in the Claude app.",
+        app().list_name
+    )
 }
 
 /// Opens a chat as a click on its row does. A kept chat the app archived

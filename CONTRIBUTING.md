@@ -611,11 +611,18 @@ own that has only the Fleet plugin (`fleet`). The code is one library:
   `page_name()`), one tray icon (the plugin's, with the host's entries in its
   menu), and a plugin that cannot be turned off. A text that speaks of plugins
   or the palette needs a second wording: `app().either("...", "...")`.
+- **The list has two names.** "Fleet" is only the app; the same list inside
+  WinCraft is **WinCraft Chats** (`app().list_name`). A text of the list is
+  written with the word Fleet and goes through `app().list_words("...")`; the
+  plugin's labels and help go through `list_label` by themselves. A text about
+  the Fleet app itself does not. The test
+  `wincrafts_own_list_never_calls_itself_fleet` finds a text that forgot it.
 - `build.rs` gives each exe its own icon, version and publisher facts. Fleet's
   version is `version` under `[package.metadata.fleet]` in `Cargo.toml`, and
   nowhere else.
-- Fleet's icons are made from `design/fleet/logo-rows.svg` by
-  `python tools\fleet-icon.py`. `--sheet <file.png>` also draws them enlarged,
+- Fleet's icons are made from `design/fleet/logo-rows.svg`, and those of
+  WinCraft Chats (the same list inside WinCraft) from `logo-chats.svg` beside
+  it, by `python tools\fleet-icon.py`. `--sheet <file.png>` also draws them enlarged,
   to check the small ones by eye.
 
 Run it with `cargo run --bin fleet`; `cargo run` alone runs WinCraft. A test

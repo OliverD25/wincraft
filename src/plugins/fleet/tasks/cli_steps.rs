@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 
 use crate::core::agent_audit::{self, Entry};
 use crate::core::agent_door::{self, Change, Verify, SWITCHED_OFF};
+use crate::core::app::app;
 use crate::core::config::{self, Config};
 use crate::core::{clock, renamed};
 
@@ -164,7 +165,7 @@ pub(super) fn change(
         checks: 1 + u32::from(written.is_some()),
     };
     let mut reply = agent_door::changed(TICK, false, &changes, Some(verify));
-    reply["box"] = json!(match written {
+    reply["box"] = json!(app().list_words(match written {
         Some(Ticked::Written) => "written",
         Some(Ticked::Same) => "it was so already",
         Some(Ticked::Moved) =>
@@ -172,7 +173,7 @@ pub(super) fn change(
         Some(Ticked::Failed) => "not changed: the file could not be written; Fleet remembers it",
         Some(Ticked::NoBox) | None if step.ticked.is_none() => "none: only Fleet remembers it",
         Some(Ticked::NoBox) | None => "not touched",
-    });
+    }));
     reply
 }
 

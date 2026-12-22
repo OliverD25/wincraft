@@ -53,7 +53,7 @@ pub(super) use upkeep::{
 use upkeep::{picked_chat, refresh, save};
 
 pub const WINDOW_ID: &str = "deck";
-pub(super) static TITLE: Name = Name::new(|app| app.title("Fleet"));
+pub(super) static TITLE: Name = Name::new(|app| app.list_name.to_string());
 pub(super) const SIZE: [f32; 2] = [360.0, 480.0];
 pub(super) const MIN_SIZE: [f32; 2] = [220.0, 90.0];
 /// How often the host is asked to read the chats again; the reader itself

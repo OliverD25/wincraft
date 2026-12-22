@@ -22,6 +22,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use crate::core::app::app;
 use crate::core::canvas::{Area, Canvas};
 use crate::core::notice::card::Card;
 use crate::core::theme::Tokens;
@@ -355,7 +356,7 @@ pub(super) fn approval_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) 
 /// The card for a wait, with this many others waiting.
 pub fn card(wait: &Waiting, others: usize) -> Card {
     Card {
-        app: "Fleet",
+        app: app().list_name,
         mark: Some(if wait.approval {
             approval_mark
         } else {

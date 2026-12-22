@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::notice::card::{CardNotice, Part};
 use crate::core::notice::listen::{Heard, Listener};
 use crate::core::notice::quiet;
@@ -294,7 +294,7 @@ impl Fleet {
         };
         self.close_card();
         run_command(&mut self.notice.rules, &waiting, open, |text| {
-            host::notify("Fleet", text);
+            host::notify(app().list_name, &app().list_words(text));
         });
     }
 }

@@ -21,8 +21,8 @@ pub fn app_id() -> String {
 
 /// The one place that picks the icon of Fleet's window and taskbar
 /// button: the .ico file the taskbar takes it from, and the picture egui
-/// gives the window when it is made. Both are made from the design's
-/// "Amber list" icon by `tools/deck-icon.py`.
+/// gives the window when it is made. Both are made from
+/// `design/fleet/logo-chats.svg` by `tools/fleet-icon.py`.
 const ICON_FILE: &[u8] = include_bytes!("icon/fleet.ico");
 const ICON_RGBA: &[u8] = include_bytes!("icon/fleet-64.rgba");
 const ICON_SIDE: u32 = 64;
@@ -60,7 +60,7 @@ pub fn own_button(hwnd: isize) {
     let relaunch = match (&icon, &command) {
         (Some(icon), Some(command)) => Some(appid::Relaunch {
             command,
-            name: PIN_NAME,
+            name: app().list_name,
             icon,
         }),
         _ => None,
@@ -70,9 +70,6 @@ pub fn own_button(hwnd: isize) {
         log::warn!("Fleet: could not give its window a taskbar button of its own");
     }
 }
-
-/// The name of Fleet's button when it is pinned to the taskbar.
-const PIN_NAME: &str = "Fleet";
 
 /// A pinned button starts WinCraft and opens Fleet.
 fn relaunch_command() -> Option<String> {
@@ -121,7 +118,7 @@ mod tests {
     #[test]
     fn the_icon_files_hold_every_size_the_taskbar_and_the_title_use() {
         assert_eq!(ICON_RGBA.len(), (ICON_SIDE * ICON_SIDE * 4) as usize);
-        assert_eq!(ico::widths(ICON_FILE), [16, 20, 24, 32, 48, 256]);
+        assert_eq!(ico::widths(ICON_FILE), [16, 20, 24, 32, 40, 48, 64, 256]);
         for size in [16, 24, 32, 48, 256] {
             let id = ico::best(&ico::widths(ICON_FILE), size).expect("a picture");
             assert_eq!(
@@ -148,7 +145,6 @@ mod tests {
             pin_command(r"C:\Apps\WinCraft\wincraft.exe"),
             r#""C:\Apps\WinCraft\wincraft.exe" --open-fleet"#
         );
-        assert_eq!(PIN_NAME, "Fleet");
         as_app(&crate::FLEET, || {
             assert_eq!(
                 pin_command(r"C:\Apps\Fleet\fleet.exe"),

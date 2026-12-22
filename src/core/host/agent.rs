@@ -129,7 +129,7 @@ pub(super) trait Target {
         _emoji: &str,
     ) -> Result<IconPlan, (String, String)> {
         Err((
-            "Fleet's list is not reachable here".to_string(),
+            app().list_words("Fleet's list is not reachable here"),
             "run it against the running WinCraft".to_string(),
         ))
     }

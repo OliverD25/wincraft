@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use egui::{pos2, vec2, Rect, Sense, Ui};
 
+use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 
 use super::super::super::tasks::progress::{self, Counts, Stand, Walk};
@@ -394,7 +395,7 @@ fn box_line(ui: &mut Ui, last: Option<Ticked>, tokens: &Tokens) {
         bottom: 4,
     };
     let frame = egui::Frame::NONE.inner_margin(sides);
-    frame.show(ui, |ui| small(ui, words, tokens));
+    frame.show(ui, |ui| small(ui, app().list_label(words), tokens));
 }
 
 /// The text of a task with no steps and no options, without the lines the

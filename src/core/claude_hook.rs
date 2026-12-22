@@ -38,7 +38,7 @@ pub const FLAG: &str = "--claude-hook";
 const MOST_INPUT_BYTES: u64 = 4 << 20;
 /// What Claude reads when the user denied a permission on the card, of
 /// WinCraft's deck and of the app that is the deck alone.
-const DENIED: &str = "The user denied this from WinCraft's Fleet card.";
+const DENIED: &str = "The user denied this from the WinCraft Chats card.";
 const DENIED_ALONE: &str = "The user denied this from Fleet's card.";
 
 /// An app that was only the deck crashed while it held a question: how long

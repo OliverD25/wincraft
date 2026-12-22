@@ -8,13 +8,19 @@
 //! changes.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::ops::Deref;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, Mutex, OnceLock};
 
 pub struct App {
     /// What the user reads: window titles, notices, the logon task and the
     /// Start menu shortcut.
     pub name: &'static str,
+    /// What the user reads as the name of the chat list: the app's own name
+    /// where the list is the whole app. "Fleet" is only that app; the same
+    /// list inside WinCraft has a name of its own, so nobody takes one for
+    /// the other.
+    pub list_name: &'static str,
     /// The word a script types and files start with, in small letters.
     pub id: &'static str,
     pub version: &'static str,
@@ -103,6 +109,37 @@ impl App {
         )
     }
 
+    /// A text of the chat list, written with "Fleet" for the list and
+    /// "WinCraft" for the app it runs in, in this app's own names. A text
+    /// about the Fleet app itself never goes through here.
+    pub fn list_words(&self, text: &str) -> String {
+        let text = self.words(text);
+        if self.list_name == LIST_WORD {
+            return text.into_owned();
+        }
+        let whose = format!("{LIST_WORD}'s");
+        let own = if self.list_name.ends_with('s') {
+            format!("{}'", self.list_name)
+        } else {
+            format!("{}'s", self.list_name)
+        };
+        text.replace(&whose, &own)
+            .replace(LIST_WORD, self.list_name)
+    }
+
+    /// `list_words` for a label that a plugin hands to the host. Each text
+    /// is made once and kept.
+    pub fn list_label(&self, text: &'static str) -> &'static str {
+        type Made = HashMap<(&'static str, &'static str), &'static str>;
+        static MADE: LazyLock<Mutex<Made>> = LazyLock::new(Mutex::default);
+        if !text.contains(LIST_WORD) || self.list_name == LIST_WORD {
+            return text;
+        }
+        let mut made = MADE.lock().unwrap_or_else(|broken| broken.into_inner());
+        made.entry((self.id, text))
+            .or_insert_with(|| self.list_words(text).leak())
+    }
+
     /// The plugin that is the whole app: Fleet is the deck and nothing
     /// else, so the deck's window, tray icon and settings page are the
     /// app's own. None for an app that holds many tools.
@@ -113,8 +150,8 @@ impl App {
         }
     }
 
-    /// The title of a tool's window: "WinCraft · Fleet icon", and only
-    /// "Fleet icon" in the app that has the tool's name.
+    /// The title of a tool's window: "WinCraft · Shortcut manager", and only
+    /// the tool's name where that starts with the app's.
     pub fn title(&self, tool: &str) -> String {
         if tool.starts_with(self.name) {
             tool.to_string()
@@ -146,6 +183,8 @@ impl App {
 /// The names our own texts are written with.
 const WORDS_NAME: &str = "WinCraft";
 const WORDS_ID: &str = "wincraft";
+/// The list's name in those texts.
+const LIST_WORD: &str = "Fleet";
 
 static APP: OnceLock<&'static App> = OnceLock::new();
 

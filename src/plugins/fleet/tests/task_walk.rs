@@ -498,7 +498,7 @@ fn on_lines(lines: &str) -> Deck {
 #[test]
 fn a_list_without_boxes_says_where_the_tick_is() {
     let mut deck = on_lines("1. Open the app.\n2. Close it.");
-    let kept = "This list has no boxes, so the tick is kept in Fleet only.";
+    let kept = "This list has no boxes, so the tick is kept in WinCraft Chats only.";
     assert!(!deck.settle().has(kept));
     deck.key(Key::Space);
     let painted = deck.settle();

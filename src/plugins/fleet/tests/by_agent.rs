@@ -167,7 +167,7 @@ fn the_keys_reach_the_filter_in_the_menu() {
 fn a_chat_nothing_can_show_says_what_to_do() {
     assert_eq!(
         open_app::no_terminal_notice("Write the tests", "codex resume 0f3a"),
-        "Fleet knows no open terminal with \"Write the tests\". If the chat is closed, go on with it in a terminal: codex resume 0f3a"
+        "WinCraft Chats knows no open terminal with \"Write the tests\". If the chat is closed, go on with it in a terminal: codex resume 0f3a"
     );
     assert_eq!(open_app::open_way(None, CODEX), open_app::OpenWay::NoLink);
 }

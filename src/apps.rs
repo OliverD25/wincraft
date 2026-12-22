@@ -5,6 +5,7 @@ use crate::core::app::App;
 
 pub static WINCRAFT: App = App {
     name: "WinCraft",
+    list_name: "WinCraft Chats",
     id: "wincraft",
     version: env!("CARGO_PKG_VERSION"),
     build_date: env!("WINCRAFT_BUILD_DATE"),
@@ -29,6 +30,7 @@ These commands read and change the running WinCraft; they answer in JSON with ex
 
 pub static FLEET: App = App {
     name: "Fleet",
+    list_name: "Fleet",
     id: "fleet",
     version: env!("FLEET_VERSION"),
     build_date: env!("WINCRAFT_BUILD_DATE"),

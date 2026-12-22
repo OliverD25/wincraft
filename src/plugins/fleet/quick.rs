@@ -278,7 +278,7 @@ pub fn beside_at(column: Rect, size: egui::Vec2, monitor_width: Option<f32>, gap
     pos2(left, column.top())
 }
 
-static BESIDE_TITLE: Name = Name::new(|app| app.title("Fleet quick settings"));
+static BESIDE_TITLE: Name = Name::new(|app| app.list_words("Fleet quick settings"));
 
 fn beside(
     ctx: &egui::Context,

@@ -741,6 +741,17 @@ fn next_page(current: Page, step: i32) -> Option<Page> {
 /// themselves, and returns every text on it.
 #[cfg(test)]
 pub(crate) fn texts_of(page: Page, search: &str, snapshot: &UiSnapshot) -> Vec<String> {
+    texts_on(page, None, search, snapshot)
+}
+
+/// The texts of a plugin's own page.
+#[cfg(test)]
+pub(crate) fn texts_of_plugin(id: &str, snapshot: &UiSnapshot) -> Vec<String> {
+    texts_on(Page::Plugins, Some(id), "", snapshot)
+}
+
+#[cfg(test)]
+fn texts_on(page: Page, plugin: Option<&str>, search: &str, snapshot: &UiSnapshot) -> Vec<String> {
     use crate::core::config::{ThemeChoice, ThemeName};
     fn collect(shape: &egui::Shape, into: &mut Vec<String>) {
         match shape {
@@ -755,6 +766,7 @@ pub(crate) fn texts_of(page: Page, search: &str, snapshot: &UiSnapshot) -> Vec<S
     let bridge = crate::core::ui_bridge::create();
     let mut state = SettingsState {
         page,
+        open_plugin: plugin.map(str::to_string),
         ..SettingsState::default()
     };
     let mut found = Vec::new();
