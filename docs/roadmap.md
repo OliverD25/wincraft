@@ -241,7 +241,7 @@ Scope:
 - the public launch, posted by the creator
 Done when:
 - the deck app installs, runs and updates on a PC with no WinCraft
-- with both apps installed, only one runs the deck
+- ✅ with both apps installed, only one runs the deck (met 2026-12-22: my-task 109, the creator's word; WinCraft's log shows it stepping back and coming back)
 - ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
 Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
 
