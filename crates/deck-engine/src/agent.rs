@@ -13,6 +13,7 @@ use serde_json::Value;
 
 pub mod event;
 pub mod hook;
+pub mod session;
 pub mod tokens;
 mod turn;
 pub mod words;
@@ -27,6 +28,7 @@ use crate::list::chat::Fill;
 use crate::terminal::{Console, Program, Running};
 use event::{Event, What};
 use hook::{Asks, HookCall};
+use session::SessionBook;
 use tokens::TokenCount;
 
 pub trait Agent: Send + Sync {
@@ -91,6 +93,12 @@ pub trait Agent: Send + Sync {
 
     /// Counts the tokens the chats used, weighed by price, while it is held.
     fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
+        None
+    }
+
+    /// Reads one session for the page about it; None for a tool whose files
+    /// do not say it.
+    fn sessions(&self) -> Option<Arc<dyn SessionBook>> {
         None
     }
 
