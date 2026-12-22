@@ -13,11 +13,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [109](#t109) | Quit Fleet once; what WinCraft says | 3 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 2 |
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
-| [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 1, after part 7 of 109 |
+| [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
-| [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
-| [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
-| [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
+| [107](#t107) | A real Codex approval | 10 min | Part B, step 1 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
 ## Waiting
@@ -79,89 +77,6 @@ wrong.
 
 </details>
 
-<a id="t101"></a>
-### 101. See that a Fleet card closed with × stays closed (about 3 minutes)
-
-- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: still open; the log shows cards, but not who closed them.
-- **You do:** close two cards with × and see that they do not come back.
-- **Next:** Part A, step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-Use any Claude chat on this PC. After you send each message, click another
-program at once, so the chat is not in front.
-
-**Part A. The big card, with the answers on it** (Ready to test)
-
-- [ ] 1. Send the chat: "Wait 10 seconds, then ask me one test question with
-   buttons."
-- [ ] 2. Expect: a card at the bottom right with the question and its answers.
-- [ ] 3. Click the × at the top right of the card.
-- [ ] 4. Wait 30 seconds and do not open the chat.
-- [ ] 5. Expect: no card comes back. In Fleet the chat still has its amber
-   mark, and the question waits in the chat.
-
-**Part B. A new question still shows a card** (Ready to test)
-
-- [ ] 1. Open the chat, answer the question, and send the message of Part A
-   again. Click another program.
-- [ ] 2. Expect: a new card shows. Close it or answer it.
-
-**Part C. The small card, with only the Open button** (Ready to test)
-
-It comes when a chat ends its message with a question in plain text, or
-when a server chat asks something. You can wait for the next one.
-
-- [ ] 1. When a small card shows, click its ×.
-- [ ] 2. Wait 1 minute and do not open the chat.
-- [ ] 3. Expect: no card comes back, and the chat still has its amber mark.
-
-**Report:** tell this chat "101 done", or which part and step looked
-wrong.
-
-**Done when:** all three parts work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you could not hide a card of Fleet (called ClaudeDeck before 0.25.0): after a click on × it came
-  back a few seconds later. 0.24.5 fixes that. You chose no extra **Hide**
-  button. The fix passed its tests, but nobody tried it on a real chat yet.
-- **History:** 2026-12-22: the update is done. While the Fleet app runs, the cards come from it; it has the same fix. Its log shows no card that came back within seconds, as before the fix.
-
-</details>
-
-<a id="t103"></a>
-### 103. See that the old name still finds Fleet (about 1 minute)
-
-- **State:** Partly ready: part B, after Fleet is quit. Checked 2026-12-22: parts A, C and D done.
-- **You do:** type the old name in the palette.
-- **Next:** Part B, right after part 7 of task 109
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] Part A: groups, favorites, icons and order are kept (2026-12-22; you said parts 1-5 of task 109 are done, and the log shows 40 groups, 7 favorites and 5 icons)
-- [x] Part C: the taskbar pin (2026-12-22; nothing to do, Fleet is not pinned on this PC)
-- [x] Part D: the old web address leads to the Fleet page (2026-12-22; checked by an agent)
-
-**Part B. The old name still finds it** (Ready to test, while the Fleet app is quit)
-
-- [ ] 1. Press `Alt+Space` and type "claudedeck". Expect: **Open Fleet** is in the
-   list.
-
-**Report:** "103 done", or which part looked wrong.
-
-**Done when:** Parts A, B and D work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** ClaudeDeck is called Fleet from 0.25.0 on. Only the shown name
-  changed. This test shows that nothing of yours was lost. It is the last
-  open point of the rename (roadmap stage D1).
-
-</details>
-
 <a id="t106"></a>
 ### 106. Apply again for free signing of the exe (about 10 minutes)
 
@@ -192,11 +107,11 @@ wrong.
 </details>
 
 <a id="t107"></a>
-### 107. Try real terminal sessions and a real Codex approval (about 15 minutes)
+### 107. Try real terminal sessions and a real Codex approval (about 10 minutes left)
 
-- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: still open, Codex is not connected yet.
-- **You do:** start Claude Code and Codex in a terminal and look at their rows in Fleet.
-- **Next:** Part A, step 1
+- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: part A done; Codex is not connected yet.
+- **You do:** connect Codex, start it in a terminal and answer one approval.
+- **Next:** Part B, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -205,25 +120,7 @@ wrong.
 
 Open Fleet with `Win+Alt+X` first.
 
-**Part A. Claude Code in a terminal** (Ready to test)
-
-- [ ] 1. Press the Windows key, type `Terminal` and press `Enter`. You see: a
-   Windows Terminal window.
-- [ ] 2. Type `claude auth login` and press `Enter`. You see: a sign-in page in
-   your browser.
-- [ ] 3. Finish the sign-in in the browser. You see: the terminal says that you
-   are signed in.
-- [ ] 4. Type `mkdir $env:TEMP\fleet-test; cd $env:TEMP\fleet-test` and press
-   `Enter`. You see: the prompt ends with `fleet-test`.
-- [ ] 5. Type `claude` and press `Enter`. If it asks whether you trust the folder,
-   say yes. You see: Claude Code waits for your text.
-- [ ] 6. Type `Say hello in one line` and press `Enter`. You see: a new row in
-   Fleet with a small terminal icon. It turns while Claude works, then it
-   shows that it is done.
-- [ ] 7. Click the Fleet window, pick that row with `↓` and press `Enter`. You
-   see: the terminal comes to the front.
-- [ ] 8. In the terminal type `/exit` and press `Enter`. You see: the row leaves
-   Fleet within a few seconds.
+- [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
 **Part B. Codex** (Ready to test)
 
@@ -241,7 +138,8 @@ Connect:
 
 Trust the hook:
 
-- [ ] 5. In the terminal of Part A (still in the folder `fleet-test`) type `codex`
+- [ ] 5. In Windows Terminal type
+   `mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex`
    and press `Enter`. You see: Codex starts. It may ask whether you trust the
    folder: say yes. It may also show the new hooks by itself.
 - [ ] 6. Type `/hooks` and press `Enter`. You see: a list with the Fleet or
@@ -470,15 +368,14 @@ the top of the page.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 3 minutes)
 
-- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: Fleet's files moved, and its groups, icons, notes and settings are the same as before; WinCraft is not updated yet.
-- **You do:** update both apps and look at your list.
-- **Next:** step 1, right after part 7 of task 109
+- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: both are installed, and the saved files moved with the same content.
+- **You do:** look at your list in both apps.
+- **Next:** step 2, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft** and press `Enter`.
-   Expect: WinCraft starts again as 0.31.0.
+- [x] 1. WinCraft is on 0.31.0 (2026-12-22; checked by an agent)
 - [ ] 2. While the Fleet app is quit, press `Win+Alt+X`. Expect: WinCraft's list
    opens at its old place, with the same groups, icons, notes and favorites.
 - [x] 3. Fleet 0.5.0 is installed (2026-12-22, 19:27)
@@ -513,12 +410,12 @@ the top of the page.
 - [ ] 1. Press `Win+Alt+X`. Drag the window's edge until it is about half a screen
    wide. Expect: your list at the left, and at the right "Pick a chat at the left
    to see its stats here." or a chat.
-- [ ] 2. Click a chat once. Expect: the chat does not open. Its page shows at the
+- [ ] 2. Press `Down` until a chat is picked. Expect: its page shows at the
    right: its last words, what the session works on, your tasks, its context, its
    tokens with a cost, and its activity.
 - [ ] 3. Press `Down` a few times. Expect: the page follows the list at once. For a
    very long chat some numbers say **counting…** for a few seconds.
-- [ ] 4. Double-click a chat, or press `Enter`. Expect: it opens in Claude.
+- [x] 4. Two clicks open a chat (2026-12-22; you saw it, and you chose one click everywhere; the next version brings that)
 - [ ] 5. In the page, click one of your tasks. Expect: the task list opens at it.
 - [ ] 6. Press `Ctrl+E` twice. Expect: the right part goes away and comes back.
 - [ ] 7. Drag the line between the parts. Expect: the list gets wider, and it stays so

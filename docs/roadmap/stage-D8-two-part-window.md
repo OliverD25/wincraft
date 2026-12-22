@@ -14,10 +14,15 @@ The maximize button is step 0 and ships first, on its own.
   of page names with one page now: **Stats**. More pages come later.
 - It follows the picked row, not the mouse.
 - It shows when the window is wide, and a header button hides it.
-- With two parts, a click shows a chat and a double-click or `Enter` opens it.
-  With the list alone, a click opens the chat, as before.
+- One click opens a chat, everywhere, and the page shows it too. `Ctrl`+click or
+  the arrow keys show the page without opening. A setting "Open a chat with"
+  offers **Double-click**. (Changed by the creator on 2026-12-22 after a day of
+  use. Before, a click showed the chat in the wide window only, and a
+  double-click opened it: nobody could know how many clicks a place needed.)
 - The page holds: now and context, tokens with an estimated cost, activity, the
   session's own plan, and the creator's open tasks of its project with links.
+- Each of the creator's tasks shows its estimated time. The heading shows the
+  number of tasks and their total time (asked for on 2026-12-22).
 
 ## Defaults the agents chose
 

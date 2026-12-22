@@ -47,6 +47,7 @@ CSS = """
 .p2o{list-style:none;margin:0;padding:0;font-size:13px}
 .p2o li{display:flex;gap:8px;align-items:center;min-height:24px}
 .p2o .k{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
+.p2o .t{flex:none;min-width:46px;text-align:right;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .p2o .a{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .p2o .d{color:var(--text2)}
 .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--border)}
@@ -196,12 +197,24 @@ PLAN = ('<div class="p2s"><b>The session works on · 3 of 5 done</b><ul class="p
         f'<li class="d">{OK}Write the notes</li><li>{CUR}Publish Fleet 0.2.1<span class="k">now</span></li>'
         f'<li>{OPEN}Check the update from 0.2.0</li></ul></div>')
 
-MINE = ('<div class="p2s"><b>Your tasks in WinCraft · 3 ready, 1 waiting</b><ul class="p2o">'
-        f'<li>{CUR}<span class="a">109. Try the Fleet app next to WinCraft</span><span class="k">test</span></li>'
-        f'<li>{CUR}<span class="a">113. See Fleet in the taskbar and in Alt+Tab</span><span class="k">test</span></li>'
-        f'<li>{CUR}<span class="a">103. See that the old name still finds Fleet</span><span class="k">test</span></li>'
-        f'<li class="d">{OPEN}<span class="a" style="color:var(--text2)">106. Apply again for free signing</span><span class="k">until 15 Feb</span></li>'
-        '</ul><div class="p2n"><span style="color:var(--accent)">Show all on the Tasks tab</span></div></div>')
+def mine(tasks, more):
+    """The user's tasks: (title, kind or reason, minutes or None, ready)."""
+    ready = [t for t in tasks if t[3]]
+    wait = [t for t in tasks if not t[3]]
+    total = lambda ts: sum(t[2] or 0 for t in ts)
+    rows = "".join(
+        f'<li{"" if r else ' class="d"'}>{CUR if r else OPEN}<span class="a"{"" if r else ' style="color:var(--text2)"'}>{t}</span>'
+        f'<span class="k">{k}</span><span class="t">{f"{m} min" if m else "–"}</span></li>' for t, k, m, r in tasks)
+    none = sum(t[2] is None for t in tasks)
+    note = f' · {none} without a time' if none else ""
+    return (f'<div class="p2s"><b>Your tasks in WinCraft · {len(tasks)} tasks, about {total(tasks)} min</b>'
+            f'<div class="p2n" style="margin:-4px 0 6px">{len(ready)} ready, about {total(ready)} min · {len(wait)} waiting, about {total(wait)} min{note}</div>'
+            f'<ul class="p2o">{rows}</ul>'
+            + ('<div class="p2n"><span style="color:var(--accent)">Show all on the Tasks tab</span></div>' if more else "") + "</div>")
+
+
+MINE = mine([("109. Try the Fleet app next to WinCraft", "test", 3, True), ("113. See Fleet in the taskbar and in Alt+Tab", "test", 2, True),
+             ("103. See that the old name still finds Fleet", "test", 1, True), ("106. Apply again for free signing", "until 15 Feb", 10, False)], True)
 
 
 PLAN_LONG = ('<div class="p2s"><b>The session works on · 5 of 9 done</b><ul class="p2o">'
@@ -212,14 +225,11 @@ PLAN_LONG = ('<div class="p2s"><b>The session works on · 5 of 9 done</b><ul cla
              + "".join(f'<li>{OPEN}{t}</li>' for t in (
                  "Check the update from 0.2.0", "Update the page", "Tell the design session")) + "</ul></div>")
 
-MINE_LONG = ('<div class="p2s"><b>Your tasks in WinCraft · 6 ready, 2 waiting</b><ul class="p2o">'
-             + "".join(f'<li>{CUR}<span class="a">{t}</span><span class="k">test</span></li>' for t in (
-                 "101. See that a Fleet card closed with × stays closed", "103. See that the old name still finds Fleet",
-                 "107. Try real terminal sessions and a Codex approval", "109. Try the Fleet app next to WinCraft",
-                 "111. Open Fleet once on a PC without WinCraft", "113. See Fleet in the taskbar and in Alt+Tab"))
-             + "".join(f'<li class="d">{OPEN}<span class="a" style="color:var(--text2)">{t}</span><span class="k">{w}</span></li>'
-                       for t, w in (("100. Clear the red Chrome icons with Ctrl+M", "next red icon"),
-                                    ("106. Apply again for free signing", "until 15 Feb"))) + "</ul></div>")
+MINE_LONG = mine([(t, "test", m, True) for t, m in (
+    ("101. See that a Fleet card closed with × stays closed", 3), ("103. See that the old name still finds Fleet", 1),
+    ("107. Try real terminal sessions and a Codex approval", 15), ("109. Try the Fleet app next to WinCraft", 3),
+    ("111. Open Fleet once on a PC without WinCraft", None), ("113. See Fleet in the taskbar and in Alt+Tab", 2))]
+    + [("100. Clear the red Chrome icons with Ctrl+M", "next red icon", 5, False), ("106. Apply again for free signing", "until 15 Feb", 10, False)], False)
 
 
 def week(first=False):
@@ -382,7 +392,7 @@ SECTION = (
     '<section data-part="twopart"><h2>27. The two-part window and a session\'s Stats page (decided 2026-12-22: Option C)</h2>'
     '<p>Asked on 2026-12-22: a maximize button, today\'s list as the left part, and a new right part that shows the stats '
     'of the picked session. Decided in a Q&amp;A: the right part follows the picked row, not the mouse; it shows when the window '
-    'is wide, and a button hides it; a click shows a chat, a double-click opens it; more pages come later. Fleet mostly stands on a vertical monitor, so options A to C are drawn at that size: '
+    'is wide, and a button hides it; one click opens a chat and shows it; more pages come later. Fleet mostly stands on a vertical monitor, so options A to C are drawn at that size: '
     '1463 by 1598 px (2560 by 2880 at 175%). On a wide monitor the same page is shorter and scrolls.</p>'
     '<h3 style="margin-top:26px">27a. Option A, balanced (not chosen)</h3>'
     '<p>The left part is the list you know, 360 px wide; drag the line between the parts to change it. '
@@ -412,14 +422,13 @@ SECTION = (
     + '</div><h3 style="margin-top:34px">27g. How it behaves</h3><ul>'
     '<li><b>When it shows:</b> from 800 px width on. Hide it with the button or Ctrl+E; Fleet remembers that. '
     'In a narrow window the same button makes the window 800 px wide, and hiding brings the old width back.</li>'
-    '<li><b>Mouse:</b> with two parts, one click shows a chat at the right and a double-click opens it. '
-    'With the list alone, one click opens the chat, as today.</li>'
+    '<li><b>Mouse:</b> one click opens a chat, everywhere, and shows it at the right too. Ctrl and a click show it without opening. The setting "Open a chat with" offers "Double-click" in place of "One click".</li>'
     '<li><b>Keyboard:</b> the arrow keys change the chat at the right. Enter opens it. F6 goes to the other part. Esc comes back to the list.</li>'
     '<li><b>The other tabs:</b> on Tasks, News and Stats the right part keeps the chat that was picked last. '
     'The Stats tab at the left is about all chats; the Stats page at the right is about one.</li>'
     '<li><b>Speed:</b> status, context and tokens show at once. What must be read from the chat\'s file comes in after, '
     'and the page never waits for it. Fleet reads only what was added since the last time.</li>'
-    '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first; all of them when there is room, else five and a line to the rest.</li>'
+    '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first; all of them when there is room, else five and a line to the rest. Each task has its estimated time at the right, from the task list ("about 5 minutes"). The heading has the number of open tasks and their total time, and the line under it splits both into ready and waiting. A task without a time shows a dash, and the line says how many there are.</li>'
     '<li><b>A narrow list:</b> the tabs move closer together. When that is not enough, "Waits for you" becomes "Waits", then the count on News becomes a dot, then every count does.</li>'
     '<li><b>Mini mode</b> has no right part.</li></ul></section>')
 
