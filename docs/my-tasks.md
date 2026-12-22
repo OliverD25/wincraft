@@ -16,7 +16,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 1, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
-| [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
@@ -76,58 +75,6 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
-
-</details>
-
-<a id="t101"></a>
-### 101. See that a Fleet card closed with × stays closed (about 3 minutes)
-
-- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: still open; the log shows cards, but not who closed them.
-- **You do:** close two cards with × and see that they do not come back.
-- **Next:** Part A, step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-Use any Claude chat on this PC. After you send each message, click another
-program at once, so the chat is not in front.
-
-**Part A. The big card, with the answers on it** (Ready to test)
-
-- [ ] 1. Send the chat: "Wait 10 seconds, then ask me one test question with
-   buttons."
-- [ ] 2. Expect: a card at the bottom right with the question and its answers.
-- [ ] 3. Click the × at the top right of the card.
-- [ ] 4. Wait 30 seconds and do not open the chat.
-- [ ] 5. Expect: no card comes back. In Fleet the chat still has its amber
-   mark, and the question waits in the chat.
-
-**Part B. A new question still shows a card** (Ready to test)
-
-- [ ] 1. Open the chat, answer the question, and send the message of Part A
-   again. Click another program.
-- [ ] 2. Expect: a new card shows. Close it or answer it.
-
-**Part C. The small card, with only the Open button** (Ready to test)
-
-It comes when a chat ends its message with a question in plain text, or
-when a server chat asks something. You can wait for the next one.
-
-- [ ] 1. When a small card shows, click its ×.
-- [ ] 2. Wait 1 minute and do not open the chat.
-- [ ] 3. Expect: no card comes back, and the chat still has its amber mark.
-
-**Report:** tell this chat "101 done", or which part and step looked
-wrong.
-
-**Done when:** all three parts work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you could not hide a card of Fleet (called ClaudeDeck before 0.25.0): after a click on × it came
-  back a few seconds later. 0.24.5 fixes that. You chose no extra **Hide**
-  button. The fix passed its tests, but nobody tried it on a real chat yet.
-- **History:** 2026-12-22: the update is done. While the Fleet app runs, the cards come from it; it has the same fix. Its log shows no card that came back within seconds, as before the fix.
 
 </details>
 
