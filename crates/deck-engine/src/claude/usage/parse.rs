@@ -15,8 +15,9 @@ const HEAD: usize = 800;
 const USAGE_KEY: &str = "\"usage\":{";
 
 impl Tokens {
-    /// The tokens weighed by the model's price, in dollars. Only compared
-    /// with other weights, never shown.
+    /// The tokens weighed by the model's price, in dollars. A model the
+    /// table does not know weighs as the current Sonnet: a weight to compare
+    /// with others, not a price to show.
     pub fn weight(&self, model: &str) -> f64 {
         let rates = prices::of(model);
         let write_1h = self.write_1h.min(self.write);
