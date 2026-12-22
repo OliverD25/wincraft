@@ -153,6 +153,23 @@ fn with_a_taskbar_button_only_the_close_button_hides_to_the_tray() {
 }
 
 #[test]
+fn only_the_very_first_start_opens_the_window() {
+    let dir = std::env::temp_dir().join(format!("wincraft-first-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (new, used, blocked) = (dir.join("new"), dir.join("used"), dir.join("blocked"));
+    assert!(first_start(&new), "nothing is there yet");
+    assert!(!first_start(&new), "the second start stays in the tray");
+
+    std::fs::create_dir_all(used.join("plugins")).unwrap();
+    std::fs::write(used.join("plugins/claude_deck.place.json"), "{}").unwrap();
+    assert!(!first_start(&used), "an update of a Fleet in use");
+
+    std::fs::write(&blocked, "a file, not a folder").unwrap();
+    assert!(!first_start(&blocked), "no note, so it cannot tell");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn the_setting_is_on_by_default() {
     assert!(super::super::Settings::default().tray_home);
     assert!(super::super::Settings::read(&serde_json::json!({})).tray_home);

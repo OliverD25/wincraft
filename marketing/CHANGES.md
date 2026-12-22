@@ -112,3 +112,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | fleet-app | WinCraft's Fleet page says in a box that stays at the top that the Fleet app runs the chat list now; before it was a small grey line | b4987cc7 | open
 - 2026-12-22 | core | fix: a plugin's hotkey with no keys no longer says "registered"; a long text stays inside its box on a settings page | b4987cc7 | open
 - 2026-12-22 | fleet-app | the Fleet app has its own button in the taskbar and is in Alt+Tab while its window is open; the tray icon stays; the setting Show in the taskbar and Alt+Tab turns it off | 9bb8d369 | open
+- 2026-12-22 | fleet-app | the very first start of the Fleet app opens its window; later starts stay in the tray | next | open

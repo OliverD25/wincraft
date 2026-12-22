@@ -407,7 +407,7 @@ Opened by: the **Stats** tab under Fleet's header (always the last tab), or `Ctr
 
 ## The Fleet app (fleet.exe)
 An app of its own that is only Fleet. Everything in the Fleet parts above is the same there, except what this part says.
-- Opened by: a click on its tray icon, or by starting `fleet.exe` again while it runs. `Win+Alt+X` works too. `fleet.exe --open` starts it with the window open; without the flag it starts in the tray. There is no palette and no plugin store.
+- Opened by: a click on its tray icon, or by starting `fleet.exe` again while it runs. `Win+Alt+X` works too. Its very first start on a PC opens the window. Later it starts in the tray; `fleet.exe --open` starts it with the window open. There is no palette and no plugin store.
 - One tray icon, Fleet's own, always there (the setting **Live in the tray (no taskbar button)** is not in this app).
 - While its window is open, Fleet has a taskbar button and an Alt+Tab entry of its own, with its icon, in mini mode too. The minimise button puts it on the taskbar; the close button hides it to the tray, and the button goes away. Settings → **Chats** → **Show in the taskbar and Alt+Tab** (on by default) turns that off; then the minimise button hides it to the tray too.
 - The tray icon's right-click menu: **Show Fleet** (or **Hide Fleet**), **Mini mode**, a line, **Quick settings…**, a line, **Settings…**, **Check for updates** (opens About and checks; **Update to v{version}** when a newer one is known), a line, **Quit Fleet**.

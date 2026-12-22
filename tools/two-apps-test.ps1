@@ -225,6 +225,8 @@ foreach ($app in 'wincraft', 'fleet') {
     $exe = Get-ExePath $app
     $plugins = Join-Path $root "$($names[$app])\plugins"
     New-Item -ItemType Directory -Force (Split-Path $exe), $plugins | Out-Null
+    # Fleet's very first start opens its window, over the user's work.
+    if ($app -eq 'fleet') { Set-Content (Join-Path $plugins 'claude_deck.started.json') '{}' -Encoding ascii }
     Copy-Item (Join-Path $From "$app.exe") $exe
     # The same hotkeys in both, which nobody presses.
     Set-Content "$plugins\claude_deck.json" ("{`"hotkeys`": {`"open`": `"$openKeys`", " +

@@ -239,6 +239,9 @@ if (@(Get-Copies).Count) { Write-Host "A test copy still runs from $root. Close 
 if (Test-Path $root) { Remove-Item -Recurse -Force $root }
 $downloads = Join-Path $root 'Downloads'
 New-Item -ItemType Directory -Force $downloads, (Join-Path $data 'plugins'), (Join-Path $root 'Home\.claude'), (Join-Path $root 'Roaming') | Out-Null
+# Fleet's very first start opens its window, which would come up over the
+# user's work. This note says it ran before.
+if ($App -eq 'fleet') { Set-Content (Join-Path $data 'plugins\claude_deck.started.json') '{}' -Encoding ascii }
 $source = Join-Path $downloads $exeName
 Copy-Item $OldExe $source
 $oldHash = Get-Hash $source

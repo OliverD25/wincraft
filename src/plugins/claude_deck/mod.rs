@@ -578,7 +578,9 @@ impl WinCraftPlugin for ClaudeDeck {
             }
         }
         let asked = scene(SCENE_FLAG) || scene(SCENE_MINI_FLAG);
-        if (instance::is_test() && asked) || (is_the_app() && (asked || scene(OPEN_FLAG))) {
+        let first = is_the_app() && tray_home::first_start(&crate::core::config::data_dir());
+        if (instance::is_test() && asked) || (is_the_app() && (asked || first || scene(OPEN_FLAG)))
+        {
             self.open();
         }
         self.start_tray(ctx.hwnd);
