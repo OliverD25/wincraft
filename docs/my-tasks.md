@@ -123,11 +123,12 @@ wrong.
 - [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
 - [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
 
-Start: open Windows Terminal, paste this line and press `Enter`. Open Fleet with
+Start: if Codex is open, type `/quit` in it first, because only a new start with
+`-a on-request` makes Codex ask you. Then open Windows Terminal, paste this line and press `Enter`. Open Fleet with
 `Win+Alt+X`.
 
 ```powershell
-mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex
+mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex -a on-request
 ```
 
 Try it:
@@ -173,6 +174,8 @@ you saw.
   events pass, but a real approval needs you. It is the last open point of the
   roadmap stage "Terminal sessions and Codex" (D3).
 - **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Fixed in Fleet 0.6.1 (54dfde3a).
+- **History:** 2026-12-22: step 10 showed no card, because Codex did not ask: without
+  `-a on-request` its chat had approval requests for blocked actions switched off. Not a fault of Fleet.
 
 </details>
 
