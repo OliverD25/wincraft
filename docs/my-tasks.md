@@ -327,19 +327,17 @@ Fleet runs, but it is not installed: its log says that updates need
 `fleet.exe --install` once. So it would stay on 0.1.1.
 It runs from `E:\my-software\fleet.exe`; you can delete that file after this part.
 
-- [ ] 1. Open https://github.com/OliverD25/fleet/releases in the browser.
-- [ ] 2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
-   folder.
-- [ ] 3. Open Windows Terminal from the Start menu.
-- [ ] 4. Paste this line and press `Enter`:
+- [ ] 1. Open Windows Terminal from the Start menu.
+- [ ] 2. Paste this line and press `Enter`. It downloads Fleet 0.5.0, checks that
+   the file is whole, and installs it:
 
    ```powershell
-   & "$env:USERPROFILE\Downloads\fleet.exe" --install
+   $f="$env:USERPROFILE\Downloads\fleet.exe"; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://github.com/OliverD25/fleet/releases/download/v0.5.0/fleet.exe -OutFile $f -UseBasicParsing; if((Get-FileHash $f).Hash -eq '71de45c6510af83ebafa4212fe2bf6d4ed1bb0df0a9a7c177be7f2323e7d6986'){ & $f --install } else { 'The file is not complete. Nothing was installed.' }
    ```
 
-   If Windows shows a blue warning, click **More info**, then **Run anyway**.
-   Expect: a line starts with "done: Fleet is installed in". Fleet's tray icon
-   is next to the clock.
+   Expect: after some seconds a line starts with "done: Fleet is installed in".
+   Fleet's tray icon is next to the clock.
+   (2026-12-22: the first try failed, because `fleet.exe` was not in the Downloads folder.)
 
 **Part 6. WinCraft says who runs the list** (Ready to test, on 0.28.0)
 
