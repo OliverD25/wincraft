@@ -36,6 +36,8 @@ pub struct Rollout {
     pub created: Option<u64>,
     /// Started by `codex exec`.
     pub exec: bool,
+    /// Started by a person in a terminal.
+    pub cli: bool,
     /// A session an agent started for itself.
     pub subagent: bool,
     pub title: Option<String>,
@@ -172,6 +174,7 @@ impl Rollout {
         let source = payload.get("source");
         self.exec |= text_at(payload, "originator") == Some("codex_exec")
             || source.and_then(Value::as_str) == Some("exec");
+        self.cli |= source.and_then(Value::as_str) == Some("cli");
         self.subagent |= text_at(payload, "thread_source") == Some("subagent")
             || source.is_some_and(|source| source.get("subagent").is_some());
         self.cwd = text_at(payload, "cwd").map(str::to_string);

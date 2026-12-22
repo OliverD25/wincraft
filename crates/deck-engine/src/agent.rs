@@ -114,7 +114,7 @@ pub trait Agent: Send + Sync {
     /// Whether the hook runs for a session a person uses in a terminal: not
     /// for one of the tool's own app, and not for a run without a person.
     /// `variable` reads the hook's environment.
-    fn in_terminal(&self, _variable: &dyn Fn(&str) -> Option<String>) -> bool {
+    fn in_terminal(&self, _event: &Event, _variable: &dyn Fn(&str) -> Option<String>) -> bool {
         false
     }
 

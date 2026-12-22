@@ -35,7 +35,7 @@ impl Agent for Plain {
     fn chat_of(&self, _session: &str) -> Option<String> {
         None
     }
-    fn in_terminal(&self, variable: &dyn Fn(&str) -> Option<String>) -> bool {
+    fn in_terminal(&self, _event: &Event, variable: &dyn Fn(&str) -> Option<String>) -> bool {
         variable("PLACE").as_deref() == Some("terminal")
     }
     fn is_program(&self, program: &Program) -> bool {

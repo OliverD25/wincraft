@@ -67,13 +67,12 @@ fn hold(bytes: &[u8]) -> LRESULT {
     let Some(request) = request.filter(|_| hold_s > 0) else {
         return claude_hold::reply_code(0);
     };
+    let hold_s = crate::core::agents::hold_for(request.agent(), hold_s);
     let mut matched = super::claude::windows_of_session_how(&request.session);
     matched.extend(super::claude::terminal_of_session(&request.session));
     let hwnds: Vec<isize> = matched.iter().map(|window| window.hwnd).collect();
-    let front = claude_hold::front_now(&hwnds).front;
-    let fits = crate::core::claude_hook::settings::settings_path().is_some_and(|path| {
-        crate::core::claude_hook::settings::status_of(&path, hold_s).connected()
-    });
+    let front = claude_hold::front_now(&hwnds, request.agent()).front;
+    let fits = crate::core::agents::hook_fits(request.agent(), hold_s);
     let quiet = crate::core::notice::quiet::now();
     let away = crate::core::away::user_away();
     let secs = claude_hold::agree(hold_s, front, quiet, fits, away);

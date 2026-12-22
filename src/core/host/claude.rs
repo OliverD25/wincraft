@@ -10,9 +10,10 @@
 use std::collections::BTreeSet;
 
 use deck_engine::chats::ChatId;
+use deck_engine::terminal::is_terminal;
 
 use super::*;
-use crate::core::agents::engine;
+use crate::core::agents::{self, engine};
 use crate::core::claude_sessions::{self, Popout, Session, ShownWindow};
 use crate::core::claude_waits::Ask;
 use crate::core::claude_windows::{self, session_for, shown_window, ChatWindow};
@@ -111,6 +112,16 @@ pub(super) fn publish_chat_windows() {
                 waits.push(chat);
             }
         }
+        let known: BTreeSet<String> = windows
+            .iter()
+            .chain(&waits)
+            .map(|chat| chat.session_id.clone())
+            .collect();
+        waits.extend(
+            other_waits(&attention)
+                .into_iter()
+                .filter(|wait| !known.contains(&wait.session_id)),
+        );
         (windows, waits)
     });
     engine().watch_shown(
@@ -143,6 +154,27 @@ fn terminal_chats(waiting: impl Fn(&str) -> Option<(u64, Ask)>) -> Vec<ChatWindo
                 waiting_since: wait.map(|(since, _)| since),
                 approval: wait.is_some_and(|(_, ask)| ask == Ask::Approval),
             }
+        })
+        .collect()
+}
+
+/// The waiting chats of the agents with no app that WinCraft can match
+/// windows of. Such a chat may run where no terminal is known.
+fn other_waits(attention: &crate::core::attention::Attention) -> Vec<ChatWindow> {
+    attention
+        .sessions()
+        .filter_map(|session| {
+            let chat = engine().chat_of(session)?;
+            if agents::in_an_app(&chat) || is_terminal(&chat) {
+                return None;
+            }
+            let (since, ask) = attention.session_waiting(session)?;
+            Some(ChatWindow {
+                hwnd: 0,
+                session_id: chat.to_string(),
+                waiting_since: Some(since),
+                approval: ask == Ask::Approval,
+            })
         })
         .collect()
 }

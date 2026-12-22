@@ -24,6 +24,7 @@ pub mod claude_waits;
 pub mod claude_windows;
 pub mod clipboard;
 pub mod clock;
+pub mod codex_hook;
 pub mod com;
 pub mod config;
 pub mod console;

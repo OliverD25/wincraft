@@ -73,7 +73,7 @@ impl Chat {
     /// session its agent tells about: it can be brought forward, and nothing
     /// is saved for it.
     pub fn only_a_window(&self) -> bool {
-        self.terminal.is_some() && !terminal::is_terminal(&self.id)
+        self.terminal.is_some() && self.id.id().starts_with(terminal::WINDOW_PREFIX)
     }
 
     /// The chat an agent's files and its wait give: its status and how long

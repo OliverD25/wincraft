@@ -195,7 +195,7 @@ impl Agent for Claude {
         hook::call(input)
     }
 
-    fn in_terminal(&self, variable: &dyn Fn(&str) -> Option<String>) -> bool {
+    fn in_terminal(&self, _event: &Event, variable: &dyn Fn(&str) -> Option<String>) -> bool {
         terminals::in_terminal(variable)
     }
 

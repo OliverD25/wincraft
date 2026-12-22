@@ -116,6 +116,10 @@ pub fn run(this: &'static App) {
         core::claude_hook::run();
         return;
     }
+    if has_flag(&args, core::codex_hook::FLAG) {
+        core::codex_hook::run();
+        return;
+    }
 
     // The window of a terminal, asked in a process of its own because a
     // process holds one console at a time.

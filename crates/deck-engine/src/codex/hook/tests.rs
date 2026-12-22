@@ -94,9 +94,11 @@ fn what_tells_nothing_gives_no_event() {
 #[test]
 fn the_answer_to_a_permission_request() {
     for (allow, word) in [(true, "allow"), (false, "deny")] {
-        let value: Value = serde_json::from_str(&permission_answer(allow)).unwrap();
+        let value: Value = serde_json::from_str(&permission_answer(allow, "No.")).unwrap();
         let output = &value["hookSpecificOutput"];
         assert_eq!(output["hookEventName"], "PermissionRequest");
         assert_eq!(output["decision"]["behavior"], word);
+        let told = output["decision"].get("message").and_then(Value::as_str);
+        assert_eq!(told, (!allow).then_some("No."));
     }
 }

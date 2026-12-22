@@ -450,6 +450,7 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 | `--open-detector` | Opens the ShortcutManager window at startup. |
 | `--quit` | Asks the running WinCraft to shut down cleanly and waits up to 10 s (exit codes: `0` closed, `1` none running, `2` still running). |
 | `--claude-hook` | WinCraft's own Claude Code hook. Claude Code runs it and sends the event on stdin; it prints nothing, always exits `0`, and does nothing when WinCraft is not running. Fleet's **Connect to Claude Code** button sets it up. See [Claude windows that wait for you](#claude-windows-that-wait-for-you). |
+| `--codex-hook` | The same for Codex. Codex runs it and sends the event on stdin; it prints an answer only for an approval you answered on the card. Fleet's **Connect to Codex** button sets it up. |
 | `--console-window=<process>` | Prints the window of the terminal this process runs in (`0` when there is none), and switches Windows Terminal to its tab. Fleet uses it to bring a Claude Code session in a terminal to the front. |
 | `--waiting "<title>"` / `--answered "<title>"` | Marks the Claude windows whose title is exactly `<title>` as waiting for your answer, or clears that mark. See [Claude windows that wait for you](#claude-windows-that-wait-for-you) (exit codes: `0` taken, `1` none running or no answer, `2` no title). |
 | `--install` | Copies this exe to `%LOCALAPPDATA%\Programs\WinCraft`, adds the Start menu shortcut, points the logon task at it, and starts it (`0` done, `1` failed, `2` refused inside another app's package). |

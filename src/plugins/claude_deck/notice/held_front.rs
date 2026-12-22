@@ -13,6 +13,8 @@
 
 use std::sync::Arc;
 
+use deck_engine::claude::AGENT;
+
 use crate::core::claude_hold::{self, Release, Reply};
 use crate::core::{clock, front_watch, host};
 
@@ -50,7 +52,7 @@ impl ClaudeDeck {
             return;
         }
         let away = crate::core::away::user_away();
-        let now_front = claude_hold::front_now(&[]);
+        let now_front = claude_hold::front_now(&[], AGENT);
         let release = if away {
             claude_hold::away_releases(true)
         } else {
@@ -68,25 +70,31 @@ impl ClaudeDeck {
                 // a card that leaves early.
                 let front =
                     unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() };
-                log::info!(
-                    "Fleet: the Claude app came to the front (\"{}\"); held questions go to it",
-                    crate::core::windows_list::raw_window_text(front)
+                let title = crate::core::windows_list::raw_window_text(front);
+                self.release(
+                    &release,
+                    &format!("the Claude app came to the front (\"{title}\")"),
                 );
-                self.pass_all();
             }
             Release::Chat(chat) => {
-                let now = clock::now_ms();
-                let Ok(mut board) = self.notice.answers.lock() else {
-                    return;
-                };
-                let ids = board.released(&release);
-                if !ids.is_empty() {
-                    log::info!("Fleet: chat {chat} came to the front; its held questions go to it");
-                }
-                for id in ids {
-                    board.finish(&id, Done::Reply(Reply::Pass), now);
-                }
+                self.release(&release, &format!("chat {chat} came to the front"));
             }
+        }
+    }
+
+    /// Lets the questions of Claude Code go that a window of the Claude app
+    /// shows. Another agent's stay: that app never shows them.
+    fn release(&mut self, release: &Release, why: &str) {
+        let now = clock::now_ms();
+        let Ok(mut board) = self.notice.answers.lock() else {
+            return;
+        };
+        let ids = board.released(release, AGENT);
+        if !ids.is_empty() {
+            log::info!("Fleet: {why}; its held questions go to it");
+        }
+        for id in ids {
+            board.finish(&id, Done::Reply(Reply::Pass), now);
         }
     }
 }

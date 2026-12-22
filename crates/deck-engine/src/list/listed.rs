@@ -8,7 +8,6 @@ use std::collections::BTreeMap;
 
 use super::model::{Chat, ChatLine, Fold, Line, Mark};
 use super::tree::Tree;
-use crate::terminal;
 
 /// The line at the end of the list over the chats "Only open windows"
 /// does not show: "Add a chat… (3 not shown)".
@@ -34,7 +33,7 @@ impl AddLine {
 pub fn listed(chat: &Chat, only_open: bool, kept: bool) -> bool {
     !only_open
         || chat.window.is_some()
-        || terminal::is_terminal(&chat.id)
+        || (chat.terminal.is_some() && !chat.only_a_window())
         || kept
         || matches!(chat.mark, Mark::AsksYou | Mark::NeedsApproval)
 }

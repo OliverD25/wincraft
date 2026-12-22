@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use super::{App, Hook};
 use crate::agent::hook::{Asks, HookCall};
+use crate::chats::BARE_AGENT;
 use crate::hold::{self, safe_id, Request};
 
 /// The request's id: the tool call's own id, or, for a request that has
@@ -36,8 +37,10 @@ impl Hook<'_> {
         let pid = std::process::id();
         let now = self.host.now_ms();
         let id = hold_id(asks, &event.session, pid, now);
+        let name = self.agent.name();
         let request = Request {
             id: id.clone(),
+            asks: if name == BARE_AGENT { "" } else { name }.to_string(),
             session: event.session.clone(),
             approval: asks.approval,
             tool_name: asks.tool.clone(),

@@ -181,6 +181,7 @@ fn the_menu_offers_favorites_only_to_a_top_chat_and_a_favorite_has_no_number_ite
         .iter()
         .any(|item| matches!(item, Item::Favorite(_))));
     let mut terminal = plain.clone();
+    terminal.chat.id = "fork/0f3a".into();
     terminal.chat.terminal = Some("rdehome2:E:/code".into());
     assert!(!chat_items(&terminal, true).contains(&Item::Favorite(true)));
     assert!(

@@ -14,6 +14,7 @@ pub mod hook;
 mod rollout;
 mod store;
 mod tail;
+mod terminals;
 #[cfg(test)]
 mod tests;
 mod tools;
@@ -25,6 +26,7 @@ use std::time::Duration;
 
 use crate::host::Host;
 use store::Store;
+use terminals::Terminals;
 
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 /// A chat is listed this long after its last activity.
@@ -43,12 +45,15 @@ pub const FIRST_READ_BUDGET: u64 = 64 * 1024 * 1024;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Places {
     pub home: Option<PathBuf>,
+    /// Where the hook writes down the sessions in terminals.
+    pub terminals: Option<PathBuf>,
 }
 
 pub struct Codex {
     places: Places,
     host: Arc<dyn Host>,
     store: Store,
+    terminals: Terminals,
     reading: AtomicBool,
     stop: AtomicBool,
 }
@@ -68,17 +73,25 @@ impl Codex {
             places,
             host,
             store: Store::default(),
+            terminals: Terminals::default(),
             reading: AtomicBool::new(false),
             stop: AtomicBool::new(false),
         }
     }
 
+    /// Codex was used on this machine: its folder has sessions. Asked before
+    /// each pass, so a first session needs no restart of the app.
+    fn used(&self) -> bool {
+        let home = self.places.home.as_ref();
+        home.is_some_and(|home| home.join(store::SESSIONS).is_dir())
+    }
+
     /// Starts one pass over the files on a thread of its own, unless one
     /// runs now or the last is younger than `READ_EVERY`. Never waits.
     fn start_read(self: &Arc<Self>) {
-        if self.places.home.is_none()
-            || self.stop.load(Ordering::SeqCst)
+        if self.stop.load(Ordering::SeqCst)
             || self.store.fresh(self.host.uptime())
+            || !self.used()
             || self.reading.swap(true, Ordering::AcqRel)
         {
             return;
@@ -96,6 +109,13 @@ impl Codex {
     }
 
     fn pass(&self, budget: u64) {
+        if let Some(folder) = &self.places.terminals {
+            self.terminals.read(folder, &*self.host);
+            // An old session may run in a terminal again.
+            for known in self.terminals.all().iter() {
+                self.store.ask(&known.session);
+            }
+        }
         if let Some(home) = &self.places.home {
             self.store.read(home, &*self.host, budget, &self.stop);
         }

@@ -11,10 +11,11 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
+use crate::core::agents::{self, engine};
 use crate::core::app::Name;
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
-use crate::core::{agents::engine, clock, host, instance};
+use crate::core::{clock, host, instance};
 
 use super::super::answer::card::{Hit, View};
 use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
@@ -118,6 +119,7 @@ impl ClaudeDeck {
                 let Some(request) = claude_hold::read_request(&dir, &id) else {
                     continue;
                 };
+                let hold_s = agents::hold_for(request.agent(), hold_s);
                 match held(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON) {
                     Some(held) => {
                         log::info!("Fleet: holds \"{}\" ({id})", held.headline());

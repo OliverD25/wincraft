@@ -146,6 +146,9 @@ How WinCraft tells each status:
 - **A session you run in a terminal**: the same hook writes it down (see
   "Sessions in a terminal" below), with the time of your message and of the
   turn's end; the rest comes from its transcript, as for any chat.
+- **A Codex session**: the same, through a hook in Codex's own settings (see
+  "Codex" below). Without the hook the row shows only what Codex's session
+  file says: working or idle.
 - **Working**, **Background**, **Idle**: the same rules as WindowDeck.
   One addition: a chat that was active in the last hour and whose
   transcript ends in a message or a tool shows **Working**, because the
@@ -822,7 +825,8 @@ folder, with "(not listed)". Times are this PC's local time.
   window show that chat, **Fork in a terminal** starts a new chat, and
   **Give a Quick access number** changes QuickJump's pins.
   **Connect to Claude Code** adds WinCraft's hook to your Claude Code
-  `settings.json`.
+  `settings.json`, and **Connect to Codex** adds it to Codex's
+  `config.toml`.
 - It never moves or closes another window, and never moves the mouse
   pointer. `Esc` only gives the keyboard back to the window that had
   it before the hotkey.
@@ -1020,6 +1024,35 @@ chat is in it.
   row is the first of them.
 - A terminal inside another program (VS Code) has no window of its own to
   show, and a session in WSL runs no Windows hook.
+
+**Codex.** When Codex is on this PC, its sessions are rows in the same list.
+Fleet reads their names, times and last texts from Codex's session files
+(`%USERPROFILE%\.codex\sessions`, or the folder in `CODEX_HOME`) and never
+writes there. It never opens Codex's sign-in file.
+
+- **Connect to Codex** (Settings → Fleet, under **Codex**) adds WinCraft's
+  hook, `wincraft.exe --codex-hook | Write-Output`, at the end of Codex's `config.toml`.
+  Everything else in the file stays as it is, letter for letter, and the file
+  as it was is kept next to it as `config.toml.wincraft-backup`.
+  **Disconnect from Codex** takes out only what the button added.
+- Codex starts hooks with PowerShell, which does not wait for a program
+  without a console window. The `| Write-Output` makes it wait.
+- Codex runs a new hook only after you trust it: type `/hooks` in Codex and
+  trust the WinCraft entries. It asks again when the entry changes, for
+  example after the exe moved to another folder.
+- With the hook a session shows **Asks you** and **Needs approval** at once,
+  and an approval waits on the answer card with **Allow once** and **Deny**, as
+  for Claude Code ("Answer from the card"). Codex waits for the hook at most
+  630 seconds, so Fleet holds an approval for 10 minutes at most, also with
+  **Hold until I answer** on. Then Codex asks in the terminal.
+- `Enter` or a click brings the session's terminal forward. For a session
+  Fleet knows no terminal of, a notice gives the command to go on with it,
+  `codex resume <id>`.
+- Listed are the sessions that started in the last 14 days, and every open
+  one the hook told about. Not listed: `codex exec` runs, and older sessions
+  that Codex packed (`.jsonl.zst`).
+- When you also have hooks in Codex's `hooks.json`, Codex warns at its start
+  that hooks are in two places. Both work.
 
 Fleet only reads the Claude app's own session files on this PC
 (`%APPDATA%\Claude\claude-code-sessions`) and the transcripts of the chats

@@ -1,7 +1,7 @@
 # Stage D3 'Terminal sessions and Codex'
 
 > **Planned (draft)** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** steps 1 and 2 of 8 are done; terminal sessions as rows (steps 3 and 4) are being built.
+> **Now:** steps 1 to 6 of 8 are done; the agent's name on a row and the filter (step 7) are being built.
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
@@ -53,8 +53,8 @@ Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-an
 2. ✅ The Codex adapter in the engine (`crates/deck-engine/src/codex`): its session files, its hook events, its resume and fork commands (2026-12-22). Not connected to the app yet. It cannot read sessions that Codex packed (`.jsonl.zst`), and it does not count tokens · M
 3. ✅ Terminal sessions of Claude Code as rows (2026-12-22). The hook writes a small file per session, with the agent's process; a row leaves the list when the session ends or that process is gone. Tested with made-up hook events, not yet with a real session · M
 4. ✅ `Enter` brings the terminal's window to the front: from the agent's process to its console window, then to the window that owns it. The right tab is a best effort. When no window is found, Fleet says so (2026-12-22; the window and the tab are found and picked in a test, a real press is not tested yet) · M
-5. **Connect to Codex** on the settings page, with its own backup and undo. The command in Codex's file must not start with a quote. The page says that Codex asks once to trust the hook (`/hooks`) · M
-6. A Codex approval on the answer card, with Allow and Deny · M
+5. ✅ **Connect to Codex** on the settings page, with its own backup and undo (2026-12-22). The command in Codex's file must not start with a quote, and it ends with `| Write-Output`, because PowerShell does not wait for a program without a console. The page says that Codex asks once to trust the hook (`/hooks`). Codex's sessions are now in the list: one look at the files takes about 0.8 ms longer (from 3.8 to 4.3 ms with 130 chats; the first look about 6 ms). Codex itself read the entries in a scratch folder; a trusted hook in a real session is not tried yet · M
+6. ✅ A Codex approval on the answer card, with Allow and Deny (2026-12-22). It is held for 10 minutes at most, because Codex stops waiting for its hook after 630 seconds. Tried with made-up events through the exact command and PowerShell, not yet with a real approval · M
 7. The agent's name in grey on a row, only when the list has more than one agent, and a filter by agent (options: design/fleet/agent-mark-options.png, my-task 104) · S
 8. Docs, a user story draft, and a test task for the creator · S
 
@@ -62,7 +62,7 @@ Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-an
 
 - Can one exact tab of Windows Terminal be brought to the front, or only its window? (Measured: yes, but only with a trick: a short marker in the tab's title. So the window is promised and the tab is a best effort.)
 - The Codex app's folder is on this PC, but no Codex command and no saved Codex sessions were found. Decided 2026-12-22: install the official Codex command for this user and run a few tiny test sessions in an empty folder, with the sign-in that is there. The terminal comes first.
-- Does the Codex app run the same hooks as the command? Not measured; to check in step 5.
+- Does the Codex app run the same hooks as the command? Still not measured: it needs a hook the creator trusted.
 
 <details>
 <summary>History (click to open)</summary>
@@ -71,5 +71,6 @@ Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-an
 - 2026-12-22 · adjusted: the measured facts, the Codex adapter first, the end of a session by its process
 - 2026-12-22 · step 2 done
 - 2026-12-22 · steps 3 and 4 done; the points wait for a try with a real session
+- 2026-12-22 · steps 5 and 6 done; a real approval waits for the creator, who has to trust the hook
 
 </details>

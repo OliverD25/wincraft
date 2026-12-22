@@ -75,6 +75,8 @@ pub enum Press {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Held {
     pub id: String,
+    /// The short name of the agent that asks.
+    pub agent: String,
     /// The agent's session id.
     pub session: String,
     /// The chat's key, when the deck lists it.
@@ -101,6 +103,7 @@ impl Held {
     ) -> Self {
         Self {
             id: request.id.clone(),
+            agent: request.agent().to_string(),
             session: request.session.clone(),
             chat,
             title,
@@ -218,9 +221,11 @@ impl Board {
         self.open().max_by_key(|held| held.started)
     }
 
-    /// The open ones the window in front lets go to the app.
-    pub fn released(&self, release: &Release) -> Vec<String> {
+    /// The open ones of `agent` that its app's window in front lets go to
+    /// that app. Another agent's questions are not in it.
+    pub fn released(&self, release: &Release, agent: &str) -> Vec<String> {
         self.open()
+            .filter(|held| held.agent == agent)
             .filter(|held| match release {
                 Release::Nothing => false,
                 Release::All => true,
