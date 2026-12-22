@@ -17,7 +17,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 28] = [
+pub const VERBS: [Verb; 30] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -141,6 +141,20 @@ pub const VERBS: [Verb; 28] = [
         name: "tasks.show",
         usage: "wincraft tasks show <project> [<number>] [--dry-run]",
         summary: "Bring a hidden or old project, or a hidden task, back on Fleet's Tasks tab. Needs the running WinCraft; its notice has Undo",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "tasks.steps",
+        usage: "wincraft tasks steps <project> <number>",
+        summary: "One task as Fleet's Tasks page shows it: its steps with how each stands (open, done by the user, ticked in the file, looks wrong), the options of a decision, the step the user is on, the counts and the report. Only reads; runs in the terminal, WinCraft need not be running",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "tasks.tick",
+        usage: "wincraft tasks tick <project> <number> <step> [--open|--wrong \"<note>\"] [--dry-run]",
+        summary: "Tick a step of a task, as a click in Fleet does; --wrong says it looks wrong, --open takes it back. Changes the one box in the project's docs/my-tasks.md (a step with no box is only remembered) and Fleet's memory. <step> is its number, its name from tasks steps (Part B step 1) or how its words begin. Runs in the terminal, WinCraft need not be running; --open undoes it",
         risk: Risk::Low,
         changes: true,
     },

@@ -190,6 +190,34 @@ fn tasks_hide_and_show_take_a_project_and_an_optional_number() {
 }
 
 #[test]
+fn tasks_tick_takes_a_step_and_what_is_said_about_it() {
+    let ask = |words: &[&str]| match parse(&args(words)).unwrap().map(|parsed| parsed.cli) {
+        Ok(Cli::TaskSteps { ask, .. }) => Ok(ask),
+        Ok(other) => panic!("{other:?}"),
+        Err((message, _)) => Err(message),
+    };
+    let steps = ask(&["tasks", "steps", "wincraft", "107"]).unwrap();
+    assert_eq!((steps.project.as_str(), steps.number), ("wincraft", 107));
+    assert_eq!(steps.tick, None);
+    let tick = ask(&["tasks", "tick", "x", "107", "Part", "B", "1", "--dry-run"]).unwrap();
+    assert_eq!(tick.tick, Some(("Part B 1".to_string(), Say::Done)));
+    assert!(tick.dry_run);
+    let tick = ask(&["tasks", "tick", "x", "1", "9", "--wrong", "no card"]).unwrap();
+    assert_eq!(tick.tick, Some(("9".into(), Say::Wrong("no card".into()))));
+    let tick = ask(&["tasks", "tick", "x", "1", "9", "--open"]).unwrap();
+    assert_eq!(tick.tick, Some(("9".into(), Say::Open)));
+    for wrong in [
+        &["tasks", "steps"][..],
+        &["tasks", "steps", "x"],
+        &["tasks", "steps", "x", "two"],
+        &["tasks", "tick", "x", "1"],
+        &["tasks", "tick", "x", "1", "9", "--wrong"],
+    ] {
+        assert!(ask(wrong).is_err(), "{wrong:?}");
+    }
+}
+
+#[test]
 fn tasks_list_takes_a_sort_word() {
     let sort_of = |words: &[&str]| match parse(&args(words)).unwrap().unwrap().cli {
         Cli::Tasks { sort, .. } => sort,

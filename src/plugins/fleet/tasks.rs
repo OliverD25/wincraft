@@ -36,6 +36,7 @@
 //! - `cli`: `wincraft tasks list`; `cli_steps`: `tasks steps` and `tick`.
 
 pub mod cli;
+pub mod cli_steps;
 mod draw;
 mod draw_old;
 pub mod hide;
