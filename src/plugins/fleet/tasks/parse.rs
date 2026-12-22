@@ -230,6 +230,15 @@ fn kind_and_added(value: &str) -> (Option<String>, Option<String>) {
     ((!kind.is_empty()).then(|| kind.to_string()), added)
 }
 
+/// Whether ten bytes are a date such as "2026-12-22".
+pub fn is_date(bytes: &[u8]) -> bool {
+    bytes.len() == 10
+        && bytes.iter().enumerate().all(|(at, byte)| match at {
+            4 | 7 => *byte == b'-',
+            _ => byte.is_ascii_digit(),
+        })
+}
+
 fn first_word(value: &str) -> Option<String> {
     value
         .split_whitespace()
