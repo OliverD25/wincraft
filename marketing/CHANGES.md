@@ -108,6 +108,7 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | fleet-app | WinCraft and the Fleet app side by side: Fleet runs the chat list, WinCraft's plugin steps back and comes back when Fleet ends; one connection to Claude Code serves both, and a question is held once | ff06613 | open
 - 2026-12-22 | fleet-app | the Fleet app can connect to Claude Code, and at its first start it offers to copy groups, favorites, icons, notes, settings, hotkeys and the theme from WinCraft | ff06613 | open
 - 2026-12-22 | core | fix: --uninstall no longer says it failed on a PC where no program ever used Windows' Run list; a PC whose graphics driver cannot draw the windows gets a message instead of a silent tray icon | 4e03a240 | open
-- 2026-12-22 | core | a search box on every plugin's page (Ctrl+F): it leaves only the settings and hotkeys that match, ready to change; Enter goes to the first one, Esc shows all again | next | open
-- 2026-12-22 | fleet-app | WinCraft's Fleet page says in a box that stays at the top that the Fleet app runs the chat list now; before it was a small grey line | next | open
-- 2026-12-22 | core | fix: a plugin's hotkey with no keys no longer says "registered"; a long text stays inside its box on a settings page | next | open
+- 2026-12-22 | core | a search box on every plugin's page (Ctrl+F): it leaves only the settings and hotkeys that match, ready to change; Enter goes to the first one, Esc shows all again | b4987cc7 | open
+- 2026-12-22 | fleet-app | WinCraft's Fleet page says in a box that stays at the top that the Fleet app runs the chat list now; before it was a small grey line | b4987cc7 | open
+- 2026-12-22 | core | fix: a plugin's hotkey with no keys no longer says "registered"; a long text stays inside its box on a settings page | b4987cc7 | open
+- 2026-12-22 | fleet-app | the Fleet app has its own button in the taskbar and is in Alt+Tab while its window is open; the tray icon stays; the setting Show in the taskbar and Alt+Tab turns it off | next | open

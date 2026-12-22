@@ -17,10 +17,11 @@ pub(super) const FOLD_LABEL: &str = "Fold idle chats";
 pub(super) fn fields() -> Vec<SettingField> {
     let mut fields = all();
     if is_the_app() {
-        // The tray icon is the only way to the app, so it is always there.
-        fields.retain(|field| field.key != LIVE_KEY);
         for field in &mut fields {
             match field.key {
+                // The tray icon is always there, so the choice is only
+                // whether the window has a taskbar button beside it.
+                LIVE_KEY => *field = taskbar_button(),
                 TRAY_KEY => field.help = COUNT_HELP_ALONE,
                 favorites::KEY => field.help = favorites::HELP_ALONE,
                 _ => {}
@@ -31,6 +32,15 @@ pub(super) fn fields() -> Vec<SettingField> {
         fields.retain(|field| field.key != QUICK_NUMBERS_KEY);
     }
     fields
+}
+
+fn taskbar_button() -> SettingField {
+    SettingField {
+        key: BUTTON_KEY,
+        label: "Show in the taskbar and Alt+Tab",
+        help: "While its window is open, Fleet has a button in the taskbar and is in Alt+Tab, with its own icon. The tray icon is always there, and the \u{d7} button hides the window to it.",
+        kind: FieldKind::Toggle,
+    }
 }
 
 /// The count's help where the deck is the whole app.

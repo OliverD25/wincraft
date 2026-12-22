@@ -338,7 +338,7 @@ pub(super) fn unhide(shared: &mut Shared, state: &mut DeckUi) -> bool {
     true
 }
 
-/// The × or the minimise button with the setting on: hide instead.
+/// The × with the setting on: hide instead.
 pub(super) fn hides_instead(shared: &mut Shared, state: &mut DeckUi) -> bool {
     if !shared.settings.tray_home || state.window == 0 {
         return false;
@@ -347,9 +347,15 @@ pub(super) fn hides_instead(shared: &mut Shared, state: &mut DeckUi) -> bool {
     true
 }
 
-/// Gives the window the style the setting asks for: a tool window with no
-/// taskbar button and no Win+Tab entry while it lives in the tray, else its
-/// own taskbar button as before. Runs on every frame of the window and
+/// The minimise button: to the tray only when no taskbar button would be
+/// left to bring the window back.
+pub(super) fn minimise_hides(shared: &mut Shared, state: &mut DeckUi) -> bool {
+    !shared.settings.taskbar_button && hides_instead(shared, state)
+}
+
+/// Gives the window the style the settings ask for: a tool window with no
+/// taskbar button and no Alt+Tab entry while it lives only in the tray, else
+/// its own taskbar button. Runs on every frame of the window and
 /// reads its real style, because winit writes its own style (with
 /// `WS_EX_APPWINDOW`) whenever one of its window flags changes, for example
 /// the pin. Only a style that really differs is set again: the window is
@@ -359,7 +365,7 @@ pub(super) fn keep_style(shared: &mut Shared, hwnd: isize) -> bool {
     if hwnd == 0 {
         return false;
     }
-    let live = shared.settings.tray_home;
+    let live = !shared.settings.taskbar_button;
     let handle = hwnd as HWND;
     let style = unsafe { GetWindowLongPtrW(handle, GWL_EXSTYLE) } as u32;
     let plan = style_plan(shared.home.styled, hwnd, live, style);

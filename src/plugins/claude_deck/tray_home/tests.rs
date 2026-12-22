@@ -141,6 +141,18 @@ fn hiding_needs_the_setting_and_a_window() {
 }
 
 #[test]
+fn with_a_taskbar_button_only_the_close_button_hides_to_the_tray() {
+    let mut shared = Shared::default();
+    let mut state = DeckUi::default();
+    shared.settings.taskbar_button = true;
+    state.window = 0x7fff_fff0;
+    assert!(!minimise_hides(&mut shared, &mut state));
+    assert!(!shared.home.hidden, "it is minimised to the taskbar");
+    assert!(hides_instead(&mut shared, &mut state));
+    assert!(shared.home.hidden);
+}
+
+#[test]
 fn the_setting_is_on_by_default() {
     assert!(super::super::Settings::default().tray_home);
     assert!(super::super::Settings::read(&serde_json::json!({})).tray_home);

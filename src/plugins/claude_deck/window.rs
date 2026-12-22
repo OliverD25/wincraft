@@ -450,7 +450,7 @@ impl PluginWindow for DeckWindow {
                     save(&to_host, MINI_KEY, shared.settings.mini);
                     ui.ctx().request_repaint();
                 }
-                Some(Click::Minimize) if tray_home::hides_instead(&mut shared, &mut state) => {}
+                Some(Click::Minimize) if tray_home::minimise_hides(&mut shared, &mut state) => {}
                 Some(Click::Minimize) => {
                     ui.ctx()
                         .send_viewport_cmd(egui::ViewportCommand::Minimized(true));

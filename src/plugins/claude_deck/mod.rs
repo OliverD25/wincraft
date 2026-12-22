@@ -120,6 +120,8 @@ const TEXT_KEY: &str = "show_text";
 const FADE_KEY: &str = "fade_when_away";
 const TRAY_KEY: &str = "tray_count";
 const LIVE_KEY: &str = "live_in_tray";
+/// The Fleet app always has its tray icon; this is the button beside it.
+const BUTTON_KEY: &str = "taskbar_button";
 const SERVERS_KEY: &str = "servers";
 const NOTIFY_KEY: &str = notice::KEY;
 const ANSWER_KEY: &str = answer::KEY;
@@ -191,6 +193,9 @@ pub struct Settings {
     pub answer_look: answer::card::Look,
     /// Live in the tray: its own tray icon, no taskbar button.
     pub tray_home: bool,
+    /// A taskbar button and an Alt+Tab entry while the window shows: without
+    /// `tray_home` always, with it only where the deck is the whole app.
+    pub taskbar_button: bool,
     /// The narrow column of marks instead of the list.
     pub mini: bool,
     /// The ssh names of the servers to read; empty is off.
@@ -230,6 +235,7 @@ impl Default for Settings {
             hold_s: answer::DEFAULT_HOLD_S,
             answer_look: answer::card::Look::default(),
             tray_home: true,
+            taskbar_button: false,
             mini: false,
             servers: Vec::new(),
             task_folders: Vec::new(),
@@ -289,6 +295,11 @@ impl Settings {
             hold_s: answer::read_hold(settings),
             answer_look: answer::read_look(settings),
             tray_home: is_the_app() || flag(LIVE_KEY, defaults.tray_home),
+            taskbar_button: if is_the_app() {
+                flag(BUTTON_KEY, true)
+            } else {
+                !flag(LIVE_KEY, defaults.tray_home)
+            },
             mini: flag(MINI_KEY, defaults.mini) || demo::view() == Some(demo::View::Mini),
             servers: servers::parse_servers(
                 settings
@@ -469,7 +480,7 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn default_settings(&self) -> Value {
-        serde_json::json!({
+        let mut defaults = serde_json::json!({
             STAY_ON_TOP_KEY: true,
             ONLY_OPEN_KEY: false,
             FOLD_COLD_KEY: true,
@@ -500,7 +511,11 @@ impl WinCraftPlugin for ClaudeDeck {
             tasks::hide::TASKS_KEY: "",
             tasks::sort::KEY: tasks::sort::Sort::default().label(),
             favorites::KEY: "",
-        })
+        });
+        if is_the_app() {
+            defaults[BUTTON_KEY] = Value::Bool(true);
+        }
+        defaults
     }
 
     fn settings_fields(&self) -> Vec<SettingField> {

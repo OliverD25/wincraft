@@ -228,9 +228,16 @@ fn the_seconds_box_is_greyed_only_while_hold_until_i_answer_is_on() {
 #[test]
 fn as_the_whole_app_the_deck_lives_in_the_tray_and_has_no_other_tools_settings() {
     use crate::core::app::tests::as_app;
+    use crate::core::traits::WinCraftPlugin;
     use crate::plugins::claude_deck::{fields, Settings, ID};
     let off = serde_json::json!({ "live_in_tray": false });
     assert!(!Settings::read(&off).tray_home, "a choice in WinCraft");
+    assert!(Settings::read(&off).taskbar_button);
+    let as_ever = Settings::read(&serde_json::json!({ "taskbar_button": true }));
+    assert!(
+        as_ever.tray_home && !as_ever.taskbar_button,
+        "WinCraft's deck does not know the app's setting"
+    );
     let keys = |fields: Vec<crate::core::traits::SettingField>| -> Vec<&'static str> {
         fields.into_iter().map(|field| field.key).collect()
     };
@@ -239,6 +246,17 @@ fn as_the_whole_app_the_deck_lives_in_the_tray_and_has_no_other_tools_settings()
         assert!(crate::core::app::app().has_plugin(ID));
         let settings = Settings::read(&off);
         assert!(settings.tray_home, "the only way to the app");
+        assert!(
+            settings.taskbar_button,
+            "a button too, whatever WinCraft had"
+        );
+        let without = Settings::read(&serde_json::json!({ "taskbar_button": false }));
+        assert!(without.tray_home && !without.taskbar_button);
+        assert!(keys(fields::fields()).contains(&"taskbar_button"));
+        assert_eq!(
+            crate::plugins::claude_deck::ClaudeDeck::new().default_settings()["taskbar_button"],
+            true
+        );
         assert!(!settings.quick_numbers);
         let gone: Vec<_> = {
             let here = keys(fields::fields());
