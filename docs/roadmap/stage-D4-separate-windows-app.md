@@ -10,7 +10,7 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| 🟡 | the deck app installs, runs and updates on a PC with no WinCraft | works in scratch folders; the check on a clean PC runs (fleet-clean-pc.yml) |
+| 🟡 | the deck app installs, runs and updates on a PC with no WinCraft | the exe GitHub built installs, updates, rolls back and uninstalls in scratch folders (2026-12-22); a clean PC is part of my-task 108 |
 | 🟡 | with both apps installed, only one runs the deck | tools/two-apps-test.ps1 passes; with real chats it is my-task 109 |
 | 🟡 | the page and the download repository are live | the page is live, its download button is ready; the repository is my-task 108 |
 
@@ -56,6 +56,13 @@ People install Fleet without WinCraft.
 8. ✅ Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
 9. Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
 10. ✅ The launch texts, as drafts (marketing/posts/2026-12-22-fleet-launch.md). The creator posts them · S
+
+**To publish 0.1.0 after my-task 108** (all of it is built and tested):
+
+1. The first commit of `OliverD25/fleet`: README.md and LICENSE from docs/fleet/repo.
+2. Clean PC: the workflow "Fleet on a clean PC" with run 50993297822 (its exe is kept until 2027-01-21; after that, push a new tag).
+3. In a worktree at the tag `fleet-v0.1.0`: `tools\release-fleet.ps1`. It takes the exe that GitHub built, publishes it and compares the checksum.
+4. The site: merge the branch `work/fleet-download` of intellekt.dev, `npm run deploy:fleet`, `npm run deploy`, both verify runs, and look at the page. Then tick the points here.
 
 ## Open questions
 

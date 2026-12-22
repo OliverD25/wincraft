@@ -57,7 +57,7 @@ wrong.
 
 ### 101. A Fleet card closed with × stays closed
 
-- **State:** Ready to test, on 0.26.0 (public, checked 2026-12-22).
+- **State:** Ready to test, on 0.27.0 (public, checked 2026-12-22).
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** you could not hide a card of Fleet (called ClaudeDeck before 0.25.0): after a click on × it came
   back a few seconds later. 0.24.5 fixes that. You chose no extra **Hide**
@@ -128,7 +128,7 @@ wrong.
 
 ### 103. Check that Fleet (ClaudeDeck's new name) kept everything
 
-- **State:** Ready to test, on 0.26.0 (public, checked 2026-12-22).
+- **State:** Ready to test, on 0.27.0 (public, checked 2026-12-22).
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** ClaudeDeck is called Fleet from 0.25.0 on. Only the shown name
   changed. This test shows that nothing of yours was lost. It is the last
@@ -153,7 +153,8 @@ wrong.
 
 1. Rest the mouse on the pinned icon. The pin itself may still show the old
    name. If so, right-click it, pick **Unpin from taskbar**, open Fleet and
-   pin it again.
+   pin it again. Known fault: a click on the pin does nothing while the list
+   has no window. It is on my list; `Win+Alt+X` works.
 
 **Part D. The web page** (Ready to test)
 
@@ -349,16 +350,22 @@ you saw.
 Choose one:
 
 1. **Allow it once** (my recommendation): write "108 use my GitHub login". I
-   create the repository, publish Fleet 0.1.0 as an early version and put the
-   download button on the page. I use that login only for these steps.
+   create the repository, try Fleet on a clean Windows at GitHub, publish
+   Fleet 0.1.0 as an early version and put the download button on the page. I
+   use that login only for these steps.
 2. **Create it yourself:**
    1. Open https://github.com/new
    2. In "Repository name" type `fleet`.
    3. Select **Public**. Leave everything else as it is.
    4. Click **Create repository**. Expect: an empty page of
       `OliverD25/fleet`.
-   5. Write "108 created". If my key cannot write to it, I tell you which
-      right it needs.
+   5. Open
+      https://github.com/OliverD25/wincraft/actions/workflows/fleet-clean-pc.yml
+      and click **Run workflow** at the right. In the box type `50993297822`,
+      then click the green **Run workflow**. This tries Fleet on a clean
+      Windows at GitHub; it is free for a public repository.
+   6. Write "108 created". If my key cannot write to the new repository, I
+      tell you which right it needs.
 
 **Report:** "108 use my GitHub login" or "108 created".
 
