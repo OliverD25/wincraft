@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::claude_jobs::timestamp_ms;
+use crate::claude::transcript::timestamp_ms;
 
 use super::prices;
 

@@ -315,7 +315,7 @@ fn at(line: String, stamp: &str) -> String {
 }
 
 fn ms(stamp: &str) -> Option<u64> {
-    crate::core::claude_jobs::timestamp_ms(&at(said(""), stamp))
+    crate::claude::transcript::timestamp_ms(&at(said(""), stamp))
 }
 
 #[test]

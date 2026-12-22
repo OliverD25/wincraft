@@ -430,11 +430,7 @@ fn is_unreadable(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Notepad and Windows PowerShell 5 write UTF-8 with a byte order mark, which
-/// serde_json rejects as "expected value at line 1 column 1".
-pub fn strip_bom(text: &str) -> &str {
-    text.strip_prefix('\u{feff}').unwrap_or(text)
-}
+pub use deck_engine::files::strip_bom;
 
 /// Like [`write_atomic`], but refuses a file that could not be read at start.
 fn save_readable(path: &Path, text: &str) -> Result<(), String> {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::claude_turns::Tail;
+use crate::claude::turns::Tail;
 
 // Records in the key order the app writes them (see `claude_turns`).
 

@@ -53,14 +53,6 @@ fn a_start_alone_is_one_job_with_its_own_time() {
 }
 
 #[test]
-fn the_timestamp_is_read_as_unix_milliseconds() {
-    let at = timestamp_ms("\"timestamp\":\"1970-01-02T00:00:01.250Z\"");
-    assert_eq!(at, Some(86_400_000 + 1250));
-    assert_eq!(timestamp_ms("\"timestamp\":\"2026-13-01T00:00:00Z\""), None);
-    assert_eq!(timestamp_ms("no stamp"), None);
-}
-
-#[test]
 fn task_stop_ends_a_job() {
     let text = format!("{}{}", start("b1"), stop("b1"));
     assert_eq!(scan(&text).running(NOW).0, 0);

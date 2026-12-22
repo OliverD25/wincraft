@@ -4,9 +4,9 @@ Every check a change must pass before it is pushed, in the order CI would
 run them, stopping at the first one that fails.
 
 .DESCRIPTION
-1. cargo fmt --check
-2. cargo test             (WINCRAFT_INSTANCE removed, scratch LOCALAPPDATA)
-3. cargo clippy --all-targets -- -D warnings
+1. cargo fmt --all --check
+2. cargo test --workspace (WINCRAFT_INSTANCE removed, scratch LOCALAPPDATA)
+3. cargo clippy --workspace --all-targets -- -D warnings
 4. cargo build --release --locked, with -D warnings, into target\verify
 5. cargo llvm-cov, failing under the line coverage in tools\coverage-floor.txt
    (skipped with a note when cargo-llvm-cov is not installed)
@@ -89,14 +89,16 @@ function Skip-Step {
 
 # The test filters for -Fast: one module path per changed source file, so
 # src/ui/arrange/by_monitor.rs gives ui::arrange::by_monitor:: and a tests.rs
-# or mod.rs gives its folder's module. An empty list means "run every test".
+# or mod.rs gives its folder's module; a file of a crate under crates/ counts
+# the same way, from that crate's src/. An empty list means "run every test".
 function Get-ChangedModules {
     $files = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null)
     $files = @($files | Where-Object { $_ } | Sort-Object -Unique)
     $modules = @()
     foreach ($file in $files) {
         if ($file -in @('Cargo.toml', 'Cargo.lock', 'build.rs', 'src/main.rs', 'src/lib.rs')) { return @() }
-        if ($file -notmatch '^src/(.+)\.rs$') { continue }
+        if ($file -match '^crates/[^/]+/(Cargo\.toml|src/lib\.rs)$') { return @() }
+        if ($file -notmatch '^(?:crates/[^/]+/)?src/(.+)\.rs$') { continue }
         $parts = $Matches[1] -split '/'
         if ($parts[-1] -in @('mod', 'tests')) { $parts = $parts[0..($parts.Count - 2)] }
         if ($parts.Count -eq 0) { return @() }
@@ -110,7 +112,7 @@ function Get-ChangedModules {
 $floorFile = Join-Path $PSScriptRoot 'coverage-floor.txt'
 $floor = (Get-Content -Path $floorFile -Raw).Trim()
 
-Invoke-Step 'fmt' 'cargo fmt --check'
+Invoke-Step 'fmt' 'cargo fmt --all --check'
 
 # A shell that still has WINCRAFT_INSTANCE set would make some tests see a
 # test instance; the scratch LOCALAPPDATA keeps the tests off the real profile.
@@ -118,14 +120,14 @@ $testEnv = @{ WINCRAFT_INSTANCE = $null; LOCALAPPDATA = $scratch }
 if ($Fast) {
     $modules = @(Get-ChangedModules)
     $sources = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null) |
-        Where-Object { $_ -match '^(src/|build\.rs|Cargo\.)' }
+        Where-Object { $_ -match '^(src/|crates/|build\.rs|Cargo\.)' }
     if (-not $sources) {
         Skip-Step 'test' 'no source file changed'
     } elseif ($modules.Count -eq 0) {
-        Invoke-Step 'test' 'cargo test' $testEnv
+        Invoke-Step 'test' 'cargo test --workspace' $testEnv
     } else {
         Write-Host ("      tests in: {0}" -f ($modules -join ' '))
-        Invoke-Step 'test' ("cargo test -- " + ($modules -join ' ')) $testEnv
+        Invoke-Step 'test' ("cargo test --workspace -- " + ($modules -join ' ')) $testEnv
     }
     Skip-Step 'clippy' '-Fast'
     Skip-Step 'release' '-Fast'
@@ -135,9 +137,9 @@ if ($Fast) {
     exit 0
 }
 
-Invoke-Step 'test' 'cargo test' $testEnv
+Invoke-Step 'test' 'cargo test --workspace' $testEnv
 
-Invoke-Step 'clippy' 'cargo clippy --all-targets -- -D warnings'
+Invoke-Step 'clippy' 'cargo clippy --workspace --all-targets -- -D warnings'
 
 if ($Quick) {
     Skip-Step 'release' '-Quick'
@@ -149,7 +151,7 @@ if ($Quick) {
     }
     cargo llvm-cov --version *> $null
     if ($LASTEXITCODE -eq 0) {
-        Invoke-Step 'coverage' "cargo llvm-cov --summary-only --fail-under-lines $floor" @{
+        Invoke-Step 'coverage' "cargo llvm-cov --workspace --summary-only --fail-under-lines $floor" @{
             CARGO_TARGET_DIR = $covTarget
             WINCRAFT_INSTANCE = $null
             LOCALAPPDATA = $scratch

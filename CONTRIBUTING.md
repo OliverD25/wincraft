@@ -477,6 +477,12 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   `theme::line(ctx, colour)` for a border, so High contrast can make it
   2 px. A new theme is one more token set in `src/core/theme.rs` and one more
   `ThemeName`.
+- **The deck engine is its own crate**, `crates/deck-engine`: what an agent's
+  files say and what they add up to. WinCraft re-exports it from the old
+  paths (`core::claude_turns` and the like). Its one rule: no Windows code,
+  and no agent tool's name outside that tool's adapter. It depends only on
+  `log`, `serde` and `serde_json`, and its tests also run on Linux
+  (`tools\engine-linux.ps1`, in WSL).
 - **Log with `log::info!`, `log::warn!`, `log::error!`.** They go to
   `%LOCALAPPDATA%\WinCraft\wincraft.log`. Use `log::debug!` for detail that
   only matters while debugging; it is off unless `WINCRAFT_DEBUG=1` is set.
@@ -526,8 +532,9 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   scale.
 - **Clean up in `teardown`.** A plugin can be switched off and on again from
   the settings window, so `init` must work a second time.
-- **`cargo fmt`, `cargo test`, `cargo clippy --all-targets` and a
-  warning-free `cargo build --release`.** CI runs `cargo fmt --check`, the
+- **`cargo fmt --all`, `cargo test --workspace`,
+  `cargo clippy --workspace --all-targets` and a warning-free
+  `cargo build --release`.** CI runs `cargo fmt --all --check`, the
   tests, clippy and the release build, with clippy and the build treating
   warnings as errors, so a formatting slip, a lint or a warning fails CI.
   Do not reach for `#[allow]`; fix the cause. CI runs on pull requests and by

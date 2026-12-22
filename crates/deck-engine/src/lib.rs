@@ -1,0 +1,14 @@
+//! The logic of the agent deck, apart from Windows: what a chat's files say
+//! and what they add up to. WinCraft reads the files and draws; this crate
+//! tells what they mean.
+//!
+//! The one rule: no Windows code here, and no agent tool's name outside
+//! that tool's adapter. The tests run on Windows and on Linux
+//! (`tools/engine-linux.ps1`).
+
+#![forbid(unsafe_code)]
+
+pub mod claude;
+pub mod files;
+pub mod fuzzy;
+pub mod time;

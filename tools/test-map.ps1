@@ -37,7 +37,7 @@ function Sorted($items) {
     , $list
 }
 
-$sourceFiles = Sorted (Get-ChildItem -Path (Join-Path $root 'src') -Recurse -Filter '*.rs' -File |
+$sourceFiles = Sorted (Get-ChildItem -Path (Join-Path $root 'src'), (Join-Path $root 'crates') -Recurse -Filter '*.rs' -File |
         ForEach-Object { Rel $_.FullName })
 
 # ------------------------------------------------------------ feature of a path
@@ -47,6 +47,7 @@ function Get-Feature([string]$path) {
     if ($path -match '^src/plugins/[^/]+\.rs$') { return 'plugins: contract' }
     if ($path -match '^src/(core|ui)/([^/.]+)') { return "$($Matches[1]): $($Matches[2])" }
     if ($path -match '^src/(search|store)/') { return $Matches[1] }
+    if ($path -match '^crates/([^/]+)/src/([^/.]+)') { return "$($Matches[1]): $($Matches[2])" }
     return 'other'
 }
 
@@ -200,7 +201,7 @@ Add-Line ''
 Add-Line "Total: **$totalTests** tests in $($fileTests.Count) files ($totalIgnored marked ``#[ignore]``)."
 Add-Line ''
 Add-Line 'A "feature" comes from the path of the file: `src/plugins/<name>/` is that plugin,'
-Add-Line '`src/core/<x>` is `core: <x>`, `src/ui/<x>` is `ui: <x>`, and so on. Tests are counted'
+Add-Line '`src/core/<x>` is `core: <x>`, `src/ui/<x>` is `ui: <x>`, `crates/<c>/src/<x>` is `<c>: <x>`, and so on. Tests are counted'
 Add-Line 'by `#[test]` lines, in `tests.rs` files and in `#[cfg(test)]` blocks alike.'
 Add-Line ''
 Add-Line '## (a) Tests per feature'

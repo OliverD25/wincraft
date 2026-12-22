@@ -50,7 +50,7 @@ fn read(lines: &[String]) -> Vec<(u32, String)> {
     for line in lines {
         replies.line(line);
     }
-    let base = crate::core::claude_jobs::timestamp_ms(&format!("\"timestamp\":\"{}\"", stamp(0)))
+    let base = crate::claude::transcript::timestamp_ms(&format!("\"timestamp\":\"{}\"", stamp(0)))
         .expect("a time");
     replies
         .all()

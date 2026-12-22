@@ -13,10 +13,6 @@
 //! - `settings.json` can hold `autoCompactWindow` at the top level and
 //!   again under `modelSettings.<model>`.
 
-use std::path::PathBuf;
-use std::sync::Mutex;
-use std::time::{Duration, Instant};
-
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -33,9 +29,6 @@ pub const ONE_MILLION: &str = "[1m]";
 pub const SMALL_WINDOW: u64 = 200_000;
 pub const LARGE_WINDOW: u64 = 1_000_000;
 const SETTING_KEY: &str = "autoCompactWindow";
-/// The settings file is read at most this often.
-const SETTING_EVERY: Duration = Duration::from_secs(60);
-
 /// What the transcript tells of the chat's context.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Context {
@@ -143,35 +136,6 @@ fn nested(value: &Value) -> Option<u64> {
         Value::Array(list) => list.iter().find_map(nested),
         _ => None,
     }
-}
-
-fn settings_file() -> Option<PathBuf> {
-    let folder = std::env::var_os("CLAUDE_CONFIG_DIR")
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".claude"))
-        })?;
-    Some(folder.join("settings.json"))
-}
-
-static SETTING: Mutex<Option<(Instant, Option<u64>)>> = Mutex::new(None);
-
-/// The user's `autoCompactWindow`, read from Claude Code's settings at most
-/// once a minute. Only read, never written.
-pub fn compact_setting() -> Option<u64> {
-    let Ok(mut cached) = SETTING.lock() else {
-        return None;
-    };
-    if let Some((at, setting)) = *cached {
-        if at.elapsed() < SETTING_EVERY {
-            return setting;
-        }
-    }
-    let setting = settings_file()
-        .and_then(|path| std::fs::read_to_string(path).ok())
-        .and_then(|text| setting_of(&text));
-    *cached = Some((Instant::now(), setting));
-    setting
 }
 
 #[cfg(test)]

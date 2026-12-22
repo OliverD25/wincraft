@@ -105,6 +105,19 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     open_tasks(state);
 }
 
+/// The invented list as `read` builds it at `now`: the chats, their
+/// arrangement with its icons, and the favorites.
+#[cfg(test)]
+pub(super) fn scene(
+    now: u64,
+    cold_ms: u64,
+) -> (Vec<super::model::Chat>, store::Saved, Vec<String>) {
+    let chats = chats::list(now);
+    let mut saved = arrange::arrange(&store::Saved::default(), &chats, now, cold_ms);
+    chats::icons(&mut saved);
+    (chats, saved, chats::favorites())
+}
+
 /// The Tasks view shows the projects unfolded and one task open, once the
 /// tab has read the invented task lists.
 fn open_tasks(state: &mut DeckUi) {
