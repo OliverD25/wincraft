@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 112. Say how I may publish new versions of Fleet (added 2026-12-22, done 2026-12-22): always for Fleet; 0.2.0 is published.
 - 110. Check the small choices of the away run (added 2026-12-22, done 2026-12-22): fine, but Fleet's first start opens its window; story US-009 approved.
 - 105. Keep the name Fleet, or choose another (added 2026-12-22, done 2026-12-22): keep, "Fleet by intellekt" at the first mention.
 - 104. Keep or change Fleet's logo and agent mark (added 2026-12-22, done 2026-12-22): keep both, Rows and the word.

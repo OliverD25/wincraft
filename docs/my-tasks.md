@@ -10,8 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [112](#t112) | Say how I may publish new versions of Fleet | 1 min | answer |
-| [109](#t109) | Quit Fleet once, then install it | 3 min | Part 7, step 1 |
+| [109](#t109) | Quit Fleet once, then install 0.2.0 | 5 min | Part 7, step 1 |
+| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 1, right after part 2 of 109 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
@@ -22,7 +22,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | task 112 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -304,7 +303,7 @@ you saw.
 </details>
 
 <a id="t109"></a>
-### 109. Try the Fleet app next to WinCraft (about 3 minutes left)
+### 109. Try the Fleet app next to WinCraft (about 5 minutes left)
 
 - **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; WinCraft 0.28.0 is public, so part 6 is ready.
 - **You do:** quit Fleet once, then install it so that it can update itself.
@@ -325,11 +324,11 @@ you saw.
    in the tray again.
 - [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
 
-**Part 2. Install Fleet** (Ready to test, after part 7; when task 112 is
-answered first, this gives you 0.2.0 at once)
+**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.2.0)
 
 Fleet runs, but it is not installed: its log says that updates need
 `fleet.exe --install` once. So it would stay on 0.1.1.
+It runs from `E:\my-software\fleet.exe`; you can delete that file after this part.
 
 - [ ] 1. Open https://github.com/OliverD25/fleet/releases in the browser.
 - [ ] 2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
@@ -395,7 +394,7 @@ the top of the page.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.1.1. Checked 2026-12-22: not checked, only the other PC can show it.
+- **State:** Ready to test, on Fleet 0.2.0. Checked 2026-12-22: not checked, only the other PC can show it.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -428,39 +427,12 @@ the top of the page.
 
 </details>
 
-<a id="t112"></a>
-### 112. Say how I may publish new versions of Fleet (about 1 minute)
-
-- **State:** Waits for your answer. Checked 2026-12-22: Fleet 0.2.0 is built and tested, and GitHub refused to publish it with the usual key.
-- **You do:** pick one of two options.
-- **Next:** answer
-- **Kind:** approval · **Added:** 2026-12-22 (PC)
-
-**Options**
-
-- **Always for Fleet releases** (recommended): I use your PC's GitHub login only
-  to publish finished versions in `OliverD25/fleet` and to start the test on a
-  clean Windows. I do not ask for each version.
-- **Only this time:** I publish 0.2.0 and ask again for the next version.
-
-**How to answer:** in any session of this project, "112 always" or "112 once".
-
-**Done when:** Fleet 0.2.0 is on https://github.com/OliverD25/fleet/releases
-
-<details><summary>Why and history</summary>
-
-- **Why:** Fleet 0.2.0 has your taskbar icon. The GitHub key that my chats use
-  may not publish in the repository `OliverD25/fleet`; your PC's own login may.
-  You allowed that login once, for Fleet 0.1.1.
-
-</details>
-
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
 
-- **State:** Wait: task 112. Checked 2026-12-22: works on a test copy, not published yet.
+- **State:** Ready to test, on Fleet 0.2.0. Checked 2026-12-22: 0.2.0 is public and works on a test copy; your PC still runs 0.1.1.
 - **You do:** open and minimise Fleet's window once.
-- **Next:** step 1, after task 112
+- **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
