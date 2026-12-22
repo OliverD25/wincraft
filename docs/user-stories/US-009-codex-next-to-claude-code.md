@@ -1,6 +1,6 @@
 # US-009: See and answer Codex next to Claude Code
 
-Status: draft
+Status: active
 Area: fleet
 Source: proposed by Claude from roadmap stage D3 'Terminal sessions and Codex', 2026-12-22 (not the user's own draft)
 
@@ -22,3 +22,4 @@ Source: proposed by Claude from roadmap stage D3 'Terminal sessions and Codex', 
 ## History
 
 - 2026-12-22 — created as draft from the features built — approved by user: no
+- 2026-12-22 — approved by the user by a click in chat (task 110) — Status: active

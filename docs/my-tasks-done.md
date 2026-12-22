@@ -2,6 +2,9 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 110. Check the small choices of the away run (added 2026-12-22, done 2026-12-22): fine, but Fleet's first start opens its window; story US-009 approved.
+- 105. Keep the name Fleet, or choose another (added 2026-12-22, done 2026-12-22): keep, "Fleet by intellekt" at the first mention.
+- 104. Keep or change Fleet's logo and agent mark (added 2026-12-22, done 2026-12-22): keep both, Rows and the word.
 - 102. Approve or change Fleet's constitution (added 2026-12-22, done 2026-12-22): approved after changes: Fast is 3, Yours to extend is 4; docs/fleet/CONSTITUTION.md.
 - 108. Let me create the public Fleet repository (added 2026-12-22, done 2026-12-22): the user said "Use my login"; https://github.com/OliverD25/fleet and Fleet 0.1.1 are public, the page has its download button.
 - 99. Restart Chrome and put its windows back (added 2026-12-21, done 2026-12-21): user marked done on 0.24.3; restart notice, order and names.

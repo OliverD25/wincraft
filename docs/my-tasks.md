@@ -14,11 +14,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [109](#t109) | Quit Fleet once, then install it | 3 min | Part 7, step 1 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
-| [105](#t105) | Keep the name Fleet, or choose another | 3 min | answer |
-| [106](#t106) | Free signing of the exe, or stay unsigned | 3 min | answer |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
-| [110](#t110) | Check the agent's small choices | 5 min | answer |
-| [104](#t104) | Keep or change Fleet's logo and agent mark | 2 min | answer |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
 ## Waiting
@@ -27,6 +23,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | task 112 |
+| [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
 
@@ -169,97 +166,32 @@ wrong.
 
 </details>
 
-<a id="t104"></a>
-### 104. Keep or change Fleet's logo and agent mark (about 2 minutes)
-
-- **State:** Waits for your answer. Checked 2026-12-22: still open.
-- **You do:** say keep, or name another option.
-- **Next:** answer
-- **Kind:** decision · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [ ] 1. Open the logo picture: [logo-options.png](../design/fleet/logo-options.png).
-   My pick is **2 Rows**: it is still clear at tray size (16 px), and the lit
-   row says "this one needs you". **1 Formation** turns into three specks at
-   that size. **3 Sails** is clear too, but it says "boats", not "agents".
-- [ ] 2. Open the mark picture:
-   [agent-mark-options.png](../design/fleet/agent-mark-options.png).
-   My pick is **1 The word**: the agent's plain name in grey. It shows only
-   when the list has chats of more than one agent.
-
-**Report:** "104 keep", or for example "104 logo 3, mark 2".
-
-**Done when:** you said keep or named another option.
-
-<details><summary>Why and history</summary>
-
-- **Why:** You let the agent choose Fleet's logo and the small mark that
-  shows which agent a chat belongs to, and said you may change them later.
-  A change is cheap until the first Fleet release.
-- **History:** 2026-12-22: Fleet 0.1.1 is public with the picked logo, so a change now also means a new icon in the next version.
-
-</details>
-
-<a id="t105"></a>
-### 105. Keep the name Fleet, or choose another (about 3 minutes)
-
-- **State:** Waits for your answer. Checked 2026-12-22: still open. Best before you post about Fleet.
-- **You do:** choose the name.
-- **Next:** answer
-- **Kind:** decision · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [ ] 1. Read the short table: [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
-- [ ] 2. Choose one:
-   - **Keep Fleet, always written "Fleet by intellekt" at the first mention**
-     (my recommendation while it is a free pre-release). Nothing changes.
-   - **Another name.** Cheap now: the name is one value in the code, one page
-     and one repository. After a public launch it costs much more.
-
-**Report:** "105 keep", or "105 rename: <name>", or "105 give me new ideas".
-
-**Done when:** you said one of the three.
-
-<details><summary>Why and history</summary>
-
-- **Why:** You chose the name Fleet. I looked it up on 2026-12-22: other tools
-  for coding agents have the same or a near name (Fleet by fleetdm.com, Fleet
-  Command, Fleetify, FleetCode). People may mix them up, and a search for
-  "Fleet" will show the others first. Trademark registers were not searched.
-
-</details>
-
 <a id="t106"></a>
-### 106. Apply for free signing of the exe, or stay unsigned (about 3 minutes)
+### 106. Apply again for free signing of the exe (about 10 minutes)
 
-- **State:** Waits for your answer. Checked 2026-12-22: still open.
-- **You do:** choose apply or stay unsigned.
-- **Next:** answer
+- **State:** Wait: until 2027-02-15. Checked 2026-12-22: decided, apply again after Fleet's public launch.
+- **You do:** send the application form of SignPath Foundation, which signs open source projects for free.
+- **Next:** step 1, after the date
 - **Kind:** decision · **Added:** 2026-12-22 (PC)
+- **Check first:** the README section "Code Signing Policy" says whether an application was sent already.
 
 **Steps**
 
-- [ ] 1. Read the part "Signing the exe for free":
-   [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
-   Windows would show "SignPath Foundation" as the publisher, not you.
-- [ ] 2. Choose one:
-   - **Apply** (my recommendation): say it, and I
-     write the policy text and every answer of the form for you to send.
-   - **Stay unsigned:** people see the SmartScreen warning and click
-     **More info**, then **Run anyway**.
+- [ ] 1. Ask any session of this project for the answers to the form. The agent first
+   looks at the stars and downloads, and says whether a new try makes sense.
+- [ ] 2. Open https://signpath.org/apply, fill in the answers and send the form.
 
-**Report:** "106 apply" or "106 stay unsigned".
-
-**Done when:** you said one of the two.
+**Done when:** the form is sent and an answer came, or you say to stop trying.
 
 <details><summary>Why and history</summary>
 
 - **Why:** Windows warns when somebody starts an exe without a signature (a
   proof of who made the file). Defender has also removed `wincraft.exe` three
-  times by mistake. SignPath Foundation signs open source projects for free.
-  It needs an account and an agreement in your name, so I cannot apply.
+  times by mistake. SignPath needs an account and an agreement in your name.
+- **History:** 2026-12-22: you chose to wait until people know Fleet. The first
+  application (October 2026) was refused because the project was too new.
+- **History:** Windows would show "SignPath Foundation" as the publisher, and you
+  approve each signed release by hand. See [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
 
 </details>
 
@@ -457,51 +389,6 @@ the top of the page.
   with your real chats. It is part of the roadmap stage "Separate Windows app"
   (D4).
 - **History:** 2026-12-22: you wrote "task 109 parts 1-5 is done". Part 2 is open again only because the folder `%LOCALAPPDATA%\Programs\Fleet` does not exist.
-
-</details>
-
-<a id="t110"></a>
-### 110. Check the small choices the agent made while you were away (about 5 minutes)
-
-- **State:** Waits for your answer. Checked 2026-12-22: still open.
-- **You do:** read the list and say only what to change.
-- **Next:** answer
-- **Kind:** decision · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [ ] 1. Read the list. "Other" is the option I did not take.
-
-| # | What I chose | Other | Undo |
-|---|---|---|---|
-| a | A terminal session is listed only after **Connect to Claude Code** | look for running `claude` programs all the time | a new task |
-| b | Codex sessions of the last 14 days are listed, at most 200 | another number of days | one number in the code |
-| c | The agent's name shows on a row only when the list has two agents | always show it | one line |
-| d | A question that Fleet holds goes to the chat when you quit Fleet, and to WinCraft's card only after a crash | always hand it to WinCraft | a small change |
-| e | After you quit Fleet, WinCraft's list comes back in the tray but does not open its window | open the window | one line |
-| f | The first start of Fleet stays in the tray | open the window at once | one line |
-| g | One place holds the code, and it makes two programs (`wincraft.exe`, `fleet.exe`), about 18 MB each | smaller parts, a smaller Fleet | later work |
-| h | Fleet's versions start at 0.1 (the first public one is 0.1.1) and it is marked as an early version | 1.0.0 | a number |
-| i | The official Codex command 0.179.0 is on your PC for your user | remove it | `npm uninstall -g @openai/codex` |
-| j | I published WinCraft 0.25.0, 0.26.0 and 0.27.0 in this run | one release at the end | none needed |
-| k | A GitHub check that you start by hand tries Fleet on a clean Windows | no such check | delete `.github/workflows/fleet-clean-pc.yml` |
-
-- [ ] 2. Read the new user story draft:
-   [US-009](user-stories/US-009-codex-next-to-claude-code.md). It says what
-   Fleet promises to a person who uses Codex next to Claude Code.
-- [ ] 3. Read the launch texts, if you like:
-   [the drafts](../marketing/posts/2026-12-22-fleet-launch.md). Nothing is
-   posted.
-
-**Report:** "110 fine, story yes", or for example "110 f: open the window".
-
-**Done when:** you said fine or named what to change, and said yes or no to the
-story.
-
-<details><summary>Why and history</summary>
-
-- **Why:** You asked me to decide small things myself during the run of
-  2026-12-22 and to list them. Say only what you want changed.
 
 </details>
 
