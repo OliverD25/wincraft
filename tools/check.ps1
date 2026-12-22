@@ -5,9 +5,12 @@ run them, stopping at the first one that fails.
 
 .DESCRIPTION
 1. cargo fmt --all --check
-2. cargo test --workspace (WINCRAFT_INSTANCE removed, scratch LOCALAPPDATA)
+2. cargo test --workspace (WINCRAFT_INSTANCE and FLEET_INSTANCE removed,
+   scratch LOCALAPPDATA)
 3. cargo clippy --workspace --all-targets -- -D warnings
-4. cargo build --release --locked, with -D warnings, into target\verify
+4. cargo build --release --locked, with -D warnings, into target\verify, then
+   a look at both exes, wincraft.exe and fleet.exe: each must say its own
+   name and its own version from Cargo.toml
 5. cargo llvm-cov, failing under the line coverage in tools\coverage-floor.txt
    (skipped with a note when cargo-llvm-cov is not installed)
 6. tools\smoke.ps1, only with -Smoke (it shows tray icons for a moment)
@@ -109,14 +112,34 @@ function Get-ChangedModules {
     return $modules
 }
 
+# Both apps come out of one build. An exe with the other's name or version
+# would be offered as an update for the wrong app.
+function Test-Exes([string]$Folder) {
+    if ($script:failed) { return }
+    $cargo = Get-Content -Raw (Join-Path $root 'Cargo.toml')
+    $said = @()
+    foreach ($app in @(@('WinCraft', 'wincraft.exe', 'package'), @('Fleet', 'fleet.exe', 'package.metadata.fleet'))) {
+        $name, $file, $table = $app
+        $want = if ($cargo -match ('(?m)^\[' + [regex]::Escape($table) + '\]\s*?\r?\n(?:(?!\[).*\r?\n)*?version = "([^"]+)"')) { $Matches[1] }
+        $facts = (Get-Item (Join-Path $root "$Folder\$file") -ErrorAction SilentlyContinue).VersionInfo
+        if (-not $facts -or $facts.ProductName -ne $name -or $facts.ProductVersion -ne $want) {
+            Write-Host ("FAIL  {0,-12}         {1} says '{2} {3}', expected '{4} {5}'" -f 'exes', $file, $facts.ProductName, $facts.ProductVersion, $name, $want)
+            $script:failed = $true
+        } else {
+            $said += "$file $want"
+        }
+    }
+    if (-not $script:failed) { Write-Host ("ok    {0,-12}         {1}" -f 'exes', ($said -join ', ')) }
+}
+
 $floorFile = Join-Path $PSScriptRoot 'coverage-floor.txt'
 $floor = (Get-Content -Path $floorFile -Raw).Trim()
 
 Invoke-Step 'fmt' 'cargo fmt --all --check'
 
-# A shell that still has WINCRAFT_INSTANCE set would make some tests see a
+# A shell that still has one of the two instance names set would make some tests see a
 # test instance; the scratch LOCALAPPDATA keeps the tests off the real profile.
-$testEnv = @{ WINCRAFT_INSTANCE = $null; LOCALAPPDATA = $scratch }
+$testEnv = @{ WINCRAFT_INSTANCE = $null; FLEET_INSTANCE = $null; LOCALAPPDATA = $scratch }
 if ($Fast) {
     $modules = @(Get-ChangedModules)
     $sources = @(git diff --name-only HEAD 2>$null) + @(git ls-files --others --exclude-standard 2>$null) |
@@ -149,11 +172,13 @@ if ($Quick) {
         RUSTFLAGS = '-D warnings'
         CARGO_TARGET_DIR = 'target\verify'
     }
+    Test-Exes 'target\verify\release'
     cargo llvm-cov --version *> $null
     if ($LASTEXITCODE -eq 0) {
         Invoke-Step 'coverage' "cargo llvm-cov --workspace --summary-only --fail-under-lines $floor" @{
             CARGO_TARGET_DIR = $covTarget
             WINCRAFT_INSTANCE = $null
+            FLEET_INSTANCE = $null
             LOCALAPPDATA = $scratch
         }
     } else {
