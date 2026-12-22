@@ -12,3 +12,4 @@ One line per story. Format and rules: the `user-stories` skill. Drafts are not c
 | [US-006](US-006-update-with-progress.md) | Update WinCraft and see what happens | active | updates |
 | [US-007](US-007-detailed-log.md) | Record a detailed log and hand it over | active | detailed-log |
 | [US-008](US-008-move-the-palette.md) | Move the palette where I want it | active | palette |
+| [US-009](US-009-codex-next-to-claude-code.md) | See and answer Codex next to Claude Code | draft | fleet |
