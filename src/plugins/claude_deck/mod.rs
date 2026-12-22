@@ -796,5 +796,16 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 }
 
+/// The names Windows knows the deck's windows by, for `core::outside_names`.
+#[cfg(test)]
+pub(crate) fn outside_names() -> [&'static str; 4] {
+    [
+        &notice::held_side::ANSWER_CLASS,
+        &notice::side::LISTEN_CLASS,
+        &notice::side::CARD_CLASS,
+        &taskbar::APP_ID,
+    ]
+}
+
 #[cfg(test)]
 mod tests;

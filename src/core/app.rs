@@ -43,6 +43,8 @@ pub struct App {
     /// The icon of the app's windows: 64 x 64 pixels in RGBA. The icons of
     /// the exe and the tray are resources, see build.rs.
     pub window_icon: &'static [u8],
+    /// The same icon as an .ico file, with every size.
+    pub icon_file: &'static [u8],
     /// The command palette: its hotkey, its tray entry and its bookmarks.
     pub has_palette: bool,
     /// The Plugin Store page.
@@ -93,6 +95,26 @@ impl App {
             text.replace(WORDS_NAME, self.name)
                 .replace(WORDS_ID, self.id),
         )
+    }
+
+    /// The plugin that is the whole app: Fleet is the deck and nothing
+    /// else, so the deck's window, tray icon and settings page are the
+    /// app's own. None for an app that holds many tools.
+    pub fn only_plugin(&self) -> Option<&'static str> {
+        match self.plugins {
+            Some([id]) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// The title of a tool's window: "WinCraft · Fleet icon", and only
+    /// "Fleet icon" in the app that has the tool's name.
+    pub fn title(&self, tool: &str) -> String {
+        if tool.starts_with(self.name) {
+            tool.to_string()
+        } else {
+            format!("{} \u{b7} {tool}", self.name)
+        }
     }
 
     pub fn has_plugin(&self, id: &str) -> bool {

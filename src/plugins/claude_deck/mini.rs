@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use egui::{pos2, vec2, CursorIcon, Painter, Rect, Sense, Stroke, StrokeKind, Ui};
 
+use crate::core::app::Name;
 use crate::core::theme::Tokens;
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::reveal::Immediate;
@@ -327,7 +328,7 @@ fn paint_full_icon(painter: &Painter, rect: Rect, tokens: &Tokens) {
     painter.line_segment([at(9.5, 6.0), at(7.5, 8.0)], stroke);
 }
 
-const HOVER_TITLE: &str = "WinCraft \u{b7} Fleet chat";
+static HOVER_TITLE: Name = Name::new(|app| app.title("Fleet chat"));
 
 /// The hover panel beside the column, in a small window of its own: the
 /// column is too narrow to hold it. It never takes the mouse or the
@@ -355,7 +356,7 @@ fn panel(
         outer.left() - GAP - size.x
     };
     let builder = egui::ViewportBuilder::default()
-        .with_title(HOVER_TITLE)
+        .with_title(&*HOVER_TITLE)
         .with_decorations(false)
         .with_visible(false)
         .with_taskbar(false)
@@ -384,5 +385,5 @@ fn panel(
             hover::layout(&painter, chat, &look, hover::OWN_WIDTH, None).with_icon(&painter, icon);
         hover::paint(&painter, rect, 0, laid, chat, &look);
     });
-    reveal.after_call(ctx, id, HOVER_TITLE, SW_SHOWNA);
+    reveal.after_call(ctx, id, &HOVER_TITLE, SW_SHOWNA);
 }

@@ -5,6 +5,7 @@ use deck_engine::agent::Last;
 use deck_engine::snapshot::Adds;
 
 use crate::core::agents::engine;
+use crate::core::app::app;
 
 use super::forks;
 use super::labels::UNKNOWN_LINE;
@@ -51,7 +52,7 @@ pub fn own_words(
     waits: &mut Vec<Wait>,
 ) -> Chat {
     if chat.mark == Mark::Unknown {
-        chat.text = Some(UNKNOWN_LINE.to_string());
+        chat.text = Some(app().words(UNKNOWN_LINE).into_owned());
     }
     waits_on_server(chat, last, aliases, waits)
 }

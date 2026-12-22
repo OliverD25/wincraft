@@ -11,6 +11,7 @@ use deck_engine::json::Json;
 use serde_json::Value;
 
 use super::FLAG;
+use crate::core::app::app;
 use crate::core::config;
 
 /// The events the hook needs, in the order they are added.
@@ -63,7 +64,7 @@ pub fn timeout_for(event: &str, hold_s: u64) -> u64 {
 /// Whether a hook command is WinCraft's own hook.
 pub fn is_ours(command: &str) -> bool {
     let lower = command.to_lowercase();
-    lower.contains(FLAG) && lower.contains("wincraft")
+    lower.contains(FLAG) && lower.contains(app().id)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -346,7 +347,7 @@ pub fn status_of(path: &Path, hold_s: u64) -> Status {
 /// change and then kept.
 pub fn backup_path(path: &Path) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".wincraft-backup");
+    name.push(format!(".{}-backup", app().id));
     path.with_file_name(name)
 }
 
@@ -385,11 +386,13 @@ pub fn disconnect_file(path: &Path) -> Result<bool, String> {
 /// The balloon after a click.
 pub fn balloon(connected: bool, result: &Result<bool, String>, path: &Path) -> String {
     match (result, connected) {
-        (Ok(_), true) => {
-            "WinCraft connected to Claude Code. New chats show when they ask you.".to_string()
-        }
-        (Ok(_), false) => "WinCraft disconnected from Claude Code.".to_string(),
-        (Err(err), _) => format!("WinCraft did not change {}: {err}.", path.display()),
+        (Ok(_), true) => app()
+            .words("WinCraft connected to Claude Code. New chats show when they ask you.")
+            .into_owned(),
+        (Ok(_), false) => app()
+            .words("WinCraft disconnected from Claude Code.")
+            .into_owned(),
+        (Err(err), _) => format!("{} did not change {}: {err}.", app().name, path.display()),
     }
 }
 

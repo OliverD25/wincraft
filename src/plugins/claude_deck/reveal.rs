@@ -123,7 +123,7 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
         state.reveal = Reveal::Hidden;
     }
     if state.window == 0 {
-        state.window = settings::find_window(TITLE, palette);
+        state.window = settings::find_window(&TITLE, palette);
     }
     if state.window == 0 {
         return;

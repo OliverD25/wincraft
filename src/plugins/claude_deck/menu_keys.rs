@@ -11,6 +11,7 @@
 //! be a row of the list behind the menu. So the menu takes the arrows
 //! itself, and the list's widget gives the keyboard up when the menu opens.
 
+use crate::core::app::app;
 use egui::{FocusDirection, Id, Key, Pos2, Response, SetOpenCommand, Ui};
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
@@ -61,9 +62,10 @@ fn opened(ctx: &egui::Context, by_key: bool) {
     let focused = ctx.input(|i| i.focused);
     log::info!(
         "Fleet: the menu opens by {}: the window has the keyboard: {focused}, \
-         WinCraft is in front: {}",
+         {app} is in front: {}",
         if by_key { "the keyboard" } else { "the mouse" },
-        ours_in_front()
+        ours_in_front(),
+        app = app().name
     );
 }
 

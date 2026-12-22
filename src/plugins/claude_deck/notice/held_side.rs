@@ -11,6 +11,7 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
+use crate::core::app::Name;
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
 use crate::core::{agents::engine, clock, host, instance};
@@ -23,7 +24,7 @@ use super::super::answer::IN_APP_BUTTON;
 use super::super::ClaudeDeck;
 use super::side::{open, waiting_now, LISTEN_CLASS, POST_ID};
 
-const ANSWER_CLASS: &str = "WinCraftClaudeDeckAnswer";
+pub(crate) static ANSWER_CLASS: Name = Name::new(|app| app.class("ClaudeDeckAnswer"));
 /// How long a chat answered from the card gets no plain card, while its
 /// mark clears.
 const HUSH_MS: u64 = 15_000;
@@ -223,7 +224,7 @@ impl ClaudeDeck {
         self.notice.card = None;
         self.notice.hover = false;
         if self.notice.listener.is_none() {
-            match Listener::new(&instance::name(LISTEN_CLASS), POST_ID) {
+            match Listener::new(&instance::name(&LISTEN_CLASS), POST_ID) {
                 Ok(listener) => self.notice.listener = Some(listener),
                 Err(reason) => log::warn!("the Fleet card cannot hear the mouse: {reason}"),
             }
@@ -233,7 +234,8 @@ impl ClaudeDeck {
         };
         let view = self.view(held);
         let look = self.card_look();
-        self.notice.answer = AnswerWindow::show(&view, look, &instance::name(ANSWER_CLASS), target);
+        self.notice.answer =
+            AnswerWindow::show(&view, look, &instance::name(&ANSWER_CLASS), target);
         self.keep_scroll();
         if self.notice.answer.is_some() {
             self.notice.answer_id = Some(held.id.clone());

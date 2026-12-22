@@ -25,7 +25,7 @@ pub type MarkPainter = fn(&mut Canvas, Area, &Tokens);
 /// What a card says.
 #[derive(Clone)]
 pub struct Card {
-    /// The plugin's name; the card says "WinCraft · <app>".
+    /// The plugin's name; the card says "WinCraft · <app>" (`App::title`).
     pub app: &'static str,
     pub mark: Option<MarkPainter>,
     pub title: String,
@@ -158,7 +158,7 @@ pub fn header(
         px(1.6),
         ON_ACCENT,
     );
-    let name = format!("{} \u{b7} {app}", app::app().name);
+    let name = app::app().title(app);
     runs.push(fonts.run(
         &name,
         SMALL,

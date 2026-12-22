@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
 
+use crate::core::app::Name;
 use crate::core::notice::card::{CardNotice, Part};
 use crate::core::notice::listen::{Heard, Listener};
 use crate::core::notice::quiet;
@@ -27,8 +28,8 @@ use super::{card, collect, run_command, Look, Rules, Step, Waiting, Way};
 const TIMER_ID: usize = 0xC1A0_DEC4;
 pub(super) const POST_ID: usize = 0xC1A0_DEC4;
 const EVERY_MS: u32 = 1000;
-pub(super) const LISTEN_CLASS: &str = "WinCraftClaudeDeckNoticeListen";
-const CARD_CLASS: &str = "WinCraftClaudeDeckNotice";
+pub(crate) static LISTEN_CLASS: Name = Name::new(|app| app.class("ClaudeDeckNoticeListen"));
+pub(crate) static CARD_CLASS: Name = Name::new(|app| app.class("ClaudeDeckNotice"));
 
 /// The plugin's side of the card, on the host thread.
 #[derive(Default)]
@@ -206,7 +207,7 @@ impl ClaudeDeck {
         self.notice.card = None;
         self.notice.hover = false;
         if self.notice.listener.is_none() {
-            match Listener::new(&instance::name(LISTEN_CLASS), POST_ID) {
+            match Listener::new(&instance::name(&LISTEN_CLASS), POST_ID) {
                 Ok(listener) => self.notice.listener = Some(listener),
                 Err(reason) => log::warn!("the Fleet card cannot hear the mouse: {reason}"),
             }
@@ -215,7 +216,7 @@ impl ClaudeDeck {
             return;
         };
         self.notice.card =
-            CardNotice::show(card(wait, others), &instance::name(CARD_CLASS), target);
+            CardNotice::show(card(wait, others), &instance::name(&CARD_CLASS), target);
         log::info!("Fleet: card for \"{}\" ({others} more)", wait.title);
     }
 

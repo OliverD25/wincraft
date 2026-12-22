@@ -303,7 +303,7 @@ pub(super) fn field_infos(plugin: &dyn WinCraftPlugin, settings: &Value) -> Vec<
     let fixed = plugin.settings_fields().into_iter().map(|field| FieldInfo {
         key: field.key.to_string(),
         label: field.label.to_string(),
-        help: field.help.to_string(),
+        help: app().words(field.help).into_owned(),
         kind: field.kind,
         value: settings.get(field.key).cloned().unwrap_or(Value::Null),
         group: plugin.settings_group(field.key).map(str::to_string),

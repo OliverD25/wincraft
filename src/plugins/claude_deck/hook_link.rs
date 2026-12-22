@@ -6,6 +6,7 @@
 
 use serde_json::Value;
 
+use crate::core::app::app;
 use crate::core::claude_hook::settings::{self, Status};
 use crate::core::host;
 use crate::core::traits::{DynamicField, FieldKind};
@@ -28,7 +29,7 @@ pub(super) fn field(hold_s: u64) -> DynamicField {
     DynamicField {
         key: KEY.to_string(),
         label: "Claude Code hook".to_string(),
-        help: format!("{}. {HELP}", status.line()),
+        help: format!("{}. {}", status.line(), app().words(HELP)),
         kind: FieldKind::Button(if status.connected() {
             DISCONNECT
         } else {
@@ -44,14 +45,15 @@ pub(super) fn press(hold_s: u64) {
     let Some(path) = settings::settings_path() else {
         host::notify(
             "Fleet",
-            "WinCraft did not find your Claude Code settings: USERPROFILE is not set.",
+            &app()
+                .words("WinCraft did not find your Claude Code settings: USERPROFILE is not set."),
         );
         return;
     };
     let connect = !settings::status_of(&path, hold_s).connected();
     let result = if connect {
         std::env::current_exe()
-            .map_err(|err| format!("WinCraft cannot find its own program ({err})"))
+            .map_err(|err| format!("{} cannot find its own program ({err})", app().name))
             .and_then(|exe| settings::connect_file(&path, &exe, hold_s))
     } else {
         settings::disconnect_file(&path)

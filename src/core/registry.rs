@@ -218,7 +218,7 @@ pub fn settings_of<'a>(
                 .map(move |field| SettingEntry {
                     full_name: format!("{id}.{}", field.key),
                     label: field.label.to_string(),
-                    help: field.help.to_string(),
+                    help: app().words(field.help).into_owned(),
                     kind: field.kind,
                 })
                 .chain(dynamic)

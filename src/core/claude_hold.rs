@@ -147,7 +147,7 @@ pub fn secs_from(result: usize) -> u64 {
 /// The hook's side: asks the running WinCraft to hold request `id`.
 /// Returns the hold in seconds; 0 when no WinCraft runs or it does not
 /// hold.
-pub fn ask_wincraft(id: &str) -> u64 {
+pub fn ask_running(id: &str) -> u64 {
     claude_waits::send(HOLD_CODE, id).map_or(0, secs_from)
 }
 

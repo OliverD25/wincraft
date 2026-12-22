@@ -6,6 +6,7 @@
 
 use egui::{Color32, Response, Ui};
 
+use crate::core::app::app;
 use crate::core::quick_pins;
 
 use super::keep;
@@ -449,7 +450,7 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::Fork => Some(plain(ui, FORK, "", Choice::Fork)),
             Item::ForkInApp => {
                 ui.add_enabled(false, egui::Button::new(FORK_IN_APP))
-                    .on_disabled_hover_text(FORK_IN_APP_WHY);
+                    .on_disabled_hover_text(app().words(FORK_IN_APP_WHY));
                 None
             }
             Item::FoldForks => Some(plain(ui, FOLD_FORKS, "", Choice::FoldForks)),

@@ -19,7 +19,8 @@ use crate::core::{
     taskbar_popup, update, update_notice, update_stage, window_hint,
 };
 use crate::plugins::{
-    language_indicator, layout_keeper, quick_actions, quick_jump, screen_dimmer, shortcut_detector,
+    claude_deck, language_indicator, layout_keeper, quick_actions, quick_jump, screen_dimmer,
+    shortcut_detector,
 };
 use crate::search::providers::files;
 use crate::store::{github, release_lookup};
@@ -78,34 +79,13 @@ fn window_classes_of_the_plugins() {
     same(&shortcut_detector::CLASS_NAME, "WinCraftShortcutDetector");
 }
 
-/// ClaudeDeck's names are private to it, so they are looked up in its
-/// source.
 #[test]
 fn names_of_the_deck() {
-    let mut source = String::new();
-    read_all(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src/plugins/claude_deck"),
-        &mut source,
-    );
-    for name in [
-        "WinCraftClaudeDeckAnswer",
-        "WinCraftClaudeDeckNoticeListen",
-        "WinCraftClaudeDeckNotice",
-        "WinCraft.ClaudeDeck",
-    ] {
-        assert!(source.contains(&format!("\"{name}\"")), "{name} is gone");
-    }
-}
-
-fn read_all(dir: &Path, into: &mut String) {
-    for entry in std::fs::read_dir(dir).unwrap().flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            read_all(&path, into);
-        } else if path.extension().is_some_and(|kind| kind == "rs") {
-            into.push_str(&std::fs::read_to_string(&path).unwrap());
-        }
-    }
+    let [answer, listen, notice, app_id] = claude_deck::outside_names();
+    same(answer, "WinCraftClaudeDeckAnswer");
+    same(listen, "WinCraftClaudeDeckNoticeListen");
+    same(notice, "WinCraftClaudeDeckNotice");
+    same(app_id, "WinCraft.ClaudeDeck");
 }
 
 #[test]

@@ -4,6 +4,7 @@
 
 use windows_sys::Win32::UI::WindowsAndMessaging::{WS_EX_APPWINDOW, WS_EX_TOOLWINDOW};
 
+use crate::core::app::app;
 use crate::core::tray::MenuItem;
 
 /// The ids of the tray icon's menu entries, apart from the hotkey and
@@ -47,7 +48,7 @@ pub fn menu(shown: bool, mini: bool) -> Vec<MenuItem> {
 pub fn tip(count_on: bool, counts: Option<(usize, usize)>) -> String {
     let (waiting, news) = counts.unwrap_or_default();
     super::super::select::tray_tip(count_on, waiting, news)
-        .map(|text| text.replacen("WinCraft", "Fleet", 1))
+        .map(|text| text.replacen(app().name, "Fleet", 1))
         .unwrap_or_else(|| "Fleet".to_string())
 }
 

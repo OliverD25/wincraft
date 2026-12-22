@@ -9,6 +9,7 @@
 use egui::{pos2, vec2, Id, Pos2, Rect, Ui};
 use serde_json::Value;
 
+use crate::core::app::Name;
 use crate::core::theme::Tokens;
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 use crate::ui::reveal::Immediate;
@@ -220,7 +221,7 @@ pub fn beside_at(column: Rect, size: egui::Vec2, monitor_width: Option<f32>, gap
     pos2(left, column.top())
 }
 
-const BESIDE_TITLE: &str = "WinCraft \u{b7} Fleet quick settings";
+static BESIDE_TITLE: Name = Name::new(|app| app.title("Fleet quick settings"));
 
 fn beside(
     ctx: &egui::Context,
@@ -235,7 +236,7 @@ fn beside(
     let monitor = ctx.input(|i| i.viewport().monitor_size).map(|m| m.x);
     let size = quick.mini_size.unwrap_or(vec2(320.0, 330.0));
     let builder = egui::ViewportBuilder::default()
-        .with_title(BESIDE_TITLE)
+        .with_title(&*BESIDE_TITLE)
         .with_decorations(false)
         .with_visible(false)
         .with_taskbar(false)
@@ -261,7 +262,7 @@ fn beside(
         let used = shown.response.rect.size();
         (shown.inner, esc, focused, used)
     });
-    quick.reveal.after_call(ctx, id, BESIDE_TITLE, SW_SHOW);
+    quick.reveal.after_call(ctx, id, &BESIDE_TITLE, SW_SHOW);
     quick.mini_size = Some(used.ceil());
     if focused {
         quick.mini_focused = true;
