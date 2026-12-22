@@ -22,8 +22,6 @@ use super::menu::Item;
 use super::model::ChatLine;
 use super::store::Saved;
 
-#[cfg(test)]
-pub use deck_engine::list::icons::shown_for;
 pub use deck_engine::list::icons::Slot;
 
 pub const SET: &str = "Set an icon\u{2026}";

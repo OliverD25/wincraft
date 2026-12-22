@@ -18,7 +18,6 @@ use crate::plugins::claude_deck::Settings;
 
 const CRAB: &str = "\u{1f980}";
 const TOOLS: &str = "\u{1f6e0}\u{fe0f}";
-const ART: &str = "\u{1f3a8}";
 
 /// p and its fork f and q in Alpha, r in Beta.
 fn family() -> Vec<Chat> {
