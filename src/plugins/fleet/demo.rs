@@ -211,7 +211,7 @@ pub(super) fn scene(
     (shown.chats, shown.saved, chats::favorites())
 }
 
-/// The Tasks view shows the projects unfolded and one task open, once the
+/// The Tasks view shows the projects unfolded, once the
 /// tab has read the invented task lists.
 fn open_tasks(state: &mut DeckUi) {
     static DONE: AtomicBool = AtomicBool::new(false);
@@ -234,9 +234,6 @@ fn unfold_tasks(state: &mut DeckUi) {
     for project in &projects {
         state.tasks.fold(&project.path, false);
     }
-    state.tasks.open = projects
-        .iter()
-        .find_map(|p| p.tasks.first().map(|task| (p.path.clone(), task.number)));
 }
 
 /// What the view needs once, on the window's first read.

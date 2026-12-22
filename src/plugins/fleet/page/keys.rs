@@ -2,7 +2,9 @@
 //! its controls: Open the chat, the tasks, Show all; past the last one Down
 //! scrolls on to the numbers. Home and End go to the first and the last,
 //! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
-//! to the list. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
+//! to the list. Left and Right go to the page beside it, and F5 reads the
+//! task lists again. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
+//! The Tasks page has keys of its own (`walk::keys`).
 
 use egui::{Key, Ui};
 
@@ -10,10 +12,11 @@ use crate::core::ui_bridge::HostChannel;
 
 use super::super::keys::{hide_pressed, step, Asked};
 use super::super::window::DeckUi;
+use super::{walk, Page, PAGES};
 
 /// How far a key scrolls, in points.
-const LINE: f32 = 80.0;
-const SCREEN: f32 = 400.0;
+pub(super) const LINE: f32 = 80.0;
+pub(super) const SCREEN: f32 = 400.0;
 
 /// Gives the keyboard to the right part, or back to the list.
 pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
@@ -40,9 +43,39 @@ pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
     page.scroll_to_control = true;
 }
 
-pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel) -> Asked {
+/// The mouse went down in the right part: the Tasks page takes the
+/// keyboard then, so its keys work right after a click.
+pub fn pressed(ui: &Ui, state: &mut DeckUi) {
+    if state.page.page == Page::Tasks && !state.page.focused {
+        go(ui, state, true);
+    }
+}
+
+/// Left and Right: the page beside this one, when there is one.
+pub(super) fn turn(ui: &Ui, state: &mut DeckUi) -> bool {
+    let pressed = |key: Key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
+    let (left, right) = (pressed(Key::ArrowLeft), pressed(Key::ArrowRight));
+    let at = PAGES.iter().position(|(at, _)| *at == state.page.page);
+    let Some(at) = at.filter(|_| left || right) else {
+        return false;
+    };
+    let next = if left {
+        at.checked_sub(1)
+    } else {
+        Some(at + 1)
+    };
+    let Some((page, _)) = next.and_then(|at| PAGES.get(at)) else {
+        return false;
+    };
+    super::turn_to(state, *page);
+    ui.ctx().request_repaint();
+    true
+}
+
+pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Asked {
     let pressed = |key: Key| ui.input(|i| i.key_pressed(key));
-    if pressed(Key::Escape) {
+    let on_tasks = state.page.page == Page::Tasks;
+    if pressed(Key::Escape) && !on_tasks {
         go(ui, state, false);
         return Asked::default();
     }
@@ -53,6 +86,17 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel) -> Asked {
         quick: ctrl && pressed(Key::Comma),
         hide: ui.input(|i| hide_pressed(&i.events)),
     };
+    if on_tasks {
+        walk::keys::keys(ui, state, to_host, now, false);
+        return asked;
+    }
+    if turn(ui, state) {
+        return asked;
+    }
+    if pressed(Key::F5) {
+        state.tasks.read_now();
+        ui.ctx().request_repaint();
+    }
     let page = &mut state.page;
     let (up, down) = (pressed(Key::ArrowUp), pressed(Key::ArrowDown));
     let next = if up || down {

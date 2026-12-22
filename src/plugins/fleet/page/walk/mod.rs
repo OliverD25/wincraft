@@ -1,0 +1,361 @@
+//! The Tasks page of the right part (stage D10): the user goes through the
+//! tasks of a project step by step. It shows the project of the picked
+//! chat, or the one whose task was opened on the Tasks tab, until a chat is
+//! picked again. Where the right part does not show, the task lies over the
+//! tab's list.
+//!
+//! What the user did is kept by `tasks::walks`: each task has its place, a
+//! tick goes into the task file's box and into Fleet's memory.
+//!
+//! - `list`: every task of the project, and the line to continue.
+//! - `task`: one task; `step` its steps, `note` what looked wrong, `end`
+//!   the report and the options of a decision.
+//! - `pieces`: text with code and links, and what can be copied.
+//! - `words`: the words, the ages and the progress.
+//! - `act`: what a click or a key does.
+//! - `keys`: the keyboard while the page has it.
+
+mod act;
+mod end;
+pub(in crate::plugins::fleet) mod keys;
+mod list;
+mod note;
+mod pieces;
+mod step;
+mod task;
+pub(super) mod words;
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use egui::{vec2, Margin, Rect, ScrollArea, Ui, UiBuilder};
+
+use crate::core::theme::{self, Tokens};
+use crate::core::ui_bridge::HostChannel;
+
+use super::super::model::{group_name, NEW_GROUP};
+use super::super::news::Tab;
+use super::super::rows::Look;
+use super::super::tasks::read::Project;
+use super::super::tasks::{self, Pick};
+use super::super::window::DeckUi;
+use super::view::{self, Task};
+use super::{lines, shown_chat, Page};
+
+/// The page's text is no wider than this, so it stays easy to read.
+const WIDEST: f32 = 812.0;
+const PAD: f32 = 24.0;
+/// In a page narrower than `NARROW`.
+const PAD_LEAST: f32 = 12.0;
+const NARROW: f32 = 420.0;
+const TOP: f32 = 16.0;
+const BOTTOM: f32 = 24.0;
+
+/// What the arrow keys stop on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Stop {
+    /// "Check with the agent", over the tasks.
+    Check,
+    Continue,
+    Row(u32),
+    /// The links over a task.
+    File,
+    Chat,
+    /// A step by its key, an option by its name.
+    Step(String),
+    Choice(String),
+    /// The end card, or "Mark as done".
+    End,
+    Why,
+    Hide,
+}
+
+/// The note about a step that looks wrong, while it is written.
+pub(super) struct Note {
+    pub step: String,
+    pub text: String,
+}
+
+#[derive(Default)]
+pub struct WalkUi {
+    /// The project whose task was opened on the Tasks tab.
+    from_tab: Option<PathBuf>,
+    /// The task that is open, by its project; a project not here shows its
+    /// list.
+    pub(super) open: BTreeMap<PathBuf, u32>,
+    /// The task lies over the list of the Tasks tab.
+    over: bool,
+    /// Where the keys are; None for the place that is next.
+    pub(super) at: Option<Stop>,
+    /// Every stop as drawn last, top to bottom.
+    pub(super) stops: Vec<Stop>,
+    /// The stop as drawn last: a new one is scrolled into view.
+    drawn: Option<Stop>,
+    /// How far the keys ask the page to scroll down, in points.
+    scroll: f32,
+    pub(super) note: Option<Note>,
+    /// The note's field has the keyboard this frame.
+    typing: bool,
+    /// "Why and history" is unfolded.
+    why: bool,
+    /// "Mark as done" was pressed on this task.
+    marked: bool,
+    /// The copy whose button says "Copied", and since when.
+    copied: Option<(usize, f64)>,
+    /// The copy the key C takes next.
+    next_copy: usize,
+    /// The step whose box was changed last, for the line under it.
+    ticked: Option<String>,
+    /// The project and the task that showed last.
+    seen: Option<(PathBuf, Option<u32>)>,
+    /// What a test's clicks would have put on the clipboard and opened.
+    #[cfg(test)]
+    pub clip: Vec<String>,
+    #[cfg(test)]
+    pub links: Vec<String>,
+}
+
+/// What the page shows: a project with its tasks, one of them open or not.
+struct Shown {
+    project: Project,
+    /// Its tasks that are not hidden, ready first.
+    rows: Vec<Task>,
+    number: Option<u32>,
+    /// There is a chat to send a report to.
+    chat: bool,
+}
+
+/// How the page is drawn this frame.
+struct Face<'a> {
+    look: &'a Look<'a>,
+    tokens: &'a Tokens,
+    /// The page has the keyboard.
+    keys: bool,
+    /// The task lists are read now.
+    reading: bool,
+}
+
+impl WalkUi {
+    /// The note's field has the keyboard: no other key acts.
+    pub fn typing(&self) -> bool {
+        self.typing
+    }
+
+    pub fn stop_typing(&mut self) {
+        self.typing = false;
+    }
+
+    /// Whether the page is about a project opened on the Tasks tab.
+    pub fn from_tab(&self) -> bool {
+        self.from_tab.is_some()
+    }
+
+    /// A chat was picked: the page is about its project again.
+    pub fn follow_chat(&mut self) {
+        self.from_tab = None;
+    }
+
+    /// Starts afresh when another project or task shows.
+    fn settle(&mut self, shown: &Shown) {
+        let now = (shown.project.path.clone(), shown.number);
+        if self.seen.as_ref() == Some(&now) {
+            return;
+        }
+        // Back in the list the keys are on the task they came from.
+        let from = self.seen.take().filter(|(path, _)| *path == now.0);
+        self.at = match (from, now.1) {
+            (Some((_, Some(number))), None) => Some(Stop::Row(number)),
+            _ => None,
+        };
+        self.seen = Some(now);
+        self.drawn = None;
+        self.note = None;
+        self.why = false;
+        self.marked = false;
+        self.copied = None;
+        self.next_copy = 0;
+        self.ticked = None;
+    }
+
+    /// Notes the stop the keys are on; whether to scroll to it. Only a new
+    /// one is scrolled to. A task that opens shows its step, and otherwise
+    /// its top.
+    fn arrives(&mut self, stop: &Stop) -> bool {
+        if self.drawn.as_ref() == Some(stop) {
+            return false;
+        }
+        let opens = self.drawn.replace(stop.clone()).is_none();
+        !opens || matches!(stop, Stop::Step(_) | Stop::Row(_))
+    }
+}
+
+/// Whether the open task lies over the Tasks tab's list now.
+pub(in crate::plugins::fleet) fn over(state: &DeckUi) -> bool {
+    let walk = &state.page.walk;
+    let open = walk.from_tab.as_ref();
+    walk.over
+        && !state.page.shown
+        && state.news.tab == Tab::Tasks
+        && open.is_some_and(|path| walk.open.contains_key(path))
+}
+
+/// Opens a task of the Tasks tab: at the right, or over the list.
+pub(in crate::plugins::fleet) fn open_from_tab(state: &mut DeckUi, path: &Path, number: u32) {
+    state.page.walk.from_tab = Some(path.to_path_buf());
+    state.page.walk.over = !state.page.shown;
+    open(state, path, number);
+}
+
+/// Opens a task on the page, which gets the keyboard.
+pub(in crate::plugins::fleet) fn open(state: &mut DeckUi, path: &Path, number: u32) {
+    state.page.page = Page::Tasks;
+    state.page.focused = state.page.shown;
+    state.page.walk.open.insert(path.to_path_buf(), number);
+    if state.page.walk.from_tab() {
+        state.tasks.selected = Some(Pick::Task(path.to_path_buf(), number));
+        state.tasks.scroll_to_selected = true;
+    }
+}
+
+/// The project the page is about: opened on the tab, else the picked
+/// chat's.
+fn project(state: &DeckUi) -> Option<Project> {
+    if let Some(path) = &state.page.walk.from_tab {
+        let mut all = state.tasks.projects.iter().flat_map(|all| all.iter());
+        return all.find(|project| project.path == *path).cloned();
+    }
+    let folder = shown_chat(state)?.folder?;
+    state.tasks.project_of(&folder).cloned()
+}
+
+fn shown(state: &mut DeckUi, now: u64) -> Option<Shown> {
+    let project = project(state)?;
+    let rows = view::rows(&project, &mut state.tasks, now);
+    let walk = &mut state.page.walk;
+    let open = walk.open.get(&project.path).copied();
+    let number = open.filter(|number| rows.iter().any(|row| row.number == *number));
+    if number != open {
+        // An agent closed the task, or the user hid it.
+        walk.open.remove(&project.path);
+    }
+    let chat = project.chat.is_some() || !walk.from_tab() && shown_chat(state).is_some();
+    Some(Shown {
+        project,
+        rows,
+        number,
+        chat,
+    })
+}
+
+/// The name of the project the page was opened for on the Tasks tab, for
+/// the title.
+pub(super) fn title(state: &DeckUi) -> Option<String> {
+    let path = state.page.walk.from_tab.as_ref()?;
+    let name = path.file_name()?;
+    Some(project(state).map_or_else(|| name.to_string_lossy().into_owned(), |p| p.name))
+}
+
+/// How many tasks of the project are ready, for the page's name.
+pub(super) fn ready(state: &DeckUi) -> usize {
+    let Some(project) = project(state) else {
+        return 0;
+    };
+    let hidden = |task: &&tasks::parse::Task| {
+        task.ready && !state.tasks.hidden.is_task_hidden(&project.path, task)
+    };
+    project.tasks.iter().filter(hidden).count()
+}
+
+/// One frame of the page, in the whole of `below`.
+pub(in crate::plugins::fleet) fn show(
+    ui: &mut Ui,
+    below: Rect,
+    look: &Look,
+    state: &mut DeckUi,
+    to_host: &HostChannel,
+) {
+    let Some(shown) = shown(state, look.now) else {
+        state.page.walk.stops.clear();
+        let words = if state.tasks.projects.is_none() {
+            tasks::READING.to_string()
+        } else {
+            nothing(state)
+        };
+        super::middle(ui, below, &words, look.tokens);
+        return;
+    };
+    state.page.walk.settle(&shown);
+    let face = Face {
+        look,
+        tokens: look.tokens,
+        keys: state.page.focused || over(state),
+        reading: state.tasks.reading(),
+    };
+    let down = std::mem::take(&mut state.page.walk.scroll);
+    let name = ("fleet-walk", &shown.project.path, shown.number);
+    let mut part = ui.new_child(UiBuilder::new().id_salt(name).max_rect(below));
+    part.set_clip_rect(below.intersect(ui.clip_rect()));
+    let sides = if below.width() < NARROW {
+        PAD_LEAST
+    } else {
+        PAD
+    };
+    let margin = Margin {
+        left: sides as i8,
+        right: sides as i8,
+        top: TOP as i8,
+        bottom: BOTTOM as i8,
+    };
+    let mut act = None;
+    ScrollArea::vertical()
+        .id_salt(name)
+        .auto_shrink(false)
+        .show(&mut part, |ui| {
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            if down != 0.0 {
+                ui.scroll_with_delta(vec2(0.0, -down));
+            }
+            egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
+                ui.set_max_width(ui.available_width().min(WIDEST));
+                act = match shown.number {
+                    Some(number) => task::show(ui, &shown, number, &face, state),
+                    None => list::show(ui, &shown, &face, state),
+                };
+            });
+        });
+    if let Some(act) = act {
+        let at = ui.input(|i| i.time);
+        act::perform(act, &shown, (look.now, at), state, to_host);
+        ui.ctx().request_repaint();
+    }
+}
+
+/// The words of a project with no task list.
+fn nothing(state: &DeckUi) -> String {
+    let folder = shown_chat(state).and_then(|chat| chat.folder);
+    let project = folder.map_or_else(|| NEW_GROUP.to_string(), |folder| group_name(&folder));
+    let heading = super::words::tasks(&project, &[]);
+    format!("{heading}\n{}", super::words::NO_TASKS)
+}
+
+/// The keyboard's mark on a stop, and the scroll that brings it in view.
+fn mark(ui: &Ui, rect: Rect, stop: &Stop, face: &Face, walk: &mut WalkUi) {
+    if walk.at.as_ref() != Some(stop) {
+        return;
+    }
+    if walk.arrives(stop) {
+        ui.scroll_to_rect(rect.expand(8.0), None);
+    }
+    if face.keys {
+        super::buttons::ring(ui, rect, face.tokens);
+    }
+}
+
+/// A small line in the secondary colour.
+fn small(ui: &mut Ui, words: &str, tokens: &Tokens) {
+    let font = theme::regular(lines::SMALL);
+    lines::wrapped(ui, words, font, tokens.text_secondary, (17.0, 3));
+}
+
+#[cfg(test)]
+mod tests;

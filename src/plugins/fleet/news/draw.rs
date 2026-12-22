@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use egui::text::{LayoutJob, TextWrapping};
-use egui::{pos2, vec2, Color32, CursorIcon, Galley, Painter, Rect, Sense, Stroke, Ui};
+use egui::{pos2, vec2, Color32, CursorIcon, Galley, Painter, Pos2, Rect, Sense, Stroke, Ui};
 
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
@@ -16,6 +16,7 @@ use super::super::find;
 use super::super::list;
 use super::super::model::Line as ChatLine;
 use super::super::open_app::open_chat;
+use super::super::page::walk;
 use super::super::rows::Look;
 use super::super::servers;
 use super::super::stats;
@@ -101,6 +102,7 @@ pub(in crate::plugins::fleet) fn body(
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
         Tab::Waits => super::super::waits::show(&mut list_ui, look, state, to_host, waiting),
+        Tab::Tasks if walk::over(state) => walk::show(&mut list_ui, below, look, state, to_host),
         Tab::Tasks => super::super::tasks::show(&mut list_ui, look, state, to_host),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),
         Tab::Chats if state.find.active() && lines.is_empty() => {
@@ -151,10 +153,33 @@ struct TabWords {
     tab: Tab,
     name: &'static str,
     words: Arc<Galley>,
-    count: Option<Arc<Galley>>,
+    count: Option<Badge>,
     /// Its count is only a dot.
     dot: bool,
     colour: Color32,
+}
+
+/// A count in a filled pill, at a tab's name and at a page's.
+pub(in crate::plugins::fleet) struct Badge {
+    count: Arc<Galley>,
+    pub(in crate::plugins::fleet) width: f32,
+}
+
+impl Badge {
+    pub(in crate::plugins::fleet) fn lay(painter: &Painter, count: &str, tokens: &Tokens) -> Self {
+        let count = galley(painter, count, theme::semibold(SMALL), tokens.window_bg);
+        let width = (count.size().x + 2.0 * BADGE_PAD).max(BADGE_MIN);
+        Self { count, width }
+    }
+
+    /// `at`: the middle of its left end.
+    pub(in crate::plugins::fleet) fn paint(self, painter: &Painter, at: Pos2, colour: Color32) {
+        let size = vec2(self.width, BADGE_H);
+        let pill = Rect::from_min_size(pos2(at.x, at.y - BADGE_H / 2.0), size);
+        painter.rect_filled(pill, BADGE_H / 2.0, colour);
+        let at = pill.center() - self.count.size() / 2.0;
+        painter.galley(at, self.count, Color32::PLACEHOLDER);
+    }
 }
 
 /// What a list too narrow for all tabs leaves out, one step after another.
@@ -168,10 +193,7 @@ enum Less {
 
 impl TabWords {
     fn badge(&self) -> f32 {
-        let wide = |c: &Arc<Galley>| {
-            let badge = (c.size().x + 2.0 * BADGE_PAD).max(BADGE_MIN);
-            PART_GAP + if self.dot { DOT } else { badge }
-        };
+        let wide = |badge: &Badge| PART_GAP + if self.dot { DOT } else { badge.width };
         self.count.as_ref().map_or(0.0, wide)
     }
 
@@ -225,10 +247,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
         } else {
             (theme::regular(TAB_SIZE), tokens.text_secondary)
         };
-        let count = (number > 0).then(|| {
-            let font = theme::semibold(SMALL);
-            galley(&painter, &number.to_string(), font, tokens.window_bg)
-        });
+        let count = (number > 0).then(|| Badge::lay(&painter, &number.to_string(), tokens));
         let dot = less == Less::Dots || less == Less::NewsDot && tab == Tab::News;
         TabWords {
             tab,
@@ -260,7 +279,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
 
     let mut x = strip.left() + STRIP_PAD;
     for one in shown {
-        let (tab, width, badge_w) = (one.tab, one.width(pad), one.badge());
+        let (tab, width) = (one.tab, one.width(pad));
         let on = state.news.tab == tab;
         let rect = Rect::from_min_size(pos2(x, strip.bottom() - 29.0), vec2(width, 29.0));
         let response = ui
@@ -276,11 +295,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             let dot = pos2(at + DOT / 2.0, middle);
             painter.circle_filled(dot, DOT / 2.0, one.colour);
         } else if let Some(count) = one.count {
-            let w = badge_w - PART_GAP;
-            let badge = Rect::from_min_size(pos2(at, middle - BADGE_H / 2.0), vec2(w, BADGE_H));
-            painter.rect_filled(badge, BADGE_H / 2.0, one.colour);
-            let size = count.size();
-            painter.galley(badge.center() - size / 2.0, count, Color32::PLACEHOLDER);
+            count.paint(&painter, pos2(at, middle), one.colour);
         }
         if on {
             let line = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 2.0), rect.max);

@@ -1,8 +1,8 @@
 //! Fleet's Tasks tab: the tasks that wait for the user in each
 //! project's `docs/my-tasks.md`, one row per project with "3 ready ·
-//! 6 waiting"; a project unfolds to its tasks, a task to its text with
-//! Open the file and Open the project's chat. It only reads: a task is
-//! closed in the project's chat ("done N").
+//! 6 waiting"; a project unfolds to its tasks. A task opens on the Tasks
+//! page (`page::walk`), where the user goes through it step by step. A
+//! task is closed in the project's chat ("done N").
 //!
 //! The projects are the folders of the Claude Code chats, each mapped to
 //! its repository's main folder, plus the "Task folders" setting. A
@@ -10,7 +10,12 @@
 //! with 0 and 0). A project with no live chat and a list unchanged for 14
 //! days, and a project the user hid, go into a folded group at the bottom
 //! and do not count. A task can be hidden too. Only WinCraft remembers
-//! it (three Fleet settings); the task list is never written.
+//! it (three Fleet settings).
+//!
+//! A task list is written in one case only: the user ticked a step, with a
+//! click or a key, and only that step's box changes (`tick`; Fleet's
+//! constitution, 1). A list with no boxes, or a step an agent changed
+//! meanwhile, is left as it is, and the tick stays in Fleet's own memory.
 //!
 //! Reading (Principle 5, Free and light): on a short-lived thread, only
 //! while the window draws its tabs, at most every 30 s; a file is parsed
@@ -23,7 +28,9 @@
 //! - `draw`, `draw_old`, `keys`: the tab; `draw_old` is the folded group
 //!   at the bottom and the hide buttons.
 //! - `sort`: the order of the projects and the "Sort:" button.
-//! - `open`: the two buttons.
+//! - `open`: Open the file and Open the project's chat.
+//! - `steps`: a task's text as steps; `progress`, `walks`: what the user
+//!   did in them; `tick`: the box in the file.
 //! - `cli`: `wincraft tasks list`.
 
 pub mod cli;
@@ -50,7 +57,7 @@ use crate::core::claude_sessions;
 
 use super::demo;
 
-pub(super) use draw::show;
+pub(super) use draw::{hide_task, show};
 use hide::{Group, Hidden};
 pub(super) use keys::keys;
 use read::Project;
@@ -82,9 +89,6 @@ const READ_SOON: Duration = Duration::from_secs(3);
 pub enum Pick {
     Project(PathBuf),
     Task(PathBuf, u32),
-    OpenFile(PathBuf, u32),
-    OpenChat(PathBuf, u32),
-    HideTask(PathBuf, u32),
     /// A hidden task's "Show this task".
     ShowTask(PathBuf, u32),
     /// "Hide project", or "Show project" in the bottom group.
@@ -117,10 +121,6 @@ pub enum Line {
     /// The bottom group's title; how many projects it holds.
     Group(usize),
     Task(usize, usize),
-    /// The open task's text.
-    Text(usize, usize),
-    /// The open task's buttons.
-    Buttons(usize, usize),
 }
 
 /// What the reading thread hands back.
@@ -157,8 +157,6 @@ pub struct TasksUi {
     pub hidden_open: BTreeSet<PathBuf>,
     /// The projects the user unfolded, by folder.
     pub unfolded: BTreeSet<PathBuf>,
-    /// The task whose text shows.
-    pub open: Option<(PathBuf, u32)>,
     pub selected: Option<Pick>,
     pub scroll_to_selected: bool,
     /// The picks as drawn last, top to bottom.
@@ -335,11 +333,6 @@ impl TasksUi {
             self.unfolded.insert(project.to_path_buf());
         }
     }
-
-    pub fn toggle_task(&mut self, project: &Path, number: u32) {
-        let key = (project.to_path_buf(), number);
-        self.open = (self.open.as_ref() != Some(&key)).then_some(key);
-    }
 }
 
 /// Clears the busy flag when dropped, also when the thread panics.
@@ -353,11 +346,10 @@ impl Drop for Done {
 
 /// The tab's lines: each normal project, then the bottom group's title
 /// and, when it is open, its projects. A project unfolds to its buttons
-/// and tasks; the open task's text and buttons follow it.
+/// and tasks.
 pub fn lines(
     views: &[View],
     unfolded: &BTreeSet<PathBuf>,
-    open: Option<&(PathBuf, u32)>,
     hidden_open: &BTreeSet<PathBuf>,
     group_open: bool,
 ) -> Vec<Line> {
@@ -376,13 +368,7 @@ pub fn lines(
             continue;
         }
         lines.push(Line::ProjectButtons(at));
-        for (task_at, task) in project.tasks.iter().enumerate() {
-            lines.push(Line::Task(at, task_at));
-            if open.is_some_and(|(path, number)| *path == project.path && *number == task.number) {
-                lines.push(Line::Text(at, task_at));
-                lines.push(Line::Buttons(at, task_at));
-            }
-        }
+        lines.extend((0..project.tasks.len()).map(|task_at| Line::Task(at, task_at)));
         if hidden_open.contains(&project.path) {
             for task_at in 0..view.hidden_tasks.len() {
                 lines.push(Line::HiddenTask(at, task_at));
@@ -392,8 +378,7 @@ pub fn lines(
     lines
 }
 
-/// What the arrow keys stop on, top to bottom. Open the project's chat
-/// only when the project has a chat.
+/// What the arrow keys stop on, top to bottom.
 pub fn picks(views: &[View], lines: &[Line]) -> Vec<Pick> {
     let mut picks = Vec::new();
     for line in lines {
@@ -411,20 +396,10 @@ pub fn picks(views: &[View], lines: &[Line]) -> Vec<Pick> {
                 views[at].project.path.clone(),
                 views[at].project.tasks[task].number,
             )),
-            Line::Buttons(at, task) => {
-                let project = &views[at].project;
-                let (path, number) = (project.path.clone(), project.tasks[task].number);
-                picks.push(Pick::OpenFile(path.clone(), number));
-                if project.chat.is_some() {
-                    picks.push(Pick::OpenChat(path.clone(), number));
-                }
-                picks.push(Pick::HideTask(path, number));
-            }
             Line::HiddenTask(at, task) => picks.push(Pick::ShowTask(
                 views[at].project.path.clone(),
                 views[at].hidden_tasks[task].number,
             )),
-            Line::Text(..) => {}
         }
     }
     picks

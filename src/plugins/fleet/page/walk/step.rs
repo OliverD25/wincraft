@@ -1,0 +1,463 @@
+//! One step of a task: a line when it is through, its words while it is
+//! open, and in a frame, with its copies and buttons, when it is the one
+//! the user is on.
+
+use egui::{
+    pos2, vec2, Color32, CursorIcon, Id, Margin, Pos2, Rect, Response, Sense, Shape, Stroke,
+    StrokeKind, Ui,
+};
+
+use crate::core::theme::{self, Tokens};
+use crate::ui::widgets::text;
+
+use super::super::super::tasks::progress::Stand;
+use super::super::super::tasks::steps::{Piece, Step};
+use super::super::buttons::{Button, Kind};
+use super::super::lines;
+use super::act::Act;
+use super::pieces::{self, lay};
+use super::{note, words, Face, Stop, WalkUi};
+
+/// The room at both sides of a step, as the frame has it.
+pub(super) const SIDE: f32 = 12.0;
+const BOX: f32 = 16.0;
+const BOX_GAP: f32 = 10.0;
+/// The words of a step start here.
+pub(super) const INDENT: f32 = SIDE + BOX + BOX_GAP;
+const SIZE: f32 = 14.0;
+const LINE: f32 = 20.0;
+const OPEN_PAD: f32 = 6.0;
+const DONE_PAD: f32 = 3.0;
+const BIG: f32 = 15.0;
+const BIG_LINE: f32 = 22.0;
+const CODE_PAD: egui::Vec2 = vec2(10.0, 6.0);
+/// "Copied" shows this long, in seconds.
+const COPIED_S: f64 = 1.5;
+
+fn plain_face(tokens: &Tokens) -> pieces::Face {
+    pieces::Face {
+        size: SIZE,
+        line: LINE,
+        colour: tokens.text_primary,
+        strong: tokens.text_primary,
+    }
+}
+
+/// What the user sees when the step worked, and other quiet text.
+pub(super) fn quiet_face(tokens: &Tokens) -> pieces::Face {
+    pieces::Face {
+        colour: tokens.text_secondary,
+        ..plain_face(tokens)
+    }
+}
+
+/// "5. ", or nothing for a step with no number.
+fn lead(step: &Step) -> String {
+    if step.label.is_empty() {
+        String::new()
+    } else {
+        format!("{}. ", step.label)
+    }
+}
+
+/// Text over the width of `ui`; the address of a link that was clicked.
+pub(super) fn paragraph(
+    ui: &mut Ui,
+    lead: (&str, bool),
+    words: &[Piece],
+    face: pieces::Face,
+    (tokens, id): (&Tokens, Id),
+) -> Option<Act> {
+    let laid = lay(
+        ui.painter(),
+        lead,
+        words,
+        face,
+        tokens,
+        ui.available_width(),
+    );
+    let size = vec2(ui.available_width(), laid.galley.size().y);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    laid.paint(ui, rect.min, id).map(Act::Link)
+}
+
+/// The box of a step, to be clicked.
+fn tick_box(ui: &Ui, at: Pos2, stand: &Stand, id: Id, tokens: &Tokens) -> Response {
+    let rect = Rect::from_min_size(at, vec2(BOX, BOX));
+    let response = ui
+        .interact(rect.expand(4.0), id, Sense::click())
+        .on_hover_cursor(CursorIcon::PointingHand);
+    let painter = ui.painter();
+    if response.hovered() {
+        painter.rect_filled(rect, 3.0, tokens.hover_bg);
+    }
+    let colour = match stand {
+        Stand::Open => tokens.text_secondary,
+        Stand::Yours(_) | Stand::Agent => tokens.success,
+        Stand::Wrong(..) => tokens.warning,
+    };
+    let stroke = Stroke::new(1.3, colour);
+    painter.rect_stroke(rect, 3.0, stroke, StrokeKind::Inside);
+    match stand {
+        Stand::Open => {}
+        Stand::Yours(_) | Stand::Agent => {
+            let point = |x: f32, y: f32| rect.min + vec2(x, y);
+            let tick = vec![point(4.0, 8.4), point(6.9, 11.2), point(12.0, 5.2)];
+            painter.add(Shape::line(tick, Stroke::new(1.6, colour)));
+        }
+        Stand::Wrong(..) => {
+            let font = theme::semibold(lines::SMALL);
+            let sign = lines::cut(painter, "!", font, colour, BOX);
+            let at = rect.center() - sign.size() / 2.0;
+            painter.galley(at, sign, Color32::PLACEHOLDER);
+        }
+    }
+    response
+}
+
+/// What a click on the box does.
+fn box_act(step: &Step, stand: &Stand) -> Act {
+    let key = step.key.clone();
+    match stand {
+        Stand::Open => Act::Done(key),
+        _ => Act::Undo(key),
+    }
+}
+
+fn id(ui: &Ui, step: &Step, part: &str) -> Id {
+    ui.id().with(("fleet-step", &step.key, part))
+}
+
+/// A step that is through: one line, with who ticked it and when. What the
+/// user wrote about a wrong one shows whole.
+pub(super) fn through(
+    ui: &mut Ui,
+    step: &Step,
+    stand: &Stand,
+    (tokens, now): (&Tokens, u64),
+) -> Option<Act> {
+    let painter = ui.painter().clone();
+    let width = ui.available_width();
+    let when = match stand {
+        Stand::Yours(at) => format!("you, {}", words::moment(*at, now)),
+        Stand::Wrong(at, _) => format!("looks wrong, {}", words::moment(*at, now)),
+        _ => words::by_agent(step.proof.as_deref()),
+    };
+    let grey = tokens.text_secondary;
+    let font = theme::regular(lines::SMALL);
+    let when = lines::cut(&painter, &when, font, grey, width * 0.4);
+    let room = width - INDENT - SIDE - when.size().x - 12.0;
+    let title = format!("{}{}", lead(step), pieces::plain(&step.words));
+    let font = theme::regular(SIZE);
+    let title = match stand {
+        Stand::Wrong(_, wrote) if !wrote.is_empty() => {
+            let mut job = text::job(&title, font.clone(), grey, Some(LINE));
+            let format = text::format(font, tokens.warning, Some(LINE));
+            job.append(&format!("  {}{wrote}", words::YOU_WROTE), 0.0, format);
+            job.wrap = egui::text::TextWrapping {
+                max_width: room.max(1.0),
+                ..Default::default()
+            };
+            painter.layout_job(job)
+        }
+        _ => lines::cut(&painter, &title, font, grey, room),
+    };
+    let height = title.size().y.max(LINE) + 2.0 * DONE_PAD;
+    let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    hover(ui, rect, &response, tokens);
+    let first = rect.top() + DONE_PAD + LINE / 2.0;
+    let at = pos2(rect.left() + SIDE, first - BOX / 2.0);
+    let ticked = tick_box(ui, at, stand, id(ui, step, "box"), tokens);
+    let top = if title.rows.len() > 1 {
+        rect.top() + DONE_PAD
+    } else {
+        first - title.size().y / 2.0
+    };
+    let elided = title.elided;
+    let left = rect.left() + INDENT;
+    painter.galley(pos2(left, top), title, Color32::PLACEHOLDER);
+    let at = pos2(
+        rect.right() - SIDE - when.size().x,
+        first - when.size().y / 2.0,
+    );
+    painter.galley(at, when, Color32::PLACEHOLDER);
+    let clicked = response.clicked();
+    match &step.proof {
+        Some(proof) if *stand == Stand::Agent => {
+            response.on_hover_text(proof);
+        }
+        _ if elided => {
+            response.on_hover_text(pieces::plain(&step.words));
+        }
+        _ => {}
+    }
+    if ticked.clicked() {
+        return Some(box_act(step, stand));
+    }
+    clicked.then(|| Act::On(Stop::Step(step.key.clone())))
+}
+
+fn hover(ui: &Ui, rect: Rect, response: &Response, tokens: &Tokens) {
+    if response.hovered() {
+        ui.painter().rect_filled(rect, 4.0, tokens.hover_bg);
+    }
+}
+
+/// A step still to do that the user is not on yet.
+pub(super) fn open(ui: &mut Ui, step: &Step, tokens: &Tokens) -> Option<Act> {
+    let painter = ui.painter().clone();
+    let width = ui.available_width();
+    let room = width - INDENT - SIDE;
+    let face = plain_face(tokens);
+    let title = lay(
+        &painter,
+        (&lead(step), false),
+        &step.words,
+        face,
+        tokens,
+        room,
+    );
+    let boxes: Vec<Code> = pieces::fences(&step.words)
+        .map(|words| Code::lay(ui, words, room, 0.0, tokens))
+        .collect();
+    let see = (!step.see.is_empty()).then(|| {
+        let face = quiet_face(tokens);
+        lay(
+            &painter,
+            (words::YOU_SEE, false),
+            &step.see,
+            face,
+            tokens,
+            room,
+        )
+    });
+    let mut height = 2.0 * OPEN_PAD + title.galley.size().y;
+    height += boxes.iter().map(|code| code.height + 8.0).sum::<f32>();
+    height += see.as_ref().map_or(0.0, |see| 4.0 + see.galley.size().y);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+    hover(ui, rect, &response, tokens);
+    let mut y = rect.top() + OPEN_PAD;
+    let left = rect.left() + INDENT;
+    let at = pos2(rect.left() + SIDE, y + (LINE - BOX) / 2.0);
+    let ticked = tick_box(ui, at, &Stand::Open, id(ui, step, "box"), tokens);
+    let after = title.galley.size().y;
+    let mut link = title.paint(ui, pos2(left, y), id(ui, step, "words"));
+    y += after;
+    for code in boxes {
+        let height = code.height;
+        code.paint(
+            ui,
+            Rect::from_min_size(pos2(left, y + 8.0), vec2(room, height)),
+        );
+        y += height + 8.0;
+    }
+    if let Some(see) = see {
+        link = link.or(see.paint(ui, pos2(left, y + 4.0), id(ui, step, "see")));
+    }
+    if ticked.clicked() {
+        return Some(box_act(step, &Stand::Open));
+    }
+    if let Some(url) = link {
+        return Some(Act::Link(url));
+    }
+    let on = || Act::On(Stop::Step(step.key.clone()));
+    response.clicked().then(on)
+}
+
+/// The fenced blocks of a text, each in its box.
+pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens) {
+    for words in pieces::fences(words) {
+        ui.add_space(8.0);
+        let width = ui.available_width();
+        let code = Code::lay(ui, words, width, 0.0, tokens);
+        let size = vec2(width, code.height);
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+        code.paint(ui, rect);
+    }
+}
+
+/// A command or a text in its box, laid out.
+struct Code {
+    words: std::sync::Arc<egui::Galley>,
+    height: f32,
+    tokens: Tokens,
+}
+
+impl Code {
+    /// `side`: the room a button at the right needs.
+    fn lay(ui: &Ui, words: &str, width: f32, side: f32, tokens: &Tokens) -> Self {
+        let font = theme::mono(lines::SIZE);
+        let mut job = text::job(words, font, tokens.text_primary, Some(18.0));
+        job.wrap = egui::text::TextWrapping {
+            max_width: (width - 2.0 * CODE_PAD.x - side).max(1.0),
+            break_anywhere: true,
+            ..Default::default()
+        };
+        let words = ui.painter().layout_job(job);
+        let height = words.size().y.max(22.0) + 2.0 * CODE_PAD.y;
+        Self {
+            words,
+            height,
+            tokens: tokens.clone(),
+        }
+    }
+
+    fn paint(self, ui: &Ui, rect: Rect) {
+        let painter = ui.painter();
+        painter.rect_filled(rect, 4.0, self.tokens.sunken_bg());
+        let line = theme::line(ui.ctx(), self.tokens.border);
+        painter.rect_stroke(rect, 4.0, line, StrokeKind::Inside);
+        let size = self.words.size();
+        let at = pos2(rect.left() + CODE_PAD.x, rect.center().y - size.y / 2.0);
+        painter.galley(at, self.words, Color32::PLACEHOLDER);
+    }
+}
+
+/// The buttons Copy of the step the user is on: one for each command or
+/// text. The key C is on the one it copies next.
+fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Option<Act> {
+    let all = pieces::copies(step);
+    if walk.next_copy >= all.len() {
+        walk.next_copy = 0;
+    }
+    let at = ui.input(|i| i.time);
+    let copied = walk.copied.filter(|(_, since)| at - since < COPIED_S);
+    if let Some((_, since)) = copied {
+        let left = (since + COPIED_S - at).max(0.0);
+        let left = std::time::Duration::from_secs_f64(left);
+        ui.ctx().request_repaint_after(left);
+    }
+    let mut act = None;
+    for (place, words) in all.into_iter().enumerate() {
+        ui.add_space(8.0);
+        let button = match copied {
+            Some((done, _)) if done == place => Button::small(super::words::COPIED, ""),
+            _ if place == walk.next_copy => {
+                Button::small(super::words::COPY, super::words::COPY_KEY)
+            }
+            _ => Button::small(super::words::COPY, ""),
+        };
+        let size = button.size(ui.painter());
+        let width = ui.available_width();
+        let code = Code::lay(ui, words, width, size.x + 8.0, tokens);
+        let (rect, _) = ui.allocate_exact_size(vec2(width, code.height), Sense::hover());
+        code.paint(ui, rect);
+        let at = pos2(rect.right() - 8.0 - size.x, rect.top() + CODE_PAD.y);
+        let id = id(ui, step, "copy").with(place);
+        if button.put(ui, at, id, tokens).clicked() {
+            act = Some(Act::Copy(place, words.to_string()));
+        }
+        ui.add_space(2.0);
+    }
+    act
+}
+
+/// The step the user is on. `chat`: there is a chat for the report.
+pub(super) fn framed(
+    ui: &mut Ui,
+    step: &Step,
+    stand: &Stand,
+    (face, chat): (&Face, bool),
+    walk: &mut WalkUi,
+) -> Option<Act> {
+    let tokens = face.tokens;
+    let noting = walk.note.as_ref().is_some_and(|note| note.step == step.key);
+    let wrong = Stand::Wrong(0, String::new());
+    let (colour, boxed) = if noting {
+        (tokens.warning, &wrong)
+    } else if matches!(stand, Stand::Wrong(..)) {
+        (tokens.warning, stand)
+    } else {
+        (tokens.accent, stand)
+    };
+    ui.add_space(6.0);
+    let mut act = None;
+    let frame = egui::Frame::NONE
+        .fill(tokens.panel_bg)
+        .stroke(theme::stroke(ui.ctx(), 1.5, colour))
+        .corner_radius(6.0)
+        .inner_margin(Margin {
+            left: (INDENT - 1.0) as i8,
+            right: 11,
+            top: 11,
+            bottom: 11,
+        });
+    let shown = frame.show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        let big = pieces::Face {
+            size: BIG,
+            line: BIG_LINE,
+            ..plain_face(tokens)
+        };
+        let title = pieces::before_box(&step.words);
+        let part = (tokens, id(ui, step, "words"));
+        act = paragraph(ui, (&lead(step), false), title, big, part);
+        act = copies(ui, step, tokens, walk).or(act.take());
+        if !step.see.is_empty() {
+            ui.add_space(4.0);
+            let part = (tokens, id(ui, step, "see"));
+            let see = paragraph(
+                ui,
+                (words::YOU_SEE, true),
+                &step.see,
+                quiet_face(tokens),
+                part,
+            );
+            act = see.or(act.take());
+            fences(ui, &step.see, tokens);
+        }
+        if noting {
+            act = note::show(ui, face, chat, walk).or(act.take());
+            return;
+        }
+        if let Stand::Wrong(_, wrote) = stand {
+            if !wrote.is_empty() {
+                ui.add_space(4.0);
+                let words = format!("{}{wrote}", words::YOU_WROTE);
+                let font = theme::regular(SIZE);
+                lines::wrapped(ui, &words, font, tokens.warning, (LINE, 6));
+            }
+        }
+        ui.add_space(12.0);
+        act = buttons(ui, step, stand, tokens).or(act.take());
+    });
+    let rect = shown.response.rect;
+    let at = rect.min + vec2(SIDE, 12.0 + (BIG_LINE - BOX) / 2.0);
+    if tick_box(ui, at, boxed, id(ui, step, "box"), tokens).clicked() && !noting {
+        act = Some(box_act(step, stand));
+    }
+    if walk.arrives(&Stop::Step(step.key.clone())) {
+        ui.scroll_to_rect(rect.expand(8.0), None);
+    }
+    ui.add_space(6.0);
+    act
+}
+
+fn buttons(ui: &mut Ui, step: &Step, stand: &Stand, tokens: &Tokens) -> Option<Act> {
+    let mut act = None;
+    let key = || step.key.clone();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+        let ticked = matches!(stand, Stand::Yours(_) | Stand::Agent);
+        let (words, kind) = if ticked {
+            (words::UNDO, Kind::Plain)
+        } else {
+            (words::DONE, Kind::Main)
+        };
+        if Button::new(words, words::SPACE, kind)
+            .add(ui, tokens)
+            .clicked()
+        {
+            act = Some(if ticked {
+                Act::Undo(key())
+            } else {
+                Act::Done(key())
+            });
+        }
+        let wrong = Button::new(super::words::WRONG, super::words::WRONG_KEY, Kind::Plain);
+        if wrong.add(ui, tokens).clicked() {
+            act = Some(Act::Wrong(key()));
+        }
+    });
+    act
+}

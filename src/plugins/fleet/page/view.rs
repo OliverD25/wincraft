@@ -17,8 +17,10 @@ use super::super::model::{group_name, Chat, Fill, Mark, NEW_GROUP};
 use super::super::stats::split::{self, Hue};
 use super::super::stats::view::{day_label, percent};
 use super::super::tasks::hide::Hidden;
+use super::super::tasks::progress::{self, Counts};
 use super::super::tasks::read::Project;
 use super::super::tasks::{self, TasksUi};
+use super::walk;
 use super::words;
 
 const DAY_MIN: f32 = 24.0 * 60.0;
@@ -33,7 +35,6 @@ pub struct Given<'a> {
     pub stats: Option<Arc<SessionStats>>,
     pub usage: Option<Arc<Snapshot>>,
     pub chat_of: &'a HashMap<String, String>,
-    pub tasks: &'a TasksUi,
     pub now: u64,
 }
 
@@ -46,11 +47,16 @@ pub struct Key {
     usage: Option<usize>,
     projects: Option<usize>,
     hidden: Hidden,
+    walked: Vec<Walked>,
     second: u64,
 }
 
+/// What tells that the user went on in a task: its number, its last tick,
+/// its report, and how many steps have a word of theirs.
+type Walked = (u32, u64, Option<u64>, usize);
+
 impl Given<'_> {
-    pub fn key(&self) -> Key {
+    pub fn key(&self, tasks: &TasksUi) -> Key {
         fn at<T>(shared: Option<&Arc<T>>) -> Option<usize> {
             shared.map(|shared| Arc::as_ptr(shared) as usize)
         }
@@ -59,11 +65,24 @@ impl Given<'_> {
             knows: self.knows,
             stats: at(self.stats.as_ref()),
             usage: at(self.usage.as_ref()),
-            projects: at(self.tasks.projects.as_ref()),
-            hidden: self.tasks.hidden.clone(),
+            projects: at(tasks.projects.as_ref()),
+            hidden: tasks.hidden.clone(),
+            walked: walked(self.chat, tasks),
             second: self.now / 1000,
         }
     }
+}
+
+fn walked(chat: &Chat, tasks: &TasksUi) -> Vec<Walked> {
+    let project = chat.folder.as_deref().and_then(|at| tasks.project_of(at));
+    let Some(project) = project else {
+        return Vec::new();
+    };
+    let one = |task: &tasks::parse::Task| {
+        let walk = tasks.walk(&project.path, task.number)?;
+        Some((task.number, walk.last, walk.reported, walk.said.len()))
+    };
+    project.tasks.iter().filter_map(one).collect()
 }
 
 pub struct View {
@@ -95,11 +114,12 @@ pub enum Plan {
 #[derive(Debug, Default, PartialEq)]
 pub struct Tasks {
     pub project: String,
-    /// The project's folder and its task list; None when it has none.
+    /// The project's folder; None when it has no task list.
     pub path: Option<PathBuf>,
-    pub file: PathBuf,
     /// Ready first, then waiting, each in the file's order.
     pub rows: Vec<Task>,
+    /// "12 min ago": when the task list changed.
+    pub changed: Option<String>,
     /// The lists were not read yet.
     pub reading: bool,
 }
@@ -109,11 +129,12 @@ pub struct Task {
     pub number: u32,
     pub words: String,
     pub ready: bool,
-    /// Its kind, or what it waits for.
+    /// Its kind, what it waits for, or "Reported 21:52".
     pub side: String,
+    /// How far the user or an agent went through its steps.
+    pub begun: Option<Counts>,
     /// The user's own time for it, from the brackets of its heading.
     pub minutes: Option<u32>,
-    pub line: usize,
 }
 
 #[derive(Debug, PartialEq)]
@@ -173,7 +194,7 @@ pub struct Week {
     pub hours: [String; 3],
 }
 
-pub fn build(given: &Given, engine: &Engine) -> View {
+pub fn build(given: &Given, tasks: &mut TasksUi, engine: &Engine) -> View {
     let Given { chat, now, .. } = *given;
     let stats = given.stats.as_deref().filter(|stats| !stats.missing);
     let knows = given.knows && !given.stats.as_ref().is_some_and(|stats| stats.missing);
@@ -186,7 +207,7 @@ pub fn build(given: &Given, engine: &Engine) -> View {
         asks: chat.mark.asks_user(),
         text: chat.full.clone().or_else(|| chat.text.clone()),
         plan: plan(knows, stats),
-        tasks: tasks_of(chat, given.tasks),
+        tasks: tasks_of(chat, tasks, now),
         context: context(chat, knows, read),
         used: used(given, knows, read, engine),
         activity: activity(knows, read, now),
@@ -225,9 +246,9 @@ pub fn done(steps: &[Step]) -> usize {
     steps.iter().filter(|s| s.state == StepState::Done).count()
 }
 
-fn tasks_of(chat: &Chat, tasks: &TasksUi) -> Tasks {
+fn tasks_of(chat: &Chat, tasks: &mut TasksUi, now: u64) -> Tasks {
     let folder = chat.folder.as_deref();
-    let project = folder.and_then(|folder| tasks.project_of(folder));
+    let project = folder.and_then(|folder| tasks.project_of(folder)).cloned();
     let Some(project) = project else {
         return Tasks {
             project: folder.map_or_else(|| NEW_GROUP.to_string(), group_name),
@@ -235,38 +256,39 @@ fn tasks_of(chat: &Chat, tasks: &TasksUi) -> Tasks {
             ..Tasks::default()
         };
     };
-    let rows = rows(project, &tasks.hidden);
     Tasks {
-        project: project.name.clone(),
-        path: Some(project.path.clone()),
-        file: project.file.clone(),
-        rows,
+        rows: rows(&project, tasks, now),
+        changed: walk::words::since(project.modified, now),
+        project: project.name,
+        path: Some(project.path),
         reading: false,
     }
 }
 
-fn rows(project: &Project, hidden: &Hidden) -> Vec<Task> {
+/// The open tasks of a project without the hidden ones, ready first, each
+/// in the file's order.
+pub fn rows(project: &Project, tasks: &mut TasksUi, now: u64) -> Vec<Task> {
+    let shown = |task: &&tasks::parse::Task| !tasks.hidden.is_task_hidden(&project.path, task);
+    let shown: Vec<&tasks::parse::Task> = project.tasks.iter().filter(shown).collect();
     let row = |task: &tasks::parse::Task| {
         let (title, minutes) = tasks::parse::title_and_minutes(&task.title);
+        let body = tasks.body(project, task.number);
+        let walk = tasks.walk(&project.path, task.number);
+        let counts = body.map(|body| progress::counts(&body, walk));
         Task {
             number: task.number,
             words: format!("{}. {title}", task.number),
             ready: task.ready,
-            side: if task.ready {
-                task.kind.clone().unwrap_or_default()
-            } else {
-                words::reason(task.state.as_deref())
+            side: match walk.and_then(|walk| walk.reported) {
+                Some(at) => walk::words::reported(at, now),
+                None if task.ready => task.kind.clone().unwrap_or_default(),
+                None => words::reason(task.state.as_deref()),
             },
+            begun: counts.filter(|counts| counts.done + counts.wrong > 0),
             minutes,
-            line: task.line,
         }
     };
-    let mut rows: Vec<Task> = project
-        .tasks
-        .iter()
-        .filter(|task| !hidden.is_task_hidden(&project.path, task))
-        .map(row)
-        .collect();
+    let mut rows: Vec<Task> = shown.into_iter().map(row).collect();
     rows.sort_by_key(|task| !task.ready);
     rows
 }

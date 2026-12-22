@@ -1,6 +1,7 @@
 //! The right part of Fleet's window: the page of the picked chat (design
 //! section 27, layout C, "work first"). A title, a row of page names, and
-//! under it the page. It follows the chat picked last, also while a group
+//! under it the page: Stats about the chat, or Tasks with the tasks of its
+//! project. It follows the chat picked last, also while a group
 //! or another tab is picked, and never the mouse.
 //!
 //! What the list knows shows at once. The rest is read from the chat's
@@ -10,14 +11,19 @@
 //! - `view`: what the page says, worked out without drawing.
 //! - `words`: its words and short numbers.
 //! - `work`: the question, the session's plan and the user's tasks.
+//! - `rows`, `buttons`: the rows and buttons of both pages.
+//! - `walk`: the Tasks page, a task step by step.
 //! - `numbers`: the slim column of numbers.
 //! - `lines`: the few things both are drawn with.
 //! - `keys`: the keyboard while the right part has it.
 
+mod buttons;
 pub(super) mod keys;
 mod lines;
 mod numbers;
+mod rows;
 mod view;
+pub(super) mod walk;
 mod words;
 mod work;
 
@@ -37,9 +43,9 @@ use crate::ui::widgets::text;
 use super::keep;
 use super::marks;
 use super::model::{Chat, Mark};
+use super::news::draw::{Badge, TABS};
 use super::news::Tab;
 use super::rows::Look;
-use super::tasks;
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
 use view::{Given, Key, View};
@@ -61,17 +67,23 @@ const NAMES: f32 = 30.0;
 const NAMES_PAD: f32 = 14.0;
 const NAME_PAD: f32 = 10.0;
 const NAME: f32 = 13.0;
+const BADGE_GAP: f32 = 6.0;
 const PAD: f32 = 24.0;
 const NUMBERS_PAD: f32 = 20.0;
+
+/// "4 of 9" and "Reported 21:52" at a task, also on the Tasks tab.
+pub(super) use walk::words::reported;
+pub(super) use words::of as through;
 
 /// The pages of the right part, in the order of their names.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Page {
     #[default]
     Stats,
+    Tasks,
 }
 
-const PAGES: [(Page, &str); 1] = [(Page::Stats, words::STATS)];
+const PAGES: [(Page, &str); 2] = [(Page::Stats, words::STATS), (Page::Tasks, words::TASKS)];
 
 /// What the keyboard stops on in the right part.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,6 +113,7 @@ pub struct PageUi {
     /// The right part has the keyboard.
     pub focused: bool,
     page: Page,
+    pub(super) walk: walk::WalkUi,
     /// The chat picked last, and when, in the window's own time.
     pub(super) chat: Option<String>,
     picked_at: f64,
@@ -128,6 +141,7 @@ impl PageUi {
     pub fn let_go(&mut self) {
         self.shown = false;
         self.focused = false;
+        self.walk.stop_typing();
         self.book = None;
         self.looked = false;
     }
@@ -188,7 +202,10 @@ impl PageUi {
 /// What the page asks for, done after drawing.
 enum Act {
     Open,
-    Task(usize),
+    /// Opens a task on the Tasks page.
+    Task(u32),
+    /// Reads the task lists again.
+    Read,
     ShowAll,
 }
 
@@ -199,7 +216,23 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     let at = ui.input(|i| i.time);
     let target = state.selected.as_ref();
     let target = target.and_then(|pick| state.servers.target(pick));
+    let before = state.page.chat.clone();
     state.page.follow(state.selected.as_ref(), target, at);
+    let another = state.page.chat != before && state.news.tab != Tab::Tasks;
+    if another || clicked_chat(ui, full, state) {
+        state.page.walk.follow_chat();
+    }
+    let names = Rect::from_min_size(
+        pos2(full.left(), full.top() + TITLE_ROW),
+        vec2(full.width(), NAMES),
+    );
+    let below = Rect::from_min_max(pos2(full.left(), names.bottom()), full.max);
+    let on_tasks = state.page.page == Page::Tasks;
+    if let Some(project) = walk::title(state).filter(|_| on_tasks) {
+        title(ui, full, &project, None, look);
+        names_of_pages(ui, names, state, look.tokens);
+        return walk::show(ui, below, look, state, to_host);
+    }
     let Some(chat) = shown_chat(state) else {
         state.page.controls.clear();
         let id = state.page.chat.as_ref();
@@ -212,19 +245,38 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         }
         return;
     };
+    if on_tasks {
+        title(ui, full, &chat.title, Some(chat.mark), look);
+        names_of_pages(ui, names, state, look.tokens);
+        return walk::show(ui, below, look, state, to_host);
+    }
     let view = view_of(ui, &chat, look, state, at);
     title(ui, full, &view.title, Some(view.mark), look);
-    let names = Rect::from_min_size(
-        pos2(full.left(), full.top() + TITLE_ROW),
-        vec2(full.width(), NAMES),
-    );
-    names_of_pages(ui, names, &mut state.page, look.tokens);
-    let below = Rect::from_min_max(pos2(full.left(), names.bottom()), full.max);
-    let act = match state.page.page {
-        Page::Stats => stats(ui, below, &view, look, &mut state.page),
-    };
+    names_of_pages(ui, names, state, look.tokens);
+    let reading = state.tasks.reading();
+    let act = stats(ui, below, &view, (look, reading), &mut state.page);
     if let Some(act) = act {
         perform(act, &chat, &view, state, to_host);
+        ui.ctx().request_repaint();
+    }
+}
+
+/// A click in the list on the chat that is picked already. `full`: the
+/// right part, right of the list.
+fn clicked_chat(ui: &Ui, full: Rect, state: &DeckUi) -> bool {
+    let chats = matches!(state.news.tab, Tab::Chats | Tab::Waits);
+    let in_list = |at: egui::Pos2| at.x < full.left() && at.y > full.top() + TABS;
+    chats
+        && matches!(state.selected, Some(Pick::Chat(_)))
+        && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(in_list))
+}
+
+/// Turns to a page. The Stats page is about the picked chat, so a project
+/// opened on the Tasks tab is left then.
+fn turn_to(state: &mut DeckUi, page: Page) {
+    state.page.page = page;
+    if page == Page::Stats && shown_chat(state).is_some() {
+        state.page.walk.follow_chat();
     }
 }
 
@@ -251,10 +303,9 @@ fn view_of(ui: &Ui, chat: &Chat, look: &Look, state: &mut DeckUi, at: f64) -> Ar
         stats: state.page.stats.clone(),
         usage: state.stats.latest.clone(),
         chat_of: &state.stats.chat_of,
-        tasks: &state.tasks,
         now: look.now,
     };
-    let key = given.key();
+    let key = given.key(&state.tasks);
     if let Some((built, view)) = &state.page.view {
         if *built == key {
             return Arc::clone(view);
@@ -264,7 +315,7 @@ fn view_of(ui: &Ui, chat: &Chat, look: &Look, state: &mut DeckUi, at: f64) -> Ar
         // The chat went on, and its file is read a moment later.
         ui.ctx().request_repaint_after(READ_AFTER);
     }
-    let view = Arc::new(view::build(&given, engine));
+    let view = Arc::new(view::build(&given, &mut state.tasks, engine));
     state.page.view = Some((key, Arc::clone(&view)));
     view
 }
@@ -301,30 +352,39 @@ fn title(ui: &Ui, full: Rect, name: &str, mark: Option<Mark>, look: &Look) {
     );
 }
 
-/// The strip with the names of the pages, as the tabs at the left.
-fn names_of_pages(ui: &Ui, strip: Rect, page: &mut PageUi, tokens: &Tokens) {
+/// The strip with the names of the pages, as the tabs at the left. Tasks
+/// has the count of the project's ready tasks.
+fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     let painter = ui.painter();
     painter.hline(
         strip.x_range(),
         strip.bottom() - 0.5,
         theme::line(ui.ctx(), tokens.border),
     );
+    let ready = walk::ready(state);
     let mut x = strip.left() + NAMES_PAD;
     for (at, name) in PAGES {
-        let on = page.page == at;
+        let on = state.page.page == at;
         let (font, colour) = if on {
             (theme::semibold(NAME), tokens.text_primary)
         } else {
             (theme::regular(NAME), tokens.text_secondary)
         };
         let words = painter.layout_job(text::job(name, font, colour, None));
-        let size = vec2(words.size().x + 2.0 * NAME_PAD, NAMES - 1.0);
+        let count = (at == Page::Tasks && ready > 0).then(|| ready.to_string());
+        let badge = count.map(|count| Badge::lay(painter, &count, tokens));
+        let more = badge.as_ref().map_or(0.0, |badge| BADGE_GAP + badge.width);
+        let wide = words.size().x + more;
+        let size = vec2(wide + 2.0 * NAME_PAD, NAMES - 1.0);
         let rect = Rect::from_min_size(pos2(x, strip.top()), size);
         let response = ui
             .interact(rect, ui.id().with(("fleet-page", name)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
         if response.clicked() {
-            page.page = at;
+            turn_to(state, at);
+            // A click on Tasks gives it the keyboard, as one in the page.
+            state.page.focused = at == Page::Tasks;
+            ui.ctx().request_repaint();
         }
         if on {
             let line = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 2.0), rect.max);
@@ -332,8 +392,15 @@ fn names_of_pages(ui: &Ui, strip: Rect, page: &mut PageUi, tokens: &Tokens) {
         } else if response.hovered() {
             painter.rect_filled(rect, 4.0, tokens.hover_bg);
         }
-        let place = rect.center() - words.size() / 2.0;
+        let place = pos2(
+            rect.left() + NAME_PAD,
+            rect.center().y - words.size().y / 2.0,
+        );
+        let after = place.x + words.size().x + BADGE_GAP;
         painter.galley(place, words, Color32::PLACEHOLDER);
+        if let Some(badge) = badge {
+            badge.paint(painter, pos2(after, rect.center().y), tokens.accent);
+        }
         x = rect.right() + 2.0;
     }
 }
@@ -356,7 +423,13 @@ fn middle(ui: &Ui, full: Rect, words: &str, tokens: &Tokens) {
 
 /// The Stats page: the work at the left and the numbers in a slim column
 /// beside it, or all in one column that scrolls when there is less room.
-fn stats(ui: &mut Ui, below: Rect, view: &View, look: &Look, page: &mut PageUi) -> Option<Act> {
+fn stats(
+    ui: &mut Ui,
+    below: Rect,
+    view: &View,
+    (look, reading): (&Look, bool),
+    page: &mut PageUi,
+) -> Option<Act> {
     let tokens = look.tokens;
     let down = std::mem::take(&mut page.scroll);
     let chat = page.chat.clone();
@@ -387,7 +460,7 @@ fn stats(ui: &mut Ui, below: Rect, view: &View, look: &Look, page: &mut PageUi) 
         );
         scroll(ui, left, "fleet-work", &mut |ui| {
             act = padded(ui, PAD, |ui| {
-                work::show(ui, view, Some(below.height()), tokens, page)
+                work::show(ui, view, Some(below.height()), (look, reading), page)
             });
         });
         scroll(ui, right, "fleet-numbers", &mut |ui| {
@@ -396,7 +469,9 @@ fn stats(ui: &mut Ui, below: Rect, view: &View, look: &Look, page: &mut PageUi) 
         return act;
     }
     scroll(ui, below, "fleet-page", &mut |ui| {
-        act = padded(ui, PAD, |ui| work::show(ui, view, None, tokens, page));
+        act = padded(ui, PAD, |ui| {
+            work::show(ui, view, None, (look, reading), page)
+        });
         let top = ui.cursor().top();
         let back = ui.painter().add(egui::Shape::Noop);
         padded(ui, PAD, |ui| numbers::show(ui, view, tokens));
@@ -427,11 +502,12 @@ fn padded<R>(ui: &mut Ui, sides: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
 fn perform(act: Act, chat: &Chat, view: &View, state: &mut DeckUi, to_host: &HostChannel) {
     match act {
         Act::Open => keep::open(chat, to_host),
-        Act::Task(line) => {
-            #[cfg(test)]
-            state.page.opened.push((view.tasks.file.clone(), line));
-            tasks::open::file(&view.tasks.file, line);
+        Act::Task(number) => {
+            if let Some(path) = &view.tasks.path {
+                walk::open(state, path, number);
+            }
         }
+        Act::Read => state.tasks.read_now(),
         Act::ShowAll => {
             if let Some(path) = &view.tasks.path {
                 state.tasks.reveal(path);
@@ -456,8 +532,8 @@ fn press(control: &Control, state: &mut DeckUi, to_host: &HostChannel) {
         Control::ShowAll => Some(Act::ShowAll),
         Control::Task(number) => {
             let mut rows = view.tasks.rows.iter();
-            let row = rows.find(|task| task.number == *number);
-            row.map(|task| Act::Task(task.line))
+            let listed = rows.any(|task| task.number == *number);
+            listed.then_some(Act::Task(*number))
         }
     };
     if let Some(act) = act {

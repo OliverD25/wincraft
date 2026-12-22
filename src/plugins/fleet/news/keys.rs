@@ -21,6 +21,7 @@ use crate::core::ui_bridge::HostChannel;
 use super::super::find;
 use super::super::keys::{self, Asked};
 use super::super::model::Line as ChatLine;
+use super::super::page::walk;
 use super::super::window::DeckUi;
 use super::draw::{open_block, open_item};
 use super::view::{self, Folds, Head};
@@ -90,6 +91,12 @@ pub(in crate::plugins::fleet) fn keys(
                 .cloned()
                 .collect();
             keys::keys(ui, &lines, state, to_host, menu_was_open)
+        }
+        Tab::Tasks if walk::over(state) => {
+            if !busy {
+                walk::keys::keys(ui, state, to_host, now, true);
+            }
+            Asked::default()
         }
         Tab::Tasks => crate::plugins::fleet::tasks::keys(ui, state, to_host, busy),
         Tab::News if busy => Asked::default(),

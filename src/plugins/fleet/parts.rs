@@ -85,6 +85,7 @@ pub(super) fn body(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
+    state.page.walk.stop_typing();
     let kept = look.settings.list_width as f32;
     let wanted = state.parts.dragged.unwrap_or(kept);
     let list = look
@@ -104,10 +105,13 @@ pub(super) fn body(
     state.page.shown = true;
     let left = Rect::from_min_max(rest.min, pos2(rest.left() + list, rest.bottom()));
     let right = Rect::from_min_max(pos2(left.right() + LINE, rest.top()), rest.max);
-    if ui.input(|i| {
-        i.pointer.any_pressed() && i.pointer.interact_pos().is_some_and(|at| left.contains(at))
-    }) {
-        state.page.focused = false;
+    let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
+    if let Some(at) = pressed {
+        if left.contains(at) {
+            state.page.focused = false;
+        } else if right.contains(at) {
+            page::keys::pressed(ui, state);
+        }
     }
     let mut list_ui = ui.new_child(UiBuilder::new().id_salt("fleet-left").max_rect(left));
     list_ui.set_clip_rect(left.intersect(ui.clip_rect()));
@@ -218,6 +222,9 @@ pub(super) fn keys(
     menu_was_open: bool,
     (now, mini): (u64, bool),
 ) -> Asked {
+    if !mini && state.page.walk.typing() {
+        return Asked::default();
+    }
     if state.page.shown && !mini && !keys::busy(ui, state, menu_was_open) {
         let (other, to_list) = ui.input(|i| {
             let list = i.modifiers.command && (i.key_pressed(Key::Tab) || i.key_pressed(Key::F));
@@ -231,7 +238,7 @@ pub(super) fn keys(
             state.page.focused = false;
         }
         if state.page.focused {
-            return page::keys::keys(ui, state, to_host);
+            return page::keys::keys(ui, state, to_host, now);
         }
     }
     news::keys::keys(ui, lines, state, to_host, menu_was_open, (now, mini))

@@ -3,9 +3,12 @@
 use deck_engine::list::chat::Fill;
 
 use super::super::context;
+use super::super::tasks::progress::Counts;
 use super::view::Task;
 
 pub const STATS: &str = "Stats";
+pub const TASKS: &str = "Tasks";
+pub const READ_TIP: &str = "Read the task lists again (F5)";
 pub const PICK: &str = "Pick a chat at the left\nto see its stats here.";
 pub const OPEN: &str = "Open the chat";
 pub const OPEN_KEY: &str = "Enter";
@@ -190,6 +193,11 @@ fn part(tasks: &[&Task], words: &str) -> String {
     format!("{count}, about {}", minutes(sum))
 }
 
+/// "4 of 9": the steps of a task the user or an agent went through.
+pub fn of(counts: Counts) -> String {
+    format!("{} of {}", counts.done + counts.wrong, counts.total)
+}
+
 /// "3 min", "1 h 05 min".
 pub fn minutes(minutes: u32) -> String {
     hours(u64::from(minutes) * MINUTE)
@@ -312,7 +320,7 @@ mod tests {
             ready: *ready,
             side: String::new(),
             minutes: *minutes,
-            line: 0,
+            begun: None,
         };
         times.iter().enumerate().map(one).collect()
     }

@@ -3,26 +3,22 @@
 //! Nothing is answered from here: it opens the chat.
 
 use deck_engine::agent::session::StepState;
-use egui::{pos2, vec2, Color32, CursorIcon, Painter, Rect, Sense, Shape, Stroke, StrokeKind, Ui};
+use egui::{pos2, vec2, Color32, CursorIcon, Rect, Sense, Ui};
 
 use crate::core::theme::{self, Tokens};
 
 use super::super::marks;
 use super::super::model::Mark;
+use super::super::rows::Look;
 use super::super::tasks;
+use super::buttons::{self, Button, Kind};
 use super::lines::{self, section};
-use super::view::{done, Plan, Task, Tasks, View};
+use super::rows::{self, Sign, ROW};
+use super::view::{done, Plan, Tasks, View};
 use super::{words, Act, Control, PageUi};
 
 const BIG: f32 = 18.0;
 const TEXT: f32 = 14.0;
-const ROW: f32 = 30.0;
-const MARK: f32 = 14.0;
-const MARK_GAP: f32 = 8.0;
-const BUTTON: f32 = 26.0;
-const BUTTON_PAD: f32 = 14.0;
-/// The least width of the column with the times.
-const TIME: f32 = 46.0;
 /// The tasks shown where there is no room for all.
 const FEW: usize = 5;
 /// The most lines of the question, and of a reply.
@@ -37,16 +33,17 @@ pub(super) fn show(
     ui: &mut Ui,
     view: &View,
     height: Option<f32>,
-    tokens: &Tokens,
+    (look, reading): (&Look, bool),
     page: &mut PageUi,
 ) -> Option<Act> {
+    let tokens = look.tokens;
     let top = ui.cursor().top();
     let mut controls = Vec::new();
     let mut act = state(ui, view, tokens, page, &mut controls);
     plan(ui, &view.plan, tokens);
     let used = ui.cursor().top() - top;
     let room = height.map(|height| height - used - FOOT);
-    act = your_tasks(ui, &view.tasks, room, tokens, page, &mut controls).or(act);
+    act = your_tasks(ui, &view.tasks, room, (look, reading), page, &mut controls).or(act);
     page.controls = controls;
     act
 }
@@ -79,45 +76,13 @@ fn state(
 
 /// "Open the chat  Enter", filled while the chat waits for the user.
 fn open_button(ui: &mut Ui, asks: bool, tokens: &Tokens, page: &mut PageUi) -> bool {
-    let colour = if asks {
-        tokens.window_bg
-    } else {
-        tokens.text_primary
+    let kind = if asks { Kind::Main } else { Kind::Plain };
+    let button = Button {
+        strong: true,
+        ..Button::new(words::OPEN, words::OPEN_KEY, kind)
     };
-    let painter = ui.painter().clone();
-    let label = |words: &str, font, colour| lines::cut(&painter, words, font, colour, 400.0);
-    let open = label(words::OPEN, theme::semibold(lines::SIZE), colour);
-    let key = label(
-        words::OPEN_KEY,
-        theme::regular(lines::SMALL),
-        colour.gamma_multiply(0.75),
-    );
-    let width = 2.0 * BUTTON_PAD + open.size().x + 8.0 + key.size().x;
-    let (rect, response) = ui.allocate_exact_size(vec2(width, BUTTON), Sense::click());
-    let response = response.on_hover_cursor(CursorIcon::PointingHand);
-    let radius = tokens.radius_row;
-    if asks {
-        let fill = if response.hovered() {
-            tokens.accent_hover
-        } else {
-            tokens.accent
-        };
-        painter.rect_filled(rect, radius, fill);
-    } else {
-        if response.hovered() {
-            painter.rect_filled(rect, radius, tokens.hover_bg);
-        }
-        let line = theme::line(ui.ctx(), tokens.border);
-        painter.rect_stroke(rect, radius, line, StrokeKind::Inside);
-    }
-    let middle = rect.center().y;
-    let x = rect.left() + BUTTON_PAD;
-    let after = x + open.size().x + 8.0;
-    let top = middle - open.size().y / 2.0;
-    painter.galley(pos2(x, top), open, Color32::PLACEHOLDER);
-    let top = middle - key.size().y / 2.0;
-    painter.galley(pos2(after, top), key, Color32::PLACEHOLDER);
-    ring(ui, rect, &Control::Open, tokens, page);
+    let response = button.add(ui, tokens);
+    ring(ui, response.rect, &Control::Open, tokens, page);
     response.clicked()
 }
 
@@ -130,78 +95,8 @@ fn ring(ui: &Ui, rect: Rect, control: &Control, tokens: &Tokens, page: &mut Page
         ui.scroll_to_rect(rect.expand(8.0), None);
     }
     if page.focused {
-        ui.painter().rect_stroke(
-            rect.expand(2.0),
-            6.0,
-            theme::stroke(ui.ctx(), 2.0, tokens.focus_ring),
-            StrokeKind::Outside,
-        );
+        buttons::ring(ui, rect, tokens);
     }
-}
-
-/// What a row starts with.
-#[derive(Clone, Copy)]
-enum Sign {
-    Tick,
-    Full,
-    Hollow,
-}
-
-fn sign(painter: &Painter, rect: Rect, sign: Sign, tokens: &Tokens) {
-    // The letters' own middle is a little under the line's.
-    let centre = pos2(rect.left() + MARK / 2.0, rect.center().y + 1.5);
-    match sign {
-        Sign::Tick => {
-            let at = |x: f32, y: f32| centre + vec2(x - 7.0, y - 7.0);
-            let tick = vec![at(3.0, 7.4), at(5.6, 10.0), at(11.0, 4.4)];
-            painter.add(Shape::line(tick, Stroke::new(1.7, tokens.success)));
-        }
-        Sign::Full => {
-            painter.circle_filled(centre, 4.0, tokens.info);
-        }
-        Sign::Hollow => {
-            painter.circle_stroke(centre, 4.0, Stroke::new(1.3, tokens.text_secondary));
-        }
-    }
-}
-
-/// A sign, words cut at what the side words leave free, and the side words.
-fn row(
-    ui: &Ui,
-    rect: Rect,
-    (mark, colour): (Sign, Color32),
-    words: &str,
-    side: &str,
-    tokens: &Tokens,
-) -> bool {
-    let painter = ui.painter();
-    sign(painter, rect, mark, tokens);
-    let font = theme::regular(lines::SMALL);
-    let side = lines::cut(
-        painter,
-        side,
-        font,
-        tokens.text_secondary,
-        rect.width() * 0.4,
-    );
-    let x = rect.left() + MARK + MARK_GAP;
-    let side_x = rect.right() - side.size().x;
-    let words = lines::cut(
-        painter,
-        words,
-        theme::regular(TEXT),
-        colour,
-        side_x - 12.0 - x,
-    );
-    let top = |height: f32| rect.center().y - height / 2.0;
-    let elided = words.elided;
-    let (at, side_at) = (
-        pos2(x, top(words.size().y)),
-        pos2(side_x, top(side.size().y)),
-    );
-    painter.galley(at, words, Color32::PLACEHOLDER);
-    painter.galley(side_at, side, Color32::PLACEHOLDER);
-    elided
 }
 
 fn said(ui: &mut Ui, words: &str, tokens: &Tokens) {
@@ -227,7 +122,8 @@ fn plan(ui: &mut Ui, plan: &Plan, tokens: &Tokens) {
             StepState::Now => (Sign::Full, tokens.text_primary, words::NOW),
             StepState::Next => (Sign::Hollow, tokens.text_primary, ""),
         };
-        if row(ui, rect, (mark, colour), &step.text, side, tokens) {
+        let text = (step.text.as_str(), None, side);
+        if rows::row(ui, rect, (mark, colour), text, tokens) {
             response.on_hover_text(&step.text);
         }
     }
@@ -247,13 +143,31 @@ fn your_tasks(
     ui: &mut Ui,
     tasks: &Tasks,
     room: Option<f32>,
-    tokens: &Tokens,
+    (look, reading): (&Look, bool),
     page: &mut PageUi,
     controls: &mut Vec<Control>,
 ) -> Option<Act> {
+    let tokens = look.tokens;
     let top = ui.cursor().top();
     let heading = words::tasks(&tasks.project, &tasks.rows);
-    section(ui, false, &heading, tokens.text_primary, tokens);
+    let age = tasks.changed.as_deref().unwrap_or_default();
+    let side = buttons::link_width(ui.painter(), age) + 8.0 + buttons::SMALL_HEIGHT;
+    let line = lines::section_beside(ui, false, &heading, tokens.text_primary, tokens, side);
+    let icon = pos2(
+        line.right() - buttons::SMALL_HEIGHT,
+        line.top() + 8.5 - buttons::SMALL_HEIGHT / 2.0,
+    );
+    let mut act = None;
+    if buttons::refresh(ui, icon, (reading, look.clock), tokens).clicked() {
+        act = Some(Act::Read);
+    }
+    let font = theme::regular(lines::SMALL);
+    let age = lines::cut(ui.painter(), age, font, tokens.text_secondary, side);
+    let at = pos2(
+        icon.x - 8.0 - age.size().x,
+        line.top() + 8.5 - age.size().y / 2.0,
+    );
+    ui.painter().galley(at, age, Color32::PLACEHOLDER);
     if tasks.rows.is_empty() {
         let words = if tasks.reading {
             tasks::READING
@@ -261,17 +175,19 @@ fn your_tasks(
             words::NO_TASKS
         };
         said(ui, words, tokens);
-        return None;
+        return act;
     }
     said(ui, &words::split(&tasks.rows), tokens);
     ui.add_space(4.0);
-    let column = time_column(ui.painter(), &tasks.rows);
+    let column = rows::time_column(ui.painter(), &tasks.rows);
     let shown = fits(tasks.rows.len(), room, ui.cursor().top() - top);
-    let mut act = None;
     for task in &tasks.rows[..shown] {
-        controls.push(Control::Task(task.number));
-        if task_row(ui, task, column, tokens, page) {
-            act = Some(Act::Task(task.line));
+        let control = Control::Task(task.number);
+        let response = rows::task(ui, task, column, tokens);
+        ring(ui, response.rect, &control, tokens, page);
+        controls.push(control);
+        if response.clicked() {
+            act = Some(Act::Task(task.number));
         }
     }
     if shown < tasks.rows.len() {
@@ -281,74 +197,6 @@ fn your_tasks(
         }
     }
     act
-}
-
-/// The words of the time column: a dash where the task has no time.
-fn time_words(task: &Task) -> String {
-    task.minutes
-        .map_or_else(|| words::NO_TIME.to_string(), words::minutes)
-}
-
-/// How wide the times at the right are; None when no task has one.
-fn time_column(painter: &Painter, tasks: &[Task]) -> Option<f32> {
-    tasks.iter().find(|task| task.minutes.is_some())?;
-    let wide = |task: &Task| {
-        let font = theme::regular(lines::SMALL);
-        lines::cut(
-            painter,
-            &time_words(task),
-            font,
-            Color32::PLACEHOLDER,
-            200.0,
-        )
-        .size()
-        .x
-    };
-    Some(tasks.iter().map(wide).fold(TIME, f32::max))
-}
-
-fn task_row(
-    ui: &mut Ui,
-    task: &Task,
-    column: Option<f32>,
-    tokens: &Tokens,
-    page: &mut PageUi,
-) -> bool {
-    let size = vec2(ui.available_width(), ROW);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    let response = response.on_hover_cursor(CursorIcon::PointingHand);
-    if response.hovered() {
-        let back = rect.expand2(vec2(6.0, 0.0));
-        ui.painter().rect_filled(back, 4.0, tokens.hover_bg);
-    }
-    let look = if task.ready {
-        (Sign::Full, tokens.accent)
-    } else {
-        (Sign::Hollow, tokens.text_secondary)
-    };
-    let mut room = rect;
-    if let Some(column) = column {
-        let colour = if task.ready && task.minutes.is_some() {
-            tokens.text_primary
-        } else {
-            tokens.text_secondary
-        };
-        let font = theme::regular(lines::SMALL);
-        let time = lines::cut(ui.painter(), &time_words(task), font, colour, column);
-        let at = pos2(
-            rect.right() - time.size().x,
-            rect.center().y - time.size().y / 2.0,
-        );
-        ui.painter().galley(at, time, Color32::PLACEHOLDER);
-        room.max.x -= column + MARK_GAP;
-    }
-    let elided = row(ui, room, look, &task.words, &task.side, tokens);
-    ring(ui, rect, &Control::Task(task.number), tokens, page);
-    let clicked = response.clicked();
-    if elided {
-        response.on_hover_text(&task.words);
-    }
-    clicked
 }
 
 fn show_all(ui: &mut Ui, tokens: &Tokens, page: &mut PageUi) -> bool {

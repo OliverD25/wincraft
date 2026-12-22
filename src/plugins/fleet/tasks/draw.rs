@@ -2,8 +2,8 @@
 //! project line with the fold arrow, the name in 13 px semibold and the
 //! counts in 12 px secondary text at the right; 24 px task lines under
 //! the name with a small mark (a filled accent dot: ready; a grey ring:
-//! waiting), "N. Title" and the kind at the right; the open task's text
-//! in 12 px, wrapped, and its two small buttons.
+//! waiting), "N. Title", and at the right the kind, or how far the user
+//! went through its steps.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,20 +14,17 @@ use serde_json::Value;
 
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
-use crate::ui::widgets::button::{self, Kind};
 use crate::ui::widgets::text;
 
 use super::super::news::draw::chevron;
+use super::super::page::{self, walk};
 use super::super::rows::Look;
 use super::super::window::{empty_words, DeckUi};
 use super::draw_old;
 use super::hide::{Group, Hidden};
 use super::read::Project;
 use super::sort;
-use super::{
-    counts_text, lines, open, picks, Line, Pick, View, EMPTY, HIDE_TASK, OPEN_CHAT, OPEN_FILE,
-    READING,
-};
+use super::{counts_text, lines, picks, Line, Pick, View, EMPTY, READING};
 
 pub(super) const PROJECT: f32 = 28.0;
 pub(super) const PROJECT_TOP: f32 = 6.0;
@@ -42,21 +39,16 @@ pub(super) const INDENT: f32 = PAD + ARROW + GAP;
 const MARK: f32 = 7.0;
 pub(super) const NAME: f32 = 13.0;
 pub(super) const SMALL: f32 = 12.0;
-const TEXT_LINE: f32 = 16.0;
-const TEXT_PAD: f32 = 4.0;
 const BOTTOM: f32 = 6.0;
 
 /// What a click asked for, done after the drawing.
 pub(super) enum Act {
     Fold(PathBuf),
     Task(PathBuf, u32),
-    File(PathBuf, usize),
-    Chat((String, String)),
     HideProject(PathBuf),
     /// The project, and whether it is old by the rule.
     ShowProject(PathBuf, bool),
     ToggleHidden(PathBuf),
-    HideTask(PathBuf, u32),
     ShowTask(PathBuf, u32),
     ToggleGroup,
 }
@@ -82,7 +74,6 @@ pub(in crate::plugins::fleet) fn show(
     let shown = lines(
         &views,
         &tasks.unfolded,
-        tasks.open.as_ref(),
         &tasks.hidden_open,
         tasks.group_open,
     );
@@ -121,22 +112,12 @@ fn perform(state: &mut DeckUi, act: Act, views: &[View], to_host: &HostChannel) 
             let folded = !state.tasks.unfolded.contains(&path);
             state.tasks.fold(&path, !folded);
         }
-        Act::Task(path, number) => state.tasks.toggle_task(&path, number),
-        Act::File(file, line) => open::file(&file, line),
-        Act::Chat(chat) => open::chat(state, &chat, to_host),
+        Act::Task(path, number) => walk::open_from_tab(state, &path, number),
         Act::HideProject(path) => state.tasks.hidden.hide_project(&path),
         Act::ShowProject(path, old) => state.tasks.hidden.show_project(&path, old),
         Act::ToggleHidden(path) => {
             if !state.tasks.hidden_open.remove(&path) {
                 state.tasks.hidden_open.insert(path);
-            }
-        }
-        Act::HideTask(path, number) => {
-            if let Some(task) = task_of(&path, number) {
-                state.tasks.hidden.hide_task(&path, task);
-            }
-            if state.tasks.open == Some((path, number)) {
-                state.tasks.open = None;
             }
         }
         Act::ShowTask(path, number) => {
@@ -145,6 +126,20 @@ fn perform(state: &mut DeckUi, act: Act, views: &[View], to_host: &HostChannel) 
             }
         }
         Act::ToggleGroup => state.tasks.group_open = !state.tasks.group_open,
+    }
+    save(&state.tasks.hidden, &before, to_host);
+}
+
+/// "Hide this task" on the Tasks page.
+pub(in crate::plugins::fleet) fn hide_task(
+    state: &mut DeckUi,
+    project: &Project,
+    number: u32,
+    to_host: &HostChannel,
+) {
+    let before = state.tasks.hidden.clone();
+    if let Some(task) = project.tasks.iter().find(|task| task.number == number) {
+        state.tasks.hidden.hide_task(&project.path, task);
     }
     save(&state.tasks.hidden, &before, to_host);
 }
@@ -248,7 +243,8 @@ fn draw_line(
                 response.hovered(),
                 selected(state, &pick),
             );
-            task_line(&painter, rect, task, tokens);
+            let side = side(state, project, task);
+            task_line(&painter, rect, task, &side, tokens);
             let response = match task.state.as_deref() {
                 Some(words) => response.on_hover_text(format!("State: {words}")),
                 None => response,
@@ -256,22 +252,6 @@ fn draw_line(
             response
                 .clicked()
                 .then(|| Act::Task(project.path.clone(), task.number))
-        }
-        Line::Text(at, task_at) => {
-            let task = &views[at].project.tasks[task_at];
-            let room = width - INDENT - PAD;
-            let galley = task_text(ui.painter(), &task.text, room, tokens);
-            let h = galley.size().y + 2.0 * TEXT_PAD;
-            let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
-            ui.painter().galley(
-                pos2(rect.left() + INDENT, rect.top() + TEXT_PAD),
-                galley,
-                Color32::PLACEHOLDER,
-            );
-            None
-        }
-        Line::Buttons(at, task_at) => {
-            buttons(ui, &views[at].project, task_at, width, tokens, state)
         }
     }
 }
@@ -377,8 +357,29 @@ fn project_line(painter: &Painter, rect: Rect, view: &View, folded: bool, tokens
     put(painter, x + ARROW + GAP, middle, name);
 }
 
-/// The mark, "N. Title" and the kind at the right.
-fn task_line(painter: &Painter, rect: Rect, task: &super::parse::Task, tokens: &Tokens) {
+/// What stands at the right of a task: "Reported 21:52", "4 of 9" once its
+/// steps were begun, else its kind.
+fn side(state: &mut DeckUi, project: &Project, task: &super::parse::Task) -> String {
+    let body = state.tasks.body(project, task.number);
+    let walk = state.tasks.walk(&project.path, task.number);
+    if let Some(at) = walk.and_then(|walk| walk.reported) {
+        return page::reported(at, crate::core::clock::now_ms());
+    }
+    let counts = body.map(|body| super::progress::counts(&body, walk));
+    match counts.filter(|counts| counts.done + counts.wrong > 0) {
+        Some(counts) => page::through(counts),
+        None => task.kind.clone().unwrap_or_default(),
+    }
+}
+
+/// The mark, "N. Title" and the words at the right.
+fn task_line(
+    painter: &Painter,
+    rect: Rect,
+    task: &super::parse::Task,
+    side: &str,
+    tokens: &Tokens,
+) {
     let middle = rect.center().y;
     let x = rect.left() + INDENT;
     let centre = pos2(x + MARK / 2.0, middle);
@@ -392,10 +393,10 @@ fn task_line(painter: &Painter, rect: Rect, task: &super::parse::Task, tokens: &
         );
     }
     let mut right = rect.right() - PAD;
-    if let Some(kind) = &task.kind {
+    if !side.is_empty() {
         let kind = words(
             painter,
-            kind,
+            side,
             theme::regular(SMALL),
             tokens.text_secondary,
             90.0,
@@ -420,21 +421,6 @@ fn task_line(painter: &Painter, rect: Rect, task: &super::parse::Task, tokens: &
     put(painter, left, middle, title);
 }
 
-/// The task's text, wrapped to `width`.
-fn task_text(painter: &Painter, words: &str, width: f32, tokens: &Tokens) -> Arc<Galley> {
-    let mut job = text::job(
-        words,
-        theme::regular(SMALL),
-        tokens.text_primary,
-        Some(TEXT_LINE),
-    );
-    job.wrap = egui::text::TextWrapping {
-        max_width: width.max(1.0),
-        ..Default::default()
-    };
-    painter.layout_job(job)
-}
-
 /// A row of small buttons under the indent, wrapping to more rows when
 /// the window is narrow. The row's height follows its buttons.
 pub(super) fn button_row(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
@@ -453,53 +439,6 @@ pub(super) fn button_row(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
     add(&mut row);
     let height = (row.min_rect().bottom() - start.y).max(BUTTON_MIN) + ROW_PAD;
     ui.allocate_exact_size(vec2(width, height), Sense::hover());
-}
-
-/// Open the file, Open the project's chat (off when the project has no
-/// chat) and Hide this task.
-fn buttons(
-    ui: &mut Ui,
-    project: &Project,
-    task_at: usize,
-    width: f32,
-    tokens: &Tokens,
-    state: &mut DeckUi,
-) -> Option<Act> {
-    let task = &project.tasks[task_at];
-    let mut act = None;
-    button_row(ui, width, |row| {
-        let file_pick = Pick::OpenFile(project.path.clone(), task.number);
-        let file = button::small(row, OPEN_FILE, Kind::Secondary);
-        ring(row, &file, selected(state, &file_pick), tokens);
-        scroll(row, &file, &file_pick, state);
-        if file.clicked() {
-            state.tasks.selected = Some(file_pick);
-            act = Some(Act::File(project.file.clone(), task.line));
-        }
-        let chat_pick = Pick::OpenChat(project.path.clone(), task.number);
-        let chat = row
-            .add_enabled_ui(project.chat.is_some(), |ui| {
-                button::small(ui, OPEN_CHAT, Kind::Secondary)
-            })
-            .inner;
-        ring(row, &chat, selected(state, &chat_pick), tokens);
-        scroll(row, &chat, &chat_pick, state);
-        if chat.clicked() {
-            if let Some(found) = &project.chat {
-                state.tasks.selected = Some(chat_pick);
-                act = Some(Act::Chat(found.clone()));
-            }
-        }
-        let hide_pick = Pick::HideTask(project.path.clone(), task.number);
-        let hide = button::small(row, HIDE_TASK, Kind::Secondary);
-        ring(row, &hide, selected(state, &hide_pick), tokens);
-        scroll(row, &hide, &hide_pick, state);
-        if hide.clicked() {
-            state.tasks.selected = None;
-            act = Some(Act::HideTask(project.path.clone(), task.number));
-        }
-    });
-    act
 }
 
 /// The keyboard's mark on a button.
@@ -528,20 +467,6 @@ pub(super) fn press(state: &mut DeckUi, pick: &Pick, to_host: &HostChannel) {
         Pick::Group => Act::ToggleGroup,
         Pick::Project(path) => Act::Fold(path.clone()),
         Pick::Task(path, number) => Act::Task(path.clone(), *number),
-        Pick::OpenFile(path, number) => {
-            let Some(view) = view_of(path) else { return };
-            let Some(task) = view.project.tasks.iter().find(|t| t.number == *number) else {
-                return;
-            };
-            Act::File(view.project.file.clone(), task.line)
-        }
-        Pick::OpenChat(path, _) => {
-            let Some(chat) = view_of(path).and_then(|v| v.project.chat.clone()) else {
-                return;
-            };
-            Act::Chat(chat)
-        }
-        Pick::HideTask(path, number) => Act::HideTask(path.clone(), *number),
         Pick::ShowTask(path, number) => Act::ShowTask(path.clone(), *number),
         Pick::HiddenToggle(path) => Act::ToggleHidden(path.clone()),
         Pick::ProjectButton(path) => {

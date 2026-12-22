@@ -80,7 +80,8 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
     true
 }
 
-/// Lets Windows open a chat's link with the app that takes it. False when it
+/// Lets Windows open a link with the app that takes it: a chat's, or a web
+/// page's in the browser. False when it
 /// could not. A test copy of WinCraft only reads, so it opens nothing; unit
 /// tests start nothing.
 pub fn open_link(link: &str) -> bool {
@@ -91,7 +92,7 @@ pub fn open_link(link: &str) -> bool {
         log::info!("read-only test instance: opening {link} skipped");
         return true;
     }
-    log::info!("Fleet: showing a chat in its app with {link}");
+    log::info!("Fleet: opening {link}");
     let verb = wide("open");
     let target = wide(link);
     let result = unsafe {

@@ -1,16 +1,15 @@
 //! The keyboard on the Tasks tab. Up and Down move over the projects,
-//! the tasks and the open task's buttons; Home and End go to the first and
+//! the tasks and the project's buttons; Home and End go to the first and
 //! the last; Esc gives the keyboard back. On a project Right unfolds it,
-//! Left folds it, Enter or Space does either. On a task Enter or Space
-//! opens or closes its text, Right opens it, Left closes it and, when it
-//! was closed, goes to its project. On a button Enter or Space presses it
-//! and Left goes back to its task, or to its project for the project's
-//! buttons. On the bottom group Right opens it and Left closes it.
+//! Left folds it, Enter or Space does either. On a task Enter, Space or
+//! Right opens it on the Tasks page, and Left goes to its project. On a
+//! button Enter or Space presses it and Left goes to its project. On the bottom group Right opens it and Left closes it.
 
 use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 use crate::plugins::fleet::keys::{step, Asked};
+use crate::plugins::fleet::page::walk;
 use crate::plugins::fleet::window::DeckUi;
 
 use super::draw::press;
@@ -79,19 +78,10 @@ pub(in crate::plugins::fleet) fn keys(
             }
         }
         Pick::Task(path, number) => {
-            let open = tasks.open.as_ref() == Some(&(path.clone(), *number));
-            if (right && !open) || (left && open) {
-                tasks.toggle_task(path, *number);
+            if right {
+                walk::open_from_tab(state, path, *number);
             } else if left {
                 tasks.selected = Some(Pick::Project(path.clone()));
-                tasks.scroll_to_selected = true;
-            }
-        }
-        Pick::OpenFile(path, number)
-        | Pick::OpenChat(path, number)
-        | Pick::HideTask(path, number) => {
-            if left {
-                tasks.selected = Some(Pick::Task(path.clone(), *number));
                 tasks.scroll_to_selected = true;
             }
         }

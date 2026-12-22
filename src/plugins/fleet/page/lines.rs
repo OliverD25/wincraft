@@ -69,6 +69,19 @@ pub fn small(ui: &mut Ui, words: &str, tokens: &Tokens) -> Response {
 /// The start of a section: a rule above every one but the first, and its
 /// heading.
 pub fn section(ui: &mut Ui, first: bool, heading: &str, colour: Color32, tokens: &Tokens) {
+    section_beside(ui, first, heading, colour, tokens, 0.0);
+}
+
+/// The same with `room` left free at the right of the heading. Where the
+/// heading is, over the whole width.
+pub fn section_beside(
+    ui: &mut Ui,
+    first: bool,
+    heading: &str,
+    colour: Color32,
+    tokens: &Tokens,
+    room: f32,
+) -> Rect {
     if !first {
         ui.add_space(16.0);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 1.0), Sense::hover());
@@ -79,8 +92,19 @@ pub fn section(ui: &mut Ui, first: bool, heading: &str, colour: Color32, tokens:
         );
     }
     ui.add_space(14.0);
-    wrapped(ui, heading, theme::semibold(SIZE), colour, (17.0, 2));
+    let mut job = text::job(heading, theme::semibold(SIZE), colour, Some(17.0));
+    job.wrap = TextWrapping {
+        max_width: (ui.available_width() - room).max(1.0),
+        max_rows: 2,
+        break_anywhere: false,
+        overflow_character: Some('\u{2026}'),
+    };
+    let galley = ui.painter().layout_job(job);
+    let size = vec2(ui.available_width(), galley.size().y);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.painter().galley(rect.min, galley, Color32::PLACEHOLDER);
     ui.add_space(8.0);
+    rect
 }
 
 /// "Today    41.2M · about $38".

@@ -103,13 +103,15 @@ pub fn pin_pressed(events: &[egui::Event]) -> bool {
     ctrl_pressed(events, Key::T)
 }
 
-/// A menu, a rename, a note box, an answer or a drag has the keys.
+/// A menu, a rename, a note box, an answer, a note about a task's step or
+/// a drag has the keys.
 pub fn busy(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     menu_was_open
         || egui::Popup::is_any_open(ui.ctx())
         || state.renaming.is_some()
         || state.noting.is_some()
         || state.answer_typing
+        || state.page.walk.typing()
         || state.drag.is_some()
 }
 
