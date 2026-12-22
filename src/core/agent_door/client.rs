@@ -16,7 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{Envelope, Request, MAX_BYTES, REPLY_CODE, TAKEN};
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::{host, instance, wide};
 
 /// How long the host may take to take the request.
@@ -41,16 +41,20 @@ pub enum SendError {
 impl SendError {
     pub fn message(&self) -> String {
         match self {
-            SendError::NotRunning => "WinCraft is not running".to_string(),
-            SendError::TooOld => "the running WinCraft has no agent door".to_string(),
+            SendError::NotRunning => app().words("WinCraft is not running").into_owned(),
+            SendError::TooOld => app()
+                .words("the running WinCraft has no agent door")
+                .into_owned(),
             SendError::NoAnswer => format!(
-                "WinCraft did not answer within {} seconds",
-                REPLY_TIMEOUT.as_secs()
+                "{app} did not answer within {} seconds",
+                REPLY_TIMEOUT.as_secs(),
+                app = app().name
             ),
             SendError::Window(reason) => format!("could not make the reply window: {reason}"),
         }
     }
 
+    /// What to do about it; `agent_door::failed` puts the app's name in.
     pub fn hint(&self) -> &'static str {
         match self {
             SendError::NotRunning => "WinCraft is not running: start it from the Start menu",

@@ -203,7 +203,7 @@ impl Host {
     /// every command the palette lists.
     pub(super) fn shortcut_infos(&self, commands: &[PaletteEntry]) -> Vec<ShortcutInfo> {
         let mut infos = vec![ShortcutInfo {
-            id: "wincraft.palette".to_string(),
+            id: app().key("palette"),
             command: None,
             group: shortcuts::HOST_GROUP.to_string(),
             plugin: None,

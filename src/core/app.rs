@@ -34,6 +34,9 @@ pub struct App {
     /// apps never share one: each reads its newest release, so the release
     /// of one would be offered as an update to the other.
     pub update_repo: &'static str,
+    /// What an agent reads first, in `describe`: what the app is and how
+    /// its commands answer.
+    pub about: &'static str,
     /// The page About opens under "Repository".
     pub site: &'static str,
     /// The page About opens under "Issues".
@@ -52,6 +55,12 @@ impl App {
 
     /// A file of the app: "log" gives "wincraft.log".
     pub fn file(&self, part: &str) -> String {
+        format!("{}.{part}", self.id)
+    }
+
+    /// The public name of something the app itself owns, as an agent types
+    /// it: "theme" gives "wincraft.theme". Also a key in config.json.
+    pub fn key(&self, part: &str) -> String {
         format!("{}.{part}", self.id)
     }
 

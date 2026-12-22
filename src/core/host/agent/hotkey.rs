@@ -1,6 +1,7 @@
 //! The door's hotkeys: get and set, and when keys may not be given.
 
 use super::*;
+use crate::core::app::app;
 
 pub(super) fn hotkey_json(plugin: &str, row: &HotkeyRow) -> Value {
     json!({
@@ -52,7 +53,10 @@ pub(super) fn hotkey_refusal(
         Some(holder) if holder == target => return None,
         Some(holder) => {
             return Some((
-                format!("refused: {keys} is used by {holder} in WinCraft"),
+                format!(
+                    "refused: {keys} is used by {holder} in {app}",
+                    app = app().name
+                ),
                 format!(
                 "wincraft hotkey get {holder} shows it; change that one first, or pick other keys"
             ),

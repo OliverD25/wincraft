@@ -6,6 +6,7 @@
 //! notice that names both and has Undo.
 
 use super::*;
+use crate::core::app::app;
 use crate::core::quick_pins::{self, Ask, Held, SLOTS};
 
 const OFF: &str = "QuickJump is off";
@@ -134,7 +135,7 @@ pub(super) fn plan(
         (Who::Chat(id), None) => {
             let name = title(id).ok_or_else(|| {
                 (
-                    format!("no chat \"{id}\" is known to WinCraft now"),
+                    format!("no chat \"{id}\" is known to {app} now", app = app().name),
                     "Fleet must be on to give a chat a place; or pin its window by its handle"
                         .to_string(),
                 )

@@ -12,6 +12,7 @@ static OTHER: App = App {
     install_folder: "OtherApp",
     env_prefix: "OTHER",
     update_repo: "someone/other",
+    about: "Other is a test",
     site: "https://other.example",
     help: "https://other.example/help",
 };

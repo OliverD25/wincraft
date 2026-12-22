@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::core::app::app;
+use crate::core::app::{app, Name};
 use crate::core::config::SearchConfig;
 use crate::core::theme::{self, Tokens};
 use crate::core::tips::TipsConfig;
@@ -16,7 +16,7 @@ use crate::ui::widgets::row::{settings_row, RowText};
 use crate::ui::widgets::{choice, text, toggle};
 
 /// The palette's own hotkey on the Hotkeys page and in config.json.
-const PALETTE_ID: &str = "wincraft.palette";
+static PALETTE_ID: Name = Name::new(|app| app.key("palette"));
 
 pub fn show(
     ui: &mut egui::Ui,
@@ -75,7 +75,7 @@ pub fn show(
                 },
             );
             if change {
-                if let Some(target) = Target::find(&snapshot.shortcuts, PALETTE_ID) {
+                if let Some(target) = Target::find(&snapshot.shortcuts, &PALETTE_ID) {
                     state.open_hotkey(target);
                 }
             }

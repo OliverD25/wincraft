@@ -25,9 +25,9 @@ impl HostRow {
     pub fn entry(&self) -> Entry {
         let page = page_label(self.page);
         let key = if self.key.is_empty() {
-            format!("wincraft.{}", self.anchor)
+            app().key(&app().words(self.anchor))
         } else {
-            self.key.to_string()
+            app().words(self.key).into_owned()
         };
         Entry {
             key,

@@ -483,13 +483,13 @@ fn bad_values_and_the_door_switch_are_not_set() {
     let door = ask(
         &mut target,
         "setting.set",
-        DOOR_SETTING,
+        &DOOR_SETTING,
         Some(json!("off")),
         false,
     )
     .reply;
     assert_eq!(exit_of(&door), Exit::Refused);
-    assert_eq!(target.values[DOOR_SETTING], json!(true));
+    assert_eq!(target.values[&*DOOR_SETTING], json!(true));
 }
 
 #[test]

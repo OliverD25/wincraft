@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 
 use crate::core::agent_audit::{self, Entry};
 use crate::core::agent_door::{self, Change, Verify};
+use crate::core::app::app;
 use crate::core::install_path::{self, PathStore};
 use crate::core::{clock, config, install, instance};
 
@@ -63,8 +64,8 @@ fn check_allowed(adding: bool, test_copy: bool, installed: bool) -> Result<(), S
     }
     if adding && !installed {
         return Err(
-            "WinCraft is not installed yet, so there is no folder to add: run wincraft.exe --install first"
-                .to_string(),
+            app().words("WinCraft is not installed yet, so there is no folder to add: run wincraft.exe --install first")
+                .into_owned(),
         );
     }
     Ok(())
@@ -84,7 +85,7 @@ pub fn run(action: PathAction, dry_run: bool, actor: &str) -> Value {
     let want = action == PathAction::Add;
     let change = Change {
         entity: "path".to_string(),
-        id: "wincraft".to_string(),
+        id: app().id.to_string(),
         field: "install folder on the user PATH".to_string(),
         from: json!(before),
         to: json!(want),

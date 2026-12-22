@@ -99,7 +99,7 @@ pub fn host_settings() -> Vec<SettingEntry> {
     HOST_SETTINGS
         .iter()
         .map(|(key, label, help, kind)| SettingEntry {
-            full_name: format!("wincraft.{key}"),
+            full_name: app().key(key),
             label: app().words(label).into_owned(),
             help: app().words(help).into_owned(),
             kind: *kind,
@@ -147,7 +147,7 @@ pub fn commands_of<'a>(
     let mut entries: Vec<CommandEntry> = HOST_COMMANDS
         .iter()
         .map(|&(command, label)| CommandEntry {
-            full_name: format!("wincraft.{}", command.name()),
+            full_name: app().key(command.name()),
             label: app().words(label).into_owned(),
             hint: String::new(),
             risk: command.risk(),

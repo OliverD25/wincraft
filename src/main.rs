@@ -37,6 +37,8 @@ pub static WINCRAFT: App = App {
     install_folder: "WinCraft",
     env_prefix: "WINCRAFT",
     update_repo: "OliverD25/wincraft",
+    about: "WinCraft is a small Windows 11 tray app built from plugins: hotkeys, a command palette and window tools. \
+These commands read and change the running WinCraft; they answer in JSON with exit code 0 done, 1 failed, 2 refused.",
     site: "https://github.com/OliverD25/wincraft",
     help: "https://github.com/OliverD25/wincraft/issues",
 };

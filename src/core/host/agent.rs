@@ -6,6 +6,7 @@
 use serde_json::{json, Value};
 
 use crate::core::agent_door::{self, Change, Request, Verdict, Verify, HIGH_RISK, SWITCHED_OFF};
+use crate::core::app::{app, Name};
 use crate::core::hotkeys;
 use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry};
@@ -39,7 +40,7 @@ use settings::{setting_get, setting_list, setting_press, setting_set};
 const BITWARDEN_ALLOWED: [&str; 3] = ["lock", "sync-vault", "turn-on-off"];
 const BITWARDEN: &str = "bitwarden";
 /// The door's own switch: only the user changes it.
-pub(super) const DOOR_SETTING: &str = "wincraft.agent_door";
+pub(super) static DOOR_SETTING: Name = Name::new(|app| app.key("agent_door"));
 
 pub(super) struct PluginRow {
     pub id: String,
@@ -358,7 +359,7 @@ fn finish(
         reply["error"] = json!({
             "code": "failed",
             "message": "the change did not read back as set",
-            "hint": "read the value again; the WinCraft log may say why",
+            "hint": app().words("read the value again; the WinCraft log may say why"),
         });
     }
     Outcome {

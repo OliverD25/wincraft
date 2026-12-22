@@ -802,7 +802,7 @@ impl PluginSet {
             CommandId::Host(HostCommand::TogglePlugin(index)) => {
                 format!("{}.turn-on-off", plugin(index))
             }
-            CommandId::Host(command) => format!("wincraft.{}", command.name()),
+            CommandId::Host(command) => app().key(command.name()),
             CommandId::Plugin {
                 index,
                 kind,

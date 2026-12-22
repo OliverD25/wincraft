@@ -22,6 +22,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, Target};
 use crate::core::agent_door::{self, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
+use crate::core::app::app;
 use crate::core::claude_sessions::now_ms;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
@@ -113,7 +114,7 @@ impl Host {
                     .find(|mode| mode.label().eq_ignore_ascii_case(text))
                     .ok_or_else(|| format!("no mode \"{text}\""))?,
             ),
-            _ => return Err(format!("wincraft.{key} cannot be set here")),
+            _ => return Err(format!("{} cannot be set here", app().key(key))),
         };
         self.set_host_setting(setting);
         Ok(())
@@ -183,7 +184,7 @@ impl Target for Host {
 
     fn setting(&self, name: &str) -> Option<Value> {
         let (owner, key) = name.split_once('.')?;
-        if owner == "wincraft" {
+        if owner == app().id {
             return self.host_setting_value(key);
         }
         if key.starts_with('/') {
@@ -211,7 +212,7 @@ impl Target for Host {
         let (owner, key) = name
             .split_once('.')
             .ok_or_else(|| format!("\"{name}\" is not <plugin>.<key>"))?;
-        if owner == "wincraft" {
+        if owner == app().id {
             return self.set_host_value(key, &value);
         }
         self.handle_request(HostRequest::SetSetting {
@@ -224,7 +225,7 @@ impl Target for Host {
 
     fn hotkeys(&self, owner: &str) -> Option<Vec<HotkeyRow>> {
         let index = self.plugins.index_of(owner);
-        if index.is_none() && owner != "wincraft" {
+        if index.is_none() && owner != app().id {
             return None;
         }
         let mut rows: Vec<HotkeyRow> = index
@@ -294,7 +295,7 @@ impl Target for Host {
             .palette_hotkey
             .is_some_and(|(held, ok)| ok && hotkeys::same(held, wanted))
         {
-            return Some("wincraft.palette".to_string());
+            return Some(app().key("palette"));
         }
         for (index, slot) in self.plugins.slots.iter().enumerate() {
             let held = slot
@@ -314,7 +315,7 @@ impl Target for Host {
             .find(|(_, press, ok)| *ok && hotkeys::same(press.hotkey, wanted))
             .map(|(_, press, _)| match press.plain {
                 Some(id) => self.plugins.shortcut_id(id),
-                None => "a WinCraft chord".to_string(),
+                None => app().words("a WinCraft chord").into_owned(),
             })
     }
 

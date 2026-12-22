@@ -2,6 +2,7 @@
 //! the value the settings window would save.
 
 use super::*;
+use crate::core::app::app;
 
 pub(super) fn kind_json(kind: &FieldKind) -> Value {
     match kind {
@@ -154,7 +155,7 @@ pub(super) fn owner_name(target: &dyn Target, name: &str) -> String {
         .plugins()
         .into_iter()
         .find(|plugin| plugin.id == owner)
-        .map_or_else(|| "WinCraft".to_string(), |plugin| plugin.name)
+        .map_or_else(|| app().name.to_string(), |plugin| plugin.name)
 }
 
 pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome {
@@ -164,7 +165,7 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
         Ok(entry) => entry,
         Err(reply) => return Outcome::reply(reply),
     };
-    if name == DOOR_SETTING {
+    if name == &*DOOR_SETTING {
         return Outcome::reply(agent_door::refused(
             action,
             "refused: only the user switches the agent door",
