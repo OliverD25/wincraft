@@ -29,6 +29,7 @@ const RECORDS: [&str; 13] = [
     "docs/roadmap/stage-D1-new-name.md",
     "docs/roadmap/stage-D2-deck-engine.md",
     "docs/roadmap/stage-D9-one-name.md",
+    "docs/roadmap/stage-D11-one-chat-app.md",
     "docs/test-map.md",
     "marketing/CHANGES.md",
     "marketing/posts/",
