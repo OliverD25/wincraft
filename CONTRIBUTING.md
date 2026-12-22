@@ -480,7 +480,8 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 - **The deck engine is its own crate**, `crates/deck-engine`: what an agent's
   files say and what they add up to. WinCraft re-exports it from the old
   paths (`core::claude_turns` and the like). Its one rule: no Windows code,
-  and no agent tool's name outside that tool's adapter. It depends only on
+  and no agent tool's name outside that tool's adapter; its test
+  `neutral` reads the source for both. It depends only on
   `log`, `serde` and `serde_json`, and its tests also run on Linux
   (`tools\engine-linux.ps1`, in WSL).
 - **Log with `log::info!`, `log::warn!`, `log::error!`.** They go to

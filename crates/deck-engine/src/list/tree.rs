@@ -1,4 +1,4 @@
-//! How ClaudeDeck's chats hang together: which are listed (with "Only open
+//! How the deck's chats hang together: which are listed (with "Only open
 //! windows", a listed chat keeps the chats above it), each chat's forks in
 //! the order they were made, and the families a group is made of.
 
