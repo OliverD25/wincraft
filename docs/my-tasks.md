@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 112
+Next number: 114
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -313,8 +313,8 @@ you saw.
 ### 109. Try the Fleet app next to WinCraft
 
 - **State:** Partly done: parts 1-5 passed on 2026-12-22 (WinCraft 0.27.0,
-  Fleet 0.1.1). Part 6: Wait: WinCraft 0.28.0. Part 7 is ready to test;
-  part 8 is only to remove Fleet.
+  Fleet 0.1.1). Parts 6 and 7 are ready to test on WinCraft 0.28.0 (public,
+  checked 2026-12-22). Part 8 is only to remove Fleet.
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** on a PC with both apps, Fleet runs the chat list and WinCraft's
   plugin steps back. Scripts tested it with made-up questions; this tests it
@@ -492,3 +492,51 @@ story.
 **Report:** "111 done", or the step that looked wrong.
 
 **Done when:** steps 3 to 5 work.
+
+### 112. Say how I may publish new versions of Fleet
+
+- **State:** Ready. Fleet 0.2.0 (your taskbar icon) waits only for this.
+- **Kind:** approval · **Added:** 2026-12-22 (PC)
+- **Why:** Fleet 0.2.0 is built by GitHub and tested. The GitHub key that my
+  chats use may not publish in the repository `OliverD25/fleet`. Your PC's own
+  GitHub login may. You allowed that login once, for Fleet 0.1.1, so I ask
+  again.
+
+**Steps**
+
+Choose one:
+
+1. **Always for Fleet releases** (my recommendation): write "112 always". I use
+   the login only to publish finished Fleet versions in `OliverD25/fleet` and to
+   start the test on a clean Windows. I do not ask for each version.
+2. **Only this time:** write "112 once". I publish 0.2.0 and ask again for the
+   next version.
+
+**Report:** "112 always" or "112 once".
+
+**Done when:** Fleet 0.2.0 is on https://github.com/OliverD25/fleet/releases
+
+### 113. See Fleet in the taskbar and in Alt+Tab
+
+- **State:** Wait: task 112
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Why:** You asked that Fleet has its own icon in the taskbar and in Alt+Tab.
+  A test copy shows it; this checks it on your PC.
+- **Time:** about 2 minutes.
+
+**Steps**
+
+1. Right-click Fleet's tray icon and click **Check for updates**. Expect: Fleet's
+   settings window opens on **About** and offers version 0.2.0.
+2. Install the update there. Expect: Fleet closes and starts again.
+3. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in the
+   taskbar.
+4. Hold `Alt` and press `Tab`. Expect: Fleet is there with its icon and name.
+5. Click the minimise button of Fleet's window. Expect: the window goes away, and
+   its button stays in the taskbar. A click on the button brings it back.
+6. Click the close button. Expect: the taskbar button is gone, and the tray icon
+   is still there.
+
+**Report:** "113 done", or the step that looked wrong.
+
+**Done when:** steps 3 to 6 work.
