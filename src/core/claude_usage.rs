@@ -12,9 +12,7 @@
 //! The UI reads the newest summary with `try_lock`, so it never waits.
 
 pub mod files;
-pub mod parse;
-pub mod prices;
-pub mod tally;
+pub use deck_engine::claude::usage::{parse, tally};
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

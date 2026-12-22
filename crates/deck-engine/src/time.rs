@@ -158,6 +158,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn local_days_count_from_1970_and_know_the_weekday() {
+        assert_eq!(day_number(1970, 1, 1), 0);
+        assert_eq!(day_number(2026, 11, 18), 20_775);
+        assert_eq!(weekday(day_number(2026, 11, 18)), 2, "a Wednesday");
+    }
+
+    #[test]
     fn both_the_new_and_the_old_form_read_back_as_the_same_moment() {
         let moment = 1_790_000_000;
         assert_eq!(parse_iso("2026-09-21T14:13:20Z"), Some(moment));
