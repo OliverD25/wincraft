@@ -538,6 +538,18 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   scale.
 - **Clean up in `teardown`.** A plugin can be switched off and on again from
   the settings window, so `init` must work a second time.
+- **The app's name comes from `core::app`, never from a literal.** Two apps
+  are built from the host's code: WinCraft, and later Fleet. `main` sets one
+  `App`, and `app()` gives it. A window class, a file, an event or an
+  environment variable is a `Name` made from it
+  (`Name::new(|app| app.class("Host"))`). A text that is only our own is
+  written with the word WinCraft and goes through `app().words("...")`; a text
+  that also holds something of the user's is put together with
+  `{app}` and `app = app().name`. `env!("CARGO_PKG_VERSION")` stays in
+  `main.rs`; elsewhere it is `app().version`. The test `core::outside_names`
+  holds the names other programs know WinCraft by: when it fails, the code is
+  wrong, not the list. The texts of a plugin that only WinCraft has may name
+  WinCraft.
 - **`cargo fmt --all`, `cargo test --workspace`,
   `cargo clippy --workspace --all-targets` and a warning-free
   `cargo build --release`.** CI runs `cargo fmt --all --check`, the

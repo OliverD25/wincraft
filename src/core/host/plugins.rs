@@ -604,7 +604,7 @@ impl PluginSet {
             entries.push(PaletteEntry {
                 id: CommandId::Host(command),
                 group: host_group.clone(),
-                label: label.to_string(),
+                label: app().words(label).into_owned(),
                 hint: String::new(),
                 words: match command {
                     HostCommand::DetailedLog => detailed_log::TOGGLE_WORDS.to_string(),
