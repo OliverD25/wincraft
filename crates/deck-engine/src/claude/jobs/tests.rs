@@ -1,9 +1,9 @@
 use super::*;
 
 const MIN: u64 = 60_000;
-const NOW: u64 = 1_794_384_000_000 + 5 * MIN;
+pub(in crate::claude) const NOW: u64 = 1_794_384_000_000 + 5 * MIN;
 
-fn start(id: &str) -> String {
+pub(in crate::claude) fn start(id: &str) -> String {
     format!(
         "{{\"type\":\"user\",\"timestamp\":\"2026-11-11T08:00:00.000Z\",\"toolUseResult\":{{\"stdout\":\"\",\"backgroundTaskId\":\"{id}\",\"backgroundCwdHint\":\"x\"}}}}\n"
     )
@@ -15,7 +15,7 @@ fn agent_start(id: &str) -> String {
     )
 }
 
-fn end(id: &str, status: &str) -> String {
+pub(in crate::claude) fn end(id: &str, status: &str) -> String {
     format!(
         "{{\"type\":\"user\",\"content\":\"<task-notification>\\n<task-id>{id}</task-id>\\n<tool-use-id>toolu_1</tool-use-id>\\n<status>{status}</status>\"}}\n"
     )
@@ -33,7 +33,7 @@ fn stop(id: &str) -> String {
     format!("{{\"name\":\"TaskStop\",\"input\":{{\"task_id\":\"{id}\"}},\"caller\":{{}}}}\n")
 }
 
-fn scan(text: &str) -> Scan {
+pub(in crate::claude) fn scan(text: &str) -> Scan {
     let mut scan = Scan::default();
     scan.feed(text.as_bytes(), NOW);
     scan
@@ -123,21 +123,6 @@ fn a_read_in_pieces_gives_the_same_as_a_full_read() {
 }
 
 #[test]
-fn a_shorter_file_starts_over() {
-    let dir = std::env::temp_dir().join(format!("wincraft-jobs-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("t.jsonl");
-    std::fs::write(&path, format!("{}{}", start("b1"), start("b2"))).unwrap();
-    let mut entry = Entry::default();
-    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
-    assert_eq!(entry.scan.running(NOW).0, 2);
-    std::fs::write(&path, start("b3")).unwrap();
-    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
-    assert_eq!(entry.scan.running(NOW).0, 1);
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
 fn a_job_older_than_three_hours_is_ignored() {
     let mut scan = Scan::default();
     scan.open.insert("old".into(), NOW - MAX_JOB_AGE_MS);
@@ -154,56 +139,6 @@ fn a_job_older_than_three_hours_is_ignored() {
 fn a_quoted_start_after_the_end_does_not_reopen_the_job() {
     let text = start("b1") + &end("b1", "completed") + &start("b1");
     assert_eq!(scan(&text).running(NOW), (0, None));
-}
-
-#[test]
-fn windowdeck_and_claudedeck_want_their_chats_side_by_side() {
-    want(vec!["a".into(), "b".into()]);
-    want_for_deck(vec!["b".into(), "c".into()]);
-    assert_eq!(wanted(), vec!["a", "b", "c"]);
-    want_for_deck(Vec::new());
-    assert_eq!(wanted(), vec!["a", "b"]);
-    want(Vec::new());
-    assert!(wanted().is_empty());
-}
-
-#[test]
-fn the_job_count_stays_while_a_read_runs() {
-    let entry = Entry {
-        scan: scan(&start("keep1")),
-        caught_up: true,
-        ..Entry::default()
-    };
-    let mut entries = HashMap::new();
-    entries.insert("chat-keep".to_string(), entry);
-    publish_open(&entries);
-    // A long read holds the reader's own state; the count must not drop.
-    let held = READ.lock().unwrap().take();
-    assert_eq!(running("chat-keep", NOW).0, 1);
-    *READ.lock().unwrap() = held;
-}
-
-#[test]
-fn a_transcript_longer_than_one_chunk_is_read_whole() {
-    let filler = format!(
-        "{{\"type\":\"progress\",\"text\":\"{}\"}}\n",
-        "x".repeat(4000)
-    );
-    let mut text = start("early");
-    while text.len() < READ_CHUNK * 2 + 777 {
-        text.push_str(&filler);
-    }
-    text.push_str(&start("late"));
-    text.push_str(&end("early", "completed"));
-    let path =
-        std::env::temp_dir().join(format!("wincraft-jobs-chunk-{}.jsonl", std::process::id()));
-    std::fs::write(&path, &text).unwrap();
-    let mut entry = Entry::default();
-    let read = read_new(&path, &mut entry, NOW, &mut no_limit());
-    let _ = std::fs::remove_file(&path);
-    read.unwrap();
-    assert_eq!(entry.scan.offset(), text.len() as u64);
-    assert_eq!(entry.scan.running(NOW).0, 1, "only the late job runs");
 }
 
 #[test]
@@ -239,87 +174,6 @@ fn a_request_copy_is_known_by_its_head_only() {
 fn a_task_id_in_a_request_copy_starts_no_job() {
     let copy = "{\"type\":\"api-request-blob\",\"hash\":\"h\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"content\":\"{\\\"backgroundTaskId\\\":\\\"b9\\\"}\"}]}}\n";
     assert_eq!(scan(copy).running(NOW), (0, None));
-}
-
-#[test]
-fn a_first_read_stops_at_its_budget_and_goes_on_later() {
-    let dir = std::env::temp_dir().join(format!("wincraft-budget-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("t.jsonl");
-    let line = format!("{}\n", "x".repeat(READ_CHUNK - 1));
-    std::fs::write(&path, line.repeat(3)).unwrap();
-    let mut entry = Entry::default();
-    let mut budget = READ_CHUNK as u64;
-    read_new(&path, &mut entry, NOW, &mut budget).unwrap();
-    assert_eq!(budget, 0);
-    assert!(!entry.caught_up);
-    assert_eq!(entry.scan.offset(), READ_CHUNK as u64);
-    // A spent budget reads nothing more of a file not caught up.
-    read_new(&path, &mut entry, NOW, &mut budget).unwrap();
-    assert_eq!(entry.scan.offset(), READ_CHUNK as u64);
-    let mut more = u64::MAX;
-    read_new(&path, &mut entry, NOW, &mut more).unwrap();
-    assert!(entry.caught_up);
-    // Once caught up, what is appended is read even with no budget left.
-    std::fs::write(&path, line.repeat(4)).unwrap();
-    let mut none = 0;
-    read_new(&path, &mut entry, NOW, &mut none).unwrap();
-    assert_eq!(entry.scan.offset(), 4 * READ_CHUNK as u64);
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-fn no_limit() -> u64 {
-    u64::MAX
-}
-
-#[test]
-fn a_first_read_starts_at_a_line_near_the_end() {
-    let dir = std::env::temp_dir().join(format!("wincraft-window-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("t.jsonl");
-    let filler = format!(
-        "{{\"type\":\"progress\",\"text\":\"{}\"}}\n",
-        "x".repeat(4000)
-    );
-    let mut text = start("too-old");
-    while (text.len() as u64) < FIRST_WINDOW + 10_000 {
-        text.push_str(&filler);
-    }
-    text.push_str(&start("recent"));
-    std::fs::write(&path, &text).unwrap();
-    let mut entry = Entry::default();
-    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
-    assert!(entry.caught_up);
-    assert_eq!(entry.scan.offset(), text.len() as u64);
-    // Only the job in the window is seen; the old one was never read.
-    assert_eq!(entry.scan.running(NOW).0, 1);
-    std::fs::remove_dir_all(&dir).ok();
-}
-
-#[test]
-fn a_last_line_bigger_than_the_window_keeps_the_known_turn() {
-    use crate::core::claude_turns::End;
-    let dir = std::env::temp_dir().join(format!("wincraft-big-line-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("t.jsonl");
-    let big = format!(
-        "{{\"type\":\"progress\",\"text\":\"{}\"}}\n",
-        "x".repeat(FIRST_WINDOW as usize + 10)
-    );
-    std::fs::write(&path, format!("{}{big}", start("old"))).unwrap();
-    let mut entry = Entry::default();
-    read_new(&path, &mut entry, NOW, &mut no_limit()).unwrap();
-    assert!(entry.caught_up);
-    assert!(entry.tail.is_empty());
-    let known = Turn {
-        end: End::Replied,
-        text: Some("Done.".into()),
-        ..Turn::default()
-    };
-    assert_eq!(turn_or_known(&entry.tail, Some(known.clone())), known);
-    // With nothing known, the empty turn is all there is.
-    assert_eq!(turn_or_known(&entry.tail, None), Turn::default());
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// The three copies Claude Code writes of one notice: queued when it

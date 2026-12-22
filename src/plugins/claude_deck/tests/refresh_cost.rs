@@ -9,8 +9,10 @@ use std::time::Instant;
 
 use serde_json::json;
 
-use crate::core::claude_usage::{self, files::Book};
-use crate::core::{claude_jobs, claude_sessions};
+use deck_engine::claude::usage::{files::Book, reader::pass};
+
+use crate::core::claude_usage;
+use crate::core::{agents::claude, claude_jobs, claude_sessions};
 use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::servers::Aliases;
 use crate::plugins::claude_deck::status::Seen;
@@ -106,7 +108,7 @@ fn refresh_cost() {
     };
     let read = || {
         claude_sessions::read_now();
-        claude_jobs::refresh(claude_sessions::now_ms());
+        claude().read_transcripts();
     };
     claude_jobs::want_for_deck(wanted);
     let began = Instant::now();
@@ -125,7 +127,7 @@ fn refresh_cost() {
     let projects = root.join(".claude/projects");
     let count = middle(5, || {
         let mut book = Book::default();
-        claude_usage::pass(
+        pass(
             &mut book,
             &projects,
             claude_sessions::now_ms(),

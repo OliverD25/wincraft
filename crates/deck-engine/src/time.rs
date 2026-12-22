@@ -11,6 +11,9 @@ pub fn now_ms() -> u64 {
 }
 
 /// The months as their three-letter names.
+/// A local day (days since 1970-01-01 in local time) and hour.
+pub type Slot = (i32, u8);
+
 pub const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];

@@ -19,6 +19,7 @@ pub mod view;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::core::agents::claude;
 use crate::core::claude_sessions::Session;
 use crate::core::claude_usage::{Reader, Snapshot};
 
@@ -65,7 +66,7 @@ pub enum Spans {
 /// The Stats part of the window's state.
 #[derive(Default)]
 pub struct StatsUi {
-    reader: Option<Reader>,
+    reader: Option<Arc<Reader>>,
     /// The newest summary read.
     pub latest: Option<Arc<Snapshot>>,
     pub span: Spans,
@@ -146,11 +147,11 @@ pub fn keys(ui: &egui::Ui, stats: &mut StatsUi) {
 }
 
 /// The real reader; none in tests, so they never read the user's chats.
-fn start_reader() -> Option<Reader> {
+fn start_reader() -> Option<Arc<Reader>> {
     if cfg!(test) {
         None
     } else {
-        Reader::start()
+        claude().tokens()
     }
 }
 
