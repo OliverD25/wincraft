@@ -499,3 +499,8 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 
 Changed in the Design artifact from here (version 1797898217-107a), copies updated:
 - `ClaudeDeck.dc.html`, `ClaudeDeck Chat Icons.dc.html`, `ClaudeDeck Favorites.dc.html`, `Quick Access Letters.dc.html`: the shown name ClaudeDeck is now Fleet (116 places), and the first page says it was called ClaudeDeck before 0.25.0. The page file names, the icon file paths and the layout are unchanged.
+
+## 2026-12-22, Fleet section 26: agents, terminals and the Fleet app
+
+Changed in the Design artifact from here (version 1797937016-51b1), copy updated:
+- `ClaudeDeck.dc.html`: new section 26, drawn after the code of 0.27.0. 26a terminal rows, 26b the agent name and the filter **Chats of**, 26c **Connect to Codex**, 26d the texts while WinCraft steps back, 26e the first-start page of the Fleet app. The other sections are unchanged.
