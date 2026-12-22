@@ -362,7 +362,7 @@ mod tests {
         use crate::plugins::claude_deck::model::{Chat, Mark};
         Chat {
             away: None,
-            id: title.to_string(),
+            id: title.into(),
             title: title.to_string(),
             folder: None,
             branch: None,
@@ -529,7 +529,7 @@ mod tests {
         // A chat with a window of its own is not "opened in the app".
         OPENING.lock().unwrap().begin("Windowed", Instant::now());
         let mut windowed = plain("Windowed");
-        windowed.window = Some(5);
+        windowed.window = Some(5.into());
         let mut chats = vec![windowed];
         show_opening(&mut chats);
         assert_ne!(chats[0].text.as_deref(), Some(OPENING_LINE));

@@ -2,6 +2,7 @@
 //! favorites with Quick access numbers 1 to 3 and one chat with a letter.
 //! Every name here is made up.
 
+use deck_engine::chats::ChatId;
 use serde_json::json;
 
 use crate::core::claude_hold::Request;
@@ -216,12 +217,12 @@ pub fn list(now: u64) -> Vec<Chat> {
     ROWS.iter()
         .enumerate()
         .map(|(at, row)| Chat {
-            id: row.id.to_string(),
+            id: row.id.into(),
             title: row.title.to_string(),
             folder: Some(format!("C:\\code\\{}", row.project)),
             branch: Some(row.branch.to_string()),
             model: Some(row.model.to_string()),
-            parent: row.parent.map(str::to_string),
+            parent: row.parent.map(ChatId::from),
             created: now.saturating_sub(100 * HOUR) + at as u64 * HOUR,
             mark: row.mark,
             since: Some(now.saturating_sub(row.ago)),

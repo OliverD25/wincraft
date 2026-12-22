@@ -6,7 +6,9 @@
 
 use std::collections::HashMap;
 
-use crate::core::claude_sessions::{self, Age, Session, Status};
+use deck_engine::chats::{Activity, Ask, ChatId, ChatRecord, Doing, Wait, WindowRef};
+
+use crate::core::claude_sessions::{self, Age, Session};
 use crate::core::claude_windows::ChatWindow;
 
 use super::arrange::{arrange, hidden_chats, hidden_roots};
@@ -100,21 +102,21 @@ impl Mark {
 /// One chat, as ClaudeDeck needs it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Chat {
-    pub id: String,
+    pub id: ChatId,
     pub title: String,
     /// The project folder; None puts the chat in "New".
     pub folder: Option<String>,
     pub branch: Option<String>,
     pub model: Option<String>,
     /// The chat it was forked from or started by.
-    pub parent: Option<String>,
+    pub parent: Option<ChatId>,
     pub created: u64,
     pub mark: Mark,
     /// When the status began, in Unix ms; None shows no time.
     pub since: Option<u64>,
     pub jobs: usize,
     /// The window that shows the chat, if one is open.
-    pub window: Option<isize>,
+    pub window: Option<WindowRef>,
     /// The line under the name: the question, what it does, or the last
     /// result. Set by `status::refine`.
     pub text: Option<String>,
@@ -138,10 +140,64 @@ pub struct Chat {
 
 const QUIET_MEANS_IDLE_MS: u64 = 60 * 60 * 1000;
 
+impl Chat {
+    /// The chat an agent's files and its wait give: its status and how long
+    /// it has it. The age of an idle chat follows the cold time `cold_ms`.
+    /// What only the app knows (the window, the last words, the context)
+    /// is set by the caller.
+    pub fn new(
+        record: &ChatRecord,
+        activity: &Activity,
+        wait: Option<&Wait>,
+        (now, cold_ms): (u64, u64),
+    ) -> Chat {
+        let (mark, since) = match (wait, activity.doing) {
+            (Some(wait), _) if wait.ask == Ask::Approval => (Mark::NeedsApproval, Some(wait.since)),
+            (Some(wait), _) => (Mark::AsksYou, Some(wait.since)),
+            (None, Some(Doing::Working)) => (Mark::Working, activity.since),
+            (None, Some(Doing::Background)) => (Mark::Background, activity.since),
+            (None, Some(Doing::Idle)) => {
+                let age = record.last_activity.map_or(Age::Fresh, |at| {
+                    Age::of_with(now.saturating_sub(at), cold_ms)
+                });
+                (Mark::Idle(age), record.last_activity)
+            }
+            (None, None) => match record.last_activity {
+                // The app has not loaded this chat since it started, so the
+                // turn times are missing. A running chat keeps its activity
+                // time fresh, so a quiet hour means it is idle.
+                Some(at) if now.saturating_sub(at) >= QUIET_MEANS_IDLE_MS => {
+                    (Mark::Idle(Age::of_with(now - at, cold_ms)), Some(at))
+                }
+                _ => (Mark::Unknown, None),
+            },
+        };
+        Chat {
+            id: record.id.clone(),
+            title: record.title.clone(),
+            folder: record.folder.clone(),
+            branch: record.branch.clone(),
+            model: record.model.clone(),
+            parent: record.parent.clone(),
+            created: record.created.or(record.last_activity).unwrap_or(u64::MAX),
+            mark,
+            since,
+            jobs: if wait.is_some() { 0 } else { activity.jobs },
+            window: None,
+            text: wait.and_then(|wait| wait.text.clone()),
+            full: None,
+            fork: None,
+            terminal: None,
+            news: false,
+            job_on: None,
+            context: None,
+            away: None,
+        }
+    }
+}
+
 /// The chat for a session, with its window (if open) and its running
-/// background jobs (how many, and the start of the oldest). The status is
-/// WindowDeck's card, so both show the same; the age of an idle chat
-/// follows the cold time `cold_ms`.
+/// background jobs (how many, and the start of the oldest).
 #[cfg(test)]
 pub fn chat(
     session: &Session,
@@ -153,7 +209,7 @@ pub fn chat(
 }
 
 /// `chat`, corrected by what the transcript tells about the last turn
-/// (`claude_sessions::status_after`).
+/// (`claude_sessions::doing_after`).
 pub fn chat_after(
     session: &Session,
     window: Option<&ChatWindow>,
@@ -161,62 +217,12 @@ pub fn chat_after(
     (now, cold_ms): (u64, u64),
     transcript: claude_sessions::Transcript,
 ) -> Chat {
-    let waiting = window.and_then(|w| w.waiting_since);
-    let card = claude_sessions::card_after(Some(session), waiting, jobs, transcript.at(now));
-    let (mark, since) = match card.status {
-        Some(Status::Waiting) if window.is_some_and(|w| w.approval) => {
-            (Mark::NeedsApproval, card.since)
-        }
-        Some(Status::Waiting) => (Mark::AsksYou, card.since),
-        Some(Status::Working) => (Mark::Working, card.since),
-        Some(Status::Background) => (Mark::Background, card.since),
-        Some(Status::ServerJob) => {
-            let busy = card.server_job.as_ref().is_some_and(|job| job.busy);
-            (Mark::ServerJob(busy), card.since)
-        }
-        Some(Status::Idle) => {
-            let age = session.last_activity.map_or(Age::Fresh, |at| {
-                Age::of_with(now.saturating_sub(at), cold_ms)
-            });
-            (Mark::Idle(age), session.last_activity)
-        }
-        None => match session.last_activity {
-            // The app has not loaded this chat since it started, so the turn
-            // times are missing. A running chat keeps its activity time
-            // fresh, so a quiet hour means it is idle.
-            Some(at) if now.saturating_sub(at) >= QUIET_MEANS_IDLE_MS => {
-                (Mark::Idle(Age::of_with(now - at, cold_ms)), Some(at))
-            }
-            _ => (Mark::Unknown, None),
-        },
-    };
-    let lineage = &session.lineage;
+    let activity = claude_sessions::activity(session, jobs, transcript.at(now));
+    let wait = window.and_then(ChatWindow::wait);
     Chat {
-        id: session.id.clone(),
-        title: session.title.clone(),
-        folder: lineage.folder().and_then(project_folder),
-        branch: lineage.branch.clone(),
-        model: lineage.model.clone(),
-        parent: lineage.parent().map(str::to_string),
-        created: lineage
-            .created
-            .or(session.last_activity)
-            .unwrap_or(u64::MAX),
-        mark,
-        since,
-        jobs: card.jobs,
-        window: window.map(|w| w.hwnd),
-        text: None,
-        full: None,
-        fork: super::fork::Fork::new(
-            &session.cli_session_id,
-            lineage.cwd.as_deref().or(lineage.folder()),
-        ),
-        terminal: None,
-        news: false,
-        job_on: None,
-        context: None,
-        away: None,
+        window: window.map(|w| WindowRef::from(w.hwnd)),
+        fork: session.fork(),
+        ..Chat::new(&session.record(), &activity, wait.as_ref(), (now, cold_ms))
     }
 }
 
@@ -363,7 +369,7 @@ pub fn stand_in_title(archived: &Archived, id: &str) -> String {
 /// forks came from.
 fn key_of(tree: &Tree, family: &Family) -> String {
     match family.top {
-        Some(at) => tree.chats[at].id.clone(),
+        Some(at) => tree.chats[at].id.to_string(),
         None => family.missing.clone(),
     }
 }
@@ -382,11 +388,11 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         .map(|(_, chat)| chat.clone())
         .collect();
     let tree = Tree::new(&shown, |chat| {
-        let favorite = view.favorites.contains(&chat.id);
+        let favorite = view.favorites.iter().any(|id| chat.id == *id);
         listed(
             chat,
             view.only_open,
-            favorite || saved.kept.contains_key(&chat.id),
+            favorite || saved.kept.contains_key(chat.id.key()),
         )
     });
     let mut by_key: HashMap<String, Family> = HashMap::new();
@@ -397,7 +403,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         let kept = family
             .members
             .iter()
-            .any(|at| saved.kept.contains_key(&shown[*at].id));
+            .any(|at| saved.kept.contains_key(shown[*at].id.key()));
         // A favorite never goes cold: its place gives its number.
         let favorite = view.favorites.contains(&key_of(&tree, &family));
         if view.fold_cold && all_cold && !warm && !kept && !favorite {
@@ -537,7 +543,7 @@ fn hidden_lines(
 /// The grey chat a stand-in row shows for a missing chat.
 pub fn stand_in(archived: &Archived, id: &str, folder: Option<String>, created: u64) -> Chat {
     Chat {
-        id: id.to_string(),
+        id: id.into(),
         title: stand_in_title(archived, id),
         folder,
         branch: None,

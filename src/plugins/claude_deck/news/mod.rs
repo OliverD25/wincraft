@@ -358,7 +358,7 @@ pub fn refresh(state: &mut DeckUi, sessions: &[Session], now: u64) {
     let by_id: HashMap<&str, &Session> = sessions.iter().map(|s| (s.id.as_str(), s)).collect();
     let mut kept = Vec::new();
     for chat in &chats {
-        let Some(session) = by_id.get(chat.id.as_str()) else {
+        let Some(session) = by_id.get(chat.id.key()) else {
             continue;
         };
         let replies = claude_jobs::replies(&session.cli_session_id).unwrap_or_default();
@@ -377,10 +377,14 @@ pub fn refresh(state: &mut DeckUi, sessions: &[Session], now: u64) {
         .collect();
     let hidden = &state.saved.hidden;
     for (server, view) in &views {
-        for chat in view.chats.iter().filter(|chat| !hidden.contains(&chat.id)) {
+        for chat in view
+            .chats
+            .iter()
+            .filter(|chat| !hidden.contains(chat.id.key()))
+        {
             sources.push(Source {
                 chat,
-                replies: view.replies.get(&chat.id).map_or(&[], Vec::as_slice),
+                replies: view.replies.get(chat.id.key()).map_or(&[], Vec::as_slice),
                 focused: None,
                 server: Some(server),
             });
@@ -392,7 +396,7 @@ pub fn refresh(state: &mut DeckUi, sessions: &[Session], now: u64) {
     state.news.take(news);
     let unseen = &state.news.unseen_chats;
     for chat in &mut state.chats {
-        chat.news = unseen.contains(&chat.id);
+        chat.news = unseen.contains(chat.id.key());
     }
 }
 

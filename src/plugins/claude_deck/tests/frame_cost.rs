@@ -17,7 +17,7 @@ fn frame_cost() {
             } else {
                 Mark::DoneNotSeen
             };
-            c.window = Some(1000 + i as isize);
+            c.window = Some((1000 + i as isize).into());
             c.text = Some(format!("Reading the files of part {i}, then the tests"));
             c.branch = Some("main".into());
             c

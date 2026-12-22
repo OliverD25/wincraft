@@ -30,7 +30,7 @@ pub fn sample() -> Vec<Chat> {
     let mut working = chat("b1", Some(r"E:\b\Beta"), 5);
     working.mark = Mark::Working;
     working.jobs = 2;
-    working.window = Some(1234);
+    working.window = Some(1234.into());
     working.text = Some("Reading the files".into());
     working.full = Some("Reading the files, then the tests.".into());
     let mut asks = chat("a2", Some(r"E:\a\Alpha"), 3);

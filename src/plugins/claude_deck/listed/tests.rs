@@ -18,7 +18,7 @@ const MIN: u64 = 60_000;
 
 fn chat(id: &str, minutes_ago: u64) -> Chat {
     Chat {
-        id: id.to_string(),
+        id: id.into(),
         title: format!("Chat {id}"),
         folder: Some(r"E:\code\app".into()),
         branch: None,
@@ -49,7 +49,7 @@ fn kept(ids: &[&str]) -> BTreeMap<String, String> {
 /// The five kinds: with a window, kept, asks you, needs approval, other.
 fn five() -> Vec<Chat> {
     let mut open = chat("open", 1);
-    open.window = Some(7);
+    open.window = Some(7.into());
     let mut asks = chat("asks", 3);
     asks.mark = Mark::AsksYou;
     let mut approve = chat("approve", 4);
@@ -189,7 +189,7 @@ fn no_add_line_while_the_setting_is_off_or_every_chat_shows() {
 fn a_listed_chat_above_a_shown_fork_is_not_offered() {
     let mut fork = chat("fork", 1);
     fork.parent = Some("top".into());
-    fork.window = Some(3);
+    fork.window = Some(3.into());
     let chats = vec![chat("top", 9), fork];
     let got = lines(
         &chats,

@@ -253,7 +253,7 @@ fn a_cut_first_line_is_skipped() {
 fn working(id: &str) -> Chat {
     Chat {
         away: None,
-        id: id.to_string(),
+        id: id.into(),
         title: "Verdict deploy check".to_string(),
         folder: None,
         branch: None,
@@ -263,7 +263,7 @@ fn working(id: &str) -> Chat {
         mark: Mark::Working,
         since: Some(NOW - 60_000),
         jobs: 0,
-        window: Some(5),
+        window: Some(5.into()),
         text: None,
         full: None,
         fork: None,
@@ -373,7 +373,7 @@ fn view_of(chats: Vec<Chat>, online: bool) -> HostView {
 
 fn server_chat(id: &str, mark: Mark) -> Chat {
     Chat {
-        id: id.to_string(),
+        id: id.into(),
         mark,
         window: None,
         ..working(id)

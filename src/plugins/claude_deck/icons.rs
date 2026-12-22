@@ -227,7 +227,7 @@ pub fn set_group(saved: &mut Saved, id: &str, emoji: Option<&str>) {
 /// chat's own; else its group's. True when it is not its own.
 #[cfg(test)]
 pub fn shown_for(id: &str, chats: &[Chat], saved: &Saved) -> Option<(String, bool)> {
-    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.as_str(), chat)).collect();
+    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.key(), chat)).collect();
     shown(id, &by_id, saved)
 }
 
@@ -261,7 +261,7 @@ fn shown(id: &str, by_id: &HashMap<&str, &Chat>, saved: &Saved) -> Option<(Strin
 /// in the whole list every row stays `Off`, so a list without icons looks
 /// as before.
 pub fn apply(lines: &mut [Line], chats: &[Chat], saved: &Saved) {
-    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.as_str(), chat)).collect();
+    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.key(), chat)).collect();
     let mut any = false;
     for line in lines.iter_mut() {
         if let Line::Chat(row) = line {

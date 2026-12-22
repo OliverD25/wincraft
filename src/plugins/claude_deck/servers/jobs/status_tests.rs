@@ -13,7 +13,7 @@ const MIN: u64 = 60_000;
 fn pc_chat(id: &str, mark: Mark) -> Chat {
     Chat {
         away: None,
-        id: id.to_string(),
+        id: id.into(),
         title: format!("{id} chat"),
         folder: Some(r"E:\code\verdict-ai".to_string()),
         branch: None,

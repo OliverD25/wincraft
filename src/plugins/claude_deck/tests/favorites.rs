@@ -144,7 +144,7 @@ fn numbers_follow_add_remove_and_reorder_and_the_eleventh_has_none() {
     let chats: Vec<Chat> = (0..11)
         .map(|n| chat(&format!("c{n}"), Some(WC), n))
         .collect();
-    let all: Vec<String> = chats.iter().map(|c| c.id.clone()).collect();
+    let all: Vec<String> = chats.iter().map(|c| c.id.to_string()).collect();
     let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
     let got = lines(
         &chats,

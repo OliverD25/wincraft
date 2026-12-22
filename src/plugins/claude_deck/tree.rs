@@ -20,7 +20,7 @@ impl<'a> Tree<'a> {
         let by_id: HashMap<&str, usize> = chats
             .iter()
             .enumerate()
-            .map(|(at, chat)| (chat.id.as_str(), at))
+            .map(|(at, chat)| (chat.id.key(), at))
             .collect();
         let mut kept: Vec<bool> = chats.iter().map(&listed).collect();
         // The chats above an open one stay, so its tree stays whole.
@@ -129,9 +129,10 @@ pub(super) fn families(tree: &Tree) -> Vec<Family> {
         let chat = &tree.chats[top];
         let missing = chat
             .parent
-            .clone()
+            .as_deref()
             .filter(|parent| !parent.is_empty() && *parent != chat.id)
-            .filter(|parent| !tree.by_id.contains_key(parent.as_str()));
+            .filter(|parent| !tree.by_id.contains_key(parent))
+            .map(str::to_string);
         let mut members = vec![top];
         tree.below(&chat.id, &mut placed, &mut members);
         match missing {

@@ -86,7 +86,7 @@ pub(super) fn start(state: &mut DeckUi, id: &str) {
 /// The extra height of a row whose box is open but has no note yet.
 pub(super) fn extra(line: &Line, noting: Option<&str>) -> f32 {
     match line {
-        Line::Chat(c) if c.note.is_none() && noting == Some(c.chat.id.as_str()) => rows::NOTE,
+        Line::Chat(c) if c.note.is_none() && noting == Some(c.chat.id.key()) => rows::NOTE,
         _ => 0.0,
     }
 }

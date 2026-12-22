@@ -134,7 +134,7 @@ pub(super) fn picked_chat(lines: &[Line], state: &DeckUi) -> Option<(String, Str
     };
     lines.iter().find_map(|line| match line {
         Line::Chat(c) if &c.chat.id == id && super::super::menu::can_show_in_app(c) => {
-            Some((c.chat.id.clone(), c.chat.title.clone()))
+            Some((c.chat.id.to_string(), c.chat.title.clone()))
         }
         _ => None,
     })

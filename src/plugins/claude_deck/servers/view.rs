@@ -65,23 +65,23 @@ pub fn lines(views: &[(String, HostView)], shape: &Shape) -> Vec<ServerLine> {
         let mut quiet: Vec<&Chat> = Vec::new();
         let mut hidden: Vec<&Chat> = Vec::new();
         for chat in &view.chats {
-            if shape.hidden.contains(&chat.id) {
+            if shape.hidden.contains(chat.id.key()) {
                 hidden.push(chat);
-            } else if shape.fold_cold && is_cold(chat) && !shape.kept.contains_key(&chat.id) {
+            } else if shape.fold_cold && is_cold(chat) && !shape.kept.contains_key(chat.id.key()) {
                 quiet.push(chat);
             } else {
                 shown.push(chat);
             }
         }
         // Pinned chats first; otherwise the order the server gave.
-        shown.sort_by_key(|chat| !shape.pinned.contains(&chat.id));
+        shown.sort_by_key(|chat| !shape.pinned.contains(chat.id.key()));
         let row = |chat: &Chat, hidden: bool| ServerLine::Chat {
             chat: Box::new(chat.clone()),
             server: server.clone(),
             greyed: offline || hidden,
-            pinned: shape.pinned.contains(&chat.id),
+            pinned: shape.pinned.contains(chat.id.key()),
             hidden,
-            kept: shape.kept.contains_key(&chat.id),
+            kept: shape.kept.contains_key(chat.id.key()),
         };
         lines.extend(shown.iter().map(|chat| row(chat, false)));
         if !quiet.is_empty() {
@@ -138,16 +138,16 @@ pub fn short_lines(views: &[(String, HostView)], shape: &Shape) -> Vec<ServerLin
         let mut waiting: Vec<&Chat> = view
             .chats
             .iter()
-            .filter(|chat| waits_for_user(chat.mark) && !shape.hidden.contains(&chat.id))
+            .filter(|chat| waits_for_user(chat.mark) && !shape.hidden.contains(chat.id.key()))
             .collect();
-        waiting.sort_by_key(|chat| !shape.pinned.contains(&chat.id));
+        waiting.sort_by_key(|chat| !shape.pinned.contains(chat.id.key()));
         lines.extend(waiting.into_iter().map(|chat| ServerLine::Chat {
             chat: Box::new(chat.clone()),
             server: server.clone(),
             greyed: offline,
-            pinned: shape.pinned.contains(&chat.id),
+            pinned: shape.pinned.contains(chat.id.key()),
             hidden: false,
-            kept: shape.kept.contains_key(&chat.id),
+            kept: shape.kept.contains_key(chat.id.key()),
         }));
     }
     lines

@@ -17,7 +17,7 @@ fn chat(id: &str, mark: Mark, since: u64, window: Option<isize>) -> Chat {
         title: format!("Chat {id}"),
         mark,
         since: Some(since),
-        window,
+        window: window.map(Into::into),
         text: Some(format!("line of {id}")),
         full: Some(format!("full question of {id}")),
         ..stand_in(&Archived::new(), id, None, 1)

@@ -47,7 +47,7 @@ pub fn counts(
         .map(|mark| {
             let count = chats
                 .iter()
-                .filter(|chat| listed(chat, only_open, kept.contains_key(&chat.id)))
+                .filter(|chat| listed(chat, only_open, kept.contains_key(chat.id.key())))
                 .filter(|chat| chat.mark == *mark)
                 .count();
             (*mark, count)

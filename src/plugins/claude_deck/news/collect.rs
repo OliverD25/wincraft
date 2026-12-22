@@ -103,12 +103,12 @@ fn item(source: &Source, key: String, at: u64, text: String) -> Item {
     let chat = source.chat;
     Item {
         key,
-        chat: chat.id.clone(),
+        chat: chat.id.to_string(),
         title: chat.title.clone(),
         project: project_of(chat.folder.as_deref()),
         server: source.server.map(str::to_string),
         folder: chat.folder.clone(),
-        window: chat.window,
+        window: chat.window.map(isize::from),
         at,
         text,
         unseen: false,

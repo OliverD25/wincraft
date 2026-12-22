@@ -164,7 +164,7 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
         fork("deck", "rust", 30),
         chat("other", Some(r"E:\code\Other"), 2),
     ];
-    chats[1].window = Some(5);
+    chats[1].window = Some(5.into());
     let view = View {
         only_open: true,
         ..View::default()

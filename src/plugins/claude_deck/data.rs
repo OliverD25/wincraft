@@ -64,7 +64,7 @@ pub fn chats_from(
             let wait = window.or_else(|| claude_windows::of(&sources.windowless, &session.id));
             let transcript = turn.as_ref().map(Turn::transcript).unwrap_or_default();
             let mut chat = model::chat_after(session, wait, jobs, (now, cold_ms), transcript);
-            chat.window = window.map(|w| w.hwnd);
+            chat.window = window.map(|w| w.hwnd.into());
             chat.context = turn.as_ref().and_then(|turn| {
                 context::fill(
                     &turn.context,
@@ -102,7 +102,7 @@ pub fn waits_on_server(
     chat.text = Some(servers::wait_line(server, &ssh.command));
     chat.full = Some(servers::wait_full(&ssh.command));
     waits.push(Wait {
-        chat: chat.id.clone(),
+        chat: chat.id.to_string(),
         server: server.to_string(),
         since: chat.since,
         title: chat.title.clone(),
@@ -113,7 +113,7 @@ pub fn waits_on_server(
 /// The titles of archived chats that forks hang under. Read only when a
 /// fork's chat is not in the list.
 pub fn archived(chats: &[Chat]) -> Archived {
-    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.as_str()).collect();
+    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
     let missing: HashSet<&str> = chats
         .iter()
         .filter_map(|chat| chat.parent.as_deref())

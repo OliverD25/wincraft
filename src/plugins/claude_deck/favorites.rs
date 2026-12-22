@@ -262,7 +262,7 @@ fn named(
     id: &str,
 ) -> (String, Option<isize>) {
     match chats.iter().find(|chat| chat.id == id) {
-        Some(chat) => (chat.title.clone(), chat.window),
+        Some(chat) => (chat.title.clone(), chat.window.map(isize::from)),
         None => (
             kept.get(id)
                 .cloned()

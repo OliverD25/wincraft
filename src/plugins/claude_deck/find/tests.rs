@@ -207,7 +207,7 @@ fn no_matches_say_so_and_the_letter_rules_keep_n_and_digits() {
 
 fn searched() -> Vec<Searched> {
     let mut chats = chats();
-    chats[0].window = Some(77);
+    chats[0].window = Some(77.into());
     let saved = saved_for(&chats);
     palette::from_chats(
         &chats,
@@ -289,7 +289,7 @@ impl SearchProvider for Windows {
 fn router() -> Router {
     let mut state = crate::plugins::claude_deck::window::DeckUi::default();
     state.chats = chats();
-    state.chats[0].window = Some(77);
+    state.chats[0].window = Some(77.into());
     state.saved = saved_for(&state.chats);
     let provider = Chats::new(Default::default(), Arc::new(Mutex::new(state)));
     Router::new(

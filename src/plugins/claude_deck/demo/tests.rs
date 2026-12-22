@@ -46,7 +46,9 @@ fn the_favorites_and_the_letter_hold_quick_access_places() {
         1
     );
     let ids: Vec<_> = chats::list(0).into_iter().map(|c| c.id).collect();
-    assert!(chats::favorites().iter().all(|id| ids.contains(id)));
+    assert!(chats::favorites()
+        .iter()
+        .all(|id| ids.iter().any(|known| known == id)));
 }
 
 #[test]

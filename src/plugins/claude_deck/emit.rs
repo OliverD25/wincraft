@@ -123,7 +123,7 @@ impl Emit<'_> {
             .copied()
             .filter(|kid| !self.drawn.contains(kid))
             .collect();
-        let folded = self.folded.contains(&chat.id);
+        let folded = self.folded.contains(chat.id.key());
         let mut shown = chat.clone();
         let fold = if kids.is_empty() {
             Fold::None
@@ -142,12 +142,12 @@ impl Emit<'_> {
         self.lines.push(Line::Chat(Box::new(ChatLine {
             chat: shown,
             stand_in: false,
-            favorite: depth == 0 && self.favorites.contains(&chat.id),
+            favorite: depth == 0 && self.favorites.iter().any(|id| chat.id == *id),
             badge: match depth {
                 0 => self.badge,
                 _ => self.badge.map(|_| Badge::Empty),
             },
-            kept: chat.terminal.is_none() && self.kept.contains_key(&chat.id),
+            kept: chat.terminal.is_none() && self.kept.contains_key(chat.id.key()),
             hidden: false,
             adding: false,
             icon: Default::default(),
@@ -155,7 +155,7 @@ impl Emit<'_> {
                 && chat.window.is_none()
                 && chat.terminal.is_none()
                 && chat.away.is_none(),
-            note: self.notes.get(&chat.id).cloned(),
+            note: self.notes.get(chat.id.key()).cloned(),
             depth,
             rails: rails.clone(),
             last,

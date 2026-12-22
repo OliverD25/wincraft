@@ -101,7 +101,7 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
         .iter()
         .filter(|chat| chat.away != Some(Away::NotFound))
     {
-        if let Some(name) = saved.kept.get_mut(&chat.id) {
+        if let Some(name) = saved.kept.get_mut(chat.id.key()) {
             if *name != chat.title && !chat.title.is_empty() {
                 name.clone_from(&chat.title);
             }
@@ -113,7 +113,7 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
 /// Server chats come from their servers, and forks in a terminal are
 /// never kept.
 pub fn missing(chats: &[Chat], kept: &BTreeMap<String, String>) -> HashSet<String> {
-    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.as_str()).collect();
+    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
     kept.keys()
         .filter(|id| id.starts_with(PC_PREFIX) && !listed.contains(id.as_str()))
         .cloned()
@@ -137,9 +137,9 @@ pub fn add_rows(
     let mut found = HashSet::new();
     for mut chat in archived
         .into_iter()
-        .filter(|chat| missing.contains(&chat.id))
+        .filter(|chat| missing.contains(chat.id.key()))
     {
-        found.insert(chat.id.clone());
+        found.insert(chat.id.to_string());
         chat.away = Some(Away::Archived);
         chats.push(chat);
     }
@@ -161,7 +161,13 @@ pub fn not_found(id: &str, name: &str) -> Chat {
 /// Opens a chat as a click on its row does. A kept chat the app archived
 /// opens through the app's link; one the app no longer has only says so.
 pub(super) fn open(chat: &Chat, to_host: &HostChannel) {
-    open_by(chat.away, chat.window, &chat.id, &chat.title, to_host);
+    open_by(
+        chat.away,
+        chat.window.map(isize::from),
+        &chat.id,
+        &chat.title,
+        to_host,
+    );
 }
 
 /// `open`, from the parts a menu pick keeps.

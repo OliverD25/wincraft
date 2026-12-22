@@ -112,6 +112,18 @@ impl PartialEq<String> for ChatId {
     }
 }
 
+impl PartialEq<ChatId> for String {
+    fn eq(&self, id: &ChatId) -> bool {
+        *self == id.0
+    }
+}
+
+impl PartialEq<ChatId> for &str {
+    fn eq(&self, id: &ChatId) -> bool {
+        *self == id.0
+    }
+}
+
 /// What an agent's files say about one of its chats.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChatRecord {

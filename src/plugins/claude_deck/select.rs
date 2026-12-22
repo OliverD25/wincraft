@@ -45,7 +45,7 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
         .filter_map(|line| match line {
             Line::Chat(c) if !c.hidden && waits(c.chat.mark) => Some((
                 (c.chat.since.unwrap_or(u64::MAX), c.chat.mark.rank()),
-                Pick::Chat(c.chat.id.clone()),
+                Pick::Chat(c.chat.id.to_string()),
             )),
             Line::Group(g) if g.folded && waits(g.roll) => Some((
                 (g.roll_since.unwrap_or(u64::MAX), g.roll.rank()),
@@ -68,7 +68,7 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
     if let Some(last) = last.filter(|pick| shown(pick)) {
         return Some(last.clone());
     }
-    chats().next().map(|chat| Pick::Chat(chat.id.clone()))
+    chats().next().map(|chat| Pick::Chat(chat.id.to_string()))
 }
 
 /// The row of the chat whose window is in front, so the list marks the
@@ -80,7 +80,7 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
 pub fn front_pick(lines: &[Line], front: isize, home: Option<(isize, &str)>) -> Option<Pick> {
     let shown = |line: &Line, wanted: &dyn Fn(&Chat) -> bool| match line {
         Line::Chat(c) if !c.stand_in && !c.hidden && wanted(&c.chat) => {
-            Some(Pick::Chat(c.chat.id.clone()))
+            Some(Pick::Chat(c.chat.id.to_string()))
         }
         _ => None,
     };
@@ -94,14 +94,14 @@ pub fn front_pick(lines: &[Line], front: isize, home: Option<(isize, &str)>) -> 
     }
     lines
         .iter()
-        .find_map(|line| shown(line, &|chat| chat.window == Some(front)))
+        .find_map(|line| shown(line, &|chat| chat.window == Some(front.into())))
 }
 
 /// How many listed chats wait for the user.
 pub fn waiting(chats: &[Chat], only_open: bool, kept: &BTreeMap<String, String>) -> usize {
     chats
         .iter()
-        .filter(|chat| super::listed::listed(chat, only_open, kept.contains_key(&chat.id)))
+        .filter(|chat| super::listed::listed(chat, only_open, kept.contains_key(chat.id.key())))
         .filter(|chat| waits(chat.mark))
         .count()
 }
@@ -111,7 +111,7 @@ pub fn waiting_ids(chats: &[Chat]) -> Vec<String> {
     chats
         .iter()
         .filter(|chat| waits(chat.mark))
-        .map(|chat| chat.id.clone())
+        .map(|chat| chat.id.to_string())
         .collect()
 }
 

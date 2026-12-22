@@ -228,7 +228,7 @@ fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> 
                 .chats
                 .iter()
                 .map(|chat| Known {
-                    id: chat.id.clone(),
+                    id: chat.id.to_string(),
                     title: chat.title.clone(),
                 })
                 .collect();

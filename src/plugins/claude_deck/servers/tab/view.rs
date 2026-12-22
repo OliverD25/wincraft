@@ -76,7 +76,7 @@ impl Line {
         match self {
             Line::Card { at, .. } => Some(Pick::Card(views.get(*at)?.0.clone())),
             Line::Section(_) => None,
-            Line::Chat(ServerLine::Chat { chat, .. }) => Some(Pick::Chat(chat.id.clone())),
+            Line::Chat(ServerLine::Chat { chat, .. }) => Some(Pick::Chat(chat.id.to_string())),
             Line::Chat(ServerLine::Quiet { server, .. }) => Some(Pick::Quiet(server.clone())),
             Line::Chat(ServerLine::Hidden { server, .. }) => Some(Pick::Hidden(server.clone())),
             Line::Chat(ServerLine::Server(_)) => None,

@@ -119,7 +119,7 @@ fn a_fork_with_a_window_is_a_row_under_its_chat() {
     let fork = &shown[0];
     assert_eq!(fork.id, format!("fork/{ID}"));
     assert_eq!(fork.parent.as_deref(), Some("local_a"));
-    assert_eq!(fork.window, Some(77));
+    assert_eq!(fork.window, Some(77.into()));
     assert_eq!(fork.title, "Fork of Parent");
     assert_eq!(fork.terminal.as_deref(), Some("E:/code/app"));
 }

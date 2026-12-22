@@ -64,8 +64,8 @@ fn split(lines: &[Line]) -> (Vec<String>, Vec<String>) {
         match line {
             Line::Cold(_) => in_cold = true,
             Line::Group(_) | Line::Hidden(_) | Line::Add(_) => in_cold = false,
-            Line::Chat(chat) if in_cold => cold.push(chat.chat.id.clone()),
-            Line::Chat(chat) => warm.push(chat.chat.id.clone()),
+            Line::Chat(chat) if in_cold => cold.push(chat.chat.id.to_string()),
+            Line::Chat(chat) => warm.push(chat.chat.id.to_string()),
         }
     }
     (warm, cold)
@@ -173,7 +173,7 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
     );
     let archived = vec![idle("local_archived", 19), idle("local_other", 3)];
     add_rows(&mut chats, archived, &missing, &saved_kept);
-    let ids: Vec<&str> = chats.iter().map(|chat| chat.id.as_str()).collect();
+    let ids: Vec<&str> = chats.iter().map(|chat| chat.id.key()).collect();
     assert_eq!(ids, ["local_here", "local_archived", "local_gone"]);
     assert_eq!(chats[1].away, Some(Away::Archived));
     assert_eq!(chats[2].away, Some(Away::NotFound));

@@ -32,7 +32,7 @@ pub fn families_of(chats: &[Chat]) -> Vec<Family> {
         .into_iter()
         .map(|family| Family {
             key: match family.top {
-                Some(at) => chats[at].id.clone(),
+                Some(at) => chats[at].id.to_string(),
                 None => family.missing.clone(),
             },
             folder: family.folder,
@@ -54,7 +54,7 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64, cold_ms: u64) -> Saved {
     release_renamed_inbox(&mut out);
     let live: HashSet<&str> = chats
         .iter()
-        .map(|chat| chat.id.as_str())
+        .map(|chat| chat.id.key())
         .chain(found.iter().map(|family| family.key.as_str()))
         .collect();
     forget_gone(&mut out, &live, now);
@@ -212,10 +212,10 @@ pub fn hidden_chats(chats: &[Chat], hidden: &BTreeSet<String>) -> HashSet<usize>
     if hidden.is_empty() {
         return HashSet::new();
     }
-    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.as_str(), chat)).collect();
+    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.key(), chat)).collect();
     (0..chats.len())
         .filter(|&at| {
-            let mut id = chats[at].id.as_str();
+            let mut id = chats[at].id.key();
             for _ in 0..=chats.len() {
                 if hidden.contains(id) {
                     return true;

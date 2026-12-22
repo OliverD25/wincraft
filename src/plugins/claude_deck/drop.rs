@@ -219,7 +219,7 @@ pub fn kinds(lines: &[Line]) -> Vec<Kind> {
                 }
             }
             Line::Chat(chat) if in_group && !chat.hidden => Kind::Chat {
-                key: (chat.depth == 0).then(|| chat.chat.id.clone()),
+                key: (chat.depth == 0).then(|| chat.chat.id.to_string()),
             },
             Line::Chat(_) => Kind::Other,
             Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => {
