@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 103
+Next number: 104
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -125,3 +125,41 @@ wrong.
 
 **Done when:** you approved the text. An agent then moves it to
 `docs/fleet/CONSTITUTION.md` with the status "protected".
+
+### 103. Check that Fleet (ClaudeDeck's new name) kept everything
+
+- **State:** Ready to test, on 0.25.0 (public, checked 2026-12-22).
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Why:** ClaudeDeck is called Fleet from 0.25.0 on. Only the shown name
+  changed. This test shows that nothing of yours was lost. It is the last
+  open point of the rename (roadmap stage D1).
+
+**Steps**
+
+**Part A. Your things are still there** (Ready to test)
+
+1. Update: press `Alt+Space`, type "update", pick **Update WinCraft**, press
+   `Enter`.
+2. Press `Win+Alt+X`. Expect: the window opens, now named Fleet.
+3. Look at the list. Expect: the same groups, favorites, chat icons and
+   order as before.
+
+**Part B. The old name still finds it** (Ready to test)
+
+1. Press `Alt+Space` and type "claudedeck". Expect: **Open Fleet** is in the
+   list.
+
+**Part C. The taskbar pin** (Ready to test; skip it when Fleet is not pinned)
+
+1. Rest the mouse on the pinned icon. The pin itself may still show the old
+   name. If so, right-click it, pick **Unpin from taskbar**, open Fleet and
+   pin it again.
+
+**Part D. The web page** (Ready to test)
+
+1. Open https://intellekt.dev/uk/claudedeck/ . Expect: the address changes to
+   https://fleet.intellekt.dev/uk/ and the page speaks of Fleet.
+
+**Report:** "103 done", or which part looked wrong.
+
+**Done when:** Parts A, B and D work.

@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); the Deck app track has none yet
+Current stage: A1: Agent door (Agent-first); D1: New name (Deck app)
 Notion card: none
 Board: none
 Updated: 2026-12-22
@@ -178,7 +178,7 @@ first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
 
 ## Stage D1: New name
 
-Status: planned (planned 2026-12-22)
+Status: current (planned 2026-12-22; only the creator's test, my-task 103, is left)
 Size: S
 Goal: no public text uses "Claude" as the name of our product.
 Scope:
@@ -187,8 +187,8 @@ Scope:
 - plain text may still say that the deck works with Claude Code
 - old command names, setting keys and hotkeys keep working
 Done when:
-- the app, the README, the web page and the post draft use the new name
-- the old page address leads to the new one
+- ✅ the app, the README, the web page and the post draft use the new name (met 2026-12-22: 0.25.0, https://fleet.intellekt.dev/)
+- ✅ the old page address leads to the new one (met 2026-12-22: 301 from /claudedeck/ and /uk/claudedeck/, live check)
 - the creator's settings, groups and hotkeys still work after the update
 Links: plan [roadmap/stage-D1-new-name.md](roadmap/stage-D1-new-name.md), [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
 

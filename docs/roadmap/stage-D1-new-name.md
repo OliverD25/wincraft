@@ -1,8 +1,8 @@
 # Stage D1 'New name'
 
-> **Next up** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** planned, nothing started.
-> **Blocked by:** nothing
+> **Running** · **2 of 3 points met** · `▓▓▓▓▓▓░░░░` 67%
+> **Now:** WinCraft 0.25.0 and the page are live; the creator's test is left.
+> **Blocked by:** [my-task 103](../my-tasks.md)
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| ⬜ | the app, the README, the web page and the post draft use the new name | not started |
-| ⬜ | the old page address leads to the new one | not started |
-| ⬜ | the creator's settings, groups and hotkeys still work after the update | not started |
+| ✅ | the app, the README, the web page and the post draft use the new name | 0.25.0, https://fleet.intellekt.dev/ (2026-12-22) |
+| ✅ | the old page address leads to the new one | 301, `npm run verify` in the site repository (2026-12-22) |
+| 🟡 | the creator's settings, groups and hotkeys still work after the update | the ids are unchanged, checked by tests; the creator's test 103 is left |
 
 ---
 
@@ -46,7 +46,7 @@ No public text uses "Claude" as the name of our product. The deck is called Flee
 3. Docs: README, the plugin README, docs/ui-map.md, CONTRIBUTING.md, docs/agent-first.md, marketing/features, the Reddit draft; a line in marketing/CHANGES.md and in design/claude-design/CODE-CHANGES.md · S
 4. Release (middle number), then a test task for the creator: groups, icons, favorites, hotkeys and the pin are still there · S
 5. The site (repository intellekt.dev): the page at `fleet.intellekt.dev` in English and Ukrainian, `/claudedeck/` and `/uk/claudedeck/` forward to it, new screenshots, sitemap, and "Fleet by intellekt" at first use. The creator allowed the deploy on 2026-12-22 · M
-6. The design artifact: rename the pages through the design session · S
+6. The design artifact: rename the pages through the design session (a row in CODE-CHANGES.md is written) · S
 
 The app is released before the page, so the page never shows a name that the app does not have.
 
