@@ -905,7 +905,9 @@ Fleet is also an app of its own, `fleet.exe`. When both are there:
   says "Fleet runs the chat list now. Quit Fleet to use it here." A balloon
   says the same, at most once a day. The plugin's switch stays as it is. When
   Fleet ends, also by a crash, the plugin comes back within about two seconds.
-  Its window stays closed until you open it.
+  Its window stays closed until you open it. When Fleet's program file went
+  away with it, WinCraft says so about ten seconds later: Windows Security can
+  take a new unsigned app away.
 - **One connection serves both.** The hook in your Claude Code settings
   belongs to the app that connected first, and the other one adds none. The
   row says whose it is: "Connected to Claude Code by Fleet." **Disconnect from
