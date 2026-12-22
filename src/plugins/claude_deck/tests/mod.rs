@@ -126,6 +126,7 @@ fn folded_chat(id: &str) -> Saved {
 }
 
 mod add_chat;
+mod agents;
 mod answer_tab;
 mod around;
 mod chats;
