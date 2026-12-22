@@ -190,6 +190,7 @@ fn the_folders_setting_splits_at_semicolons() {
 
 fn project(name: &str, text: &str, chat: bool) -> Project {
     Project {
+        checked: None,
         name: name.to_string(),
         path: PathBuf::from(format!("C:\\p\\{name}")),
         file: PathBuf::from(format!("C:\\p\\{name}\\docs\\my-tasks.md")),

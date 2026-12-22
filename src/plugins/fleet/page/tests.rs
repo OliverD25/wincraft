@@ -57,6 +57,7 @@ fn chat(folder: &str) -> Chat {
 
 fn task(number: u32, ready: bool, state: &str) -> Task {
     Task {
+        raw: String::new(),
         number,
         title: format!("Task {number}"),
         kind: Some("test".into()),
@@ -71,6 +72,7 @@ fn task(number: u32, ready: bool, state: &str) -> Task {
 fn project(path: &str, tasks: Vec<Task>) -> Project {
     let path = PathBuf::from(path);
     Project {
+        checked: None,
         name: path.file_name().unwrap().to_string_lossy().into_owned(),
         file: path.join("docs\\my-tasks.md"),
         path,

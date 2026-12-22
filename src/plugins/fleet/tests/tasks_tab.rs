@@ -19,6 +19,7 @@ const LIST: &str = "### 1. Run the tests\n- **State:** Ready to test\n- **Kind:*
 
 fn project(name: &str, text: &str) -> Project {
     Project {
+        checked: None,
         name: name.to_string(),
         path: PathBuf::from(format!("E:\\{name}")),
         file: PathBuf::from(format!("E:\\{name}\\docs\\my-tasks.md")),

@@ -55,6 +55,8 @@ pub struct Task {
     pub line: usize,
     /// The lines under its heading, with the bold marks taken out.
     pub text: String,
+    /// The same lines as written, for `steps::read`.
+    pub raw: String,
 }
 
 /// The open tasks of a file's text, in the file's order.
@@ -109,6 +111,7 @@ fn finish((mut task, lines, wait_line): (Task, Vec<&str>, bool)) -> Task {
     task.ready = !(state_waits || wait_line);
     let text: Vec<String> = lines.iter().map(|line| line.replace("**", "")).collect();
     task.text = text.join("\n").trim().to_string();
+    task.raw = lines.join("\n");
     task
 }
 
@@ -127,6 +130,7 @@ fn heading(words: &str, line: usize) -> Option<Task> {
         ready: true,
         line,
         text: String::new(),
+        raw: String::new(),
     })
 }
 

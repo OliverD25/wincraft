@@ -33,8 +33,12 @@ pub mod hide;
 mod keys;
 pub(super) mod open;
 pub mod parse;
+pub mod progress;
 pub mod read;
 pub mod sort;
+pub mod steps;
+pub mod tick;
+pub mod walks;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -159,6 +163,8 @@ pub struct TasksUi {
     pub scroll_to_selected: bool,
     /// The picks as drawn last, top to bottom.
     pub picks: Vec<Pick>,
+    /// What the user did in each task.
+    pub walks: walks::Walks,
 }
 
 impl TasksUi {

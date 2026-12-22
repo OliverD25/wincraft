@@ -15,6 +15,7 @@ fn task(number: u32, ready: bool, added: &str) -> String {
 
 fn project(name: &str, tasks: &str, chat_at: u64, changed_days_ago: u64) -> Project {
     Project {
+        checked: None,
         name: name.to_string(),
         path: PathBuf::from(format!("C:\\p\\{name}")),
         file: PathBuf::from(format!("C:\\p\\{name}\\docs\\my-tasks.md")),

@@ -37,6 +37,10 @@ pub struct Project {
     /// When that copy was last changed.
     pub modified: SystemTime,
     pub tasks: Arc<Vec<Task>>,
+    /// When an agent checked the tasks last, as written: "2026-12-22, 21:23"
+    /// or "2026-12-22". The newest "Checked ..." of the states, else the
+    /// file's "Updated:" date.
+    pub checked: Option<String>,
     /// The newest chat of the project or its worktrees that is not
     /// archived: its id and title.
     pub chat: Option<(String, String)>,
@@ -113,6 +117,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
                 path: repo,
                 file,
                 modified,
+                checked: None,
                 tasks,
             })
         })

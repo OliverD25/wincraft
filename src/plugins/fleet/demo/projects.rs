@@ -104,6 +104,7 @@ pub fn parsed(more: bool) -> Vec<super::super::tasks::read::Project> {
     let project = |(name, tasks): (&str, Vec<Task>)| {
         let path = PathBuf::from(format!("C:\\code\\{name}"));
         Project {
+            checked: None,
             name: name.to_string(),
             file: path.join(FILE),
             path,
