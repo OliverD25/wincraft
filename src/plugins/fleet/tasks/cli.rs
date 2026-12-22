@@ -125,6 +125,7 @@ pub fn change(verb: Verb, project: &str, number: Option<u32>, dry_run: bool, act
             dry_run,
             actor: actor.to_string(),
             verdict: None,
+            chat_name: None,
         };
         let reply = client::send(&request).unwrap_or_else(|error| {
             agent_door::failed(&request.action, &error.message(), error.hint())

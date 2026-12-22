@@ -109,6 +109,7 @@ mod tests {
             dry_run: false,
             actor: "agent:s1".into(),
             verdict: None,
+            chat_name: None,
         }
     }
 

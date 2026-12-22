@@ -128,6 +128,7 @@ fn ask(target: &mut Real, action: &str, name: &str, value: Option<Value>) -> Val
             dry_run: true,
             actor: "parity".to_string(),
             verdict: None,
+            chat_name: None,
         },
     )
     .reply

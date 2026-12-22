@@ -110,6 +110,17 @@ fn known_now() -> Vec<Known> {
         .collect()
 }
 
+/// The name of the chat with this id; None for a text that is no chat's id.
+/// It reads the files of every chat, so only a command's own process asks.
+pub fn name_of(id: &str) -> Option<String> {
+    let id = id.trim().trim_matches('"');
+    if !id.starts_with("local_") {
+        return None;
+    }
+    let known = known_now().into_iter().find(|chat| chat.id == id)?;
+    Some(known.title)
+}
+
 fn saved() -> Vec<String> {
     read(&PluginConfig::load_in(&config::data_dir(), super::super::ID).settings)
 }
@@ -249,6 +260,7 @@ pub fn change(verb: Verb, chat: &str, to: Option<usize>, dry_run: bool, actor: &
             dry_run,
             actor: actor.to_string(),
             verdict: None,
+            chat_name: None,
         };
         client::send(&request).unwrap_or_else(|error| {
             agent_door::failed(&request.action, &error.message(), error.hint())

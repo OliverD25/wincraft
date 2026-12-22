@@ -275,6 +275,7 @@ pub(super) fn ask(
             dry_run,
             actor: "agent".to_string(),
             verdict: None,
+            chat_name: None,
         },
     )
 }
@@ -559,6 +560,7 @@ fn a_hotkey_is_set_unless_someone_else_holds_the_keys() {
         dry_run: true,
         actor: "agent".into(),
         verdict: Some(free),
+        chat_name: None,
     };
     let dry = dispatch(&mut target, &request).reply;
     assert_eq!(dry["changes"][0]["to"], "Win+Alt+B");
