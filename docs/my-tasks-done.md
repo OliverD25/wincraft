@@ -2,6 +2,8 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 119. Do your next tasks inside Fleet (added 2026-12-22, done 2026-12-23): works, all steps ticked in Fleet; the text is too small, so Ctrl and the wheel will change its size.
+- 113. See Fleet in the taskbar and in Alt+Tab (added 2026-12-22, done 2026-12-23): works, ticked step by step in Fleet.
 - 118. Update WinCraft, install Fleet with the new button (added 2026-12-22, done 2026-12-23): works; WinCraft 0.34.0 and Fleet 0.8.0 run, the file has the public checksum.
 - 114. Fleet full screen: the maximize button (added 2026-12-22, done 2026-12-22): the user says it works: button, double-click, keys, other monitor.
 - 116. The two-part window: the picked chat at the right (added 2026-12-22, done 2026-12-22): the user says it is done, tried in WinCraft's own list; no number was named as wrong or missing.

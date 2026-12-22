@@ -10,8 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [119](#t119) | Do your tasks inside Fleet, with 113 as the example | 3 min | step 1; start here, it does 113 too |
-| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1, inside task 119 |
 | [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
 | [107](#t107) | A real Codex chat and approval | 6 min | Part B, step 11 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the laptop |
@@ -217,34 +215,6 @@ you saw.
 
 </details>
 
-<a id="t113"></a>
-### 113. See Fleet in the taskbar and in Alt+Tab (about 1 minute)
-
-- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
-- **You do:** open and minimise Fleet's window once.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [ ] 1. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
-   the taskbar.
-- [ ] 2. Hold `Alt` and press `Tab`. Expect: Fleet is there with its icon and name.
-- [ ] 3. Click the minimise button of Fleet's window. Expect: the window goes away,
-   and its button stays in the taskbar. A click on the button brings it back.
-- [ ] 4. Click the close button. Expect: the taskbar button is gone, and the tray
-   icon is still there.
-
-**Report:** "113 done", or the step that looked wrong.
-
-**Done when:** steps 1 to 4 work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you asked that Fleet has its own icon in the taskbar and in Alt+Tab.
-
-</details>
-
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 
@@ -286,40 +256,5 @@ you saw.
 
 - **History:** 2026-12-22: you saw no button. Fleet looks for a new version once an hour,
   and opening its window does not make it look. Sent to WinCraft-Fleet.
-
-</details>
-
-<a id="t119"></a>
-### 119. Do your next tasks inside Fleet (about 3 minutes)
-
-- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
-- **You do:** open task 113 on Fleet's new page Tasks and tick its steps there.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [ ] 1. In Fleet click a WinCraft chat once. In the right part click **Tasks**, next to
-   **Stats**. You see: the tasks of WinCraft, and when the list was changed.
-- [ ] 2. Click task 113. You see: its steps, with a frame around the first one.
-- [ ] 3. Do that step, then click **Done** or press `Space`. You see: the step gets a
-   green tick, and the frame moves on.
-- [ ] 4. Close Fleet with **Quit Fleet** in the right-click menu of its tray icon. Start it again from the
-   Start menu, click the same chat and **Tasks**. You see: **Continue 113** with your step.
-- [ ] 5. Press **Continue** and tick the last steps. You see: **You went through every step.**
-- [ ] 6. Click **Copy the report and open the chat**. In the chat press `Ctrl+V`, then `Enter`.
-   You see: the report "113 done" arrives in the chat.
-
-**Report:** "119 done", or the step that looked wrong. **Looks wrong** (`W`) on a step writes
-that for you.
-
-**Done when:** task 113 was done from the first step to the report inside Fleet.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you asked for it on 2026-12-22: "often it is hard to remember on what step I left".
-- After this, do 117 and 107 the same way. Three real tasks done there finish stage D10
-  'Work through your tasks in Fleet'.
-- A tick changes one box in this file and commits nothing. An agent commits it later.
 
 </details>
