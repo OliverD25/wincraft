@@ -200,11 +200,7 @@ pub fn write_shortcut(link: &Path, target: &Path) -> Result<(), String> {
             &dir.to_string_lossy(),
         )?;
     }
-    set(
-        "description",
-        calls.set_description,
-        "Tray utilities, command palette and window layouts",
-    )?;
+    set("description", calls.set_description, app().shortcut_note)?;
     let file = shell_link
         .query(&IID_IPERSIST_FILE)
         .ok_or_else(|| "the shell link cannot be saved".to_string())?;
@@ -220,8 +216,8 @@ enum Failure {
     Failed(String),
 }
 
-/// What `--install` does besides copying the exe, so a test can run it on
-/// temp folders without touching Windows.
+/// What `--install` and `--uninstall` do besides copying the exe, so a test
+/// can run them on temp folders without touching Windows.
 trait System {
     /// The Windows package this process runs inside, if any.
     fn package(&self) -> Option<String>;
@@ -233,6 +229,13 @@ trait System {
     fn logon_task(&mut self, exe: &Path) -> Result<Option<Installed>, String>;
     /// Starts the installed copy and says how.
     fn start(&mut self, exe: &Path, by_task: bool) -> Result<String, String>;
+    /// No start at sign-in any more; `say` takes a warning.
+    fn stop_at_sign_in(&mut self, say: &mut dyn FnMut(&str)) -> Result<(), String>;
+    /// Deletes the Start menu shortcut and says which file it was; None when
+    /// there was none.
+    fn remove_shortcut(&mut self) -> Result<Option<PathBuf>, String>;
+    /// Takes `dir` off the user's PATH; true when it was there.
+    fn leave_path(&mut self, dir: &Path) -> Result<bool, String>;
 }
 
 fn refusal(package: &str) -> String {
@@ -392,6 +395,34 @@ impl System for Windows {
         start_detached(exe, &[]).map_err(|e| format!("cannot start {}: {e}", exe.display()))?;
         Ok(format!("started {}", exe.display()))
     }
+
+    fn stop_at_sign_in(&mut self, say: &mut dyn FnMut(&str)) -> Result<(), String> {
+        // Off in config.json too, or the next start would make the task again.
+        let mut config = Config::load();
+        if config.start_with_windows {
+            config.start_with_windows = false;
+            if let Err(err) = config.save() {
+                say(&format!("warning: {err}"));
+            }
+        }
+        autostart::remove_for_uninstall()
+    }
+
+    fn remove_shortcut(&mut self) -> Result<Option<PathBuf>, String> {
+        let Some(link) = shortcut_path().filter(|link| link.exists()) else {
+            return Ok(None);
+        };
+        fs::remove_file(&link)
+            .map(|()| Some(link.clone()))
+            .map_err(|err| format!("{}: {err}", link.display()))
+    }
+
+    fn leave_path(&mut self, dir: &Path) -> Result<bool, String> {
+        if instance::is_test() {
+            return Ok(false);
+        }
+        install_path::remove(&mut install_path::UserEnvironment, dir)
+    }
 }
 
 fn print(line: &str) {
@@ -488,7 +519,13 @@ pub fn uninstall() -> i32 {
         app().version,
         app = app().name
     ));
-    match quit::run(quit::TIMEOUT) {
+    uninstall_with(&dir(), &mut Windows, &mut say)
+}
+
+/// Takes away what `install_with` and Settings put into Windows, each under
+/// this app's own name, so another app of this code keeps all of its own.
+fn uninstall_with(dir: &Path, system: &mut dyn System, say: &mut dyn FnMut(&str)) -> i32 {
+    match system.quit_running() {
         quit::Outcome::StillRunning => {
             say(&app()
                 .words("--uninstall failed: the running WinCraft did not close within 10 seconds"));
@@ -497,43 +534,32 @@ pub fn uninstall() -> i32 {
         outcome => say(&outcome.message()),
     }
     let mut failed = false;
-    // Off in config.json too, or the next start would make the task again.
-    let mut config = Config::load();
-    if config.start_with_windows {
-        config.start_with_windows = false;
-        if let Err(err) = config.save() {
-            say(&format!("warning: {err}"));
-        }
-    }
-    match autostart::remove_for_uninstall() {
+    match system.stop_at_sign_in(say) {
         Ok(()) => say("start at sign-in removed"),
         Err(err) => {
             say(&format!("could not remove start at sign-in: {err}"));
             failed = true;
         }
     }
-    if let Some(link) = shortcut_path().filter(|link| link.exists()) {
-        match fs::remove_file(&link) {
-            Ok(()) => say(&format!("removed {}", link.display())),
-            Err(err) => {
-                say(&format!("could not remove {}: {err}", link.display()));
-                failed = true;
-            }
+    match system.remove_shortcut() {
+        Ok(Some(link)) => say(&format!("removed {}", link.display())),
+        Ok(None) => {}
+        Err(err) => {
+            say(&format!("could not remove {err}"));
+            failed = true;
         }
     }
-    if !instance::is_test() {
-        match install_path::remove(&mut install_path::UserEnvironment, &dir()) {
-            Ok(true) => say("removed the install folder from your PATH"),
-            Ok(false) => {}
-            Err(err) => {
-                say(&format!("could not change your PATH: {err}"));
-                failed = true;
-            }
+    match system.leave_path(dir) {
+        Ok(true) => say("removed the install folder from your PATH"),
+        Ok(false) => {}
+        Err(err) => {
+            say(&format!("could not change your PATH: {err}"));
+            failed = true;
         }
     }
     say(&format!(
         "left in place: the program in {} and the settings in {}",
-        dir().display(),
+        dir.display(),
         config::data_dir().display()
     ));
     if failed {
@@ -546,6 +572,7 @@ pub fn uninstall() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::app::tests::as_app;
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
@@ -587,6 +614,18 @@ mod tests {
         fn start(&mut self, exe: &Path, by_task: bool) -> Result<String, String> {
             self.started.push((exe.to_path_buf(), by_task));
             Ok("started".to_string())
+        }
+
+        fn stop_at_sign_in(&mut self, _say: &mut dyn FnMut(&str)) -> Result<(), String> {
+            unreachable!("an install never does this")
+        }
+
+        fn remove_shortcut(&mut self) -> Result<Option<PathBuf>, String> {
+            unreachable!("an install never does this")
+        }
+
+        fn leave_path(&mut self, _dir: &Path) -> Result<bool, String> {
+            unreachable!("an install never does this")
         }
     }
 
@@ -803,6 +842,18 @@ mod tests {
         fn start(&mut self, _exe: &Path, _by_task: bool) -> Result<String, String> {
             self.start.clone()
         }
+
+        fn stop_at_sign_in(&mut self, _say: &mut dyn FnMut(&str)) -> Result<(), String> {
+            Err("denied".to_string())
+        }
+
+        fn remove_shortcut(&mut self) -> Result<Option<PathBuf>, String> {
+            self.shortcut.clone().map(Some)
+        }
+
+        fn leave_path(&mut self, _dir: &Path) -> Result<bool, String> {
+            Err("locked".to_string())
+        }
     }
 
     fn install_lines(system: &mut Flaky, name: &str) -> (Result<(), Failure>, Vec<String>) {
@@ -893,6 +944,178 @@ mod tests {
         assert!(text.starts_with("cannot copy "), "{text}");
         assert!(text.contains(&*STAGED), "{text}");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// One made-up Windows both apps are installed in: a real folder for the
+    /// exes and shortcuts, and the names of tasks and PATH entries in memory.
+    struct SharedPc {
+        root: PathBuf,
+        tasks: Vec<String>,
+        path: String,
+        /// The host windows that are open, by class name.
+        running: Vec<String>,
+    }
+
+    impl install_path::PathStore for SharedPc {
+        fn read(&self) -> Result<String, String> {
+            Ok(self.path.clone())
+        }
+
+        fn write(&mut self, value: &str) -> Result<(), String> {
+            self.path = value.to_string();
+            Ok(())
+        }
+
+        fn broadcast(&mut self) {}
+    }
+
+    impl SharedPc {
+        fn link(&self) -> PathBuf {
+            shortcut_in(&self.root.join("Roaming"), &instance::name(app().name))
+        }
+
+        fn dir(&self) -> PathBuf {
+            dir_from(Some(self.root.clone().into_os_string()), None, false)
+        }
+
+        /// Every file under the root with its bytes.
+        fn files(&self) -> Vec<(PathBuf, Vec<u8>)> {
+            fn walk(dir: &Path, out: &mut Vec<(PathBuf, Vec<u8>)>) {
+                for entry in fs::read_dir(dir).unwrap() {
+                    let path = entry.unwrap().path();
+                    if path.is_dir() {
+                        walk(&path, out);
+                    } else {
+                        out.push((path.clone(), fs::read(&path).unwrap()));
+                    }
+                }
+            }
+            let mut out = Vec::new();
+            walk(&self.root, &mut out);
+            out.sort();
+            out
+        }
+    }
+
+    impl System for SharedPc {
+        fn package(&self) -> Option<String> {
+            None
+        }
+
+        fn quit_running(&mut self) -> quit::Outcome {
+            let own = instance::name(crate::core::host::CLASS_NAME);
+            let before = self.running.len();
+            self.running.retain(|class| *class != own);
+            if self.running.len() < before {
+                quit::Outcome::Closed
+            } else {
+                quit::Outcome::NotRunning
+            }
+        }
+
+        fn shortcut(&mut self, target: &Path) -> Result<PathBuf, String> {
+            write_shortcut(&self.link(), target)?;
+            Ok(self.link())
+        }
+
+        fn logon_task(&mut self, _exe: &Path) -> Result<Option<Installed>, String> {
+            self.tasks.push(autostart::task_label());
+            Ok(Some(Installed::Task))
+        }
+
+        fn start(&mut self, _exe: &Path, _by_task: bool) -> Result<String, String> {
+            self.running
+                .push(instance::name(crate::core::host::CLASS_NAME));
+            Ok("started".to_string())
+        }
+
+        fn stop_at_sign_in(&mut self, _say: &mut dyn FnMut(&str)) -> Result<(), String> {
+            self.tasks.retain(|task| *task != autostart::task_label());
+            Ok(())
+        }
+
+        fn remove_shortcut(&mut self) -> Result<Option<PathBuf>, String> {
+            let link = self.link();
+            fs::remove_file(&link).map_err(|err| err.to_string())?;
+            Ok(Some(link))
+        }
+
+        fn leave_path(&mut self, dir: &Path) -> Result<bool, String> {
+            install_path::remove(self, dir)
+        }
+    }
+
+    /// Installs the app this test runs as, with the PATH entry of Settings.
+    fn install_on(pc: &mut SharedPc, build: &[u8]) {
+        let source = pc.root.join("Downloads").join(&*EXE_NAME);
+        fs::create_dir_all(source.parent().unwrap()).unwrap();
+        fs::write(&source, build).unwrap();
+        let dir = pc.dir();
+        install_with(&source, &dir, pc, &mut |_| {}).unwrap();
+        install_path::add(pc, &dir).unwrap();
+    }
+
+    #[test]
+    fn with_both_apps_installed_removing_one_leaves_the_other_whole() {
+        let _com = ComApartment::start();
+        for (stays, goes) in [
+            (&crate::WINCRAFT, &crate::FLEET),
+            (&crate::FLEET, &crate::WINCRAFT),
+        ] {
+            let mut pc = SharedPc {
+                root: scratch(&format!("both-{}", goes.id)),
+                tasks: Vec::new(),
+                path: r"C:\Tools".to_string(),
+                running: Vec::new(),
+            };
+            as_app(stays, || install_on(&mut pc, b"the one that stays"));
+            let state = |pc: &SharedPc| (pc.tasks.clone(), pc.path.clone(), pc.running.clone());
+            let (files, alone) = (pc.files(), state(&pc));
+
+            as_app(goes, || install_on(&mut pc, b"the one that goes"));
+            assert_eq!((pc.tasks.len(), pc.running.len()), (2, 2));
+            for file in &files {
+                assert!(pc.files().contains(file), "{} changed", file.0.display());
+            }
+
+            as_app(goes, || {
+                let dir = pc.dir();
+                assert_eq!(uninstall_with(&dir, &mut pc, &mut |_| {}), DONE);
+            });
+            assert_eq!(state(&pc), alone);
+            for file in &files {
+                assert!(pc.files().contains(file), "{} changed", file.0.display());
+            }
+            let link = as_app(goes, || pc.link());
+            assert!(!link.exists());
+            let _ = fs::remove_dir_all(&pc.root);
+        }
+    }
+
+    #[test]
+    fn what_cannot_be_removed_is_said_and_the_exit_code_tells() {
+        let mut system = Flaky {
+            shortcut: Err(r"C:\Menu\Fleet.lnk: in use".to_string()),
+            task: Ok(None),
+            start: Ok(String::new()),
+        };
+        let mut lines = Vec::new();
+        let code = as_app(&crate::FLEET, || {
+            uninstall_with(Path::new(r"C:\Programs\Fleet"), &mut system, &mut |line| {
+                lines.push(line.to_string())
+            })
+        });
+        assert_eq!(code, FAILED);
+        assert_eq!(
+            lines[..4],
+            [
+                "Fleet is not running",
+                "could not remove start at sign-in: denied",
+                r"could not remove C:\Menu\Fleet.lnk: in use",
+                "could not change your PATH: locked",
+            ]
+        );
+        assert!(lines[4].starts_with(r"left in place: the program in C:\Programs\Fleet"));
     }
 
     #[test]

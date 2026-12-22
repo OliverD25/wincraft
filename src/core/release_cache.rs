@@ -80,10 +80,10 @@ pub fn resolve(
             let kept = cached
                 .filter(|cached| cached.url == url)
                 .ok_or_else(|| "GitHub said \"not modified\" but no answer is kept".to_string())?;
-            github::parse_release(&kept.body).map(|release| (Some(release), Change::Keep))
+            github::parse_newest(&kept.body).map(|release| (release, Change::Keep))
         }
         Answer::Fresh { body, etag } => {
-            let release = github::parse_release(&body)?;
+            let release = github::parse_newest(&body)?;
             let change = match etag.filter(|etag| !etag.is_empty()) {
                 Some(etag) => Change::Store(Cached {
                     url: url.to_string(),
@@ -92,7 +92,7 @@ pub fn resolve(
                 }),
                 None => Change::Clear,
             };
-            Ok((Some(release), change))
+            Ok((release, change))
         }
     }
 }
@@ -178,6 +178,15 @@ mod tests {
             etag: Some("x".to_string()),
         };
         assert!(resolve(broken, None, URL).is_err());
+    }
+
+    #[test]
+    fn a_kept_list_gives_its_newest_release_again() {
+        let mut cached = kept("v0.1.0");
+        cached.body = format!("[{},{}]", body("v0.1.0"), body("v0.2.0"));
+        let (release, change) = resolve(Answer::NotModified, Some(&cached), URL).unwrap();
+        assert_eq!(release.unwrap().tag, "v0.2.0");
+        assert_eq!(change, Change::Keep);
     }
 
     #[test]

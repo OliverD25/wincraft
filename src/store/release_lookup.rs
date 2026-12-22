@@ -7,15 +7,26 @@
 //! redirects to `/releases/tag/vX.Y.Z`, so the tag can be read from the
 //! redirect without the API. The files then come from
 //! `releases/download/<tag>/` as always, and the checksum is still checked.
+//!
+//! That redirect never names a pre-release. An app that has them
+//! (`App::pre_releases`) reads the releases page's feed instead,
+//! `releases.atom`: the last ten releases of any kind, and not counted
+//! either.
 
 use std::time::Duration;
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::instance;
-use crate::core::release_cache;
+use crate::core::release_cache::{self, Answer};
 use crate::store::github::{self, Asset, Release};
 
-pub(crate) static RELEASES_PAGE_LATEST: Name = Name::new(|app| app.repo_page("releases/latest"));
+pub(crate) static RELEASES_PAGE_LATEST: Name = Name::new(|app| {
+    app.repo_page(if app.pre_releases {
+        "releases.atom"
+    } else {
+        "releases/latest"
+    })
+});
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Points a test instance's fallback at a local fake of the releases page.
 /// Ignored without `WINCRAFT_INSTANCE`.
@@ -75,7 +86,7 @@ pub fn limit_wait(retry_after: Option<&str>, reset: Option<&str>, now: u64) -> O
         .map(|wait| wait.min(LONGEST_WAIT))
 }
 
-/// The releases page that redirects to the newest tag: GitHub's, or a test
+/// The releases page that names the newest tag: GitHub's, or a test
 /// instance's fake. None in a test instance without a fake, so a test never
 /// reaches the real GitHub.
 pub fn page_url() -> Option<String> {
@@ -146,15 +157,46 @@ pub fn latest_tag_by_redirect(page: &str) -> Result<Option<String>, CheckError> 
     tag_from_location(location).map_err(CheckError::Other)
 }
 
+/// The highest version among the releases a feed links to; None when it
+/// links to none.
+fn newest_tag_in_feed(feed: &str) -> Option<String> {
+    feed.split("href=\"")
+        .skip(1)
+        .filter_map(|rest| tag_from_location(rest.split('"').next()?).ok()?)
+        .filter(|tag| github::is_newer(tag, "0.0.0"))
+        .reduce(|best, tag| {
+            if github::is_newer(&tag, &best) {
+                tag
+            } else {
+                best
+            }
+        })
+}
+
+/// Reads the newest tag from the releases page's feed.
+fn latest_tag_by_feed(page: &str) -> Result<Option<String>, CheckError> {
+    match github::get_if_changed(page, None)? {
+        Answer::Fresh { body, .. } => Ok(newest_tag_in_feed(&body)),
+        Answer::NotFound => Ok(None),
+        Answer::NotModified => Err(CheckError::Other(
+            "the feed answered 304 to a plain request".to_string(),
+        )),
+    }
+}
+
 /// A release known only by its tag. Its two files sit at fixed addresses
 /// next to `page` (`releases/download/<tag>/`). The notes come from the
 /// last API answer when it was about the same tag; else they are empty and
 /// About says so.
 pub fn release_from_tag(tag: &str, page: &str, kept_notes: Option<&str>) -> Release {
-    let base = page.trim_end_matches('/').trim_end_matches("latest");
+    let base = page
+        .trim_end_matches('/')
+        .trim_end_matches("latest")
+        .trim_end_matches(".atom")
+        .trim_end_matches('/');
     let asset = |name: &str| Asset {
         name: name.to_string(),
-        url: format!("{base}download/{tag}/{name}"),
+        url: format!("{base}/download/{tag}/{name}"),
     };
     Release {
         tag: tag.to_string(),
@@ -174,17 +216,21 @@ pub fn kept_notes(tag: &str) -> Option<String> {
         return None;
     }
     let cached = release_cache::load_at(&release_cache::path())?;
-    let release = github::parse_release(&cached.body).ok()?;
+    let release = github::parse_newest(&cached.body).ok()??;
     (release.tag == tag).then_some(release.notes)
 }
 
-/// The newest release by the releases page's redirect, when the API cannot
+/// The newest release by the releases page's redirect or feed, when the API cannot
 /// answer.
 pub fn latest_by_page() -> Result<Option<Release>, CheckError> {
     let page = page_url().ok_or_else(|| {
         CheckError::Other("a test instance has no fake releases page".to_string())
     })?;
-    let tag = latest_tag_by_redirect(&page)?;
+    let tag = if app().pre_releases {
+        latest_tag_by_feed(&page)?
+    } else {
+        latest_tag_by_redirect(&page)?
+    };
     Ok(tag.map(|tag| {
         let notes = kept_notes(&tag);
         release_from_tag(&tag, &page, notes.as_deref())

@@ -14,8 +14,10 @@ pub static WINCRAFT: App = App {
     install_folder: "WinCraft",
     env_prefix: "WINCRAFT",
     update_repo: "OliverD25/wincraft",
+    pre_releases: false,
     about: "WinCraft is a small Windows 11 tray app built from plugins: hotkeys, a command palette and window tools. \
 These commands read and change the running WinCraft; they answer in JSON with exit code 0 done, 1 failed, 2 refused.",
+    shortcut_note: "Tray utilities, command palette and window layouts",
     site: "https://github.com/OliverD25/wincraft",
     help: "https://github.com/OliverD25/wincraft/issues",
     window_icon: include_bytes!("../assets/wincraft-64.rgba"),
@@ -36,8 +38,10 @@ pub static FLEET: App = App {
     install_folder: "Fleet",
     env_prefix: "FLEET",
     update_repo: "OliverD25/fleet",
+    pre_releases: before_1_0(env!("FLEET_VERSION")),
     about: "Fleet is a small Windows 11 app that shows all your coding agents, wherever they run, and which one needs you now. \
 These commands read and change the running Fleet; they answer in JSON with exit code 0 done, 1 failed, 2 refused.",
+    shortcut_note: "Shows all your coding agents and which one needs you now",
     site: "https://fleet.intellekt.dev/",
     help: "https://github.com/OliverD25/fleet/issues",
     window_icon: include_bytes!("../assets/fleet-64.rgba"),
@@ -46,6 +50,14 @@ These commands read and change the running Fleet; they answer in JSON with exit 
     has_store: false,
     plugins: Some(&["claude_deck"]),
 };
+
+/// Fleet's releases are pre-releases until 1.0.0 (tools/release-fleet.ps1
+/// marks them), so a build from before it looks for them and a later one
+/// does not. WinCraft's are never marked, though it is below 1.0.0 too.
+const fn before_1_0(version: &str) -> bool {
+    let text = version.as_bytes();
+    text.len() > 1 && text[0] == b'0' && text[1] == b'.'
+}
 
 #[cfg(test)]
 mod tests {
@@ -72,6 +84,14 @@ mod tests {
         for (fleet, wincraft) in names(&FLEET).iter().zip(names(&WINCRAFT)) {
             assert_ne!(*fleet, wincraft);
         }
+    }
+
+    #[test]
+    fn fleet_looks_for_pre_releases_until_1_0_and_wincraft_never() {
+        assert!(before_1_0("0.1.0") && before_1_0("0.99.12"));
+        assert!(!before_1_0("1.0.0") && !before_1_0("10.2.0"));
+        assert_eq!(FLEET.pre_releases, FLEET.version.starts_with("0."));
+        assert!(!WINCRAFT.pre_releases);
     }
 
     #[test]

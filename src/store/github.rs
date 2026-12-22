@@ -8,10 +8,12 @@ use crate::store::release_lookup::{self, CheckError};
 pub(crate) static RAW_BASE: Name =
     Name::new(|app| format!("https://raw.githubusercontent.com/{}/main", app.update_repo));
 pub(crate) static RELEASES_LATEST: Name = Name::new(|app| {
-    format!(
-        "https://api.github.com/repos/{}/releases/latest",
-        app.update_repo
-    )
+    let releases = format!("https://api.github.com/repos/{}/releases", app.update_repo);
+    if app.pre_releases {
+        format!("{releases}?per_page=10")
+    } else {
+        format!("{releases}/latest")
+    }
 });
 pub(crate) static RELEASES_BY_TAG: Name = Name::new(|app| {
     format!(
@@ -211,17 +213,55 @@ fn latest_by_api() -> Result<Option<Release>, CheckError> {
 pub fn release_by_tag(tag: &str) -> Result<Option<Release>, String> {
     let url = releases_override().unwrap_or_else(|| format!("{RELEASES_BY_TAG}{tag}"));
     match get(&url) {
+        // Only a test instance's fake answers with a list here.
+        Ok(body) if is_list(&body) => Ok(parse_list(&body)?.into_iter().find(|one| one.tag == tag)),
         Ok(body) => parse_release(&body).map(Some),
         Err(err) if err.contains("404") => Ok(None),
         Err(err) => Err(err),
     }
 }
 
-/// Read without a full JSON model, because a handful of fields is not worth
-/// a struct that has to track GitHub's schema.
+fn is_list(body: &str) -> bool {
+    body.trim_start().starts_with('[')
+}
+
+/// The release an answer of the updater's address stands for: the one it
+/// describes or, when it is a list (`App::pre_releases`), the one with the
+/// highest version. An empty list means nothing is published yet.
+pub fn parse_newest(body: &str) -> Result<Option<Release>, String> {
+    if !is_list(body) {
+        return parse_release(body).map(Some);
+    }
+    Ok(parse_list(body)?.into_iter().reduce(|best, one| {
+        if is_newer(&one.tag, &best.tag) {
+            one
+        } else {
+            best
+        }
+    }))
+}
+
+/// Every published release of a list with a version for its tag.
+fn parse_list(body: &str) -> Result<Vec<Release>, String> {
+    let list: Vec<serde_json::Value> =
+        serde_json::from_str(body).map_err(|err| format!("unexpected reply: {err}"))?;
+    Ok(list
+        .iter()
+        .filter(|one| one.get("draft").and_then(|draft| draft.as_bool()) != Some(true))
+        .filter_map(|one| read_release(one).ok())
+        .filter(|release| is_newer(&release.tag, "0.0.0"))
+        .collect())
+}
+
 pub fn parse_release(body: &str) -> Result<Release, String> {
     let value: serde_json::Value =
         serde_json::from_str(body).map_err(|err| format!("unexpected reply: {err}"))?;
+    read_release(&value)
+}
+
+/// Read without a full JSON model, because a handful of fields is not worth
+/// a struct that has to track GitHub's schema.
+fn read_release(value: &serde_json::Value) -> Result<Release, String> {
     let text = |value: &serde_json::Value, key: &str| {
         value
             .get(key)
@@ -229,7 +269,7 @@ pub fn parse_release(body: &str) -> Result<Release, String> {
             .unwrap_or_default()
             .to_string()
     };
-    let tag = text(&value, "tag_name");
+    let tag = text(value, "tag_name");
     if tag.is_empty() {
         return Err("the reply had no tag_name".to_string());
     }
@@ -247,11 +287,11 @@ pub fn parse_release(body: &str) -> Result<Release, String> {
                 .collect()
         })
         .unwrap_or_default();
-    let page = Some(text(&value, "html_url"))
+    let page = Some(text(value, "html_url"))
         .filter(|page| !page.is_empty())
         .unwrap_or_else(|| release_url(&tag));
     Ok(Release {
-        notes: text(&value, "body"),
+        notes: text(value, "body"),
         page,
         assets,
         tag,
@@ -335,6 +375,26 @@ mod tests {
         let release = parse_release(r#"{"tag_name": "v1.0.0"}"#).unwrap();
         assert!(release.notes.is_empty() && release.assets.is_empty());
         assert_eq!(release.page, release_url("v1.0.0"));
+    }
+
+    #[test]
+    fn a_list_gives_its_highest_published_version_pre_release_or_not() {
+        let list = r#"[
+            {"tag_name": "v0.2.0", "prerelease": true, "body": "two"},
+            {"tag_name": "nightly", "prerelease": true},
+            {"tag_name": "v0.11.0", "prerelease": true, "body": "eleven"},
+            {"tag_name": "v0.12.0", "prerelease": true, "draft": true},
+            {"tag_name": "v0.9.0", "prerelease": false}
+        ]"#;
+        let newest = parse_newest(list).unwrap().unwrap();
+        assert_eq!(
+            (newest.tag.as_str(), newest.notes.as_str()),
+            ("v0.11.0", "eleven")
+        );
+        assert_eq!(parse_newest("[]"), Ok(None));
+        assert!(parse_newest("[1,").is_err());
+        let one = parse_newest(r#"{"tag_name": "v1.0.0"}"#).unwrap().unwrap();
+        assert_eq!(one.tag, "v1.0.0");
     }
 
     #[test]

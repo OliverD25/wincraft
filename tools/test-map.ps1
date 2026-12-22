@@ -204,6 +204,18 @@ Add-Line 'A "feature" comes from the path of the file: `src/plugins/<name>/` is 
 Add-Line '`src/core/<x>` is `core: <x>`, `src/ui/<x>` is `ui: <x>`, `crates/<c>/src/<x>` is `<c>: <x>`, and so on. Tests are counted'
 Add-Line 'by `#[test]` lines, in `tests.rs` files and in `#[cfg(test)]` blocks alike.'
 Add-Line ''
+Add-Line '### The two apps'
+Add-Line ''
+Add-Line 'A test runs as WinCraft. One that is about Fleet says so with `as_app(&crate::FLEET, ...)`'
+Add-Line 'or draws it; those files are listed here.'
+Add-Line ''
+Add-Line '| Exe | Starts in | Files with tests of its own |'
+Add-Line '|---|---|---|'
+$fleetFiles = @($sourceFiles | Where-Object {
+        $fileTests.ContainsKey($_) -and ([IO.File]::ReadAllText((Join-Path $root $_)) -match '\bFLEET\b') })
+Add-Line '| wincraft.exe | `src/main.rs` | all others |'
+Add-Line ('| fleet.exe | `src/bin/fleet.rs` | ' + (($fleetFiles | ForEach-Object { "``$_``" }) -join ', ') + ' |')
+Add-Line ''
 Add-Line '## (a) Tests per feature'
 Add-Line ''
 Add-Line '| Feature | Tests | Ignored | Files |'

@@ -33,9 +33,15 @@ pub struct App {
     /// apps never share one: each reads its newest release, so the release
     /// of one would be offered as an update to the other.
     pub update_repo: &'static str,
+    /// Whether a release may be marked as a pre-release on GitHub. GitHub
+    /// never calls one of those "latest", so the updater of such an app
+    /// asks for the list of releases and takes the highest version itself.
+    pub pre_releases: bool,
     /// What an agent reads first, in `describe`: what the app is and how
     /// its commands answer.
     pub about: &'static str,
+    /// The line Windows shows under the Start menu shortcut.
+    pub shortcut_note: &'static str,
     /// The page About opens under "Repository".
     pub site: &'static str,
     /// The page About opens under "Issues".
