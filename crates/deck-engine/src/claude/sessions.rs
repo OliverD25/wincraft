@@ -246,7 +246,7 @@ pub fn doing(session: &Session) -> Option<Doing> {
 }
 
 /// What the chat's transcript tells about its last turn
-/// (`claude_turns::Turn::transcript`).
+/// (`turns::Turn::transcript`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Transcript {
     /// When the last turn ended; None while it is open.
