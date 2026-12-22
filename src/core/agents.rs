@@ -3,10 +3,10 @@
 //! WindowDeck and QuickJump all read from it, so a file is read once.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 use std::time::{Duration, Instant};
 
-use deck_engine::agent::Open;
+use deck_engine::agent::{Agent, Open};
 use deck_engine::chats::ChatId;
 use deck_engine::claude::{Claude, Places, AGENT};
 use deck_engine::engine::Engine;
@@ -18,12 +18,18 @@ use crate::core::{claude_app, claude_usage, config, write_later};
 static CLAUDE: LazyLock<Arc<Claude>> =
     LazyLock::new(|| Arc::new(Claude::new(places(), Arc::new(Pc))));
 
-static ENGINE: LazyLock<Engine> = LazyLock::new(|| Engine::new(vec![CLAUDE.clone()]));
+static ENGINE: OnceLock<Engine> = OnceLock::new();
 
 /// The agent tools WinCraft knows, behind one door. ClaudeDeck asks here;
 /// what it lists must not depend on which tool a chat belongs to.
 pub fn engine() -> &'static Engine {
-    &ENGINE
+    ENGINE.get_or_init(|| Engine::new(vec![CLAUDE.clone()]))
+}
+
+/// Connects this agent and no other, for a scene with made-up chats. Only
+/// before the first use of the engine; false when it is too late.
+pub fn connect_only(agent: Arc<dyn Agent>) -> bool {
+    ENGINE.set(Engine::new(vec![agent])).is_ok()
 }
 
 /// Claude Code as WinCraft reads it, for what is about the Claude desktop

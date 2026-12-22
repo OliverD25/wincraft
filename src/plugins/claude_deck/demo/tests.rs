@@ -21,7 +21,7 @@ fn a_normal_start_never_uses_the_demo() {
 
 #[test]
 fn the_chats_show_every_status_in_five_projects() {
-    let chats = chats::list(1_800_000_000_000);
+    let chats = scene(1_800_000_000_000, 2 * 24 * chats::HOUR).0;
     let has = |want: fn(&Mark) -> bool| chats.iter().any(|chat| want(&chat.mark));
     assert!(has(|m| *m == Mark::NeedsApproval));
     assert!(has(|m| *m == Mark::AsksYou));
@@ -45,7 +45,7 @@ fn the_favorites_and_the_letter_hold_quick_access_places() {
             .count(),
         1
     );
-    let ids: Vec<_> = chats::list(0).into_iter().map(|c| c.id).collect();
+    let ids: Vec<_> = chats::ROWS.iter().map(|row| row.id).collect();
     assert!(chats::favorites()
         .iter()
         .all(|id| ids.iter().any(|known| known == id)));

@@ -170,6 +170,7 @@ fn main() {
         log::error!("panic: {info}");
     }));
 
+    plugins::claude_deck::connect_demo();
     let mut config = Config::load();
 
     if let Some(name) = package::current(&config::log_path()) {

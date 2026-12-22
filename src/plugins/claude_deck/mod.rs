@@ -332,6 +332,12 @@ pub struct ClaudeDeck {
     notice: notice::NoticeSide,
 }
 
+/// With the flag of a demo scene, the made-up chats take the place of the
+/// user's. Before anything asks the engine.
+pub fn connect_demo() {
+    demo::connect();
+}
+
 impl ClaudeDeck {
     pub fn new() -> Self {
         Self::default()
