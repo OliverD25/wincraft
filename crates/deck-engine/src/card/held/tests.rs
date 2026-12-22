@@ -121,6 +121,7 @@ fn a_held_question_names_its_chat_and_counts_down() {
     approval.tool_input = json!("ls");
     let held = hold(&approval, (String::new(), Some("app".into())), 0, 60).unwrap();
     assert_eq!(held.headline(), "A chat needs your approval");
+    assert_eq!(held.headline_parts(), ("A chat", " needs your approval"));
     assert!(held.shows("app"));
     let mut empty = question_request("e");
     empty.tool_input = json!([]);

@@ -7,10 +7,10 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-use super::{App, Hook};
+use super::{state_path, App, Hook};
 use crate::agent::hook::{Asks, HookCall};
 use crate::chats::BARE_AGENT;
-use crate::hold::{self, safe_id, Request, Waited};
+use crate::hold::{self, safe_id, Reply, Request, Waited};
 
 /// The request's id: the tool call's own id, or, for a request that has
 /// none, the chat, this process and the time.
@@ -62,13 +62,29 @@ impl Hook<'_> {
             let left = until.saturating_duration_since(Instant::now());
             let hold = left.min(Duration::from_secs(secs));
             match hold::wait(&folder, &id, hold, every, || app.holds()) {
-                Waited::Answered(reply) => return self.agent.answer(asks, &reply, app.denied()),
+                Waited::Answered(reply) => {
+                    // "Answer in the app": the agent asks there now.
+                    if reply != Reply::Pass {
+                        self.answered_here(&event.session, app);
+                    }
+                    return self.agent.answer(asks, &reply, app.denied());
+                }
                 Waited::Nobody => return None,
                 Waited::AppGone => secs = app.hold_again(&id),
             }
         }
         hold::finish(&folder, &id);
         None
+    }
+
+    /// Clears the chat's mark after an answer on the card. The turn can be
+    /// over already, and then no later event would clear it.
+    fn answered_here(&self, session: &str, app: &mut dyn App) {
+        let folder = hold::dir_in(self.folder);
+        if self.agent.hook_holds_approval() && !hold::approval_waits(self.host, &folder, session) {
+            let _ = std::fs::remove_file(state_path(self.folder, session));
+            app.answered(session);
+        }
     }
 }
 

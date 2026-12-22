@@ -251,6 +251,10 @@ impl Host for Pc {
         processes::runs(process)
     }
 
+    fn alive(&self, pid: u32) -> bool {
+        processes::alive(pid)
+    }
+
     /// Only the hook asks: it is a short process with no console of its own.
     fn console(&self, process: &Process) -> i64 {
         if cfg!(test) {

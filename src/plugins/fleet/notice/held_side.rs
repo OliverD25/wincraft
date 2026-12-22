@@ -5,17 +5,14 @@
 
 use std::path::Path;
 
-use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ACCESS_DENIED, HWND};
-use windows_sys::Win32::System::Threading::{
-    GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
-};
+use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::core::agents::{self, engine};
 use crate::core::app::Name;
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
-use crate::core::{clock, host, instance};
+use crate::core::{clock, host, instance, processes};
 
 use super::super::answer::card::{Hit, View};
 use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
@@ -29,28 +26,10 @@ pub(crate) static ANSWER_CLASS: Name = Name::new(|app| app.class("FleetAnswer"))
 /// How long a chat answered from the card gets no plain card, while its
 /// mark clears.
 const HUSH_MS: u64 = 15_000;
-/// `STILL_ACTIVE`: the exit code of a process that runs.
-const STILL_RUNNING: u32 = 259;
 /// One notch of the mouse wheel, and how far it scrolls the card.
 const WHEEL_DELTA: f32 = 120.0;
 const WHEEL_PX: f32 = 48.0;
 pub(in crate::plugins::fleet) const NO_CARD: &str = "Fleet: no question waits on the card.";
-
-/// Whether the hook's process still runs. A process WinCraft may not look
-/// at counts as running.
-fn alive(pid: u32) -> bool {
-    if pid == 0 {
-        return true;
-    }
-    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
-    if handle.is_null() {
-        return unsafe { GetLastError() } == ERROR_ACCESS_DENIED;
-    }
-    let mut code = 0u32;
-    let read = unsafe { GetExitCodeProcess(handle, &mut code) } != 0;
-    unsafe { CloseHandle(handle) };
-    !read || code == STILL_RUNNING
-}
 
 /// The chat's name and its key, when an agent lists it; a terminal chat is
 /// named by its folder.
@@ -146,7 +125,7 @@ impl Fleet {
         let Ok(mut board) = self.notice.answers.lock() else {
             return false;
         };
-        board.tick(now, alive, |session, since| {
+        board.tick(now, processes::alive, |session, since| {
             claude_hold::desk().answered_since(session, since)
         });
         let holding = board.open().next().is_some();

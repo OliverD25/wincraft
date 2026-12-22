@@ -8,7 +8,7 @@ use crate::agent::{Agent, Open};
 use crate::chats::{Ask, Doing};
 use crate::codex::tests::{finished, meta, soon, started, Home, ONE, TWO};
 use crate::codex::{Codex, Places};
-use crate::hold::{answer, dir_in, read_request, Reply, Sent};
+use crate::hold::{answer, dir_in, read_request, write_request, Reply, Request, Sent};
 use crate::hook::{App, Hook};
 use crate::host::fake::Fake;
 use crate::terminal::{dir_in as terminals_in, Process, Seen};
@@ -350,4 +350,90 @@ fn a_service_and_a_run_without_a_window_are_no_terminal() {
     assert!(!is(SERVES));
     assert!(!is("codex exec hello"));
     assert!(!is("codex app-server daemon pid-update-loop"));
+}
+
+/// An approval that waits in another process of the hook.
+fn waiting_approval(made: &Made, session: &str, id: &str, pid: u32) {
+    let request = Request {
+        id: id.into(),
+        asks: AGENT.into(),
+        session: session.into(),
+        approval: true,
+        tool_name: "Bash".into(),
+        tool_input: Value::Null,
+        cwd: String::new(),
+        pid,
+        at: soon(),
+    };
+    write_request(&*made.host, &dir_in(&made.home.0), &request).unwrap();
+}
+
+fn runs(made: &Made, pid: u32) {
+    let program = (seen(pid, 9, 0, ""), "fleet.exe", "fleet.exe --codex-hook");
+    made.host.others.lock().unwrap().push(program);
+}
+
+/// Seen with Codex 0.179 on 2026-12-22: after 30 s it put the command in the
+/// background and ended its turn, and the card went away with nobody able
+/// to answer for ten minutes.
+#[test]
+fn a_waiting_approval_outlives_the_turn_and_everything_but_a_stop() {
+    let mut made = Made::new("outlives");
+    assert_eq!(made.approval(), None);
+    made.card.told.clear();
+    waiting_approval(&made, ONE, "one", 77);
+    runs(&made, 77);
+    made.event(
+        ONE,
+        "Stop",
+        json!({ "last_assistant_message": "Approval is pending." }),
+    );
+    made.event(ONE, "Stop", json!({ "last_assistant_message": "May I?" }));
+    made.event(ONE, "PostToolUse", json!({ "tool_name": "Bash" }));
+    made.event(ONE, "UserPromptSubmit", json!({ "prompt": "go on" }));
+    assert!(made.card.told.is_empty(), "{:?}", made.card.told);
+    made.event(TWO, "UserPromptSubmit", json!({ "prompt": "hi" }));
+    assert_eq!(made.card.told, [format!("answered {TWO}")], "another chat");
+    made.card.told.clear();
+    made.event(ONE, "Interrupt", json!({}));
+    assert_eq!(
+        made.card.told,
+        [format!("answered {ONE}")],
+        "the user stopped it"
+    );
+}
+
+#[test]
+fn a_request_left_by_a_stopped_hook_holds_nothing_up() {
+    let mut made = Made::new("left-behind");
+    assert_eq!(made.approval(), None);
+    made.card.told.clear();
+    waiting_approval(&made, ONE, "one", 77);
+    made.event(ONE, "Stop", json!({ "last_assistant_message": "Done." }));
+    assert_eq!(made.card.told, [format!("answered {ONE}")]);
+}
+
+#[test]
+fn an_answer_on_the_card_clears_the_mark_unless_another_approval_waits() {
+    let mut made = Made::new("clears");
+    made.card.reply = Some(Reply::Deny);
+    assert!(made.approval().is_some());
+    let waits = format!("waits {ONE} Approval");
+    assert_eq!(made.card.told, [waits.clone(), format!("answered {ONE}")]);
+    made.card.told.clear();
+    waiting_approval(&made, ONE, "two", 78);
+    runs(&made, 78);
+    assert!(made.approval().is_some());
+    assert!(made.card.told.is_empty(), "{:?}", made.card.told);
+}
+
+#[test]
+fn answer_in_the_app_keeps_the_mark_and_the_card_names_no_shell() {
+    let mut made = Made::new("in-the-app");
+    made.card.reply = Some(Reply::Pass);
+    assert_eq!(made.approval(), None);
+    assert_eq!(made.card.told, [format!("waits {ONE} Approval")]);
+    let codex = made.codex();
+    assert_eq!(codex.shown_tool("Bash"), "Command");
+    assert_eq!(codex.shown_tool("apply_patch"), "apply_patch");
 }
