@@ -1,6 +1,10 @@
 # How Fleet and WinCraft relate
 
-Decided by the creator on 2026-12-22: two products, one engine.
+Decided by the creator on 2026-12-22: two products, one engine. Changed by the
+creator on 2026-12-23: Fleet becomes the only app with the chat list, and WinCraft
+only links to it. The way there is stage D11,
+[../roadmap/stage-D11-one-chat-app.md](../roadmap/stage-D11-one-chat-app.md). The
+tables below say how it is until that stage is released.
 
 | | Fleet | WinCraft |
 |---|---|---|
@@ -67,5 +71,5 @@ or tested yet.
 
 - Fleet has its own contributors, or its releases block WinCraft's: then two
   repositories.
-- Most WinCraft users also run Fleet: then WinCraft could drop its plugin and
-  only connect.
+- Fleet is removed from a PC again by Windows Defender: then the code of
+  WinCraft's list stays longer (stage D11, step 2).

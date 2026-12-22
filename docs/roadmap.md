@@ -1,10 +1,10 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D10: Work through your tasks in Fleet (Deck app); D3 waits only for the creator's test 107
+Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 waits only for the creator's tests 119, 117 and 107; D3 waits only for the creator's test 107
 Notion card: none
 Board: none
-Updated: 2026-12-22
+Updated: 2026-12-23
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -167,8 +167,9 @@ Links:
 
 The creator decided on 2026-12-22 that the deck (ClaudeDeck today) becomes an
 app of its own: for any coding agent, for terminal sessions too, and later for
-Linux and macOS. It stays in this one repository, and WinCraft keeps the deck
-as a plugin built on the same engine. Two repositories are looked at again only
+Linux and macOS. It stays in this one repository. On 2026-12-23 the creator
+decided that Fleet becomes the only app with the chat list (stage D11): the list
+goes from WinCraft, which keeps only its links to Fleet. Two repositories are looked at again only
 when the deck has its own contributors, or when its releases block WinCraft's.
 
 Each stage's plan is adjusted after the stage before it is done, before its
@@ -194,7 +195,7 @@ Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals
 
 ## Stage D10: Work through your tasks in Fleet
 
-Status: current (planned 2026-12-22 on the creator's word, after a Q&A)
+Status: built, waits for the creator's tests 119, 117 and 107 (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1)
 Size: M
 Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
 Scope:
@@ -209,6 +210,24 @@ Done when:
 - ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
 - the creator did three real tasks in Fleet without opening VS Code
 Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
+
+## Stage D11: One chat app
+
+Status: current (planned 2026-12-23 on the creator's word, after a Q&A)
+Size: M
+Goal: Fleet is the only app with the chat list; WinCraft only links to it.
+Scope:
+- Fleet gives a chat its QuickJump number or letter, through WinCraft
+- WinCraft's own list is off; its hotkey and commands open or install Fleet
+- one switch brings WinCraft's list back while Fleet is new
+- later the list and that switch go from WinCraft
+- WindowDeck's cards keep the state of each chat
+Done when:
+- a chat gets and loses its number in Fleet, and `` Win+` `` with that number opens it
+- after the update WinCraft shows no list of its own, says so once, and `Win+Alt+X` opens Fleet
+- the switch brings WinCraft's list back with everything that was in it
+- after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
+Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
 ## Stage D4: Separate Windows app
 
