@@ -771,7 +771,7 @@ Bars weigh each token by its model's public API price, each kind at its own
 rate, so an Opus token weighs more than a Haiku token. The tab shows shares,
 never money. A model WinCraft does not know is counted at the Sonnet price
 and says "Other model" in its tooltip. The rates are in
-`src/core/claude_usage/prices.rs`, with their source and date.
+`crates/deck-engine/src/claude/usage/prices.rs`, with their source and date.
 
 The **Token mark** setting (under **View**) shows each chat's share on its
 row, where the chat that used most fills the row:
