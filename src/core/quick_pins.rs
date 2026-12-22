@@ -6,10 +6,13 @@
 //! way.
 //! QuickJump applies the asks on its own thread. While QuickJump is off,
 //! nothing is written and every ask is dropped.
+//! The Fleet app has no QuickJump: there `link` fills the list with what
+//! WinCraft's holds, and takes the asks to it.
 
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::Mutex;
 
+use serde::{Deserialize, Serialize};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, SendMessageW, WM_APP};
 
@@ -23,6 +26,7 @@ pub const LETTERS: usize = 26;
 pub const PLACES: usize = SLOTS + LETTERS;
 
 mod grid;
+pub mod link;
 #[cfg(test)]
 pub mod painted;
 pub use grid::{cells as letter_cells, letter_grid, pressed_letter, LetterCell};
@@ -35,7 +39,7 @@ pub const FREE: &str = "free";
 
 /// What one taken Quick access place holds; the list is in place order
 /// (the numbers, then the letters) and leaves out the free places.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Held {
     /// The place, counted from 0: 0 to 9 are the numbers, 10 on the
     /// letters.
@@ -49,7 +53,7 @@ pub struct Held {
 }
 
 /// What Fleet asks QuickJump to do.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Ask {
     /// Give the chat a place: `at` (a number or a letter, counted from 0),
     /// or the first free number when None. `window` is the chat's open
@@ -80,7 +84,7 @@ pub enum Ask {
 }
 
 /// One favorite chat, in the order of Fleet's Favorites group.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Favorite {
     pub session: String,
     pub name: String,
@@ -160,11 +164,26 @@ pub fn publish(held: Vec<Held>, jump_keys: &str) {
     if OWNER.load(Ordering::Acquire) == 0 {
         return;
     }
+    store(link::List {
+        held: Some(held),
+        jump_keys: jump_keys.to_string(),
+    });
+    link::changed();
+}
+
+fn store(list: link::List) {
     if let Ok(mut latest) = HELD.lock() {
-        *latest = Some(held);
+        *latest = list.held;
     }
     if let Ok(mut keys) = KEYS.lock() {
-        *keys = jump_keys.to_string();
+        *keys = list.jump_keys;
+    }
+}
+
+fn list_now() -> link::List {
+    link::List {
+        held: held(),
+        jump_keys: KEYS.lock().map(|keys| keys.clone()).unwrap_or_default(),
     }
 }
 
@@ -191,6 +210,7 @@ pub fn close() {
         *latest = None;
     }
     take_asks();
+    link::changed();
 }
 
 /// What each number holds; None while QuickJump is off.
@@ -236,10 +256,14 @@ pub fn can_pick(slot: usize, count: usize, own: Option<usize>) -> bool {
     slot < SLOTS && own != Some(slot) && (has_number || count < SLOTS)
 }
 
-/// Hands an ask to QuickJump; dropped while QuickJump is off.
+/// Hands an ask to QuickJump, also to the one of the other app; dropped
+/// while QuickJump is off.
 pub fn ask(ask: Ask) {
     let owner = OWNER.load(Ordering::Acquire);
     if owner == 0 {
+        if held().is_some() {
+            link::ask(ask);
+        }
         return;
     }
     if let Ok(mut asks) = ASKS.lock() {

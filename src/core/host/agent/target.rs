@@ -336,7 +336,9 @@ impl Target for Host {
     }
 
     fn pins(&self) -> Option<Vec<Held>> {
-        quick_pins::held()
+        // Fleet only shows what WinCraft's QuickJump holds; `fleet pins`
+        // asks WinCraft itself.
+        quick_pins::held().filter(|_| app().has_plugin("quick_jump"))
     }
 
     fn ask_pins(&mut self, ask: Ask) {
