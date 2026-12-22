@@ -40,6 +40,8 @@ pub(super) enum Act {
     Cancel,
     /// Copies the text with this place in the step.
     Copy(usize, String),
+    /// Copies a text that belongs to no step.
+    CopyText(String),
     Choose(String),
     /// "Mark as done" of a task with no steps.
     Mark,
@@ -111,6 +113,12 @@ pub(super) fn perform(
             if copy(state, &words) {
                 state.page.walk.copied = Some((place, at));
                 state.page.walk.next_copy = place + 1;
+            }
+            return;
+        }
+        Act::CopyText(words) => {
+            if copy(state, &words) {
+                state.page.walk.copied_text = Some((words, at));
             }
             return;
         }

@@ -492,7 +492,13 @@ pub fn copies(step: &Step) -> Vec<&str> {
         .collect()
 }
 
+/// Keys to press, one after the other: `Ctrl+K Ctrl+S`, `Page Down`, `W`.
 fn is_keys(code: &str) -> bool {
+    let one = code.replace("Page ", "Page");
+    !one.trim().is_empty() && one.split_whitespace().all(is_key)
+}
+
+fn is_key(code: &str) -> bool {
     const HELD: [&str; 5] = ["ctrl", "alt", "shift", "win", "windows"];
     const KEYS: [&str; 21] = [
         "enter",
@@ -517,6 +523,10 @@ fn is_keys(code: &str) -> bool {
         "\u{2190}",
         "\u{2192}",
     ];
+    // A capital letter alone is a key cap; a small one is typed.
+    if code.len() == 1 && code.starts_with(|sign: char| sign.is_ascii_uppercase()) {
+        return true;
+    }
     let code = code.to_lowercase();
     let mut keys = code.split('+').map(str::trim);
     let last = keys.next_back().unwrap_or_default();

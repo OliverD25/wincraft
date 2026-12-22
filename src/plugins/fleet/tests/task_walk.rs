@@ -546,3 +546,13 @@ fn the_page_does_not_draw_again_while_nothing_changes() {
         assert!(next > soon, "{key:?}: {next:?}");
     }
 }
+
+#[test]
+fn a_command_between_the_steps_has_its_own_copy_button() {
+    let mut deck =
+        on_lines("- [x] 1. Codex is there.\n\nPaste this:\n\n```\nmkdir x\n```\n\n- [ ] 2. Look.");
+    let painted = click(&mut deck, "Copy");
+    assert_eq!(clip(&deck), ["mkdir x"]);
+    assert!(shows_right(&painted, "Copied"));
+    assert_eq!(walk(&deck, 2).last, 0, "a copy ticks nothing");
+}

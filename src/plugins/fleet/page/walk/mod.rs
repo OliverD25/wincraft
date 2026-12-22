@@ -104,6 +104,8 @@ pub struct WalkUi {
     copied: Option<(usize, f64)>,
     /// The copy the key C takes next.
     next_copy: usize,
+    /// The text of a box that belongs to no step, and when it was copied.
+    copied_text: Option<(String, f64)>,
     /// The step whose box was changed last, for the line under it.
     ticked: Option<String>,
     /// The project and the task that showed last.

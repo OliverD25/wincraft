@@ -339,7 +339,7 @@ fn odd_text_never_panics() {
 
 #[test]
 fn keys_to_press_are_not_copied() {
-    let raw = "1. Press `Win+Alt+X`, `Enter`, `Ctrl+,`, `F5` or `\u{2193}`, type `codex`, `a+b`, `x` and `fun`.";
+    let raw = "1. Press `Win+Alt+X`, `Enter`, `Ctrl+,`, `F5` or `\u{2193}`, type `codex`, `a+b`, `x` and `fun`. Press `W`, `Page Down` and `Ctrl+K Ctrl+S`.";
     let body = read(raw, 1);
     assert_eq!(
         copies(body.steps().next().unwrap()),

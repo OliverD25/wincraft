@@ -311,13 +311,13 @@ fn blocks(
             Block::Heading(words) => {
                 ui.add_space(if at == 0 { 4.0 } else { 14.0 });
                 let words = [Piece::Text(words.clone())];
-                text(ui, (at, &words), true, tokens);
+                text(ui, (at, &words), true, (tokens, walk));
                 ui.add_space(4.0);
                 None
             }
             Block::Text(words) => {
                 ui.add_space(4.0);
-                let link = text(ui, (at, words), false, tokens);
+                let link = text(ui, (at, words), false, (tokens, walk));
                 ui.add_space(4.0);
                 link
             }
@@ -343,7 +343,7 @@ fn blocks(
         act = asked.or(act);
     }
     if open.body.blocks.is_empty() {
-        act = text(ui, (0, &rest(&open.task.text)), false, tokens);
+        act = text(ui, (0, &rest(&open.task.text)), false, (tokens, walk));
     }
     act
 }
@@ -354,7 +354,7 @@ fn text(
     ui: &mut Ui,
     (at, words): (usize, &[Piece]),
     heading: bool,
-    tokens: &Tokens,
+    (tokens, walk): (&Tokens, &WalkUi),
 ) -> Option<Act> {
     let id = ui.id().with(("fleet-walk-text", at));
     let face = if heading {
@@ -374,7 +374,7 @@ fn text(
             [Piece::Text(all)] if heading => paragraph(ui, (all, true), &[], face, (tokens, id)),
             _ => paragraph(ui, ("", false), words, face, (tokens, id)),
         };
-        step::fences(ui, words, tokens);
+        act = step::fences(ui, words, tokens, walk).or(act.take());
     });
     act
 }
@@ -455,7 +455,7 @@ fn foot(ui: &mut Ui, open: &Opened, face: &Face, walk: &mut WalkUi) -> Option<Ac
                     ui.add_space(4.0);
                     let id = (tokens, base.with(("fleet-why", at)));
                     act = paragraph(ui, ("", false), words, small_face, id).or(act.take());
-                    step::fences(ui, words, tokens);
+                    act = step::fences(ui, words, tokens, walk).or(act.take());
                 }
                 ui.add_space(8.0);
             }

@@ -268,16 +268,48 @@ pub(super) fn open(ui: &mut Ui, step: &Step, tokens: &Tokens) -> Option<Act> {
     response.clicked().then(on)
 }
 
-/// The fenced blocks of a text, each in its box.
-pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens) {
-    for words in pieces::fences(words) {
+/// The fenced blocks of a text, each in its box with a button Copy. The key
+/// C belongs to the step the user is on, so these have none.
+pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens, walk: &WalkUi) -> Option<Act> {
+    let mut act = None;
+    let at = ui.input(|i| i.time);
+    for (place, words) in pieces::fences(words).enumerate() {
         ui.add_space(8.0);
-        let width = ui.available_width();
-        let code = Code::lay(ui, words, width, 0.0, tokens);
-        let size = vec2(width, code.height);
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        code.paint(ui, rect);
+        let copied = walk.copied_text.as_ref();
+        let since = copied.and_then(|(copied, since)| (copied == words).then_some(*since));
+        let fresh = still_copied(ui, since, at);
+        let label = if fresh {
+            super::words::COPIED
+        } else {
+            super::words::COPY
+        };
+        let id = ui.id().with(("fleet-walk-fence", place, words));
+        if boxed(ui, words, &Button::small(label, ""), id, tokens) {
+            act = Some(Act::CopyText(words.to_string()));
+        }
     }
+    act
+}
+
+/// Whether "Copied" still shows; it asks for the frame that takes it away.
+fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
+    let left = since.map_or(0.0, |since| since + COPIED_S - at);
+    if left > 0.0 {
+        let left = std::time::Duration::from_secs_f64(left);
+        ui.ctx().request_repaint_after(left);
+    }
+    left > 0.0
+}
+
+/// A command or a text in its box with a button; true when it was clicked.
+fn boxed(ui: &mut Ui, words: &str, button: &Button, id: Id, tokens: &Tokens) -> bool {
+    let size = button.size(ui.painter());
+    let width = ui.available_width();
+    let code = Code::lay(ui, words, width, size.x + 8.0, tokens);
+    let (rect, _) = ui.allocate_exact_size(vec2(width, code.height), Sense::hover());
+    code.paint(ui, rect);
+    let at = pos2(rect.right() - 8.0 - size.x, rect.top() + CODE_PAD.y);
+    button.put(ui, at, id, tokens).clicked()
 }
 
 /// A command or a text in its box, laid out.
@@ -324,12 +356,9 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
         walk.next_copy = 0;
     }
     let at = ui.input(|i| i.time);
-    let copied = walk.copied.filter(|(_, since)| at - since < COPIED_S);
-    if let Some((_, since)) = copied {
-        let left = (since + COPIED_S - at).max(0.0);
-        let left = std::time::Duration::from_secs_f64(left);
-        ui.ctx().request_repaint_after(left);
-    }
+    let copied = walk
+        .copied
+        .filter(|(_, since)| still_copied(ui, Some(*since), at));
     let mut act = None;
     for (place, words) in all.into_iter().enumerate() {
         ui.add_space(8.0);
@@ -340,14 +369,8 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
             }
             _ => Button::small(super::words::COPY, ""),
         };
-        let size = button.size(ui.painter());
-        let width = ui.available_width();
-        let code = Code::lay(ui, words, width, size.x + 8.0, tokens);
-        let (rect, _) = ui.allocate_exact_size(vec2(width, code.height), Sense::hover());
-        code.paint(ui, rect);
-        let at = pos2(rect.right() - 8.0 - size.x, rect.top() + CODE_PAD.y);
         let id = id(ui, step, "copy").with(place);
-        if button.put(ui, at, id, tokens).clicked() {
+        if boxed(ui, words, &button, id, tokens) {
             act = Some(Act::Copy(place, words.to_string()));
         }
         ui.add_space(2.0);
@@ -407,7 +430,7 @@ pub(super) fn framed(
                 part,
             );
             act = see.or(act.take());
-            fences(ui, &step.see, tokens);
+            act = fences(ui, &step.see, tokens, walk).or(act.take());
         }
         if noting {
             act = note::show(ui, face, chat, walk).or(act.take());
