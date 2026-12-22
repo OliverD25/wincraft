@@ -64,8 +64,11 @@ glance which chat needs you, and you get there with one key.
 - "It works with no setup": **Needs approval** and **Asks you** show only
   after **Connect to Claude Code** (source: README, "How WinCraft tells
   each status").
-- "It works with chats in any terminal": it lists the chats of the Claude
-  desktop app on this PC, and chats on the servers you name.
+- "It works with chats in any terminal": from 0.27.0 it lists Claude Code and
+  Codex sessions in a terminal on this PC, after their hook is connected. Not
+  covered: sessions in WSL; and `Enter` cannot show a terminal inside VS Code
+  (source: README, "Sessions in a terminal").
+- "Full Codex support": a real approval was not tried yet (my-task 107).
 - "It makes a sound": it makes no sound. Its signals are the list, the
   tray badge, the tooltip and a card above the taskbar when a chat needs
   you (**Notify when a chat needs you**, source: README, "Notice"). Do not

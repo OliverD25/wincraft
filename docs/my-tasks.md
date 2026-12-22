@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 110
+Next number: 111
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -470,3 +470,40 @@ Choose one:
 **Report:** "109 done", or the number of the step that looked wrong.
 
 **Done when:** steps 2 to 7 show what they should.
+
+### 110. Check the small choices I made while you were away
+
+- **State:** Ready, no hurry. Every choice can be undone.
+- **Kind:** decision · **Added:** 2026-12-22 (PC)
+- **Why:** You asked me to decide small things myself during the run of
+  2026-12-22 and to list them. Say only what you want changed.
+
+**Steps**
+
+1. Read the list. "Other" is the option I did not take.
+
+| # | What I chose | Other | Undo |
+|---|---|---|---|
+| a | A terminal session is listed only after **Connect to Claude Code** | look for running `claude` programs all the time | a new task |
+| b | Codex sessions of the last 14 days are listed, at most 200 | another number of days | one number in the code |
+| c | The agent's name shows on a row only when the list has two agents | always show it | one line |
+| d | A question that Fleet holds goes to the chat when you quit Fleet, and to WinCraft's card only after a crash | always hand it to WinCraft | a small change |
+| e | After you quit Fleet, WinCraft's list comes back in the tray but does not open its window | open the window | one line |
+| f | The first start of Fleet stays in the tray | open the window at once | one line |
+| g | One place holds the code, and it makes two programs (`wincraft.exe`, `fleet.exe`), about 18 MB each | smaller parts, a smaller Fleet | later work |
+| h | Fleet's version starts at 0.1.0 and it is marked as an early version | 1.0.0 | a number |
+| i | The official Codex command 0.179.0 is on your PC for your user | remove it | `npm uninstall -g @openai/codex` |
+| j | I published WinCraft 0.25.0, 0.26.0 and 0.27.0 in this run | one release at the end | none needed |
+| k | A GitHub check that you start by hand tries Fleet on a clean Windows | no such check | delete `.github/workflows/fleet-clean-pc.yml` |
+
+2. Read the new user story draft:
+   [US-009](user-stories/US-009-codex-next-to-claude-code.md). It says what
+   Fleet promises to a person who uses Codex next to Claude Code.
+3. Read the launch texts, if you like:
+   [the drafts](../marketing/posts/2026-12-22-fleet-launch.md). Nothing is
+   posted.
+
+**Report:** "110 fine, story yes", or for example "110 f: open the window".
+
+**Done when:** you said fine or named what to change, and said yes or no to the
+story.

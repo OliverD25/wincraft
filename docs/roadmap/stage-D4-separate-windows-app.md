@@ -55,7 +55,7 @@ People install Fleet without WinCraft.
 7. The public download repository (README, releases, licence), a release workflow with the tag `fleet-v*`, and the checks for both exes · M
 8. ✅ Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
 9. Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
-10. The launch texts. The creator posts them · S
+10. ✅ The launch texts, as drafts (marketing/posts/2026-12-22-fleet-launch.md). The creator posts them · S
 
 ## Open questions
 
