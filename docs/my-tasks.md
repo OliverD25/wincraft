@@ -57,7 +57,7 @@ wrong.
 
 ### 101. A Fleet card closed with × stays closed
 
-- **State:** Ready to test, on 0.25.0 (public, checked 2026-12-22).
+- **State:** Ready to test, on 0.26.0 (public, checked 2026-12-22).
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** you could not hide a card of Fleet (called ClaudeDeck before 0.25.0): after a click on × it came
   back a few seconds later. 0.24.5 fixes that. You chose no extra **Hide**
@@ -128,7 +128,7 @@ wrong.
 
 ### 103. Check that Fleet (ClaudeDeck's new name) kept everything
 
-- **State:** Ready to test, on 0.25.0 (public, checked 2026-12-22).
+- **State:** Ready to test, on 0.26.0 (public, checked 2026-12-22).
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** ClaudeDeck is called Fleet from 0.25.0 on. Only the shown name
   changed. This test shows that nothing of yours was lost. It is the last

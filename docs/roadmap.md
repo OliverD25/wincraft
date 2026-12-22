@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D1: New name (Deck app)
+Current stage: A1: Agent door (Agent-first); D3: Terminal sessions and Codex (Deck app)
 Notion card: none
 Board: none
 Updated: 2026-12-22
@@ -178,7 +178,7 @@ first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
 
 ## Stage D1: New name
 
-Status: current (planned 2026-12-22; only the creator's test, my-task 103, is left)
+Status: planned (planned 2026-12-22; all is released; only the creator's test, my-task 103, is left)
 Size: S
 Goal: no public text uses "Claude" as the name of our product.
 Scope:
@@ -192,26 +192,9 @@ Done when:
 - the creator's settings, groups and hotkeys still work after the update
 Links: plan [roadmap/stage-D1-new-name.md](roadmap/stage-D1-new-name.md), [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
 
-## Stage D2: Deck engine
-
-Status: planned (planned 2026-12-22)
-Size: L
-Goal: the deck's logic is separate from Windows and from Claude.
-Scope:
-- one Cargo workspace in this repository, with the engine as its own crate
-- chats, groups, statuses, waiting times and search live in the engine
-- an adapter interface (one small module per agent tool); Claude Code is the first adapter
-- no change that the user sees in WinCraft
-- a short goal document for the deck app, because the WinCraft Constitution covers only the Windows 11 tray app
-Done when:
-- the engine has no Windows code, and its tests also pass on Linux
-- Claude Code is connected only through its adapter
-- the deck in WinCraft works as before
-Links: plan [roadmap/stage-D2-deck-engine.md](roadmap/stage-D2-deck-engine.md)
-
 ## Stage D3: Terminal sessions and Codex
 
-Status: planned (draft)
+Status: current (planned 2026-12-22; its plan was adjusted to measured facts on 2026-12-22)
 Size: M
 Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
 Scope:
@@ -255,6 +238,24 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D2: Deck engine
+
+Status: done, 2026-12-22 (planned 2026-12-22; released in 0.26.0; all 3 points ticked)
+Size: L
+Goal: the deck's logic is separate from Windows and from Claude.
+Scope:
+- one Cargo workspace in this repository, with the engine as its own crate
+- chats, groups, statuses, waiting times and search live in the engine
+- an adapter interface (one small module per agent tool); Claude Code is the first adapter
+- no change that the user sees in WinCraft
+- a short goal document for the deck app, because the WinCraft Constitution covers only the Windows 11 tray app
+Done when:
+- ✅ the engine has no Windows code, and its tests also pass on Linux (met 2026-12-22: a test looks for Windows code; 300 engine tests pass on Windows and in WSL)
+- ✅ Claude Code is connected only through its adapter (met 2026-12-22: src/core/agents.rs; servers and My tasks still read Claude's files, which was never in this stage)
+- ✅ the deck in WinCraft works as before (met 2026-12-22: 129 real chats and 40 groups give the same list as 0.25.0, and the demo windows look the same)
+Links: plan [roadmap/stage-D2-deck-engine.md](roadmap/stage-D2-deck-engine.md)
+Delivered: the crate deck-engine (chats, groups, states, waits, search, the hook's decisions) and the first adapter; Codex can be added without touching the list.
 
 ### Stage F1: Favorite chats
 

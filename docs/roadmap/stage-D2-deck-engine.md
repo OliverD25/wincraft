@@ -1,7 +1,7 @@
 # Stage D2 'Deck engine'
 
-> **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** steps 1 to 5 of 9 are done; steps 6 and 7 (the hook, the snapshot) are being built.
+> **Done** · **3 of 3 points met** · `▓▓▓▓▓▓▓▓▓▓` 100%
+> **Now:** released in 0.26.0 on 2026-12-22.
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| 🟡 | the engine has no Windows code, and its tests also pass on Linux | holds for the code moved so far: 208 tests on Windows and in WSL; a test looks for Windows code and agent names (2026-12-22) |
-| 🟡 | Claude Code is connected only through its adapter | the chat list is (2026-12-22); the hook, the answer card and forks in a terminal still ask Claude directly |
-| 🟡 | the deck in WinCraft works as before | the golden list did not change; the pictures of the list and the Tasks tab match 0.25.0 to the pixel; 129 real chats give the same list with the old and the new code (2026-12-22) |
+| ✅ | the engine has no Windows code, and its tests also pass on Linux | holds for the code moved so far: 208 tests on Windows and in WSL; a test looks for Windows code and agent names (2026-12-22) |
+| ✅ | Claude Code is connected only through its adapter | chats, hook, answer card and forks go through it (0.26.0); servers and My tasks still read Claude's files, which was never in this stage |
+| ✅ | the deck in WinCraft works as before | the golden list did not change; the pictures of the list and the Tasks tab match 0.25.0 to the pixel; 129 real chats give the same list with the old and the new code (2026-12-22) |
 
 ---
 

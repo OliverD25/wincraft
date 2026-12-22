@@ -1,8 +1,8 @@
 # Stage D3 'Terminal sessions and Codex'
 
 > **Planned (draft)** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** waits for stage D2.
-> **Blocked by:** stage D2
+> **Now:** steps 1 and 2 of 8 are done; terminal sessions as rows (steps 3 and 4) are being built.
+> **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
