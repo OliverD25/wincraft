@@ -636,6 +636,10 @@ GitHub builds the exe when the tag arrives (`release-fleet.yml`), and
 Below 1.0.0 the releases are pre-releases, which GitHub never calls "latest", so
 the updater of such an app (`pre_releases` in its `App`) asks for the list of
 releases and takes the highest version.
+That is also why the README of `OliverD25/fleet` links to one version's
+`fleet.exe`. `tools\fleet-download-link.ps1` moves these links to the newest
+release that people can see. The release script runs it. Run it by hand after a
+release was hidden, and tell the website, which has such a link too.
 
 Two things only Fleet does: started again, it shows the window of the one
 that runs, and `--open` (its other name is `--open-fleet`) opens the
