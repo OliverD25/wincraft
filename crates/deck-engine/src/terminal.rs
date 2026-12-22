@@ -1,0 +1,211 @@
+//! A session that a person runs in a terminal. No app lists such a session,
+//! so the agent's hook writes it down: one small file per session, next to
+//! the marks of the waiting chats. The app reads the files, shows each
+//! session while its process runs, and deletes the files of the ended ones.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::agent::event::What;
+use crate::agent::hook::HookCall;
+use crate::agent::Agent;
+use crate::chats::ChatId;
+use crate::files::{strip_bom, write_whole};
+use crate::hook::state_path;
+use crate::host::Host;
+
+/// The start of the id of a chat in a terminal, for every agent.
+pub const PREFIX: &str = "terminal/";
+/// The folder of the files, in the hook's folder.
+const FOLDER: &str = "terminals";
+/// An event that changes nothing else moves the time of the last one only
+/// this often: a session runs a tool every few seconds.
+const NOTE_EVERY_MS: u64 = 30_000;
+
+/// Whether this chat is a session in a terminal.
+pub fn is_terminal(chat: &ChatId) -> bool {
+    chat.id().starts_with(PREFIX)
+}
+
+/// One process. The system uses a number again after its process ended, so
+/// the start time belongs to it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Process {
+    pub pid: u32,
+    /// In the system's own count.
+    pub started: u64,
+}
+
+/// What a process runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Program<'a> {
+    pub path: &'a str,
+    /// Empty when the system did not tell it.
+    pub command: &'a str,
+}
+
+impl Program<'_> {
+    /// The file's name in small letters, without `.exe`.
+    pub fn name(&self) -> String {
+        let file = self.path.rsplit(['/', '\\']).next().unwrap_or_default();
+        let file = file.to_ascii_lowercase();
+        file.strip_suffix(".exe").unwrap_or(&file).to_string()
+    }
+}
+
+/// Where a session runs: its agent's process, and the console window that
+/// process writes to (0 when it is not known).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Console {
+    pub process: Process,
+    pub window: i64,
+}
+
+/// A listed session that runs in a terminal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Running {
+    /// The chat's id, as the agent's adapter knows it.
+    pub id: String,
+    /// The id its hook events carry.
+    pub session: String,
+    pub console: Console,
+}
+
+/// The file of one session. Times are Unix ms.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Terminal {
+    /// The agent's name in a `ChatId`.
+    pub agent: String,
+    pub session: String,
+    /// The folder of the first event: where the session was started.
+    pub folder: Option<String>,
+    pub transcript: Option<PathBuf>,
+    pub model: Option<String>,
+    pub process: Process,
+    pub console: i64,
+    /// The first and the last event.
+    pub first: u64,
+    pub last: u64,
+    /// The user's last message.
+    pub asked: Option<u64>,
+    /// When a turn last ended.
+    pub turned: Option<u64>,
+}
+
+impl Terminal {
+    pub fn console(&self) -> Console {
+        Console {
+            process: self.process,
+            window: self.console,
+        }
+    }
+}
+
+/// The folder of the files in the hook's folder.
+pub fn dir_in(hook: &Path) -> PathBuf {
+    hook.join(FOLDER)
+}
+
+fn read(path: &Path) -> Option<Terminal> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(strip_bom(&text)).ok()
+}
+
+/// The hook's part: writes the session of this event down, or takes it out
+/// when the session ended. Nothing for a session that is in no terminal, or
+/// whose agent is not among the processes above: such a row could never
+/// leave the list.
+pub fn note(agent: &dyn Agent, host: &dyn Host, hook: &Path, call: &HookCall) {
+    if !agent.in_terminal(&|name| host.variable(name)) {
+        return;
+    }
+    let event = &call.event;
+    let path = state_path(&dir_in(hook), &event.session);
+    if event.what == What::Ended {
+        let _ = std::fs::remove_file(&path);
+        return;
+    }
+    let now = host.now_ms();
+    let known = read(&path).filter(|known| host.runs(&known.process));
+    let mut next = match &known {
+        Some(known) => known.clone(),
+        None => {
+            let Some(process) = host.parent(&|program| agent.is_program(program)) else {
+                return;
+            };
+            Terminal {
+                agent: agent.name().to_string(),
+                session: event.session.clone(),
+                folder: event.folder.clone(),
+                process,
+                console: host.console(&process),
+                first: now,
+                last: now,
+                ..Terminal::default()
+            }
+        }
+    };
+    if let Some(transcript) = &event.transcript {
+        next.transcript = Some(PathBuf::from(transcript));
+    }
+    if call.model.is_some() {
+        next.model.clone_from(&call.model);
+    }
+    match event.what {
+        What::Message => next.asked = Some(now),
+        What::TurnEnded(_) => next.turned = Some(now),
+        _ => {}
+    }
+    let same = known.as_ref() == Some(&next);
+    if same && now.saturating_sub(next.last) < NOTE_EVERY_MS {
+        return;
+    }
+    next.last = now;
+    let Ok(text) = serde_json::to_string(&next) else {
+        return;
+    };
+    // The host's own way also waits until the disk has the file. That takes
+    // the agent's time, and a file lost with the power belongs to a process
+    // that is gone too.
+    if write_whole(&path, &text).is_err() {
+        let _ = host.write(&path, &text);
+    }
+}
+
+/// The app's part: this agent's sessions whose process still runs. The
+/// files of the ended ones are deleted. A process has one session at a
+/// time: when it started another one without telling the end of the first,
+/// the newest counts.
+pub fn live(host: &dyn Host, folder: &Path, agent: &str) -> Vec<Terminal> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return Vec::new();
+    };
+    let mut found: Vec<(PathBuf, Terminal)> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter_map(|path| read(&path).map(|terminal| (path, terminal)))
+        .filter(|(path, terminal)| {
+            terminal.agent == agent && *path == state_path(folder, &terminal.session)
+        })
+        .collect();
+    found.sort_by(|(_, a), (_, b)| (b.last, &b.session).cmp(&(a.last, &a.session)));
+    let mut live: Vec<Terminal> = Vec::new();
+    for (path, terminal) in found {
+        let replaced = live.iter().any(|other| other.process == terminal.process);
+        if !replaced && host.runs(&terminal.process) {
+            live.push(terminal);
+        } else if read(&path).as_ref() == Some(&terminal) {
+            // Read again: the hook may have written it a moment ago, for the
+            // same session in a new process.
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+    live
+}
+
+#[cfg(test)]
+mod tests;

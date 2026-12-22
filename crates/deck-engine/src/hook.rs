@@ -22,6 +22,7 @@ use crate::agent::Agent;
 use crate::chats::Ask;
 use crate::files::strip_bom;
 use crate::host::Host;
+use crate::terminal;
 
 mod hold;
 
@@ -196,6 +197,7 @@ impl Hook<'_> {
 
     fn run_looking(&self, input: &str, app: &mut dyn App, every: Duration) -> Option<String> {
         let call = self.agent.hook(input)?;
+        terminal::note(self.agent, self.host, self.folder, &call);
         self.mark(&call, app);
         self.hold(&call, app, every)
     }

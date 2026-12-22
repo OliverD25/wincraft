@@ -45,9 +45,9 @@ pub(super) struct NoteEdit {
 }
 
 /// A chat that can have a note: not a stand-in, not a hidden chat, and
-/// not a fork that runs in a terminal (its menu stays short).
+/// not a fork that is only a terminal window (its menu stays short).
 pub fn can_note(line: &ChatLine) -> bool {
-    !line.stand_in && !line.hidden && line.chat.terminal.is_none()
+    !line.stand_in && !line.hidden && !line.chat.only_a_window()
 }
 
 /// The text as it is saved: one line, no spaces at the ends, at most

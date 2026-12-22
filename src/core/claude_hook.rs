@@ -3,7 +3,8 @@
 //! adds to its `settings.json`, and sends one JSON object on stdin. What the
 //! event means and what is held is decided in `deck_engine::hook`; this
 //! tells the running WinCraft, which finds the chat's windows by a
-//! `session:<id>` target (see `claude_waits`).
+//! `session:<id>` target (see `claude_waits`). For a session in a terminal it
+//! also keeps the file Fleet lists it by (`deck_engine::terminal`).
 //!
 //! It always exits 0, does nothing when no WinCraft runs, never starts
 //! WinCraft and never writes WinCraft's log.

@@ -101,3 +101,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | card-stays-closed | A ClaudeDeck card you close with the × stays closed: the same question no longer brings a new card every few seconds, also after the × on the answer card; the chat keeps its mark and the tray count | b0459bd | open
 - 2026-12-22 | fleet-name | ClaudeDeck is now called Fleet in the app and its docs; the old name still finds it in the palette and in Settings | b55928b | open
 - 2026-12-22 | deck-engine | Fleet's logic is now apart from Windows and from Claude Code, so other agents can be added; nothing looks or works differently | d649cbd | open
+- 2026-12-22 | terminal-sessions | Fleet now also lists the Claude Code sessions you run in a terminal, with what each one is doing; Enter or a click brings its terminal to the front, in Windows Terminal with the right tab | pending | open

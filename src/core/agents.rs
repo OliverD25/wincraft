@@ -11,9 +11,12 @@ use deck_engine::chats::ChatId;
 use deck_engine::claude::{Claude, Places, AGENT};
 use deck_engine::engine::Engine;
 use deck_engine::host::Host;
+use deck_engine::terminal::{self, Console, Process, Program};
 use deck_engine::time::Slot;
 
-use crate::core::{claude_app, claude_usage, config, write_later};
+use crate::core::{
+    claude_app, claude_hook, claude_usage, config, processes, terminal_window, write_later,
+};
 
 static CLAUDE: LazyLock<Arc<Claude>> =
     LazyLock::new(|| Arc::new(Claude::new(places(), Arc::new(Pc))));
@@ -44,8 +47,21 @@ pub fn claude() -> &'static Arc<Claude> {
 pub fn chat_link(id: &str) -> Option<String> {
     match engine().open(&id.into())? {
         Open::Link(link) => Some(link),
-        Open::Run(_) => None,
+        Open::Run(_) | Open::Terminal(_) => None,
     }
+}
+
+/// Where this chat runs in a terminal now; None when it does not.
+pub fn terminal_of(id: &str) -> Option<Console> {
+    match engine().open(&id.into())? {
+        Open::Terminal(console) => Some(console),
+        Open::Link(_) | Open::Run(_) => None,
+    }
+}
+
+/// Whether a chat can be shown when it has no window of its own.
+pub fn can_show(id: &str) -> bool {
+    chat_link(id).is_some() || terminal_of(id).is_some()
 }
 
 /// Shows the chat in its agent's own app. False when the app has no link
@@ -55,9 +71,15 @@ pub fn show_chat(id: &str) -> bool {
 }
 
 /// `show_chat`, and `finished` runs once the app had its time to show it.
-/// Only the Claude app's main window is found and brought forward; another
+/// A chat in a terminal has its terminal brought forward. Of the apps, only
+/// the Claude app's main window is found and brought forward; another
 /// agent's app does that itself.
 pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> bool {
+    if let Some(console) = terminal_of(id) {
+        terminal_window::show(console, || {});
+        finished();
+        return true;
+    }
     if ChatId::from(id).agent() == AGENT {
         return claude_app::show_chat_then(id, finished);
     }
@@ -75,6 +97,7 @@ fn places() -> Places {
         settings: folder("CLAUDE_CONFIG_DIR")
             .or(home)
             .map(|folder| folder.join("settings.json")),
+        terminals: (!cfg!(test)).then(|| terminal::dir_in(&claude_hook::state_dir())),
         // No book, no count: tests never read the user's chats.
         book: (!cfg!(test)).then(claude_usage::book_path),
     }
@@ -110,6 +133,31 @@ impl Host for Pc {
         unsafe {
             SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
         }
+    }
+
+    /// Tests see none, so they do the same in a terminal of an agent as
+    /// anywhere else.
+    fn variable(&self, name: &str) -> Option<String> {
+        if cfg!(test) {
+            return None;
+        }
+        std::env::var(name).ok()
+    }
+
+    fn parent(&self, wanted: &dyn Fn(&Program) -> bool) -> Option<Process> {
+        processes::parent(wanted)
+    }
+
+    fn runs(&self, process: &Process) -> bool {
+        processes::runs(process)
+    }
+
+    /// Only the hook asks: it is a short process with no console of its own.
+    fn console(&self, process: &Process) -> i64 {
+        if cfg!(test) {
+            return 0;
+        }
+        terminal_window::console_of(process.pid) as i64
     }
 }
 

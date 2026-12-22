@@ -42,8 +42,8 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
     }
 }
 
-/// A chat row that can be kept: not a grey stand-in and not a fork in a
-/// terminal, which live only while their forks or their window are there.
+/// A chat row that can be kept: not a grey stand-in and not a chat in a
+/// terminal, which live only while their forks or their terminal are there.
 pub fn can_keep(line: &ChatLine) -> bool {
     !line.stand_in && line.chat.terminal.is_none()
 }

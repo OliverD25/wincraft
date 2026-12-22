@@ -7,6 +7,7 @@ use std::sync::Arc;
 use crate::agent::words;
 use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply, SessionEnd};
 use crate::chats::{ChatId, Fork};
+use crate::terminal::Running;
 
 pub struct Engine {
     agents: Vec<Arc<dyn Agent>>,
@@ -115,6 +116,21 @@ impl Engine {
             let id = agent.chat_of(session)?;
             Some(ChatId::new(agent.name(), &id))
         })
+    }
+
+    /// The sessions of every tool that run in a terminal now, each with its
+    /// chat.
+    pub fn terminals(&self) -> Vec<(ChatId, Running)> {
+        self.agents
+            .iter()
+            .flat_map(|agent| {
+                let name = agent.name();
+                agent
+                    .terminals()
+                    .into_iter()
+                    .map(move |running| (ChatId::new(name, &running.id), running))
+            })
+            .collect()
     }
 
     pub fn replies(&self, chat: &ChatId) -> Option<Arc<Vec<Reply>>> {

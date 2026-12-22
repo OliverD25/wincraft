@@ -25,6 +25,7 @@ impl Made {
             app: Some(root.join("app")),
             projects: Some(root.join("projects")),
             settings: Some(root.join("settings.json")),
+            terminals: Some(root.join("terminals")),
             book: Some(root.join("book.json")),
         };
         let claude = Arc::new(Claude::new(places, host.clone()));

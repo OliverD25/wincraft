@@ -1,5 +1,5 @@
 //! What ClaudeDeck asks of the Claude app for a chat: open it,
-//! rename it. A chat with a window of its own is brought forward; the rest
+//! rename it. A session in a terminal has its terminal brought forward. A chat with a window of its own is brought forward; the rest
 //! is shown in the app's main window through the app's link for the chat
 //! (see `core::claude_app`). When a step fails, WinCraft says so in a
 //! notice that names ClaudeDeck. Rename asks for the new name in WinCraft's rename box, then
@@ -9,7 +9,9 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest, Prompt};
-use crate::core::{agents, claude_app, host, window_names};
+use crate::core::{agents, claude_app, host, terminal_window, window_names};
+
+use deck_engine::terminal::is_terminal;
 
 use super::window::bring_forward;
 
@@ -41,15 +43,19 @@ static CLEARS: Mutex<Vec<isize>> = Mutex::new(Vec::new());
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum OpenWay {
     Window(isize),
+    /// It runs in a terminal: that window, with its tab.
+    Terminal,
     Link,
     NoLink,
 }
 
 /// Decides how a chat is opened. A chat with a window of its own is brought
 /// forward; else the app's link shows it; a chat the app has no link for
-/// (one that runs only in a terminal) is not opened.
+/// is not opened. A session in a terminal has no other way: its window can
+/// hold more tabs than one.
 pub(crate) fn open_way(window: Option<isize>, id: &str) -> OpenWay {
     match window {
+        _ if is_terminal(&id.into()) => OpenWay::Terminal,
         Some(window) => OpenWay::Window(window),
         None if agents::chat_link(id).is_some() => OpenWay::Link,
         None => OpenWay::NoLink,
@@ -61,6 +67,10 @@ pub(crate) fn open_way(window: Option<isize>, id: &str) -> OpenWay {
 pub(super) fn open_chat(window: Option<isize>, id: &str, title: &str, to_host: &HostChannel) {
     match open_way(window, id) {
         OpenWay::Window(_) => bring_forward(window, to_host),
+        OpenWay::Terminal => {
+            bring_forward(window, to_host);
+            open_terminal(id, title);
+        }
         OpenWay::Link => open_in_app(id, title),
         OpenWay::NoLink => {
             log::info!("Fleet: \"{title}\" has no link in the Claude app; not opened");
@@ -74,8 +84,25 @@ pub(super) fn open_chat(window: Option<isize>, id: &str, title: &str, to_host: &
 pub(super) fn open_without_window(id: &str, title: &str) {
     match open_way(None, id) {
         OpenWay::Link => open_in_app(id, title),
+        OpenWay::Terminal => open_terminal(id, title),
         _ => say(no_link_notice(title.trim())),
     }
+}
+
+/// Brings the terminal of a session to the front, with its tab where that
+/// is possible.
+fn open_terminal(id: &str, title: &str) {
+    let gone = terminal_gone_notice(title.trim());
+    match agents::terminal_of(id) {
+        Some(console) => terminal_window::show(console, move || say(gone)),
+        None => say(gone),
+    }
+}
+
+/// The words of the notice when a session's terminal has no window that can
+/// be shown. A terminal inside another program has none either.
+pub fn terminal_gone_notice(title: &str) -> String {
+    format!("Fleet could not find the terminal of \"{title}\". It may be closed, or inside another program.")
 }
 
 /// The words of the notice when the app has no chat to open. It names
@@ -395,6 +422,19 @@ mod tests {
     fn a_chat_with_its_own_window_is_brought_forward_even_with_a_link() {
         assert_eq!(open_way(Some(7), "local_abc"), OpenWay::Window(7));
         assert_eq!(open_way(Some(7), "3f2a9c1e"), OpenWay::Window(7));
+    }
+
+    #[test]
+    fn a_session_in_a_terminal_always_opens_through_its_terminal() {
+        assert_eq!(open_way(None, "terminal/0f3a"), OpenWay::Terminal);
+        // The window alone would leave another tab in front.
+        assert_eq!(open_way(Some(7), "terminal/0f3a"), OpenWay::Terminal);
+        // It is not listed any more.
+        assert_eq!(agents::terminal_of("terminal/0f3a"), None);
+        assert_eq!(
+            terminal_gone_notice("Fix login"),
+            "Fleet could not find the terminal of \"Fix login\". It may be closed, or inside another program."
+        );
     }
 
     #[test]

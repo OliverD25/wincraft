@@ -120,6 +120,17 @@ fn main() {
         return;
     }
 
+    // The window of a terminal, asked in a process of its own because a
+    // process holds one console at a time.
+    if let Some(pid) = args
+        .iter()
+        .skip(1)
+        .find_map(|arg| arg.strip_prefix(core::terminal_window::FLAG))
+    {
+        core::terminal_window::run(pid.parse().unwrap_or(0));
+        return;
+    }
+
     // A Claude Code hook: a session waits for the user, or was answered.
     // Before the single-instance guard and logging::init for the same
     // reasons as --quit, and fast, because the hook waits for it.

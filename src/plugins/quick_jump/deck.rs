@@ -5,6 +5,8 @@
 //! at the new letter is unpinned. The chat need not have a window
 //! open; its pin then opens the chat by its link.
 
+use deck_engine::terminal::is_terminal;
+
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::window_identity::{bare_title, exe_key};
 
@@ -83,7 +85,8 @@ pub fn chat_pin(
         app_name: CLAUDE_NAME.to_string(),
         title: name.trim().to_string(),
         label: None,
-        start: true,
+        // A session in a terminal is in no app that could be started.
+        start: !is_terminal(&session.into()),
         claude_session: Some(session.to_string()),
         title_auto: true,
         hwnd: None,
@@ -262,6 +265,15 @@ mod tests {
         let (done, _) = put(&mut slots, chat("local_x", "X"), None);
         assert_eq!(done, Pinned::Full);
         assert_eq!(slot_of_chat(&slots, "local_x"), None);
+    }
+
+    #[test]
+    fn the_pin_of_a_session_in_a_terminal_starts_no_app() {
+        let slots = Slots::default();
+        assert!(chat_pin("local_x", "X", None, &[], &slots).start);
+        let pin = chat_pin("terminal/0f3a", "X", None, &[], &slots);
+        assert!(!pin.start);
+        assert_eq!(pin.claude_session.as_deref(), Some("terminal/0f3a"));
     }
 
     #[test]

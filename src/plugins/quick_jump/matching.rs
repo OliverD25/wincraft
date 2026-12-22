@@ -252,7 +252,7 @@ pub fn slot_views(slots: &Slots, live: &[Live], front: isize) -> Vec<SlotView> {
                     .filter(|window| window.other_desktop)
                     .and_then(|window| window.desktop)
                     .map(|number| format!("D{number}")),
-                opens_chat: found.is_none() && super::follow::chat_link(pin).is_some(),
+                opens_chat: found.is_none() && super::follow::opens_chat(pin),
             }
         })
         .collect()

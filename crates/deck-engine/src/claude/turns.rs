@@ -342,7 +342,7 @@ fn block_text(block: &Value) -> Option<&str> {
 }
 
 /// The text of a record: its text blocks joined, or its plain text.
-fn text_of(record: &Value) -> Option<String> {
+pub(super) fn text_of(record: &Value) -> Option<String> {
     let parts: Vec<&str> = blocks(record).into_iter().filter_map(block_text).collect();
     (!parts.is_empty()).then(|| parts.join("\n\n"))
 }

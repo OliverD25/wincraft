@@ -233,3 +233,83 @@ fn the_menu_of_a_terminal_fork_is_open_and_copy_only() {
     };
     assert_eq!(chat_items(&line, true), [Item::Open, Item::Copy]);
 }
+
+/// A session in a terminal, as its agent lists it.
+fn session(id: &str) -> Chat {
+    Chat {
+        id: format!("terminal/{id}").into(),
+        title: "Cart rules".into(),
+        branch: Some("feat/cart".into()),
+        terminal: Some("E:/code/app".into()),
+        fork: deck_engine::chats::Fork::new(id, Some("E:/code/app")),
+        ..parent()
+    }
+}
+
+fn line(chat: Chat) -> ChatLine {
+    ChatLine {
+        kept: false,
+        chat,
+        stand_in: false,
+        depth: 0,
+        rails: Vec::new(),
+        last: true,
+        fold: Fold::None,
+        favorite: false,
+        badge: None,
+        hidden: false,
+        adding: false,
+        icon: Default::default(),
+        no_window: false,
+        note: None,
+    }
+}
+
+#[test]
+fn a_fork_its_agent_lists_is_one_row_under_its_chat() {
+    let other = "22222222-2222-4333-8444-555555555555";
+    let records = [
+        record(ID, None, NOW - 60_000),
+        record(other, None, NOW - 60_000),
+    ];
+    let windows: Vec<(isize, String)> = records
+        .iter()
+        .enumerate()
+        .map(|(at, record)| (at as isize + 1, title_of(record)))
+        .collect();
+    let mut chats = vec![parent(), session(ID)];
+    let (shown, _) = rows(&records, &windows, &chats, (NOW, DAY_MS), &no_transcript);
+    assert_eq!(shown.len(), 2);
+    let listed = |id: &str| (id == ID).then(|| format!("terminal/{ID}").into());
+    merge(&mut chats, shown, &records, &listed);
+    let ids: Vec<&str> = chats.iter().map(|chat| chat.id.key()).collect();
+    let first = format!("terminal/{ID}");
+    let second = format!("fork/{other}");
+    assert_eq!(ids, ["local_a", first.as_str(), second.as_str()]);
+    assert_eq!(chats[1].title, "Cart rules");
+    assert_eq!(chats[1].parent.as_deref(), Some("local_a"));
+}
+
+#[test]
+fn a_session_in_a_terminal_has_the_menu_of_a_chat_without_the_apps_items() {
+    let chat = session(ID);
+    assert_eq!(
+        crate::plugins::claude_deck::hover::place_line(&chat),
+        "In a terminal \u{b7} E:/code/app \u{b7} feat/cart"
+    );
+    assert_eq!(
+        chat_items(&line(chat), true),
+        [
+            Item::Open,
+            Item::Favorite(true),
+            Item::SetIcon,
+            Item::AddNote,
+            Item::Hide,
+            Item::Copy,
+            Item::Fork,
+            Item::Separator,
+            Item::MoveTo,
+            Item::NewWith,
+        ]
+    );
+}

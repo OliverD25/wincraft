@@ -450,6 +450,7 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 | `--open-detector` | Opens the ShortcutManager window at startup. |
 | `--quit` | Asks the running WinCraft to shut down cleanly and waits up to 10 s (exit codes: `0` closed, `1` none running, `2` still running). |
 | `--claude-hook` | WinCraft's own Claude Code hook. Claude Code runs it and sends the event on stdin; it prints nothing, always exits `0`, and does nothing when WinCraft is not running. Fleet's **Connect to Claude Code** button sets it up. See [Claude windows that wait for you](#claude-windows-that-wait-for-you). |
+| `--console-window=<process>` | Prints the window of the terminal this process runs in (`0` when there is none), and switches Windows Terminal to its tab. Fleet uses it to bring a Claude Code session in a terminal to the front. |
 | `--waiting "<title>"` / `--answered "<title>"` | Marks the Claude windows whose title is exactly `<title>` as waiting for your answer, or clears that mark. See [Claude windows that wait for you](#claude-windows-that-wait-for-you) (exit codes: `0` taken, `1` none running or no answer, `2` no title). |
 | `--install` | Copies this exe to `%LOCALAPPDATA%\Programs\WinCraft`, adds the Start menu shortcut, points the logon task at it, and starts it (`0` done, `1` failed, `2` refused inside another app's package). |
 | `--uninstall` | Closes WinCraft and removes the shortcut and logon task while keeping the program and settings. |
@@ -505,7 +506,7 @@ The Claude desktop app flashes its taskbar button only when the app is not in fr
 * Claude asks to use a tool (a permission prompt): **Needs approval**.
 * A turn ends and the last paragraph of Claude's reply ends with "?", or the Claude app's next-step box asks you something: **Asks you**.
 
-Your next message clears the mark, and so does the end of the next turn. When Claude finishes the tool it asked about, that clears the mark too. The hook names the chat, not a window: WinCraft finds the windows that show it, and Fleet shows the mark on the chat's row even when the chat has no window of its own.
+Your next message clears the mark, and so does the end of the next turn. When Claude finishes the tool it asked about, that clears the mark too. The hook names the chat, not a window: WinCraft finds the windows that show it, and Fleet shows the mark on the chat's row even when the chat has no window of its own. A session you run in a terminal has a row in Fleet too.
 
 Your own hook can also call WinCraft directly:
 

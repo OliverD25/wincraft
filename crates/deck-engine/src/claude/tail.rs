@@ -66,7 +66,7 @@ fn string_field(line: &str, key: &str) -> Option<String> {
 
 /// A title record (`custom-title`, `ai-title` or `summary`); never a
 /// field of an ordinary message.
-fn title_of(line: &str, key: &str) -> Option<String> {
+pub(super) fn title_of(line: &str, key: &str) -> Option<String> {
     if line.starts_with("{\"parentUuid\"") {
         return None;
     }

@@ -81,6 +81,7 @@ pub fn with_window(known: &AgentChat, shown: Option<&Shown>, times: (u64, u64)) 
     Chat {
         window: shown.and_then(|shown| shown.window),
         fork: told.fork.clone(),
+        terminal: told.terminal.clone(),
         context: told.context,
         ..Chat::new(&known.record, &told.activity, wait, times)
     }

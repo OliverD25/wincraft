@@ -90,6 +90,22 @@ fn connect_adds_one_group_per_event_and_keeps_everything_else() {
 }
 
 #[test]
+fn a_connection_without_the_session_events_works_and_connect_adds_them() {
+    let new = connect(Some(ORIGINAL), &command(), HOLD).unwrap().unwrap();
+    let mut old: Value = serde_json::from_str(&new).unwrap();
+    for event in MORE_EVENTS {
+        assert!(old["hooks"][event].is_array(), "{event}");
+        old["hooks"].as_object_mut().unwrap().remove(event);
+    }
+    let old = old.to_string();
+    assert_eq!(status(Some(&old), HOLD), Status::Connected);
+    let again = connect(Some(&old), &command(), HOLD).unwrap().unwrap();
+    for event in MORE_EVENTS {
+        assert!(again.contains(event), "{event}");
+    }
+}
+
+#[test]
 fn connecting_twice_adds_nothing() {
     let once = connect(Some(ORIGINAL), &command(), HOLD).unwrap().unwrap();
     assert_eq!(connect(Some(&once), &command(), HOLD).unwrap(), None);
@@ -106,7 +122,10 @@ fn connect_points_an_old_entry_at_the_exe_running_now() {
     .unwrap();
     let again = connect(Some(&once), &command(), HOLD).unwrap().unwrap();
     assert!(!again.contains("C:/Old/"));
-    assert_eq!(again.matches("--claude-hook").count(), EVENTS.len());
+    assert_eq!(
+        again.matches("--claude-hook").count(),
+        EVENTS.len() + MORE_EVENTS.len()
+    );
 }
 
 #[test]

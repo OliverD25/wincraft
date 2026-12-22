@@ -10,6 +10,8 @@ pub struct HookCall {
     /// person who reads the file.
     pub name: String,
     pub asks: Option<Asks>,
+    /// The model the session runs, when the event says it.
+    pub model: Option<String>,
 }
 
 /// A tool that tells only the event: nothing can be answered through its
@@ -20,6 +22,7 @@ impl From<Event> for HookCall {
             event,
             name: String::new(),
             asks: None,
+            model: None,
         }
     }
 }
