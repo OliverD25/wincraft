@@ -77,7 +77,7 @@ The result is `target\release\wincraft.exe`.
 
 ## Self-Healing Updates
 
-WinCraft checks GitHub for a newer release every hour, about 30 seconds after the PC wakes from sleep, and when you open the palette after 15 quiet minutes (and **About → Check for updates** checks immediately). A check that the palette starts shows its answer the next time you open the palette, so the list never changes while you look at it. When a new version arrives, you get a single tray notification, an **"Update to …"** item in the tray menu, full release notes in the Updates block at the top of the About page, and an **"Update ready"** row at the top of the palette when nothing is typed. That row is not selected, so `Enter` still opens your top recent item; `↑` selects it, `Enter` updates, `Ctrl+O` opens the release page, and `Ctrl+Del` hides it until the next version (typing **Update WinCraft** still finds it). Nothing changes until you click **Update now** or run the palette command **Update WinCraft**.
+WinCraft checks GitHub for a newer release every hour, about 30 seconds after the PC wakes from sleep, and when you open the palette or turn to Fleet's window after 15 quiet minutes (and **About → Check for updates** checks immediately). A check that the palette starts shows its answer the next time you open the palette, so the list never changes while you look at it. When a new version arrives, you get a single tray notification, an **"Update to …"** item in the tray menu, full release notes in the Updates block at the top of the About page, and an **"Update ready"** row at the top of the palette when nothing is typed. That row is not selected, so `Enter` still opens your top recent item; `↑` selects it, `Enter` updates, `Ctrl+O` opens the release page, and `Ctrl+Del` hides it until the next version (typing **Update WinCraft** still finds it). Nothing changes until you click **Update now** or run the palette command **Update WinCraft**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/updates-dark.png">
@@ -405,7 +405,7 @@ Splitting the files this way means resetting one plugin deletes one file, and a 
 | `search.ask_ai_custom` | Custom URL with a `{query}` placeholder. |
 | `search.everything` | Whether files and folders are searched in the blended list and after `.`. |
 | `search.file_search_fallback` | Whether the Windows Search index answers file searches when Everything is not running. |
-| `updates.check_daily` | Whether GitHub is asked on its own for a newer release: every hour, after a wake, and when the palette opens (the key keeps its old name). |
+| `updates.check_daily` | Whether GitHub is asked on its own for a newer release: every hour, after a wake, and when the palette opens or you turn to Fleet's window (the key keeps its old name). |
 | `updates.last_check` / `latest` | Time and tag of the last update check (written by WinCraft). |
 | `updates.download_ahead` | Mirrors "Download updates ahead": a new version is downloaded and checked in the background, never installed on its own. |
 | `updates.hidden_version` | The release hidden from the palette's "Update ready" row with `Ctrl+Del`; a newer release shows again. |
@@ -540,7 +540,7 @@ Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 WinCraft sends nothing about you anywhere: **no telemetry, no account, no analytics**. It touches the network only in these four cases:
 
-1. **Update check:** Asks `api.github.com/repos/OliverD25/wincraft` for the latest release, at most every hour and after a wake or a palette opening that comes 15 minutes after the last check, and never more than 6 times an hour (can be switched off in **Settings → About**). When GitHub's API is limiting requests, it asks `github.com/OliverD25/wincraft/releases/latest` instead and reads only where it redirects.
+1. **Update check:** Asks `api.github.com/repos/OliverD25/wincraft` for the latest release, at most every hour and after a wake, a palette opening or a look at Fleet's window that comes 15 minutes after the last check, and never more than 6 times an hour (can be switched off in **Settings → About**). When GitHub's API is limiting requests, it asks `github.com/OliverD25/wincraft/releases/latest` instead and reads only where it redirects.
 2. **Update now and Download updates ahead:** Downloads `wincraft.exe` and `SHA256SUMS.txt` from this repository's releases when you start an update, or in the background as soon as a new release is found while **Download updates ahead** is on (the default; never on a metered connection, never installed without you).
 3. **Plugin Store:** Reads the plugin list from this repository when you open the Plugin Store page.
 4. **Search & Ask AI:** Opens your default browser at the search or AI site you chose, only when you press `Enter`.

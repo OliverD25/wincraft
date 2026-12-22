@@ -1,16 +1,16 @@
 //! When WinCraft asks GitHub for a newer release on its own: each time the
 //! hourly timer comes round, about 30 seconds after the PC wakes from sleep,
-//! and when the palette opens after a quiet while. The user's switch for
-//! automatic checks turns all three off; About's "Check for updates" is not
+//! and when the palette opens, or the user turns to Fleet's window, after a
+//! quiet while. The user's switch for automatic checks turns all of them off; About's "Check for updates" is not
 //! one of these and always asks.
 
 use std::time::Duration;
 
 /// The timer that asks GitHub.
 pub const CHECK_EVERY: Duration = Duration::from_secs(60 * 60);
-/// A wake or a palette opening asks only when no check started for this
-/// long, so sleeping and waking often, or opening the palette all day, does
-/// not ask GitHub again and again.
+/// A wake, a palette opening or a look at Fleet's window asks only when no
+/// check started for this long, so sleeping and waking often, or opening the
+/// palette all day, does not ask GitHub again and again.
 pub const RECHECK_AFTER: Duration = Duration::from_secs(15 * 60);
 /// After a wake the network needs a moment to come back.
 pub const WAKE_DELAY: Duration = Duration::from_secs(30);
@@ -25,6 +25,9 @@ pub enum Trigger {
     /// The palette opened. The answer shows from the next opening, so the
     /// list never changes while the user looks at it.
     PaletteOpen,
+    /// Fleet's window appeared or got the keyboard. Its update button shows
+    /// as soon as the answer is there.
+    WindowSeen,
 }
 
 /// Whether `trigger` should start a check now. `last` is when the last
@@ -37,7 +40,7 @@ pub fn due(trigger: Trigger, now: u64, last: u64, automatic: bool, checking: boo
     }
     match trigger {
         Trigger::Timer => true,
-        Trigger::Wake | Trigger::PaletteOpen => {
+        Trigger::Wake | Trigger::PaletteOpen | Trigger::WindowSeen => {
             last == 0 || now < last || now - last >= RECHECK_AFTER.as_secs()
         }
     }
@@ -99,7 +102,7 @@ mod tests {
 
     #[test]
     fn a_wake_or_an_opening_asks_only_after_fifteen_quiet_minutes() {
-        for trigger in [Trigger::Wake, Trigger::PaletteOpen] {
+        for trigger in [Trigger::Wake, Trigger::PaletteOpen, Trigger::WindowSeen] {
             assert!(
                 due(trigger, NOW, 0, true, false),
                 "{trigger:?}: never checked"
@@ -122,7 +125,12 @@ mod tests {
 
     #[test]
     fn nothing_asks_when_switched_off_or_while_a_check_runs() {
-        for trigger in [Trigger::Timer, Trigger::Wake, Trigger::PaletteOpen] {
+        for trigger in [
+            Trigger::Timer,
+            Trigger::Wake,
+            Trigger::PaletteOpen,
+            Trigger::WindowSeen,
+        ] {
             assert!(
                 !due(trigger, NOW, 0, false, false),
                 "{trigger:?}: switched off"
@@ -171,8 +179,8 @@ mod tests {
 
     #[test]
     fn the_hourly_timer_and_fifteen_minute_rechecks_fit_the_automatic_budget() {
-        // The most a quiet hour can ask: the timer once, and a wake or an
-        // opening every fifteen minutes after any check.
+        // The most a quiet hour can ask: the timer once, and a wake, an
+        // opening or a look at Fleet's window every fifteen minutes after any check.
         let most = 1 + (CHECK_EVERY.as_secs() / RECHECK_AFTER.as_secs()) as usize;
         assert!(most - 1 <= AUTOMATIC_API_CALLS, "{most}");
     }

@@ -205,6 +205,8 @@ pub(super) struct DeckUi {
     pub(super) page: super::page::PageUi,
     /// The Tasks tab: the projects' task lists.
     pub(super) tasks: super::tasks::TasksUi,
+    /// How the window was at its last frame, to see the user turn to it.
+    pub(super) looked: super::looked::Looked,
     /// The favorites' order as the window works with it.
     pub favorites: super::favorites::Favs,
 }
@@ -333,6 +335,7 @@ impl PluginWindow for DeckWindow {
             // frame must not find the dying window and mark it as placed.
             if !shared.open || shared.home.hidden {
                 super::monitor_keys::off("Fleet is hidden");
+                state.looked = super::looked::Looked::default();
                 state.page.let_go();
                 return;
             }
@@ -367,6 +370,7 @@ impl PluginWindow for DeckWindow {
             keep_min_size(ui.ctx(), &mut state, settings.mini);
             switch_mode(ui.ctx(), &mut state, settings.mini, &lines);
             super::monitors::frame(ui.ctx(), &mut state);
+            super::looked::frame(&mut state, &to_host);
             let clock = mark_clock(&state, settings.animate);
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());

@@ -362,3 +362,33 @@ fn the_front_window_is_looked_at_less_often_after_a_minute_without_input() {
     assert_eq!(window::front_every(watched - 1), Duration::from_millis(400));
     assert_eq!(window::front_every(watched), Duration::from_secs(2));
 }
+
+#[test]
+fn turning_to_the_window_asks_for_an_update_check_once_each_time() {
+    use super::super::looked::{note, Looked};
+    let bridge = ui_bridge::create();
+    let mut state = window::DeckUi::default();
+    let hidden = Looked::default();
+    let shown = Looked {
+        shown: true,
+        keyboard: false,
+    };
+    let typing = Looked {
+        shown: true,
+        keyboard: true,
+    };
+    let mut asks = |now: Looked| {
+        note(&mut state, now, &bridge.to_host);
+        bridge
+            .host_rx
+            .try_iter()
+            .filter(|sent| matches!(sent, HostRequest::UpdateWindowSeen))
+            .count()
+    };
+    assert_eq!(asks(typing), 1, "it opened");
+    assert_eq!(asks(typing), 0, "the next frames are quiet");
+    assert_eq!(asks(shown), 0, "another window took the keyboard");
+    assert_eq!(asks(typing), 1, "an open window got the keyboard again");
+    assert_eq!(asks(hidden), 0);
+    assert_eq!(asks(shown), 1, "it appeared without the keyboard");
+}

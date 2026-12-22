@@ -123,3 +123,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | claude-deck | the page of a chat shows an estimated time for each of your tasks, with the number of tasks and the total time | 30c7b4ad | open
 - 2026-12-22 | claude-deck | a Codex 0.179 chat in a terminal shows its row again, also with two terminals open | 54dfde3a | open
 - 2026-12-22 | claude-deck | the quick settings and a command switch whether Fleet shows in the taskbar and in Alt+Tab | f6f5c13f | open
+- 2026-12-22 | updates | the Fleet app also looks for a new version when you turn to its window, at most every 15 minutes, so "Update to ..." shows soon after a release | HASH | open

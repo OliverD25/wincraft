@@ -803,6 +803,9 @@ pub enum HostRequest {
     /// WindowDeck shows Claude cards: send it fresh data, so their status
     /// and age stay current while it is open.
     ClaudeRefresh,
+    /// The user turned to a window with an update button (Fleet's): look for
+    /// a newer version when the last check is old.
+    UpdateWindowSeen,
     /// Fleet's window is open: read the chats again and write which
     /// have a window and which wait (`core::claude_windows`).
     FleetRefresh,

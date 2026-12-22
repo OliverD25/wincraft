@@ -858,7 +858,8 @@ that only what was added is read. The sums are kept in
 
 ## Updating the Fleet app
 
-The Fleet app looks for a new version every hour and never installs one by
+The Fleet app looks for a new version every hour, and when you turn to its
+window 15 minutes or more after the last look. It never installs one by
 itself. When it found one, each of these installs it at once:
 
 - a click on the notice "Fleet 0.6.0 is available. Click here to update.";

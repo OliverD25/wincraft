@@ -376,6 +376,9 @@ impl Host {
                 }
                 self.update_now();
             }
+            HostRequest::UpdateWindowSeen => {
+                self.automatic_check(update_timing::Trigger::WindowSeen)
+            }
             HostRequest::UpdateFromWindow => {
                 self.updates.reopen = None;
                 self.update_now();
