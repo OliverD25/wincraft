@@ -57,8 +57,14 @@ fn all() -> Vec<SettingField> {
         SettingField {
             key: RIGHT_KEY,
             label: "Show the picked chat at the right",
-            help: "When Fleet's window is wide, a second part at the right shows the chat you picked: what it works on, your tasks and its numbers. A click then picks a chat, and a double-click or Enter opens it. The button in the header and Ctrl+E do the same.",
+            help: "When Fleet's window is wide, a second part at the right shows the chat you picked: what it works on, your tasks and its numbers. The button in the header and Ctrl+E do the same.",
             kind: FieldKind::Toggle,
+        },
+        SettingField {
+            key: CLICKS_KEY,
+            label: "Open a chat with",
+            help: "With One click, a click on a chat opens it, and Ctrl+click only picks it, so the right part shows it. With Double-click, one click only picks it. Enter always opens the picked chat.",
+            kind: FieldKind::Choice(&[parts::ONE_CLICK, parts::DOUBLE_CLICK]),
         },
         SettingField {
             key: ONLY_OPEN_KEY,

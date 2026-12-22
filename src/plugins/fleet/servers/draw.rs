@@ -286,8 +286,7 @@ pub(super) fn row(
                 row_painter.multiply_opacity(OFFLINE_OPACITY);
             }
             rows::chat(&row_painter, rect, &row, look, response.hovered(), selected);
-            let opens = response.double_clicked() || !parts::click_picks(state);
-            if response.clicked() && opens {
+            if parts::click_opens(ui, &response, look.settings) {
                 terminal::open(server, chat.folder.as_deref());
             }
             keep::tip(&response, &row);

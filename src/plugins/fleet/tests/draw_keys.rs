@@ -224,7 +224,7 @@ fn mini_deck() -> Deck {
     deck
 }
 
-fn mark_at(deck: &Deck, id: &str) -> egui::Pos2 {
+pub(super) fn mark_at(deck: &Deck, id: &str) -> egui::Pos2 {
     let lines = deck.lines();
     let items = mini::items(&lines);
     let tops = mini::tops(&items);

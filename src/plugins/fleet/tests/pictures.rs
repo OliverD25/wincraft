@@ -61,6 +61,33 @@ fn update_button_pictures() {
     }
 }
 
+/// The user's tasks with their times, at the creator's window size and as
+/// narrow as the page gets.
+#[test]
+#[ignore]
+fn task_time_pictures() {
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    for (scene, mode, size) in [
+        ("parts", dark, [1463.0, 1598.0]),
+        ("parts", light, [1463.0, 1598.0]),
+        ("half", light, [800.0, 1460.0]),
+    ] {
+        let mut deck = deck(scene, mode, Some(size));
+        let times = [" (about 3 minutes)", " (about 65 minutes)", ""];
+        let mut projects = (**deck.state.tasks.projects.as_ref().expect("projects")).clone();
+        for project in &mut projects {
+            for (task, time) in Arc::make_mut(&mut project.tasks)
+                .iter_mut()
+                .zip(times.iter().cycle())
+            {
+                task.title.push_str(time);
+            }
+        }
+        deck.state.tasks.set_projects(projects);
+        save("times", scene, mode, deck);
+    }
+}
+
 /// Saves the scene under `target/shots/<folder>`.
 fn save(folder: &str, scene: &str, mode: ThemeChoice, mut deck: Deck) {
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots");

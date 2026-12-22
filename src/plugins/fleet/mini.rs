@@ -26,6 +26,7 @@ use super::model::{Chat, Line, Mark};
 use super::news;
 use super::no_windows;
 use super::open_app::open_chat;
+use super::parts;
 use super::rows::Look;
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
@@ -231,6 +232,8 @@ pub(super) fn show(
                         }
                         if response.clicked() {
                             state.selected = Some(pick);
+                        }
+                        if parts::click_opens(ui, &response, look.settings) {
                             open_chat(
                                 line.chat.window.map(isize::from),
                                 &line.chat.id,

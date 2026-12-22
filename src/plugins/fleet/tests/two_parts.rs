@@ -17,7 +17,6 @@ use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::{demo, parts, Settings};
 
 const PICK: &str = "Pick a chat at the left\nto see its stats here.";
-const PLAN: &str = "The session works on";
 
 fn wide(chats: Vec<Chat>, width: f32) -> Deck {
     let mut deck = Deck::new(chats, Settings::default());
@@ -60,14 +59,6 @@ fn press(at: Pos2, pressed: bool) -> Vec<Event> {
             modifiers: Modifiers::NONE,
         },
     ]
-}
-
-fn double_click(deck: &mut Deck, at: Pos2) {
-    deck.frame(vec![Event::PointerMoved(at)]);
-    for pressed in [true, false, true, false] {
-        deck.frame(press(at, pressed));
-    }
-    deck.frame(Vec::new());
 }
 
 /// The row at the left, not the page's title.
@@ -119,50 +110,6 @@ fn the_list_alone_is_drawn_as_it_was() {
         (painted.rects.clone(), painted.shapes)
     };
     assert_eq!(texts(true), texts(false));
-}
-
-#[test]
-fn a_click_picks_and_a_double_click_or_enter_opens() {
-    let mut deck = wide(sample(), 1000.0);
-    let painted = deck.settle();
-    deck.click(row(&painted, "Chat b1"));
-    assert_eq!(picked(&deck), Some("b1"));
-    assert!(!opened(&deck), "a click only shows the chat");
-    let painted = deck.settle();
-    assert!(painted.has(PLAN) && !painted.has(PICK));
-    deck.key(Key::Enter);
-    assert!(opened(&deck), "Enter opens it");
-    let mut deck = wide(sample(), 1000.0);
-    let painted = deck.settle();
-    double_click(&mut deck, row(&painted, "Chat b1"));
-    assert!(opened(&deck), "a double-click opens it");
-    assert_eq!(picked(&deck), Some("b1"));
-}
-
-#[test]
-fn with_the_list_alone_a_click_opens_the_chat() {
-    let mut deck = wide(sample(), 700.0);
-    let painted = deck.settle();
-    deck.click(row(&painted, "Chat b1"));
-    assert!(opened(&deck));
-}
-
-#[test]
-fn on_waits_for_you_and_in_a_search_a_click_still_opens() {
-    let mut chats = sample();
-    chats[4].mark = Mark::AsksYou;
-    let mut deck = wide(chats, 1000.0);
-    deck.state.news.tab = Tab::Waits;
-    let painted = deck.settle();
-    deck.click(row(&painted, "Chat b1"));
-    assert!(opened(&deck));
-    assert_eq!(picked(&deck), Some("b1"), "and the page shows it");
-
-    let mut deck = wide(sample(), 1000.0);
-    deck.state.find.start("b1", false);
-    let painted = deck.settle();
-    deck.click(row(&painted, "Chat b1"));
-    assert!(opened(&deck));
 }
 
 #[test]

@@ -16,7 +16,7 @@ pub mod probe;
 pub mod reply;
 pub mod status;
 pub mod tab;
-mod terminal;
+pub(super) mod terminal;
 pub mod view;
 
 use std::collections::{BTreeSet, HashMap};

@@ -98,7 +98,6 @@ pub struct Tasks {
     /// The project's folder and its task list; None when it has none.
     pub path: Option<PathBuf>,
     pub file: PathBuf,
-    pub ready: usize,
     /// Ready first, then waiting, each in the file's order.
     pub rows: Vec<Task>,
     /// The lists were not read yet.
@@ -112,6 +111,8 @@ pub struct Task {
     pub ready: bool,
     /// Its kind, or what it waits for.
     pub side: String,
+    /// The user's own time for it, from the brackets of its heading.
+    pub minutes: Option<u32>,
     pub line: usize,
 }
 
@@ -239,23 +240,26 @@ fn tasks_of(chat: &Chat, tasks: &TasksUi) -> Tasks {
         project: project.name.clone(),
         path: Some(project.path.clone()),
         file: project.file.clone(),
-        ready: rows.iter().filter(|task| task.ready).count(),
         rows,
         reading: false,
     }
 }
 
 fn rows(project: &Project, hidden: &Hidden) -> Vec<Task> {
-    let row = |task: &tasks::parse::Task| Task {
-        number: task.number,
-        words: format!("{}. {}", task.number, task.title),
-        ready: task.ready,
-        side: if task.ready {
-            task.kind.clone().unwrap_or_default()
-        } else {
-            words::reason(task.state.as_deref())
-        },
-        line: task.line,
+    let row = |task: &tasks::parse::Task| {
+        let (title, minutes) = tasks::parse::title_and_minutes(&task.title);
+        Task {
+            number: task.number,
+            words: format!("{}. {title}", task.number),
+            ready: task.ready,
+            side: if task.ready {
+                task.kind.clone().unwrap_or_default()
+            } else {
+                words::reason(task.state.as_deref())
+            },
+            minutes,
+            line: task.line,
+        }
     };
     let mut rows: Vec<Task> = project
         .tasks

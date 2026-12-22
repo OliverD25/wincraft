@@ -166,6 +166,7 @@ mod around;
 mod by_agent;
 mod canvas;
 mod chats;
+mod clicks;
 mod copy_page;
 mod deck;
 mod draw_keys;

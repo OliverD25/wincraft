@@ -21,6 +21,8 @@ const MARK: f32 = 14.0;
 const MARK_GAP: f32 = 8.0;
 const BUTTON: f32 = 26.0;
 const BUTTON_PAD: f32 = 14.0;
+/// The least width of the column with the times.
+const TIME: f32 = 46.0;
 /// The tasks shown where there is no room for all.
 const FEW: usize = 5;
 /// The most lines of the question, and of a reply.
@@ -250,7 +252,7 @@ fn your_tasks(
     controls: &mut Vec<Control>,
 ) -> Option<Act> {
     let top = ui.cursor().top();
-    let heading = words::tasks(&tasks.project, tasks.ready, tasks.rows.len() - tasks.ready);
+    let heading = words::tasks(&tasks.project, &tasks.rows);
     section(ui, false, &heading, tokens.text_primary, tokens);
     if tasks.rows.is_empty() {
         let words = if tasks.reading {
@@ -261,11 +263,14 @@ fn your_tasks(
         said(ui, words, tokens);
         return None;
     }
+    said(ui, &words::split(&tasks.rows), tokens);
+    ui.add_space(4.0);
+    let column = time_column(ui.painter(), &tasks.rows);
     let shown = fits(tasks.rows.len(), room, ui.cursor().top() - top);
     let mut act = None;
     for task in &tasks.rows[..shown] {
         controls.push(Control::Task(task.number));
-        if task_row(ui, task, tokens, page) {
+        if task_row(ui, task, column, tokens, page) {
             act = Some(Act::Task(task.line));
         }
     }
@@ -278,7 +283,37 @@ fn your_tasks(
     act
 }
 
-fn task_row(ui: &mut Ui, task: &Task, tokens: &Tokens, page: &mut PageUi) -> bool {
+/// The words of the time column: a dash where the task has no time.
+fn time_words(task: &Task) -> String {
+    task.minutes
+        .map_or_else(|| words::NO_TIME.to_string(), words::minutes)
+}
+
+/// How wide the times at the right are; None when no task has one.
+fn time_column(painter: &Painter, tasks: &[Task]) -> Option<f32> {
+    tasks.iter().find(|task| task.minutes.is_some())?;
+    let wide = |task: &Task| {
+        let font = theme::regular(lines::SMALL);
+        lines::cut(
+            painter,
+            &time_words(task),
+            font,
+            Color32::PLACEHOLDER,
+            200.0,
+        )
+        .size()
+        .x
+    };
+    Some(tasks.iter().map(wide).fold(TIME, f32::max))
+}
+
+fn task_row(
+    ui: &mut Ui,
+    task: &Task,
+    column: Option<f32>,
+    tokens: &Tokens,
+    page: &mut PageUi,
+) -> bool {
     let size = vec2(ui.available_width(), ROW);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
@@ -291,7 +326,23 @@ fn task_row(ui: &mut Ui, task: &Task, tokens: &Tokens, page: &mut PageUi) -> boo
     } else {
         (Sign::Hollow, tokens.text_secondary)
     };
-    let elided = row(ui, rect, look, &task.words, &task.side, tokens);
+    let mut room = rect;
+    if let Some(column) = column {
+        let colour = if task.ready && task.minutes.is_some() {
+            tokens.text_primary
+        } else {
+            tokens.text_secondary
+        };
+        let font = theme::regular(lines::SMALL);
+        let time = lines::cut(ui.painter(), &time_words(task), font, colour, column);
+        let at = pos2(
+            rect.right() - time.size().x,
+            rect.center().y - time.size().y / 2.0,
+        );
+        ui.painter().galley(at, time, Color32::PLACEHOLDER);
+        room.max.x -= column + MARK_GAP;
+    }
+    let elided = row(ui, room, look, &task.words, &task.side, tokens);
     ring(ui, rect, &Control::Task(task.number), tokens, page);
     let clicked = response.clicked();
     if elided {

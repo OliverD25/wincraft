@@ -91,6 +91,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
         [
             "Stay on top",
             "Show the picked chat at the right",
+            "Open a chat with",
             "Only open windows",
             "Fade when the mouse is away",
             "Fold idle chats",

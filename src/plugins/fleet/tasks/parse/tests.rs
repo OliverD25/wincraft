@@ -159,3 +159,38 @@ fn wait_none_does_not_hold() {
     assert!(!waits("Waits for your answer."));
     assert!(!waits("Ready"));
 }
+
+#[test]
+fn the_time_in_a_headings_last_brackets_is_taken_out_of_the_title() {
+    for (inside, minutes) in [
+        ("about 1 minute", 1),
+        ("about 3 minutes left", 3),
+        ("about 5 minutes, on 2026-12-16 evening", 5),
+        ("on 2026-12-16, about 5 minutes", 5),
+        ("about 10 minutes per account", 10),
+        ("about 5 minutes for you, 10 for her", 5),
+        ("about 2 minutes now, 2 minutes later", 2),
+        ("about 1 hour in all", 60),
+        ("1 hour 30 minutes", 90),
+        ("1 h 05 min", 65),
+        ("About 15 Minutes", 15),
+        ("5min", 5),
+    ] {
+        let title = format!("Try real (terminal) sessions ({inside})");
+        let expected = ("Try real (terminal) sessions", Some(minutes));
+        assert_eq!(title_and_minutes(&title), expected, "{inside}");
+    }
+    for title in [
+        "Try real sessions",
+        "Test it (part 2)",
+        "Test it (on 2026-12-16)",
+        "Wait (about 5 minutes) for the mail",
+        "(about 5 minutes)",
+        "Broken (99999999999 minutes)",
+        "Broken (99999999 hours)",
+        "Only a bracket)",
+        "",
+    ] {
+        assert_eq!(title_and_minutes(title), (title, None));
+    }
+}

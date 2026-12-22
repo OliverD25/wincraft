@@ -119,3 +119,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | claude-deck | `fleet.exe --install`, `--uninstall` and `--quit` (and the same for WinCraft) show their result in the terminal, not only in install.log | 03170d09 | open
 - 2026-12-22 | claude-deck | updating Fleet takes one step: a click on the notice, the button "Update to 0.6.0" or Ctrl+U in the window, or "Update Fleet" in WinCraft's palette (also while Fleet does not run); the window comes back as it was | 6dc06183 | open
 - 2026-12-22 | updates | a click on WinCraft's "is available" notice installs the new version at once (before, it opened About) | 6dc06183 | open
+- 2026-12-22 | claude-deck | one click opens a chat again, on every tab and at every width; Ctrl+click only shows it at the right; the setting "Open a chat with" offers a double-click | HASH | open
+- 2026-12-22 | claude-deck | the page of a chat shows an estimated time for each of your tasks, with the number of tasks and the total time | HASH | open

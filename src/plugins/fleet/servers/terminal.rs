@@ -64,7 +64,15 @@ pub fn fork_args(host: &str, fork: &Fork, new_id: &str) -> Option<Vec<String>> {
 
 /// Opens the terminal. A test copy of WinCraft opens nothing.
 pub fn open(host: &str, cwd: Option<&str>) {
+    #[cfg(test)]
+    OPENED.with(|opened| opened.set(opened.get() + 1));
     launch(host, ssh_args(host, cwd), None);
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many terminals a test asked for.
+    pub static OPENED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Opens a terminal that forks a server chat. `parent` is the chat as

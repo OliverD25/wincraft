@@ -3,6 +3,7 @@
 use deck_engine::list::chat::Fill;
 
 use super::super::context;
+use super::view::Task;
 
 pub const STATS: &str = "Stats";
 pub const PICK: &str = "Pick a chat at the left\nto see its stats here.";
@@ -147,15 +148,55 @@ pub fn worked(total: &str) -> String {
     format!("Worked in 7 days \u{b7} {total}")
 }
 
-/// "Your tasks in WinCraft · 6 ready, 2 waiting".
-pub fn tasks(project: &str, ready: usize, waiting: usize) -> String {
-    match (ready, waiting) {
-        (0, 0) => format!("Your tasks in {project}"),
-        (ready, 0) => format!("Your tasks in {project} \u{b7} {ready} ready"),
-        (0, waiting) => format!("Your tasks in {project} \u{b7} {waiting} waiting"),
-        _ => format!("Your tasks in {project} \u{b7} {ready} ready, {waiting} waiting"),
+/// "Your tasks in WinCraft · 8 tasks, about 39 min": every open task that
+/// is not hidden, also when fewer rows are drawn.
+pub fn tasks(project: &str, tasks: &[Task]) -> String {
+    let all: Vec<&Task> = tasks.iter().collect();
+    match tasks.len() {
+        0 => format!("Your tasks in {project}"),
+        1 => format!("Your tasks in {project} \u{b7} {}", part(&all, "task")),
+        _ => format!("Your tasks in {project} \u{b7} {}", part(&all, "tasks")),
     }
 }
+
+/// The grey line under it: "6 ready, about 24 min · 2 waiting, about 15
+/// min · 1 without a time". A part that is zero is left out, and so is the
+/// last one when no task has a time.
+pub fn split(tasks: &[Task]) -> String {
+    let (ready, waiting): (Vec<&Task>, Vec<&Task>) = tasks.iter().partition(|task| task.ready);
+    let untimed = tasks.iter().filter(|task| task.minutes.is_none()).count();
+    let mut parts = Vec::new();
+    for (tasks, words) in [(ready, "ready"), (waiting, "waiting")] {
+        if !tasks.is_empty() {
+            parts.push(part(&tasks, words));
+        }
+    }
+    if untimed > 0 && untimed < tasks.len() {
+        parts.push(format!("{untimed} without a time"));
+    }
+    parts.join(" \u{b7} ")
+}
+
+/// "6 ready, about 24 min", or "6 ready" when none of them has a time.
+fn part(tasks: &[&Task], words: &str) -> String {
+    let count = format!("{} {words}", tasks.len());
+    let times: Vec<u32> = tasks.iter().filter_map(|task| task.minutes).collect();
+    if times.is_empty() {
+        return count;
+    }
+    let sum = times
+        .iter()
+        .fold(0, |sum: u32, one| sum.saturating_add(*one));
+    format!("{count}, about {}", minutes(sum))
+}
+
+/// "3 min", "1 h 05 min".
+pub fn minutes(minutes: u32) -> String {
+    hours(u64::from(minutes) * MINUTE)
+}
+
+/// A task without a time, in a list where others have one.
+pub const NO_TIME: &str = "\u{2013}";
 
 /// What a waiting task waits for, from its State line: "Wait: until 15
 /// Feb" says "until 15 Feb".
@@ -261,12 +302,55 @@ mod tests {
     #[test]
     fn the_headings_count() {
         assert_eq!(plan(5, 9), "The session works on \u{b7} 5 of 9 done");
+        assert_eq!(tasks("A", &[]), "Your tasks in A");
+    }
+
+    fn list(times: &[(bool, Option<u32>)]) -> Vec<Task> {
+        let one = |(at, (ready, minutes)): (usize, &(bool, Option<u32>))| Task {
+            number: at as u32,
+            words: String::new(),
+            ready: *ready,
+            side: String::new(),
+            minutes: *minutes,
+            line: 0,
+        };
+        times.iter().enumerate().map(one).collect()
+    }
+
+    #[test]
+    fn the_task_heading_has_the_totals_and_leaves_out_what_is_zero() {
+        let some = |ready, minutes| (ready, Some(minutes));
+        let mixed = list(&[
+            some(true, 3),
+            some(true, 1),
+            some(true, 15),
+            some(true, 3),
+            (true, None),
+            some(true, 2),
+            some(false, 5),
+            some(false, 10),
+        ]);
         assert_eq!(
-            tasks("A", 6, 2),
-            "Your tasks in A \u{b7} 6 ready, 2 waiting"
+            tasks("WinCraft", &mixed),
+            "Your tasks in WinCraft \u{b7} 8 tasks, about 39 min"
         );
-        assert_eq!(tasks("A", 0, 2), "Your tasks in A \u{b7} 2 waiting");
-        assert_eq!(tasks("A", 3, 0), "Your tasks in A \u{b7} 3 ready");
-        assert_eq!(tasks("A", 0, 0), "Your tasks in A");
+        assert_eq!(
+            split(&mixed),
+            "6 ready, about 24 min \u{b7} 2 waiting, about 15 min \u{b7} 1 without a time"
+        );
+        let none = list(&[(true, None), (false, None)]);
+        assert_eq!(tasks("A", &none), "Your tasks in A \u{b7} 2 tasks");
+        assert_eq!(split(&none), "1 ready \u{b7} 1 waiting");
+        let long = list(&[some(false, 65)]);
+        assert_eq!(
+            tasks("A", &long),
+            "Your tasks in A \u{b7} 1 task, about 1 h 05 min"
+        );
+        assert_eq!(split(&long), "1 waiting, about 1 h 05 min");
+        let half = list(&[some(true, 4), (false, None)]);
+        assert_eq!(
+            split(&half),
+            "1 ready, about 4 min \u{b7} 1 waiting \u{b7} 1 without a time"
+        );
     }
 }

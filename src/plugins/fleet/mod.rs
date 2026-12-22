@@ -133,6 +133,8 @@ const HOLD_KEY: &str = answer::HOLD_KEY;
 pub(crate) const MINI_KEY: &str = "mini_mode";
 /// The picked chat shows at the right of the list, where there is room.
 pub(crate) const RIGHT_KEY: &str = "right_part";
+/// How many clicks open a chat (`parts::click_opens`).
+pub(crate) const CLICKS_KEY: &str = "open_with";
 /// Not on the settings page: how wide the list is beside it, in points.
 const LIST_WIDTH_KEY: &str = "list_width";
 
@@ -207,6 +209,8 @@ pub struct Settings {
     pub mini: bool,
     /// The right part, with the picked chat's page (`parts`).
     pub right_part: bool,
+    /// A double-click opens a chat, and one click only picks it.
+    pub double_click: bool,
     /// The list's width beside it, in points.
     pub list_width: u32,
     /// The ssh names of the servers to read; empty is off.
@@ -249,6 +253,7 @@ impl Default for Settings {
             taskbar_button: false,
             mini: false,
             right_part: true,
+            double_click: false,
             list_width: parts::LIST,
             servers: Vec::new(),
             task_folders: Vec::new(),
@@ -314,6 +319,8 @@ impl Settings {
                 !flag(LIVE_KEY, defaults.tray_home)
             },
             right_part: flag(RIGHT_KEY, defaults.right_part),
+            double_click: settings.get(CLICKS_KEY).and_then(Value::as_str)
+                == Some(parts::DOUBLE_CLICK),
             list_width: parts::read_width(settings.get(LIST_WIDTH_KEY)),
             mini: flag(MINI_KEY, defaults.mini) || demo::view() == Some(demo::View::Mini),
             servers: servers::parse_servers(
@@ -543,6 +550,7 @@ impl WinCraftPlugin for Fleet {
         });
         // The macro above has no room for one more.
         defaults[RIGHT_KEY] = Value::Bool(true);
+        defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
         if is_the_app() {
             defaults[BUTTON_KEY] = Value::Bool(true);
         }

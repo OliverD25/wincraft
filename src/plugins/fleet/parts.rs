@@ -7,7 +7,7 @@
 //! a click on a chat only picks it. F6 takes the keyboard to the other
 //! part, Esc back to the list.
 
-use egui::{pos2, CursorIcon, Key, Rect, Sense, Ui, UiBuilder};
+use egui::{pos2, CursorIcon, Key, Rect, Response, Sense, Ui, UiBuilder};
 use serde_json::Value;
 use windows_sys::Win32::Foundation::HWND;
 
@@ -18,12 +18,12 @@ use crate::core::ui_bridge::{HostChannel, HostRequest};
 use super::keys::{self, Asked};
 use super::maximize;
 use super::model::Line;
-use super::news::{self, Tab};
+use super::news;
 use super::page;
 use super::place::{self, Place};
 use super::rows::Look;
 use super::window::{keep_place, DeckUi};
-use super::{ID, LIST_WIDTH_KEY};
+use super::{Settings, ID, LIST_WIDTH_KEY};
 
 /// The window's least width with two parts.
 pub(super) const TWO: f32 = 800.0;
@@ -58,10 +58,22 @@ pub(super) fn list_width(width: f32, wanted: f32) -> Option<f32> {
     (width >= TWO - 0.5).then(|| wanted.clamp(LIST_LEAST, width - PAGE_LEAST - LINE))
 }
 
-/// Whether a click on a chat only picks it. Waits for you and the results
-/// of a search are there to open a chat, so a click opens it there.
-pub(super) fn click_picks(state: &DeckUi) -> bool {
-    state.page.shown && state.news.tab == Tab::Chats && !state.find.active()
+/// The choices of the setting "Open a chat with".
+pub const ONE_CLICK: &str = "One click";
+pub const DOUBLE_CLICK: &str = "Double-click";
+
+/// Whether the click on a chat's row opens the chat; every click picks it.
+/// The same on every tab, at every width and in mini mode. With One click
+/// the second click of a double-click does nothing, so the chat opens once.
+pub(super) fn click_opens(ui: &Ui, response: &Response, settings: &Settings) -> bool {
+    let again = response.double_clicked() || response.triple_clicked();
+    response.clicked()
+        && !ui.input(|i| i.modifiers.command)
+        && if settings.double_click {
+            response.double_clicked()
+        } else {
+            !again
+        }
 }
 
 /// Draws what is under the header: the list, and the page beside it.

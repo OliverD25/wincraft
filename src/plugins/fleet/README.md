@@ -818,14 +818,23 @@ folder, with "(not listed)". Times are this PC's local time.
 ## The picked chat at the right
 
 A window at least 800 px wide has two parts: the list at the left and the
-picked chat at the right. A click picks a chat; a double-click or `Enter`
-opens it. `Ctrl+E` or the header button hides the right part, `F6` goes to
-the other part, and the line between them can be dragged.
+picked chat at the right. A click on a chat opens it and shows it at the
+right; `Ctrl`+click and the arrow keys only show it. `Enter` opens the picked
+chat. This is the same on every tab, at every width and in mini mode. If you
+prefer two clicks, set **Open a chat with** to **Double-click**: then one
+click only shows the chat, everywhere. `Ctrl+E` or the header button hides
+the right part, `F6` goes to the other part, and the line between them can be
+dragged.
 
 The page **Stats** shows the chat's question or last words, the steps the
 session keeps for itself, your open tasks in its project, the context, the
 tokens with their cost, and when the session worked and when it waited for
 you.
+
+- **Your tasks** show how long each one takes you, and the total. The time is
+  the one in the brackets of the task's heading in `docs/my-tasks.md`, for
+  example "(about 5 minutes)". A task without one shows a dash and is not in
+  the total.
 
 - **Cost** is an estimate at the public API prices, also when you pay a
   plan. Tokens of a model with no known price are counted, but not priced.
@@ -851,6 +860,9 @@ itself. When it found one, each of these installs it at once:
 - **Update to 0.6.0** in the header, `Ctrl+U`, or the first row of the quick
   settings (`Ctrl+,`);
 - **Update Fleet** in WinCraft's palette, also while Fleet does not run.
+
+Windows hides the notice while **Do not disturb** is on. The button and the
+palette row show the new version anyway.
 
 A small panel shows each step. Fleet then opens its window again at the same
 place, with the same chat picked, when it was open before. It does not take

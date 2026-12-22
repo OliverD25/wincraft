@@ -130,6 +130,48 @@ fn heading(words: &str, line: usize) -> Option<Task> {
     })
 }
 
+/// A title and the minutes its last brackets hold: "Try it (about 5
+/// minutes left)" is "Try it" and 5. The first number with a unit counts,
+/// and "1 hour 30 minutes" is 90. Brackets with no time stay in the title.
+/// The task keeps its whole title: a hidden task is known by it.
+pub fn title_and_minutes(title: &str) -> (&str, Option<u32>) {
+    let brackets = title
+        .trim_end()
+        .strip_suffix(')')
+        .and_then(|start| start.rsplit_once('('));
+    match brackets.and_then(|(name, inside)| Some((name, minutes(inside)?))) {
+        Some((name, minutes)) if !name.trim().is_empty() => (name.trim_end(), Some(minutes)),
+        _ => (title, None),
+    }
+}
+
+/// The first number that has a unit of time right after it, in minutes.
+fn minutes(text: &str) -> Option<u32> {
+    let text = text.to_lowercase();
+    let mut parts: Vec<&str> = Vec::new();
+    for word in text.split(|c: char| c.is_whitespace() || c == ',' || c == ';') {
+        // "5min" is a number and its unit too.
+        let digits = word.len() - word.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+        let (number, unit) = word.split_at(digits);
+        parts.extend([number, unit].into_iter().filter(|part| !part.is_empty()));
+    }
+    let time = |at: usize| -> Option<(u32, u32)> {
+        let number = parts.get(at)?.parse::<u32>().ok()?;
+        let unit = match parts.get(at + 1)?.trim_end_matches('.') {
+            "min" | "mins" | "minute" | "minutes" => 1,
+            "h" | "hour" | "hours" => 60,
+            _ => return None,
+        };
+        Some((number.checked_mul(unit)?, unit))
+    };
+    let (at, (first, unit)) = (0..parts.len()).find_map(|at| Some((at, time(at)?)))?;
+    let rest = match time(at + 2) {
+        Some((rest, 1)) if unit == 60 => rest,
+        _ => 0,
+    };
+    first.checked_add(rest)
+}
+
 /// The value of a `- **Label:** value` line (the dash may be `*` or
 /// missing, and the colon may stand after the bold mark).
 pub fn field<'a>(line: &'a str, label: &str) -> Option<&'a str> {

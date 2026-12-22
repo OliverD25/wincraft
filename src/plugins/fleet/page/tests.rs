@@ -404,11 +404,43 @@ fn ready_tasks_come_first_and_hidden_ones_stay_away() {
             (3, "waiting")
         ]
     );
-    assert_eq!((tasks.ready, tasks.project.as_str()), (2, "shop"));
+    assert_eq!(tasks.project, "shop");
+    assert_eq!(words::split(&tasks.rows), "2 ready \u{b7} 2 waiting");
     page.chat.folder = Some(r"E:\code\other".into());
     let none = page.view().tasks;
     assert!(!none.reading && none.rows.is_empty() && none.path.is_none());
     assert_eq!(none.project, "other");
+}
+
+#[test]
+fn a_task_has_its_time_and_the_totals_count_every_task_that_is_not_hidden() {
+    let timed = |number: u32, ready: bool, title: &str| super::tasks::parse::Task {
+        title: title.to_string(),
+        ..task(number, ready, if ready { "Ready" } else { "Wait: a day" })
+    };
+    let hidden = timed(8, true, "Hidden (about 50 minutes)");
+    let mut tasks: Vec<_> = (1..=6)
+        .map(|number| timed(number, true, "Try it (about 5 minutes)"))
+        .collect();
+    tasks.push(timed(7, false, "Ask (the second time)"));
+    tasks.push(hidden.clone());
+    let shop = project(r"E:\code\shop", tasks);
+    let mut page = Page::new();
+    page.tasks.hidden.hide_task(&shop.path, &hidden);
+    page.tasks.set_projects(vec![shop]);
+    let tasks = page.view().tasks;
+    assert_eq!(tasks.rows[0].words, "1. Try it");
+    assert_eq!(tasks.rows[0].minutes, Some(5));
+    assert_eq!(tasks.rows[6].words, "7. Ask (the second time)");
+    assert_eq!(tasks.rows[6].minutes, None);
+    assert_eq!(
+        words::tasks(&tasks.project, &tasks.rows),
+        "Your tasks in shop \u{b7} 7 tasks, about 30 min"
+    );
+    assert_eq!(
+        words::split(&tasks.rows),
+        "6 ready, about 30 min \u{b7} 1 waiting \u{b7} 1 without a time"
+    );
 }
 
 #[test]
