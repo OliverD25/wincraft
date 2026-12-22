@@ -1,6 +1,6 @@
-"""Add section 23, all chats when no chat window is open, to ClaudeDeck.dc.html.
+"""Add section 23, all chats when no chat window is open, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_nowindows.py <in.html> <out.html>
+Usage: python -I make_fleet_nowindows.py <in.html> <out.html>
 Input is the v83 page. The section goes in before the "Rules" section.
 """
 import re
@@ -91,7 +91,7 @@ section = (
     "<p>Reported on 2026-12-14: with <b>Only open windows</b> on, the list is sometimes empty. That happens when "
     "every Claude chat window closes at once, for example when the Claude app restarts. Today the list then says "
     "only <b>No chat has a window open.</b></p>"
-    "<p>Decided on 2026-12-14: when no chat window is open, ClaudeDeck shows all chats instead, under a slim blue "
+    "<p>Decided on 2026-12-14: when no chat window is open, Fleet shows all chats instead, under a slim blue "
     "line at the top: <b>No chat windows are open. Showing all chats.</b> The line has no button. As soon as a "
     "chat window opens, the list goes back to only open windows and the line goes away. The setting itself does "
     "not change.</p>"
@@ -111,7 +111,7 @@ section = (
     "</div>"
 
     '<h3 style="margin-top:24px">How it behaves</h3><ul>'
-    "<li>The fallback starts when <b>Only open windows</b> is on and ClaudeDeck finds no chat window open. It ends "
+    "<li>The fallback starts when <b>Only open windows</b> is on and Fleet finds no chat window open. It ends "
     "when one opens. The header does not change; the line is the only sign.</li>"
     "<li>A click on a chat opens it as with <b>Only open windows</b> off: in the main Claude window, with the app's "
     "own link.</li>"

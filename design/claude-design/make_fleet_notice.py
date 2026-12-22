@@ -1,6 +1,6 @@
-"""Add section 20, a notice when a chat needs you, to ClaudeDeck.dc.html.
+"""Add section 20, a notice when a chat needs you, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_notice.py <in.html> <out.html>
+Usage: python -I make_fleet_notice.py <in.html> <out.html>
 Input is the v70 page. The section goes in before "Rules".
 """
 import re
@@ -45,7 +45,7 @@ X = ('<span class="nx2" title="Close"><svg width="12" height="12" viewBox="0 0 1
 
 def card(theme, mk, title, detail, more="", hov=False):
     m = f'<span class="more">{more}</span>' if more else ""
-    return (f'<div class="{theme} ncard{" hov" if hov else ""}"><div class="na">{TILE}<span>WinCraft · ClaudeDeck</span>{X}</div>'
+    return (f'<div class="{theme} ncard{" hov" if hov else ""}"><div class="na">{TILE}<span>WinCraft · Fleet</span>{X}</div>'
             f'<div class="nm1">{mk}<div style="min-width:0"><div class="nt1">{title}</div><div class="nd">{detail}</div></div></div>'
             f'<div class="nb">{m}<span class="nbtn">Open</span></div></div>')
 
@@ -64,7 +64,7 @@ settings = ('<div class="dark settings" style="width:520px"><div class="shead">S
 section = (
     '<section><h2>20. A notice when a chat needs you (approved 2026-12-02)</h2>'
     "<p>Asked on 2026-12-02: the Claude app's own Windows notification opens the main Claude window when clicked, "
-    "not the chat's own window. WinCraft cannot change where that click goes. So ClaudeDeck shows its own notice "
+    "not the chat's own window. WinCraft cannot change where that click goes. So Fleet shows its own notice "
     "at the moment a chat needs you, and a click on it does what <b>Open the chat</b> (Enter on a row) does: the "
     "chat's own window comes to the front if it has one, otherwise the main Claude window shows that chat. After "
     "that you can turn off the Claude app's notifications, so you do not get two.</p>"
@@ -75,7 +75,7 @@ section = (
 
     '<h3 style="margin-top:24px">The card</h3>'
     "<p>The same card as WinCraft's other notices, 360 px wide, 12 px from the right and bottom edges of the main "
-    "monitor's work area (just above the taskbar). First line: the ClaudeDeck tile and “WinCraft · ClaudeDeck”, so you know who talks "
+    "monitor's work area (just above the taskbar). First line: the Fleet tile and “WinCraft · Fleet”, so you know who talks "
     "(Principle 1), and a ×. Then the chat's status mark, the line “{chat name} asks you” or “{chat name} needs "
     "your approval” in semibold, and under it the question or the command, cut after two lines. At the bottom "
     "right the amber <b>Open</b> button.</p>"
@@ -89,35 +89,35 @@ section = (
     "<li><b>A click anywhere on the card, or Open:</b> opens the chat, the same as Enter on its row. For a terminal "
     "chat it brings the terminal to the front; for a server chat it does what Enter on a server chat does. The card "
     "closes.</li>"
-    "<li><b>×:</b> closes the card. The chat keeps its mark in ClaudeDeck and the tray count.</li>"
+    "<li><b>×:</b> closes the card. The chat keeps its mark in Fleet and the tray count.</li>"
     "<li><b>How long:</b> the card stays until you click it, close it, the chat no longer waits (you answered it "
     "somewhere else), or the chat's own window comes to the front. While the mouse rests on it, nothing changes "
     "under it.</li>"
     "<li><b>Several chats:</b> one card at a time, for the newest chat that needs you. While others still wait, "
     "the bottom left says “1 more chat needs you” (or “3 more chats need you”); a click on those words closes the "
-    "card and opens ClaudeDeck with the chat that has waited longest picked.</li>"
+    "card and opens Fleet with the chat that has waited longest picked.</li>"
     "<li><b>Quiet:</b> no card when the chat's own window is in front; one card per question, so the same question "
     "never shows twice. No card while a full-screen app, a game or a presentation runs, during Windows quiet time, "
     "or when Settings → System → Notifications is off (the mark and the tray count still show it). Windows 11 has "
     "no public way to read the Do not disturb switch itself, so it may not be seen (not checked yet). Every chat "
-    "ClaudeDeck lists counts: Claude app chats, terminal chats and server chats.</li>"
+    "Fleet lists counts: Claude app chats, terminal chats and server chats.</li>"
     "<li><b>After a start:</b> no card for a question that began before WinCraft started or in its first 10 "
     "seconds, so a restart after an update does not show old questions again.</li>"
-    "<li>No card while ClaudeDeck reads no chats (its window is closed and <b>Live in the tray</b> is off).</li>"
+    "<li>No card while Fleet reads no chats (its window is closed and <b>Live in the tray</b> is off).</li>"
     "<li>The card never takes the keyboard, so typing in another app is not stopped.</li></ul>"
 
     + '<h3 style="margin-top:28px">The keyboard (Principle 4)</h3><ul>'
-    "<li>A palette command <b>ClaudeDeck: Open the chat that needs you</b> opens the newest chat that asks you or "
-    "waits for approval, and closes the card. With none, a balloon says “ClaudeDeck: no chat needs you now.”</li>"
+    "<li>A palette command <b>Fleet: Open the chat that needs you</b> opens the newest chat that asks you or "
+    "waits for approval, and closes the card. With none, a balloon says “Fleet: no chat needs you now.”</li>"
     "<li>The same command is a hotkey in Settings → Hotkeys, with no keys until you set some.</li>"
     "<li>The command and the hotkey work also when the setting is off.</li></ul>"
 
     + '<h3 style="margin-top:28px">The setting</h3>'
-    "<p>Settings → Plugins → ClaudeDeck: a new switch <b>Notify when a chat needs you</b>, right after "
+    "<p>Settings → Plugins → Fleet: a new switch <b>Notify when a chat needs you</b>, right after "
     "<b>Show a count on the tray icon</b>, on by default. It needs the <b>Claude Code hook</b> row to say "
-    "connected; without the hook ClaudeDeck does not know when a chat asks. The help line is fixed and always "
+    "connected; without the hook Fleet does not know when a chat asks. The help line is fixed and always "
     "ends with “Needs the Claude Code hook.”</p>"
-    f'<div class="side"><div>{cap("Settings → Plugins → ClaudeDeck")}{settings}</div></div>'
+    f'<div class="side"><div>{cap("Settings → Plugins → Fleet")}{settings}</div></div>'
 
     + '<h3 style="margin-top:28px">Not done, on purpose</h3><ul>'
     "<li>Watching the main Claude window and moving the focus to the chat's own window when it opens: a jump you "

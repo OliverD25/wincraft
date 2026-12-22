@@ -1,6 +1,6 @@
-"""Add section 24, the "Waits for you" tab (built in 0.20.158), to ClaudeDeck.dc.html.
+"""Add section 24, the "Waits for you" tab (built in 0.20.158), to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_waits.py <in.html> <out.html>
+Usage: python -I make_fleet_waits.py <in.html> <out.html>
 Input is the v87 page. The section goes in before the "Rules" section.
 """
 import re
@@ -35,7 +35,7 @@ page = page.replace("</style>", CSS + "</style>", 1)
 ROWS = [
     ("approve", "WinCraft Rust", "main", "6 min", "Waits for your OK to run a command", None),
     ("approve", "F1os Fable Session", "f1-code-review", "1 min", "Waits for your OK to edit a file", None),
-    ("asks", "WinCraft design", "design", "12 min", "Which tab should ClaudeDeck open on?", None),
+    ("asks", "WinCraft design", "design", "12 min", "Which tab should Fleet open on?", None),
     ("asks", "Fork of Verdict law search", "search", "3 min", "Keep the old index or build a new one?", None),
     ("done", "NewsHQ parser", "main", "2 h", "The March import finished with no errors.", None),
     ("done", "AgentSKU design", "main", "40 min", "The product photos are ready.", None),

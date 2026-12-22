@@ -1,6 +1,6 @@
-"""Add section 18, clearer groups and a foldable cold-chats area, to ClaudeDeck.dc.html.
+"""Add section 18, clearer groups and a foldable cold-chats area, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_sections.py <in.html> <out.html>
+Usage: python -I make_fleet_sections.py <in.html> <out.html>
 Input is the v59 page. The section goes in before the "Rules" section.
 """
 import re

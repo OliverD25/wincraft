@@ -512,3 +512,13 @@ Changed from this side, in the artifact and in the copy (version `1797947591-ac5
   and a Stats page of the picked session at the right (27a to 27g). Made by
   `make_claudedeck_twopart.py`. Decided by the user in a Q&A; they picked
   option C, work first, on the same day. The copy here is the newest version.
+
+## 2026-12-22 (the old name ClaudeDeck is gone)
+
+Stage D9, step 8. Version `1797949672-2e15` of the artifact:
+- `ClaudeDeck.dc.html`, `ClaudeDeck Favorites.dc.html` and `ClaudeDeck Chat Icons.dc.html`
+  are now `Fleet.dc.html`, `Fleet Favorites.dc.html` and `Fleet Chat Icons.dc.html`, in the
+  artifact, in its page list `compat.json` and here. The sentence "Called ClaudeDeck before"
+  is gone. The drawings did not change.
+- Here also: the scripts `make_fleet_*.py` and the folders `fleet-icon` and `fleet-icon-2`.
+- Entries above this one keep the old names: they are records.

@@ -1,6 +1,6 @@
-"""Add section 15, the context ring on each chat row, to ClaudeDeck.dc.html.
+"""Add section 15, the context ring on each chat row, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_context_ring.py <in.html> <out.html>
+Usage: python -I make_fleet_context_ring.py <in.html> <out.html>
 Input is the v45 page. The section goes in before the "Rules" section.
 """
 import math

@@ -1,6 +1,6 @@
-"""Adds section 14 (News grouped by chat, approved 2026-11-13: option B) to ClaudeDeck.dc.html.
+"""Adds section 14 (News grouped by chat, approved 2026-11-13: option B) to Fleet.dc.html.
 
-Usage: make_claudedeck_news_grouped.py <in.html> <out.html>
+Usage: make_fleet_news_grouped.py <in.html> <out.html>
 Needs the page with section 13 (its CSS classes .tabs, .nitem, .ndot, .tabn are reused).
 """
 import re
@@ -89,7 +89,7 @@ def group(chat, mode="all", sel=None, kf=False):
 
 
 WAITING = [
-    ("ClaudeDeck plugin", "wincraft", APPROVAL, None, [
+    ("Fleet plugin", "wincraft", APPROVAL, None, [
         ("2 min", "Waits for your OK to run a command.", True),
     ]),
     ("Verdict - AI", "verdict_ai_code", ASK, None, [
@@ -164,7 +164,7 @@ section = (
     '</div>'
     '<p style="margin-top:14px">Option A shows everything, so the list is still long on a busy evening. Option B shows only what you '
     'have not read: every unseen reply of a chat, or its newest reply when all are seen, and one line "N earlier replies" for the '
-    'rest. A click on that line, or on the arrow of the block line, unfolds the chat; ClaudeDeck remembers it per chat until the '
+    'rest. A click on that line, or on the arrow of the block line, unfolds the chat; Fleet remembers it per chat until the '
     'next new reply. Chosen on 2026-11-13: option B. The list stays short, and nothing unread is ever folded away.</p>'
     '<h3 style="margin-top:22px">Option B, unfolded and in light</h3>'
     '<p>"WinCraft homelab" unfolded shows all three replies. A click on a reply opens it in place, as in section 13 '

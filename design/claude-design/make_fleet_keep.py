@@ -1,6 +1,6 @@
-"""Add section 21, the "Always keep" mark, to ClaudeDeck.dc.html.
+"""Add section 21, the "Always keep" mark, to Fleet.dc.html.
 
-Usage: python -I make_claudedeck_keep.py <in.html> <out.html>
+Usage: python -I make_fleet_keep.py <in.html> <out.html>
 Input is the v77 page. The section goes in before the "Rules" section.
 """
 import re
@@ -114,7 +114,7 @@ section = (
     '<section><h2>21. An "Always keep" mark (approved 2026-12-14)</h2>'
     "<p>Asked on 2026-12-14: some chats should never go away from the list. Today a chat leaves the main list in two "
     "ways: after <b>Cold after (hours)</b> (48 h by default) it moves into the folded <b>Cold chats</b> area, and when "
-    "the Claude app archives it, ClaudeDeck drops it completely. A new mark, <b>Always keep</b>, stops both. It is "
+    "the Claude app archives it, Fleet drops it completely. A new mark, <b>Always keep</b>, stops both. It is "
     "separate from <b>Pin to the top</b>, which only moves a chat to the top.</p>"
     "<p><b>The look:</b> a small grey bookmark (12 px, outline) right after the chat's name, tooltip \"Always kept\". "
     "After the Claude app archives a kept chat, a small grey <b>archived</b> tag (12 px text, thin border) follows "
@@ -148,13 +148,13 @@ section = (
     "<li><b>Archived in the Claude app:</b> the chat stays listed, with the <b>archived</b> tag. The hover panel "
     "adds the line <b>Always kept · archived in the Claude app</b> after the project line. A click or <b>Enter</b> "
     "opens it with the Claude app's own link, the same as <b>Open the chat</b>. If it cannot be opened, a WinCraft "
-    "balloon says: ClaudeDeck could not open \"{chat name}\": the Claude app archived it. Open it from the app's "
+    "balloon says: Fleet could not open \"{chat name}\": the Claude app archived it. Open it from the app's "
     "archive. When the app brings the chat back from the archive, the tag goes.</li>"
     "<li><b>Fewer menu items:</b> an archived or not-found chat has no <b>Show in the Claude app</b>, no Quick "
     "access items and no <b>Rename the chat…</b>.</li>"
     "<li><b>Gone completely</b> (default, say if wrong): when the Claude app deletes a kept chat, the row stays, with "
     "a grey <b>not found</b> tag in place of <b>archived</b>, so it never disappears without your word. A click shows "
-    "the balloon: ClaudeDeck cannot find \"{chat name}\" in the Claude app. <b>Stop keeping</b> removes the row. The hover panel says <b>Always kept · not found in the Claude app</b>, "
+    "the balloon: Fleet cannot find \"{chat name}\" in the Claude app. <b>Stop keeping</b> removes the row. The hover panel says <b>Always kept · not found in the Claude app</b>, "
     "and the palette line ends with <b>· not found</b>.</li>"
     "<li><b>Saved data is kept too:</b> the note, the group, the pin and the Quick access number of a kept chat are "
     "never dropped, also after 30 days out of the app's list.</li>"
@@ -165,7 +165,7 @@ section = (
     "<li><b>With Pin:</b> both can be on. A pinned kept chat sits at the top of its group with the bookmark.</li>"
     "<li><b>Hidden:</b> <b>Hide this chat</b> still works on a kept chat; it goes to the <b>{n} hidden chats</b> "
     "line and stays kept there.</li>"
-    "<li><b>Palette</b> (default, say if wrong): kept chats are always listed under <b>ClaudeDeck chats</b>, also "
+    "<li><b>Palette</b> (default, say if wrong): kept chats are always listed under <b>Fleet chats</b>, also "
     "when archived; the line under the name ends with <b>· archived</b>.</li>"
     "<li><b>Mini mode</b> (default, say if wrong) shows no bookmark and no tag, like the context ring.</li>"
     "</ul>"

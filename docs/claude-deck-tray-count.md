@@ -1,6 +1,6 @@
 # ClaudeDeck: a number on the tray icon (proposal, not built)
 
-The design (`design/claude-design/ClaudeDeck.dc.html`, section 10) shows an
+The design (`design/claude-design/Fleet.dc.html`, section 10) shows an
 orange number on WinCraft's tray icon when chats wait, and the tooltip
 "WinCraft — 2 chats wait for you".
 
