@@ -85,7 +85,7 @@ fn span_text(elapsed_ms: u64) -> String {
     }
 }
 
-pub use crate::core::clock::now_ms;
+pub use crate::time::now_ms;
 
 /// An `Instant` as Unix milliseconds, always the same number for the same
 /// `Instant`: ClaudeDeck knows a question by this time, so a number that

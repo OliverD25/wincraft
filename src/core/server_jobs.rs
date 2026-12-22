@@ -7,6 +7,7 @@
 
 use std::sync::Mutex;
 
+pub use crate::core::claude_sessions::OnServer;
 use crate::core::claude_sessions::{self, Card, Status};
 
 /// How long a snapshot counts: two minutes.
@@ -23,14 +24,6 @@ pub struct Entry {
     /// When the oldest job started, in Unix ms.
     pub oldest: Option<u64>,
     /// One of the jobs uses the CPU now.
-    pub busy: bool,
-}
-
-/// Where a chat's job runs, as its card shows it.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OnServer {
-    /// "home2", or "2 servers".
-    pub place: String,
     pub busy: bool,
 }
 
