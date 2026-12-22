@@ -1,7 +1,7 @@
 # Stage D3 'Terminal sessions and Codex'
 
 > **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** all 8 steps are built; the three points wait for a try with real sessions (docs/fleet/test-task-codex.md).
+> **Now:** all 8 steps are built; the three points wait for a try with real sessions (my-task 107).
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
@@ -56,7 +56,7 @@ Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-an
 5. ✅ **Connect to Codex** on the settings page, with its own backup and undo (2026-12-22). The command in Codex's file must not start with a quote, and it ends with `| Write-Output`, because PowerShell does not wait for a program without a console. The page says that Codex asks once to trust the hook (`/hooks`). Codex's sessions are now in the list: one look at the files takes about 0.8 ms longer (from 3.8 to 4.3 ms with 130 chats; the first look about 6 ms). Codex itself read the entries in a scratch folder; a trusted hook in a real session is not tried yet · M
 6. ✅ A Codex approval on the answer card, with Allow and Deny (2026-12-22). It is held for 10 minutes at most, because Codex stops waiting for its hook after 630 seconds. Tried with made-up events through the exact command and PowerShell, not yet with a real approval · M
 7. ✅ The agent's name in grey on a row, only when the list has more than one agent, a filter by agent and the search by its name (2026-12-22; options: design/fleet/agent-mark-options.png, my-task 104) · S
-8. ✅ Docs, a user story draft (US-009), and a test task for the creator (docs/fleet/test-task-codex.md), 2026-12-22 · S
+8. ✅ Docs, a user story draft (US-009), and a test task for the creator (my-task 107), 2026-12-22 · S
 
 ## Open questions
 

@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 107
+Next number: 110
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -232,3 +232,241 @@ wrong.
 **Report:** "106 apply" or "106 stay unsigned".
 
 **Done when:** you said one of the two.
+
+### 107. Try real terminal sessions and a real Codex approval
+
+- **State:** Ready to test, on 0.27.0 (public, checked 2026-12-22).
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Why:** Fleet now shows Claude Code and Codex sessions that run in a
+  terminal. Tests with made-up events pass. A real session and a real approval
+  need you: the `claude` command in the terminal is signed out, and Codex asks
+  a person once to trust a new hook. These are the three open points of the
+  roadmap stage "Terminal sessions and Codex" (D3).
+- **Time:** about 15 minutes. Part B uses a little of your Codex plan.
+
+**Steps**
+
+**Before you start**
+
+1. Press `Alt+Space`, type `update`, pick **Update WinCraft** and press
+   `Enter`. You see: WinCraft restarts with the new version.
+2. Press `Win+Alt+X`. You see: the Fleet window.
+
+**Part A. Claude Code in a terminal** (Ready to test)
+
+1. Press the Windows key, type `Terminal` and press `Enter`. You see: a
+   Windows Terminal window.
+2. Type `claude auth login` and press `Enter`. You see: a sign-in page in
+   your browser.
+3. Finish the sign-in in the browser. You see: the terminal says that you
+   are signed in.
+4. Type `mkdir $env:TEMP\fleet-test; cd $env:TEMP\fleet-test` and press
+   `Enter`. You see: the prompt ends with `fleet-test`.
+5. Type `claude` and press `Enter`. If it asks whether you trust the folder,
+   say yes. You see: Claude Code waits for your text.
+6. Type `Say hello in one line` and press `Enter`. You see: a new row in
+   Fleet with a small terminal icon. It turns while Claude works, then it
+   shows that it is done.
+7. Click the Fleet window, pick that row with `↓` and press `Enter`. You
+   see: the terminal comes to the front.
+8. In the terminal type `/exit` and press `Enter`. You see: the row leaves
+   Fleet within a few seconds.
+
+**Part B. Codex** (Ready to test)
+
+Connect:
+
+1. Click the Fleet window and press `Ctrl+,`. You see: the quick settings
+   menu.
+2. Click **All settings…** at its end. You see: the settings window on
+   Fleet's page.
+3. Scroll to the heading **Codex**. You see: the row **Codex hook**, and
+   under it "Not connected".
+4. Click **Connect to Codex**. You see: a balloon "WinCraft connected to
+   Codex. Now type /hooks in Codex and trust the hook. Codex asks this
+   once.", and the button now says **Disconnect from Codex**.
+
+Trust the hook:
+
+5. In the terminal of Part A (still in the folder `fleet-test`) type `codex`
+   and press `Enter`. You see: Codex starts. It may ask whether you trust the
+   folder: say yes. It may also show the new hooks by itself.
+6. Type `/hooks` and press `Enter`. You see: a list with the WinCraft
+   entries.
+7. Trust each entry whose command ends with `--codex-hook | Write-Output`.
+   You see: they no longer say that they need a review.
+8. Press `Esc` until you are back at Codex's text box.
+
+Try it:
+
+9. Type `Say hello in one line` and press `Enter`. You see: a new row in
+   Fleet, with **Codex** in grey after its name. The other rows now show
+   **Claude Code** in grey.
+10. Click another window (not the terminal), then click back once and type
+    in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word
+    hi in it. Ask me for approval.` Press `Enter` and at once click the Fleet
+    window. You see: the answer card with the command, **Allow once** and
+    **Deny**.
+11. Press **Deny** on the card. You see: the card closes, and Codex says
+    that it was not allowed.
+12. Repeat step 10, and press **Allow once** this time. You see: Codex goes on and
+    writes the file.
+13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
+    comes to the front.
+
+The name and the filter:
+
+14. In Fleet press `Ctrl+F` and type `codex`. You see: only Codex chats.
+15. Press `Esc`. You see: all chats.
+16. Press `Ctrl+,`. You see: the quick settings menu, with the heading
+    **Chats of** and under it **All agents**, **Claude Code** and **Codex**.
+17. Pick **Codex** with `↓` and `Enter`, then press `Esc`. You see: only
+    Codex chats, and a line on top "Only Codex chats" with **Show all**.
+18. Click that line. You see: all chats.
+
+Clean up:
+
+19. In Codex type `/quit` and press `Enter`. You see: the row loses its
+    terminal icon.
+20. Delete the file `C:\Users\Public\fleet-test.txt` in File Explorer.
+
+**Report:** "107 done", or the number of the step that looked wrong and what
+you saw.
+
+**Done when:** steps A6, A7, B9, B11, B12 and B13 work.
+
+### 108. Let me create the public Fleet repository
+
+- **State:** Ready. Fleet's first release waits only for this.
+- **Kind:** approval · **Added:** 2026-12-22 (PC)
+- **Why:** You allowed the public repository `OliverD25/fleet`. GitHub refused:
+  the GitHub key that my chats use (`GITHUB_TOKEN`) may not create
+  repositories. Your PC has a second GitHub login that may do it. I did not
+  use it, because you never told me to go past that limit.
+
+**Steps**
+
+Choose one:
+
+1. **Allow it once** (my recommendation): write "108 use my GitHub login". I
+   create the repository, publish Fleet 0.1.0 as an early version and put the
+   download button on the page. I use that login only for these steps.
+2. **Create it yourself:**
+   1. Open https://github.com/new
+   2. In "Repository name" type `fleet`.
+   3. Select **Public**. Leave everything else as it is.
+   4. Click **Create repository**. Expect: an empty page of
+      `OliverD25/fleet`.
+   5. Write "108 created". If my key cannot write to it, I tell you which
+      right it needs.
+
+**Report:** "108 use my GitHub login" or "108 created".
+
+**Done when:** Fleet 0.1.0 is on https://github.com/OliverD25/fleet/releases
+
+### 109. Try the Fleet app next to WinCraft
+
+- **State:** Wait: task 108
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Why:** on a PC with both apps, Fleet runs the chat list and WinCraft's
+  plugin steps back. Scripts tested it with made-up questions; this tests it
+  with your real chats. It is part of the roadmap stage "Separate Windows app"
+  (D4).
+
+**Steps**
+
+**1. Update WinCraft** (it must know Fleet)
+
+1. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
+   Expect: a notice above the taskbar says "WinCraft · Updated to" and the version.
+2. Press `Alt+Space`, type "open settings", press `Enter`.
+3. Click **Plugins** at the left.
+4. Click the tile **Fleet**.
+5. Scroll to **Claude Code**. Expect: the row **Claude Code hook** says
+   "Connected to Claude Code". Leave this window open.
+
+**2. Install Fleet**
+
+1. Open https://github.com/OliverD25/fleet/releases in the browser.
+2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
+   folder.
+3. Open Windows Terminal from the Start menu.
+4. Paste this line and press `Enter`:
+
+   ```powershell
+   & "$env:USERPROFILE\Downloads\fleet.exe" --install
+   ```
+
+   If Windows shows a blue warning, click **More info**, then **Run anyway**.
+   Expect: a line starts with "done: Fleet is installed in". Fleet's tray icon
+   is next to the clock.
+5. Look at the tray for three seconds. Expect: WinCraft's own icon stays. The
+   second Fleet icon, which belonged to WinCraft, is gone. A WinCraft balloon
+   says "Fleet runs the chat list now. Quit Fleet to use it here."
+
+**3. Copy your list**
+
+1. Press `Win+Alt+X`. Expect: Fleet's window opens and asks "Take your list
+   over from WinCraft?". No balloon says that a hotkey is taken.
+2. Click **Copy from WinCraft**. Expect: a balloon says "Copied from WinCraft:"
+   with the number of groups, favorites, icons, notes and hidden chats.
+3. Look at the list. Expect: your groups, favorites, icons and order, in the
+   colours WinCraft has.
+
+**4. The connection**
+
+1. Right-click Fleet's tray icon.
+2. Click **Settings…**.
+3. Click **Chats** at the left.
+4. Scroll to **Claude Code**. Expect: the row **Claude Code hook** says
+   "Connected to Claude Code by WinCraft" and that one connection serves both
+   apps. There is nothing to click.
+   If it says "Not connected", click **Connect to Claude Code**. Expect: the
+   row says "Connected to Claude Code".
+
+**5. Answer a question**
+
+1. Open a chat in the Claude app.
+2. Send: "Ask me with your question tool: red or blue?"
+3. Click on another program at once, for example Notepad. Expect: one card
+   above the taskbar, titled "Fleet", with the question. Not two cards.
+4. Click **Blue** on the card. Expect: the card closes.
+5. Open the chat. Expect: it goes on with "Blue".
+
+**6. WinCraft says who runs the list**
+
+1. Go to WinCraft's settings window from step 1 (Settings → **Plugins** →
+   **Fleet**) and scroll up. Expect: under the title "Fleet runs the chat list
+   now. Quit Fleet to use it here." The switch is on.
+
+**7. Quit Fleet**
+
+1. Right-click Fleet's tray icon.
+2. Click **Quit Fleet**. Expect: within three seconds WinCraft's Fleet icon is
+   in the tray again.
+3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
+
+**8. Remove Fleet** (only if you do not want to keep it)
+
+1. Open Windows Terminal from the Start menu.
+2. Paste this line and press `Enter`:
+
+   ```powershell
+   & "$env:LOCALAPPDATA\Programs\Fleet\fleet.exe" --uninstall
+   ```
+
+   Expect: Fleet's tray icon is gone, and WinCraft's Fleet icon comes back.
+3. Press `Win+R`, type `%LOCALAPPDATA%\Programs` and press `Enter`. Delete the
+   folder **Fleet**.
+4. Press `Win+R`, type `%LOCALAPPDATA%` and press `Enter`. Delete the folder
+   **Fleet**. These are Fleet's settings; WinCraft's are in the folder
+   **WinCraft** and stay.
+5. Press `Alt+Space`, type "open settings", press `Enter`, click **Plugins**,
+   then the tile **Fleet**, and scroll to **Claude Code**. Expect: the row says
+   "Connected to Claude Code".
+   If it says "The connection is broken", click **Connect to Claude Code**: the
+   connection was Fleet's. Expect: "Connected to Claude Code".
+
+**Report:** "109 done", or the number of the step that looked wrong.
+
+**Done when:** steps 2 to 7 show what they should.

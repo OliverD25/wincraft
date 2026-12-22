@@ -1,0 +1,39 @@
+name: Fleet on a clean PC
+
+# Started by hand. GitHub's Windows machine never had WinCraft, Fleet or
+# Claude Code, which no developer's PC can offer. Takes the fleet.exe that a
+# run of release-fleet.yml built, installs it, looks whether it runs and stays
+# up, and removes it again.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: "The id of the run of Release Fleet"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  clean:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: fleet
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          path: download
+
+      - name: Install, run, remove
+        shell: pwsh
+        run: ./tools/fleet-clean-pc.ps1 -Exe download/fleet.exe
+
+      # The same with a made-up release page: update, rollback, removal.
+      - name: Update and roll back
+        shell: pwsh
+        run: ./tools/update-test.ps1 -App fleet -OldExe (Resolve-Path download/fleet.exe)

@@ -1,8 +1,8 @@
 # Stage D4 'Separate Windows app'
 
-> **Planned (draft)** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** waits for stage D3.
-> **Blocked by:** stage D3
+> **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
+> **Now:** all is built; the first release waits for my-task 108, the public repository.
+> **Blocked by:** my-task 108
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| ⬜ | the deck app installs, runs and updates on a PC with no WinCraft | not started |
-| ⬜ | with both apps installed, only one runs the deck | not started |
-| ⬜ | the page and the download repository are live | not started |
+| 🟡 | the deck app installs, runs and updates on a PC with no WinCraft | works in scratch folders; the check on a clean PC runs (fleet-clean-pc.yml) |
+| 🟡 | with both apps installed, only one runs the deck | tools/two-apps-test.ps1 passes; with real chats it is my-task 109 |
+| 🟡 | the page and the download repository are live | the page is live, its download button is ready; the repository is my-task 108 |
 
 ---
 
@@ -53,7 +53,7 @@ People install Fleet without WinCraft.
 5. ✅ First start: a page in the window offers to copy groups, favorites, icons, notes, hidden chats, settings, hotkeys and the theme from WinCraft. It copies and never deletes (2026-12-22, not released yet) · S
 6. ✅ Install, update with checksum and rollback, uninstall, for Fleet's names · M
 7. The public download repository (README, releases, licence), a release workflow with the tag `fleet-v*`, and the checks for both exes · M
-8. Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
+8. ✅ Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
 9. Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
 10. The launch texts. The creator posts them · S
 
@@ -69,6 +69,6 @@ People install Fleet without WinCraft.
 - 2026-12-22 · planned as draft
 - 2026-12-22 · step 1 done. Steps 2 and 3 adjusted: one library with two exes instead of shared crates
 - 2026-12-22 · step 4 done on the branch feat/two-apps. The hook writes to the folder of the app that owns the entry, and both apps read both folders, not only the owner's: a session that was open while the entry changed goes on with the old one
-- 2026-12-22 · step 5 done on the same branch. The creator's test for a PC with both apps is docs/fleet/test-task-fleet-app.md
+- 2026-12-22 · step 5 done on the same branch. The creator's test for a PC with both apps is my-task 109
 
 </details>
