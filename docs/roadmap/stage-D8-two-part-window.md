@@ -21,6 +21,8 @@ The maximize button is step 0 and ships first, on its own.
   double-click opened it: nobody could know how many clicks a place needed.)
 - The page holds: now and context, tokens with an estimated cost, activity, the
   session's own plan, and the creator's open tasks of its project with links.
+- Each of the creator's tasks shows its estimated time. The heading shows the
+  number of tasks and their total time (asked for on 2026-12-22).
 
 ## Defaults the agents chose
 
