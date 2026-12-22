@@ -217,3 +217,20 @@ fn setting_find_sends_all_the_words_and_needs_at_least_one() {
     assert_eq!(request.target, "dark mode");
     assert!(parse(&args(&["setting", "find"])).unwrap().is_err());
 }
+
+#[test]
+fn fleet_does_not_know_the_words_of_what_it_does_not_have() {
+    use crate::core::app::tests::as_app;
+    as_app(&crate::FLEET, || {
+        for words in [&["plugin", "list"][..], &["pins", "list"][..]] {
+            let answer = parse(&args(words)).unwrap();
+            let Err(refused) = answer else {
+                panic!("{words:?} is known");
+            };
+            assert!(refused.0.contains("unknown command"));
+        }
+        assert!(parse(&args(&["setting", "list"])).unwrap().is_ok());
+        let missing = parse(&args(&["setting", "get"])).unwrap().err().unwrap();
+        assert!(missing.1.contains("claude_deck"), "{}", missing.1);
+    });
+}
