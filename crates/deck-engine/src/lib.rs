@@ -13,6 +13,7 @@ pub mod age;
 pub mod agent;
 pub mod chats;
 pub mod claude;
+pub mod codex;
 pub mod engine;
 pub mod files;
 pub mod fuzzy;

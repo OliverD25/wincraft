@@ -1,0 +1,103 @@
+//! The adapter for Codex: how its files and its hook are read. Its name
+//! and its formats stay inside this module.
+//!
+//! What it reads: `sessions/<y>/<m>/<d>/rollout-<time>-<id>.jsonl` and
+//! `archived_sessions/`. The chat's id and its session id are the same.
+//! OpenAI says the format may change, so an unknown line or a missing
+//! field only means "not known".
+
+/// The short name of this agent in a `ChatId`.
+pub const AGENT: &str = "codex";
+
+mod adapter;
+pub mod hook;
+mod rollout;
+mod store;
+mod tail;
+#[cfg(test)]
+mod tests;
+mod tools;
+
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use crate::host::Host;
+use store::Store;
+
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
+/// A chat is listed this long after its last activity.
+pub const LISTED_MS: u64 = 14 * DAY_MS;
+/// The most chats listed, the newest.
+pub const LISTED_MOST: usize = 200;
+/// A session of `codex exec` is listed while it works, and this long after.
+pub const EXEC_LINGER_MS: u64 = 60 * 60 * 1000;
+/// The files are read again at most this often.
+pub const READ_EVERY: Duration = Duration::from_secs(3);
+/// How much one pass reads of files not read to their end yet.
+pub const FIRST_READ_BUDGET: u64 = 64 * 1024 * 1024;
+
+/// Where Codex keeps its files on this machine: its `.codex` folder. None
+/// is never read.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Places {
+    pub home: Option<PathBuf>,
+}
+
+pub struct Codex {
+    places: Places,
+    host: Arc<dyn Host>,
+    store: Store,
+    reading: AtomicBool,
+    stop: AtomicBool,
+}
+
+/// Clears the flag when dropped, also when the thread panics.
+struct ClearOnDrop<'a>(&'a AtomicBool);
+
+impl Drop for ClearOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+impl Codex {
+    pub fn new(places: Places, host: Arc<dyn Host>) -> Codex {
+        Codex {
+            places,
+            host,
+            store: Store::default(),
+            reading: AtomicBool::new(false),
+            stop: AtomicBool::new(false),
+        }
+    }
+
+    /// Starts one pass over the files on a thread of its own, unless one
+    /// runs now or the last is younger than `READ_EVERY`. Never waits.
+    fn start_read(self: &Arc<Self>) {
+        if self.places.home.is_none()
+            || self.stop.load(Ordering::SeqCst)
+            || self.store.fresh(self.host.uptime())
+            || self.reading.swap(true, Ordering::AcqRel)
+        {
+            return;
+        }
+        let me = Arc::clone(self);
+        let started = std::thread::Builder::new()
+            .name("codex-sessions".into())
+            .spawn(move || {
+                let _done = ClearOnDrop(&me.reading);
+                me.pass(FIRST_READ_BUDGET);
+            });
+        if started.is_err() {
+            self.reading.store(false, Ordering::Release);
+        }
+    }
+
+    fn pass(&self, budget: u64) {
+        if let Some(home) = &self.places.home {
+            self.store.read(home, &*self.host, budget, &self.stop);
+        }
+    }
+}
