@@ -11,11 +11,10 @@
 //! Needs approval cannot be told: on the PC a hook says so, and nothing is
 //! installed on the servers.
 
-use deck_engine::agent::Last;
+use deck_engine::agent::{End, Last};
 pub use deck_engine::claude::tail::{parse_tail, Parsed};
 
 use crate::core::claude_sessions::Age;
-use crate::core::claude_turns::End;
 use crate::plugins::claude_deck::fork::Fork;
 use crate::plugins::claude_deck::model::{Chat, Mark};
 use crate::plugins::claude_deck::status::{full_text, line_text};

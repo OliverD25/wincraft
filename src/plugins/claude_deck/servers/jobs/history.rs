@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::claude_launches::Outcome;
+use deck_engine::agent::Outcome;
+
 use crate::core::config;
 
 use super::super::{Aliases, HostView};

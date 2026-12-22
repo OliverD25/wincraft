@@ -11,8 +11,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use deck_engine::agent::Reply;
+
 use crate::core::claude_sessions;
-use crate::core::claude_turns::Reply;
 use crate::plugins::claude_deck::model::Chat;
 
 use super::jobs::load::{RawJob, UnitInfo};

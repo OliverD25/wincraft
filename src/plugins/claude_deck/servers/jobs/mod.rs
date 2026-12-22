@@ -16,9 +16,9 @@ pub mod text;
 
 use std::sync::Arc;
 
+use deck_engine::agent::Launch;
 use deck_engine::engine::Engine;
 
-use crate::core::claude_launches::Launch;
 use crate::plugins::claude_deck::model::{Chat, Mark};
 
 use super::Deck;

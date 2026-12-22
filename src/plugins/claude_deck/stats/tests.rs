@@ -2,10 +2,11 @@ use std::collections::HashMap;
 
 use egui::{pos2, Rect};
 
+use deck_engine::agent::tokens::{ChatUse, ModelUse, Snapshot, Span, Tokens};
+
 use crate::core::agents::engine;
 use crate::plugins::claude_deck::model::{Chat, Mark};
 use crate::plugins::claude_deck::store::{Group, Saved};
-use deck_engine::agent::tokens::{ChatUse, ModelUse, Snapshot, Span, Tokens};
 
 use super::split::{self, Hue, Part};
 use super::view::{self, Bar};

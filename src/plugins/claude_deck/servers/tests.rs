@@ -7,10 +7,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use deck_engine::agent::{End, SshCall};
 use deck_engine::agent::{Last, Tool};
 
 use crate::core::claude_sessions::Age;
-use crate::core::claude_turns::{End, SshCall};
 use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::model::{Chat, Mark, DAY_MS};
 

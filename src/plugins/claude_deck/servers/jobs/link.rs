@@ -15,7 +15,9 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use crate::core::claude_launches::{program_words, Launch, KEEP_MS};
+use deck_engine::agent::Launch;
+
+use crate::core::claude_launches::{program_words, KEEP_MS};
 
 use super::super::busy::repo_of;
 use super::super::{Aliases, HostView};
