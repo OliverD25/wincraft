@@ -2,9 +2,8 @@
 //! another program knows it by. The exe's `main` gives `run` one `App`, which
 //! is set before anything else; the rest of the code asks `app()`.
 //!
-//! WinCraft is the only app today. Fleet, the deck as an app of its own, is
-//! built from the same code with another value (docs/roadmap, stage D4), so
-//! a name in shared code comes from here and is never written out.
+//! There are two (`apps.rs`): WinCraft, and Fleet, the deck as an app of its
+//! own. So a name in shared code comes from here and is never written out.
 //! `core::outside_names` holds WinCraft's names by hand and fails when one
 //! changes.
 

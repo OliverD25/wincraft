@@ -1,6 +1,7 @@
-//! The code of WinCraft. The exe (`src/main.rs`) gives `run` the value that
-//! says which app it is; everything else here is private, so the compiler
-//! still warns about code nobody uses.
+//! The code of WinCraft and of Fleet. Each exe (`src/main.rs`,
+//! `src/bin/fleet.rs`) gives `run` the value that says which app it is;
+//! everything else here is private, so the compiler still warns about code
+//! nobody uses.
 
 mod apps;
 mod core;
@@ -18,7 +19,7 @@ use windows_sys::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 
-pub use crate::apps::WINCRAFT;
+pub use crate::apps::{FLEET, WINCRAFT};
 pub use crate::core::app::App;
 
 use crate::core::app::{app, Name};
@@ -28,6 +29,17 @@ use crate::core::ui_bridge::{Page, PeekCard, SettingsTarget};
 use crate::core::{
     app, autostart, config, host, install, instance, logging, package, quit, tips, update, wide,
 };
+
+// The unit tests are an exe too, and without WinCraft's manifest Windows
+// gives them the old common controls, where they do not even start. Cargo
+// has no link argument for the tests of a library, so they ask here.
+#[cfg(test)]
+#[link(
+    name = "resource.res",
+    kind = "static",
+    modifiers = "+verbatim,-bundle"
+)]
+extern "C" {}
 
 pub(crate) static SINGLE_INSTANCE_MUTEX: Name = Name::new(|app| app.local("SingleInstance"));
 
