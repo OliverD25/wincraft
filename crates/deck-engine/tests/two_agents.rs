@@ -8,15 +8,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use deck_engine::agent::{Agent, AgentChat, End, Last, Open, Told};
-use deck_engine::chats::{Activity, ChatId, ChatRecord, Doing};
+use deck_engine::chats::{Activity, Ask, ChatId, ChatRecord, Doing, Wait};
 use deck_engine::claude::{Claude, Places};
 use deck_engine::engine::Engine;
 use deck_engine::host::Host;
-use deck_engine::list::arrange::arrange;
-use deck_engine::list::chat::{Archived, Chat};
+use deck_engine::list::chat::{Away, Chat};
 use deck_engine::list::mark::Mark;
 use deck_engine::list::model::{lines, Line, View};
+use deck_engine::list::status::Seen;
 use deck_engine::list::store::Saved;
+use deck_engine::snapshot::{Adds, Given, Shown, Snapshot};
 use deck_engine::time::Slot;
 
 const NOW: u64 = 1_800_000_000_000;
@@ -158,23 +159,33 @@ impl Drop for Files {
     }
 }
 
+fn picture(engine: &Engine, shown: &[Shown], saved: &Saved, adds: &mut dyn Adds) -> Snapshot {
+    let given = Given {
+        shown,
+        seen: &Seen::watching_since(NOW - DAY),
+        saved,
+        times: (NOW, DAY),
+    };
+    engine.snapshot(given, adds)
+}
+
+fn chat<'a>(shown: &'a Snapshot, id: &str) -> &'a Chat {
+    let found = shown.chats.iter().find(|chat| chat.id == id);
+    found.expect("the chat is in the picture")
+}
+
 #[test]
 fn both_tools_chats_stand_in_one_list_under_their_own_ids() {
     let files = Files::new("list");
     let engine = Engine::new(vec![files.claude(), Arc::new(Simple::default())]);
     assert_eq!(engine.chats(NOW).len(), 2, "no session file is read yet");
     engine.read_now();
-    let chats: Vec<Chat> = engine
-        .chats(NOW)
-        .iter()
-        .map(|known| Chat::new(&known.record, &known.told.activity, None, (NOW, DAY)))
-        .collect();
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY);
+    let shown = picture(&engine, &[], &Saved::default(), &mut ());
     let view = View {
-        saved,
+        saved: shown.saved,
         ..View::default()
     };
-    let mut rows: Vec<(String, Mark)> = lines(&chats, &Archived::new(), &view, NOW)
+    let mut rows: Vec<(String, Mark)> = lines(&shown.chats, &shown.archived, &view, NOW)
         .into_iter()
         .filter_map(|line| match line {
             Line::Chat(row) => Some((row.chat.id.key().to_string(), row.chat.mark)),
@@ -185,7 +196,11 @@ fn both_tools_chats_stand_in_one_list_under_their_own_ids() {
     let ids: Vec<&str> = rows.iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(ids, ["agent:simple:1", "agent:simple:2", "local_a"]);
     assert_eq!(rows[0].1, Mark::Working);
-    assert!(matches!(rows[2].1, Mark::Idle(_)));
+    assert_eq!(
+        rows[2].1,
+        Mark::DoneNotSeen,
+        "it ended while the deck watched"
+    );
 }
 
 #[test]
@@ -244,4 +259,100 @@ fn each_tool_reads_the_chats_the_deck_shows_and_no_old_ones() {
     assert!(watched().is_empty(), "too long ago");
     engine.watch_shown(|chat| chat.key() == "agent:simple:2", NOW, 5 * MIN);
     assert_eq!(watched(), ["2"], "a window is open");
+}
+
+#[test]
+fn a_chat_takes_its_window_and_its_wait_from_the_app() {
+    let engine = Engine::new(vec![Arc::new(Simple::default())]);
+    let wait = Wait {
+        ask: Ask::Approval,
+        text: None,
+        since: NOW - MIN,
+    };
+    let shown = [
+        Shown {
+            chat: "agent:simple:2".into(),
+            window: Some(7.into()),
+            wait: None,
+        },
+        Shown {
+            chat: "agent:simple:1".into(),
+            window: None,
+            wait: Some(wait),
+        },
+    ];
+    let shown = picture(&engine, &shown, &Saved::default(), &mut ());
+    let waiting = chat(&shown, "agent:simple:1");
+    assert_eq!(waiting.mark, Mark::NeedsApproval);
+    assert_eq!(waiting.since, Some(NOW - MIN));
+    assert_eq!(waiting.window, None);
+    assert_eq!(chat(&shown, "agent:simple:2").window, Some(7.into()));
+}
+
+#[test]
+fn a_kept_chat_stays_in_the_picture_when_its_tool_lets_it_go() {
+    let engine = Engine::new(vec![Arc::new(Simple::default())]);
+    let saved = Saved {
+        kept: [
+            ("agent:simple:3", "Its old name"),
+            ("agent:simple:9", "Lost"),
+        ]
+        .map(|(id, name)| (id.to_string(), name.to_string()))
+        .into(),
+        ..Saved::default()
+    };
+    let shown = picture(&engine, &[], &saved, &mut ());
+    let archived = chat(&shown, "agent:simple:3");
+    assert_eq!(archived.away, Some(Away::Archived));
+    assert_eq!(archived.title, "An old one");
+    let lost = chat(&shown, "agent:simple:9");
+    assert_eq!(
+        (lost.away, lost.title.as_str()),
+        (Some(Away::NotFound), "Lost")
+    );
+    // The kept name follows the chat's own name; a lost one keeps its last.
+    assert_eq!(shown.saved.kept["agent:simple:3"], "An old one");
+    assert_eq!(shown.saved.kept["agent:simple:9"], "Lost");
+}
+
+#[test]
+fn before_the_first_read_nothing_is_called_gone_and_nothing_is_arranged() {
+    let files = Files::new("first");
+    let engine = Engine::new(vec![files.claude()]);
+    let saved = Saved {
+        kept: [("local_a".to_string(), "Fix the build".to_string())].into(),
+        ..Saved::default()
+    };
+    let shown = picture(&engine, &[], &saved, &mut ());
+    assert!(shown.chats.is_empty());
+    assert_eq!(shown.saved, saved);
+    engine.read_now();
+    let shown = picture(&engine, &[], &saved, &mut ());
+    assert_eq!(chat(&shown, "local_a").away, None);
+}
+
+/// An app with a word and a row of its own.
+struct App;
+
+impl Adds for App {
+    fn chat(&mut self, mut chat: Chat, last: Option<&Last>) -> Chat {
+        chat.text = last.and_then(|last| last.text.clone());
+        chat
+    }
+
+    fn rows(&mut self, chats: &mut Vec<Chat>) {
+        let mut own = chats[0].clone();
+        own.id = "own".into();
+        own.parent = Some("agent:simple:3".into());
+        chats.push(own);
+    }
+}
+
+#[test]
+fn the_apps_own_rows_are_arranged_with_the_rest() {
+    let engine = Engine::new(vec![Arc::new(Simple::default())]);
+    let shown = picture(&engine, &[], &Saved::default(), &mut App);
+    assert_eq!(chat(&shown, "own").text.as_deref(), Some("Done."));
+    let title = shown.archived.get("agent:simple:3");
+    assert_eq!(title.map(String::as_str), Some("An old one"));
 }

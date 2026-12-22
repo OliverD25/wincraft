@@ -15,6 +15,7 @@ pub mod event;
 pub mod hook;
 pub mod tokens;
 mod turn;
+pub mod words;
 
 pub use turn::{End, Last, Launch, Outcome, Reply, SshCall, Tool};
 

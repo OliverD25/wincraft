@@ -1,4 +1,4 @@
-//! Claude's text made fit for one line of a list and a small panel: no
+//! An agent's text made fit for one line of a list and a small panel: no
 //! code blocks, no Markdown marks, and nothing that looks like a secret.
 
 /// What a word that looks like a secret becomes.

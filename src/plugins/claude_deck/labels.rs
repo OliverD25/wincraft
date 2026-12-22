@@ -1,7 +1,5 @@
 //! The short texts of a row and the header, in plain words.
 
-use deck_engine::agent::Tool;
-
 use crate::core::claude_sessions;
 
 use super::model::Mark;
@@ -78,17 +76,5 @@ pub fn status_words(mark: Mark) -> &'static str {
     }
 }
 
-/// "Waits for your OK to run a command".
-pub fn approval_line(tool: Option<&Tool>) -> String {
-    match tool {
-        Some(tool) => format!("Waits for your OK to {}", tool.to),
-        None => "Waits for your OK".to_string(),
-    }
-}
-
-pub const THINKING: &str = "Thinking";
-pub const STOPPED_LINE: &str = "You stopped it";
-pub const FAILED_LINE: &str = "The last request failed";
 pub const UNKNOWN_LINE: &str = "WinCraft cannot read this chat's state";
-pub const LAST: &str = "Last: ";
 pub const NO_WINDOW: &str = "No open window";

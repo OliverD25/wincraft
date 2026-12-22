@@ -3,16 +3,21 @@
 
 use std::collections::BTreeSet;
 
-use deck_engine::agent::AgentChat;
+use deck_engine::agent::{AgentChat, Last};
 use deck_engine::claude::told;
+use deck_engine::engine::Engine;
+use deck_engine::snapshot::{with_window, Adds, Given, Snapshot};
 
 use crate::plugins::claude_deck::arrange::*;
 use crate::plugins::claude_deck::store::*;
 
 use crate::core::claude_sessions::{Age, Lineage, Session};
-use crate::core::claude_windows::ChatWindow;
+use crate::core::claude_windows::{shown, ChatWindow};
+use crate::plugins::claude_deck::data::own_words;
 use crate::plugins::claude_deck::labels::*;
 use crate::plugins::claude_deck::model::*;
+use crate::plugins::claude_deck::servers::{Aliases, Wait};
+use crate::plugins::claude_deck::status::Seen;
 
 const MIN: u64 = 60_000;
 const NOW: u64 = 100 * DAY_MS;
@@ -114,7 +119,36 @@ fn chat_of(
         record: session.record(),
         told: told(session, None, jobs, None, times.0),
     };
-    crate::plugins::claude_deck::model::chat_of(&known, window, times)
+    let shown = window.map(|window| shown(std::slice::from_ref(window), &[]).remove(0));
+    with_window(&known, shown.as_ref(), times)
+}
+
+/// Adds what `data` adds to one chat, and none of its rows.
+struct Words<'a>(&'a Aliases, Vec<Wait>);
+
+impl Adds for Words<'_> {
+    fn chat(&mut self, chat: Chat, last: Option<&Last>) -> Chat {
+        own_words(chat, last, self.0, &mut self.1)
+    }
+}
+
+/// What `reading` shows of an engine's chats, without the rows of the
+/// servers and the terminals.
+fn picture(
+    engine: &Engine,
+    (windows, seen): (&[ChatWindow], &Seen),
+    aliases: &Aliases,
+    times: (u64, u64),
+) -> (Snapshot, Vec<Wait>) {
+    let mut words = Words(aliases, Vec::new());
+    let given = Given {
+        shown: &shown(windows, &[]),
+        seen,
+        saved: &Saved::default(),
+        times,
+    };
+    let snapshot = engine.snapshot(given, &mut words);
+    (snapshot, words.1)
 }
 
 /// A saved arrangement with only this chat's forks folded.

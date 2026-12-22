@@ -28,7 +28,7 @@ use serde_json::Value;
 pub mod context;
 mod replies;
 pub mod ssh;
-pub mod words;
+pub use crate::agent::words;
 pub use crate::agent::{End, SshCall};
 pub use context::Context;
 pub use replies::{Replies, Reply};

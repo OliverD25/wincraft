@@ -10,16 +10,19 @@ use std::sync::Arc;
 
 use deck_engine::agent::{Agent, AgentChat};
 use deck_engine::claude::{Claude, Places};
+use deck_engine::engine::Engine;
 use serde_json::json;
 
 use crate::core::agents::Pc;
 use crate::core::claude_windows::ChatWindow;
-use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::labels::time_label;
 use crate::plugins::claude_deck::model::{lines, Archived, Line, View};
 use crate::plugins::claude_deck::servers::Aliases;
 use crate::plugins::claude_deck::status::Seen;
-use crate::plugins::claude_deck::{arrange, demo, store};
+use crate::plugins::claude_deck::{demo, store};
+
+use super::agents::Plain;
+use super::picture;
 
 const NOW: u64 = 1_800_000_000_000;
 const MIN: u64 = 60_000;
@@ -330,13 +333,16 @@ fn files_scene(into: &mut String, root: &Path) {
         window(3, "working", None, false),
     ];
     let mut seen = Seen::default();
-    seen.note(&windows, 0, NOW - HOUR);
+    seen.note(&[], None, NOW - HOUR);
     let aliases = Aliases::build(&["rdehome2".to_string()], None);
     let cold_ms = View::default().cold_ms;
-    let (chats, _) = data::chats_from(&known, (&windows, &[]), &seen, &aliases, (NOW, cold_ms));
-    let saved = arrange::arrange(&store::Saved::default(), &chats, NOW, cold_ms);
+    let engine = Engine::new(vec![Arc::new(Plain {
+        name: deck_engine::claude::AGENT,
+        chats: known,
+    })]);
+    let (shown, _) = picture(&engine, (&windows, &seen), &aliases, (NOW, cold_ms));
     let archived = Archived::from([("local_gone".to_string(), "The lost chat".to_string())]);
-    both_views(into, "files", &chats, &archived, &saved, &[]);
+    both_views(into, "files", &shown.chats, &archived, &shown.saved, &[]);
 }
 
 #[test]

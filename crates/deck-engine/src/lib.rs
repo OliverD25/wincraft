@@ -22,4 +22,5 @@ pub mod hook;
 pub mod host;
 pub mod json;
 pub mod list;
+pub mod snapshot;
 pub mod time;

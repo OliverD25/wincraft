@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex};
 
 use deck_engine::agent::AgentChat;
 use deck_engine::chats::{Activity, Doing};
+use deck_engine::snapshot::with_window;
 
 use crate::core::agents::engine;
 use crate::core::claude_sessions;
@@ -376,9 +377,9 @@ impl Chats {
             .iter()
             .map(|known| without_window(known, (now, cold_ms)))
             .collect();
-        let missing = keep::missing(&chats, &saved.kept);
+        let missing = keep::missing(engine(), &chats, &saved.kept);
         if !known.is_empty() && !missing.is_empty() {
-            let archived = keep::archived_chats(&missing, now)
+            let archived = keep::archived_chats(engine(), &missing, now)
                 .iter()
                 .map(|known| without_window(known, (now, cold_ms)))
                 .collect();
@@ -430,7 +431,7 @@ fn without_window(known: &AgentChat, times: (u64, u64)) -> Chat {
             ..Activity::default()
         };
     }
-    model::chat_of(&known, None, times)
+    with_window(&known, None, times)
 }
 
 impl SearchProvider for Chats {

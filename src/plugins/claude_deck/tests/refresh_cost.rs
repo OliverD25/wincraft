@@ -17,7 +17,6 @@ use deck_engine::engine::Engine;
 
 use crate::core::agents::Pc;
 use crate::core::{claude_sessions, claude_usage};
-use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::servers::Aliases;
 use crate::plugins::claude_deck::status::Seen;
 
@@ -117,8 +116,10 @@ fn refresh_cost() {
     let seen = Seen::default();
     let build = || {
         let times = (claude_sessions::now_ms(), COLD_MS);
-        let known = engine.chats(times.0);
-        data::chats(&known, &[], &seen, &aliases, times).0.len()
+        super::picture(&engine, (&[], &seen), &aliases, times)
+            .0
+            .chats
+            .len()
     };
     let read = || {
         engine.read_now();

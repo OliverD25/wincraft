@@ -1,54 +1,59 @@
-//! The chats ClaudeDeck lists, built from what the agents tell (the
-//! engine) and the open windows; and which of them wait on a listed server.
+//! What ClaudeDeck adds to the chats the engine lists: which of them wait
+//! on a listed server, the servers' jobs and the forks in a terminal.
 
-use std::collections::HashSet;
-
-use deck_engine::agent::{AgentChat, Last};
-use deck_engine::time::now_ms;
+use deck_engine::agent::Last;
+use deck_engine::snapshot::Adds;
 
 use crate::core::agents::engine;
-use crate::core::claude_windows::{self, ChatWindow};
 
-use super::model::{self, Archived, Chat, Mark};
-use super::servers::{self, Aliases, Wait};
-use super::status::{self, Seen};
+use super::forks;
+use super::labels::UNKNOWN_LINE;
+use super::model::{Chat, Mark};
+use super::servers::{self, Aliases, Deck, Wait};
 
-/// The chats, and the waits on servers among them. An idle chat's age
-/// follows the cold time, the second of `times`.
-pub fn chats(
-    known: &[AgentChat],
-    windows: &[ChatWindow],
-    seen: &Seen,
-    aliases: &Aliases,
+/// What one read of the deck adds, and the servers it takes from.
+pub struct Own<'a> {
+    servers: &'a mut Deck,
+    waits: Vec<Wait>,
+    /// Now and the cold time, in ms.
     times: (u64, u64),
-) -> (Vec<Chat>, Vec<Wait>) {
-    let windowless = claude_windows::waits();
-    chats_from(known, (windows, &windowless), seen, aliases, times)
 }
 
-/// `chats`, with the chats that wait but have no window of their own given
-/// after the open windows.
-pub fn chats_from(
-    known: &[AgentChat],
-    (windows, windowless): (&[ChatWindow], &[ChatWindow]),
-    seen: &Seen,
+impl<'a> Own<'a> {
+    pub fn new(servers: &'a mut Deck, times: (u64, u64)) -> Own<'a> {
+        Own {
+            servers,
+            waits: Vec::new(),
+            times,
+        }
+    }
+}
+
+impl Adds for Own<'_> {
+    fn chat(&mut self, chat: Chat, last: Option<&Last>) -> Chat {
+        own_words(chat, last, self.servers.aliases(), &mut self.waits)
+    }
+
+    fn rows(&mut self, chats: &mut Vec<Chat>) {
+        let (now, cold_ms) = self.times;
+        self.servers.waits = std::mem::take(&mut self.waits);
+        servers::jobs::refresh(self.servers, chats, engine(), now);
+        forks::add_rows(chats, now, cold_ms);
+        servers::busy::warn_pc(chats, &self.servers.views());
+    }
+}
+
+/// The chat with the words only ClaudeDeck has for it.
+pub fn own_words(
+    mut chat: Chat,
+    last: Option<&Last>,
     aliases: &Aliases,
-    times: (u64, u64),
-) -> (Vec<Chat>, Vec<Wait>) {
-    let mut waits = Vec::new();
-    let chats = known
-        .iter()
-        .map(|known| {
-            let id = known.record.id.key();
-            let window = claude_windows::of(windows, id);
-            let wait = window.or_else(|| claude_windows::of(windowless, id));
-            let mut chat = model::chat_of(known, wait, times);
-            chat.window = window.map(|w| w.hwnd.into());
-            let chat = status::refine(chat, known, &seen.evidence(id));
-            waits_on_server(chat, known.told.last.as_ref(), aliases, &mut waits)
-        })
-        .collect();
-    (chats, waits)
+    waits: &mut Vec<Wait>,
+) -> Chat {
+    if chat.mark == Mark::Unknown {
+        chat.text = Some(UNKNOWN_LINE.to_string());
+    }
+    waits_on_server(chat, last, aliases, waits)
 }
 
 /// A working chat whose open tool call is a foreground ssh command to a
@@ -80,23 +85,4 @@ pub fn waits_on_server(
         title: chat.title.clone(),
     });
     chat
-}
-
-/// The titles of archived chats that forks hang under. Read only when a
-/// fork's chat is not in the list.
-pub fn archived(chats: &[Chat]) -> Archived {
-    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
-    let missing: HashSet<&str> = chats
-        .iter()
-        .filter_map(|chat| chat.parent.as_deref())
-        .filter(|parent| !listed.contains(parent))
-        .collect();
-    if missing.is_empty() {
-        return Archived::new();
-    }
-    engine()
-        .find(|id| missing.contains(id), now_ms())
-        .into_iter()
-        .map(|known| (known.record.id.to_string(), known.record.title))
-        .collect()
 }

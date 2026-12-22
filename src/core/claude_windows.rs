@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use deck_engine::chats::{Ask, Wait};
+use deck_engine::snapshot::Shown;
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowRect;
@@ -39,6 +40,21 @@ impl ChatWindow {
             since,
         })
     }
+}
+
+/// The open chat windows, then the chats that wait and have none, as the
+/// engine takes them.
+pub fn shown(windows: &[ChatWindow], windowless: &[ChatWindow]) -> Vec<Shown> {
+    let of = |chat: &ChatWindow, window| Shown {
+        chat: chat.session_id.as_str().into(),
+        window,
+        wait: chat.wait(),
+    };
+    windows
+        .iter()
+        .map(|chat| of(chat, Some(chat.hwnd.into())))
+        .chain(windowless.iter().map(|chat| of(chat, None)))
+        .collect()
 }
 
 static LATEST: Mutex<Vec<ChatWindow>> = Mutex::new(Vec::new());
