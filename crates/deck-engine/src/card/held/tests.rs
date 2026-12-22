@@ -103,9 +103,18 @@ fn a_held_question_names_its_chat_and_counts_down() {
     assert_eq!(held.headline(), "Fix the build asks you");
     assert_eq!(held.ends, 121_000);
     assert!(held.shows("cli-1"));
-    assert_eq!(countdown(held.ends, 1000), "Goes to the app in 2:00");
-    assert_eq!(countdown(held.ends, 21_500), "Goes to the app in 1:40");
-    assert_eq!(countdown(held.ends, 200_000), "Goes to the app in 0:00");
+    assert_eq!(
+        countdown("the app", held.ends, 1000),
+        "Goes to the app in 2:00"
+    );
+    assert_eq!(
+        countdown("the terminal", held.ends, 21_500),
+        "Goes to the terminal in 1:40"
+    );
+    assert_eq!(
+        countdown("the app", held.ends, 200_000),
+        "Goes to the app in 0:00"
+    );
     let mut approval = question_request("a");
     approval.approval = true;
     approval.tool_name = "Bash".into();
@@ -153,7 +162,7 @@ fn answer_in_the_app_passes_and_a_late_answer_says_so() {
     let done = board.get_mut("t3").unwrap().press(Press::Option(1));
     assert_eq!(board.finish("t3", done, 2000), Some(End::TooLate));
     assert_eq!(
-        End::TooLate.words(),
+        End::TooLate.words("the app").as_deref(),
         Some("Too late: the question went to the app")
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -180,7 +189,10 @@ fn a_hold_ends_by_time_by_the_app_or_with_the_hook() {
         board.get("t5").unwrap().end,
         Some((End::AnsweredInApp, 5000))
     );
-    assert_eq!(End::AnsweredInApp.words(), Some("Answered in the app"));
+    assert_eq!(
+        End::AnsweredInApp.words("the terminal").as_deref(),
+        Some("Answered in the terminal")
+    );
 
     let mut board = board_with(&dir, &question_request("t6"));
     board.tick(5000, |_| false, |_, _| false);

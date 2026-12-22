@@ -164,3 +164,13 @@ fn a_risky_approval_asks_allow_anyway_and_answer_in_the_app_passes() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_card_names_the_place_the_chat_runs_in() {
+    use crate::plugins::claude_deck::answer::{in_app, place};
+    let request = question("place", false);
+    let mut held = held(&request, ("Chat a2".into(), None), 1000, 120, true).expect("held");
+    assert_eq!(in_app(place(&held)), "Answer in the app");
+    held.chat = Some("terminal/abc".into());
+    assert_eq!(in_app(place(&held)), "Answer in the terminal");
+}

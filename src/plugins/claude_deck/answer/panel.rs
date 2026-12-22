@@ -9,7 +9,7 @@ use super::approval::{Approval, DENY, RISKY_LINE};
 use super::card::OTHER_EMPTY;
 use super::form::{Done, Form};
 use super::held::{countdown, Asked, Held, Press};
-use super::{IN_APP, IN_APP_BUTTON};
+use super::IN_APP_BUTTON;
 use crate::core::theme::Tokens;
 
 const TEXT: f32 = 13.0;
@@ -39,11 +39,12 @@ pub fn show(ui: &mut Ui, held: &mut Held, tokens: &Tokens, now: u64) -> Drawn {
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             let ends = held.ends;
+            let place = super::place(held);
             let press = match &mut held.asked {
                 Asked::Question(form) => question(ui, form, tokens, id, &mut drawn),
                 Asked::Approval(approval) => approve(ui, approval, tokens),
             };
-            let press = footer(ui, tokens, countdown(ends, now), press);
+            let press = footer(ui, tokens, place, (ends, now), press);
             if let Some(press) = press {
                 drawn.done = Some(held.press(press));
             }
@@ -184,13 +185,21 @@ fn approve(ui: &mut Ui, approval: &mut Approval, tokens: &Tokens) -> Option<Pres
 }
 
 /// The countdown and "Answer in the app".
-fn footer(ui: &mut Ui, tokens: &Tokens, line: String, press: Option<Press>) -> Option<Press> {
+fn footer(
+    ui: &mut Ui,
+    tokens: &Tokens,
+    place: &str,
+    (ends, now): (u64, u64),
+    press: Option<Press>,
+) -> Option<Press> {
     let mut press = press;
+    let line = countdown(place, ends, now);
     ui.horizontal(|ui| {
         ui.label(small(&line, tokens.text_secondary));
         if IN_APP_BUTTON {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let link = egui::Button::new(small(IN_APP, tokens.accent)).frame(false);
+                let link =
+                    egui::Button::new(small(&super::in_app(place), tokens.accent)).frame(false);
                 if ui.add(link).clicked() {
                     press = Some(Press::InApp);
                 }

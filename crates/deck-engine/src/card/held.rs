@@ -50,11 +50,12 @@ pub enum End {
 }
 
 impl End {
-    /// What the card says before it closes; None closes it at once.
-    pub fn words(self) -> Option<&'static str> {
+    /// What the card says before it closes; None closes it at once. `place`
+    /// is where the chat runs: "the app" or "the terminal".
+    pub fn words(self, place: &str) -> Option<String> {
         match self {
-            End::AnsweredInApp => Some("Answered in the app"),
-            End::TooLate => Some("Too late: the question went to the app"),
+            End::AnsweredInApp => Some(format!("Answered in {place}")),
+            End::TooLate => Some(format!("Too late: the question went to {place}")),
             End::Sent | End::InApp | End::TimedOut => None,
         }
     }
@@ -181,9 +182,9 @@ impl Held {
 }
 
 /// "Goes to the app in 1:40".
-pub fn countdown(ends: u64, now: u64) -> String {
+pub fn countdown(place: &str, ends: u64, now: u64) -> String {
     let left = ends.saturating_sub(now).div_ceil(1000);
-    format!("Goes to the app in {}:{:02}", left / 60, left % 60)
+    format!("Goes to {place} in {}:{:02}", left / 60, left % 60)
 }
 
 /// Every held question and approval.

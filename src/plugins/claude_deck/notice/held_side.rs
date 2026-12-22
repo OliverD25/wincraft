@@ -167,7 +167,7 @@ impl ClaudeDeck {
         let keep = shown
             .as_deref()
             .and_then(|id| board.get(id))
-            .filter(|held| held.end.is_none_or(|(end, _)| end.words().is_some()));
+            .filter(|held| held.end.is_none_or(|(end, _)| end.words("").is_some()));
         let next = match keep {
             Some(held) => Some(held.clone()),
             None => board.newest().cloned(),

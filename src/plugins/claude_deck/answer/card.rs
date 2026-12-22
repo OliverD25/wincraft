@@ -9,7 +9,7 @@
 use super::approval::{Approval, DENY, RISKY_LINE};
 use super::form::{Focus, Form};
 use super::held::{countdown, Asked, Held, Press};
-use super::{DEFAULT_TEXT, DEFAULT_WIDTH, IN_APP, IN_APP_BUTTON};
+use super::{DEFAULT_TEXT, DEFAULT_WIDTH, IN_APP_BUTTON};
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::notice::card::{
     header, header_height, BUTTON_H, MARK, PAD_BOTTOM, PAD_TOP, PAD_X,
@@ -296,8 +296,8 @@ fn draw(
 fn middle(pen: &mut Pen, view: &View) {
     match (&view.held.asked, view.held.end) {
         (_, Some((end, _))) => {
-            let words = end.words().unwrap_or("");
-            pen.para(words, BODY, pen.tokens.text_secondary, 2);
+            let words = end.words(super::place(view.held)).unwrap_or_default();
+            pen.para(&words, BODY, pen.tokens.text_secondary, 2);
         }
         (Asked::Question(form), None) => question(pen, form, view),
         (Asked::Approval(approval), None) => approve(pen, approval),
@@ -457,11 +457,13 @@ fn footer(pen: &mut Pen, view: &View) {
         pen.para(&keys_line(view.held), SMALL, tokens.text_secondary, 2);
         pen.y += pen.px(4.0);
     }
-    let line = countdown(view.held.ends, view.now);
+    let place = super::place(view.held);
+    let line = countdown(place, view.held.ends, view.now);
     let y = pen.y;
     pen.text(&line, SMALL, tokens.text_secondary, pen.left, y);
     if IN_APP_BUTTON {
-        let (w, h) = pen.fonts.measure(IN_APP, SMALL);
+        let link = super::in_app(place);
+        let (w, h) = pen.fonts.measure(&link, SMALL);
         let hit = Hit::Press(Press::InApp);
         let colour = if view.hover == Some(hit) || view.held.focus() == Focus::InApp {
             tokens.accent_hover
@@ -469,7 +471,7 @@ fn footer(pen: &mut Pen, view: &View) {
             tokens.accent
         };
         let x = pen.right - w as f32;
-        pen.text(IN_APP, SMALL, colour, x, y);
+        pen.text(&link, SMALL, colour, x, y);
         let area = Area::new(
             x - pen.px(4.0),
             y - pen.px(4.0),

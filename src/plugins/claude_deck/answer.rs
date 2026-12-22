@@ -116,7 +116,18 @@ pub mod held;
 /// question go to the app and opens the chat. Needed because the Claude
 /// app greys a held question out until the hook ends (tested 2026-12-15).
 pub const IN_APP_BUTTON: bool = true;
-pub const IN_APP: &str = "Answer in the app";
+
+/// Where the chat of a held question runs, as the card names it.
+pub fn place(held: &held::Held) -> &'static str {
+    match &held.chat {
+        Some(chat) if crate::core::agents::in_terminal(chat) => "the terminal",
+        _ => "the app",
+    }
+}
+
+pub fn in_app(place: &str) -> String {
+    format!("Answer in {place}")
+}
 pub mod card;
 pub mod panel;
 pub mod tab;
