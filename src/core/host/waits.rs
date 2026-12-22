@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::core::claude_waits::{self, Ask, Kind};
-use crate::core::windows_list;
 use crate::core::{attention, claude_hold, clock};
+use crate::core::{other_app, windows_list};
 use windows_sys::Win32::Foundation::POINT;
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::UI::WindowsAndMessaging::{FlashWindowEx, FLASHWINFO, FLASHW_TRAY};
@@ -16,6 +16,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 /// How often WinCraft flashes a waiting window's taskbar button. After the
 /// last flash the button stays orange until the window is activated.
 const FLASH_COUNT: u32 = 3;
+/// The plugin the marks are for.
+const DECK_ID: &str = "claude_deck";
 
 /// Takes one `WM_COPYDATA`. Returns 0 for a copy that is not ours, else
 /// `claude_waits::reply_for` the number of windows it touched.
@@ -62,8 +64,10 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
 /// 1 is no hold.
 fn hold(bytes: &[u8]) -> LRESULT {
     let hold_s = claude_hold::desk().hold();
-    let request = claude_waits::decode_text(bytes)
-        .and_then(|id| claude_hold::read_request(&claude_hold::folder(), &id));
+    let request = claude_waits::decode_text(bytes).and_then(|id| {
+        let folders = claude_hold::folders();
+        claude_hold::read_request(claude_hold::folder_of(&folders, &id)?, &id)
+    });
     let Some(request) = request.filter(|_| hold_s > 0) else {
         return claude_hold::reply_code(0);
     };
@@ -136,7 +140,9 @@ fn session_windows(title: &str) -> Vec<isize> {
 fn mark_waiting(title: &str, windows: &[isize], ask: Ask) -> usize {
     let added = ATTENTION.with(|attention| attention.borrow_mut().wait_as(windows, title, ask));
     let foreground = unsafe { GetForegroundWindow() } as isize;
-    let flashed = if instance::is_test() {
+    // While Fleet runs the deck it flashes for both, or a window would flash
+    // twice as long.
+    let flashed = if instance::is_test() || other_app::alone(DECK_ID).is_some_and(other_app::runs) {
         0
     } else {
         windows

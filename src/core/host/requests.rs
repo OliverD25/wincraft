@@ -34,7 +34,7 @@ impl Host {
             CommandId::Host(HostCommand::Exit) => self.shutdown(),
             CommandId::Host(HostCommand::TogglePlugin(index)) => {
                 if index < self.plugins.slots.len() {
-                    if self.plugins.slots[index].enabled {
+                    if self.plugins.is_switched_on(index) {
                         self.plugins.disable(index);
                     } else {
                         self.enable_slot(index);

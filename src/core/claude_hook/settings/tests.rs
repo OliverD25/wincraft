@@ -2,6 +2,16 @@
 //! never read or written: every file test uses its own scratch folder.
 
 use super::*;
+use crate::core::app::tests::as_app;
+
+/// `connect` and `status` where every exe is there.
+fn connect(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<String>, String> {
+    super::connect(text, command, hold_s, &|_| true)
+}
+
+fn status(text: Option<&str>, hold_s: u64) -> Status {
+    super::status(text, hold_s, &|_| true)
+}
 
 /// The hold time the tests connect for, in seconds.
 const HOLD: u64 = 120;
@@ -43,6 +53,125 @@ fn scratch(name: &str) -> PathBuf {
     ));
     let _ = std::fs::remove_dir_all(&dir);
     dir
+}
+
+fn made_exe(dir: &Path, name: &str) -> PathBuf {
+    let exe = dir.join(name);
+    std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+    std::fs::write(&exe, "exe").unwrap();
+    exe
+}
+
+const FLEET_EXE: &str = r"C:\Users\Someone\AppData\Local\Programs\Fleet\fleet.exe";
+
+fn fleet_command() -> String {
+    command_for(Path::new(FLEET_EXE))
+}
+
+#[test]
+fn the_exe_says_whose_hook_a_command_is() {
+    let owner = |command: &str| owner(command).map(|app| app.id);
+    assert_eq!(owner(&command()), Some("wincraft"));
+    assert_eq!(owner(&fleet_command()), Some("fleet"));
+    // The folder of a build has the other app's name in it.
+    assert_eq!(
+        owner(r#""E:/code/wincraft/target/release/fleet.exe" --claude-hook"#),
+        Some("fleet")
+    );
+    assert_eq!(
+        owner(r#""D:/WinCraft/old.exe" --claude-hook"#),
+        Some("wincraft"),
+        "as every version of WinCraft took it"
+    );
+    assert_eq!(owner("C:/x/fleet.exe --claude-hook"), Some("fleet"));
+    assert_eq!(owner(r#""C:/fleet/other.exe" --claude-hook"#), None);
+    assert_eq!(owner(r#""C:/x/fleet.exe" --quit"#), None);
+}
+
+/// Connects one app with the other app's hook in, both ways round.
+#[test]
+fn a_working_hook_of_the_other_app_counts_and_none_is_added() {
+    let fleets = as_app(&crate::FLEET, || {
+        connect(Some(ORIGINAL), &fleet_command(), HOLD)
+    })
+    .unwrap()
+    .unwrap();
+    assert_eq!(status(Some(&fleets), HOLD), Status::Connected);
+    assert_eq!(connect(Some(&fleets), &command(), HOLD).unwrap(), None);
+    assert_eq!(owner_in(&fleets).map(|app| app.id), Some("fleet"));
+    let ours = connect(Some(ORIGINAL), &command(), HOLD).unwrap().unwrap();
+    as_app(&crate::FLEET, || {
+        assert_eq!(status(Some(&ours), HOLD), Status::Connected);
+        assert_eq!(connect(Some(&ours), &fleet_command(), HOLD).unwrap(), None);
+        // A longer hold raises the timeouts and keeps the owner.
+        let longer = connect(Some(&ours), &fleet_command(), 600)
+            .unwrap()
+            .unwrap();
+        assert_eq!(status(Some(&longer), 600), Status::Connected);
+        assert!(!longer.contains("fleet.exe"));
+        // Taken out by either app, the file is as before.
+        assert_eq!(disconnect(&ours).unwrap().as_deref(), Some(ORIGINAL));
+    });
+}
+
+#[test]
+fn a_hook_whose_exe_is_gone_is_broken_and_connect_puts_this_apps_in_its_place() {
+    let fleets = connect(Some(ORIGINAL), &fleet_command(), HOLD)
+        .unwrap()
+        .unwrap();
+    let no_fleet = |exe: &Path| !exe.ends_with("fleet.exe");
+    let seen = super::status(Some(&fleets), HOLD, &no_fleet);
+    assert_eq!(seen, Status::Broken);
+    assert!(!seen.connected(), "the button says Connect");
+    assert!(seen.line().starts_with("The connection is broken"));
+    let new = super::connect(Some(&fleets), &command(), HOLD, &no_fleet)
+        .unwrap()
+        .unwrap();
+    assert!(!new.contains("fleet.exe"));
+    assert_eq!(
+        super::status(Some(&new), HOLD, &no_fleet),
+        Status::Connected
+    );
+    let events = EVENTS.len() + MORE_EVENTS.len();
+    assert_eq!(new.matches(FLAG).count(), events, "one each");
+    assert_eq!(disconnect(&new).unwrap().as_deref(), Some(ORIGINAL));
+}
+
+/// A WinCraft from before Fleet did not see Fleet's hook and added its own.
+#[test]
+fn two_connections_are_told_and_connect_keeps_one() {
+    let ours = connect(Some(ORIGINAL), &command(), HOLD).unwrap().unwrap();
+    let mut both: Value = serde_json::from_str(&ours).unwrap();
+    for event in EVENTS {
+        let mut more = our_group(event, &fleet_command(), HOLD);
+        if let Some(matcher) = more.get_mut("matcher") {
+            *matcher = Json::text("AskUserQuestion");
+        }
+        let more = serde_json::to_value(&more).unwrap();
+        both["hooks"][event].as_array_mut().unwrap().push(more);
+    }
+    let both = both.to_string();
+    assert_eq!(status(Some(&both), HOLD), Status::Twice);
+    assert!(!Status::Twice.connected());
+    let new = connect(Some(&both), &command(), HOLD).unwrap().unwrap();
+    assert_eq!(status(Some(&new), HOLD), Status::Connected);
+    assert!(!new.contains("fleet.exe"));
+    // Disconnect takes both out.
+    let none: Value = serde_json::from_str(&disconnect(&both).unwrap().unwrap()).unwrap();
+    assert_eq!(none, serde_json::from_str::<Value>(ORIGINAL).unwrap());
+}
+
+#[test]
+fn a_file_whose_hook_program_was_deleted_says_so() {
+    let dir = scratch("gone");
+    let path = dir.join("settings.json");
+    let exe = made_exe(&dir, "Fleet/fleet.exe");
+    assert_eq!(connect_file(&path, &exe, HOLD), Ok(true));
+    assert_eq!(status_of(&path, HOLD), Status::Connected);
+    assert_eq!(owner_of(&path).map(|app| app.id), Some("fleet"));
+    std::fs::remove_file(&exe).unwrap();
+    assert_eq!(status_of(&path, HOLD), Status::Broken);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -195,7 +324,8 @@ fn the_status_line() {
 fn files_are_created_backed_up_once_and_restored() {
     let dir = scratch("files");
     let path = dir.join(".claude").join("settings.json");
-    let exe = Path::new(EXE);
+    let exe = made_exe(&dir, "WinCraft/wincraft.exe");
+    let exe = exe.as_path();
     // No file and no folder yet: both are made, with no backup.
     assert_eq!(connect_file(&path, exe, HOLD), Ok(true));
     assert!(!backup_path(&path).exists());
@@ -234,14 +364,18 @@ fn files_are_created_backed_up_once_and_restored() {
 fn the_balloons() {
     let path = Path::new(r"C:\x\settings.json");
     assert_eq!(
-        balloon(true, &Ok(true), path),
+        balloon(true, &Ok(true), path, None),
         "WinCraft connected to Claude Code. New chats show when they ask you."
     );
     assert_eq!(
-        balloon(false, &Ok(false), path),
+        balloon(false, &Ok(false), path, None),
         "WinCraft disconnected from Claude Code."
     );
-    let error = balloon(true, &Err("it is not valid JSON".into()), path);
+    assert_eq!(
+        balloon(false, &Ok(true), path, Some(&crate::FLEET)),
+        "WinCraft disconnected from Claude Code, for Fleet too."
+    );
+    let error = balloon(true, &Err("it is not valid JSON".into()), path, None);
     assert!(error.contains(r"C:\x\settings.json") && error.contains("not valid JSON"));
 }
 

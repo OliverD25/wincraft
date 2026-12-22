@@ -723,6 +723,12 @@ it is a separate instance:
   or update code, for both apps. It needs a release build
   (`cargo build --release`); `-OldExe` and `-NewExe` name others, for example
   the last release and your build.
+- **`tools\two-apps-test.ps1`** runs a test copy of WinCraft and one of Fleet
+  side by side in about half a minute: which of them runs the deck, which one
+  holds a question, and what happens when Fleet is stopped while it holds one.
+  Two test instances find each other when `WINCRAFT_INSTANCE` and
+  `FLEET_INSTANCE` hold the same word, and never find your own apps. Run it
+  after a change to the hook or to `src/core/host/step_back.rs`.
 - **`wincraft.exe --quit`** asks the running instance to shut down the way
   the tray's Quit does and waits up to 10 seconds. It prints one line and
   exits with 0 when WinCraft closed, 1 when none was running and 2 when it was

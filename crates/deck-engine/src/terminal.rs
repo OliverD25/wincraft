@@ -198,18 +198,23 @@ fn write_over(path: &Path, text: &str) -> Result<(), String> {
 /// time: when it started another one without telling the end of the first,
 /// the newest counts.
 pub fn live(host: &dyn Host, folder: &Path, agent: &str) -> Vec<Terminal> {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
+    live_in(host, &[folder.to_path_buf()], agent)
+}
+
+/// `live` over the folders of every app whose hook may have written them.
+pub fn live_in(host: &dyn Host, folders: &[PathBuf], agent: &str) -> Vec<Terminal> {
+    let files = |folder: &PathBuf| {
+        let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+        entries
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+            .filter_map(|path| read(&path).map(|terminal| (path, terminal)))
+            .filter(|(path, terminal)| {
+                terminal.agent == agent && *path == state_path(folder, &terminal.session)
+            })
+            .collect::<Vec<_>>()
     };
-    let mut found: Vec<(PathBuf, Terminal)> = entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
-        .filter_map(|path| read(&path).map(|terminal| (path, terminal)))
-        .filter(|(path, terminal)| {
-            terminal.agent == agent && *path == state_path(folder, &terminal.session)
-        })
-        .collect();
+    let mut found: Vec<(PathBuf, Terminal)> = folders.iter().flat_map(files).collect();
     found.sort_by(|(_, a), (_, b)| (b.last, &b.session).cmp(&(a.last, &a.session)));
     let mut live: Vec<Terminal> = Vec::new();
     for (path, terminal) in found {

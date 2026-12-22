@@ -11,18 +11,19 @@
 //!
 //! The command finds the running WinCraft's host window and hands it the
 //! title in one `WM_COPYDATA`, then exits. It returns fast: the hook waits
-//! for it.
+//! for it. With Fleet and WinCraft both running, both are told, so the marks
+//! of each are right whichever exe the hook is.
 
-use windows_sys::Win32::Foundation::{LPARAM, WPARAM};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_COPYDATA,
+    SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_COPYDATA,
 };
 
 pub use deck_engine::chats::Ask;
 
-use crate::core::app::app;
-use crate::core::{host, instance, wide};
+use crate::core::app::{app, App};
+use crate::core::other_app;
 
 /// How long the command waits for the running WinCraft to take the title.
 const SEND_TIMEOUT_MS: u32 = 2000;
@@ -233,10 +234,15 @@ impl Outcome {
     }
 }
 
-/// Hands the title to the running WinCraft, saying what the session waits
-/// for.
+/// Hands the title to every running app of ours, saying what the session
+/// waits for.
 pub fn run_as(kind: Kind, ask: Ask, title: &str) -> Outcome {
-    match send(code_for(kind, ask), title) {
+    outcome(kind, &send_to_all(code_for(kind, ask), title))
+}
+
+/// What the answers of the running apps (`send`) come to: the best of them.
+fn outcome(kind: Kind, answers: &[usize]) -> Outcome {
+    match answers.iter().max() {
         None => Outcome::NotRunning,
         Some(0) => Outcome::NoAnswer,
         Some(result) => Outcome::Taken {
@@ -246,14 +252,27 @@ pub fn run_as(kind: Kind, ask: Ask, title: &str) -> Outcome {
     }
 }
 
-/// Hands `text` to the running WinCraft in one `WM_COPYDATA` with this
-/// code. None when no WinCraft runs; else its answer, 0 when it took
-/// nothing or did not answer in time.
-pub fn send(code: usize, text: &str) -> Option<usize> {
-    let hwnd = host_window();
-    if hwnd.is_null() {
-        return None;
-    }
+/// `send` to every running app of ours, at the same time: the hook waits
+/// only for the slower one.
+fn send_to_all(code: usize, text: &str) -> Vec<usize> {
+    let mut running = running().into_iter().map(|(_, hwnd)| hwnd);
+    let Some(first) = running.next() else {
+        return Vec::new();
+    };
+    std::thread::scope(|scope| {
+        let others: Vec<_> = running
+            .map(|hwnd| scope.spawn(move || send(hwnd, code, text)))
+            .collect();
+        std::iter::once(send(first, code, text))
+            .chain(others.into_iter().map(|other| other.join().unwrap_or(0)))
+            .collect()
+    })
+}
+
+/// Hands `text` to the app with this host window in one `WM_COPYDATA` with
+/// this code. Gives its answer, 0 when it took nothing or did not answer in
+/// time.
+pub fn send(hwnd: isize, code: usize, text: &str) -> usize {
     let text = encode(text);
     let data = COPYDATASTRUCT {
         dwData: code,
@@ -263,7 +282,7 @@ pub fn send(code: usize, text: &str) -> Option<usize> {
     let mut result = 0usize;
     let sent = unsafe {
         SendMessageTimeoutW(
-            hwnd,
+            hwnd as HWND,
             WM_COPYDATA,
             0 as WPARAM,
             &data as *const COPYDATASTRUCT as LPARAM,
@@ -272,7 +291,11 @@ pub fn send(code: usize, text: &str) -> Option<usize> {
             &mut result,
         )
     };
-    Some(if sent == 0 { 0 } else { result })
+    if sent == 0 {
+        0
+    } else {
+        result
+    }
 }
 
 /// The text of a copy in any code, as `decode` reads it: None for a copy
@@ -281,16 +304,13 @@ pub fn decode_text(bytes: &[u8]) -> Option<String> {
     decode(Kind::Waiting.code(), bytes).map(|(_, text)| text)
 }
 
-/// The running WinCraft's host window of this instance; null when none
-/// runs.
-fn host_window() -> windows_sys::Win32::Foundation::HWND {
-    let class = wide(&instance::name(host::CLASS_NAME));
-    unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) }
-}
-
-/// Whether a WinCraft of this instance runs now.
-pub fn running() -> bool {
-    !host_window().is_null()
+/// The apps of ours that run now, of this instance, each with its host
+/// window. Fleet comes first: it is the one that holds a question.
+pub fn running() -> Vec<(&'static App, isize)> {
+    other_app::by_right()
+        .map(|app| (app, other_app::host_window(app) as isize))
+        .filter(|(_, hwnd)| *hwnd != 0)
+        .collect()
 }
 
 #[cfg(test)]

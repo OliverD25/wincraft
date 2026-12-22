@@ -1,6 +1,7 @@
 use super::*;
 
 mod fleet;
+mod step_back;
 
 use crate::core::app::app;
 use crate::store::release_lookup::CheckError;
@@ -824,6 +825,7 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
             category: String::new(),
             icon: None,
             enabled: set.slots[0].enabled,
+            stepped_back: false,
             config_path: PathBuf::new(),
             hotkeys: set.hotkey_infos(0),
             fields: Vec::new(),
@@ -1253,6 +1255,8 @@ fn test_host(
         win_digit_opened: None,
         deck_app: None,
         agent_notice: Default::default(),
+        watched: 0,
+        keys_tries: 0,
     };
     for index in host.plugins.wanted() {
         host.enable_slot(index);

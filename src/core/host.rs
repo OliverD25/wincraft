@@ -72,6 +72,7 @@ mod plugins;
 mod prepared;
 mod requests;
 mod seen;
+mod step_back;
 mod taskbar_cache;
 mod updates;
 mod view;
@@ -184,6 +185,13 @@ pub const PLUGIN_POST: u32 = WM_APP + 30;
 const WM_APP_AGENT: u32 = WM_APP + 31;
 /// Posted by a second start of an app that is one plugin: show its window.
 pub const WM_APP_SHOW: u32 = WM_APP + 32;
+/// The other app of ours started or ended; see `step_back`. Between two
+/// processes that may be of two versions, so its number stays.
+const WM_APP_OTHER: u32 = WM_APP + 33;
+/// The look for the other app a moment after it ended.
+const OTHER_TIMER: usize = 0x5743_000C;
+/// Tries the hotkeys again that the other app still held.
+const KEYS_TIMER: usize = 0x5743_000D;
 /// How long an opening strip waits for windows that are still being read
 /// on their own thread. They take 10–30 ms; reading them again on the host
 /// takes as long, so waiting is never slower unless the thread is stuck.
@@ -208,7 +216,11 @@ struct RegisteredHotkey {
 
 struct PluginSlot {
     plugin: Box<dyn WinCraftPlugin>,
+    /// It runs.
     enabled: bool,
+    /// The app that is only this plugin runs, so this one does not
+    /// (`step_back`), whatever its switch says.
+    stepped_back: bool,
     registered: Vec<RegisteredHotkey>,
 }
 
@@ -267,6 +279,10 @@ struct Host {
     deck_app: Option<String>,
     /// The notice after a change an agent made, and the changes it names.
     agent_notice: agent::notice::AgentNotice,
+    /// The process of the other app that is waited on; 0 for none.
+    watched: u32,
+    /// How often hotkeys the other app held were tried again.
+    keys_tries: u32,
 }
 
 /// What became of a Win+number that WindowDeck's hook kept.
@@ -490,6 +506,8 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         win_digit_opened: None,
         deck_app: None,
         agent_notice: Default::default(),
+        watched: 0,
+        keys_tries: 0,
     };
     HOST_WINDOW.with(|cell| cell.set(hwnd));
     HOST_HWND.store(hwnd as isize, Ordering::Relaxed);
@@ -513,6 +531,10 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     }
 
     host.plugins.load_configs();
+    host.look_for_the_other_app();
+    if !step_back::say_hello() {
+        host.keys_come_later();
+    }
     if app().has_palette {
         let palette = host.config.palette_hotkey.clone();
         host.plugins.register_palette(&palette);
@@ -543,6 +565,8 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     host.start_updates(&flags);
 
     HOST.with(|cell| *cell.borrow_mut() = Some(host));
+    // The other app may have started while this one did.
+    step_back::look();
 
     if flags.open_detector {
         open_shortcut_detector();

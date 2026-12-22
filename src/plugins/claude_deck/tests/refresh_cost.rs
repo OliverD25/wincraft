@@ -104,7 +104,7 @@ fn refresh_cost() {
             app: Some(root.join("Claude")),
             projects: Some(projects.clone()),
             settings: Some(root.join(".claude/settings.json")),
-            terminals: None,
+            terminals: Vec::new(),
             book: None,
         },
         Arc::new(Pc),

@@ -932,13 +932,23 @@ pub struct PluginInfo {
     pub category: String,
     /// The plugin's own icon name, from its metadata.
     pub icon: Option<String>,
+    /// It runs.
     pub enabled: bool,
+    /// Switched on, but the app that is only this plugin runs it now.
+    pub stepped_back: bool,
     pub config_path: PathBuf,
     pub hotkeys: Vec<HotkeyInfo>,
     pub fields: Vec<FieldInfo>,
     pub status: Option<String>,
     /// A button on the plugin's page: its label and what it runs.
     pub page_action: Option<(String, CommandId)>,
+}
+
+impl PluginInfo {
+    /// What the plugin's switch shows.
+    pub fn switched_on(&self) -> bool {
+        self.enabled || self.stepped_back
+    }
 }
 
 impl PaletteEntry {

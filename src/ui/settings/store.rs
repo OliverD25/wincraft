@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use crate::core::clock;
 use crate::core::theme::{self, Tokens};
-use crate::core::ui_bridge::{HostChannel, HostRequest, UiSnapshot};
+use crate::core::ui_bridge::{HostChannel, HostRequest, PluginInfo, UiSnapshot};
 use crate::store::github;
 use crate::store::index::{self, IndexEntry, PluginIndex, Source};
 use crate::ui::settings::catalog::{
@@ -294,7 +294,7 @@ fn state_of(entry_id: &str, snapshot: &UiSnapshot, catalogue: &PluginIndex) -> S
         .plugins
         .iter()
         .find(|plugin| plugin.id == entry_id)
-        .map(|plugin| plugin.enabled);
+        .map(PluginInfo::switched_on);
     StoreState::of(installed, &catalogue.wincraft_version, &snapshot.version)
 }
 
@@ -460,6 +460,7 @@ mod tests {
             category: String::new(),
             icon: None,
             enabled,
+            stepped_back: false,
             config_path: Default::default(),
             hotkeys: Vec::new(),
             fields: Vec::new(),

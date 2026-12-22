@@ -6,19 +6,28 @@
 //! `session:<id>` target (see `claude_waits`). For a session in a terminal it
 //! also keeps the file Fleet lists it by (`deck_engine::terminal`).
 //!
+//! WinCraft and Fleet share one hook: the entry in Claude Code's settings
+//! names either exe (`settings`). The exe writes its files in its own app's
+//! folder, and both apps look in both folders, because a session that was
+//! open while the entry changed goes on with the old one. Every running app
+//! is told of a wait. One is asked to hold a question: Fleet when it runs,
+//! else WinCraft.
+//!
 //! It always exits 0, does nothing when no WinCraft runs, never starts
 //! WinCraft and never writes WinCraft's log.
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
-use deck_engine::hook::{App, Hook};
+use deck_engine::hook::{self, Hook};
+use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::UI::WindowsAndMessaging::IsWindow;
 
 use crate::core::agents::{self, Pc};
-use crate::core::app::Name;
-use crate::core::claude_hold;
+use crate::core::app::{app, App};
 use crate::core::claude_waits::{self, Ask, Kind};
-use crate::core::config;
+use crate::core::{claude_hold, other_app};
 
 pub mod settings;
 
@@ -26,25 +35,59 @@ pub mod settings;
 pub const FLAG: &str = "--claude-hook";
 /// Claude Code's input is small; anything bigger is not ours.
 const MOST_INPUT_BYTES: u64 = 4 << 20;
-/// What Claude reads when the user denied a permission on the card.
-static DENIED: Name = Name::new(|app| match app.only_plugin() {
-    Some(_) => format!("The user denied this from {}'s card.", app.name),
-    None => format!("The user denied this from {}'s Fleet card.", app.name),
-});
+/// What Claude reads when the user denied a permission on the card, of
+/// WinCraft's deck and of the app that is the deck alone.
+const DENIED: &str = "The user denied this from WinCraft's Fleet card.";
+const DENIED_ALONE: &str = "The user denied this from Fleet's card.";
 
-/// The folder of the marks and the held questions.
+/// An app that was only the deck crashed while it held a question: how long
+/// the other one, whose deck comes back then, is asked to hold it instead,
+/// and how often. Longer than `host::step_back` waits.
+const AGAIN_FOR: Duration = Duration::from_secs(5);
+const AGAIN_EVERY: Duration = Duration::from_millis(300);
+
+/// The folder of the marks and the held questions, when this exe is the
+/// hook.
 pub fn state_dir() -> PathBuf {
-    config::data_dir().join("claude-hook")
+    dir_of(app())
 }
 
-/// The running WinCraft, reached by messages to its host window.
-struct Running;
+/// The folders of either app's hook, this app's first.
+pub fn state_dirs() -> Vec<PathBuf> {
+    std::iter::once(state_dir())
+        .chain(other_app::others().map(dir_of))
+        .collect()
+}
+
+fn dir_of(app: &App) -> PathBuf {
+    other_app::data_dir(app).join("claude-hook")
+}
+
+/// The running apps, reached by messages to their host windows.
+#[derive(Default)]
+struct Running {
+    /// The app that holds the question, and its host window.
+    holder: Option<(&'static App, isize)>,
+}
+
+impl Running {
+    fn ask(&mut self, id: &str) -> u64 {
+        // Only the first one: when it does not hold, the user is at the chat
+        // or wants no card, and the other app has no say.
+        let Some((app, hwnd)) = claude_waits::running().into_iter().next() else {
+            return 0;
+        };
+        let secs = claude_hold::ask(hwnd, id);
+        self.holder = (secs > 0).then_some((app, hwnd));
+        secs
+    }
+}
 
 fn target(session: &str) -> String {
     format!("session:{session}")
 }
 
-impl App for Running {
+impl hook::App for Running {
     fn waits(&mut self, session: &str, ask: Ask) {
         let _ = claude_waits::run_as(Kind::Waiting, ask, &target(session));
     }
@@ -54,11 +97,31 @@ impl App for Running {
     }
 
     fn hold(&mut self, id: &str) -> u64 {
-        claude_hold::ask_running(id)
+        self.ask(id)
+    }
+
+    fn holds(&mut self) -> bool {
+        let holder = self.holder.map_or(0, |(_, hwnd)| hwnd);
+        unsafe { IsWindow(holder as HWND) != 0 }
+    }
+
+    fn hold_again(&mut self, id: &str) -> u64 {
+        let start = Instant::now();
+        while start.elapsed() < AGAIN_FOR && !claude_waits::running().is_empty() {
+            let secs = self.ask(id);
+            if secs > 0 {
+                return secs;
+            }
+            std::thread::sleep(AGAIN_EVERY);
+        }
+        0
     }
 
     fn denied(&self) -> &str {
-        &DENIED
+        match self.holder {
+            Some((app, _)) if app.only_plugin().is_some() => DENIED_ALONE,
+            _ => DENIED,
+        }
     }
 }
 
@@ -74,7 +137,7 @@ pub fn run() {
     {
         return;
     }
-    if !claude_waits::running() {
+    if claude_waits::running().is_empty() {
         return;
     }
     let folder = state_dir();
@@ -83,7 +146,7 @@ pub fn run() {
         host: &Pc,
         folder: &folder,
     };
-    if let Some(text) = hook.run(&text, &mut Running) {
+    if let Some(text) = hook.run(&text, &mut Running::default()) {
         let mut out = std::io::stdout().lock();
         let _ = writeln!(out, "{text}");
         let _ = out.flush();

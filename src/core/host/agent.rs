@@ -46,6 +46,30 @@ pub(super) struct PluginRow {
     pub id: String,
     pub name: String,
     pub on: bool,
+    /// The other app of ours that runs it now instead of this one.
+    pub run_by: Option<&'static str>,
+}
+
+impl PluginRow {
+    fn works(&self) -> bool {
+        self.on && self.run_by.is_none()
+    }
+
+    /// Why nothing of the plugin can be run, if so: the message and the
+    /// hint, which ends with `then`.
+    fn stopped(&self, then: &str) -> Option<(String, String)> {
+        match self.run_by {
+            _ if !self.on => Some((
+                format!("{} is off", self.name),
+                format!("wincraft plugin on {}, then {then}", self.id),
+            )),
+            Some(other) => Some((
+                format!("{other} runs {} now", self.name),
+                format!("quit {other}, then {then}; or ask {other} itself"),
+            )),
+            None => None,
+        }
+    }
 }
 
 pub(super) struct HotkeyRow {
@@ -238,7 +262,7 @@ fn cmd_list(target: &dyn Target) -> Value {
             let on = plugins
                 .iter()
                 .find(|plugin| plugin.id == owner)
-                .is_none_or(|plugin| plugin.on || is_toggle(entry.id));
+                .is_none_or(|plugin| plugin.works() || is_toggle(entry.id));
             json!({
                 "name": entry.full_name,
                 "label": entry.label,
@@ -309,12 +333,8 @@ fn cmd_run(target: &mut dyn Target, request: &Request) -> Outcome {
     }
     let owner = owner_of(name);
     if let Some(plugin) = target.plugins().into_iter().find(|p| p.id == owner) {
-        if !plugin.on {
-            return Outcome::reply(agent_door::failed(
-                action,
-                &format!("{} is off", plugin.name),
-                &format!("wincraft plugin on {owner}, then run it again"),
-            ));
+        if let Some((message, hint)) = plugin.stopped("run it again") {
+            return Outcome::reply(agent_door::failed(action, &message, &hint));
         }
     }
     let changes = vec![Change::new(
@@ -377,7 +397,13 @@ fn plugin_list(target: &dyn Target) -> Value {
     let rows: Vec<Value> = target
         .plugins()
         .iter()
-        .map(|plugin| json!({"id": plugin.id, "name": plugin.name, "on": plugin.on}))
+        .map(|plugin| {
+            let mut row = json!({"id": plugin.id, "name": plugin.name, "on": plugin.on});
+            if let Some(other) = plugin.run_by.filter(|_| plugin.on) {
+                row["run_by"] = json!(other);
+            }
+            row
+        })
         .collect();
     json!({ "plugins": rows })
 }

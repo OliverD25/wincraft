@@ -51,6 +51,9 @@ These commands read and change the running Fleet; they answer in JSON with exit 
     plugins: Some(&["claude_deck"]),
 };
 
+/// Every app, for what has to know the other one (`core::other_app`).
+pub static ALL: [&App; 2] = [&WINCRAFT, &FLEET];
+
 /// Fleet's releases are pre-releases until 1.0.0 (tools/release-fleet.ps1
 /// marks them), so a build from before it looks for them and a later one
 /// does not. WinCraft's are never marked, though it is below 1.0.0 too.

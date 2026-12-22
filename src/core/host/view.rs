@@ -1,5 +1,6 @@
 use super::*;
 use crate::core::app::app;
+use crate::core::other_app;
 
 /// The host's entries in the menu of a plugin's icon that is the app's only
 /// one start here, above any id a plugin uses.
@@ -126,6 +127,8 @@ impl Host {
                 let slot = &self.plugins.slots[index];
                 let meta = slot.plugin.metadata();
                 let settings = self.plugins.settings_of(meta.id);
+                let stepped_back = slot.stepped_back && self.plugins.is_switched_on(index);
+                let instead = other_app::alone(meta.id).filter(|_| stepped_back);
                 PluginInfo {
                     id: meta.id.to_string(),
                     name: match app().only_plugin() {
@@ -140,11 +143,14 @@ impl Host {
                     category: meta.category.to_string(),
                     icon: meta.icon.map(str::to_string),
                     enabled: slot.enabled,
+                    stepped_back,
                     config_path: config::plugin_path(meta.id),
                     hotkeys: self.plugins.hotkey_infos(index),
                     fields: field_infos(slot.plugin.as_ref(), &settings),
-                    status: slot.plugin.status(),
-                    page_action: page_button(slot.plugin.as_ref(), index),
+                    status: instead
+                        .map(step_back::line)
+                        .or_else(|| slot.plugin.status()),
+                    page_action: page_button(slot.plugin.as_ref(), index).filter(|_| !stepped_back),
                 }
             })
             .collect();

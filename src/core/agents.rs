@@ -97,10 +97,20 @@ fn places() -> Places {
         settings: folder("CLAUDE_CONFIG_DIR")
             .or(home)
             .map(|folder| folder.join("settings.json")),
-        terminals: (!cfg!(test)).then(|| terminal::dir_in(&claude_hook::state_dir())),
+        terminals: terminal_folders(),
         // No book, no count: tests never read the user's chats.
         book: (!cfg!(test)).then(claude_usage::book_path),
     }
+}
+
+/// The files the hook writes for sessions in a terminal, of either app's
+/// hook. None in a test: it never reads the user's.
+fn terminal_folders() -> Vec<PathBuf> {
+    if cfg!(test) {
+        return Vec::new();
+    }
+    let hooks = claude_hook::state_dirs();
+    hooks.iter().map(|hook| terminal::dir_in(hook)).collect()
 }
 
 /// This PC, as the engine needs it.

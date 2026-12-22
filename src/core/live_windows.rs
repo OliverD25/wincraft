@@ -14,6 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::app::Name;
 use crate::core::appid;
+use crate::core::other_app;
 use crate::core::taskbar_order::Handle;
 use crate::core::virtual_desktops::{self as desktops, Desktop, DesktopId, Reader};
 use crate::core::window_identity::WindowIdentity;
@@ -109,6 +110,13 @@ pub(crate) fn read_one(hwnd: HWND, exe_path: String) -> Read {
 
 /// WinCraft's own windows are never listed: the strip would show itself.
 pub static OWN_EXE: Name = Name::new(|app| app.exe.to_lowercase());
+
+/// Whether this program is the other app of ours. Its windows are left out
+/// too: the deck is the same tool in both.
+fn is_other_app(exe: &str) -> bool {
+    other_app::others().any(|other| other.exe.eq_ignore_ascii_case(exe))
+}
+
 /// Windows' own helper processes. They can own visible windows with titles
 /// (rundll32 hosts the Sound control panel, the shell hosts draw Start,
 /// search, the touch keyboard and the lock screen), but they are not apps a
@@ -134,11 +142,11 @@ pub fn is_system_helper(exe: &str) -> bool {
         .any(|helper| helper.eq_ignore_ascii_case(name))
 }
 
-/// A program whose windows are worth listing: any but WinCraft itself and
-/// Windows' helpers.
+/// A program whose windows are worth listing: any but WinCraft itself, the
+/// other app of ours and Windows' helpers.
 pub fn is_app(exe: &str) -> bool {
     let exe = exe.to_lowercase();
-    !exe.is_empty() && exe != *OWN_EXE && !is_system_helper(&exe)
+    !exe.is_empty() && exe != *OWN_EXE && !is_other_app(&exe) && !is_system_helper(&exe)
 }
 
 /// A desktop in Task View, or "every desktop" for a window shown on all of
@@ -223,6 +231,7 @@ fn placement(hwnd: HWND) -> ([i32; 4], bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::app::tests::as_app;
 
     #[test]
     fn helpers_and_wincraft_are_not_apps_in_any_case_or_as_a_path() {
@@ -231,6 +240,10 @@ mod tests {
         assert!(is_system_helper("C:/Windows/SystemApps/SearchHost.exe"));
         assert!(!is_system_helper("rundll32.exe.bak"));
         assert!(!is_app("WinCraft.exe"));
+        assert!(!is_app("Fleet.exe"), "the deck as an app of its own");
+        as_app(&crate::FLEET, || {
+            assert!(!is_app("fleet.exe") && !is_app("wincraft.exe"));
+        });
         assert!(!is_app(""));
         assert!(!is_app("lockapp.exe"));
         assert!(is_app("chrome.exe"));

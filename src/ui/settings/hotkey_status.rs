@@ -16,6 +16,8 @@ pub enum HotkeyState {
     /// A disabled plugin registers nothing, so its keys are neither live nor
     /// taken.
     PluginOff,
+    /// The plugin stepped back for our other app, which has the keys now.
+    NotUsed,
 }
 
 impl HotkeyState {
@@ -25,6 +27,7 @@ impl HotkeyState {
             HotkeyState::Taken(Some(holder)) => format!("Taken by {holder}"),
             HotkeyState::Taken(None) => "Taken by another app".to_string(),
             HotkeyState::PluginOff => "Plugin is off".to_string(),
+            HotkeyState::NotUsed => "Not used now".to_string(),
         }
     }
 }
@@ -33,12 +36,13 @@ impl HotkeyState {
 /// this is the state of its first press.
 pub fn states(snapshot: &UiSnapshot) -> BTreeMap<String, HotkeyState> {
     let off = |info: &ShortcutInfo| {
-        info.plugin.as_ref().is_some_and(|id| {
-            snapshot
-                .plugins
-                .iter()
-                .any(|plugin| &plugin.id == id && !plugin.enabled)
-        })
+        let id = info.plugin.as_ref()?;
+        let plugin = snapshot.plugins.iter().find(|plugin| &plugin.id == id)?;
+        match (plugin.enabled, plugin.stepped_back) {
+            (true, _) => None,
+            (false, true) => Some(HotkeyState::NotUsed),
+            (false, false) => Some(HotkeyState::PluginOff),
+        }
     };
     let all = &snapshot.shortcuts;
     let mut found = BTreeMap::new();
@@ -46,15 +50,15 @@ pub fn states(snapshot: &UiSnapshot) -> BTreeMap<String, HotkeyState> {
         let Some(keys) = shortcuts::parse(&info.binding) else {
             continue;
         };
-        let state = if off(info) {
-            HotkeyState::PluginOff
+        let state = if let Some(state) = off(info) {
+            state
         } else if info.registered {
             HotkeyState::Registered
         } else {
             let holder = all.iter().find(|other| {
                 other.id != info.id
                     && other.registered
-                    && !off(other)
+                    && off(other).is_none()
                     && shortcuts::parse(&other.binding)
                         .is_some_and(|theirs| hotkeys::same(keys.first, theirs.first))
             });
@@ -76,7 +80,8 @@ pub fn summary(states: &BTreeMap<String, HotkeyState>) -> String {
     let by_app = count(|s| matches!(s, HotkeyState::Taken(None)));
     let by_command = count(|s| matches!(s, HotkeyState::Taken(Some(_))));
     let off = count(|s| matches!(s, HotkeyState::PluginOff));
-    if by_app + by_command + off == 0 {
+    let not_used = count(|s| matches!(s, HotkeyState::NotUsed));
+    if by_app + by_command + off + not_used == 0 {
         return "All hotkeys are working.".to_string();
     }
     let mut parts = Vec::new();
@@ -92,6 +97,9 @@ pub fn summary(states: &BTreeMap<String, HotkeyState>) -> String {
     if off > 0 {
         let noun = if off == 1 { "plugin" } else { "plugins" };
         parts.push(format!("{off} {noun} off"));
+    }
+    if not_used > 0 {
+        parts.push(format!("{not_used} not used now"));
     }
     parts.join(" \u{00B7} ")
 }
@@ -123,6 +131,7 @@ mod tests {
             id: id.to_string(),
             name: id.to_string(),
             enabled,
+            stepped_back: false,
             hotkeys: Vec::new(),
             version: String::new(),
             author: String::new(),

@@ -140,7 +140,8 @@ How WinCraft tells each status:
   (`wincraft.exe --claude-hook`) to your Claude Code settings. A permission
   prompt shows **Needs approval**; a question card, or a reply whose last
   paragraph ends with "?", shows **Asks you**. The row above the button says
-  "Connected to Claude Code" or "Not connected". An older hook of your own
+  "Connected to Claude Code" or "Not connected", or that the connection is
+  broken because the program it starts is gone. An older hook of your own
   can still call `wincraft.exe --waiting` (with `--kind approval` for a
   permission prompt).
 - **A session you run in a terminal**: the same hook writes it down (see
@@ -830,6 +831,27 @@ folder, with "(not listed)". Times are this PC's local time.
   signals.
 - Nothing runs while its window is closed. While it lives in the tray its
   window is hidden, not closed, so it keeps reading (see above).
+
+## With the Fleet app on the same PC
+
+Fleet is also an app of its own, `fleet.exe`. When both are there:
+
+- **Fleet runs the deck.** While it runs, this plugin steps back: its window,
+  its tray icon and its cards go, its hotkeys are free, and its settings page
+  says "Fleet runs the chat list now. Quit Fleet to use it here." A balloon
+  says the same, at most once a day. The plugin's switch stays as it is. When
+  Fleet ends, also by a crash, the plugin comes back within about two seconds.
+  Its window stays closed until you open it.
+- **One connection serves both.** The hook in your Claude Code settings
+  belongs to the app that connected first, and the other one adds none. The
+  row says whose it is: "Connected to Claude Code by Fleet." **Disconnect from
+  Claude Code** stops it for both. When that app was deleted, the row of the
+  other says that the connection is broken, and **Connect to Claude Code**
+  repairs it.
+- **A question is held once**: by Fleet while it runs, else by WinCraft. When
+  Fleet crashes while it holds one, WinCraft's card shows it. When Fleet quits,
+  the question goes to the chat.
+- WindowDeck's cards and QuickJump's chat numbers work as before.
 
 ## Homelab servers
 

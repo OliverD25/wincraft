@@ -41,8 +41,8 @@ When both run:
   once.
 - WinCraft's window tools (the status on WindowDeck's cards, QuickJump's chat
   numbers) go on working from the same data.
-- When Fleet closes, WinCraft's plugin can take the deck back. It does so only if
-  the plugin is on.
+- When Fleet closes or crashes, WinCraft's plugin takes the deck back within
+  about two seconds. It does so only if the plugin is on.
 - Fleet's first start offers to copy groups, favorites, icons and settings from
   WinCraft. It copies and never deletes.
 

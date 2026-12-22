@@ -112,9 +112,11 @@ impl ClaudeDeck {
         let now = clock::now_ms();
         let hold_s = claude_hold::desk().hold();
         if let Ok(mut board) = self.notice.answers.lock() {
-            let dir = board.dir();
-            claude_hold::sweep(&dir, now);
+            for dir in board.dirs() {
+                claude_hold::sweep(dir, now);
+            }
             for id in ids {
+                let dir = board.dir_of(&id);
                 let Some(request) = claude_hold::read_request(&dir, &id) else {
                     continue;
                 };

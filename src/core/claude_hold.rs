@@ -3,7 +3,8 @@
 //! in front, and the one `WM_COPYDATA` between the hook (`--claude-hook`)
 //! and the running WinCraft. The hook sends `HOLD_CODE` with the request's
 //! id as text; WinCraft answers `1 + seconds`, and 1 or 0 means no hold. The
-//! requests are under `%LOCALAPPDATA%\WinCraft\claude-hook\holds\`.
+//! requests are under `%LOCALAPPDATA%\WinCraft\claude-hook\holds\`, or in
+//! Fleet's folder when the hook is Fleet's exe.
 //!
 //! The desk (what is held, who was answered) is a static, because the
 //! `WM_COPYDATA` runs outside the plugins.
@@ -30,9 +31,11 @@ pub fn desk() -> &'static Desk {
     &DESK
 }
 
-/// The folder of the held questions.
-pub fn folder() -> PathBuf {
-    dir_in(&claude_hook::state_dir())
+/// The folders of the held questions, for either app's hook
+/// (`claude_hook::state_dirs`).
+pub fn folders() -> Vec<PathBuf> {
+    let dirs = claude_hook::state_dirs();
+    dirs.iter().map(|dir| dir_in(dir)).collect()
 }
 
 /// What a held request asks. Every request is from Claude Code: its hook
@@ -127,7 +130,11 @@ pub fn front_now(chat: &[isize]) -> FrontNow {
         mouse_on_it,
     );
     FrontNow {
-        front,
+        front: if crate::core::away::hold_any_time() {
+            Front::Other
+        } else {
+            front
+        },
         shows,
         mouse_on_it,
     }
@@ -144,11 +151,10 @@ pub fn secs_from(result: usize) -> u64 {
     result.saturating_sub(1).min(3600) as u64
 }
 
-/// The hook's side: asks the running WinCraft to hold request `id`.
-/// Returns the hold in seconds; 0 when no WinCraft runs or it does not
-/// hold.
-pub fn ask_running(id: &str) -> u64 {
-    claude_waits::send(HOLD_CODE, id).map_or(0, secs_from)
+/// The hook's side: asks the app with this host window to hold request
+/// `id`. Returns the hold in seconds; 0 when it does not hold.
+pub fn ask(hwnd: isize, id: &str) -> u64 {
+    secs_from(claude_waits::send(hwnd, HOLD_CODE, id))
 }
 
 /// The log's detail for "the chat in front": which window was given to

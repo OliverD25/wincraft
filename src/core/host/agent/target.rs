@@ -27,6 +27,7 @@ use crate::core::claude_sessions::now_ms;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
 use crate::core::hotkeys;
+use crate::core::other_app;
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting, ShortcutChange};
@@ -158,12 +159,16 @@ impl Target for Host {
         self.plugins
             .slots
             .iter()
-            .map(|slot| {
+            .enumerate()
+            .map(|(index, slot)| {
                 let meta = slot.plugin.metadata();
                 PluginRow {
                     id: meta.id.to_string(),
                     name: meta.name.to_string(),
-                    on: slot.enabled,
+                    on: self.plugins.is_switched_on(index),
+                    run_by: other_app::alone(meta.id)
+                        .filter(|_| slot.stepped_back)
+                        .map(|other| other.name),
                 }
             })
             .collect()

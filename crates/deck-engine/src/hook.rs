@@ -45,6 +45,17 @@ pub trait App {
     /// how long it does, in seconds; 0 when it does not.
     fn hold(&mut self, id: &str) -> u64;
 
+    /// Whether the app that holds the request still runs.
+    fn holds(&mut self) -> bool {
+        true
+    }
+
+    /// The app that held this request is gone: asks another one, as `hold`
+    /// does. 0 when no app holds it, and then the agent asks itself.
+    fn hold_again(&mut self, _id: &str) -> u64 {
+        0
+    }
+
     /// What the agent reads when the user denied something on the card.
     fn denied(&self) -> &str;
 }

@@ -110,6 +110,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
         WM_APP_PLUGIN => "WM_APP_PLUGIN (plugin request)".to_string(),
         WM_APP_AGENT => "WM_APP_AGENT (agent door request)".to_string(),
         WM_APP_UPDATE => "WM_APP_UPDATE (update result)".to_string(),
+        WM_APP_OTHER => "WM_APP_OTHER (the other app started or ended)".to_string(),
         WM_APP_NOTICE_CLICK => "WM_APP_NOTICE_CLICK (click on the update notice)".to_string(),
         WM_APP_WIN_DIGIT => "WM_APP_WIN_DIGIT (Win and a digit)".to_string(),
         WM_APP_WIN_DOWN => "WM_APP_WIN_DOWN (a Windows key went down)".to_string(),
@@ -135,6 +136,8 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
             BADGE_TIMER => "WM_TIMER (taskbar number badges)".to_string(),
             RETRY_TIMER => "WM_TIMER (redelivery)".to_string(),
             REOPEN_TIMER => "WM_TIMER (palette reopen)".to_string(),
+            OTHER_TIMER => "WM_TIMER (the other app ended)".to_string(),
+            KEYS_TIMER => "WM_TIMER (hotkeys again)".to_string(),
             other => format!("WM_TIMER 0x{other:X}"),
         },
         other => format!("0x{other:04X}"),
@@ -516,6 +519,15 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                     }
                 }
             });
+            0
+        }
+        WM_APP_OTHER => step_back::on_message(hwnd, msg, wparam, lparam),
+        WM_TIMER if wparam == OTHER_TIMER => {
+            step_back::on_other_timer(hwnd, msg, wparam, lparam);
+            0
+        }
+        WM_TIMER if wparam == KEYS_TIMER => {
+            step_back::on_keys_timer();
             0
         }
         WM_APP_UPDATE => {

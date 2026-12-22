@@ -187,20 +187,34 @@ pub fn countdown(ends: u64, now: u64) -> String {
 #[derive(Debug)]
 pub struct Board {
     pub held: Vec<Held>,
-    /// The folder of the holds.
-    dir: PathBuf,
+    /// The folders of the holds: this app's own hook's first, then those of
+    /// other apps the hook may belong to.
+    dirs: Vec<PathBuf>,
 }
 
 impl Board {
     pub fn new(dir: PathBuf) -> Self {
+        Self::over(vec![dir])
+    }
+
+    /// Over more than one folder; there is at least one.
+    pub fn over(dirs: Vec<PathBuf>) -> Self {
         Self {
             held: Vec::new(),
-            dir,
+            dirs,
         }
     }
 
-    pub fn dir(&self) -> PathBuf {
-        self.dir.clone()
+    pub fn dirs(&self) -> &[PathBuf] {
+        &self.dirs
+    }
+
+    /// The folder of this request, or the first when it is in none.
+    pub fn dir_of(&self, id: &str) -> PathBuf {
+        hold::folder_of(&self.dirs, id)
+            .or(self.dirs.first())
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn add(&mut self, held: Held) {
@@ -244,7 +258,7 @@ impl Board {
         let Done::Reply(reply) = done else {
             return None;
         };
-        let dir = self.dir();
+        let dir = self.dir_of(id);
         let held = self.get_mut(id).filter(|held| held.end.is_none())?;
         let sent = hold::answer(&dir, id, &reply);
         let end = match (sent, &reply) {
@@ -270,11 +284,11 @@ impl Board {
         alive: impl Fn(u32) -> bool,
         answered: impl Fn(&str, u64) -> bool,
     ) {
-        let dir = self.dir();
+        let dirs = self.dirs.clone();
         for held in self.held.iter_mut().filter(|held| held.end.is_none()) {
             let end = if now >= held.ends {
                 End::TimedOut
-            } else if !hold::waiting(&dir, &held.id)
+            } else if hold::folder_of(&dirs, &held.id).is_none()
                 || !alive(held.pid)
                 || answered(&held.session, held.started)
             {

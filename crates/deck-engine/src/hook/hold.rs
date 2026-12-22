@@ -3,13 +3,13 @@
 //! user's answer goes back to the agent. In every other case nothing is
 //! printed and nothing waits.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
 use super::{App, Hook};
 use crate::agent::hook::{Asks, HookCall};
-use crate::hold::{self, safe_id, Request};
+use crate::hold::{self, safe_id, Request, Waited};
 
 /// The request's id: the tool call's own id, or, for a request that has
 /// none, the chat, this process and the time.
@@ -51,13 +51,21 @@ impl Hook<'_> {
             at: now,
         };
         hold::write_request(self.host, &folder, &request).ok()?;
-        let secs = app.hold(&id);
-        if secs == 0 {
-            hold::finish(&folder, &id);
-            return None;
+        let mut secs = app.hold(&id);
+        // The agent gives the hook time for one hold, so a second app gets
+        // what is left of it.
+        let until = Instant::now() + Duration::from_secs(secs);
+        while secs > 0 {
+            let left = until.saturating_duration_since(Instant::now());
+            let hold = left.min(Duration::from_secs(secs));
+            match hold::wait(&folder, &id, hold, every, || app.holds()) {
+                Waited::Answered(reply) => return self.agent.answer(asks, &reply, app.denied()),
+                Waited::Nobody => return None,
+                Waited::AppGone => secs = app.hold_again(&id),
+            }
         }
-        let reply = hold::wait(&folder, &id, Duration::from_secs(secs), every)?;
-        self.agent.answer(asks, &reply, app.denied())
+        hold::finish(&folder, &id);
+        None
     }
 }
 

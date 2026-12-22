@@ -274,12 +274,8 @@ pub(super) fn setting_press(target: &mut dyn Target, request: &Request) -> Outco
     }
     let (owner, key) = name.split_once('.').unwrap_or((name, ""));
     if let Some(plugin) = target.plugins().into_iter().find(|p| p.id == owner) {
-        if !plugin.on {
-            return Outcome::reply(agent_door::failed(
-                action,
-                &format!("{} is off", plugin.name),
-                &format!("wincraft plugin on {owner}, then press it again"),
-            ));
+        if let Some((message, hint)) = plugin.stopped("press it again") {
+            return Outcome::reply(agent_door::failed(action, &message, &hint));
         }
     }
     let changes = vec![Change::new(
