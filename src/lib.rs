@@ -214,6 +214,7 @@ pub fn run(this: &'static App) {
         log::error!("panic: {info}");
     }));
 
+    core::renamed::at_start();
     plugins::claude_deck::connect_demo();
     let mut config = Config::load();
 

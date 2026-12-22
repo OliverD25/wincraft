@@ -29,7 +29,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::core::monitors::{self, Rect, Screen};
-use crate::core::{config, instance, key_state, window_place};
+use crate::core::{config, instance, key_state, renamed, window_place};
 use crate::ui::reveal::cover;
 
 use super::maximize;
@@ -63,7 +63,7 @@ type Wake = Arc<dyn Fn() + Send + Sync>;
 static WAKE: Mutex<Option<Wake>> = Mutex::new(None);
 
 pub fn path() -> PathBuf {
-    config::plugins_dir().join("claude_deck.monitors.json")
+    renamed::file("monitors")
 }
 
 /// A monitor's name in the file: its rectangle on the screen. The same

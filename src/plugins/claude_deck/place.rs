@@ -16,7 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     IsIconic, SetWindowPos, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER,
 };
 
-use crate::core::{config, dpi_follow, window_place};
+use crate::core::{config, dpi_follow, renamed, window_place};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
@@ -40,7 +40,7 @@ const MINIMISED: i32 = -32000;
 const SMALLEST: i32 = 60;
 
 pub fn path() -> PathBuf {
-    config::plugins_dir().join("claude_deck.place.json")
+    renamed::file("place")
 }
 
 /// Whether a place can be kept and used again: not minimised, on a

@@ -29,7 +29,7 @@ fn reply(key: &str) -> Item {
 fn every_way_to_read_an_item_writes_the_marks_file() {
     let dir = std::env::temp_dir().join(format!("wincraft-news-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
-    let file = dir.join(FILE);
+    let file = dir.join("news.json");
     let ways: [fn(&mut NewsUi); 4] = [
         |ui| ui.toggle("r1", NOW),
         |ui| ui.read("r1", NOW),

@@ -17,7 +17,7 @@ use deck_engine::chats::ChatId;
 
 use crate::core::agents::engine;
 use crate::core::claude_sessions::{self, Age};
-use crate::core::{config, instance, windows_list};
+use crate::core::{config, instance, renamed, windows_list};
 
 use super::model::{project_folder, Chat, Mark};
 use super::status::{full_text, line_text};
@@ -59,7 +59,7 @@ struct Stored {
 }
 
 pub fn path() -> PathBuf {
-    config::plugins_dir().join("claude_deck.forks.json")
+    renamed::file("forks")
 }
 
 /// The records in the file; none when it is missing or broken.

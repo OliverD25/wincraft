@@ -66,6 +66,7 @@ pub mod raw_input;
 pub mod registry;
 pub mod release_cache;
 pub mod release_notes;
+pub mod renamed;
 pub mod server_jobs;
 pub mod server_mark;
 pub mod session;

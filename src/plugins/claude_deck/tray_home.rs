@@ -20,7 +20,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use crate::core::plugin_tray::OwnTray;
 use crate::core::traits::WinCraftPlugin;
 use crate::core::tray::MenuItem;
-use crate::core::{agents::engine, claude_sessions, claude_windows, config, host, windows_list};
+use crate::core::{
+    agents::engine, claude_sessions, claude_windows, config, host, renamed, windows_list,
+};
 use crate::ui::reveal::{self, Reveal};
 
 use super::front;
@@ -329,8 +331,8 @@ pub(super) fn hide(shared: &mut Shared, state: &mut DeckUi) {
     log::info!("Fleet: hidden in the tray");
 }
 
-/// Fleet notes its first start here, in its data folder.
-const STARTED: &str = "plugins/claude_deck.started.json";
+/// Fleet notes its first start in this file of its own.
+const STARTED: &str = "started";
 
 /// Whether the app starts for the first time ever: then it opens its window,
 /// as an icon in the tray alone looks as if nothing happened. True once per
@@ -338,12 +340,12 @@ const STARTED: &str = "plugins/claude_deck.started.json";
 /// this note existed. Without the note it would open at every start, so a
 /// folder that cannot be written counts as used.
 pub(super) fn first_start(own: &Path) -> bool {
-    let has = |name: &str| own.join(name).exists();
+    let has = |part: &str| renamed::file_in(own, part).exists();
     if has(STARTED) {
         return false;
     }
-    let used = has("plugins/claude_deck.list.json") || has("plugins/claude_deck.place.json");
-    if let Err(err) = config::write_atomic(&own.join(STARTED), "{}") {
+    let used = has("list") || has("place");
+    if let Err(err) = config::write_atomic(&renamed::file_in(own, STARTED), "{}") {
         log::warn!("Fleet: could not note its first start: {err}");
         return false;
     }

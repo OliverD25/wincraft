@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 
 pub use deck_engine::list::store::*;
 
-use crate::core::config;
+use crate::core::{config, renamed};
 
 pub fn path() -> PathBuf {
-    config::plugins_dir().join("claude_deck.list.json")
+    renamed::file("list")
 }
 
 pub fn save(path: &Path, saved: &Saved) {

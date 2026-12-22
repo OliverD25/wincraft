@@ -22,11 +22,9 @@ use deck_engine::engine::Engine;
 use deck_engine::view::news::collect::{Given, Source};
 pub use deck_engine::view::news::{collect, Board, Marks};
 
-use crate::core::config;
+use crate::core::{config, renamed};
 
 use super::window::DeckUi;
-
-const FILE: &str = "claude_deck.news.json";
 
 /// The window's tabs. Servers shows only while a server is listed.
 /// Stats is always last.
@@ -44,7 +42,7 @@ pub enum Tab {
 }
 
 pub fn path() -> PathBuf {
-    config::plugins_dir().join(FILE)
+    renamed::file("news")
 }
 
 /// Writes the marks, without the old ones.

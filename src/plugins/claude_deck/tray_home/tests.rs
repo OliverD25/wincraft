@@ -161,7 +161,7 @@ fn only_the_very_first_start_opens_the_window() {
     assert!(!first_start(&new), "the second start stays in the tray");
 
     std::fs::create_dir_all(used.join("plugins")).unwrap();
-    std::fs::write(used.join("plugins/claude_deck.place.json"), "{}").unwrap();
+    std::fs::write(used.join("plugins/fleet.place.json"), "{}").unwrap();
     assert!(!first_start(&used), "an update of a Fleet in use");
 
     std::fs::write(&blocked, "a file, not a folder").unwrap();

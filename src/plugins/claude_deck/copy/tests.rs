@@ -30,11 +30,11 @@ impl Drop for Pc {
 }
 
 fn write(dir: &Path, name: &str, text: &str) {
-    config::write_atomic(&dir.join(name), text).unwrap();
+    config::write_atomic(&place(dir, name), text).unwrap();
 }
 
 fn json_of(dir: &Path, name: &str) -> Value {
-    serde_json::from_str(&std::fs::read_to_string(dir.join(name)).unwrap()).unwrap()
+    serde_json::from_str(&std::fs::read_to_string(place(dir, name)).unwrap()).unwrap()
 }
 
 /// Every file under `dir` with its text.
@@ -104,7 +104,7 @@ fn the_deck_is_copied_whole_and_wincrafts_files_stay_as_they_are() {
     );
     assert_eq!(files(&pc.wincraft()), before, "WinCraft keeps its own");
 
-    let loaded = store::load(&pc.own().join(LIST)).start();
+    let loaded = store::load(&place(&pc.own(), LIST)).start();
     assert_eq!(loaded, (list(), true));
     let deck = json_of(&pc.own(), DECK);
     assert_eq!(deck["hotkeys"]["open"], "Win+Alt+F9");
@@ -152,6 +152,29 @@ fn a_file_that_cannot_be_used_stops_the_copy_before_anything_is_written() {
         assert!(err.contains(why), "{name}: {err}");
         assert_eq!(files(&pc.0), before, "{name}");
     }
+}
+
+#[test]
+fn an_older_wincraft_has_its_files_under_the_old_name() {
+    let pc = Pc::new("older");
+    let dir = pc.wincraft();
+    let old = |name: &str, text: &str| {
+        config::write_atomic(&dir.join("plugins").join(name), text).unwrap();
+    };
+    old("claude_deck.list.json", &store::text(&list()).unwrap());
+    old(
+        "claude_deck.json",
+        r#"{"settings": {"fade_when_away": true}}"#,
+    );
+    assert!(asks(&pc.own(), &dir));
+    copy(&pc.own(), &dir).unwrap();
+    assert!(pc.own().join("plugins/fleet.list.json").exists());
+    let deck = json_of(&pc.own(), DECK);
+    assert_eq!(deck["settings"]["fade_when_away"], true);
+    assert!(
+        !dir.join("plugins/fleet.json").exists(),
+        "WinCraft's folder is only read"
+    );
 }
 
 #[test]

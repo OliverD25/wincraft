@@ -19,7 +19,7 @@ use serde_json::{json, Map, Value};
 
 use crate::core::app::{app, App};
 use crate::core::traits::{DynamicField, FieldKind, PaletteCommand, Risk};
-use crate::core::{config, host, other_app};
+use crate::core::{config, host, other_app, renamed};
 
 use super::store::{self, Saved, VERSION};
 use super::{favorites, is_the_app, ClaudeDeck, Shared, ID};
@@ -30,18 +30,28 @@ pub const LABEL: &str = "Copy from WinCraft";
 pub const COMMAND_EMPTY: u32 = 9;
 const HELP: &str = "Fleet takes WinCraft's groups, favorites, icons, notes, hidden chats, settings, hotkeys and theme in place of its own. WinCraft keeps its own. What Fleet has now goes to the folder before-copy next to its settings.";
 
-/// The files of the deck in either app's data folder. Only a part of the
+/// The files of the deck in either app's data folder: two of its own, by
+/// their part (`core::renamed`), and the app's settings. Only a part of the
 /// last one is taken (`into_config`).
-const LIST: &str = "plugins/claude_deck.list.json";
-const DECK: &str = "plugins/claude_deck.json";
+const LIST: &str = "list";
+const DECK: &str = "";
 const CONFIG: &str = "config.json";
 /// Fleet's own note of what the user chose.
-const CHOICE: &str = "plugins/claude_deck.copy.json";
+const CHOICE: &str = "copy";
 const BEFORE: &str = "before-copy";
 
 /// Two equal reads this far apart; WinCraft writes its files in a moment.
 const READ_AGAIN: Duration = Duration::from_millis(50);
 const READ_TRIES: usize = 10;
+
+/// Where `what` is in a data folder. WinCraft may be older than Fleet and
+/// have its files under the old name.
+fn place(dir: &Path, what: &str) -> PathBuf {
+    if what == CONFIG {
+        return dir.join(CONFIG);
+    }
+    renamed::file_in(dir, what)
+}
 
 /// WinCraft's data folder; None in WinCraft itself, and when nothing of its
 /// deck is there. A test never looks at the user's.
@@ -55,7 +65,7 @@ fn source() -> Option<(&'static App, PathBuf)> {
 }
 
 fn has_deck(dir: &Path) -> bool {
-    dir.join(LIST).exists() || dir.join(DECK).exists()
+    place(dir, LIST).exists() || place(dir, DECK).exists()
 }
 
 /// Whether the window asks the user now, for these two data folders. It
@@ -66,7 +76,7 @@ fn asks(own: &Path, source: &Path) -> bool {
     }
     match choice(own) {
         Some(state) => state == ASKED,
-        None => !own.join(LIST).exists(),
+        None => !place(own, LIST).exists(),
     }
 }
 
@@ -74,7 +84,7 @@ const ASKED: &str = "asked";
 
 /// The state noted last.
 fn choice(own: &Path) -> Option<String> {
-    let text = std::fs::read_to_string(own.join(CHOICE)).ok()?;
+    let text = std::fs::read_to_string(place(own, CHOICE)).ok()?;
     let choice: Value = serde_json::from_str(&text).ok()?;
     Some(choice["state"].as_str()?.to_string())
 }
@@ -82,7 +92,7 @@ fn choice(own: &Path) -> Option<String> {
 /// `ASKED`, "copied" or "empty".
 fn note_choice(own: &Path, state: &str) {
     let text = json!({ "state": state }).to_string();
-    if let Err(err) = config::write_atomic(&own.join(CHOICE), &text) {
+    if let Err(err) = config::write_atomic(&place(own, CHOICE), &text) {
         log::warn!("Fleet: could not note the choice: {err}");
     }
 }
@@ -91,10 +101,10 @@ fn note_choice(own: &Path, state: &str) {
 type Texts = [Option<String>; 3];
 
 fn read_once(dir: &Path) -> Result<Texts, String> {
-    let read = |name: &str| match std::fs::read_to_string(dir.join(name)) {
+    let read = |what: &str| match std::fs::read_to_string(place(dir, what)) {
         Ok(text) => Ok(Some(text)),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(err) => Err(format!("{name}: {err}")),
+        Err(err) => Err(format!("{}: {err}", place(dir, what).display())),
     };
     Ok([read(LIST)?, read(DECK)?, read(CONFIG)?])
 }
@@ -235,7 +245,7 @@ fn new_texts(own: &Texts, taken: &Taken) -> Result<[(&'static str, String); 3], 
 fn keep_before(own: &Path, texts: &Texts) -> Result<bool, String> {
     let folder = own.join(BEFORE);
     for (name, text) in [LIST, DECK, CONFIG].into_iter().zip(texts) {
-        let kept = folder.join(name);
+        let kept = place(&folder, name);
         match text {
             Some(text) => config::write_atomic(&kept, text)?,
             None if kept.exists() => std::fs::remove_file(&kept)
@@ -255,18 +265,18 @@ fn write_all(
     write: impl Fn(&Path, &str) -> Result<(), String>,
 ) -> Result<(), String> {
     for (at, (name, text)) in new.iter().enumerate() {
-        let Err(err) = write(&own.join(name), text) else {
+        let Err(err) = write(&place(own, name), text) else {
             continue;
         };
         for (at, (name, _)) in new.iter().enumerate().take(at + 1) {
-            let path = own.join(name);
+            let path = place(own, name);
             let back = match &old[at] {
                 Some(text) => config::write_atomic(&path, text),
                 None if path.exists() => std::fs::remove_file(&path).map_err(|err| err.to_string()),
                 None => Ok(()),
             };
             if let Err(err) = back {
-                log::error!("Fleet: could not put {name} back: {err}");
+                log::error!("Fleet: could not put {} back: {err}", path.display());
             }
         }
         return Err(err);

@@ -6,9 +6,8 @@ use std::path::PathBuf;
 
 use deck_engine::time::{day_number, Slot};
 
-use crate::core::{clock, config};
+use crate::core::{clock, renamed};
 
-pub const FILE: &str = "claude_deck.usage.json";
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// The local day and hour of a moment in Unix ms.
@@ -23,7 +22,7 @@ pub fn local_slot(at_ms: u64) -> Slot {
 }
 
 pub fn book_path() -> PathBuf {
-    config::plugins_dir().join(FILE)
+    renamed::file("usage")
 }
 
 #[cfg(test)]

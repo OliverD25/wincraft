@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use deck_engine::agent::Outcome;
 
-use crate::core::config;
+use crate::core::{config, renamed};
 
 use super::super::{Aliases, HostView};
 use super::link::call_name;
@@ -78,7 +78,7 @@ pub struct History {
 }
 
 pub fn path() -> PathBuf {
-    config::plugins_dir().join("claude_deck.server_jobs.json")
+    renamed::file("server_jobs")
 }
 
 pub fn load(path: &Path) -> Vec<Ended> {
