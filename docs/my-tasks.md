@@ -3,16 +3,17 @@
 Updated: 2026-12-22. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 115
+Next number: 116
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [109](#t109) | Quit Fleet once, then install 0.3.0 | 5 min | Part 7, step 1 |
+| [109](#t109) | Quit Fleet once, then install 0.4.0 | 5 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 1, right after part 2 of 109 |
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 1, right after 113 |
+| [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 1, after part 7 of 109 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
@@ -306,7 +307,7 @@ you saw.
 <a id="t109"></a>
 ### 109. Try the Fleet app next to WinCraft (about 5 minutes left)
 
-- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; WinCraft 0.28.0 is public, so part 6 is ready.
+- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; WinCraft 0.30.0 is public, so part 6 is ready.
 - **You do:** quit Fleet once, then install it so that it can update itself.
 - **Next:** Part 7, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -325,7 +326,7 @@ you saw.
    in the tray again.
 - [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
 
-**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.3.0)
+**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.4.0)
 
 Fleet runs, but it is not installed: its log says that updates need
 `fleet.exe --install` once. So it would stay on 0.1.1.
@@ -395,7 +396,7 @@ the top of the page.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.3.0. Checked 2026-12-22: not checked, only the other PC can show it.
+- **State:** Ready to test, on Fleet 0.4.0. Checked 2026-12-22: not checked, only the other PC can show it.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -431,7 +432,7 @@ the top of the page.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.3.0. Checked 2026-12-22: 0.3.0 is public and works on a test copy; your PC still runs 0.1.1.
+- **State:** Ready to test, on Fleet 0.4.0. Checked 2026-12-22: 0.4.0 is public and works on a test copy; your PC still runs 0.1.1.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -439,7 +440,7 @@ the top of the page.
 **Steps**
 
 - [ ] 1. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.3.0. If Fleet is installed already: right-click its tray icon, click
+   version 0.4.0. If Fleet is installed already: right-click its tray icon, click
    **Check for updates** and install the update there.
 - [ ] 2. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
    the taskbar.
@@ -462,14 +463,14 @@ the top of the page.
 <a id="t114"></a>
 ### 114. Fleet full screen: the maximize button (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.3.0. Checked 2026-12-22: 0.3.0 is public and works on a test copy.
+- **State:** Ready to test, on Fleet 0.4.0. Checked 2026-12-22: 0.4.0 is public and works on a test copy.
 - **You do:** make Fleet full screen and small again, in four ways.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Update Fleet: right-click its tray icon and click "Update to v0.3.0". The
+- [ ] 1. Update Fleet: right-click its tray icon and click "Update to v0.4.0". The
    entry says **Check for updates** while Fleet has not seen the new version yet;
    that opens a page that finds it, and you install it there. If Fleet is not installed yet, do part 2 of task 109
    first; it brings the newest version.
@@ -495,3 +496,38 @@ the top of the page.
   tried: the double-click and the keys, because agents do not press keys on your PC.
 
 </details>
+<a id="t115"></a>
+### 115. Nothing of yours is lost after the rename (about 3 minutes)
+
+- **State:** Ready to test, on WinCraft 0.30.0 and Fleet 0.4.0. Checked 2026-12-22: both are public, and a trial with copies of your real files kept everything.
+- **You do:** update both apps and look at your list.
+- **Next:** step 1, right after part 7 of task 109
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft** and press `Enter`.
+   Expect: WinCraft starts again as 0.30.0.
+- [ ] 2. While the Fleet app is quit, press `Win+Alt+X`. Expect: WinCraft's list
+   opens at its old place, with the same groups, icons, notes and favorites.
+- [ ] 3. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
+   version 0.4.0.
+- [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window opens at its old place, with the
+   same groups, icons, notes and favorites.
+- [ ] 5. Only if Fleet or its list is pinned to your taskbar: right-click the pinned
+   icon, click **Unpin from taskbar**, open Fleet and pin it again.
+
+**Report:** "115 done", or what is missing. Nothing is deleted: the old files stay.
+
+**Done when:** steps 2 and 4 show what you had before.
+
+<details><summary>Why and history</summary>
+
+- **Why:** you asked that the old name ClaudeDeck is gone from everything in use.
+  Your saved files moved to new names. This is the last open point of roadmap
+  stage D9 (one name: Fleet).
+- **Agent can check:** `fleet.moved.json` in the `plugins` folder of WinCraft and
+  of Fleet, and the number of groups in `fleet.list.json` (40 on 2026-12-22).
+
+</details>
+
