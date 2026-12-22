@@ -208,6 +208,25 @@ Done when:
 - `Enter` on a terminal session brings its terminal to the front
 Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
 
+## Stage D9: One name: Fleet
+
+Status: planned (planned 2026-12-22; runs after D8's maximize button and before D8's two-part window)
+Size: M
+Goal: the old name ClaudeDeck is gone from everything in use, and nobody loses a group, a note, an icon or a hotkey.
+Scope:
+- the saved files move to new names at the first start; the old ones stay as a backup
+- the hidden id, the agent commands, the names Windows sees and the code folder; old commands still work
+- the documents, the pictures, the website and the design pages
+- a check that stops the old name from coming back
+- old records stay as they are; typing "claudedeck" still finds Fleet
+Done when:
+- the creator's groups, icons, notes, favorites, hotkeys and window place are the same after the update, in WinCraft and in Fleet
+- a failed update followed by a good one loses nothing
+- an old agent command such as `claude_deck.open` still works
+- the check passes and runs before each release
+- the website, both GitHub pages and the design no longer show the old name
+Links: plan [roadmap/stage-D9-one-name.md](roadmap/stage-D9-one-name.md)
+
 ## Stage D8: Two-part window
 
 Status: planned

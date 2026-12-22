@@ -33,7 +33,7 @@ No public text uses "Claude" as the name of our product. The deck is called Flee
 
 ## Decisions (confirmed by the creator, 2026-12-22)
 
-- **The inner id `claude_deck` does not change.** People do not see it, and a rename could lose groups and hotkeys. So nothing has to be moved.
+- (Replaced on 2026-12-22 by [stage D9](stage-D9-one-name.md): the id becomes `fleet`.) **The inner id `claude_deck` does not change.** People do not see it, and a rename could lose groups and hotkeys. So nothing has to be moved.
 - **The plugin inside WinCraft is called Fleet too.** Anthropic's rule covers feature names as well.
 - "ClaudeDeck" stays a hidden search word in the palette and in Settings, so the old name still finds the plugin.
 - Old release notes, done tasks and design copies keep the old name: they are history.
