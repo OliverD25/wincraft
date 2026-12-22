@@ -130,7 +130,10 @@ fn building_the_lines_is_cached_until_the_chats_or_the_view_change() {
     );
     state.saved.hidden.insert("h".into());
     window::build(&mut state, &settings, NOW);
-    assert_eq!(window::listed(&state).len(), state.chats.len() - 1);
+    assert_eq!(
+        window::listed_where(&state, |_| true).len(),
+        state.chats.len() - 1
+    );
     let only_open = Settings {
         only_open: true,
         ..Settings::default()

@@ -10,7 +10,7 @@ use crate::core::ui_bridge::{ArrangeAction, HostRequest};
 use crate::plugins::claude_deck::header::Click;
 use crate::plugins::claude_deck::news::collect::{Item, News};
 use crate::plugins::claude_deck::news::view::{ChatFold, Folds};
-use crate::plugins::claude_deck::news::{load, view, Tab};
+use crate::plugins::claude_deck::news::{view, Marks, Tab};
 use crate::plugins::claude_deck::{mini, Settings};
 
 fn item(key: &str, ago: u64, text: &str, unseen: bool) -> Item {
@@ -21,7 +21,7 @@ fn item(key: &str, ago: u64, text: &str, unseen: bool) -> Item {
         project: Some("beta".into()),
         server: None,
         folder: None,
-        window: Some(1234),
+        window: Some(1234.into()),
         at: NOW - ago,
         text: text.to_string(),
         unseen,
@@ -149,7 +149,7 @@ fn a_click_opens_an_item_and_reads_it_and_open_the_chat_brings_its_window() {
     let painted = deck.settle();
     assert!(!painted.has("Show all"));
     assert!(painted.has("Line 24 of the reply."));
-    let saved = load(deck.state.news.file.as_ref().expect("a file"), NOW);
+    let saved = Marks::load(deck.state.news.file.as_ref().expect("a file"), NOW);
     assert!(saved.has("r1"), "the mark is saved");
     deck.click(painted.at("Line 1 of the reply."));
     assert_eq!(deck.state.news.open, None, "a second click closes it");

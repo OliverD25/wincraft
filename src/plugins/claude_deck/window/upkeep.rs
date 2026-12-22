@@ -150,7 +150,7 @@ pub(in crate::plugins::claude_deck) fn commit(state: &mut DeckUi) {
 }
 
 /// The chats that are not hidden, for the header's counts.
-pub(in crate::plugins::claude_deck) fn listed(state: &DeckUi) -> Vec<Chat> {
+fn listed(state: &DeckUi) -> Vec<Chat> {
     listed_where(state, |_| true)
 }
 

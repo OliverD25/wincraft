@@ -1,27 +1,30 @@
-//! The News items, from the chats and their finished replies. Pure code:
-//! `news::refresh` gathers what it needs.
+//! The news items, from the chats and their finished replies.
 
-use crate::core::claude_turns::Reply;
+use std::collections::{BTreeSet, HashMap};
 
-use super::super::model::{Chat, Mark, DAY_MS};
-use super::super::select;
 use super::{Marks, KEEP_MARKS_MS};
+use crate::agent::{AgentChat, Reply};
+use crate::chats::WindowRef;
+use crate::engine::Engine;
+use crate::list::arrange::hidden_chats;
+use crate::list::model::{Chat, Mark, DAY_MS};
+use crate::list::status::Seen;
 
 /// At most this many replies of one chat in the last 24 hours.
 pub const PER_CHAT: usize = 20;
 
-/// One chat and what the News tab needs of it.
+/// One chat and what the news needs of it.
 pub struct Source<'a> {
     pub chat: &'a Chat,
     /// Its finished replies, oldest first.
     pub replies: &'a [Reply],
-    /// When the user last had the chat open in the Claude app.
+    /// When the user last had the chat open in its app.
     pub focused: Option<u64>,
-    /// The listed server it runs on; None for a PC chat.
+    /// The listed server it runs on; None for a chat on this machine.
     pub server: Option<&'a str>,
 }
 
-/// One line of the tab: a reply, or a chat that waits (pinned).
+/// One item: a reply, or a chat that waits (pinned).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Item {
     /// Stable while the reply is there: the chat's id and the reply's
@@ -36,7 +39,7 @@ pub struct Item {
     pub server: Option<String>,
     /// The chat's folder, where a server chat's terminal opens.
     pub folder: Option<String>,
-    pub window: Option<isize>,
+    pub window: Option<WindowRef>,
     /// When the reply was finished, or since when the chat waits.
     pub at: u64,
     pub text: String,
@@ -47,7 +50,7 @@ pub struct Item {
     pub status: Mark,
 }
 
-/// The tab's items, each part newest first.
+/// All the items, each part newest first.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct News {
     /// The chats that need approval or ask the user.
@@ -80,7 +83,7 @@ pub fn key_of(chat: &str, at: u64) -> String {
 }
 
 /// Whether a reply is unseen: it is under 7 days old, it was not read
-/// here, and (for a PC chat) it finished after the chat was last opened
+/// here, and (for a chat on this machine) it finished after the chat was last opened
 /// in the app.
 pub fn is_unseen(key: &str, at: u64, source: &Source, marks: &Marks, now: u64) -> bool {
     if now.saturating_sub(at) >= KEEP_MARKS_MS || marks.has(key) {
@@ -108,7 +111,7 @@ fn item(source: &Source, key: String, at: u64, text: String) -> Item {
         project: project_of(chat.folder.as_deref()),
         server: source.server.map(str::to_string),
         folder: chat.folder.clone(),
-        window: chat.window.map(isize::from),
+        window: chat.window,
         at,
         text,
         unseen: false,
@@ -123,7 +126,7 @@ pub fn collect(sources: &[Source], marks: &Marks, now: u64) -> News {
     let mut news = News::default();
     for source in sources {
         let chat = source.chat;
-        if select::waits(chat.mark) {
+        if chat.mark.asks_user() {
             let text = chat
                 .full
                 .clone()
@@ -158,4 +161,48 @@ fn reply_item(source: &Source, reply: &Reply, marks: &Marks, now: u64) -> Item {
     let mut item = item(source, key, reply.at, reply.text.clone());
     item.unseen = is_unseen(&item.key, reply.at, source, marks, now);
     item
+}
+
+/// What the news is made of besides what the agents tell of the replies.
+pub struct Given<'a> {
+    pub known: &'a [AgentChat],
+    /// The chats of the list; the hidden ones give no news.
+    pub chats: &'a [Chat],
+    pub hidden: &'a BTreeSet<String>,
+    pub seen: &'a Seen,
+    /// The chats the app adds, such as those on servers.
+    pub more: Vec<Source<'a>>,
+    pub marks: &'a Marks,
+}
+
+impl Engine {
+    /// The news of the listed chats, from what was read last.
+    pub fn news(&self, given: Given, now: u64) -> News {
+        let by_id: HashMap<&str, &AgentChat> = given
+            .known
+            .iter()
+            .map(|known| (known.record.id.key(), known))
+            .collect();
+        let hidden = hidden_chats(given.chats, given.hidden);
+        let mut kept = Vec::new();
+        for (at, chat) in given.chats.iter().enumerate() {
+            let Some(known) = by_id.get(chat.id.key()).filter(|_| !hidden.contains(&at)) else {
+                continue;
+            };
+            let replies = self.replies(&chat.id).unwrap_or_default();
+            let looked = given.seen.evidence(&chat.id).looked_at;
+            kept.push((chat, replies, known.told.focused_at.max(looked)));
+        }
+        let mut sources: Vec<Source> = kept
+            .iter()
+            .map(|(chat, replies, focused)| Source {
+                chat,
+                replies: replies.as_slice(),
+                focused: *focused,
+                server: None,
+            })
+            .collect();
+        sources.extend(given.more);
+        collect(&sources, given.marks, now)
+    }
 }

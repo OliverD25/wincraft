@@ -67,6 +67,11 @@ impl Mark {
         }
     }
 
+    /// Whether the chat waits for the user: it needs approval or asks.
+    pub fn asks_user(self) -> bool {
+        matches!(self, Mark::NeedsApproval | Mark::AsksYou)
+    }
+
     /// Whether the word is bold: the statuses that want the user.
     pub fn bold(self) -> bool {
         matches!(self, Mark::NeedsApproval | Mark::AsksYou | Mark::Failed)
