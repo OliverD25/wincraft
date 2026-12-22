@@ -2,7 +2,7 @@
 //! on the Details tab of its properties.
 
 /// What the exe says about itself. These are the names of `WINCRAFT` in
-/// src/main.rs that Windows reads from the file; another app's exe has a
+/// src/apps.rs that Windows reads from the file; another app's exe has a
 /// block of its own.
 struct Exe {
     name: &'static str,

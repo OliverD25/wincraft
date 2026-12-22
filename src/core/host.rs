@@ -303,7 +303,7 @@ pub struct StartupFlags {
     /// `--restarted`: Windows started WinCraft again after an installer
     /// closed it.
     pub restarted: bool,
-    /// The rest are for test instances only; main.rs leaves them empty
+    /// The rest are for test instances only; `run` leaves them empty
     /// otherwise.
     pub scene: SceneFlags,
 }

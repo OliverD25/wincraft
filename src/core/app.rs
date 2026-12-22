@@ -1,6 +1,6 @@
 //! Which app this exe is: its name, and every name Windows, a file or
-//! another program knows it by. The exe's `main` makes one `App` and sets it
-//! before anything else; the rest of the code asks `app()`.
+//! another program knows it by. The exe's `main` gives `run` one `App`, which
+//! is set before anything else; the rest of the code asks `app()`.
 //!
 //! WinCraft is the only app today. Fleet, the deck as an app of its own, is
 //! built from the same code with another value (docs/roadmap, stage D4), so
@@ -128,7 +128,7 @@ pub fn app() -> &'static App {
     #[cfg(test)]
     return APP.get().copied().unwrap_or(&crate::WINCRAFT);
     #[cfg(not(test))]
-    APP.get().expect("main sets the app before anything else")
+    APP.get().expect("run sets the app before anything else")
 }
 
 /// A name made from the app's value the first time it is asked for, and

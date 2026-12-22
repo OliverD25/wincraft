@@ -100,7 +100,7 @@ fn logon_time() -> Option<i64> {
     Some(time)
 }
 
-/// How this WinCraft was started, read once in main.rs.
+/// How this WinCraft was started, read once in lib.rs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StartKind {
     /// Started with `--from-task`: by the logon task, or the Run key that
