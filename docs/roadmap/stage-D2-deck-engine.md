@@ -1,8 +1,8 @@
 # Stage D2 'Deck engine'
 
-> **Planned** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** waits for stage D1.
-> **Blocked by:** stage D1
+> **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
+> **Now:** steps 1 and 2 of 9 are done; step 3 (neutral types) is being built.
+> **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -10,7 +10,7 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| ⬜ | the engine has no Windows code, and its tests also pass on Linux | not started |
+| 🟡 | the engine has no Windows code, and its tests also pass on Linux | holds for the code moved so far: 88 tests on Windows and in WSL (2026-12-22) |
 | ⬜ | Claude Code is connected only through its adapter | not started |
 | ⬜ | the deck in WinCraft works as before | not started |
 
@@ -76,5 +76,6 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 
 - 2026-12-22 · planned as detailed
 - 2026-12-22 · adjusted after stage D1: D1 changed only texts, plus one new thing, the old-name search (`former_name` in src/core/traits.rs), which stays in WinCraft. No step changes. WSL has Rust and a C compiler, so the Linux tests run there. Saving the demo scene as a test is now part of step 1.
+- 2026-12-22 · steps 1 and 2 done: crate `deck-engine`, `tools/engine-linux.ps1`, the golden list in src/plugins/claude_deck/tests/golden.txt. Stayed in the app: writing files (`write_atomic`), local time, window matching, the readers' statics
 
 </details>
