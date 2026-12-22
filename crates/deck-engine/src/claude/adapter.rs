@@ -12,6 +12,7 @@ use super::turns::{context, Turn};
 use super::{card, hook, links, tail, terminals, tools, Claude, AGENT};
 use crate::agent::event::Event;
 use crate::agent::hook::{Asks, HookCall};
+use crate::agent::session::SessionBook;
 use crate::agent::tokens::TokenCount;
 use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, SessionEnd, Told};
 use crate::card::approval::Wants;
@@ -181,6 +182,11 @@ impl Agent for Claude {
     fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
         let reader = Claude::tokens(self)?;
         Some(reader)
+    }
+
+    fn sessions(&self) -> Option<Arc<dyn SessionBook>> {
+        let book = self.session_book()?;
+        Some(book)
     }
 
     fn short_model<'a>(&self, model: &'a str) -> &'a str {

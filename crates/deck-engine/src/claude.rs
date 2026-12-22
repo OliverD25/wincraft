@@ -13,6 +13,10 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 /// The short name of this agent in a `ChatId`.
 pub const AGENT: &str = "claude-code";
 
+/// The file in the folder of `Places::book` with what was read of single
+/// sessions.
+const SESSIONS_FILE: &str = "claude_deck.sessions.json";
+
 mod adapter;
 mod bell;
 mod card;
@@ -20,6 +24,7 @@ mod hook;
 pub mod jobs;
 pub mod launches;
 mod links;
+mod session_book;
 pub mod sessions;
 mod setting;
 pub mod tail;
@@ -37,6 +42,7 @@ pub use links::chat_link;
 
 use crate::host::Host;
 use crate::terminal;
+use session_book::Sessions;
 use sessions::files::SessionFiles;
 use sessions::{Popout, Session};
 use setting::Setting;
@@ -63,12 +69,14 @@ pub struct Places {
 pub struct Claude {
     places: Places,
     host: Arc<dyn Host>,
-    files: SessionFiles,
+    files: Arc<SessionFiles>,
     terminals: Terminals,
     pub transcripts: Transcripts,
     setting: Setting,
     /// The one reader of tokens, while someone holds it.
     tokens: Mutex<Weak<Reader>>,
+    /// The one reader of single sessions, while someone holds it.
+    book: Mutex<Weak<Sessions>>,
     reading: AtomicBool,
     stop: AtomicBool,
 }
@@ -87,11 +95,12 @@ impl Claude {
         Claude {
             places,
             host,
-            files: SessionFiles::default(),
+            files: Arc::default(),
             terminals: Terminals::default(),
             transcripts: Transcripts::default(),
             setting: Setting::default(),
             tokens: Mutex::new(Weak::new()),
+            book: Mutex::new(Weak::new()),
             reading: AtomicBool::new(false),
             stop: AtomicBool::new(false),
         }
@@ -111,10 +120,7 @@ impl Claude {
     /// The `cliSessionId` of the chat with this session id, which names its
     /// transcript. None when the chat is not known or has none yet.
     fn cli_of(&self, id: &str) -> Option<String> {
-        if let Some(session) = id.strip_prefix(terminal::PREFIX) {
-            return Some(session.to_string());
-        }
-        self.files.cli_of(id)
+        cli_of(&self.files, id)
     }
 
     /// Starts reading the files again on a thread of its own, unless a read
@@ -189,4 +195,31 @@ impl Claude {
         *shared = Arc::downgrade(&reader);
         Some(reader)
     }
+
+    /// The reader of one session at a time, shared in the same way. What it
+    /// read is kept next to the counted tokens.
+    pub fn session_book(&self) -> Option<Arc<Sessions>> {
+        let mut shared = self.book.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(book) = shared.upgrade() {
+            return Some(book);
+        }
+        let projects = self.places.projects.clone()?;
+        let kept = self.places.book.as_ref()?.with_file_name(SESSIONS_FILE);
+        let files = Arc::clone(&self.files);
+        let book = Arc::new(Sessions::start(
+            projects,
+            kept,
+            Box::new(move |id| cli_of(&files, id)),
+            Arc::clone(&self.host),
+        ));
+        *shared = Arc::downgrade(&book);
+        Some(book)
+    }
+}
+
+fn cli_of(files: &SessionFiles, id: &str) -> Option<String> {
+    if let Some(session) = id.strip_prefix(terminal::PREFIX) {
+        return Some(session.to_string());
+    }
+    files.cli_of(id)
 }

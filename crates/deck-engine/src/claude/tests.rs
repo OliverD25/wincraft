@@ -138,6 +138,28 @@ fn all_who_ask_share_one_token_reader_and_it_ends_with_the_last() {
 }
 
 #[test]
+fn a_look_at_a_chat_reads_the_session_behind_it() {
+    let made = Made::new("book");
+    made.session("a", false);
+    made.claude.read_now();
+    let line = r#"{"parentUuid":"p","isSidechain":false,"type":"user","message":{"role":"user","content":"Go"},"origin":{"kind":"human"},"timestamp":"2026-12-22T08:00:00.000Z"}"#;
+    let file = made.root.join("projects/folder/cli-a.jsonl");
+    std::fs::write(file, format!("{line}\n")).unwrap();
+    let agent: Arc<dyn crate::agent::Agent> = made.claude.clone();
+    let book = agent.sessions().expect("a book");
+    book.look("local_a");
+    let until = std::time::Instant::now() + Duration::from_secs(20);
+    while book.latest("local_a").is_none_or(|stats| stats.counting) {
+        assert!(std::time::Instant::now() < until, "no answer");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(book.latest("local_a").unwrap().started_ms.is_some());
+    assert!(Arc::ptr_eq(&book, &agent.sessions().unwrap()), "one reader");
+    drop(book);
+    assert!(made.claude.book.lock().unwrap().upgrade().is_none());
+}
+
+#[test]
 fn the_reading_flag_is_cleared_when_the_read_panics() {
     static FLAG: AtomicBool = AtomicBool::new(true);
     let result = std::thread::spawn(|| {
