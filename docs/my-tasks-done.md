@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 102. Approve or change Fleet's constitution (added 2026-12-22, done 2026-12-22): approved after changes: Fast is 3, Yours to extend is 4; docs/fleet/CONSTITUTION.md.
 - 108. Let me create the public Fleet repository (added 2026-12-22, done 2026-12-22): the user said "Use my login"; https://github.com/OliverD25/fleet and Fleet 0.1.1 are public, the page has its download button.
 - 99. Restart Chrome and put its windows back (added 2026-12-21, done 2026-12-21): user marked done on 0.24.3; restart notice, order and names.
 - 98. Check that a held question reaches the phone when you are away (added 2026-12-18, done 2026-12-21): user marked done on 0.24.2.

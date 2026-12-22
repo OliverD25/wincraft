@@ -173,8 +173,8 @@ when the deck has its own contributors, or when its releases block WinCraft's.
 
 Each stage's plan is adjusted after the stage before it is done, before its
 first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
-[fleet/relation.md](fleet/relation.md). Fleet's constitution is a draft:
-[fleet/constitution-draft.md](fleet/constitution-draft.md).
+[fleet/relation.md](fleet/relation.md). Fleet has its own
+constitution, adopted 2026-12-22: [fleet/CONSTITUTION.md](fleet/CONSTITUTION.md).
 
 ## Stage D1: New name
 

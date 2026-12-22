@@ -24,6 +24,9 @@ Roadmap: [docs/roadmap.md](docs/roadmap.md)
 
 ## The other documents
 
+- [docs/fleet/CONSTITUTION.md](docs/fleet/CONSTITUTION.md): the goal and the ten
+  principles of the Fleet app. Read it before work on Fleet. It is protected in
+  the same way: no edit without the creator's yes in chat.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to write a plugin, the code rules,
   the checks, and how to test next to a running WinCraft without touching it.
   Read its "Rules" and "Testing next to your own WinCraft" sections before

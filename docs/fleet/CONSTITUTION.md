@@ -1,9 +1,10 @@
-# Fleet: Project Constitution (draft)
+# Fleet: Project Constitution
 
-> **Status: draft, not adopted.** Written on 2026-12-22 from the creator's
-> answers, and changed the same day: "Fast" and "Yours to extend" are new. It
-> counts only after the creator approves the text. Until then the
-> WinCraft [Constitution](../../CONSTITUTION.md) also guides Fleet's code.
+> **Status: protected.** This document sets the goal and the principles of
+> Fleet. No part of it, wording or content, may be changed without explicit
+> approval from the project creator.
+>
+> Adopted: 2026-12-22
 
 ## Main goal
 
