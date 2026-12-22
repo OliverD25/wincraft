@@ -15,14 +15,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
+| [117](#t117) | The update button in Fleet, and the Alt+Tab switch | 3 min | Part C, step 1 |
+| [107](#t107) | A real Codex chat and its approval | 10 min | Part B, step 9, right after 117 |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [107](#t107) | A real Codex approval | the fix: a Codex chat in a terminal shows no row |
-| [117](#t117) | The update button in Fleet's own window | the first Fleet version after 0.6.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -109,9 +109,9 @@ wrong.
 <a id="t107"></a>
 ### 107. Try real terminal sessions and a real Codex approval (about 10 minutes left)
 
-- **State:** Wait: deploy of the fix for Codex rows. Checked 2026-12-22: Codex is connected and trusted, but its chat shows no row.
+- **State:** Ready to test, after 117 (it installs the fix). Checked 2026-12-22: Fleet 0.6.1 with the fix is public; read-only, it found your real Codex chat and its terminal window.
 - **You do:** connect Codex, start it in a terminal and answer one approval.
-- **Next:** Part B, step 9, after the fix
+- **Next:** Part B, step 9, right after 117
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -122,7 +122,7 @@ Open Fleet with `Win+Alt+X` first.
 
 - [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
-**Part B. Codex** (Wait: deploy of the fix)
+**Part B. Codex.** State: Ready to test, with Fleet 0.6.1.
 
 Connect:
 
@@ -133,7 +133,7 @@ Trust the hook:
 - [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
 
 To start Codex again, type in Windows Terminal
-`mkdir -Force $env:TEMPleet-test; cd $env:TEMPleet-test; codex`
+`mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex`
 and press `Enter`.
 
 Try it:
@@ -181,7 +181,7 @@ you saw.
   need you: the `claude` command in the terminal is signed out, and Codex asks
   a person once to trust a new hook. These are the three open points of the
   roadmap stage "Terminal sessions and Codex" (D3).
-- **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Sent to WinCraft-Fleet.
+- **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Fixed in Fleet 0.6.1 (54dfde3a).
 - **History:** 2026-12-22: the texts are for the Fleet app. When it is quit, the same steps work in WinCraft, and the balloon says WinCraft.
 
 </details>
@@ -357,10 +357,10 @@ you saw.
 </details>
 
 <a id="t117"></a>
-### 117. Fleet 0.6.0: one-step update, one click, task times (about 2 minutes left)
+### 117. Fleet 0.6.0: one-step update, one click, task times (about 3 minutes left)
 
-- **State:** Wait: deploy of the first Fleet version after 0.6.0. Checked 2026-12-22: parts A and B done.
-- **You do:** update Fleet once from its own window.
+- **State:** Ready to test. Checked 2026-12-22: Fleet 0.6.1 is public; parts A and B done.
+- **You do:** update Fleet once from its own window, then try the new Alt+Tab switch.
 - **Next:** Part C, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
@@ -369,14 +369,22 @@ you saw.
 - [x] Part A: Fleet updated from WinCraft's palette (2026-12-22; your word)
 - [x] Part B: one click and the task times (2026-12-22; your word)
 
-**Part C: from Fleet's own window.** State: Wait: the first Fleet version after 0.6.0.
-You need to have 0.6.0 (Part A) when that version comes out.
+**Part C: from Fleet's own window.** State: Ready to test.
 
 - [ ] 1. Open Fleet with `Win+Alt+X` and pick a chat. Expect: at the top right, left of
-   the gear, the button **Update to** with the new version.
+   the gear, the button **Update to 0.6.1**. It can take a while until Fleet has looked for the new
+   version: right-click its tray icon and click **Check for updates** to do it at once.
 - [ ] 2. Click the button, or press `Ctrl+U`. Expect: the panel shows the download, the
    window closes, and it opens again at the same place with the same chat picked.
 - [ ] 3. Look at the top right again. Expect: the button is gone.
+
+**Part D: the Alt+Tab switch.** State: Ready to test, after Part C.
+
+- [ ] 1. In Fleet press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** (under
+   **Stay on top**). Expect: Fleet's window stays where it is, its taskbar button goes
+   away, and `Alt+Tab` does not list Fleet.
+- [ ] 2. Click the same row again. Expect: the taskbar button and the `Alt+Tab` entry are
+   back.
 
 **Report:** "117 done", or the step that looked wrong.
 
