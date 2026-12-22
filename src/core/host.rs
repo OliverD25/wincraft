@@ -59,7 +59,7 @@ use crate::search::{self, Router, SearchProvider};
 use crate::store::github::{self, Release};
 use crate::ui;
 
-mod agent;
+pub(crate) mod agent;
 mod api;
 mod arrange;
 mod bindings;

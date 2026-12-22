@@ -23,7 +23,7 @@ use crate::core::layered::{compose, faces, font, text_mask, utf16, Image, Layere
 use crate::core::theme;
 use crate::search::icons;
 
-const CLASS_NAME: &str = "WinCraftRestoreNotice";
+pub(crate) const CLASS_NAME: &str = "WinCraftRestoreNotice";
 /// Every line the panel shows starts with who is speaking: it is a small
 /// window of its own, and the person should know which program it is.
 const TITLE: &str = "WinCraft \u{b7} Putting your windows back \u{2014} please wait";

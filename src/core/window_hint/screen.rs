@@ -23,9 +23,9 @@ use super::{
     ring, ring_box, strength, Before, Dir, Hint, Ring, EDGE_GAP, GLOW_HOLD_MS, PILL_HOLD_MS,
 };
 
-const GLOW_CLASS: &str = "WinCraftWindowHintGlow";
-const PILL_CLASS: &str = "WinCraftWindowHintPill";
-const TEST_CLASS: &str = "WinCraftWindowHintTest";
+pub(crate) const GLOW_CLASS: &str = "WinCraftWindowHintGlow";
+pub(crate) const PILL_CLASS: &str = "WinCraftWindowHintPill";
+pub(crate) const TEST_CLASS: &str = "WinCraftWindowHintTest";
 /// About 60 pictures a second while it fades.
 const TICK_MS: u32 = 16;
 /// A window still minimised this long after the jump gets no glow.

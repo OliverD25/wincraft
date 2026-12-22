@@ -22,7 +22,7 @@ use crate::core::{
     autostart, config, host, install, instance, logging, package, quit, tips, update, wide,
 };
 
-const SINGLE_INSTANCE_MUTEX: &str = r"Local\WinCraft.SingleInstance";
+pub(crate) const SINGLE_INSTANCE_MUTEX: &str = r"Local\WinCraft.SingleInstance";
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();

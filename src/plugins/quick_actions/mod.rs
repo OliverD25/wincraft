@@ -44,8 +44,8 @@ use system::{Live, ReadOnly, System, WM_APP_BIN_DONE};
 
 pub const ID: &str = "quick_actions";
 const NAME: &str = "QuickActions";
-const CLASS_NAME: &str = "WinCraftQuickActions";
-const NOTICE_CLASS: &str = "WinCraftQuickActionsNotice";
+pub(crate) const CLASS_NAME: &str = "WinCraftQuickActions";
+pub(crate) const NOTICE_CLASS: &str = "WinCraftQuickActionsNotice";
 
 /// The tray menu's "Keep awake" tick.
 const TRAY_KEEP_AWAKE: u32 = 1;

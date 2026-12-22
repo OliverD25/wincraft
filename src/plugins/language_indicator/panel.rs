@@ -20,7 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 use crate::core::layered::{compose, faces, font, text_mask, utf16, Image, Layered, Run};
 use crate::core::theme;
 
-const CLASS_NAME: &str = "WinCraftLanguagePanel";
+pub(crate) const CLASS_NAME: &str = "WinCraftLanguagePanel";
 
 /// Sizes in logical pixels, scaled by the monitor's DPI.
 const PAD_X: f32 = 24.0;

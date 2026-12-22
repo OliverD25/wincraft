@@ -15,7 +15,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::wide;
 
-const CLASS_NAME: &str = "WinCraftDimOverlay";
+pub(crate) const CLASS_NAME: &str = "WinCraftDimOverlay";
 const HOVER_TIMER_ID: usize = 1;
 const HOVER_TIMER_MS: u32 = 100;
 /// Window extra slot 0 holds the HMONITOR this overlay covers.

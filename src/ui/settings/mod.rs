@@ -523,7 +523,7 @@ impl Settings {
         let shared = Arc::clone(&self.shared);
         let palette_hwnd = self.palette_hwnd;
         let mut builder = egui::ViewportBuilder::default()
-            .with_title("WinCraft")
+            .with_title(super::TITLE)
             .with_inner_size([1024.0, 640.0])
             .with_min_inner_size([720.0, 480.0]);
         if let Some(icon) = icon {
@@ -546,7 +546,7 @@ impl Settings {
             let tokens = Tokens::get(ui.ctx());
 
             if *window == 0 {
-                *window = find_window("WinCraft", palette_hwnd);
+                *window = find_window(super::TITLE, palette_hwnd);
             }
             if *raise && *window != 0 {
                 *raise = false;

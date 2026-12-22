@@ -20,7 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::wide;
 
-const CLASS_NAME: &str = "WinCraftLanguageShellHook";
+pub(crate) const CLASS_NAME: &str = "WinCraftLanguageShellHook";
 
 /// A change of input language worth showing.
 #[derive(Clone, Copy, Debug, PartialEq)]

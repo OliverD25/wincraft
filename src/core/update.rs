@@ -45,7 +45,7 @@ pub const STALE_EXES: [&str; 5] = [
     "wincraft.stale4.exe",
     "wincraft.stale5.exe",
 ];
-const DOWNLOADS: &str = "https://github.com/OliverD25/wincraft/releases/download/";
+pub(crate) const DOWNLOADS: &str = "https://github.com/OliverD25/wincraft/releases/download/";
 /// Far above the real exe; a server that sends more is not sending WinCraft.
 const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -107,7 +107,7 @@ pub const HEALTHY_AFTER: Duration = Duration::from_secs(30);
 /// How long the old version waits for that signal; twice the above, for a
 /// slow start on a busy PC.
 pub const HANDOVER_WAIT: Duration = Duration::from_secs(60);
-const HEALTHY_EVENT: &str = r"Local\WinCraft.Healthy";
+pub(crate) const HEALTHY_EVENT: &str = r"Local\WinCraft.Healthy";
 
 pub fn now_secs() -> u64 {
     SystemTime::now()
@@ -244,7 +244,7 @@ impl Fetch for Web {
     ) -> Result<(), String> {
         let agent = ureq::Agent::config_builder()
             .timeout_global(Some(DOWNLOAD_TIMEOUT))
-            .user_agent(concat!("WinCraft/", env!("CARGO_PKG_VERSION")))
+            .user_agent(github::USER_AGENT)
             .build()
             .new_agent();
         let mut response = agent.get(url).call().map_err(|err| format!("{err}"))?;

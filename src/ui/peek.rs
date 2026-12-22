@@ -27,7 +27,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use crate::core::wide;
 use crate::ui::dwm_thumbs::{self, Placement, Thumbnail};
 
-const CLASS_NAME: &str = "WinCraftPeek";
+pub(crate) const CLASS_NAME: &str = "WinCraftPeek";
 /// How long the mouse rests on a card before its window is shown.
 pub const REST: Duration = Duration::from_millis(250);
 /// About 55 % black.

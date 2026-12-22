@@ -31,8 +31,8 @@ pub use health::note_instance_lock;
 use health::Queried;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const VALUE_NAME: &str = "WinCraft";
-const TASK_NAME: &str = "WinCraft";
+pub(crate) const VALUE_NAME: &str = "WinCraft";
+pub(crate) const TASK_NAME: &str = "WinCraft";
 
 /// The command line Windows gives WinCraft when it starts it again after an
 /// update. The program's own name is not part of it.
@@ -167,7 +167,7 @@ fn xml_unescape(text: &str) -> String {
 
 /// The task's definition. The trigger and the principal both name the user:
 /// without that a non-admin user gets "Access is denied" for a logon task.
-fn task_xml(user: &str, exe: &Path) -> String {
+pub(crate) fn task_xml(user: &str, exe: &Path) -> String {
     let user = xml_escape(user);
     let command = xml_escape(&exe.to_string_lossy());
     let folder = exe.parent().map(|dir| xml_escape(&dir.to_string_lossy()));

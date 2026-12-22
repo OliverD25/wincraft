@@ -1,6 +1,6 @@
-mod detect;
+pub(crate) mod detect;
 mod names;
-mod panel;
+pub(crate) mod panel;
 
 use std::collections::BTreeMap;
 

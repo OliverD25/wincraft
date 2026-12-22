@@ -9,7 +9,7 @@ mod press;
 pub mod probe;
 mod rows;
 mod shared;
-mod window;
+pub(crate) mod window;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -33,7 +33,7 @@ use crate::core::{host, instance, shortcuts, wide};
 use shared::{Handle, WM_APP_SCAN};
 
 const ID: &str = "shortcut_detector";
-const CLASS_NAME: &str = "WinCraftShortcutDetector";
+pub(crate) const CLASS_NAME: &str = "WinCraftShortcutDetector";
 const ACTION_OPEN: u32 = 1;
 const OPEN_ACTION: &str = "open_window";
 /// The default before 0.20.16, which QuickJump took over.

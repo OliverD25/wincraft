@@ -14,7 +14,8 @@ use crate::core::instance;
 use crate::core::release_cache;
 use crate::store::github::{self, Asset, Release};
 
-const RELEASES_PAGE_LATEST: &str = "https://github.com/OliverD25/wincraft/releases/latest";
+pub(crate) const RELEASES_PAGE_LATEST: &str =
+    "https://github.com/OliverD25/wincraft/releases/latest";
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Points a test instance's fallback at a local fake of the releases page.
 /// Ignored without `WINCRAFT_INSTANCE`.
@@ -121,7 +122,7 @@ pub fn tag_from_location(location: &str) -> Result<Option<String>, String> {
 pub fn latest_tag_by_redirect(page: &str) -> Result<Option<String>, CheckError> {
     let agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
-        .user_agent(concat!("WinCraft/", env!("CARGO_PKG_VERSION")))
+        .user_agent(github::USER_AGENT)
         .max_redirects(0)
         .http_status_as_error(false)
         .build()

@@ -18,7 +18,7 @@ use crate::ui::taskbar_badges;
 use super::draw::{self, Picture};
 use super::{Content, End, Frame, Timeline};
 
-const CLASS_NAME: &str = "WinCraftChordTip";
+pub(crate) const CLASS_NAME: &str = "WinCraftChordTip";
 /// About 30 pictures a second while the dots move.
 const TICK_MS: u32 = 33;
 /// Between the tip and the top of the taskbar.

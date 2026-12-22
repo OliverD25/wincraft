@@ -68,7 +68,7 @@ pub use strip::*;
 use window::*;
 
 /// Unique, so the strip's window can be found among the UI thread's windows.
-const TITLE: &str = "WinCraft Arrange";
+pub(crate) const TITLE: &str = "WinCraft Arrange";
 
 const PADDING: f32 = 12.0;
 /// Small enough that a group of 15+ windows fits on one screen.

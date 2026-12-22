@@ -24,7 +24,7 @@ const SEND_TIMEOUT_MS: u32 = 5_000;
 /// that reads every window can take a few seconds.
 pub const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
 
-const CLASS_NAME: &str = "WinCraftAgentClient";
+pub(crate) const CLASS_NAME: &str = "WinCraftAgentClient";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SendError {

@@ -58,7 +58,7 @@ const MOST_REPLY_BYTES: usize = 8 * 1024 * 1024;
 
 const WM_JOB: u32 = WM_APP + 1;
 const DEBOUNCE_TIMER: usize = 1;
-const CLASS_NAME: &str = "WinCraftEverythingReply";
+pub(crate) const CLASS_NAME: &str = "WinCraftEverythingReply";
 
 /// Why there are no rows, in words for the person.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

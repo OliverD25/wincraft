@@ -19,7 +19,7 @@ use crate::core::taskbar::Button;
 use crate::core::taskbar_number::badge_text;
 use crate::core::theme;
 
-const CLASS_NAME: &str = "WinCraftTaskbarBadge";
+pub(crate) const CLASS_NAME: &str = "WinCraftTaskbarBadge";
 
 /// Sizes in logical pixels, scaled by the monitor's DPI.
 const BADGE_HEIGHT: f32 = 20.0;

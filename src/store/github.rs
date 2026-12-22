@@ -4,18 +4,23 @@ use crate::core::instance;
 use crate::core::release_cache::{self, Answer};
 use crate::store::release_lookup::{self, CheckError};
 
-const RAW_BASE: &str = "https://raw.githubusercontent.com/OliverD25/wincraft/main";
-const RELEASES_LATEST: &str = "https://api.github.com/repos/OliverD25/wincraft/releases/latest";
-const RELEASES_BY_TAG: &str = "https://api.github.com/repos/OliverD25/wincraft/releases/tags/";
+pub(crate) const RAW_BASE: &str = "https://raw.githubusercontent.com/OliverD25/wincraft/main";
+pub(crate) const RELEASES_LATEST: &str =
+    "https://api.github.com/repos/OliverD25/wincraft/releases/latest";
+pub(crate) const RELEASES_BY_TAG: &str =
+    "https://api.github.com/repos/OliverD25/wincraft/releases/tags/";
+pub(crate) const USER_AGENT: &str = concat!("WinCraft/", env!("CARGO_PKG_VERSION"));
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Points a test instance's update check at a local fake of the releases
 /// API. Ignored without `WINCRAFT_INSTANCE`.
 pub const RELEASES_ENV: &str = "WINCRAFT_RELEASES_URL";
 
+pub(crate) const INDEX_ENV: &str = "WINCRAFT_INDEX_URL";
+
 pub fn index_url() -> String {
     // Pointing this at a host that does not resolve is how the offline path
     // gets tested without unplugging anything.
-    std::env::var("WINCRAFT_INDEX_URL").unwrap_or_else(|_| format!("{RAW_BASE}/plugins.json"))
+    std::env::var(INDEX_ENV).unwrap_or_else(|_| format!("{RAW_BASE}/plugins.json"))
 }
 
 pub fn readme_url(path: &str) -> String {
@@ -42,7 +47,7 @@ fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
         // GitHub's API rejects requests without one.
-        .user_agent(concat!("WinCraft/", env!("CARGO_PKG_VERSION")))
+        .user_agent(USER_AGENT)
         .build()
         .new_agent()
 }
@@ -64,7 +69,7 @@ pub fn get(url: &str) -> Result<String, String> {
 pub fn get_if_changed(url: &str, etag: Option<&str>) -> Result<Answer, CheckError> {
     let agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
-        .user_agent(concat!("WinCraft/", env!("CARGO_PKG_VERSION")))
+        .user_agent(USER_AGENT)
         .http_status_as_error(false)
         .build()
         .new_agent();

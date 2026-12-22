@@ -16,7 +16,7 @@ pub(super) use crate::plugins::claude_deck::icons::cli::{Kind as IconKind, Plan 
 mod find;
 mod hotkey;
 mod icons;
-pub(super) mod notice;
+pub(crate) mod notice;
 #[cfg(test)]
 mod parity;
 mod pins;

@@ -31,7 +31,7 @@ pub const EXE_NAME: &str = "wincraft.exe";
 pub const DIR_ENV: &str = "WINCRAFT_INSTALL_DIR";
 /// The copy waits here until the running WinCraft has closed, so a failed
 /// copy changes nothing.
-const STAGED: &str = "wincraft.install.tmp";
+pub(crate) const STAGED: &str = "wincraft.install.tmp";
 
 /// Exit codes of `--install` and `--uninstall`.
 pub const DONE: i32 = 0;

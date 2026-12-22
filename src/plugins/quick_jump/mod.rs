@@ -16,7 +16,7 @@ mod keys;
 mod list;
 mod live;
 mod matching;
-mod notice;
+pub(crate) mod notice;
 mod picker;
 mod pictures;
 mod pins;
@@ -58,7 +58,7 @@ use wait::Mode;
 
 pub const ID: &str = "quick_jump";
 const NAME: &str = "QuickJump";
-const CLASS_NAME: &str = "WinCraftQuickJump";
+pub(crate) const CLASS_NAME: &str = "WinCraftQuickJump";
 
 const ACTION_JUMP: u32 = 1;
 const ACTION_PIN: u32 = 2;

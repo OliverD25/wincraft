@@ -27,8 +27,8 @@ pub(super) const LATE_START_MS: u64 = 60_000;
 /// Wakes the plugin when the notice heard the mouse.
 pub(super) const OFFER_POST_ID: usize = 0x4C4B_0003;
 const NAME: &str = "LayoutKeeper";
-const LISTEN_CLASS: &str = "WinCraftLayoutKeeperListen";
-const NOTICE_CLASS: &str = "WinCraftLayoutKeeperNotice";
+pub(crate) const LISTEN_CLASS: &str = "WinCraftLayoutKeeperListen";
+pub(crate) const NOTICE_CLASS: &str = "WinCraftLayoutKeeperNotice";
 const PUT_BACK: &str = "Put back";
 const DEFAULT_RESTORE_KEY: &str = "Win+Alt+L";
 

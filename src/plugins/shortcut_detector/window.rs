@@ -35,7 +35,7 @@ use super::shared::{Handle, Shared};
 use super::{lnk, nearby, press};
 
 pub const WINDOW_ID: &str = "detector";
-const TITLE: &str = "WinCraft \u{b7} Shortcut manager";
+pub(crate) const TITLE: &str = "WinCraft \u{b7} Shortcut manager";
 const SIZE: [f32; 2] = [760.0, 560.0];
 const MIN_SIZE: [f32; 2] = [560.0, 400.0];
 

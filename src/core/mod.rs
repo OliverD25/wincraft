@@ -51,6 +51,8 @@ pub mod monitor_list;
 pub mod monitors;
 pub mod notice;
 pub mod open_timing;
+#[cfg(test)]
+mod outside_names;
 pub mod package;
 pub mod panel_look;
 pub mod path_command;
