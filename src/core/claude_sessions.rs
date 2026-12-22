@@ -13,11 +13,13 @@
 
 use std::time::Duration;
 
+mod card;
 mod matching;
 mod read;
 #[cfg(test)]
 mod tests;
 
+pub use card::{card_after, Card, OnServer, Status};
 pub use deck_engine::age::*;
 pub use deck_engine::claude::sessions::*;
 pub use deck_engine::time::now_ms;

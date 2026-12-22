@@ -15,6 +15,8 @@ use super::listed::listed;
 use super::store::{Colour, Saved};
 use super::tree::{families, Family, Tree};
 
+pub use deck_engine::claude::sessions::project_folder;
+
 pub const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// A chat's status, as its mark shows it. `chat` gives Needs approval, Asks
@@ -216,16 +218,6 @@ pub fn chat_after(
         context: None,
         away: None,
     }
-}
-
-/// The repository a folder belongs to: a worktree under
-/// `<repo>\.claude\worktrees\` counts as the repository itself.
-pub fn project_folder(folder: &str) -> Option<String> {
-    let folder = folder.trim().replace('/', "\\");
-    let lower = folder.to_lowercase();
-    let cut = lower.find("\\.claude\\worktrees\\").unwrap_or(folder.len());
-    let folder = folder[..cut].trim_end_matches('\\');
-    (!folder.is_empty()).then(|| folder.to_string())
 }
 
 /// What a group of this folder is called: its last part.

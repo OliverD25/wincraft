@@ -1,11 +1,5 @@
 use super::*;
 
-const MIN: u64 = 60_000;
-
-const HOUR_MS: u64 = 60 * MIN;
-
-const DAY_MS: u64 = 24 * HOUR_MS;
-
 const FULL: &str = r#"{
     "sessionId": "local_1",
     "cliSessionId": "cli-1",
@@ -103,7 +97,7 @@ fn missing_or_odd_fields_mean_no_value_not_a_failure() {
     let session = parse_fast(r#"{"title": "Only a title"}"#).expect("parses");
     assert_eq!(session.title, "Only a title");
     assert_eq!(session.last_activity, None);
-    assert_eq!(status(&session), None);
+    assert_eq!(doing(&session), None);
     // A time written as text counts as missing, and the rest still reads.
     let session = parse_fast(r#"{"title": "T", "lastTurnEdgeAt": "soon", "lastActivityAt": 7}"#)
         .expect("parses");
@@ -141,40 +135,15 @@ fn working_lasts_until_the_edge_that_ends_the_turn() {
     // The edge that starts the turn: a little before or after the message.
     for edge in [99_000, 100_000, 100_027, 101_104, 102_999] {
         s.last_turn_edge = Some(edge);
-        assert_eq!(status(&s), Some(Status::Working), "edge {edge}");
+        assert_eq!(doing(&s), Some(Doing::Working), "edge {edge}");
     }
     // The edge that ends it, 3 s or more later.
     for edge in [103_000, 105_575, 149_658] {
         s.last_turn_edge = Some(edge);
-        assert_eq!(status(&s), Some(Status::Idle), "edge {edge}");
+        assert_eq!(doing(&s), Some(Doing::Idle), "edge {edge}");
     }
     s.latest_user = None;
-    assert_eq!(status(&s), None);
-}
-
-#[test]
-fn a_waiting_mark_wins_over_working_and_idle() {
-    let mut working = session("Chat", &[], 10);
-    working.latest_user = Some(200);
-    working.last_turn_edge = Some(100);
-    let card_now = card(Some(&working), Some(150), (0, None));
-    assert_eq!(card_now.status, Some(Status::Waiting));
-    assert_eq!(card_now.since, Some(150));
-    assert_eq!(card_now.last_activity, Some(10));
-
-    let card_now = card(Some(&working), None, (0, None));
-    assert_eq!(card_now.status, Some(Status::Working));
-    assert_eq!(card_now.since, Some(200));
-
-    let idle = session("Chat", &[], 10);
-    assert_eq!(
-        card(Some(&idle), None, (0, None)).status,
-        Some(Status::Idle)
-    );
-    assert_eq!(card(Some(&idle), None, (0, None)).since, None);
-    // No session, but the hook said it waits.
-    assert_eq!(card(None, Some(5), (0, None)).status, Some(Status::Waiting));
-    assert_eq!(card(None, None, (0, None)), Card::default());
+    assert_eq!(doing(&s), None);
 }
 
 fn popout(id: &str, title: &str, width: i32, height: i32) -> Popout {
@@ -206,33 +175,28 @@ fn idle_session() -> Session {
 
 #[test]
 fn a_running_job_turns_idle_into_background_since_the_oldest_job() {
-    let got = card(Some(&idle_session()), None, (2, Some(7_000)));
-    assert_eq!(got.status, Some(Status::Background));
+    let got = activity(&idle_session(), (2, Some(7_000)), Transcript::default());
+    assert_eq!(got.doing, Some(Doing::Background));
     assert_eq!(got.since, Some(7_000));
     assert_eq!(got.jobs, 2);
-    assert_eq!(got.last_activity, Some(20_000));
 }
 
 #[test]
 fn idle_without_jobs_stays_idle() {
-    let got = card(Some(&idle_session()), None, (0, None));
-    assert_eq!(got.status, Some(Status::Idle));
+    let got = activity(&idle_session(), (0, None), Transcript::default());
+    assert_eq!(got.doing, Some(Doing::Idle));
     assert_eq!(got.jobs, 0);
 }
 
 #[test]
-fn waiting_and_working_win_over_background() {
+fn working_wins_over_background() {
     let working = Session {
         latest_user: Some(20_000),
         last_turn_edge: Some(20_000),
         ..Session::default()
     };
-    let got = card(Some(&working), None, (1, Some(5)));
-    assert_eq!(got.status, Some(Status::Working));
-    assert_eq!(got.jobs, 0);
-    let got = card(Some(&idle_session()), Some(9_000), (1, Some(5)));
-    assert_eq!(got.status, Some(Status::Waiting));
-    assert_eq!(got.since, Some(9_000));
+    let got = activity(&working, (1, Some(5)), Transcript::default());
+    assert_eq!(got.doing, Some(Doing::Working));
     assert_eq!(got.jobs, 0);
 }
 
@@ -255,26 +219,17 @@ fn a_turn_shorter_than_the_start_edge_ends_by_the_transcript() {
     let mut s = session("Chat", &[], 10);
     s.latest_user = Some(1_797_265_860_125);
     s.last_turn_edge = Some(1_797_265_863_096);
-    assert_eq!(status(&s), Some(Status::Working));
-    assert_eq!(
-        status_after(&s, Transcript::default()),
-        Some(Status::Working)
-    );
+    assert_eq!(doing(&s), Some(Doing::Working));
+    assert_eq!(doing_after(&s, Transcript::default()), Some(Doing::Working));
     // The transcript's last reply is older than the message: still working.
     assert_eq!(
-        status_after(&s, ended(1_797_265_000_000)),
-        Some(Status::Working)
+        doing_after(&s, ended(1_797_265_000_000)),
+        Some(Doing::Working)
     );
-    assert_eq!(
-        status_after(&s, ended(1_797_265_863_058)),
-        Some(Status::Idle)
-    );
+    assert_eq!(doing_after(&s, ended(1_797_265_863_058)), Some(Doing::Idle));
     // With a background job it is Background, as any idle chat.
-    let got = card_after(Some(&s), None, (1, Some(5)), ended(1_797_265_863_058));
-    assert_eq!(got.status, Some(Status::Background));
-    // A waiting mark still wins.
-    let got = card_after(Some(&s), Some(9), (0, None), ended(1_797_265_863_058));
-    assert_eq!(got.status, Some(Status::Waiting));
+    let got = activity(&s, (1, Some(5)), ended(1_797_265_863_058));
+    assert_eq!(got.doing, Some(Doing::Background));
 }
 
 #[test]
@@ -285,10 +240,10 @@ fn a_turn_the_app_marks_open_is_working_from_its_start() {
     let s = parse(text).unwrap();
     assert_eq!(s.turn_open, Some(1_797_300_107_883));
     // The edge is far after the user's last message, which alone reads Idle.
-    assert_eq!(status(&s), Some(Status::Working));
+    assert_eq!(doing(&s), Some(Doing::Working));
     // A transcript whose last turn ended does not override the app's mark.
-    let got = card_after(Some(&s), None, (0, None), ended(1_797_300_100_000));
-    assert_eq!(got.status, Some(Status::Working));
+    let got = activity(&s, (0, None), ended(1_797_300_100_000));
+    assert_eq!(got.doing, Some(Doing::Working));
     assert_eq!(got.since, Some(1_797_300_107_883));
 }
 
@@ -307,20 +262,17 @@ fn an_open_turn_with_nothing_new_for_30_minutes_is_idle() {
         .at(now)
     };
     assert_eq!(
-        status_after(&s, checked(wrote + STALE_MS)),
-        Some(Status::Working)
+        doing_after(&s, checked(wrote + STALE_MS)),
+        Some(Doing::Working)
     );
-    let got = card_after(Some(&s), None, (0, None), checked(wrote + STALE_MS + 1));
-    assert_eq!(got.status, Some(Status::Idle));
+    let got = activity(&s, (0, None), checked(wrote + STALE_MS + 1));
+    assert_eq!(got.doing, Some(Doing::Idle));
     assert_eq!(got.since, None);
     // A job still running makes it Background, as any idle chat.
-    let got = card_after(Some(&s), None, (1, Some(7)), checked(wrote + STALE_MS + 1));
-    assert_eq!(got.status, Some(Status::Background));
+    let got = activity(&s, (1, Some(7)), checked(wrote + STALE_MS + 1));
+    assert_eq!(got.doing, Some(Doing::Background));
     // Without the time of the check, the limit is not used.
-    assert_eq!(
-        status_after(&s, Transcript::default()),
-        Some(Status::Working)
-    );
+    assert_eq!(doing_after(&s, Transcript::default()), Some(Doing::Working));
 }
 
 #[test]
@@ -330,16 +282,16 @@ fn a_compact_is_working_until_its_records_are_written() {
     let mut s = session("Chat", &[], 10);
     s.latest_user = Some(1_797_263_300_000);
     s.last_turn_edge = Some(1_797_265_232_846);
-    assert_eq!(status(&s), Some(Status::Idle));
+    assert_eq!(doing(&s), Some(Doing::Idle));
     let running = Transcript {
         ended: Some(1_797_263_499_086),
         taken: Some(1_797_265_232_847),
         ..Transcript::default()
     };
-    let got = card_after(Some(&s), None, (0, None), running);
-    assert_eq!(got.status, Some(Status::Working));
+    let got = activity(&s, (0, None), running);
+    assert_eq!(got.doing, Some(Doing::Working));
     assert_eq!(got.since, Some(1_797_265_232_847));
     // Once its records are written, nothing is taken any more: Idle.
-    let got = card_after(Some(&s), None, (0, None), ended(1_797_265_265_184));
-    assert_eq!(got.status, Some(Status::Idle));
+    let got = activity(&s, (0, None), ended(1_797_265_265_184));
+    assert_eq!(got.doing, Some(Doing::Idle));
 }
