@@ -243,7 +243,7 @@ Scope:
 Done when:
 - a task is done from the first step to the report with the keyboard alone, and with the mouse alone
 - after a restart of Fleet, Continue opens the same step
-- a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile
+- ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
 - the creator did three real tasks in Fleet without opening VS Code
 Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
