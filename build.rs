@@ -1,3 +1,37 @@
+//! Stamps the exe with the build date, its icons and the facts Windows shows
+//! on the Details tab of its properties.
+
+/// What the exe says about itself. These are the names of `WINCRAFT` in
+/// src/main.rs that Windows reads from the file; another app's exe has a
+/// block of its own.
+struct Exe {
+    name: &'static str,
+    /// The exe's file name without ".exe".
+    id: &'static str,
+    /// "<publisher>.<name>", the exe's name in its manifest.
+    assembly: &'static str,
+    description: &'static str,
+    company: &'static str,
+    copyright: &'static str,
+    page: &'static str,
+    /// The exe's own icon, resource 1.
+    icon: &'static str,
+    /// The tray icon, resource 2.
+    tray_icon: &'static str,
+}
+
+const EXE: Exe = Exe {
+    name: "WinCraft",
+    id: "wincraft",
+    assembly: "OliverD25.WinCraft",
+    description: "WinCraft - Windows 11 tray utilities",
+    company: "WinCraft open-source project",
+    copyright: "Copyright (c) 2026 OliverD25. MIT License.",
+    page: "https://github.com/OliverD25/wincraft",
+    icon: "assets/wincraft.ico",
+    tray_icon: "assets/wincraft-tray.ico",
+};
+
 /// Days since 1970-01-01 to a civil date, so the About page can say when the
 /// exe was built without pulling in a date crate.
 fn civil_from_days(days: i64) -> (i64, u32, u32) {
@@ -25,26 +59,23 @@ fn main() {
     // An exe that names its maker and purpose looks less like malware to
     // antivirus heuristics; Defender's ML flagged the bare 0.20.27 build.
     let mut res = winresource::WindowsResource::new();
-    res.set_icon_with_id("assets/wincraft.ico", "1");
-    res.set_icon_with_id("assets/wincraft-tray.ico", "2");
-    res.set("ProductName", "WinCraft");
+    res.set_icon_with_id(EXE.icon, "1");
+    res.set_icon_with_id(EXE.tray_icon, "2");
+    res.set("ProductName", EXE.name);
     res.set(
         "FileDescription",
-        "WinCraft - Windows 11 tray utilities (open source)",
+        &format!("{} (open source)", EXE.description),
     );
-    res.set("CompanyName", "WinCraft open-source project");
-    res.set(
-        "LegalCopyright",
-        "Copyright (c) 2026 OliverD25. MIT License.",
-    );
-    res.set("OriginalFilename", "wincraft.exe");
-    res.set("InternalName", "wincraft");
-    res.set("Comments", "https://github.com/OliverD25/wincraft");
+    res.set("CompanyName", EXE.company);
+    res.set("LegalCopyright", EXE.copyright);
+    res.set("OriginalFilename", &format!("{}.exe", EXE.id));
+    res.set("InternalName", EXE.id);
+    res.set("Comments", EXE.page);
     res.set_manifest(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        &r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="OliverD25.WinCraft" version="1.0.0.0" processorArchitecture="*"/>
-  <description>WinCraft - Windows 11 tray utilities</description>
+  <assemblyIdentity type="win32" name="{assembly}" version="1.0.0.0" processorArchitecture="*"/>
+  <description>{description}</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
@@ -68,9 +99,11 @@ fn main() {
                         processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/>
     </dependentAssembly>
   </dependency>
-</assembly>"#,
+</assembly>"#
+            .replace("{assembly}", EXE.assembly)
+            .replace("{description}", EXE.description),
     );
     res.compile().unwrap();
-    println!("cargo:rerun-if-changed=assets/wincraft.ico");
-    println!("cargo:rerun-if-changed=assets/wincraft-tray.ico");
+    println!("cargo:rerun-if-changed={}", EXE.icon);
+    println!("cargo:rerun-if-changed={}", EXE.tray_icon);
 }
