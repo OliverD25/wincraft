@@ -10,14 +10,14 @@ use std::process::{Command, Stdio};
 
 use std::os::windows::process::CommandExt;
 
-use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
 use windows_sys::Win32::Security::Authentication::Identity::{GetUserNameExW, NameSamCompatible};
 use windows_sys::Win32::System::Recovery::{
     RegisterApplicationRestart, RESTART_NO_CRASH, RESTART_NO_HANG,
 };
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ,
-    KEY_WRITE, REG_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY,
+    HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
@@ -43,32 +43,49 @@ pub const RESTARTED_FLAG: &str = "--restarted";
 /// start at sign-in can be told from a start by hand.
 pub const FROM_TASK_FLAG: &str = "--from-task";
 
-fn open(write: bool) -> Option<HKEY> {
-    let access = if write {
-        KEY_READ | KEY_WRITE
-    } else {
-        KEY_READ
-    };
+/// The Run key, or `None` when it is not there: Windows makes it only when the
+/// first program asks for a start at sign-in, so a new PC can be without it.
+fn open(path: &str) -> Result<Option<HKEY>, String> {
+    let mut key: HKEY = std::ptr::null_mut();
+    let access = KEY_READ | KEY_WRITE;
+    match unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, wide(path).as_ptr(), 0, access, &mut key) } {
+        ERROR_SUCCESS => Ok(Some(key)),
+        ERROR_FILE_NOT_FOUND => Ok(None),
+        status => {
+            log::warn!("cannot open the Run registry key (error {status})");
+            Err(format!("cannot open the Run registry key (error {status})"))
+        }
+    }
+}
+
+fn open_or_make(path: &str) -> Result<HKEY, String> {
     let mut key: HKEY = std::ptr::null_mut();
     let status = unsafe {
-        RegOpenKeyExW(
+        RegCreateKeyExW(
             HKEY_CURRENT_USER,
-            wide(RUN_KEY).as_ptr(),
+            wide(path).as_ptr(),
             0,
-            access,
+            std::ptr::null(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_READ | KEY_WRITE,
+            std::ptr::null(),
             &mut key,
+            std::ptr::null_mut(),
         )
     };
     if status == ERROR_SUCCESS {
-        Some(key)
+        Ok(key)
     } else {
-        log::warn!("cannot open the Run registry key (error {status})");
-        None
+        Err(format!("cannot open the Run registry key (error {status})"))
     }
 }
 
 fn write_run_value(exe: &Path) -> Result<(), String> {
-    let key = open(true).ok_or_else(|| "cannot open the Run registry key".to_string())?;
+    write_run_value_in(RUN_KEY, exe)
+}
+
+fn write_run_value_in(path: &str, exe: &Path) -> Result<(), String> {
+    let key = open_or_make(path)?;
     let command = wide(&format!("\"{}\" {FROM_TASK_FLAG}", exe.display()));
     let status = unsafe {
         RegSetValueExW(
@@ -90,13 +107,19 @@ fn write_run_value(exe: &Path) -> Result<(), String> {
 
 /// Whether there was a value to remove.
 fn remove_run_value() -> Result<bool, String> {
-    let key = open(true).ok_or_else(|| "cannot open the Run registry key".to_string())?;
+    remove_run_value_in(RUN_KEY)
+}
+
+fn remove_run_value_in(path: &str) -> Result<bool, String> {
+    let Some(key) = open(path)? else {
+        return Ok(false);
+    };
     let status = unsafe { RegDeleteValueW(key, wide(&instance::name(&VALUE_NAME)).as_ptr()) };
     unsafe { RegCloseKey(key) };
     match status {
         ERROR_SUCCESS => Ok(true),
-        // ERROR_FILE_NOT_FOUND: already the state the caller asked for.
-        2 => Ok(false),
+        // Already the state the caller asked for.
+        ERROR_FILE_NOT_FOUND => Ok(false),
         _ => Err(format!("registry write failed (error {status})")),
     }
 }
@@ -579,6 +602,22 @@ mod tests {
 
     const INSTALLED: &str = r"C:\Users\Ann\AppData\Local\Programs\WinCraft\wincraft.exe";
     const DEV: &str = r"E:\code\wincraft\target\release\wincraft.exe";
+
+    /// GitHub's clean Windows had no Run key, and `--uninstall` failed there.
+    #[test]
+    fn a_pc_without_the_run_key_has_nothing_to_remove_and_gets_the_key_when_needed() {
+        use windows_sys::Win32::System::Registry::RegDeleteKeyW;
+
+        let path = format!(r"Software\WinCraft-test-run-{}", std::process::id());
+        assert_eq!(remove_run_value_in(&path), Ok(false));
+        assert_eq!(open(&path), Ok(None), "looking must not make the key");
+
+        assert_eq!(write_run_value_in(&path, Path::new(EXE)), Ok(()));
+        assert_eq!(remove_run_value_in(&path), Ok(true));
+        assert_eq!(remove_run_value_in(&path), Ok(false));
+        unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, wide(&path).as_ptr()) };
+        assert_eq!(open(&path), Ok(None));
+    }
 
     #[test]
     fn another_copy_can_neither_make_nor_remove_the_task() {

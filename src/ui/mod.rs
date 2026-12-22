@@ -24,7 +24,7 @@ use crate::core::traits::{PluginWindow, WindowFrame};
 use crate::core::ui_bridge::{
     HostChannel, HostRequest, MonitorRect, UiChannel, UiCommand, UiSnapshot,
 };
-use crate::core::{detailed, raw_input};
+use crate::core::{config, detailed, raw_input, wide};
 use crate::search::Router;
 use crate::ui::arrange::Arrange;
 use crate::ui::palette::{Outcome, Palette};
@@ -105,7 +105,40 @@ fn run(
     );
     if let Err(err) = result {
         log::error!("the UI thread stopped: {err}");
+        say_no_windows(&no_windows_text(&err.to_string()));
     }
+}
+
+/// Without this the app would sit in the tray and a click would do nothing.
+fn no_windows_text(err: &str) -> String {
+    let app = app();
+    let why = if err.to_lowercase().contains("opengl") {
+        "It needs a graphics driver with OpenGL 2.0 or newer. Install the \
+         newest driver of your graphics card"
+    } else {
+        "Restart the PC"
+    };
+    format!(
+        "{name} cannot show its windows on this PC. {why}, then start {name} again.\n\n\
+         What went wrong: {err}\nThe log: {log}",
+        name = app.name,
+        log = config::log_path().display()
+    )
+}
+
+/// Windows' own message box, because nothing of ours can be drawn.
+fn say_no_windows(text: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        MessageBoxW, MB_ICONERROR, MB_OK, MB_SETFOREGROUND,
+    };
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            wide(text).as_ptr(),
+            wide(app().name).as_ptr(),
+            MB_OK | MB_ICONERROR | MB_SETFOREGROUND,
+        )
+    };
 }
 
 fn report_palette_window(cc: &eframe::CreationContext<'_>, to_host: &Arc<HostChannel>) -> isize {
@@ -727,5 +760,22 @@ impl eframe::App for App {
         if !self.quitting {
             self.to_host.send(HostRequest::Exit);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pc_that_cannot_draw_gets_a_message_that_names_the_app_and_the_fix() {
+        let text = no_windows_text("egui_glow: OpenGL: egui_glow requires opengl 2.0+. ");
+        assert!(text.starts_with("WinCraft cannot show its windows on this PC."));
+        assert!(text.contains("newest driver of your graphics card, then start WinCraft again"));
+        assert!(text.contains("wincraft.log"), "{text}");
+
+        let other = no_windows_text("no event loop");
+        assert!(!other.contains("OpenGL"), "{other}");
+        assert!(other.contains("Restart the PC, then start WinCraft again"));
     }
 }

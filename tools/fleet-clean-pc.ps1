@@ -71,7 +71,16 @@ $log = Get-Content -Raw "$data\fleet.log"
 Assert (-not ($log -match 'panic')) 'no crash in its log'
 ($log -split "`n") | Where-Object { $_ -match 'WARN|ERROR' } | Select-Object -First 20 | Out-Host
 
+# GitHub's machine has no graphics driver, so nothing can be drawn there. Then
+# Fleet must say so in a message box, and still work and close.
+if ($log -match 'the UI thread stopped') {
+    $title = (Get-Process -Id $first[0].Id).MainWindowTitle
+    Assert ($title -eq 'Fleet') 'no graphics driver here: Fleet says so in a message'
+    Write-Host 'note  its windows could not be tried on this machine'
+}
+
 $gone = Invoke-Fleet $installed '--uninstall'
+$gone.Text | Out-Host
 Assert ($gone.Code -eq 0) '--uninstall ended well'
 Start-Sleep -Seconds 3
 Assert ((Get-Fleet).Count -eq 0) 'Fleet is closed'
