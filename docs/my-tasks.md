@@ -3,15 +3,16 @@
 Updated: 2026-12-22. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 118
+Next number: 119
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Time | Next |
 |---|---|---|---|
+| [118](#t118) | Bring Fleet back: Defender removed it by mistake | 5 min | Part A, step 1; do this first |
 | [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
-| [107](#t107) | A real Codex chat and approval | 3 min | step 13; steps 11 and 12 wait |
+| [107](#t107) | A real Codex chat and approval | 3 min | step 13, after 118; steps 11 and 12 wait |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
@@ -377,5 +378,58 @@ you saw.
 
 - **History:** 2026-12-22: you saw no button. Fleet looks for a new version once an hour,
   and opening its window does not make it look. Sent to WinCraft-Fleet.
+
+</details>
+
+<a id="t118"></a>
+### 118. Bring Fleet back: Defender removed it by mistake (about 5 minutes)
+
+- **State:** Ready. Checked 2026-12-22, 22:37: `fleet.exe` 0.6.1 is in Defender's quarantine since 22:36.
+- **You do:** restore Fleet in Windows Security, then report the false alarm to Microsoft.
+- **Next:** Part A, step 1
+- **Kind:** click · **Added:** 2026-12-22 (PC)
+- **Check first:** if `%LOCALAPPDATA%\Programs\Fleet` holds `fleet.exe`, Part A is done.
+
+**Steps**
+
+**Part A: restore.** State: Ready.
+
+- [ ] 1. Open the Start menu, type "Windows Security", press `Enter`.
+- [ ] 2. Click **Virus & threat protection**, then **Protection history**.
+- [ ] 3. Click the entry of 2026-12-22, 22:36. Its affected items must name
+   `AppData\Local\Programs\Fleet\fleet.exe`. Leave the two entries of 20:38 with
+   `Temp\fleet-update-test` alone: they are old test copies.
+- [ ] 4. Click **Actions**, then **Restore** (or **Allow on device**, when only that is
+   there). Answer the Windows question with **Yes**.
+- [ ] 5. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs with your
+   list. If it is not found, tell this chat.
+
+**Part B: report the false alarm.** State: Ready, after Part A.
+
+- [ ] 1. Open https://www.microsoft.com/wdsi/filesubmission, choose **Home customer** and
+   sign in with your Microsoft account.
+- [ ] 2. Choose the file `%LOCALAPPDATA%\Programs\Fleet\fleet.exe`.
+- [ ] 3. Choose **Incorrectly detected as malware/malicious**, detection name
+   `Trojan:Win32/Bearfoos.B!ml`, and paste this text. Then send the form.
+
+   ```text
+   fleet.exe 0.6.1 is my own free and open source app (MIT), a window that lists coding
+   agent chats. Source: https://github.com/OliverD25/wincraft
+   Release: https://github.com/OliverD25/fleet/releases/tag/v0.6.1
+   SHA-256: 017582b4faea985d99d53874de956e446b219cd9866a617d2af8f2598a995a9f
+   Defender removed it on 2026-12-22 as Trojan:Win32/Bearfoos.B!ml. It is not signed yet.
+   It uses global hotkeys and updates itself from GitHub after a checksum check.
+   ```
+
+**Report:** "118 done", or the step that looked different.
+
+**Done when:** Fleet runs again and the report is sent.
+
+<details><summary>Why and history</summary>
+
+- **Why:** Defender guesses with machine learning that an unsigned, new program with
+  hotkeys and an own updater is bad. It removed WinCraft three times the same way. An
+  agent does not change security settings, so the restore is yours.
+- **Agent can check:** the file is there and its SHA-256 equals the one above.
 
 </details>
