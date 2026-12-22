@@ -1,7 +1,7 @@
 # Stage D2 'Deck engine'
 
 > **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** steps 1 and 2 of 9 are done; step 3 (neutral types) is being built.
+> **Now:** steps 1 to 3 of 9 are done; steps 4 and 5 (one engine object, the adapter) are being built.
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| 🟡 | the engine has no Windows code, and its tests also pass on Linux | holds for the code moved so far: 88 tests on Windows and in WSL (2026-12-22) |
+| 🟡 | the engine has no Windows code, and its tests also pass on Linux | holds for the code moved so far: 144 tests on Windows and in WSL; a test looks for Windows code and agent names (2026-12-22) |
 | ⬜ | Claude Code is connected only through its adapter | not started |
-| ⬜ | the deck in WinCraft works as before | not started |
+| 🟡 | the deck in WinCraft works as before | the golden list did not change; the pictures of the list and the Tasks tab match 0.25.0 to the pixel (2026-12-22) |
 
 ---
 
@@ -63,7 +63,7 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 ## How we know nothing broke
 
 - In step 1, before any code moves: save what the demo scene shows (chats, order, marks, texts) as a test. Each step must give the same result.
-- `tools/check.ps1 -Quick` after each step, and a release after steps 3, 5 and 8, so a fault is found in daily use and not at the end.
+- `tools/check.ps1 -Quick` after each step, and a release after steps 5 and 8, so a fault is found in daily use and not at the end. (Changed 2026-12-22: no release after step 3. The creator was away, so it would have found nothing that the release after step 5 does not.)
 - The time and memory of one refresh, measured before and after the stage (Principle 5, Free and light).
 
 ## Open questions
@@ -77,5 +77,6 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 - 2026-12-22 · planned as detailed
 - 2026-12-22 · adjusted after stage D1: D1 changed only texts, plus one new thing, the old-name search (`former_name` in src/core/traits.rs), which stays in WinCraft. No step changes. WSL has Rust and a C compiler, so the Linux tests run there. Saving the demo scene as a test is now part of step 1.
 - 2026-12-22 · steps 1 and 2 done: crate `deck-engine`, `tools/engine-linux.ps1`, the golden list in src/plugins/claude_deck/tests/golden.txt. Stayed in the app: writing files (`write_atomic`), local time, window matching, the readers' statics
+- 2026-12-22 · step 3 done: chat id, record, activity, wait and window number in crates/deck-engine/src/chats.rs; the list in crates/deck-engine/src/list. A bare saved id means Claude Code; another agent's chat is saved as `agent:<name>:<id>`
 
 </details>
