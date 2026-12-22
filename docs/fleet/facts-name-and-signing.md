@@ -1,0 +1,36 @@
+# Facts: the name Fleet, and signing the exe
+
+Looked up on 2026-12-22 with a web search. Trademark registers were not searched.
+
+## Who else is called Fleet
+
+| Name | What it is | How close |
+|---|---|---|
+| [Fleet (fleetdm.com)](https://fleetdm.com/articles/coding-agents-models-and-ai-policy) | a company with software that manages a firm's computers; it also shows how many Claude Code and Codex sessions a firm runs | same name, near topic, other buyers |
+| [Fleet Command: Agents](https://apps.apple.com/us/app/fleet-command-agents/id6784483356) | an iPhone app that shows live coding sessions and can approve commands | near name, same idea, other device |
+| [Fleetify](https://dev.to/fleetify/i-built-a-desktop-app-to-run-every-ai-coding-tool-in-one-place-2ggp) | a free desktop app that runs several coding agents side by side | near name, near idea, same device |
+| [FleetCode](https://github.com/built-by-as/FleetCode) | a GitHub project that runs several agent sessions | near name, near idea |
+| [JetBrains Fleet](https://blog.jetbrains.com/fleet/2025/12/the-future-of-fleet/) | a code editor, ended on 2025-12-22 | same name, gone |
+
+So the name is hard to find in a search, and people may mix the products up. In
+texts it helps to write "Fleet by intellekt". A legal answer (may the name be
+used for this kind of software) needs a search in the trademark registers or a
+lawyer.
+
+## Signing the exe for free
+
+Without a signature Windows SmartScreen warns, and Defender judges an unknown
+exe more strictly. [SignPath Foundation](https://signpath.org/terms) signs open
+source projects for free. Its conditions, in short:
+
+- an open source licence, no closed parts, maintained, documented, and
+  **already released** in the form that gets signed;
+- the exe is built automatically from the public source;
+- Windows shows **SignPath Foundation** as the publisher, not the author;
+- two-factor sign-in for GitHub and SignPath;
+- a "Code signing policy" on the project's page, with their sentence and the
+  roles (author, reviewer, approver); a person approves each release;
+- they can stop it or withdraw the certificate when a rule is broken.
+
+It needs an account and an agreement in the owner's name, so only the owner can
+apply. The first pre-release goes out unsigned.

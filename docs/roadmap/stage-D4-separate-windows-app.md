@@ -51,7 +51,7 @@ People install Fleet without WinCraft.
 3. ✅ The Fleet exe: its own icon (design/fleet/logo-rows.svg, my-task 104); only the deck; Settings shows General, Themes, Hotkeys, About and the deck's own page; no palette and no store; one tray icon, the deck's, with Settings and Quit in its menu · M
 4. Both apps on one PC: a marker that says "the deck runs here", and one shared owner of the hook. Fleet wins, and WinCraft's plugin steps back and says so · M
 5. First start: offer to copy groups, favorites, icons and settings from WinCraft. It copies and never deletes · S
-6. Install, update with checksum and rollback, uninstall, for Fleet's names · M
+6. ✅ Install, update with checksum and rollback, uninstall, for Fleet's names · M
 7. The public download repository (README, releases, licence), a release workflow with the tag `fleet-v*`, and the checks for both exes · M
 8. Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
 9. Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
@@ -60,8 +60,8 @@ People install Fleet without WinCraft.
 ## Open questions
 
 - Decided 2026-12-22: with both apps installed Fleet runs the deck. The Servers and My tasks tabs show in Fleet from the start. The agent may create the public repository OliverD25/fleet (README and downloads, no code) and publish a first pre-release there. The launch posts stay with the creator.
-- Windows shows a warning for unsigned programs, and Defender already removed wincraft.exe three times by mistake. A signing certificate costs money. Is there a free way for an open source project? To research at the refresh (default: launch unsigned, with the steps on the page)
-- Who may use the name Fleet? To check before the public launch.
+- Is there a free way to sign the exe? Answered 2026-12-22: yes, SignPath Foundation, after a first release and only by the creator (docs/fleet/facts-name-and-signing.md, my-task 106). The first pre-release is unsigned.
+- Who may use the name Fleet? Looked up 2026-12-22: several tools for coding agents have the same or a near name; trademark registers were not searched (same file, my-task 105).
 
 <details>
 <summary>History (click to open)</summary>

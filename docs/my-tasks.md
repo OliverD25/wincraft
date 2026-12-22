@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 105
+Next number: 107
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -186,3 +186,49 @@ wrong.
 **Report:** "104 keep", or for example "104 logo 3, mark 2".
 
 **Done when:** you said keep or named another option.
+
+### 105. Keep the name Fleet, or choose another
+
+- **State:** Ready. Best before you post about Fleet anywhere.
+- **Kind:** decision · **Added:** 2026-12-22 (PC)
+- **Why:** You chose the name Fleet. I looked it up on 2026-12-22: other tools
+  for coding agents have the same or a near name (Fleet by fleetdm.com, Fleet
+  Command, Fleetify, FleetCode). People may mix them up, and a search for
+  "Fleet" will show the others first. Trademark registers were not searched.
+
+**Steps**
+
+1. Read the short table: [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
+2. Choose one:
+   - **Keep Fleet, always written "Fleet by intellekt" at the first mention**
+     (my recommendation while it is a free pre-release). Nothing changes.
+   - **Another name.** Cheap now: the name is one value in the code, one page
+     and one repository. After a public launch it costs much more.
+
+**Report:** "105 keep", or "105 rename: <name>", or "105 give me new ideas".
+
+**Done when:** you said one of the three.
+
+### 106. Apply for free signing of the exe, or stay unsigned
+
+- **State:** Wait: the first public Fleet pre-release (the service asks for one)
+- **Kind:** decision · **Added:** 2026-12-22 (PC)
+- **Why:** Windows warns when somebody starts an exe without a signature (a
+  proof of who made the file). Defender has also removed `wincraft.exe` three
+  times by mistake. SignPath Foundation signs open source projects for free.
+  It needs an account and an agreement in your name, so I cannot apply.
+
+**Steps**
+
+1. Read the part "Signing the exe for free":
+   [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
+   Windows would show "SignPath Foundation" as the publisher, not you.
+2. Choose one:
+   - **Apply** (my recommendation, after the first pre-release): say it, and I
+     write the policy text and every answer of the form for you to send.
+   - **Stay unsigned:** people see the SmartScreen warning and click
+     **More info**, then **Run anyway**.
+
+**Report:** "106 apply" or "106 stay unsigned".
+
+**Done when:** you said one of the two.
