@@ -1,4 +1,4 @@
-//! A quick first look at a transcript's end, for ClaudeDeck's statuses.
+//! A quick first look at a transcript's end, for Fleet's statuses.
 //!
 //! After WinCraft starts, every chat's transcript is read once from
 //! `FIRST_WINDOW` before its end, a few refreshes at a time, so the session

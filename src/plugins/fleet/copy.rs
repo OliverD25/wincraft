@@ -22,7 +22,7 @@ use crate::core::traits::{DynamicField, FieldKind, PaletteCommand, Risk};
 use crate::core::{config, host, other_app, renamed};
 
 use super::store::{self, Saved, VERSION};
-use super::{favorites, is_the_app, ClaudeDeck, Shared, ID};
+use super::{favorites, is_the_app, Fleet, Shared, ID};
 
 pub const KEY: &str = "copy_from_wincraft";
 pub const LABEL: &str = "Copy from WinCraft";
@@ -210,11 +210,15 @@ fn into_config(own: &mut Map<String, Value>, taken: &Map<String, Value>) {
     }
     let deck = format!("{ID}.");
     let shortcuts = taken.get("shortcuts").and_then(Value::as_object);
-    let shortcuts = shortcuts.into_iter().flatten();
+    // WinCraft may be older than Fleet.
+    let shortcuts = shortcuts
+        .into_iter()
+        .flatten()
+        .map(|(id, keys)| (renamed::id(id).into_owned(), keys));
     for (id, keys) in shortcuts.filter(|(id, _)| id.starts_with(&deck)) {
         let all = own.entry("shortcuts").or_insert_with(|| json!({}));
         if let Some(all) = all.as_object_mut() {
-            all.insert(id.clone(), keys.clone());
+            all.insert(id, keys.clone());
         }
     }
 }
@@ -339,7 +343,7 @@ pub(super) fn empty_command() -> PaletteCommand {
     }
 }
 
-impl ClaudeDeck {
+impl Fleet {
     /// At the start: whether the window asks.
     pub(super) fn copy_look(&mut self) {
         let own = config::data_dir();

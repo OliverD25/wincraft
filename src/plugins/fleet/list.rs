@@ -1,7 +1,7 @@
-//! The list in ClaudeDeck's window: each line drawn, what a click, a
+//! The list in Fleet's window: each line drawn, what a click, a
 //! double-click, a drag or a right-click on it does, the rename field of a
 //! group, a chat's note, and the hover panel. Every change goes to the saved arrangement
-//! of ClaudeDeck's own list; no real chat is ever changed.
+//! of Fleet's own list; no real chat is ever changed.
 
 mod drag;
 mod pick;

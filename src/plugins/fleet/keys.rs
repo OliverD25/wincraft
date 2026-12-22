@@ -1,4 +1,4 @@
-//! The keyboard in ClaudeDeck's list (design section 9). Up and Down pick a
+//! The keyboard in Fleet's list (design section 9). Up and Down pick a
 //! chat or a group, Home and End the first and the last, 0 to 9 the chat
 //! that holds that Quick access number (the one `` Win+` `` and the digit
 //! opens), Left and Right fold and unfold. Enter opens the chat

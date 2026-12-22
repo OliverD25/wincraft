@@ -1,4 +1,4 @@
-//! ClaudeDeck lists the chats of any agent: here Claude Code's next to
+//! Fleet lists the chats of any agent: here Claude Code's next to
 //! those of a made-up one that tells little.
 
 use std::collections::BTreeMap;

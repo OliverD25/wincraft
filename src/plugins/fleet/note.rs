@@ -3,7 +3,7 @@
 //! The menu, the N key or a double-click on the note opens a one-line box
 //! on the row; Enter saves, Esc cancels, and an empty box changes nothing.
 //! A small × at the end of the note, shown while the mouse is on the row,
-//! removes it. A note is ClaudeDeck's own: no real chat is changed.
+//! removes it. A note is Fleet's own: no real chat is changed.
 
 use std::sync::Arc;
 

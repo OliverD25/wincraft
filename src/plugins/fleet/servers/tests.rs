@@ -1,4 +1,4 @@
-//! The homelab servers part of ClaudeDeck: the reply, the names, the
+//! The homelab servers part of Fleet: the reply, the names, the
 //! statuses, the waits, the lines and the reader. No test reaches a real
 //! server: the reader runs a fake.
 

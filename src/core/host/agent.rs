@@ -120,7 +120,7 @@ pub(super) trait Target {
     fn chat_title(&self, _id: &str) -> Option<String> {
         None
     }
-    /// What `wincraft chats|groups icon` would change in ClaudeDeck's
+    /// What `wincraft chats|groups icon` would change in Fleet's
     /// list; Err is what is wrong and a hint.
     fn deck_icon_plan(
         &self,

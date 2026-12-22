@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindow
 use super::menu::{self, Choice, Context, Item};
 
 fn first_row_id() -> Id {
-    Id::new("claude-deck-menu-first-row")
+    Id::new("fleet-menu-first-row")
 }
 
 /// The menu of `response` at `at`; `open` opens it, `by_key` says the Menu
@@ -52,7 +52,7 @@ pub fn popup(
 }
 
 /// The menu opens: the widget behind it gives up the keyboard, and the log
-/// says whether ClaudeDeck has the keyboard at all.
+/// says whether Fleet has the keyboard at all.
 fn opened(ctx: &egui::Context, by_key: bool) {
     let before = ctx.memory(|memory| memory.focused());
     if let Some(id) = before {

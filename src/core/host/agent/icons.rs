@@ -1,6 +1,6 @@
-//! The door's ClaudeDeck icons: `wincraft chats icon <chat> <emoji>` and
+//! The door's Fleet icons: `wincraft chats icon <chat> <emoji>` and
 //! `wincraft groups icon <group> <emoji>`, an empty emoji removing it.
-//! ClaudeDeck works out and makes the change (`fleet::icons::cli`),
+//! Fleet works out and makes the change (`fleet::icons::cli`),
 //! in the list its window shows; here are the reply, the audit record, the
 //! check that the emoji reads back, and the notice's Undo.
 

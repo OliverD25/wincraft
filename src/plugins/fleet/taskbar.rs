@@ -1,4 +1,4 @@
-//! ClaudeDeck's own taskbar button. Its main window gets an AppUserModelID
+//! Fleet's own taskbar button. Its main window gets an AppUserModelID
 //! of its own, so Windows shows it as a button apart from WinCraft's other
 //! windows. Mini mode's hover window stays out of the taskbar.
 
@@ -11,18 +11,18 @@ use crate::core::{appid, ico, instance};
 
 use super::is_the_app;
 
-/// The taskbar's name for ClaudeDeck's window; a test copy adds its suffix,
-/// so its button never joins the real ClaudeDeck's.
-pub(crate) static APP_ID: Name = Name::new(|app| format!("{}.ClaudeDeck", app.name));
+/// The taskbar's name for Fleet's window; a test copy adds its suffix,
+/// so its button never joins the real Fleet's.
+pub(crate) static APP_ID: Name = Name::new(|app| format!("{}.Fleet", app.name));
 
 pub fn app_id() -> String {
     instance::name(&APP_ID)
 }
 
-/// The one place that picks the icon of ClaudeDeck's window and taskbar
+/// The one place that picks the icon of Fleet's window and taskbar
 /// button: the .ico file the taskbar takes it from, and the picture egui
 /// gives the window when it is made. Both are made from the design's
-/// "Amber list" icon by `tools/claudedeck-icon.py`.
+/// "Amber list" icon by `tools/fleet-icon.py`.
 const ICON_FILE: &[u8] = include_bytes!("icon/fleet.ico");
 const ICON_RGBA: &[u8] = include_bytes!("icon/fleet-64.rgba");
 const ICON_SIDE: u32 = 64;
@@ -71,10 +71,10 @@ pub fn own_button(hwnd: isize) {
     }
 }
 
-/// The name of ClaudeDeck's button when it is pinned to the taskbar.
+/// The name of Fleet's button when it is pinned to the taskbar.
 const PIN_NAME: &str = "Fleet";
 
-/// A pinned button starts WinCraft and opens ClaudeDeck.
+/// A pinned button starts WinCraft and opens Fleet.
 fn relaunch_command() -> Option<String> {
     let exe = std::env::current_exe().ok()?;
     Some(pin_command(&exe.to_string_lossy()))
@@ -90,12 +90,12 @@ fn pin_command(exe: &str) -> String {
 }
 
 /// A pinned button takes its picture from an icon file, not from the
-/// window, so ClaudeDeck keeps a copy of its icon in WinCraft's data folder.
+/// window, so Fleet keeps a copy of its icon in WinCraft's data folder.
 fn icon_on_disk() -> Option<String> {
     let name = if is_the_app() {
         app().file("ico")
     } else {
-        "claudedeck.ico".to_string()
+        "fleet.ico".to_string()
     };
     let path = crate::core::config::data_dir().join(name);
     let same = std::fs::read(&path).is_ok_and(|bytes| bytes == icon_file());
@@ -135,18 +135,18 @@ mod tests {
 
     #[test]
     fn the_button_has_its_own_id_and_a_test_copy_adds_its_suffix() {
-        assert!(app_id().starts_with("WinCraft.ClaudeDeck"));
+        assert!(app_id().starts_with("WinCraft.Fleet"));
         assert_eq!(
             instance::with_suffix(&APP_ID, "dpitest"),
-            "WinCraft.ClaudeDeck.dpitest"
+            "WinCraft.Fleet.dpitest"
         );
     }
 
     #[test]
-    fn a_pinned_button_opens_claudedeck_with_its_own_name() {
+    fn a_pinned_button_opens_fleet_with_its_own_name() {
         assert_eq!(
             pin_command(r"C:\Apps\WinCraft\wincraft.exe"),
-            r#""C:\Apps\WinCraft\wincraft.exe" --open-claude-deck"#
+            r#""C:\Apps\WinCraft\wincraft.exe" --open-fleet"#
         );
         assert_eq!(PIN_NAME, "Fleet");
         as_app(&crate::FLEET, || {

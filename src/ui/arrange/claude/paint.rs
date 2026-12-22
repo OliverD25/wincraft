@@ -64,7 +64,7 @@ pub(in crate::ui::arrange) fn paint_chip(
             );
         }
         Status::ServerJob => {
-            // ClaudeDeck's "job on a server" mark; a busy job pulses once
+            // Fleet's "job on a server" mark; a busy job pulses once
             // in 2 s while animations are on.
             let turn = if mark.animate {
                 (ui.ctx().input(|i| i.time) / 2.0).fract() as f32

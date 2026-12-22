@@ -1,7 +1,7 @@
 //! Which Claude chats have a window open now, and which of those wait for
-//! the user, for ClaudeDeck. The waiting marks live on the host thread, so
-//! the host writes this list there (on `HostRequest::ClaudeDeckRefresh`)
-//! and ClaudeDeck's window reads it on the UI thread.
+//! the user, for Fleet. The waiting marks live on the host thread, so
+//! the host writes this list there (on `HostRequest::FleetRefresh`)
+//! and Fleet's window reads it on the UI thread.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -63,7 +63,7 @@ static LATEST: Mutex<Vec<ChatWindow>> = Mutex::new(Vec::new());
 static WAITS: Mutex<Vec<ChatWindow>> = Mutex::new(Vec::new());
 static WANTED: AtomicBool = AtomicBool::new(false);
 
-/// ClaudeDeck's window opens (true) or closes (false). A refresh the host
+/// Fleet's window opens (true) or closes (false). A refresh the host
 /// takes after the close does nothing, so a closed window leaves no chats
 /// to read behind.
 pub fn set_wanted(on: bool) {
@@ -164,7 +164,7 @@ pub fn matched_by(session: &Session, popouts: &[Popout], seen: &ShownWindow) -> 
 }
 
 /// The chat (its `sessionId`) each of these Claude app windows shows,
-/// matched as ClaudeDeck matches them, from the session files read last.
+/// matched as Fleet matches them, from the session files read last.
 /// Starts a new read when the last one is old; never waits, only reads.
 /// QuickJump uses it to keep a pinned chat even when its window closes.
 pub fn chats_of(hwnds: &[isize]) -> Vec<(isize, String)> {

@@ -1,5 +1,5 @@
 //! The answer card's picture: the shared card's header ("WinCraft ·
-//! ClaudeDeck" and the ×), the chat that asks, then the question with its
+//! Fleet" and the ×), the chat that asks, then the question with its
 //! options, check boxes and "Other" line, or the command to approve; the
 //! countdown, "Answer in the app" and the buttons. Drawn twice: once to
 //! measure, once at the size it needs. A card taller than the room it

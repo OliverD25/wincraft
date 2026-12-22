@@ -96,11 +96,11 @@ fn submenu_beside(menu: &Painted, origin_x: f32, work: f32) -> (side_menu::Side,
 fn the_view_submenu_opens_beside_the_menu_and_never_covers_it() {
     let (mut screen, mut state) = opened(vec2(900.0, 700.0), None);
     let menu = frame(&mut screen, &mut state, Vec::new());
-    // ClaudeDeck at the left of a 1920 wide monitor: room on the right.
+    // Fleet at the left of a 1920 wide monitor: room on the right.
     let (side, sub, menu_rect) = submenu_beside(&menu, 100.0, 1920.0);
     assert_eq!(side, side_menu::Side::Right);
     assert!(sub.min.x > menu_rect.max.x, "{sub:?} vs {menu_rect:?}");
-    // ClaudeDeck against the monitor's right edge: the left side.
+    // Fleet against the monitor's right edge: the left side.
     let (side, sub, menu_rect) = submenu_beside(&menu, 1920.0 - 360.0, 1920.0);
     assert_eq!(side, side_menu::Side::Left);
     assert!(sub.max.x < menu_rect.min.x, "{sub:?} vs {menu_rect:?}");

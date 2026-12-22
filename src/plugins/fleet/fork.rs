@@ -46,7 +46,7 @@ fn find_program(name: &str) -> String {
 }
 
 /// Opens the terminal. A test copy of WinCraft opens nothing. `parent` is
-/// the chat as ClaudeDeck knows it; the new terminal shows as its fork.
+/// the chat as Fleet knows it; the new terminal shows as its fork.
 pub fn open(fork: &Fork, parent: &str, parent_title: &str) {
     // Unit tests never start a terminal.
     if cfg!(test) {
@@ -74,7 +74,7 @@ pub fn open(fork: &Fork, parent: &str, parent_title: &str) {
             return;
         }
     }
-    // The console has no title ClaudeDeck can find, so it gets no row.
+    // The console has no title Fleet can find, so it gets no row.
     let console = Command::new(&program)
         .args(&command.args)
         .current_dir(&fork.folder)

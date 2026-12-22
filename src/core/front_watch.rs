@@ -1,5 +1,5 @@
 //! Tells a listener at once when another window comes to the front, so a
-//! window that follows the front one (ClaudeDeck's list) repaints then
+//! window that follows the front one (Fleet's list) repaints then
 //! instead of on its next timed frame. A WinEvent hook for
 //! `EVENT_SYSTEM_FOREGROUND` runs on a thread of its own, which exists only
 //! while someone listens. It only reads; it never changes a window.

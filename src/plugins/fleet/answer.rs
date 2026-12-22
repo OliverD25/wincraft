@@ -1,6 +1,6 @@
 //! "Answer from the card": a chat's question (AskUserQuestion) or a
 //! permission it waits for is held by WinCraft's Claude Code hook
-//! (`core::claude_hold`) while the user answers it on ClaudeDeck's card or
+//! (`core::claude_hold`) while the user answers it on Fleet's card or
 //! in the Waits for you tab, for up to "Hold a question on the card"
 //! seconds. Then it goes to the app as before. Nothing is ever answered
 //! without the user's click or key (Principle 1).

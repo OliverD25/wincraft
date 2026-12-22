@@ -1,7 +1,7 @@
 //! The jobs of the last 24 h that ended, for "Work from the PC": a job
 //! WinCraft saw go away while its window was open, a unit a PC chat
 //! started that systemd says is over, and a chat's background ssh call
-//! whose task notice came. Kept in a small file next to ClaudeDeck's
+//! whose task notice came. Kept in a small file next to Fleet's
 //! other files, at most `MOST` entries; older than a day is dropped.
 
 use std::path::{Path, PathBuf};

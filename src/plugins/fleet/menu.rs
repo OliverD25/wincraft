@@ -1,8 +1,8 @@
-//! The right-click menus of ClaudeDeck: one for a chat, one for a group.
+//! The right-click menus of Fleet: one for a chat, one for a group.
 //! The Menu key and Shift+F10 open them for the selected line. Every item
-//! changes only ClaudeDeck's own list, except the Quick access number and
+//! changes only Fleet's own list, except the Quick access number and
 //! letter items, which ask QuickJump to change its pins; none closes, archives or
-//! renames a real chat. A note is ClaudeDeck's own too.
+//! renames a real chat. A note is Fleet's own too.
 
 use egui::{Color32, Response, Ui};
 

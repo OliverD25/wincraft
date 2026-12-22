@@ -1,6 +1,6 @@
 //! The changes the user makes to the arrangement: move a chat or a group,
 //! hide, fold, rename, colour, a new group, and ungroup. Each one only
-//! changes ClaudeDeck's own list. None of them loses a chat: a chat leaves
+//! changes Fleet's own list. None of them loses a chat: a chat leaves
 //! a group only by going into another one.
 
 use std::collections::HashMap;

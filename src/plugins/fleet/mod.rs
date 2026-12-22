@@ -1,11 +1,11 @@
-//! ClaudeDeck: a small window that lists the user's Claude Code chats,
+//! Fleet: a small window that lists the user's Claude Code chats,
 //! grouped by project, with forks under the chat they came from and a mark
 //! for what each chat is doing. It only reads: a click or Enter brings a
 //! chat's own window to the front, nothing else (Principle 1).
 //!
 //! The list is drawn on the UI thread (`window.rs`). While it is open it
 //! asks the host every few seconds to read the chats again
-//! (`HostRequest::ClaudeDeckRefresh`); when it is closed nothing runs.
+//! (`HostRequest::FleetRefresh`); when it is closed nothing runs.
 
 mod answer;
 mod by_agent;
@@ -88,9 +88,9 @@ use crate::core::traits::{
 use crate::core::tray::MenuItem;
 use crate::core::ui_bridge::ArrangeAction;
 use crate::core::ui_bridge::{ActionKind, ListRow, SubList};
-use crate::core::{claude_windows, host, instance, window_actions};
+use crate::core::{claude_windows, host, instance, renamed, window_actions};
 
-const ID: &str = "claude_deck";
+const ID: &str = "fleet";
 const ACTION_OPEN: u32 = 1;
 const ACTION_MINI: u32 = 2;
 const ACTION_TOKEN_MARK: u32 = 3;
@@ -136,9 +136,9 @@ const MARK_OFF: &str = "Off";
 
 /// A test instance opens the window at start with this flag, so a scene
 /// can show it without a hotkey.
-const SCENE_FLAG: &str = "--open-claude-deck";
+const SCENE_FLAG: &str = "--open-fleet";
 /// The same in mini mode, which is not saved.
-const SCENE_MINI_FLAG: &str = "--open-claude-deck=mini";
+const SCENE_MINI_FLAG: &str = "--open-fleet=mini";
 /// Opens the window at start in the app that is the deck alone, also when
 /// it is not a test instance. `SCENE_FLAG` is its other name there.
 const OPEN_FLAG: &str = "--open";
@@ -352,7 +352,7 @@ pub struct Shared {
 pub type Handle = Arc<Mutex<Shared>>;
 
 #[derive(Default)]
-pub struct ClaudeDeck {
+pub struct Fleet {
     shared: Handle,
     home: tray_home::PluginSide,
     notice: notice::NoticeSide,
@@ -366,7 +366,7 @@ pub fn connect_demo() {
     demo::connect();
 }
 
-impl ClaudeDeck {
+impl Fleet {
     pub fn new() -> Self {
         Self::default()
     }
@@ -422,7 +422,7 @@ impl ClaudeDeck {
 const TERMINAL_COMMAND: &str = "Fleet: Open a terminal on a server";
 
 /// The palette's rows for "Open a terminal on a server": one per listed
-/// server, "ClaudeDeck: Open a terminal on home2".
+/// server, "Fleet: Open a terminal on home2".
 fn terminal_list(servers: &[String]) -> SubList {
     SubList {
         title: "Open a terminal on".to_string(),
@@ -445,7 +445,7 @@ fn may_activate(hwnd: isize, listed: &[claude_windows::ChatWindow], test: bool) 
     !test && hwnd != 0 && listed.iter().any(|window| window.hwnd == hwnd)
 }
 
-impl WinCraftPlugin for ClaudeDeck {
+impl WinCraftPlugin for Fleet {
     fn metadata(&self) -> PluginMetadata {
         PluginMetadata {
             id: ID,
@@ -453,13 +453,13 @@ impl WinCraftPlugin for ClaudeDeck {
             description: if is_the_app() {
                 "Your Claude Code chats by project, with what each one is doing: what the list shows, and when Fleet tells you that a chat waits."
             } else {
-                "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front. Before, it was called ClaudeDeck."
+                "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front."
             },
             author: "community",
             version: "0.1.0",
             readme: include_str!("README.md"),
             category: "Windows",
-            icon: Some("claude-deck"),
+            icon: Some("fleet"),
             thumbnail: None,
         }
     }
@@ -468,7 +468,7 @@ impl WinCraftPlugin for ClaudeDeck {
         if is_the_app() {
             ""
         } else {
-            "ClaudeDeck claude deck"
+            renamed::FORMER_NAME
         }
     }
 
@@ -578,7 +578,9 @@ impl WinCraftPlugin for ClaudeDeck {
                 shared.settings.mini = true;
             }
         }
-        let asked = scene(SCENE_FLAG) || scene(SCENE_MINI_FLAG);
+        let asked = [SCENE_FLAG, SCENE_MINI_FLAG, renamed::OLD_OPEN_FLAG]
+            .into_iter()
+            .any(scene);
         let first = is_the_app() && tray_home::first_start(&crate::core::config::data_dir());
         if (instance::is_test() && asked) || (is_the_app() && (asked || first || scene(OPEN_FLAG)))
         {

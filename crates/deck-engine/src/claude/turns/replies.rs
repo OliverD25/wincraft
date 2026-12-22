@@ -1,4 +1,4 @@
-//! The finished replies of a chat, for ClaudeDeck's News tab. Read in the
+//! The finished replies of a chat, for Fleet's News tab. Read in the
 //! same pass as the turn (`Tail`), one line at a time, so nothing is read
 //! twice.
 //!

@@ -219,7 +219,7 @@ pub fn apply(settings: &mut Settings, asked: Asked) -> Saves {
     }
 }
 
-/// The palette commands' ids; ClaudeDeck's own run from 1 to 3.
+/// The palette commands' ids; Fleet's own run from 1 to 3.
 const COMMAND_FLIP: u32 = 4;
 const COMMAND_COUNTS: u32 = 5;
 

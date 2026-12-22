@@ -1,6 +1,6 @@
 //! A chat's Quick access place from QuickJump: the box with its digit or
 //! letter on the chat's row, and the asks the right-click menu sends. QuickJump
-//! keeps the numbers; ClaudeDeck only reads them and asks through
+//! keeps the numbers; Fleet only reads them and asks through
 //! `core::quick_pins`.
 
 use egui::{pos2, vec2, Color32, Painter, Pos2, Rect, Response, Stroke, StrokeKind};

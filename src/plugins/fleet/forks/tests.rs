@@ -95,7 +95,7 @@ fn the_records_are_capped_at_twenty_and_the_oldest_go() {
 fn a_broken_or_missing_file_gives_no_records() {
     let dir = std::env::temp_dir().join(format!("wincraft-forks-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("claude_deck.forks.json");
+    let file = dir.join("fleet.forks.json");
     assert!(load(&file).is_empty());
     std::fs::write(&file, "{ not json").unwrap();
     assert!(load(&file).is_empty());

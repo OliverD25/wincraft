@@ -1,4 +1,4 @@
-//! The thread that reads the servers while ClaudeDeck's window is open:
+//! The thread that reads the servers while Fleet's window is open:
 //! one thread per server, one ssh call every 30 s, the first right away.
 //! After 5 minutes without key or mouse input the calls come every 2
 //! minutes; the first input brings the 30 s back within 5 s.

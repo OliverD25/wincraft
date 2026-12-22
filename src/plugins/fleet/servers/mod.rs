@@ -1,4 +1,4 @@
-//! ClaudeDeck's homelab servers: one short line per server under the PC
+//! Fleet's homelab servers: one short line per server under the PC
 //! chats, with its chats that wait for the user; the Servers tab (`tab`)
 //! with a card per server; and "Waits on <server>" for PC chats blocked on
 //! a foreground ssh command. Off while the setting "Servers (ssh names)"

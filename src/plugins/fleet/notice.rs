@@ -4,12 +4,12 @@
 //! Enter on its row does. Approved in the design on 2026-12-02 (section 20).
 //!
 //! The rules, and why:
-//! - Every chat ClaudeDeck lists counts: app, terminal and server chats.
+//! - Every chat Fleet lists counts: app, terminal and server chats.
 //! - One card per question: a wait is known by its chat and since when it
 //!   waits, and it never shows twice.
 //! - Quiet: no card when the chat's own window is in front (the user is
 //!   there), while Windows asks for quiet (`core::notice::quiet`), and for
-//!   waits that began before ClaudeDeck started watching (an update restart
+//!   waits that began before Fleet started watching (an update restart
 //!   does not show them again). Such waits count as handled.
 //! - One card, for the newest wait; the others are "N more". While the
 //!   mouse rests on the card nothing changes under it.

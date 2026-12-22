@@ -11,6 +11,7 @@
 //! The move is whole or not at all: when one file fails, this run goes on
 //! with the old files, and the next start tries again.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -26,6 +27,11 @@ mod tests;
 
 pub const OLD: &str = "claude_deck";
 pub const NEW: &str = "fleet";
+
+/// What a search finds the tool by too.
+pub const FORMER_NAME: &str = "ClaudeDeck claude deck";
+/// A taskbar button pinned before starts the app with this flag.
+pub const OLD_OPEN_FLAG: &str = "--open-claude-deck";
 
 /// The files of the tool, by what stands between its name and ".json"; the
 /// first one holds its settings and hotkeys.
@@ -80,6 +86,35 @@ pub fn file_in(data: &Path, part: &str) -> PathBuf {
 /// One of the tool's files of this app.
 pub fn file(part: &str) -> PathBuf {
     path(&config::data_dir(), name(), part)
+}
+
+/// A name that comes from outside with the tool's present id in it: an
+/// agent's "claude_deck.open", a saved "commands:claude_deck/hotkey/5".
+pub fn id(name: &str) -> Cow<'_, str> {
+    let Some(at) = name.find(OLD) else {
+        return Cow::Borrowed(name);
+    };
+    let (before, after) = (&name[..at], &name[at + OLD.len()..]);
+    let whole = (before.is_empty() || before.ends_with(':'))
+        && (after.is_empty() || after.starts_with(['.', '/']));
+    if whole {
+        Cow::Owned(format!("{before}{NEW}{after}"))
+    } else {
+        Cow::Borrowed(name)
+    }
+}
+
+/// The present taskbar id of its window, which was "WinCraft.ClaudeDeck"
+/// for windows saved, named or pinned before.
+pub fn group(id: &str) -> Cow<'_, str> {
+    const OLD: &str = ".claudedeck";
+    let lower = id.to_ascii_lowercase();
+    match lower.find(OLD) {
+        Some(at) if ["wincraft", "fleet"].contains(&&lower[..at]) => {
+            Cow::Owned(format!("{}.Fleet{}", &id[..at], &id[at + OLD.len()..]))
+        }
+        _ => Cow::Borrowed(id),
+    }
 }
 
 static NAME: OnceLock<&'static str> = OnceLock::new();

@@ -4,7 +4,7 @@
 use super::*;
 
 fn deck(diary: &Diary) -> FakePlugin {
-    fake("claude_deck", "Fleet", "Win+Alt+F1", diary)
+    fake("fleet", "Fleet", "Win+Alt+F1", diary)
 }
 
 #[test]
@@ -19,21 +19,21 @@ fn a_plugin_steps_back_frees_its_keys_and_keeps_its_switch() {
 
     assert!(set.step_back(0));
     assert!(!set.step_back(0), "once");
-    assert_eq!(read(&log), ["teardown claude_deck"]);
+    assert_eq!(read(&log), ["teardown fleet"]);
     assert_eq!(keyboard.held(), ["Win+Alt+F2"], "only its own keys go");
-    assert!(!set.is_on("claude_deck"));
+    assert!(!set.is_on("fleet"));
     assert!(set.is_switched_on(0));
-    assert!(data.saved("claude_deck").enabled, "the switch stays on");
+    assert!(data.saved("fleet").enabled, "the switch stays on");
 
     // Nothing starts it while Fleet runs.
     set.enable(0);
-    set.set_hotkey("claude_deck", "go", "Win+Alt+F3");
+    set.set_hotkey("fleet", "go", "Win+Alt+F3");
     assert!(read(&log).is_empty());
     assert_eq!(keyboard.held(), ["Win+Alt+F2"]);
 
     assert!(set.come_back(0));
     assert!(!set.come_back(0), "once");
-    assert_eq!(read(&log), ["init claude_deck level 1"]);
+    assert_eq!(read(&log), ["init fleet level 1"]);
     assert!(keyboard.held().contains(&"Win+Alt+F3".to_string()));
 }
 
@@ -51,17 +51,17 @@ fn the_switch_of_a_plugin_that_stepped_back_works_and_counts_later() {
 
     set.disable(0);
     assert!(!set.is_switched_on(0));
-    assert!(!data.saved("claude_deck").enabled);
+    assert!(!data.saved("fleet").enabled);
     assert!(set.come_back(0));
     assert!(read(&log).is_empty(), "it is off, so it stays off");
 
     set.step_back(0);
     set.enable(0);
-    assert!(data.saved("claude_deck").enabled);
-    assert!(set.reset("claude_deck"));
+    assert!(data.saved("fleet").enabled);
+    assert!(set.reset("fleet"));
     assert!(set.is_switched_on(0), "a reset leaves the switch");
     set.come_back(0);
-    assert_eq!(read(&log), ["init claude_deck level 1"]);
+    assert_eq!(read(&log), ["init fleet level 1"]);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn its_page_says_who_runs_it_and_the_switch_shows_on() {
     assert_eq!(turn(&host).as_deref(), Some("Turn Fleet off"));
 
     host.handle_request(HostRequest::SetPluginEnabled {
-        id: "claude_deck".to_string(),
+        id: "fleet".to_string(),
         enabled: false,
     });
     let info = host.snapshot().plugins.remove(0);

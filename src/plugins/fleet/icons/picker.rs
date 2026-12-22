@@ -4,7 +4,7 @@
 //! "Save". The arrows move in the grid, Enter saves, Esc closes, and a
 //! click on an emoji saves it at once. It is a small window of its own, as
 //! the mini mode's quick settings are, so it fits beside a narrow
-//! ClaudeDeck; it takes the keyboard, and closes when it loses it, except
+//! Fleet; it takes the keyboard, and closes when it loses it, except
 //! to the Windows emoji panel (`Win+.`), whose emoji must reach the box.
 
 use egui::{
@@ -115,7 +115,7 @@ fn is_input_host(window: &Foreground) -> bool {
 }
 
 /// Whether losing the keyboard closes the window: yes when another
-/// window (another app, or ClaudeDeck's list) is in front; no while the
+/// window (another app, or Fleet's list) is in front; no while the
 /// emoji panel is, or while no window is in front yet.
 pub fn closes_on_focus_loss(foreground: Option<&Foreground>) -> bool {
     foreground.is_some_and(|window| !is_input_host(window))
@@ -298,7 +298,7 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
         .with_window_level(egui::WindowLevel::AlwaysOnTop)
         .with_position(place(outer, size, monitor, mini))
         .with_inner_size(size);
-    let id = egui::ViewportId::from_hash_of("wincraft-claude-deck-icon");
+    let id = egui::ViewportId::from_hash_of("wincraft-fleet-icon");
     let tokens = *tokens;
     let (outcome, focused) = ctx.show_viewport_immediate(id, builder, |ui, _class| {
         let (events, focused) = ui.input(|i| (i.events.clone(), i.focused));

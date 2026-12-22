@@ -1,4 +1,4 @@
-//! ClaudeDeck's Tasks tab: the tasks that wait for the user in each
+//! Fleet's Tasks tab: the tasks that wait for the user in each
 //! project's `docs/my-tasks.md`, one row per project with "3 ready ·
 //! 6 waiting"; a project unfolds to its tasks, a task to its text with
 //! Open the file and Open the project's chat. It only reads: a task is
@@ -10,12 +10,12 @@
 //! with 0 and 0). A project with no live chat and a list unchanged for 14
 //! days, and a project the user hid, go into a folded group at the bottom
 //! and do not count. A task can be hidden too. Only WinCraft remembers
-//! it (three ClaudeDeck settings); the task list is never written.
+//! it (three Fleet settings); the task list is never written.
 //!
 //! Reading (Principle 5, Free and light): on a short-lived thread, only
 //! while the window draws its tabs, at most every 30 s; a file is parsed
 //! again only when its modification time changed. Nothing reads while
-//! ClaudeDeck is hidden.
+//! Fleet is hidden.
 //!
 //! - `parse`: one file's text into tasks (pure).
 //! - `read`: the projects, the copy to read, the cache.
@@ -203,7 +203,7 @@ impl TasksUi {
         let busy = Arc::clone(&self.busy);
         let roots = self.roots.clone();
         let started = std::thread::Builder::new()
-            .name("claude-deck-tasks".into())
+            .name("fleet-tasks".into())
             .spawn(move || {
                 let _done = Done(busy);
                 let sessions = if demo::on() {

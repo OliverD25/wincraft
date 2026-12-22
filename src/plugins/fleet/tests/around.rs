@@ -10,11 +10,11 @@ use crate::core::config::ThemeChoice;
 use crate::core::traits::{HostContext, PluginWindow, WinCraftPlugin};
 use crate::core::ui_bridge::{self, ArrangeAction, HostRequest};
 use crate::plugins::fleet::window::{self, DeckUi, DeckWindow};
-use crate::plugins::fleet::{modes, place, ClaudeDeck, Settings};
+use crate::plugins::fleet::{modes, place, Fleet, Settings};
 
 fn scratch(name: &str) -> std::path::PathBuf {
     let folder = std::env::temp_dir().join(format!(
-        "wincraft-claude-deck-around-{name}-{}",
+        "wincraft-fleet-around-{name}-{}",
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&folder);
@@ -24,10 +24,10 @@ fn scratch(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
-    let mut deck = ClaudeDeck::new();
+    let mut deck = Fleet::new();
     let meta = deck.metadata();
     assert_eq!(meta.name, "Fleet");
-    assert_eq!(deck.former_name(), "ClaudeDeck claude deck");
+    assert_eq!(deck.former_name(), crate::core::renamed::FORMER_NAME);
     assert!(!meta.readme.is_empty());
     let hotkeys = deck.hotkey_actions();
     let names: Vec<&str> = hotkeys.iter().map(|h| h.name).collect();
@@ -294,7 +294,7 @@ fn the_fade_steps_with_the_mouse_and_the_focus() {
 #[test]
 fn the_kept_place_saves_loads_and_ignores_what_is_too_small_or_broken() {
     let folder = scratch("place");
-    let path = folder.join("claude_deck.place.json");
+    let path = folder.join("fleet.place.json");
     assert_eq!(place::load(&path), None, "no file yet");
     let wanted = place::Place {
         x: -300,
@@ -315,7 +315,7 @@ fn the_kept_place_saves_loads_and_ignores_what_is_too_small_or_broken() {
     std::fs::write(&path, "{ not json").expect("write");
     assert_eq!(place::load(&path), None, "a broken file");
     place::save(&folder, wanted);
-    assert!(place::path().ends_with("claude_deck.place.json"));
+    assert!(place::path().ends_with("fleet.place.json"));
     assert!(place::read(0).is_none(), "no window, no place");
     assert!(!place::worth_keeping(true, true, wanted));
     assert!(!place::worth_keeping(false, false, wanted));

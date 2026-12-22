@@ -1,4 +1,4 @@
-//! Resizing ClaudeDeck's frameless window by its edges and corners.
+//! Resizing Fleet's frameless window by its edges and corners.
 
 use egui::viewport::ResizeDirection;
 use egui::{CursorIcon, Rect, Ui};

@@ -97,13 +97,13 @@ mod tests {
 
     #[test]
     fn fleet_runs_the_deck_for_wincraft_and_nobody_does_for_fleet() {
-        assert_eq!(alone("claude_deck").map(|app| app.id), Some("fleet"));
+        assert_eq!(alone("fleet").map(|app| app.id), Some("fleet"));
         assert!(alone("quick_jump").is_none(), "Fleet is only the deck");
         as_app(&FLEET, || {
-            assert!(alone("claude_deck").is_none());
-            assert_eq!(with_tool("claude_deck").map(|app| app.id), Some("wincraft"));
+            assert!(alone("fleet").is_none());
+            assert_eq!(with_tool("fleet").map(|app| app.id), Some("wincraft"));
         });
-        assert!(with_tool("claude_deck").is_none());
+        assert!(with_tool("fleet").is_none());
     }
 
     #[test]

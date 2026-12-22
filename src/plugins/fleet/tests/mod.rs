@@ -1,4 +1,4 @@
-//! The tests of ClaudeDeck, by topic; the helpers here make chats and
+//! The tests of Fleet, by topic; the helpers here make chats and
 //! read lines back as short words.
 
 use std::collections::BTreeSet;

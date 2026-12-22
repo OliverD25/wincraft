@@ -204,7 +204,7 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
 }
 
 #[test]
-fn the_balloons_name_claudedeck_and_the_chat() {
+fn the_balloons_name_fleet_and_the_chat() {
     assert_eq!(
         archived_notice("Court data"),
         "Fleet could not open \"Court data\": the Claude app archived it. Open it from the app's archive."
@@ -250,7 +250,7 @@ fn the_menu_has_always_keep_after_add_to_favorites_and_stop_keeping_on_a_kept_ch
         .iter()
         .position(|item| *item == Item::Favorite(true))
         .unwrap();
-    // The icon item sits between them (design "ClaudeDeck Chat Icons").
+    // The icon item sits between them (design "Fleet Chat Icons").
     assert_eq!(items[pin + 1..pin + 3], [Item::SetIcon, Item::Keep(true)]);
     let kept = row_line(idle("local_a", 0), true);
     let items = chat_items(&kept, true);
@@ -380,11 +380,10 @@ fn the_palette_lists_a_kept_archived_chat_with_archived_at_the_end() {
 
 #[test]
 fn the_keep_marks_survive_a_reload_and_old_files_read_without_them() {
-    let folder =
-        std::env::temp_dir().join(format!("wincraft-claude-deck-keep-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("wincraft-fleet-keep-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("a scratch folder");
-    let path = folder.join("claude_deck.list.json");
+    let path = folder.join("fleet.list.json");
     let saved = Saved {
         kept: kept(&["local_a"]),
         ..Saved::default()

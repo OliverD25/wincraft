@@ -1,4 +1,4 @@
-//! ClaudeDeck across monitors. On Win+Shift+Left or Right ClaudeDeck goes
+//! Fleet across monitors. On Win+Shift+Left or Right Fleet goes
 //! to the next monitor: by its own keys hook (`monitor_keys`), since
 //! Windows leaves a tray window where it is, or after Windows moved it.
 //! It goes to the place it had last on that monitor, or, the first time there, as
@@ -37,7 +37,7 @@ use super::monitor_keys;
 use super::place::{self, Place};
 use super::window::{keep_place, viewport_id, DeckUi};
 
-/// The top-left corner ClaudeDeck had last on one monitor.
+/// The top-left corner Fleet had last on one monitor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Spot {
     pub x: i32,
@@ -54,11 +54,11 @@ const FRESH: Duration = Duration::from_secs(3);
 
 /// True between the start and the end of a drag or a resize by the mouse.
 static DRAGGING: AtomicBool = AtomicBool::new(false);
-/// True while ClaudeDeck moves itself, so the watcher leaves that move be.
+/// True while Fleet moves itself, so the watcher leaves that move be.
 static SELF_MOVE: AtomicBool = AtomicBool::new(false);
 /// Where the window was when Windows started to move it by the keys.
 static KEY_MOVE: Mutex<Option<(Rect, Instant)>> = Mutex::new(None);
-/// Asks ClaudeDeck's window for a frame, so it answers the move at once.
+/// Asks Fleet's window for a frame, so it answers the move at once.
 type Wake = Arc<dyn Fn() + Send + Sync>;
 static WAKE: Mutex<Option<Wake>> = Mutex::new(None);
 
@@ -190,7 +190,7 @@ pub fn step_screen(from: usize, step: isize, count: usize) -> usize {
     (from as isize + step).rem_euclid(count as isize) as usize
 }
 
-/// Starts listening to ClaudeDeck's window for moves Windows makes by the
+/// Starts listening to Fleet's window for moves Windows makes by the
 /// keys. Call it on the thread that owns the window; a second call for the
 /// same window does nothing.
 pub fn watch(hwnd: isize) {
@@ -208,7 +208,7 @@ pub fn watch(hwnd: isize) {
 }
 
 /// Win with an arrow held: Windows moves or snaps the window in front by
-/// the keys. ClaudeDeck's own moves happen with no arrow held.
+/// the keys. Fleet's own moves happen with no arrow held.
 fn arrow_keys_held() -> bool {
     let win = key_state::key_down(VK_LWIN) || key_state::key_down(VK_RWIN);
     win && [VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN]
@@ -259,7 +259,7 @@ unsafe extern "system" fn proc(
     unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
 }
 
-/// Asks ClaudeDeck's window for a frame now, from any thread.
+/// Asks Fleet's window for a frame now, from any thread.
 pub fn wake() {
     let wake = WAKE.lock().ok().and_then(|wake| wake.clone());
     if let Some(wake) = wake {
@@ -271,8 +271,8 @@ fn rect_text(rect: Rect) -> String {
     format!("{},{} to {},{}", rect[0], rect[1], rect[2], rect[3])
 }
 
-/// One frame of ClaudeDeck's window: keeps the monitor keys hook in only
-/// while ClaudeDeck has the keyboard, moves where the hook asked, and
+/// One frame of Fleet's window: keeps the monitor keys hook in only
+/// while Fleet has the keyboard, moves where the hook asked, and
 /// answers a move to another monitor that Windows made by the keys.
 pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     if state.window == 0 {

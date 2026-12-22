@@ -1,4 +1,4 @@
-//! ClaudeDeck's own window, drawn with egui on the UI thread: a slim frame
+//! Fleet's own window, drawn with egui on the UI thread: a slim frame
 //! with no Windows title bar, the header, and the list. It is dragged by
 //! the header, resized by its edges, and comes back at the same place and
 //! size. While it is open it asks the host for fresh data every few
@@ -221,7 +221,7 @@ impl DeckWindow {
 }
 
 pub(super) fn viewport_id() -> egui::ViewportId {
-    egui::ViewportId::from_hash_of("wincraft-claude-deck")
+    egui::ViewportId::from_hash_of("wincraft-fleet")
 }
 
 impl PluginWindow for DeckWindow {

@@ -49,7 +49,7 @@ fn the_cold_time_is_48_hours_unless_saved_and_stays_in_range() {
     let low = Settings::read(&serde_json::json!({ "cold_after_hours": 0 }));
     let high = Settings::read(&serde_json::json!({ "cold_after_hours": 9999 }));
     assert_eq!((low.cold_hours, high.cold_hours), (1, 720));
-    let deck = crate::plugins::fleet::ClaudeDeck::new();
+    let deck = crate::plugins::fleet::Fleet::new();
     let defaults = Settings::read(&deck.default_settings());
     assert_eq!(defaults.cold_hours, 48, "the defaults file says 48 too");
 }
@@ -84,7 +84,7 @@ fn a_settings_file_from_before_the_view_heading_reads_unchanged() {
 #[test]
 fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
     use crate::core::traits::WinCraftPlugin;
-    let deck = crate::plugins::fleet::ClaudeDeck::new();
+    let deck = crate::plugins::fleet::Fleet::new();
     let labels: Vec<&str> = deck.settings_fields().iter().map(|f| f.label).collect();
     assert_eq!(
         labels,
@@ -130,7 +130,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
 #[test]
 fn the_row_fields_sit_under_view() {
     use crate::core::traits::WinCraftPlugin;
-    let deck = crate::plugins::fleet::ClaudeDeck::new();
+    let deck = crate::plugins::fleet::Fleet::new();
     for field in deck.settings_fields() {
         let row = matches!(
             field.key,
@@ -190,7 +190,7 @@ fn the_place_is_kept_only_when_it_is_worth_it_and_reads_back() {
     let tiny = Place { width: 10, ..place };
     assert!(!worth_keeping(false, true, tiny));
 
-    let folder = std::env::temp_dir().join(format!("wincraft-claude-deck-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("wincraft-fleet-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a scratch folder");
     let path = folder.join("place.json");
     assert_eq!(load(&path), None);
@@ -206,7 +206,7 @@ fn the_seconds_box_is_greyed_only_while_hold_until_i_answer_is_on() {
     use crate::core::traits::WinCraftPlugin;
     use crate::plugins::fleet::answer::{self, HOLD_KEY};
     use crate::plugins::fleet::ANSWER_KEY;
-    let deck = crate::plugins::fleet::ClaudeDeck::new();
+    let deck = crate::plugins::fleet::Fleet::new();
     let on = serde_json::json!({ answer::UNTIL_KEY: true });
     let off = serde_json::json!({ answer::UNTIL_KEY: false });
     assert!(deck.field_greyed(HOLD_KEY, &on));
@@ -247,7 +247,7 @@ fn as_the_whole_app_the_deck_lives_in_the_tray_and_has_no_other_tools_settings()
         assert!(without.tray_home && !without.taskbar_button);
         assert!(keys(fields::fields()).contains(&"taskbar_button"));
         assert_eq!(
-            crate::plugins::fleet::ClaudeDeck::new().default_settings()["taskbar_button"],
+            crate::plugins::fleet::Fleet::new().default_settings()["taskbar_button"],
             true
         );
         assert!(!settings.quick_numbers);

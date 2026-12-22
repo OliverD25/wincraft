@@ -1,4 +1,4 @@
-//! ClaudeDeck's News tab (design sections 13 and 14). What it lists, what
+//! Fleet's News tab (design sections 13 and 14). What it lists, what
 //! counts as unseen and how a chat's block folds is
 //! `deck_engine::view::news`; server chats are in it too.
 //!

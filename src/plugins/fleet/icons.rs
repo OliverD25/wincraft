@@ -1,4 +1,4 @@
-//! An emoji icon for each chat, as in Notion (stage E1, design "ClaudeDeck
+//! An emoji icon for each chat, as in Notion (stage E1, design "Fleet
 //! Chat Icons"), so a chat is found in mini mode without reading. A chat
 //! row shows its status mark, then the emoji, then the name; mini mode
 //! shows the mark and the emoji. A group can have an emoji too: its chats
@@ -9,7 +9,7 @@
 //! "Set an icon…" in a chat's menu and "Set a group icon…" in a group's
 //! menu open the icon window (`picker`); `wincraft chats icon` and
 //! `wincraft groups icon` do the same for agents (`cli`). The emoji is
-//! ClaudeDeck's own, kept with the chat's note in the list's file; no real
+//! Fleet's own, kept with the chat's note in the list's file; no real
 //! chat is changed.
 
 pub mod cli;

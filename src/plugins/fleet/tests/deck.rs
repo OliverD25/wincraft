@@ -1,4 +1,4 @@
-//! A whole ClaudeDeck window frame on the headless screen: the header,
+//! A whole Fleet window frame on the headless screen: the header,
 //! the list or the mini column, and the keys, the way the window runs
 //! them, on chats made here.
 

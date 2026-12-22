@@ -1,4 +1,4 @@
-//! What ClaudeDeck asks of QuickJump through `core::quick_pins`: give a
+//! What Fleet asks of QuickJump through `core::quick_pins`: give a
 //! Claude chat a Quick access number or letter, or take it away. The same
 //! rules as Put at number and Put at letter: a chat that has a place moves
 //! and leaves it free, a pin at the new number is pushed down, and a pin
@@ -18,7 +18,7 @@ use super::Engine;
 const CLAUDE_EXE: &str = "claude.exe";
 const CLAUDE_NAME: &str = "Claude";
 
-/// What each number and letter holds, for ClaudeDeck. Only a pin that knows its chat
+/// What each number and letter holds, for Fleet. Only a pin that knows its chat
 /// gives a session.
 pub fn held(slots: &Slots) -> Vec<Held> {
     slots
@@ -110,7 +110,7 @@ pub fn put(slots: &mut Slots, pin: Pin, at: Option<usize>) -> (Pinned, Undo) {
 }
 
 impl Engine {
-    /// ClaudeDeck asked for changes.
+    /// Fleet asked for changes.
     pub(super) fn deck_asks(&mut self) {
         for ask in quick_pins::take_asks() {
             match ask {

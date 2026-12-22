@@ -1,8 +1,8 @@
-//! What ClaudeDeck asks of the Claude app for a chat: open it,
+//! What Fleet asks of the Claude app for a chat: open it,
 //! rename it. A session in a terminal has its terminal brought forward. A chat with a window of its own is brought forward; the rest
 //! is shown in the app's main window through the app's link for the chat
 //! (see `core::claude_app`). When a step fails, WinCraft says so in a
-//! notice that names ClaudeDeck. Rename asks for the new name in WinCraft's rename box, then
+//! notice that names Fleet. Rename asks for the new name in WinCraft's rename box, then
 //! changes it in the app, so there is one name for the chat.
 
 use std::sync::Mutex;
@@ -37,7 +37,7 @@ pub(crate) struct Renaming {
 static CLEARS: Mutex<Vec<isize>> = Mutex::new(Vec::new());
 
 /// How a chat is opened: its own window, the app's link for it, or not at
-/// all. ClaudeDeck never presses buttons in the app to open a chat.
+/// all. Fleet never presses buttons in the app to open a chat.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum OpenWay {
     Window(isize),
@@ -118,13 +118,13 @@ pub fn no_terminal_notice(title: &str, command: &str) -> String {
 }
 
 /// The words of the notice when the app has no chat to open. It names
-/// ClaudeDeck, so the user knows who is talking.
+/// Fleet, so the user knows who is talking.
 pub fn no_link_notice(title: &str) -> String {
     format!("Fleet cannot open \"{title}\" in the Claude app: it has no chat there. Open it where it runs.")
 }
 
 /// The words of the notice when the app cannot show the chat. It names
-/// ClaudeDeck, so the user knows who is talking.
+/// Fleet, so the user knows who is talking.
 pub fn show_failed_notice(title: &str) -> String {
     format!("Fleet could not show \"{title}\" in the Claude app.")
 }
@@ -423,7 +423,7 @@ mod tests {
     }
 
     #[test]
-    fn the_notice_for_a_chat_that_cannot_be_shown_names_claudedeck_and_the_chat() {
+    fn the_notice_for_a_chat_that_cannot_be_shown_names_fleet_and_the_chat() {
         assert_eq!(
             show_failed_notice("Fix login"),
             "Fleet could not show \"Fix login\" in the Claude app."
@@ -460,7 +460,7 @@ mod tests {
     }
 
     #[test]
-    fn the_notice_for_a_chat_with_no_link_names_claudedeck_and_says_what_to_do() {
+    fn the_notice_for_a_chat_with_no_link_names_fleet_and_says_what_to_do() {
         assert_eq!(
             no_link_notice("Fix login"),
             "Fleet cannot open \"Fix login\" in the Claude app: it has no chat there. Open it where it runs."

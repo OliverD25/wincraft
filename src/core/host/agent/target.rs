@@ -344,7 +344,7 @@ impl Target for Host {
     }
 
     fn chat_title(&self, id: &str) -> Option<String> {
-        // What ClaudeDeck read last; never a read of the files on the UI
+        // What Fleet read last; never a read of the files on the UI
         // thread.
         engine()
             .find(|known| known == id, now_ms())

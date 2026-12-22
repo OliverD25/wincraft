@@ -1,5 +1,5 @@
 //! The order of the projects on the Tasks tab: five choices, saved as the
-//! ClaudeDeck setting "Sort tasks by", picked with the "Sort:" button at
+//! Fleet setting "Sort tasks by", picked with the "Sort:" button at
 //! the top of the tab. The order applies inside the normal projects and
 //! inside the bottom group, which stays at the bottom. Pure: the sort
 //! function needs no window.

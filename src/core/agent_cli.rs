@@ -309,7 +309,7 @@ fn door_or_describe(
                     "the command name",
                     &either(
                         "wincraft cmd run bitwarden.sync-vault",
-                        "wincraft cmd run claude_deck.stay-on-top",
+                        "wincraft cmd run fleet.stay-on-top",
                     ),
                 )
             })?),
@@ -335,7 +335,7 @@ fn door_or_describe(
                     "the name",
                     &either(
                         "wincraft setting get bitwarden.clear_seconds",
-                        "wincraft setting get claude_deck.cold_after_hours",
+                        "wincraft setting get fleet.cold_after_hours",
                     ),
                 )
             })?),
@@ -347,7 +347,7 @@ fn door_or_describe(
                     "the name",
                     &either(
                         "wincraft setting set bitwarden.clear_seconds 45",
-                        "wincraft setting set claude_deck.cold_after_hours 24",
+                        "wincraft setting set fleet.cold_after_hours 24",
                     ),
                 )
             })?;
@@ -356,7 +356,7 @@ fn door_or_describe(
                     "the value",
                     &either(
                         "wincraft hotkey set bitwarden.search Win+Alt+Q",
-                        "wincraft hotkey set claude_deck.open Win+Alt+Q",
+                        "wincraft hotkey set fleet.open Win+Alt+Q",
                     ),
                 )
             })?;

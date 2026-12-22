@@ -1,6 +1,6 @@
 //! Reading the chats into the window's state: the engine's picture of the
-//! list, with ClaudeDeck's own rows, and what is built beside it (the news,
-//! the statistics). The window does it while it shows; while ClaudeDeck is
+//! list, with Fleet's own rows, and what is built beside it (the news,
+//! the statistics). The window does it while it shows; while Fleet is
 //! hidden in the tray, the plugin's timer does it on the host thread
 //! (`tray_home`).
 

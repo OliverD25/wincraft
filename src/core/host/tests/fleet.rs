@@ -131,10 +131,10 @@ fn its_deck_cannot_be_turned_off() {
             enabled: false,
             ..PluginConfig::default()
         };
-        host.plugins.configs.insert("claude_deck".to_string(), off);
+        host.plugins.configs.insert("fleet".to_string(), off);
         assert_eq!(host.plugins.wanted(), [0], "a saved off is not followed");
         host.handle_request(HostRequest::SetPluginEnabled {
-            id: "claude_deck".to_string(),
+            id: "fleet".to_string(),
             enabled: false,
         });
         assert!(host.plugins.slots[0].enabled);
@@ -177,7 +177,7 @@ fn it_goes_on_with_the_files_a_copy_put_in_place() {
     let data = Scratch::new("copied-files");
     let (log, keyboard) = (diary(), FakeKeys::default());
     let (mut host, ui) = test_host(
-        vec![fake("claude_deck", "Fleet", "Win+Alt+F1", &log)],
+        vec![fake("fleet", "Fleet", "Win+Alt+F1", &log)],
         &keyboard,
         &data,
     );
@@ -186,19 +186,19 @@ fn it_goes_on_with_the_files_a_copy_put_in_place() {
         config::write_atomic(&data.0.join(name), text).unwrap();
     };
     write(
-        "plugins/claude_deck.json",
+        "plugins/fleet.json",
         r#"{"hotkeys": {"go": "Win+Alt+F9"}, "settings": {"level": 7}}"#,
     );
     write(
         "config.json",
         r#"{"start_with_windows": true, "theme": "paper"}"#,
     );
-    host.take_replaced_files("claude_deck");
-    assert_eq!(read(&log), [r#"settings claude_deck {"level":7}"#]);
+    host.take_replaced_files("fleet");
+    assert_eq!(read(&log), [r#"settings fleet {"level":7}"#]);
     assert_eq!(keyboard.held(), ["Win+Alt+F9"]);
     assert_eq!(host.config.theme, config::ThemeName::Paper);
     assert!(!host.config.start_with_windows, "only what a copy brings");
-    assert!(data.saved("claude_deck").enabled);
+    assert!(data.saved("fleet").enabled);
     assert!(ui
         .try_iter()
         .any(|command| matches!(command, UiCommand::ThemeChanged)));

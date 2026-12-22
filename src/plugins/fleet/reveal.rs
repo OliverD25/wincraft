@@ -1,4 +1,4 @@
-//! ClaudeDeck's window goes on screen only once it has drawn itself, so
+//! Fleet's window goes on screen only once it has drawn itself, so
 //! Windows never shows it white first (`crate::ui::reveal`). It is made
 //! hidden, found and put in its place on the main frame, shown covered,
 //! and uncovered after one frame drawn there. Back from the tray and after

@@ -10,12 +10,12 @@ fn args(list: &[&str]) -> Vec<String> {
 #[test]
 fn a_normal_start_never_uses_the_demo() {
     for view in ["chats", "mini", "tasks", "answer", "menu"] {
-        let flag = format!("--claude-deck-demo={view}");
+        let flag = format!("--fleet-demo={view}");
         assert_eq!(parse(&args(&[&flag]), false), None);
         assert!(parse(&args(&[&flag]), true).is_some());
     }
-    assert_eq!(parse(&args(&["--open-claude-deck"]), true), None);
-    assert_eq!(parse(&args(&["--claude-deck-demo=nope"]), true), None);
+    assert_eq!(parse(&args(&["--open-fleet"]), true), None);
+    assert_eq!(parse(&args(&["--fleet-demo=nope"]), true), None);
     assert!(!on(), "the unit tests are no test instance with the flag");
 }
 

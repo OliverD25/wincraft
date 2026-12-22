@@ -1,4 +1,4 @@
-//! How long one ClaudeDeck frame takes with a full list. Ignored: run by
+//! How long one Fleet frame takes with a full list. Ignored: run by
 //! hand with `cargo test --release frame_cost -- --ignored --nocapture`.
 
 use super::deck::Deck;

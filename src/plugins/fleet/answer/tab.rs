@@ -1,6 +1,6 @@
 //! The Waits for you tab while WinCraft holds a question or an approval:
 //! the chat's row unfolds to the answer controls (`panel`) right under
-//! it. A held chat ClaudeDeck does not list gets its panel at the top,
+//! it. A held chat Fleet does not list gets its panel at the top,
 //! under its name. The rows are the list's own (`list::rows_of`).
 
 use egui::{RichText, Ui};

@@ -17,7 +17,7 @@ fn field(key: &str, label: &str, help: &str, group: Option<&str>) -> FieldInfo {
 
 fn deck() -> PluginInfo {
     PluginInfo {
-        id: "claude_deck".to_string(),
+        id: "fleet".to_string(),
         name: "Fleet".to_string(),
         fields: vec![
             field("animate", "Animate cards", "Cards slide in.", Some("View")),
@@ -47,24 +47,24 @@ fn labels(hits: &[Hit]) -> Vec<String> {
 #[test]
 fn every_field_and_hotkey_of_a_plugin_is_in_the_index_with_its_place() {
     let all = build(&[deck()], &[]);
-    let animate = all.iter().find(|e| e.key == "claude_deck.animate").unwrap();
+    let animate = all.iter().find(|e| e.key == "fleet.animate").unwrap();
     assert_eq!(animate.at, "Fleet \u{203a} View");
-    assert_eq!(animate.place, Place::Plugin("claude_deck".to_string()));
+    assert_eq!(animate.place, Place::Plugin("fleet".to_string()));
     assert_eq!(animate.anchor, "animate");
     assert_eq!(animate.kind, Kind::Setting);
-    let sound = all.iter().find(|e| e.key == "claude_deck.sound").unwrap();
+    let sound = all.iter().find(|e| e.key == "fleet.sound").unwrap();
     assert_eq!(sound.at, "Fleet");
-    let open = all.iter().find(|e| e.key == "claude_deck.open").unwrap();
+    let open = all.iter().find(|e| e.key == "fleet.open").unwrap();
     assert_eq!(open.kind, Kind::Hotkey);
     assert_eq!(open.at, "Fleet \u{203a} Hotkeys");
-    assert_eq!(open.anchor, "claude_deck.open");
+    assert_eq!(open.anchor, "fleet.open");
     assert_eq!(all.len(), HOST_ROWS.len() + 4);
 }
 
 #[test]
 fn a_renamed_plugins_rows_are_still_found_by_its_old_name() {
     let mut renamed = deck();
-    renamed.former_name = "ClaudeDeck claude deck".to_string();
+    renamed.former_name = crate::core::renamed::FORMER_NAME.to_string();
     let all = build(&[renamed], &[]);
     for text in ["claudedeck", "claude deck"] {
         let hits = find(&all, text);

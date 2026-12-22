@@ -1,4 +1,4 @@
-//! ClaudeDeck's Stats tab and the token mark on each chat row. The numbers,
+//! Fleet's Stats tab and the token mark on each chat row. The numbers,
 //! the words and the reader behind them are `deck_engine::view::stats`.
 //!
 //! - `view`: the numbers, names and words the tab shows.

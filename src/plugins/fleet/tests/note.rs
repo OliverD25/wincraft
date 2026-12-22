@@ -28,11 +28,10 @@ fn pick(deck: &mut Deck, id: &str) {
 
 #[test]
 fn notes_are_saved_with_the_list_and_an_older_file_has_none() {
-    let folder =
-        std::env::temp_dir().join(format!("wincraft-claude-deck-notes-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("wincraft-fleet-notes-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).expect("a scratch folder");
-    let path = folder.join("claude_deck.list.json");
+    let path = folder.join("fleet.list.json");
     let saved = Saved {
         notes: BTreeMap::from([("a".to_string(), "Test the tray".to_string())]),
         ..Saved::default()

@@ -55,7 +55,7 @@ fn news_deck(settings: Settings, name: &str) -> Deck {
     let mut deck = Deck::new(sample(), settings);
     let dir = std::env::temp_dir().join(format!("wincraft-news-ui-{}-{name}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
-    let file = dir.join("claude_deck.news.json");
+    let file = dir.join("fleet.news.json");
     let _ = std::fs::remove_file(&file);
     deck.state.news.file = Some(file);
     deck.state.news.take(news());

@@ -1,5 +1,5 @@
 //! What the user hid on the Tasks tab, and which projects are old. Only
-//! WinCraft remembers it, in three ClaudeDeck settings; a project's
+//! WinCraft remembers it, in three Fleet settings; a project's
 //! `docs\my-tasks.md` is never written.
 //!
 //! The setting text uses `|` between entries, because Windows does not

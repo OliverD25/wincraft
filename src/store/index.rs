@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use crate::core::app::app;
-use crate::core::config;
+use crate::core::{config, renamed};
 use crate::plugins;
 use crate::store::github;
 
@@ -69,7 +69,16 @@ pub fn to_json(index: &PluginIndex) -> String {
 }
 
 pub fn parse(text: &str) -> Result<PluginIndex, String> {
-    serde_json::from_str(text).map_err(|err| format!("plugins.json is not valid JSON: {err}"))
+    let mut index: PluginIndex = serde_json::from_str(text)
+        .map_err(|err| format!("plugins.json is not valid JSON: {err}"))?;
+    // The kept copy of an older index, read while the PC is offline.
+    for plugin in &mut index.plugins {
+        if plugin.id == renamed::OLD {
+            plugin.id = renamed::NEW.to_string();
+            plugin.icon = Some(renamed::NEW.to_string());
+        }
+    }
+    Ok(index)
 }
 
 /// Where a fetched index or README is kept so the store still has something to

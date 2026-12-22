@@ -72,7 +72,7 @@ fn list() -> Saved {
 
 const WINCRAFT_CONFIG: &str = r#"{"start_with_windows": true, "theme": "paper", "mode": "Dark",
     "palette_hotkey": "Win+Alt+P",
-    "shortcuts": {"claude_deck.command-2": "Win+Alt+K", "wincraft.open-settings": "Win+Alt+J"}}"#;
+    "shortcuts": {"fleet.command-2": "Win+Alt+K", "wincraft.open-settings": "Win+Alt+J"}}"#;
 
 fn fill_wincraft(pc: &Pc) {
     let dir = pc.wincraft();
@@ -116,7 +116,7 @@ fn the_deck_is_copied_whole_and_wincrafts_files_stay_as_they_are() {
     assert_eq!(config["mode"], "Dark");
     assert_eq!(config["start_with_windows"], false, "not of the deck");
     assert!(config.get("palette_hotkey").is_none());
-    assert_eq!(config["shortcuts"]["claude_deck.command-2"], "Win+Alt+K");
+    assert_eq!(config["shortcuts"]["fleet.command-2"], "Win+Alt+K");
     assert_eq!(config["shortcuts"]["fleet.quit"], "Win+Alt+F4", "its own");
     assert!(config["shortcuts"].get("wincraft.open-settings").is_none());
 }
@@ -158,19 +158,24 @@ fn a_file_that_cannot_be_used_stops_the_copy_before_anything_is_written() {
 fn an_older_wincraft_has_its_files_under_the_old_name() {
     let pc = Pc::new("older");
     let dir = pc.wincraft();
-    let old = |name: &str, text: &str| {
+    let old = |part: &str, text: &str| {
+        let name = format!("{}{part}.json", renamed::OLD);
         config::write_atomic(&dir.join("plugins").join(name), text).unwrap();
     };
-    old("claude_deck.list.json", &store::text(&list()).unwrap());
-    old(
-        "claude_deck.json",
-        r#"{"settings": {"fade_when_away": true}}"#,
+    old(".list", &store::text(&list()).unwrap());
+    old("", r#"{"settings": {"fade_when_away": true}}"#);
+    let shortcut = format!(
+        r#"{{"shortcuts": {{"{}.command-2": "Win+Alt+K"}}}}"#,
+        renamed::OLD
     );
+    write(&dir, CONFIG, &shortcut);
     assert!(asks(&pc.own(), &dir));
     copy(&pc.own(), &dir).unwrap();
     assert!(pc.own().join("plugins/fleet.list.json").exists());
     let deck = json_of(&pc.own(), DECK);
     assert_eq!(deck["settings"]["fade_when_away"], true);
+    let config = json_of(&pc.own(), CONFIG);
+    assert_eq!(config["shortcuts"]["fleet.command-2"], "Win+Alt+K");
     assert!(
         !dir.join("plugins/fleet.json").exists(),
         "WinCraft's folder is only read"
@@ -254,7 +259,7 @@ fn a_running_deck_goes_on_with_the_copied_list() {
     as_app(&crate::FLEET, || {
         let pc = Pc::new("running");
         fill_wincraft(&pc);
-        let mut deck = ClaudeDeck::new();
+        let mut deck = Fleet::new();
         deck.shared.lock().unwrap().copy_asks = true;
         deck.copy_between(&pc.own(), &pc.wincraft()).unwrap();
         let state = deck.home.state.lock().unwrap();
@@ -277,7 +282,7 @@ fn a_running_deck_goes_on_with_the_copied_list() {
 fn only_fleet_has_the_command_to_start_empty() {
     use crate::core::traits::WinCraftPlugin;
     let has = || {
-        let commands = ClaudeDeck::new().palette_commands();
+        let commands = Fleet::new().palette_commands();
         commands.iter().any(|command| command.id == COMMAND_EMPTY)
     };
     assert!(!has());

@@ -235,7 +235,7 @@ fn a_queued_notice_ends_the_agent_and_its_copies_change_nothing() {
 #[test]
 fn a_notice_read_after_the_agent_was_resumed_does_not_end_the_new_run() {
     // 2026-12-17: the notice was queued, the chat resumed the subagent,
-    // and only then read the old notice; ClaudeDeck showed Done while the
+    // and only then read the old notice; Fleet showed Done while the
     // subagent worked for 22 minutes.
     let id = "a21b1190eb178b9";
     let text = format!(

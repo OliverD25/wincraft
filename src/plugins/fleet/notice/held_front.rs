@@ -19,13 +19,13 @@ use crate::core::claude_hold::{self, Release, Reply};
 use crate::core::{clock, front_watch, host};
 
 use super::super::answer::form::Done;
-use super::super::ClaudeDeck;
+use super::super::Fleet;
 
 /// The `host::post_to_plugins` id the window watch sends.
 pub(super) const FRONT_POST_ID: usize = 0xC1A0_DEC6;
 const WATCH: &str = "Fleet held questions";
 
-impl ClaudeDeck {
+impl Fleet {
     /// Watches the window in front while `on` (something is held).
     pub(in crate::plugins::fleet) fn watch_front(&mut self, on: bool) {
         if on {

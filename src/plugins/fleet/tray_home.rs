@@ -1,4 +1,4 @@
-//! "Live in the tray": ClaudeDeck gets a tray icon of its own (through the
+//! "Live in the tray": Fleet gets a tray icon of its own (through the
 //! host's `set_own_tray`) instead of a taskbar button, its × hides the
 //! window instead of closing it, and while the window is not shown a timer
 //! on the host thread keeps reading the chats and the servers, so the
@@ -30,7 +30,7 @@ use super::reading;
 use super::servers::Deck;
 use super::taskbar;
 use super::window::{self, DeckUi};
-use super::{ClaudeDeck, Shared, ACTION_MINI, COMMAND_QUICK, ID};
+use super::{Fleet, Shared, ACTION_MINI, COMMAND_QUICK, ID};
 use rules::*;
 
 /// The host-thread timer that reads while the window is not shown.
@@ -43,7 +43,7 @@ pub struct Home {
     pub hidden: bool,
     /// The next `open` comes from a click on the tray icon.
     pub from_tray: bool,
-    /// The next `open` hides the window (the menu's Hide ClaudeDeck).
+    /// The next `open` hides the window (the menu's Hide Fleet).
     pub hide_wanted: bool,
     /// The next `open` closes the hidden window for good: the setting
     /// was switched off while it was hidden.
@@ -74,7 +74,7 @@ fn shown(shared: &Shared) -> bool {
     shared.open && !shared.home.hidden
 }
 
-impl ClaudeDeck {
+impl Fleet {
     pub(super) fn start_tray(&mut self, hwnd: HWND) {
         self.home.hwnd = hwnd as isize;
         self.home.running = true;
@@ -157,7 +157,7 @@ impl ClaudeDeck {
         }
     }
 
-    /// Shows what the window or the timer counted: on ClaudeDeck's own
+    /// Shows what the window or the timer counted: on Fleet's own
     /// icon while it lives in the tray, else in WinCraft's tooltip as
     /// before.
     pub(super) fn publish_tray(&mut self) {
@@ -225,7 +225,7 @@ impl ClaudeDeck {
     }
 }
 
-/// The timer's work: while ClaudeDeck lives in the tray and its window is
+/// The timer's work: while Fleet lives in the tray and its window is
 /// not shown, read the chats and the servers as the window would, and
 /// count what waits. The window, when it shows, does this itself.
 fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
@@ -256,7 +256,7 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
 }
 
 /// `read_chats` lists windows, and a window of the UI thread answers only
-/// when that thread runs. So it runs with no ClaudeDeck lock held: the UI
+/// when that thread runs. So it runs with no Fleet lock held: the UI
 /// thread may wait for one (the hang of 0.20.131).
 fn read_while_hidden_with(
     shared: &Mutex<Shared>,

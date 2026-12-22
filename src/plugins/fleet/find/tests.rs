@@ -298,7 +298,7 @@ fn router() -> Router {
     let provider = Chats::new(Default::default(), Arc::new(Mutex::new(state)));
     Router::new(
         vec![
-            (Some("claude_deck".to_string()), Box::new(provider)),
+            (Some("fleet".to_string()), Box::new(provider)),
             (None, Box::new(Windows)),
         ],
         &BTreeMap::new(),
@@ -307,7 +307,7 @@ fn router() -> Router {
 
 fn titles_in(router: &mut Router, on: bool) -> Vec<(String, String)> {
     let plugins = [PluginInfo {
-        id: "claude_deck".into(),
+        id: "fleet".into(),
         enabled: on,
         ..Default::default()
     }];
@@ -331,7 +331,7 @@ fn titles_in(router: &mut Router, on: bool) -> Vec<(String, String)> {
 }
 
 #[test]
-fn the_palette_lists_chats_while_claudedeck_is_on_and_each_window_once() {
+fn the_palette_lists_chats_while_fleet_is_on_and_each_window_once() {
     let mut router = router();
     let on = titles_in(&mut router, true);
     let chat = ("Fleet chats".to_string(), "VerdictAI platform".to_string());
@@ -361,7 +361,7 @@ fn server_views() -> Vec<(String, crate::plugins::fleet::servers::HostView)> {
 fn scoped_router() -> Router {
     let provider = Chats::new(Default::default(), Default::default());
     Router::new(
-        vec![(Some("claude_deck".to_string()), Box::new(provider))],
+        vec![(Some("fleet".to_string()), Box::new(provider))],
         &BTreeMap::new(),
     )
 }

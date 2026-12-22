@@ -40,7 +40,7 @@ const SHORT: usize = 8;
 pub struct Record {
     /// The new chat's session id.
     pub id: String,
-    /// The chat it was forked from, as ClaudeDeck knows it.
+    /// The chat it was forked from, as Fleet knows it.
     pub parent: String,
     /// The fork's name: "Fork of <chat>".
     pub title: String,

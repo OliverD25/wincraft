@@ -79,14 +79,14 @@
       "icon": "settings"
     },
     {
-      "id": "claude_deck",
+      "id": "fleet",
       "name": "Fleet",
       "version": "0.1.0",
       "author": "community",
-      "description": "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front. Before, it was called ClaudeDeck.",
-      "readme": "src/plugins/claude_deck/README.md",
+      "description": "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front.",
+      "readme": "src/plugins/fleet/README.md",
       "category": "Windows",
-      "icon": "claude-deck"
+      "icon": "fleet"
     },
     {
       "id": "bitwarden",

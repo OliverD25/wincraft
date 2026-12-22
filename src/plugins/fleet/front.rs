@@ -2,7 +2,7 @@
 //! to the front and it shows a listed chat, that chat's row becomes the
 //! marked one. A hook on the window in front (`core::front_watch`) asks
 //! for a frame at once, so the mark moves without waiting for the next
-//! timed frame. While ClaudeDeck is hidden in the tray, its timer does the
+//! timed frame. While Fleet is hidden in the tray, its timer does the
 //! same, so the right row is marked when the window shows again.
 
 use std::sync::Arc;
@@ -14,7 +14,7 @@ use super::select;
 use super::window::{viewport_id, DeckUi};
 use super::ID;
 
-/// Asks for a frame of ClaudeDeck's window each time the window in front
+/// Asks for a frame of Fleet's window each time the window in front
 /// changes. Cheap to call on every frame.
 pub(super) fn listen(ctx: &egui::Context) {
     if front_watch::listens(ID) {
@@ -31,7 +31,7 @@ pub(super) fn stop() {
 
 /// Marks the row of the chat in front. Only reads which window is in
 /// front: no call here waits for another window, so it is safe with the
-/// ClaudeDeck locks held. A menu, a rename or a drag is left alone.
+/// Fleet locks held. A menu, a rename or a drag is left alone.
 pub(super) fn follow(state: &mut DeckUi, lines: &[Line]) {
     if state.chats.is_empty() {
         return;

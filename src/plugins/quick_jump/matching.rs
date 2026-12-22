@@ -1,6 +1,7 @@
 //! Which open window a pin stands for, and what each slot shows. The open
 //! windows come in as plain data, so the rules are tested without Windows.
 
+use crate::core::renamed;
 use crate::core::window_identity::{bare_title, exe_key, program_name, title_contains};
 
 use super::pins::{key_of_slot, Pin, Slots, SLOTS};
@@ -73,7 +74,7 @@ pub fn place(desktop: Option<usize>, monitor: Option<&str>) -> String {
 pub fn same_app(pin: &Pin, live: &Live) -> bool {
     exe_key(&pin.exe) == exe_key(&live.exe)
         && match (&pin.app_id, &live.app_id) {
-            (Some(pinned), Some(open)) => pinned == open,
+            (Some(pinned), Some(open)) => renamed::group(pinned) == renamed::group(open),
             _ => true,
         }
 }

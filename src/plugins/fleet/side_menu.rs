@@ -1,8 +1,8 @@
 //! A submenu of a right-click menu, in a small window of its own, so it can
-//! go past ClaudeDeck's edge like a Windows menu (decided 2026-12-16).
+//! go past Fleet's edge like a Windows menu (decided 2026-12-16).
 //!
 //! egui opens a submenu inside the window and pushes it back over the menu
-//! when it does not fit, so in a narrow ClaudeDeck it lay over the menu's
+//! when it does not fit, so in a narrow Fleet it lay over the menu's
 //! own items (2026-12-14), and a later fix opened its items under the row.
 //! Now the submenu opens to the right of the menu, or to the left when the
 //! monitor's work area has no room on the right; it never covers the menu.
@@ -142,7 +142,7 @@ fn measure<R>(ui: &mut Ui, add: &mut impl FnMut(&mut Ui) -> Option<R>) -> Vec2 {
     let room = Rect::from_min_size(ui.max_rect().min, vec2(4000.0, 4000.0));
     let mut unseen = ui.new_child(
         UiBuilder::new()
-            .id_salt("claude-deck-side-menu-measure")
+            .id_salt("fleet-side-menu-measure")
             .max_rect(room)
             .layout(Layout::top_down(Align::Min))
             .sizing_pass()
@@ -169,7 +169,7 @@ pub fn show<R>(
     title: &str,
     mut add: impl FnMut(&mut Ui) -> Option<R>,
 ) -> (Option<R>, Response) {
-    let id = Id::new(("claude-deck-side-menu", title));
+    let id = Id::new(("fleet-side-menu", title));
     let memory: Memory = ui.ctx().data(|data| data.get_temp(id)).unwrap_or_default();
     let mut memory = for_pass(memory, ui.ctx().cumulative_pass_nr());
     let margin = window_frame(ui.style()).total_margin().sum();
@@ -407,7 +407,7 @@ impl Flyout {
             None => (None, false),
         };
         // A click or a key in the submenu's window took the keyboard from
-        // ClaudeDeck: it gets it back when the submenu goes.
+        // Fleet: it gets it back when the submenu goes.
         if close || picked.is_some() {
             ui.ctx()
                 .send_viewport_cmd_to(ui.ctx().viewport_id(), ViewportCommand::Focus);

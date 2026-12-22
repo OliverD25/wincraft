@@ -1,7 +1,7 @@
 //! Quick settings: the gear in the header (or `Ctrl+,`) opens a small menu
-//! of ClaudeDeck's on/off settings, with the labels of the Settings page,
+//! of Fleet's on/off settings, with the labels of the Settings page,
 //! the **View** submenu with what each row shows (`quick_view`), and "All
-//! settings…", which opens ClaudeDeck's page in WinCraft's Settings
+//! settings…", which opens Fleet's page in WinCraft's Settings
 //! window. A click flips a setting and saves it at once; the menu
 //! stays open, so several can be changed. In mini mode the column is too
 //! narrow for the menu, so it opens in a small window of its own beside it.
@@ -134,7 +134,7 @@ impl Quick {
 }
 
 fn popup_id() -> Id {
-    Id::new("claude-deck-quick-settings")
+    Id::new("fleet-quick-settings")
 }
 
 /// The rows. A click flips a setting; the menu stays open. `below` is
@@ -261,7 +261,7 @@ fn beside(
         .with_inner_size(size);
     let focus_first = std::mem::take(&mut quick.focus_first);
     let fill = tokens.panel_bg;
-    let id = egui::ViewportId::from_hash_of("wincraft-claude-deck-quick");
+    let id = egui::ViewportId::from_hash_of("wincraft-fleet-quick");
     let (picked, close, focused, used) = ctx.show_viewport_immediate(id, builder, |ui, _class| {
         let shown = egui::Frame::menu(ui.style()).fill(fill).show(ui, |ui| {
             ui.set_width(300.0);
@@ -350,7 +350,7 @@ mod tests {
 
     #[test]
     fn the_rows_use_the_settings_page_labels() {
-        let deck = super::super::ClaudeDeck::new();
+        let deck = super::super::Fleet::new();
         use crate::core::traits::WinCraftPlugin;
         let fields = deck.settings_fields();
         for toggle in TOGGLES.iter().filter(|t| t.key != MINI_KEY) {
@@ -399,7 +399,7 @@ mod tests {
         assert_eq!(apply(&mut settings, Pick::All, to_host), None);
         assert!(matches!(
             from_ui.try_recv(),
-            Ok(HostRequest::ShowPluginPage(id)) if id == "claude_deck"
+            Ok(HostRequest::ShowPluginPage(id)) if id == "fleet"
         ));
         assert_eq!(apply(&mut settings, Pick::Flip(99), to_host), None);
     }

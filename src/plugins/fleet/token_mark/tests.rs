@@ -3,11 +3,11 @@ use serde_json::json;
 use super::*;
 use crate::core::config::PluginConfig;
 use crate::core::traits::WinCraftPlugin;
-use crate::plugins::fleet::ClaudeDeck;
+use crate::plugins::fleet::Fleet;
 
 /// What the host does at start: fill in the defaults, then migrate.
 fn started(saved: serde_json::Value) -> Settings {
-    let deck = ClaudeDeck::new();
+    let deck = Fleet::new();
     let mut plugin: PluginConfig =
         serde_json::from_value(json!({ "settings": saved })).expect("a plugin file");
     plugin.merge_defaults(&[], &deck.default_settings());
@@ -86,7 +86,7 @@ fn the_settings_page_turning_it_off_keeps_the_style() {
 #[test]
 fn the_hotkeys_change_the_mark_and_the_menu_shows_their_keys() {
     use crate::core::traits::Hotkey;
-    let deck = ClaudeDeck::new();
+    let deck = Fleet::new();
     let actions = deck.hotkey_actions();
     let flip = actions
         .iter()
@@ -134,7 +134,7 @@ fn the_tip_says_which_tokens_and_the_bars_follow_the_share() {
 
 #[test]
 fn the_palette_commands_carry_out_the_changes() {
-    let deck = ClaudeDeck::new();
+    let deck = Fleet::new();
     let labels: Vec<&str> = deck.palette_commands().iter().map(|c| c.label).collect();
     assert!(labels.contains(&ON_OFF_COMMAND) && labels.contains(&COUNTS_COMMAND));
     let ids: Vec<u32> = deck.palette_commands().iter().map(|c| c.id).collect();

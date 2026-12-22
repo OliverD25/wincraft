@@ -3,6 +3,8 @@
 //! restart: LayoutKeeper's saved layout, WindowNamer's names and
 //! QuickJump's pins.
 
+use crate::core::renamed;
+
 /// Left, top, right, bottom in screen pixels, as `GetWindowRect` reports it.
 pub type Rect = [i32; 4];
 
@@ -143,6 +145,10 @@ pub struct Matching {
     pub unmatched_live: Vec<usize>,
 }
 
+fn same_group(a: &str, b: &str) -> bool {
+    renamed::group(a) == renamed::group(b)
+}
+
 /// One way to tell that a saved window and a live one are the same.
 type Rule<'a> = &'a dyn Fn(&WindowIdentity, &WindowIdentity) -> bool;
 
@@ -165,8 +171,16 @@ pub fn match_windows(saved: &[WindowIdentity], live: &[WindowIdentity]) -> Match
     // taskbar group holds exactly one window on each side, it is the same.
     let alone_in_group = |group: &str| {
         !group.is_empty()
-            && saved.iter().filter(|window| window.group == group).count() == 1
-            && live.iter().filter(|window| window.group == group).count() == 1
+            && saved
+                .iter()
+                .filter(|window| same_group(&window.group, group))
+                .count()
+                == 1
+            && live
+                .iter()
+                .filter(|window| same_group(&window.group, group))
+                .count()
+                == 1
     };
 
     let rules: [Rule; 5] = [
@@ -176,7 +190,7 @@ pub fn match_windows(saved: &[WindowIdentity], live: &[WindowIdentity]) -> Match
         // Most windows are maximized and share one rectangle, so a rectangle
         // only identifies a window that is neither maximized nor duplicated.
         &|s, l| !s.maximized && !l.maximized && s.rect == l.rect && unique_rect(&l.rect, &l.exe),
-        &|s, l| s.group == l.group && alone_in_group(&s.group),
+        &|s, l| same_group(&s.group, &l.group) && alone_in_group(&s.group),
     ];
 
     for rule in rules {
@@ -212,15 +226,6 @@ mod tests {
 
     fn chrome(title: &str, rect: Rect, maximized: bool) -> WindowIdentity {
         WindowIdentity::new("chrome.exe", title, rect, maximized)
-    }
-
-    #[test]
-    fn the_deck_window_saved_under_its_old_title_is_still_found() {
-        let saved = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} ClaudeDeck", FULL, true)
-            .in_group("WinCraft.ClaudeDeck");
-        let live = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} Fleet", FULL, false)
-            .in_group("WinCraft.ClaudeDeck");
-        assert_eq!(match_windows(&[saved], &[live]).pairs, [(0, 0)]);
     }
 
     #[test]

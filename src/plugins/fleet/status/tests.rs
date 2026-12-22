@@ -60,7 +60,7 @@ fn turn(end: End, text: Option<&str>) -> Turn {
     }
 }
 
-/// What the tests give a chat: its last turn, and what ClaudeDeck saw.
+/// What the tests give a chat: its last turn, and what Fleet saw.
 #[derive(Clone, Copy, Default)]
 struct Given<'a> {
     turn: Option<&'a Turn>,

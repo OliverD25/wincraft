@@ -536,7 +536,12 @@ impl Config {
             serde_json::from_str(strip_bom(text)).map_err(|e| format!("not valid JSON: {e}"))?;
         let legacy = take_legacy_plugins(&mut raw);
         move_old_theme_to_mode(&mut raw);
-        let config = serde_json::from_value(raw).map_err(|e| e.to_string())?;
+        let mut config: Self = serde_json::from_value(raw).map_err(|e| e.to_string())?;
+        let shortcuts = std::mem::take(&mut config.shortcuts);
+        config.shortcuts = shortcuts
+            .into_iter()
+            .map(|(id, keys)| (renamed::id(&id).into_owned(), keys))
+            .collect();
         Ok((config, legacy))
     }
 

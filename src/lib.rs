@@ -58,7 +58,7 @@ pub fn run(this: &'static App) {
         return;
     }
 
-    // ClaudeDeck's search in the Claude app, read-only, for a live check.
+    // Fleet's search in the Claude app, read-only, for a live check.
     if let Some(title) = args
         .iter()
         .skip(1)

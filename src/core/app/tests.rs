@@ -23,7 +23,7 @@ pub(crate) static OTHER: App = App {
     has_store: false,
     pre_releases: false,
     shortcut_note: "Something else",
-    plugins: Some(&["claude_deck"]),
+    plugins: Some(&["fleet"]),
 };
 
 thread_local! {
@@ -87,7 +87,7 @@ fn a_window_names_the_app_once() {
 
 #[test]
 fn fleet_is_the_deck_alone_and_wincraft_is_not() {
-    assert_eq!(crate::FLEET.only_plugin(), Some("claude_deck"));
+    assert_eq!(crate::FLEET.only_plugin(), Some("fleet"));
     assert_eq!(crate::WINCRAFT.only_plugin(), None);
 }
 
@@ -131,7 +131,7 @@ fn our_texts_name_the_app_they_are_in() {
 
 #[test]
 fn an_app_has_all_plugins_or_the_ones_it_names() {
-    assert!(crate::WINCRAFT.has_plugin("claude_deck") && crate::WINCRAFT.has_plugin("anything"));
-    assert!(OTHER.has_plugin("claude_deck"));
+    assert!(crate::WINCRAFT.has_plugin("fleet") && crate::WINCRAFT.has_plugin("anything"));
+    assert!(OTHER.has_plugin("fleet"));
     assert!(!OTHER.has_plugin("window_deck"));
 }

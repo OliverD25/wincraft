@@ -4,7 +4,7 @@
 //! `core::claude_sessions` on a thread of its own; this only looks at what
 //! was read last, so opening WindowDeck never waits for the disk.
 //!
-//! ClaudeDeck asks for the same matching of windows to chats, and gets it
+//! Fleet asks for the same matching of windows to chats, and gets it
 //! written to `core::claude_windows` for its window on the UI thread.
 
 use std::collections::BTreeSet;
@@ -20,7 +20,7 @@ use crate::core::claude_windows::{self, session_for, shown_window, ChatWindow};
 use crate::core::ui_bridge::ArrangeWindow;
 use crate::core::{claude_waits, server_jobs, terminal_window, windows_list};
 
-/// ClaudeDeck reads the background jobs only of chats active this recently,
+/// Fleet reads the background jobs only of chats active this recently,
 /// so a long list of old chats never has its transcripts read.
 const JOBS_WITHIN_MS: u64 = 24 * 60 * 60 * 1000;
 
@@ -71,7 +71,7 @@ pub(super) fn fill_claude_cards(groups: &mut [ArrangeGroup]) {
     engine().watch_windows(&ids);
 }
 
-/// ClaudeDeck's window is open: starts a read of the session files (at most
+/// Fleet's window is open: starts a read of the session files (at most
 /// every few seconds), names the chats whose jobs it shows, and writes
 /// which chats have a window and which of those wait. Only reads windows.
 pub(super) fn publish_chat_windows() {
@@ -193,7 +193,7 @@ fn claude_windows_now() -> Vec<ShownWindow> {
 }
 
 /// The chats that wait by WinCraft's own hook but have no window of their
-/// own, for ClaudeDeck's rows. `hwnd` is 0: there is no window to show.
+/// own, for Fleet's rows. `hwnd` is 0: there is no window to show.
 fn windowless_waits(
     sessions: &[Session],
     windows: &[ChatWindow],
@@ -215,7 +215,7 @@ fn windowless_waits(
 }
 
 /// The windows that show the chat with this Claude Code session id now,
-/// matched the way ClaudeDeck matches them, from what was read last.
+/// matched the way Fleet matches them, from what was read last.
 pub(super) fn windows_of_session(cli_session_id: &str) -> Vec<isize> {
     windows_of_session_how(cli_session_id)
         .into_iter()

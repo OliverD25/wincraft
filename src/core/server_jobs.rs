@@ -1,8 +1,8 @@
-//! The jobs PC chats started on the homelab servers, as ClaudeDeck linked
-//! them last, for other parts of WinCraft. ClaudeDeck reads the servers
+//! The jobs PC chats started on the homelab servers, as Fleet linked
+//! them last, for other parts of WinCraft. Fleet reads the servers
 //! and publishes a small snapshot here; WindowDeck's Claude board reads it
 //! to give an idle chat with a job on a server the status "Job". A
-//! snapshot older than `FRESH_MS` counts as nothing, so a closed ClaudeDeck
+//! snapshot older than `FRESH_MS` counts as nothing, so a closed Fleet
 //! or a plugin switched off leaves no old jobs behind.
 
 use std::sync::Mutex;
@@ -34,7 +34,7 @@ struct Snapshot {
 
 static LATEST: Mutex<Option<Snapshot>> = Mutex::new(None);
 
-/// ClaudeDeck linked the jobs again at `read_at` (Unix ms).
+/// Fleet linked the jobs again at `read_at` (Unix ms).
 pub fn publish(entries: Vec<Entry>, read_at: u64) {
     if let Ok(mut latest) = LATEST.lock() {
         *latest = Some(Snapshot { read_at, entries });
@@ -95,7 +95,7 @@ pub fn place_text(servers: &[String]) -> String {
 
 /// The card with its server job: an Idle chat with a job of its own on a
 /// server becomes "Job" since the oldest job started. Waiting, Working
-/// and Background win over it, as in ClaudeDeck.
+/// and Background win over it, as in Fleet.
 pub fn apply(mut card: Card, entry: Option<&Entry>) -> Card {
     let Some(entry) = entry.filter(|entry| entry.jobs > 0) else {
         return card;

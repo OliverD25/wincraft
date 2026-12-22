@@ -1,12 +1,12 @@
 //! `wincraft chats icon <chat> <emoji>` and `wincraft groups icon <group>
 //! <emoji>`: the agent's way to "Set an icon…" and "Set a group icon…".
 //! An empty emoji ("") removes it. They go through the agent door, so the
-//! running WinCraft changes the list ClaudeDeck shows, writes the audit
+//! running WinCraft changes the list Fleet shows, writes the audit
 //! line and shows its notice with Undo; `--dry-run` only says what would
 //! change. `<chat>` is the chat's id or its name, `<group>` the group's id
 //! (g1) or its name.
 //!
-//! The door reaches the list through [`connect`]: ClaudeDeck's own copy
+//! The door reaches the list through [`connect`]: Fleet's own copy
 //! once its window has read the file, else the file itself.
 
 use std::sync::{Arc, Mutex, Weak};
@@ -194,14 +194,14 @@ pub fn set(saved: &mut Saved, kind: Kind, id: &str, emoji: Option<&str>) {
 
 static LIVE: Mutex<Option<Weak<Mutex<DeckUi>>>> = Mutex::new(None);
 
-/// ClaudeDeck is on: the door changes its window's list from now on.
+/// Fleet is on: the door changes its window's list from now on.
 pub(in crate::plugins::fleet) fn connect(state: &Arc<Mutex<DeckUi>>) {
     if let Ok(mut live) = LIVE.lock() {
         *live = Some(Arc::downgrade(state));
     }
 }
 
-/// ClaudeDeck is off: the door changes the file.
+/// Fleet is off: the door changes the file.
 pub(in crate::plugins::fleet) fn disconnect() {
     if let Ok(mut live) = LIVE.lock() {
         *live = None;
@@ -219,7 +219,7 @@ fn known_from_sessions() -> Vec<Known> {
         .collect()
 }
 
-/// Runs `work` on the list as ClaudeDeck has it, and writes it when
+/// Runs `work` on the list as Fleet has it, and writes it when
 /// `change` says so. None when the list cannot be written.
 fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> Option<R> {
     let live = LIVE.lock().ok().and_then(|live| live.as_ref()?.upgrade());

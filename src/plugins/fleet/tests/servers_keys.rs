@@ -12,7 +12,7 @@ use crate::core::traits::WinCraftPlugin;
 use crate::core::ui_bridge::ActionKind;
 use crate::plugins::fleet::servers::{self, Runner};
 use crate::plugins::fleet::window::Pick;
-use crate::plugins::fleet::{ClaudeDeck, Settings};
+use crate::plugins::fleet::{Fleet, Settings};
 
 struct Fake;
 
@@ -76,7 +76,7 @@ fn the_arrow_keys_reach_the_server_line_after_the_pc_chats() {
 
 #[test]
 fn the_palette_lists_one_terminal_command_per_server() {
-    let mut plugin = ClaudeDeck::new();
+    let mut plugin = Fleet::new();
     let command = plugin
         .palette_commands()
         .into_iter()

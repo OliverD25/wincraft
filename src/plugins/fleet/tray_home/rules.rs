@@ -1,4 +1,4 @@
-//! The pure rules of "Live in the tray": the menu of ClaudeDeck's tray
+//! The pure rules of "Live in the tray": the menu of Fleet's tray
 //! icon, its tooltip and badge, when a click hides the window, and the
 //! window style that keeps it out of the taskbar and Alt+Tab.
 
@@ -48,7 +48,7 @@ pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
     items
 }
 
-/// The tooltip of ClaudeDeck's icon: "ClaudeDeck — 2 chats wait for you,
+/// The tooltip of Fleet's icon: "Fleet — 2 chats wait for you,
 /// 4 new replies" while the count is on and there is something to say,
 /// else the plain name.
 pub fn tip(count_on: bool, counts: Option<(usize, usize)>) -> String {
@@ -67,7 +67,7 @@ pub fn badge(count_on: bool, counts: Option<(usize, usize)>) -> usize {
     }
 }
 
-/// Whether ClaudeDeck counts as in front for the show-or-hide toggle. A
+/// Whether Fleet counts as in front for the show-or-hide toggle. A
 /// click on the tray icon puts the taskbar in front first, so there the
 /// window the list saw in front last counts.
 pub fn in_front(

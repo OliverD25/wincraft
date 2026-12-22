@@ -65,7 +65,7 @@ fn spots_are_kept_per_monitor_and_survive_a_restart() {
     let folder =
         std::env::temp_dir().join(format!("wincraft-deck-monitors-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
-    let file = folder.join("claude_deck.monitors.json");
+    let file = folder.join("fleet.monitors.json");
     let _ = std::fs::remove_file(&file);
     assert!(load(&file).is_empty(), "no file yet");
     let left = [0, 0, 1920, 1080];

@@ -127,7 +127,7 @@ pub(super) fn refresh(state: &mut DeckUi, to_host: &HostChannel, cold_ms: u64) {
     if !demo::on() && state.asked.is_none_or(|at| at.elapsed() >= ASK_EVERY) {
         state.asked = Some(Instant::now());
         claude_windows::set_wanted(true);
-        to_host.send(HostRequest::ClaudeDeckRefresh);
+        to_host.send(HostRequest::FleetRefresh);
     }
     if state.built.is_some_and(|at| at.elapsed() < BUILD_EVERY) {
         return;

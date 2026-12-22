@@ -22,10 +22,10 @@ use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
 use super::super::answer::held::{held, End, Held, Press};
 use super::super::answer::window::AnswerWindow;
 use super::super::answer::IN_APP_BUTTON;
-use super::super::ClaudeDeck;
+use super::super::Fleet;
 use super::side::{open, waiting_now, LISTEN_CLASS, POST_ID};
 
-pub(crate) static ANSWER_CLASS: Name = Name::new(|app| app.class("ClaudeDeckAnswer"));
+pub(crate) static ANSWER_CLASS: Name = Name::new(|app| app.class("FleetAnswer"));
 /// How long a chat answered from the card gets no plain card, while its
 /// mark clears.
 const HUSH_MS: u64 = 15_000;
@@ -68,7 +68,7 @@ fn chat_of(request: &Request) -> (String, Option<String>) {
     (folder, None)
 }
 
-impl ClaudeDeck {
+impl Fleet {
     /// The card and the Waits for you tab use one board.
     pub(in crate::plugins::fleet) fn share_answers(&mut self) {
         if let Ok(state) = self.home.state.lock() {
@@ -443,7 +443,7 @@ impl ClaudeDeck {
         }
     }
 
-    /// The hotkey and palette command "ClaudeDeck: Answer on the card".
+    /// The hotkey and palette command "Fleet: Answer on the card".
     pub(in crate::plugins::fleet) fn answer_on_card(&mut self) {
         self.answer_look();
         if self.notice.answer.is_none() {

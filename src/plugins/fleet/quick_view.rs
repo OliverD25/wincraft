@@ -3,7 +3,7 @@
 //! heading. In the full list it opens in a small window of its own beside
 //! the menu (`side_menu`, as the chat menu's submenus), to the right or to
 //! the left when there is no room, so it never covers the menu and can go
-//! past ClaudeDeck's edge. The mini mode's menu is a window of its own
+//! past Fleet's edge. The mini mode's menu is a window of its own
 //! already, so there the items open below the **View** row. A click or `Enter` changes a setting and
 //! saves it; the menu stays open. When the keyboard opens the submenu, its
 //! first item takes the keyboard. Its last part is the token mark: on or
@@ -71,7 +71,7 @@ pub const TOGGLES: [Toggle; 6] = [
 ];
 
 fn focus_id() -> Id {
-    Id::new("claude-deck-quick-view-focus")
+    Id::new("fleet-quick-view-focus")
 }
 
 /// The **View** row. `below` is the mini mode's open state: Some draws
@@ -85,7 +85,7 @@ pub fn entry(ui: &mut Ui, settings: &Settings, below: Option<&mut bool>) -> Opti
                 *open = !*open;
             }
             let picked = if *open {
-                ui.indent("claude-deck-quick-view", |ui| items(ui, settings))
+                ui.indent("fleet-quick-view", |ui| items(ui, settings))
                     .inner
             } else {
                 None
@@ -148,7 +148,7 @@ fn token_items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
     if ui.add(egui::Checkbox::new(&mut on, label)).clicked() {
         picked = Some(Pick::TokenFlip);
     }
-    ui.indent("claude-deck-token-styles", |ui| {
+    ui.indent("fleet-token-styles", |ui| {
         for (label, style) in token_mark::STYLES {
             if ui.radio(settings.token_mark == style, label).clicked() {
                 picked = Some(Pick::TokenStyle(style));
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn the_view_items_follow_the_settings_page_in_its_order() {
         use crate::core::traits::WinCraftPlugin;
-        let deck = super::super::ClaudeDeck::new();
+        let deck = super::super::Fleet::new();
         let fields = deck.settings_fields();
         let view: Vec<&str> = fields
             .iter()

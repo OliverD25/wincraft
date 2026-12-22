@@ -212,3 +212,100 @@ fn the_note_holds_no_text_of_the_files() {
     let note = data.read(NEW, NOTE).unwrap();
     assert!(!note.contains("groups"), "{note}");
 }
+
+#[test]
+fn an_old_id_from_outside_is_the_new_one() {
+    for (old, new) in [
+        ("claude_deck", "fleet"),
+        ("claude_deck.open", "fleet.open"),
+        ("claude_deck./server/home2", "fleet./server/home2"),
+        ("commands:claude_deck/hotkey/5", "commands:fleet/hotkey/5"),
+        (
+            "settings:plugin:claude_deck/sound",
+            "settings:plugin:fleet/sound",
+        ),
+    ] {
+        assert_eq!(id(old), new);
+        assert_eq!(id(new), new);
+    }
+    for other in [
+        "",
+        "bitwarden.search",
+        "my_claude_deck.open",
+        "claude_decks.open",
+    ] {
+        assert_eq!(id(other), other);
+    }
+}
+
+#[test]
+fn a_window_saved_with_the_old_taskbar_id_has_the_new_one() {
+    assert_eq!(group("WinCraft.ClaudeDeck"), "WinCraft.Fleet");
+    assert_eq!(
+        group("wincraft.claudedeck.dpitest"),
+        "wincraft.Fleet.dpitest"
+    );
+    assert_eq!(group("Fleet.ClaudeDeck"), "Fleet.Fleet");
+    for other in ["", "WinCraft.Fleet", "Other.ClaudeDeck", "Chrome"] {
+        assert_eq!(group(other), other);
+    }
+}
+
+#[test]
+fn an_agent_command_with_the_old_id_reaches_the_tool() {
+    use crate::core::agent_door::decode;
+    let asked = br#"{"reply_to":7,"request":{"action":"cmd.run","target":"claude_deck.open"}}"#;
+    assert_eq!(decode(asked).unwrap().request.target, "fleet.open");
+}
+
+#[test]
+fn saved_shortcuts_and_the_palettes_ranking_keep_working() {
+    let data = Data::new("ids");
+    let config =
+        r#"{"shortcuts": {"claude_deck.command-2": "Win+Alt+K", "wincraft.quit": "Win+Alt+J"}}"#;
+    fs::write(data.0.join("config.json"), config).unwrap();
+    let shortcuts = config::Config::load_in(&data.0).shortcuts;
+    let ids: Vec<&String> = shortcuts.keys().collect();
+    assert_eq!(ids, ["fleet.command-2", "wincraft.quit"]);
+
+    let pick = r#"{"score": 3.0, "updated": 1000}"#;
+    let old = "commands:claude_deck/hotkey/5";
+    let usage = data.0.join("palette_usage.json");
+    let text = format!(
+        r#"{{"version": 1, "entries": {{"{old}": {pick}}}, "typed": {{"fl": {{"{old}": {pick}}}}}}}"#
+    );
+    fs::write(&usage, text).unwrap();
+    let usage = crate::search::usage::Usage::load(usage);
+    assert!(usage.score("commands:fleet/hotkey/5", 1000) > 2.9);
+    assert_eq!(usage.score(old, 1000), 0.0);
+}
+
+#[test]
+fn the_kept_copy_of_an_older_plugin_list_names_it_fleet() {
+    let entry = r#"{"id": "claude_deck", "name": "Fleet", "version": "1", "author": "", "description": "",
+        "readme": "", "icon": "claude-deck"}"#;
+    let text = format!(r#"{{"wincraft_version": "0.29.0", "plugins": [{entry}]}}"#);
+    let index = crate::store::index::parse(&text).unwrap();
+    assert_eq!(index.plugins[0].id, "fleet");
+    assert_eq!(index.plugins[0].icon.as_deref(), Some("fleet"));
+}
+
+#[test]
+fn layout_keeper_finds_its_window_saved_under_the_old_name() {
+    use crate::core::window_identity::{match_windows, WindowIdentity};
+    let full = [-11, -11, 3851, 2099];
+    let old = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} ClaudeDeck", full, true)
+        .in_group("WinCraft.ClaudeDeck");
+    let live = WindowIdentity::new("wincraft.exe", "WinCraft \u{b7} Fleet", full, false)
+        .in_group("WinCraft.Fleet");
+    assert_eq!(match_windows(&[old], &[live]).pairs, [(0, 0)]);
+}
+
+#[test]
+fn a_window_named_before_keeps_its_name() {
+    let rule = r#"{"name": "My chats", "group": "WinCraft.ClaudeDeck", "app_title": "Fleet",
+        "rect": [0, 0, 1, 1], "created": 1, "last_used": 1}"#;
+    let text = format!(r#"{{"version": 1, "rules": [{rule}]}}"#);
+    let rules = crate::plugins::window_namer::rules::parse(&text).unwrap();
+    assert_eq!(rules[0].group, "WinCraft.Fleet");
+}

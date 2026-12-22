@@ -1,4 +1,4 @@
-//! The read-only script ClaudeDeck sends to a server on ssh's standard
+//! The read-only script Fleet sends to a server on ssh's standard
 //! input (`ssh <name> sh -s`), and the ssh call itself. The script only
 //! reads: the clock, `/proc/stat`, `/proc/meminfo`, the running Remote
 //! Control units (`claude-rc@<folder>`), the folders of running `claude`

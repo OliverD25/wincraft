@@ -1,4 +1,4 @@
-//! ClaudeDeck's settings page: the fields and their groups.
+//! Fleet's settings page: the fields and their groups.
 
 use crate::core::traits::{FieldKind, SettingField};
 

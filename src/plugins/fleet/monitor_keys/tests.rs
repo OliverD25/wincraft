@@ -5,7 +5,7 @@ const RIGHT: u32 = VK_RIGHT as u32;
 const WIN_SHIFT: u32 = MOD_WIN | MOD_SHIFT;
 
 #[test]
-fn win_shift_arrows_move_only_while_claudedeck_is_in_front() {
+fn win_shift_arrows_move_only_while_fleet_is_in_front() {
     assert_eq!(decide(LEFT, true, WIN_SHIFT, true, 0), Decision::Left);
     assert_eq!(decide(RIGHT, true, WIN_SHIFT, true, 0), Decision::Right);
     assert_eq!(
@@ -99,7 +99,7 @@ fn a_taken_arrow_repeats_and_goes_up_unseen_and_moves_once() {
 }
 
 #[test]
-fn the_hook_is_in_only_while_claudedeck_is_shown_with_the_keyboard() {
+fn the_hook_is_in_only_while_fleet_is_shown_with_the_keyboard() {
     assert!(wanted(true, true, false));
     assert!(!wanted(false, true, false), "lost the keyboard");
     assert!(!wanted(true, false, false), "hidden");

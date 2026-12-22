@@ -59,11 +59,7 @@ pub fn show(
         rect.bottom() - 0.5,
         theme::line(ui.ctx(), tokens.border),
     );
-    let drag = ui.interact(
-        rect,
-        ui.id().with("claude-deck-header"),
-        Sense::click_and_drag(),
-    );
+    let drag = ui.interact(rect, ui.id().with("fleet-header"), Sense::click_and_drag());
     if drag.drag_started() && (maximized || !super::edges::pressed_on_edge(ui.ctx())) {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
@@ -116,7 +112,7 @@ pub fn show(
 
     quick.gear = Some(gear);
     let gear_response = ui
-        .interact(gear, ui.id().with("claude-deck-quick"), Sense::click())
+        .interact(gear, ui.id().with("fleet-quick"), Sense::click())
         .on_hover_text(format!("{} ({})", quick::TIP, quick::KEY));
     if quick.is_open(ui.ctx()) {
         painter.rect_filled(gear, 4.0, tokens.selection_bg);
@@ -130,7 +126,7 @@ pub fn show(
 
     let pinned = settings.stay_on_top;
     let pin_response = ui
-        .interact(pin, ui.id().with("claude-deck-pin"), Sense::click())
+        .interact(pin, ui.id().with("fleet-pin"), Sense::click())
         .on_hover_text(format!("{PIN_TIP} ({PIN_KEY})"));
     if pinned {
         painter.rect_filled(pin, 4.0, tokens.selection_bg);
@@ -143,7 +139,7 @@ pub fn show(
     }
 
     let mini_response = ui
-        .interact(mini, ui.id().with("claude-deck-mini"), Sense::click())
+        .interact(mini, ui.id().with("fleet-mini"), Sense::click())
         .on_hover_text(MINI_TIP);
     if mini_response.hovered() {
         painter.rect_filled(mini, 4.0, tokens.hover_bg);
@@ -159,11 +155,7 @@ pub fn show(
     }
 
     let minimize_response = ui
-        .interact(
-            minimize,
-            ui.id().with("claude-deck-minimize"),
-            Sense::click(),
-        )
+        .interact(minimize, ui.id().with("fleet-minimize"), Sense::click())
         .on_hover_text(MINIMIZE_TIP);
     if minimize_response.hovered() {
         painter.rect_filled(minimize, 4.0, tokens.hover_bg);
@@ -179,11 +171,7 @@ pub fn show(
 
     let tip = if maximized { RESTORE_TIP } else { MAXIMIZE_TIP };
     let maximize_response = ui
-        .interact(
-            maximize,
-            ui.id().with("claude-deck-maximize"),
-            Sense::click(),
-        )
+        .interact(maximize, ui.id().with("fleet-maximize"), Sense::click())
         .on_hover_text(tip);
     if maximize_response.hovered() {
         painter.rect_filled(maximize, 4.0, tokens.hover_bg);
@@ -194,7 +182,7 @@ pub fn show(
     }
 
     let close_response = ui
-        .interact(close, ui.id().with("claude-deck-close"), Sense::click())
+        .interact(close, ui.id().with("fleet-close"), Sense::click())
         .on_hover_text(CLOSE_TIP);
     if close_response.hovered() {
         painter.rect_filled(close, 4.0, tokens.hover_bg);

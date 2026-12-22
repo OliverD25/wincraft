@@ -149,7 +149,7 @@ pub fn no_window() -> Message {
     message(Glyph::Info, "There is no window to pin".to_string())
 }
 
-/// ClaudeDeck's favorites took numbers that pins the user placed held.
+/// Fleet's favorites took numbers that pins the user placed held.
 /// None when no such pin had to move.
 pub fn made_room(pins: &[super::favorites::Moved]) -> Option<Message> {
     let why = "Fleet's favorites hold the first numbers.".to_string();

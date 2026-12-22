@@ -1,4 +1,4 @@
-//! What a token of each kind costs on each Claude model, so ClaudeDeck can
+//! What a token of each kind costs on each Claude model, so Fleet can
 //! weigh a chat's tokens by price. The weights are only compared with each
 //! other (shares and bars); WinCraft never shows them as money.
 //!

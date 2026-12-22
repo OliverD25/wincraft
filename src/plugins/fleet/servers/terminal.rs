@@ -68,7 +68,7 @@ pub fn open(host: &str, cwd: Option<&str>) {
 }
 
 /// Opens a terminal that forks a server chat. `parent` is the chat as
-/// ClaudeDeck knows it; the terminal shows as its fork.
+/// Fleet knows it; the terminal shows as its fork.
 pub fn open_fork(host: &str, fork: &Fork, parent: &str, parent_title: &str) {
     let Some(launch) = Launch::new(parent_title) else {
         return;
@@ -88,7 +88,7 @@ fn launch(host: &str, args: Vec<String>, title: Option<&Launch>) {
 }
 
 /// Starts the terminal. True when it opened in Windows Terminal, the only
-/// window ClaudeDeck can find again by its title.
+/// window Fleet can find again by its title.
 fn launch_in_wt(host: &str, args: Vec<String>, title: Option<&Launch>) -> bool {
     // Unit tests never start ssh.
     if cfg!(test) {

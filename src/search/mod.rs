@@ -206,7 +206,7 @@ pub enum Glyph {
     Globe,
     Terminal,
     Sparkles,
-    /// ClaudeDeck's own picture.
+    /// Fleet's own picture.
     Deck,
 }
 

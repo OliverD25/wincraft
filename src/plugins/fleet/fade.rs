@@ -1,7 +1,7 @@
-//! Fading ClaudeDeck's window when the mouse is away (design section 8):
+//! Fading Fleet's window when the mouse is away (design section 8):
 //! after `AWAY` without the mouse it goes to half see-through in a short
 //! step, and it is solid again when the mouse comes back, when it has the
-//! keyboard, while a menu is open, or when a chat starts to wait. Only ClaudeDeck's own window
+//! keyboard, while a menu is open, or when a chat starts to wait. Only Fleet's own window
 //! changes. When it is faded and still, nothing repaints.
 
 use std::time::{Duration, Instant};
@@ -110,7 +110,7 @@ impl Fade {
         }
     }
 
-    /// Gives ClaudeDeck's own window the alpha, when it changed. Solid,
+    /// Gives Fleet's own window the alpha, when it changed. Solid,
     /// the window is not layered at all.
     pub fn apply(&mut self, hwnd: isize) {
         let byte = (self.alpha.clamp(0.0, 1.0) * 255.0).round() as u8;

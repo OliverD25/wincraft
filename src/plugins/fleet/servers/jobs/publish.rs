@@ -1,4 +1,4 @@
-//! The snapshot ClaudeDeck publishes for WindowDeck's Claude board
+//! The snapshot Fleet publishes for WindowDeck's Claude board
 //! (`core::server_jobs`): per PC chat, the servers its own jobs run on,
 //! how many, the oldest start and whether one is busy. A job of a whole
 //! repo belongs to no single chat and is left out, as `mark` leaves it.

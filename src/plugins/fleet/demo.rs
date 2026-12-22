@@ -1,6 +1,6 @@
-//! Invented chats, projects and tasks for the scene pictures of ClaudeDeck
+//! Invented chats, projects and tasks for the scene pictures of Fleet
 //! (`tools/scene-shot.ps1`, the pictures on the product page). Only a test
-//! instance started with `--claude-deck-demo=<view>` uses it: nothing is
+//! instance started with `--fleet-demo=<view>` uses it: nothing is
 //! read from the Claude app, the open windows, a server or the user's
 //! files, and a normal start never looks at the flag (Principle 1).
 //!
@@ -27,9 +27,9 @@ use super::stats::RowShares;
 #[cfg(test)]
 use super::store;
 use super::window::{DeckUi, Pick};
-use super::ClaudeDeck;
+use super::Fleet;
 
-const FLAG: &str = "--claude-deck-demo=";
+const FLAG: &str = "--fleet-demo=";
 /// The hold shown on the card: the normal one, so the countdown reads like a real card.
 const HOLD_S: u64 = super::answer::DEFAULT_HOLD_S;
 
@@ -165,7 +165,7 @@ fn start_once(state: &mut DeckUi) {
     }
 }
 
-impl ClaudeDeck {
+impl Fleet {
     /// At start: Quick access places for the invented chats, and the
     /// window (or the card) the view shows.
     pub(super) fn demo_start(&mut self, view: View) {

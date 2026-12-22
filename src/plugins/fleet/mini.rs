@@ -369,7 +369,7 @@ fn panel(
     let tokens = *look.tokens;
     let settings = look.settings.clone();
     let (now, clock) = (look.now, look.clock);
-    let id = egui::ViewportId::from_hash_of("wincraft-claude-deck-mini-hover");
+    let id = egui::ViewportId::from_hash_of("wincraft-fleet-mini-hover");
     ctx.show_viewport_immediate(id, builder, |ui, _class| {
         let look = Look {
             tokens: &tokens,

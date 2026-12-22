@@ -4,7 +4,7 @@
 //! token mark is on ("12% of the last 7 days", design section 16), the full
 //! question or last result, the user's note on the chat after the project
 //! line (design section 17), and "No open window" when a click would do
-//! nothing. Painted on the tooltip layer, inside ClaudeDeck's window.
+//! nothing. Painted on the tooltip layer, inside Fleet's window.
 
 use std::sync::Arc;
 
@@ -199,7 +199,7 @@ pub fn layout(
 
 /// Paints the panel for `chat`, hovered in `row`, inside `area` (the list).
 pub fn show(ctx: &Context, row: Rect, area: Rect, chat: &Chat, look: &Look, note: Option<&str>) {
-    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("claude-deck-hover")));
+    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("fleet-hover")));
     let width = WIDTH.min(area.width() - 2.0 * MARGIN).max(80.0);
     let panel = layout(&painter, chat, look, width, note);
     let height = panel.size.y;

@@ -1,7 +1,7 @@
-//! The "Claude Code hook" row on ClaudeDeck's settings page. Its button
+//! The "Claude Code hook" row on Fleet's settings page. Its button
 //! adds WinCraft's own hook (`wincraft.exe --claude-hook`) to the user's
 //! Claude Code settings, or takes it out, and only on that click
-//! (Principle 1). Without the hook ClaudeDeck cannot know that a chat asks
+//! (Principle 1). Without the hook Fleet cannot know that a chat asks
 //! the user something or needs approval. WinCraft and Fleet share the hook,
 //! so the row also says when it is the other app's.
 

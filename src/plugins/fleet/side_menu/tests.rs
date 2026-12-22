@@ -19,14 +19,14 @@ const WORK: Rect = Rect {
 
 #[test]
 fn the_users_case_opens_right_with_room_and_left_without_never_under() {
-    // 0.20.176: ClaudeDeck 910 wide, its menu at 325 to 695 inside it, a
+    // 0.20.176: Fleet 910 wide, its menu at 325 to 695 inside it, a
     // Quick access number submenu 410 wide.
     let work = WORK.x_range();
     let window_at = |left: f32| range(left + 325.0, left + 695.0);
-    // ClaudeDeck at the left of the monitor: the screen has room on the
-    // right, though ClaudeDeck has not.
+    // Fleet at the left of the monitor: the screen has room on the
+    // right, though Fleet has not.
     assert_eq!(side(window_at(0.0), work, 410.0), Side::Right);
-    // ClaudeDeck at the right edge: no room on the right of the screen.
+    // Fleet at the right edge: no room on the right of the screen.
     assert_eq!(side(window_at(1010.0), work, 410.0), Side::Left);
     for left in [0.0, 200.0, 500.0, 800.0, 1010.0] {
         assert_ne!(side(window_at(left), work, 410.0), Side::Under, "at {left}");

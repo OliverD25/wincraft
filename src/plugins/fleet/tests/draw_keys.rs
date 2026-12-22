@@ -332,7 +332,7 @@ fn f2_on_a_chat_asks_to_rename_the_chat_in_the_app() {
 }
 
 #[test]
-fn delete_does_nothing_in_claudedeck() {
+fn delete_does_nothing_in_fleet() {
     let mut deck = deck();
     deck.settle();
     deck.state.selected = Some(Pick::Chat("f".into()));
@@ -389,7 +389,7 @@ fn ctrl_t_waits_while_an_answer_is_being_typed() {
 #[test]
 fn the_palette_command_switches_stay_on_top_on_and_off() {
     use crate::core::traits::{Risk, WinCraftPlugin};
-    let mut plugin = crate::plugins::fleet::ClaudeDeck::new();
+    let mut plugin = crate::plugins::fleet::Fleet::new();
     let command = plugin
         .palette_commands()
         .into_iter()
@@ -397,9 +397,8 @@ fn the_palette_command_switches_stay_on_top_on_and_off() {
         .expect("the command");
     assert_eq!(command.label, "Fleet: Stay on top");
     assert_eq!(command.risk, Risk::Low);
-    let on = |plugin: &crate::plugins::fleet::ClaudeDeck| {
-        plugin.shared.lock().unwrap().settings.stay_on_top
-    };
+    let on =
+        |plugin: &crate::plugins::fleet::Fleet| plugin.shared.lock().unwrap().settings.stay_on_top;
     let before = on(&plugin);
     plugin.on_palette_command(command.id);
     assert_eq!(on(&plugin), !before);

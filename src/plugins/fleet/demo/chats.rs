@@ -1,4 +1,4 @@
-//! The invented chats: five projects, every status ClaudeDeck shows, three
+//! The invented chats: five projects, every status Fleet shows, three
 //! favorites with Quick access numbers 1 to 3 and one chat with a letter.
 //! Every name here is made up.
 

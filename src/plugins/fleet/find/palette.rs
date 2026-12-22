@@ -1,15 +1,15 @@
-//! The palette's group "ClaudeDeck chats" (design section 19): the same
+//! The palette's group "Fleet chats" (design section 19): the same
 //! search as the box, over chat names, notes, projects, groups and emoji. Enter
 //! brings an open chat's window to the front, or opens a closed chat in
 //! the Claude app. The row of an open chat stands for its window, so the
 //! palette leaves that window out of "Windows" (`ResultItem::stands_for`).
-//! The palette asks this provider only while ClaudeDeck is on. Kept chats
+//! The palette asks this provider only while Fleet is on. Kept chats
 //! are listed also after the app archived them: "· archived" ends their
 //! second line. Shift+Enter keeps a chat always listed, or stops keeping
 //! it, as K does in the list; the palette stays open.
 //!
 //! Behind the scope word `cc` ("cc verdict") the same provider searches
-//! only ClaudeDeck chats and adds the chats on the servers; an empty `cc `
+//! only Fleet chats and adds the chats on the servers; an empty `cc `
 //! lists them all, newest first. Only names, notes, projects and groups are
 //! matched, never the text of a chat. Enter on a server chat opens a
 //! terminal there, as a click on it in the window does.
@@ -37,7 +37,7 @@ use super::super::{Handle, ID};
 pub const GROUP: &str = "Fleet chats";
 pub const BRING: &str = "Bring to front";
 pub const OPENS: &str = "Opens the chat";
-/// The word that, with a space after it, searches only ClaudeDeck chats.
+/// The word that, with a space after it, searches only Fleet chats.
 pub const SCOPE: &str = "cc";
 const OPEN_COMMAND: &str = "open:";
 const TERMINAL_COMMAND: &str = "term:";

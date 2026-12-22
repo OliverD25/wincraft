@@ -1,4 +1,4 @@
-//! ClaudeDeck's Servers tab: one folding card per listed server, in the
+//! Fleet's Servers tab: one folding card per listed server, in the
 //! setting's order, with its health on the header and the sections Work
 //! from the PC, Chats, Claude processes, Busiest and Services. It only reads: the actions are
 //! a terminal on the server, a fork of a chat, and the copy items. The tab

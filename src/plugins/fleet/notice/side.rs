@@ -22,14 +22,14 @@ use super::super::open_app::{self, OpenWay};
 use super::super::select::waits;
 use super::super::servers;
 use super::super::window::{self, DeckUi};
-use super::super::{may_activate, ClaudeDeck};
+use super::super::{may_activate, Fleet};
 use super::{card, collect, run_command, Look, Rules, Step, Waiting, Way};
 
 const TIMER_ID: usize = 0xC1A0_DEC4;
 pub(super) const POST_ID: usize = 0xC1A0_DEC4;
 const EVERY_MS: u32 = 1000;
-pub(crate) static LISTEN_CLASS: Name = Name::new(|app| app.class("ClaudeDeckNoticeListen"));
-pub(crate) static CARD_CLASS: Name = Name::new(|app| app.class("ClaudeDeckNotice"));
+pub(crate) static LISTEN_CLASS: Name = Name::new(|app| app.class("FleetNoticeListen"));
+pub(crate) static CARD_CLASS: Name = Name::new(|app| app.class("FleetNotice"));
 
 /// The plugin's side of the card, on the host thread.
 #[derive(Default)]
@@ -65,7 +65,7 @@ fn gather(state: &Mutex<DeckUi>) -> Option<Vec<Waiting>> {
     Some(waiting_now(&state))
 }
 
-/// The chats that wait. Runs each second, also while ClaudeDeck is
+/// The chats that wait. Runs each second, also while Fleet is
 /// hidden, so it copies only the chats that wait, not every chat and
 /// every server's replies.
 pub(super) fn waiting_now(state: &DeckUi) -> Vec<Waiting> {
@@ -110,7 +110,7 @@ pub(super) fn open(wait: &Waiting) {
     }
 }
 
-impl ClaudeDeck {
+impl Fleet {
     fn notify_on(&self) -> bool {
         self.shared
             .lock()
@@ -276,7 +276,7 @@ impl ClaudeDeck {
         }
     }
 
-    /// Opens ClaudeDeck with this chat picked.
+    /// Opens Fleet with this chat picked.
     fn open_with_pick(&mut self, id: Option<String>) {
         if let Ok(mut shared) = self.shared.lock() {
             shared.pick_wanted = id;

@@ -224,7 +224,7 @@ fn a_radio_button_named_code_marks_the_home_window() {
 }
 
 #[test]
-fn the_rename_notice_names_claudedeck_and_the_chat() {
+fn the_rename_notice_names_fleet_and_the_chat() {
     use super::menu::rename_failed_notice;
     assert_eq!(
         rename_failed_notice("My chat"),

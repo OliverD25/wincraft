@@ -1,4 +1,4 @@
-//! Where ClaudeDeck's window was and how big, kept in its own small file so
+//! Where Fleet's window was and how big, kept in its own small file so
 //! it comes back the same after a restart. Physical pixels, with the DPI the
 //! window had, so a size kept on a monitor with another scale comes back
 //! the same size to the eye.
@@ -110,7 +110,7 @@ fn dpi_of_monitor(place: Place) -> u32 {
     dpi_x
 }
 
-/// Gives ClaudeDeck's own window its kept place, moved just enough to stay
+/// Gives Fleet's own window its kept place, moved just enough to stay
 /// on a monitor that is still there, and its kept size scaled to the DPI
 /// it has there. It moves first: on a monitor with another scale Windows
 /// scales the window as it arrives, and the size set after that stays.

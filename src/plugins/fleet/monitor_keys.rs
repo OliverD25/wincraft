@@ -1,15 +1,15 @@
-//! Win+Shift+Left and Right for ClaudeDeck itself. Windows leaves a tray
+//! Win+Shift+Left and Right for Fleet itself. Windows leaves a tray
 //! window (a tool window) where it is on these keys, and it keeps them
-//! from the window too, so ClaudeDeck never sees them. While ClaudeDeck
+//! from the window too, so Fleet never sees them. While Fleet
 //! has the keyboard, and only then, a low-level keyboard hook takes these
 //! two combinations, sends the mask key so the Start menu does not open
-//! when Win goes up, and tells ClaudeDeck's window to move. A tray window
+//! when Win goes up, and tells Fleet's window to move. A tray window
 //! gets no Win+Up and Win+Down either, so the hook takes those too, only
 //! then: maximize, and back. Every other key goes on untouched.
 //!
 //! The hook runs on its own thread (`core::ll_hook`) and only decides and
 //! posts; the move happens in the window's next frame. It is out whenever
-//! ClaudeDeck is not in front (Principle 5). A read-only test instance
+//! Fleet is not in front (Principle 5). A read-only test instance
 //! never puts it in: it only logs that it would have.
 
 use std::sync::atomic::{AtomicBool, AtomicI8, AtomicIsize, AtomicU32, Ordering};
@@ -40,7 +40,7 @@ pub enum Decision {
 }
 
 /// The hook's rule. `modifiers` are the `MOD_*` bits held now, `ours`
-/// whether ClaudeDeck's window is in front, `taken` the arrow the hook took
+/// whether Fleet's window is in front, `taken` the arrow the hook took
 /// last and has not seen go up (0 for none).
 pub fn decide(vk: u32, down: bool, modifiers: u32, ours: bool, taken: u32) -> Decision {
     if vk == taken && taken != 0 {
@@ -57,17 +57,17 @@ pub fn decide(vk: u32, down: bool, modifiers: u32, ours: bool, taken: u32) -> De
     }
 }
 
-/// Whether the hook should be in: ClaudeDeck's window is shown and has the
+/// Whether the hook should be in: Fleet's window is shown and has the
 /// keyboard, and this is not a read-only test copy.
 pub fn wanted(has_keyboard: bool, shown: bool, test_copy: bool) -> bool {
     has_keyboard && shown && !test_copy
 }
 
-/// ClaudeDeck's window, for the hook's "is it in front".
+/// Fleet's window, for the hook's "is it in front".
 static OWN: AtomicIsize = AtomicIsize::new(0);
 /// The arrow the hook took and has not seen go up.
 static TAKEN: AtomicU32 = AtomicU32::new(0);
-/// ClaudeDeck's window is a tray window with its full list, so Windows
+/// Fleet's window is a tray window with its full list, so Windows
 /// leaves Win+Up and Win+Down to it.
 static SIZES: AtomicBool = AtomicBool::new(false);
 /// The size the hook asked for: 1 maximized, -1 the old size, 0 none.
@@ -75,7 +75,7 @@ static PENDING_SIZE: AtomicI8 = AtomicI8::new(0);
 /// The move the hook asked for: -1 left, 1 right, 0 none.
 static PENDING: AtomicI8 = AtomicI8::new(0);
 /// What the hook saw, for the window's log line: keys, window in front,
-/// whether it was ClaudeDeck's.
+/// whether it was Fleet's.
 static SEEN: Mutex<Option<(&'static str, isize, bool)>> = Mutex::new(None);
 static WORKER: Mutex<Option<HookThread>> = Mutex::new(None);
 /// The test copy said once that it skips the hook.
@@ -115,7 +115,7 @@ pub fn say_test_copy() {
     }
 }
 
-/// Takes the hook out, whatever ClaudeDeck's window does now.
+/// Takes the hook out, whatever Fleet's window does now.
 pub fn off(why: &str) {
     keep(0, false, why);
 }
@@ -128,7 +128,7 @@ pub fn take_step() -> Option<isize> {
     }
 }
 
-/// Says whether Win+Up and Win+Down are ClaudeDeck's to do.
+/// Says whether Win+Up and Win+Down are Fleet's to do.
 pub fn take_sizes(ours: bool) {
     SIZES.store(ours, Ordering::Relaxed);
 }

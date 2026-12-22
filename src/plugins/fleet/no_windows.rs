@@ -1,6 +1,6 @@
 //! When no chat window is open (design section 23). With "Only open
 //! windows" on, the list would be empty when every Claude chat window
-//! closed at once, for example when the Claude app restarted. ClaudeDeck
+//! closed at once, for example when the Claude app restarted. Fleet
 //! then shows all chats under a slim blue line, and goes back to only open
 //! windows by itself as soon as one opens. The setting never changes.
 

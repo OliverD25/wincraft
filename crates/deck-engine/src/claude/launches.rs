@@ -1,4 +1,4 @@
-//! The ssh commands a Claude Code chat ran, for ClaudeDeck's "Server job":
+//! The ssh commands a Claude Code chat ran, for Fleet's "Server job":
 //! a job on a homelab server belongs to the PC chat that started it. Read
 //! in the same pass over the transcript as the background jobs
 //! (`jobs`).

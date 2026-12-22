@@ -659,7 +659,7 @@ impl Tokens {
     }
 
     /// A ground darker than the window, for an area set below the rest of
-    /// a list (ClaudeDeck's cold chats). Worked out from `window_bg`, so
+    /// a list (Fleet's cold chats). Worked out from `window_bg`, so
     /// every theme has one. Classic comes within a step of the design's
     /// #141312 in dark and #e4e2e1 in light.
     pub fn sunken_bg(&self) -> Color32 {

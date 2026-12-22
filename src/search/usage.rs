@@ -7,13 +7,14 @@
 //! the row was run, points at that row. Typing the same text again, or the
 //! start of it, puts that row first. These pairs decay the same way.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::config;
+use crate::core::{config, renamed};
 use crate::search::ResultItem;
 
 const VERSION: u32 = 1;
@@ -96,6 +97,17 @@ fn move_entry(entries: &mut HashMap<String, Entry>, old: &str, new: &str) -> boo
     };
     entries.insert(new.to_string(), merged);
     true
+}
+
+/// Gives the rows of the tool that has another name now their new keys. At
+/// every load, as an older version may have written the file since.
+fn use_present_ids(entries: &mut HashMap<String, Entry>) {
+    let old: Vec<String> = entries.keys().cloned().collect();
+    for old in old {
+        if let Cow::Owned(new) = renamed::id(&old) {
+            move_entry(entries, &old, &new);
+        }
+    }
 }
 
 /// The rows picked after one typed text, by usage key.
@@ -507,6 +519,8 @@ fn parse(text: &str) -> Result<UsageFile, String> {
     if file.version != VERSION {
         return Err(format!("version {} is not {VERSION}", file.version));
     }
+    use_present_ids(&mut file.entries);
+    file.typed.values_mut().for_each(use_present_ids);
     let valid = |entry: &Entry| entry.score.is_finite() && entry.score > 0.0;
     file.entries.retain(|_, entry| valid(entry));
     for picks in file.typed.values_mut() {

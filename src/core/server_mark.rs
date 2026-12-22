@@ -1,4 +1,4 @@
-//! The "job on a server" mark, shared by ClaudeDeck's list and WindowDeck's
+//! The "job on a server" mark, shared by Fleet's list and WindowDeck's
 //! Claude cards: two stacked server boxes drawn as a thin outline with
 //! hollow dots, pulsing slowly in opacity while the job uses the CPU.
 

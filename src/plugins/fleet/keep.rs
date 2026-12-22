@@ -1,5 +1,5 @@
 //! The "Always keep" mark (design section 21). A kept chat never goes
-//! cold, and nothing ClaudeDeck saved about it (note, group, pin, hidden)
+//! cold, and nothing Fleet saved about it (note, group, pin, hidden)
 //! is dropped by the 30-day clean-up. When the Claude app archives it, it
 //! stays listed with an "archived" tag; when the app no longer has it at
 //! all, its row stays with a "not found" tag until the user stops keeping

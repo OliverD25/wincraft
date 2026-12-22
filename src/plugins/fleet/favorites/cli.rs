@@ -1,10 +1,10 @@
-//! `wincraft favorites list`: ClaudeDeck's favorite chats in order, with
+//! `wincraft favorites list`: Fleet's favorite chats in order, with
 //! the Quick access digit each holds. It runs in the terminal's own process
 //! and only reads files, so WinCraft need not be running.
 //!
 //! `wincraft favorites add|remove <chat>` and `favorites move <chat>
 //! <number>`: work out the new order and send it through the agent door
-//! as `setting set claude_deck.favorites`, so the running WinCraft saves it,
+//! as `setting set fleet.favorites`, so the running WinCraft saves it,
 //! writes the audit line and shows its notice with Undo; `--dry-run` only
 //! says what would change. `<chat>` is the chat's id or its name.
 

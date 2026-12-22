@@ -65,7 +65,7 @@ fn code_on_path() -> Option<PathBuf> {
     })
 }
 
-/// Opens the chat: its window when ClaudeDeck lists it with one, else
+/// Opens the chat: its window when Fleet lists it with one, else
 /// through its link in the Claude app.
 pub fn chat(state: &DeckUi, (id, title): &(String, String), to_host: &HostChannel) {
     match state.chats.iter().find(|chat| &chat.id == id) {

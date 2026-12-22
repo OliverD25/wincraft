@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::core::window_identity::page_title;
-use crate::core::{config, taskbar};
+use crate::core::{config, renamed, taskbar};
 
 pub type Rect = [i32; 4];
 
@@ -51,7 +51,13 @@ pub fn path() -> PathBuf {
 
 pub fn parse(text: &str) -> Result<Vec<Rule>, String> {
     serde_json::from_str::<NamesFile>(config::strip_bom(text))
-        .map(|file| file.rules)
+        .map(|file| {
+            let present = |rule: Rule| Rule {
+                group: renamed::group(&rule.group).into_owned(),
+                ..rule
+            };
+            file.rules.into_iter().map(present).collect()
+        })
         .map_err(|err| err.to_string())
 }
 

@@ -1,4 +1,4 @@
-//! What ClaudeDeck's window does around the drawing: switching between
+//! What Fleet's window does around the drawing: switching between
 //! the full list and mini mode, giving the keyboard back on Esc, telling
 //! the plugin the tray count, and the fade.
 

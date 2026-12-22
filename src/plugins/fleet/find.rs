@@ -1,4 +1,4 @@
-//! Search in ClaudeDeck (design section 19): a magnifier at the right of
+//! Search in Fleet (design section 19): a magnifier at the right of
 //! the tabs, a box under them, and the list cut down to the chats whose
 //! name, note, project, group or emoji holds the typed text. Case does not
 //! matter and the text may sit anywhere in a word. Hidden chats and server

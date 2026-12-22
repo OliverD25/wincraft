@@ -27,9 +27,9 @@ fn deck() -> PluginInfo {
         registered: true,
     };
     PluginInfo {
-        id: "claude_deck".to_string(),
+        id: "fleet".to_string(),
         name: "Fleet".to_string(),
-        former_name: "ClaudeDeck".to_string(),
+        former_name: "Fleet".to_string(),
         description: "What the plugin does.".to_string(),
         enabled: true,
         fields: vec![
@@ -138,7 +138,7 @@ fn words_find_rows_by_name_help_and_heading_but_never_by_the_plugin_s_own_name()
     assert_eq!(find("view"), ["model", "mark"]);
     assert_eq!(
         find("fleet"),
-        ["claude_deck.open", "claude_deck.mini"],
+        ["fleet.open", "fleet.mini"],
         "only the rows that say Fleet themselves"
     );
     assert!(find("zzzz").is_empty());

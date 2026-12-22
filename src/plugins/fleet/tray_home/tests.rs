@@ -49,7 +49,7 @@ fn the_menu_ids_never_clash_with_the_hotkey_actions() {
 }
 
 #[test]
-fn the_tooltip_names_claudedeck_and_the_badge_counts_what_waits() {
+fn the_tooltip_names_fleet_and_the_badge_counts_what_waits() {
     assert_eq!(
         tip(true, Some((2, 4))),
         "Fleet \u{2014} 2 chats wait for you, 4 new replies"
@@ -177,7 +177,7 @@ fn the_setting_is_on_by_default() {
 }
 
 #[test]
-fn the_timer_reads_the_chat_windows_with_no_claudedeck_lock_held() {
+fn the_timer_reads_the_chat_windows_with_no_fleet_lock_held() {
     // Listing windows waits for the UI thread, which may wait for these
     // locks: holding one here hung WinCraft in 0.20.131.
     let mut hidden = Shared::default();
@@ -212,7 +212,7 @@ fn the_timer_reads_nothing_while_the_window_shows() {
     assert_eq!(shared.lock().unwrap().home.counts, None);
 }
 
-/// The extended style winit writes for ClaudeDeck: read from the user's
+/// The extended style winit writes for Fleet: read from the user's
 /// window on 2026-11-16, with the tray setting on.
 const WINIT_STYLE: u32 = 0x0004_0118;
 

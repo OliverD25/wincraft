@@ -1,4 +1,4 @@
-//! What ClaudeDeck adds to the chats the engine lists: which of them wait
+//! What Fleet adds to the chats the engine lists: which of them wait
 //! on a listed server, the servers' jobs and the forks in a terminal.
 
 use deck_engine::agent::Last;
@@ -44,7 +44,7 @@ impl Adds for Own<'_> {
     }
 }
 
-/// The chat with the words only ClaudeDeck has for it.
+/// The chat with the words only Fleet has for it.
 pub fn own_words(
     mut chat: Chat,
     last: Option<&Last>,
