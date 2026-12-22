@@ -55,11 +55,11 @@ wrong.
 
 **Done when:** Parts B and C work.
 
-### 101. A ClaudeDeck card closed with × stays closed
+### 101. A Fleet card closed with × stays closed
 
-- **State:** Ready to test, on 0.24.5 (public, checked 2026-12-22).
+- **State:** Ready to test, on 0.25.0 (public, checked 2026-12-22).
 - **Kind:** test · **Added:** 2026-12-22 (PC)
-- **Why:** you could not hide a ClaudeDeck card: after a click on × it came
+- **Why:** you could not hide a card of Fleet (called ClaudeDeck before 0.25.0): after a click on × it came
   back a few seconds later. 0.24.5 fixes that. You chose no extra **Hide**
   button. The fix passed its tests, but nobody tried it on a real chat yet.
 
@@ -77,7 +77,7 @@ front.
 2. Expect: a card at the bottom right with the question and its answers.
 3. Click the × at the top right of the card.
 4. Wait 30 seconds and do not open the chat.
-5. Expect: no card comes back. In ClaudeDeck the chat still has its amber
+5. Expect: no card comes back. In Fleet the chat still has its amber
    mark, and the question waits in the chat.
 
 **Part B. A new question still shows a card** (Ready to test)
