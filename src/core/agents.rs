@@ -170,6 +170,7 @@ fn places() -> Places {
     let home = folder("USERPROFILE").map(|home| home.join(".claude"));
     Places {
         app: folder("APPDATA").map(|roaming| roaming.join("Claude")),
+        app_data: folder("LOCALAPPDATA").map(|local| local.join("Claude-Data")),
         projects: home.as_ref().map(|home| home.join("projects")),
         settings: folder("CLAUDE_CONFIG_DIR")
             .or(home)

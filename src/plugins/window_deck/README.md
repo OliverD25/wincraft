@@ -579,7 +579,8 @@ WinCraft never sorts or moves them by status.
 
 The waiting mark comes from the Claude Code hook that runs
 `wincraft.exe --waiting`. Working, idle and the age come from the Claude
-app's own session files (`%APPDATA%\Claude\claude-code-sessions`), which
+app's own session files (`%APPDATA%\Claude\claude-code-sessions`, or the same folder in
+`%LOCALAPPDATA%\Claude-Data\<package>`), which
 WinCraft only reads, a few seconds apart and only while WindowDeck is open.
 The background jobs come from the chat's own transcript
 (`%USERPROFILE%\.claude\projects`), read only for the chats WindowDeck

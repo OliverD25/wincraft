@@ -419,6 +419,7 @@ fn real_pass_time() {
     let claude_code = || {
         let places = claude::Places {
             app: Some(home.join("AppData/Roaming/Claude")),
+            app_data: None,
             projects: Some(home.join(".claude/projects")),
             settings: Some(home.join(".claude/settings.json")),
             terminals: Vec::new(),

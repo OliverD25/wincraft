@@ -3,7 +3,8 @@
 //! app's own session files:
 //! `%APPDATA%\Claude\claude-code-sessions\*\*\local_*.json`, and
 //! `%APPDATA%\Claude\session-popouts.json` for the titles of popped-out
-//! windows. The app may change these files at any update: a missing field
+//! windows, or the same files in `%LOCALAPPDATA%\Claude-Data\<package>` with a
+//! newer app. The app may change these files at any update: a missing field
 //! means "no status" for that chat, never a crash or a wrong colour.
 //!
 //! The engine reads the files on a thread of its own, at most every few

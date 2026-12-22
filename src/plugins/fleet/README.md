@@ -1186,7 +1186,8 @@ writes there. It never opens Codex's sign-in file.
   that hooks are in two places. Both work.
 
 Fleet only reads the Claude app's own session files on this PC
-(`%APPDATA%\Claude\claude-code-sessions`) and the transcripts of the chats
+(`%APPDATA%\Claude\claude-code-sessions`, with a newer Claude app the same
+folder in `%LOCALAPPDATA%\Claude-Data\<package>`) and the transcripts of the chats
 it lists (those with a window, or active in the last day), in steps: only
 what was added since the last read. Nothing leaves the PC, and nothing
 runs while the window is closed (hidden in the tray, it keeps reading). With servers listed, it also reads your

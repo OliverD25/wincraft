@@ -1,6 +1,6 @@
 [package]
 name = "wincraft"
-version = "0.33.0"
+version = "0.33.1"
 edition = "2021"
 description = "Modular Windows 11 tray utility"
 authors = ["WinCraft contributors"]
@@ -9,7 +9,7 @@ default-run = "wincraft"
 # Fleet's own version: build.rs stamps it into fleet.exe, and Fleet's releases
 # are tagged with it. `version` above is WinCraft's.
 [package.metadata.fleet]
-version = "0.7.0"
+version = "0.7.1"
 
 [dependencies]
 deck-engine = { path = "crates/deck-engine" }

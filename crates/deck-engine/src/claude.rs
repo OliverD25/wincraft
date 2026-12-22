@@ -43,7 +43,7 @@ pub use links::chat_link;
 use crate::host::Host;
 use crate::terminal;
 use session_book::Sessions;
-use sessions::files::SessionFiles;
+use sessions::files::{folders, SessionFiles};
 use sessions::{Popout, Session};
 use setting::Setting;
 use terminals::Terminals;
@@ -56,6 +56,9 @@ use usage::reader::Reader;
 pub struct Places {
     /// The desktop app's folder, with the session files.
     pub app: Option<PathBuf>,
+    /// A newer desktop app has its folder in this one, named after its
+    /// package (`Claude-Data\claude_pzs8sxrjxfjjc`, seen with 19.28495).
+    pub app_data: Option<PathBuf>,
     /// The `projects` folder, with the transcripts.
     pub projects: Option<PathBuf>,
     /// The user's `settings.json`.
@@ -126,7 +129,7 @@ impl Claude {
     /// Starts reading the files again on a thread of its own, unless a read
     /// runs now or the last one is younger than `READ_EVERY`. Never waits.
     pub fn read_soon(self: &Arc<Self>) {
-        if self.places.app.is_none()
+        if self.places.app.is_none() && self.places.app_data.is_none()
             || self.stop.load(Ordering::SeqCst)
             || self.files.fresh(self.host.uptime())
             || self.reading.swap(true, Ordering::AcqRel)
@@ -152,8 +155,13 @@ impl Claude {
     /// Reads the session files on this thread and waits for it: for a
     /// command line that runs once (`wincraft tasks list`), never for the UI.
     pub fn read_now(&self) {
-        if let Some(app) = &self.places.app {
-            self.files.read(app, &*self.host, &self.stop);
+        if self.places.app.is_some() || self.places.app_data.is_some() {
+            // Looked up each time: the app can be installed, or move its
+            // folder, while this runs.
+            let inside = self.places.app_data.as_deref().map(folders);
+            let app = self.places.app.iter().cloned();
+            let apps: Vec<PathBuf> = app.chain(inside.into_iter().flatten()).collect();
+            self.files.read(&apps, &*self.host, &self.stop);
         }
         if !self.places.terminals.is_empty() {
             let (in_app, _) = self.sessions();

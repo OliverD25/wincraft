@@ -23,6 +23,7 @@ impl Made {
         let host = Arc::new(Fake::default());
         let places = Places {
             app: Some(root.join("app")),
+            app_data: Some(root.join("Claude-Data")),
             projects: Some(root.join("projects")),
             settings: Some(root.join("settings.json")),
             terminals: vec![root.join("terminals")],
@@ -169,4 +170,53 @@ fn the_reading_flag_is_cleared_when_the_read_panics() {
     .join();
     assert!(result.is_err());
     assert!(!FLAG.load(Ordering::Acquire));
+}
+
+/// A session file under this folder of the test, written `ago` seconds ago.
+fn session_in(made: &Made, app: &str, id: &str, ago: u64) {
+    let dir = made
+        .root
+        .join(app)
+        .join("claude-code-sessions/account/space");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!("local_{id}.json"));
+    std::fs::write(
+        &path,
+        format!(r#"{{"sessionId":"local_{id}","title":"{id}"}}"#),
+    )
+    .unwrap();
+    let file = std::fs::File::options().write(true).open(path).unwrap();
+    let at = std::time::SystemTime::now() - Duration::from_secs(ago);
+    file.set_modified(at).unwrap();
+}
+
+fn ids_now(made: &Made) -> Vec<String> {
+    made.claude.read_now();
+    made.ids()
+}
+
+/// Seen on a laptop with Claude 19.28495 on 2026-12-22: its list was empty.
+#[test]
+fn a_newer_app_keeps_its_files_in_claude_data() {
+    let made = Made::new("claude-data");
+    std::fs::remove_dir_all(made.root.join("app")).unwrap();
+    assert!(ids_now(&made).is_empty(), "no app yet");
+    std::fs::create_dir_all(made.root.join("Claude-Data/logs")).unwrap();
+    session_in(&made, "Claude-Data/claude_pzs", "a", 0);
+    assert_eq!(ids_now(&made), ["local_a"], "installed while this runs");
+}
+
+#[test]
+fn of_two_folders_the_one_used_last_counts() {
+    let made = Made::new("moved");
+    session_in(&made, "app", "a", 20);
+    session_in(&made, "app", "b", 90);
+    session_in(&made, "Claude-Data/claude_pzs", "a", 60);
+    assert_eq!(ids_now(&made), ["local_a", "local_b"]);
+    // The app moved: the old folder keeps chats it does not have any more.
+    session_in(&made, "Claude-Data/claude_pzs", "c", 5);
+    assert_eq!(ids_now(&made), ["local_a", "local_c"]);
+    // An empty folder never wins.
+    std::fs::create_dir_all(made.root.join("Claude-Data/other/claude-code-sessions")).unwrap();
+    assert_eq!(ids_now(&made), ["local_a", "local_c"]);
 }

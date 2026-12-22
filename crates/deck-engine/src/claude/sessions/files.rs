@@ -1,7 +1,8 @@
 //! Reading the Claude app's session files, and the cache of what was read.
 //!
 //! The files are `<app>/claude-code-sessions/*/*/local_*.json`, and
-//! `<app>/session-popouts.json` for the titles of popped-out windows. They
+//! `<app>/session-popouts.json` for the titles of popped-out windows. `<app>`
+//! is one of several folders, depending on the app's version. They
 //! are big (some hold hundreds of KB of tool lists), so they are read on a
 //! thread of their own. A file is parsed again only when its modified time
 //! changed.
@@ -28,6 +29,8 @@ struct Cache {
     /// The `cliSessionId` of each session that has one, by session id.
     cli: HashMap<String, String>,
     popouts: Arc<Vec<Popout>>,
+    /// The app's folder that was read last.
+    folder: Option<PathBuf>,
     /// The host's uptime at the end of the last read.
     read_at: Option<Duration>,
 }
@@ -75,9 +78,11 @@ impl SessionFiles {
     }
 
     /// Reads every session file whose modified time changed, and the popouts.
-    /// `folder` is the Claude app's folder. `stop` ends it early, and then
-    /// nothing changes.
-    pub fn read(&self, folder: &Path, host: &dyn Host, stop: &AtomicBool) {
+    /// `apps` are the folders the Claude app may have; the one it wrote to
+    /// last counts. An app that moved leaves old copies of the same chats
+    /// behind, so two are never mixed. `stop` ends it early, and then nothing
+    /// changes.
+    pub fn read(&self, apps: &[PathBuf], host: &dyn Host, stop: &AtomicBool) {
         let started = Instant::now();
         let known: HashMap<PathBuf, SystemTime> = self
             .cache()
@@ -87,7 +92,8 @@ impl SessionFiles {
             .collect();
         let mut files: HashMap<PathBuf, (SystemTime, Option<Option<Session>>)> = HashMap::new();
         let mut parsed = 0usize;
-        for (path, modified) in session_files(&folder.join("claude-code-sessions")) {
+        let (folder, found) = last_used(apps);
+        for (path, modified) in found {
             if known.get(&path) == Some(&modified) {
                 files.insert(path, (modified, None));
                 continue;
@@ -133,6 +139,10 @@ impl SessionFiles {
                 .collect();
         }
         cache.popouts = Arc::new(popouts);
+        if cache.folder.as_deref() != Some(folder) {
+            log::info!("the Claude app's folder is {}", folder.display());
+            cache.folder = Some(folder.to_path_buf());
+        }
         cache.read_at = Some(host.uptime());
         if parsed > 0 {
             log::info!(
@@ -144,21 +154,39 @@ impl SessionFiles {
     }
 }
 
+/// The folder with the newest session file, and its files. The first one
+/// when none has any.
+fn last_used(apps: &[PathBuf]) -> (&Path, Vec<(PathBuf, SystemTime)>) {
+    let mut best: (&Path, Vec<(PathBuf, SystemTime)>) = (Path::new(""), Vec::new());
+    let mut newest = None;
+    for app in apps {
+        let files = session_files(&app.join("claude-code-sessions"));
+        let last = files.iter().map(|(_, modified)| *modified).max();
+        if best.0.as_os_str().is_empty() || last > newest {
+            newest = last;
+            best = (app, files);
+        }
+    }
+    best
+}
+
+/// The folders in this one.
+pub fn folders(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
+                .map(|entry| entry.path())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// `<root>\*\*\local_*.json`, with the modified time of each. The time
 /// comes from the folder listing, so the about 200 files need no call
 /// each to read it.
 fn session_files(root: &Path) -> Vec<(PathBuf, SystemTime)> {
-    let folders = |dir: &Path| -> Vec<PathBuf> {
-        std::fs::read_dir(dir)
-            .map(|entries| {
-                entries
-                    .flatten()
-                    .filter(|entry| entry.file_type().is_ok_and(|t| t.is_dir()))
-                    .map(|entry| entry.path())
-                    .collect()
-            })
-            .unwrap_or_default()
-    };
     let mut found = Vec::new();
     for account in folders(root) {
         for space in folders(&account) {
