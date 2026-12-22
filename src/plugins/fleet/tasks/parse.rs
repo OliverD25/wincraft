@@ -230,6 +230,53 @@ fn kind_and_added(value: &str) -> (Option<String>, Option<String>) {
     ((!kind.is_empty()).then(|| kind.to_string()), added)
 }
 
+/// When an agent checked the tasks last: the newest "Checked 2026-12-22" or
+/// "Checked 2026-12-22, 21:23" of their states, else the date of the
+/// file's "Updated:" line.
+pub fn checked(text: &str, tasks: &[Task]) -> Option<String> {
+    let mut newest = None;
+    for task in tasks {
+        let mut in_state = false;
+        for line in task.raw.lines() {
+            let starts = line.trim_start().starts_with(['-', '*', '#']);
+            if starts || line.trim().is_empty() {
+                in_state = field(line, "State").is_some();
+            }
+            if in_state {
+                newest = newest.max(dates_after(line, "Checked ").max());
+            }
+        }
+    }
+    newest.or_else(|| {
+        let head = text.trim_start_matches('\u{feff}').lines().take(HEAD_LINES);
+        head.filter(|line| line.trim_start().starts_with("Updated:"))
+            .find_map(|line| dates_after(line, "Updated: ").next())
+    })
+}
+
+/// The dates right after a word, each with the time that follows it.
+fn dates_after<'a>(line: &'a str, word: &'a str) -> impl Iterator<Item = String> + 'a {
+    line.match_indices(word).filter_map(move |(at, _)| {
+        let rest = &line[at + word.len()..];
+        let date = rest.get(..10).filter(|date| is_date(date.as_bytes()))?;
+        let time = rest[10..].strip_prefix(", ").and_then(|rest| rest.get(..5));
+        let time = time.filter(|time| {
+            let digits = time.bytes().enumerate();
+            digits.fold(true, |fits, (at, byte)| {
+                fits && if at == 2 {
+                    byte == b':'
+                } else {
+                    byte.is_ascii_digit()
+                }
+            })
+        });
+        Some(match time {
+            Some(time) => format!("{date}, {time}"),
+            None => date.to_string(),
+        })
+    })
+}
+
 /// Whether ten bytes are a date such as "2026-12-22".
 pub fn is_date(bytes: &[u8]) -> bool {
     bytes.len() == 10
