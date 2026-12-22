@@ -67,6 +67,11 @@ CSS = """
 .p2w .p2o{font-size:14px}
 .p2w .p2o li{min-height:30px}
 .p2w>div:last-child .p2r>span:first-child{width:86px}
+.wk{display:grid;grid-template-columns:44px minmax(0,1fr) 74px;gap:7px 10px;align-items:center;font-size:12px;color:var(--text2)}
+.wk .p2d{height:12px}
+.wk .v{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.p2g.two{border-top:1px solid var(--border)}
+.p2w.t{grid-template-columns:minmax(0,1fr) 320px}
 .sbtn{height:26px;padding:0 12px;border-radius:4px;display:inline-flex;align-items:center;font-size:13px;border:1px solid var(--border);background:var(--raised);color:var(--text)}
 """
 
@@ -146,6 +151,27 @@ def listing(short=False):
     return '<div class="list">' + "".join(rows) + "</div>"
 
 
+def long_listing():
+    more = [group("WinCraft site", 2, True),
+            row(DONE, "Fleet page", "main", "1 h", "The page shows version 0.2.1."),
+            row(IDLE, "Screenshots", "main", "6 h", "Nine pictures are ready."),
+            group("AutoQuest", 3, True),
+            row(WORK, "Bounty rules", "rules", "7 min", "Reading the task lists"),
+            row(IDLE, "Daily judge", "main", "9 h", "Yesterday is judged."),
+            row(IDLE, "World map", "map", "1 d", "Two maps to choose from."),
+            group("BetterForm", 2, True),
+            row(IDLE, "Training log", "main", "1 d", "The import can be undone now."),
+            row(IDLE, "Coach view", "coach", "1 d", "The first screen is drawn."),
+            group("Home servers", 3, True),
+            row(IDLE, "Backups", "main", "14 h", "Last night's copy is fine."),
+            row(IDLE, "Alerts", "main", "1 d", "The test alert arrived."),
+            row(IDLE, "Power plan", "main", "2 d", "Waits for the new battery."),
+            group("Svitlo", 2, True),
+            row(IDLE, "Outage bot", "main", "1 d", "The new source answers."),
+            row(IDLE, "Backup source", "kyiv", "2 d", "Checked against the site.")]
+    return listing()[:-6] + "".join(more) + "</div>"
+
+
 def now(first=True, ring=True):
     return (f'<div class="p2s{" f" if first else ""}"><b>Now</b>'
             '<p class="p2q">Fleet 0.2.1 is ready: all tests pass and the checksum is written. May I publish it?</p>'
@@ -174,6 +200,45 @@ MINE = ('<div class="p2s"><b>Your tasks in WinCraft · 3 ready, 1 waiting</b><ul
         f'<li>{CUR}<span class="a">103. See that the old name still finds Fleet</span><span class="k">test</span></li>'
         f'<li class="d">{OPEN}<span class="a" style="color:var(--text2)">106. Apply again for free signing</span><span class="k">until 15 Feb</span></li>'
         '</ul><div class="p2n"><span style="color:var(--accent)">Show all on the Tasks tab</span></div></div>')
+
+
+PLAN_LONG = ('<div class="p2s"><b>The session works on · 5 of 9 done</b><ul class="p2o">'
+             + "".join(f'<li class="d">{OK}{t}</li>' for t in (
+                 "Read how the window is made", "Build the taskbar button", "Add the switch to Settings",
+                 "Test it on a clean Windows", "Write the notes"))
+             + f'<li>{CUR}Publish Fleet 0.2.1<span class="k">now</span></li>'
+             + "".join(f'<li>{OPEN}{t}</li>' for t in (
+                 "Check the update from 0.2.0", "Update the page", "Tell the design session")) + "</ul></div>")
+
+MINE_LONG = ('<div class="p2s"><b>Your tasks in WinCraft · 6 ready, 2 waiting</b><ul class="p2o">'
+             + "".join(f'<li>{CUR}<span class="a">{t}</span><span class="k">test</span></li>' for t in (
+                 "101. See that a Fleet card closed with × stays closed", "103. See that the old name still finds Fleet",
+                 "107. Try real terminal sessions and a Codex approval", "109. Try the Fleet app next to WinCraft",
+                 "111. Open Fleet once on a PC without WinCraft", "113. See Fleet in the taskbar and in Alt+Tab"))
+             + "".join(f'<li class="d">{OPEN}<span class="a" style="color:var(--text2)">{t}</span><span class="k">{w}</span></li>'
+                       for t, w in (("100. Clear the red Chrome icons with Ctrl+M", "next red icon"),
+                                    ("106. Apply again for free signing", "until 15 Feb"))) + "</ul></div>")
+
+
+def week(first=False):
+    """One line a day, 08:00 to 24:00: worked, waited for you, idle."""
+    days = [("Wed", "2 h 05", [("", 60), ("w", 50), ("y", 8), ("w", 75), ("", 767)]),
+            ("Thu", "3 h 10", [("", 20), ("w", 90), ("y", 30), ("", 200), ("w", 100), ("", 520)]),
+            ("Fri", "4 h 40", [("w", 120), ("y", 12), ("w", 60), ("", 150), ("w", 100), ("y", 40), ("", 478)]),
+            ("Sat", "2 h 30", [("", 240), ("w", 150), ("y", 15), ("", 555)]),
+            ("Sun", "5 h 15", [("", 90), ("w", 165), ("y", 25), ("w", 150), ("", 530)]),
+            ("Mon", "5 h 00", [("w", 110), ("y", 14), ("w", 130), ("", 120), ("y", 35), ("w", 60), ("", 491)]),
+            ("Today", "4 h 10", [("w", 70), ("y", 10), ("w", 60), ("y", 21), ("", 100), ("w", 75), ("y", 20),
+                                 ("w", 45), ("", 55), ("y", 4), ("", 500)])]
+    colour = {"w": "var(--info)", "y": "var(--warn)", "": "transparent"}
+    out = ""
+    for name, worked, parts in days:
+        assert sum(n for _, n in parts) == 960, name
+        assert sum(n for k, n in parts if k == "w") == int(worked[0]) * 60 + int(worked[-2:]), name
+        bar = "".join(f'<i style="width:{n / 9.6:.2f}%;background:{colour[k]}"></i>' for k, n in parts)
+        out += f'<span>{name}</span><div class="p2d">{bar}</div><span class="v">{worked} min</span>'
+    return (f'<div class="p2s{" f" if first else ""}"><b>Worked in 7 days · 26 h 50 min</b><div class="wk">{out}'
+            '<span></span><div class="p2h2" style="margin:0"><span>08:00</span><span>16:00</span><span>24:00</span></div><span></span></div></div>')
 
 
 def tokens(first=True):
@@ -217,6 +282,16 @@ def right(two=True, head=""):
             '<div class="tabs" style="padding:0 14px"><span class="tab on">Stats</span></div>' + body)
 
 
+TALL = (1463, 1598)  # the creator's vertical monitor: 2560 x 2880 at 175%
+
+
+def option_a():
+    return (f'<div class="p2h">{ASK}<span class="t">Fleet app</span>'
+            '<span class="p2b"><span class="nbtn">Open the chat<span class="p2k">Enter</span></span></span></div>'
+            '<div class="tabs" style="padding:0 14px"><span class="tab on">Stats</span></div>'
+            f'<div class="p2g"><div>{now()}{CONTEXT}{PLAN_LONG}{MINE_LONG}</div><div>{tokens()}{activity()}{week()}</div></div>')
+
+
 def head2():
     return (f'<div class="p2h">{ASK}<span class="t">Fleet app</span><span class="s">wincraft · main · Opus 5.6</span>'
             '<span class="p2b"><span class="nbtn">Open the chat<span class="p2k">Enter</span></span></span></div>'
@@ -240,7 +315,9 @@ def option_b():
     tok = re.sub(r'<table class="p2t">.*?</table>', "", tok)
     first = lambda x: x.replace('class="p2s"', 'class="p2s f"')
     return (head2() + ask + kpis + f'<div class="p2wide">{day}</div>'
-            f'<div class="p2g three"><div>{first(PLAN)}</div><div>{first(MINE)}</div><div>{tok}</div></div>')
+            f'<div class="p2wide">{week()}</div>'
+            f'<div class="p2g two"><div>{first(PLAN_LONG)}</div><div>{first(MINE_LONG)}</div></div>'
+            f'<div class="p2wide">{tok.replace("p2s f", "p2s")}</div>')
 
 
 def option_c():
@@ -248,7 +325,7 @@ def option_c():
     first = lambda x: x.replace('class="p2s"', 'class="p2s f"')
     main = ('<div class="p2s f"><b style="color:var(--warn)">Asks you · 4 min</b>'
             '<p class="big">Fleet 0.2.1 is ready: all tests pass and the checksum is written. May I publish it?</p>'
-            '<span class="nbtn">Open the chat<span class="p2k">Enter</span></span></div>' + PLAN + MINE)
+            '<span class="nbtn">Open the chat<span class="p2k">Enter</span></span></div>' + PLAN_LONG + MINE_LONG)
     facts = ('<div class="p2s"><b>Tokens</b>'
              '<div class="p2r"><span>Today</span><span>41.2M · about $38</span></div>'
              '<div class="p2r"><span>7 days</span><span>268M · about $241</span></div>'
@@ -266,11 +343,11 @@ def option_c():
     act = activity().split('<div class="p2r" style="margin-top:10px">')[0].replace("gap:14px", "gap:4px") + "</div>"
     top = (f'<div class="p2h">{ASK}<span class="t">Fleet app</span></div>'
            '<div class="tabs" style="padding:0 14px"><span class="tab on">Stats</span></div>')
-    return top + f'<div class="p2w"><div>{main}</div><div>{first(CONTEXT)}{facts}{act}{about}</div></div>'
+    return top + f'<div class="p2w t"><div>{main}</div><div>{first(CONTEXT)}{facts}{act}{week()}{about}</div></div>'
 
 
-def window(theme, width, height, body, maxed=False, pane=True, short=False, corner=8):
-    left = f'<div class="lp"{"" if body else " style=width:100%"}>{TABS}{listing(short)}</div>'
+def window(theme, width, height, body, maxed=False, pane=True, short=False, corner=8, tall=False):
+    left = f'<div class="lp"{"" if body else " style=width:100%"}>{TABS}{long_listing() if tall else listing(short)}</div>'
     rest = f'<div class="split"></div><div class="rp">{body}</div>' if body else ""
     return (f'<div class="{theme} deck w2" style="width:{width}px;min-height:{height}px;border-radius:{corner}px">'
             f'{header(maxed, pane)}<div class="parts">{left}{rest}</div></div>')
@@ -302,20 +379,21 @@ SECTION = (
     '<section data-part="twopart"><h2>27. The two-part window and a session\'s Stats page (for review 2026-12-22)</h2>'
     '<p>Asked on 2026-12-22: a maximize button, today\'s list as the left part, and a new right part that shows the stats '
     'of the picked session. Decided in a Q&amp;A: the right part follows the picked row, not the mouse; it shows when the window '
-    'is wide, and a button hides it; a click shows a chat, a double-click opens it; more pages come later.</p>'
+    'is wide, and a button hides it; a click shows a chat, a double-click opens it; more pages come later. Fleet mostly stands on a vertical monitor, so options A to C are drawn at that size: '
+    '1463 by 1598 px (2560 by 2880 at 175%). On a wide monitor the same page is shorter and scrolls.</p>'
     '<h3 style="margin-top:26px">27a. Option A, balanced: maximized</h3>'
     '<p>The left part is the list you know, 360 px wide; drag the line between the parts to change it. '
     'The right part has the chat\'s name, a row of pages (today only Stats) and the page. '
-    'Two columns: what is going on at the left, the numbers at the right.</p>'
-    + window("dark", 1280, 700, right(), maxed=True, corner=0)
+    'Two columns: what is going on at the left, the numbers at the right. The week shows only when there is room for it.</p>'
+    + window("dark", *TALL, option_a(), maxed=True, corner=0, tall=True)
     + '<h3 style="margin-top:34px">27b. Option B, numbers first</h3>'
     '<p>Four big numbers that you read in one look, then the day across the whole width. The question has its own line at the top. '
-    'The plan, your tasks and the tokens stand side by side.</p>'
-    + window("dark", 1280, 640, option_b(), maxed=True, corner=0)
+    'The week, the plan, your tasks and the tokens follow below.</p>'
+    + window("dark", *TALL, option_b(), maxed=True, corner=0, tall=True)
     + '<h3 style="margin-top:34px">27c. Option C, work first</h3>'
     '<p>The question, the plan and your tasks get the room and larger text. All numbers are in one slim column at the far right, '
     'which stays in place when more pages come.</p>'
-    + window("dark", 1280, 640, option_c(), maxed=True, corner=0)
+    + window("dark", *TALL, option_c(), maxed=True, corner=0, tall=True)
     + '<h3 style="margin-top:34px">27d. Half a screen, light: one column (drawn with option A)</h3>'
     '<p>Under 720 px for the right part, the page has one column and scrolls. The order stays: what is going on now first, numbers after.</p>'
     + window("light", 800, 700, right(False))
@@ -338,7 +416,7 @@ SECTION = (
     'The Stats tab at the left is about all chats; the Stats page at the right is about one.</li>'
     '<li><b>Speed:</b> status, context and tokens show at once. What must be read from the chat\'s file comes in after, '
     'and the page never waits for it. Fleet reads only what was added since the last time.</li>'
-    '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first, five at most.</li>'
+    '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first; all of them when there is room, else five and a line to the rest.</li>'
     '<li><b>Mini mode</b> has no right part.</li></ul></section>')
 
 if __name__ == "__main__":
