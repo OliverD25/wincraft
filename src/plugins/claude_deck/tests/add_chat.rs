@@ -25,7 +25,7 @@ fn adding(deck: &Deck) -> Vec<String> {
     deck.lines()
         .iter()
         .filter_map(|line| match line {
-            Line::Chat(c) if c.adding => Some(c.chat.id.clone()),
+            Line::Chat(c) if c.adding => Some(c.chat.id.to_string()),
             _ => None,
         })
         .collect()

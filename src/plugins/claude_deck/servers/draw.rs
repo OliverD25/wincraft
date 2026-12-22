@@ -188,7 +188,7 @@ pub fn draw_rows(
                 response.on_hover_ui(|ui| server_hover(ui, host, &words));
             }
             ServerLine::Chat { chat, server, .. } => {
-                let pick = Pick::Chat(chat.id.clone());
+                let pick = Pick::Chat(chat.id.to_string());
                 let selected = state.selected.as_ref() == Some(&pick);
                 state.servers.keyed.push((
                     pick.clone(),
@@ -230,7 +230,7 @@ pub(super) fn rest_hover(
         if still >= hover::DELAY {
             // A click opens a terminal, so the panel must not say "No open
             // window"; the window number is never used for a server chat.
-            chat.window = Some(0);
+            chat.window = Some(0.into());
             hover::show(ui.ctx(), row, ui.clip_rect(), &chat, look, None);
         } else {
             ui.ctx()
@@ -279,7 +279,7 @@ pub(super) fn row(
                 no_window: false,
                 note: None,
             };
-            row.chat.news = state.news.unseen_chats.contains(&chat.id);
+            row.chat.news = state.news.unseen_chats.contains(chat.id.key());
             let mut row_painter = painter.clone();
             if *greyed {
                 row_painter.multiply_opacity(OFFLINE_OPACITY);
@@ -364,9 +364,9 @@ fn chat_menu(
         }
         if item(ui, if pinned { UNPIN } else { PIN }, "") {
             if pinned {
-                saved.pinned.remove(&chat.id);
+                saved.pinned.remove(chat.id.key());
             } else {
-                saved.pinned.insert(chat.id.clone());
+                saved.pinned.insert(chat.id.to_string());
             }
             ui.close();
         }
@@ -376,9 +376,9 @@ fn chat_menu(
         }
         if item(ui, if hidden { SHOW } else { HIDE }, "") {
             if hidden {
-                saved.hidden.remove(&chat.id);
+                saved.hidden.remove(chat.id.key());
             } else {
-                saved.hidden.insert(chat.id.clone());
+                saved.hidden.insert(chat.id.to_string());
             }
             ui.close();
         }

@@ -17,7 +17,7 @@ const NOW: u64 = 100 * DAY_MS;
 fn chat(id: &str, folder: Option<&str>, created: u64) -> Chat {
     Chat {
         away: None,
-        id: id.to_string(),
+        id: id.into(),
         title: format!("Chat {id}"),
         folder: folder.map(str::to_string),
         branch: Some("main".into()),
@@ -40,7 +40,7 @@ fn chat(id: &str, folder: Option<&str>, created: u64) -> Chat {
 
 fn fork(id: &str, parent: &str, created: u64) -> Chat {
     Chat {
-        parent: Some(parent.to_string()),
+        parent: Some(parent.into()),
         ..chat(id, Some(r"E:\code\WinCraft"), created)
     }
 }
@@ -110,7 +110,6 @@ fn folded_chat(id: &str) -> Saved {
 mod add_chat;
 mod answer_tab;
 mod around;
-mod arrange;
 mod chats;
 mod deck;
 mod draw_keys;
@@ -125,7 +124,7 @@ mod golden;
 mod handled;
 mod icons;
 mod keyboard;
-mod list;
+mod listed;
 mod menu_keys;
 mod modes;
 mod news;

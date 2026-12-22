@@ -144,7 +144,7 @@ pub(super) fn rows_of(
         }
         let pick = match line {
             Line::Group(g) => Some(Pick::Group(g.key.clone())),
-            Line::Chat(c) => Some(Pick::Chat(c.chat.id.clone())),
+            Line::Chat(c) => Some(Pick::Chat(c.chat.id.to_string())),
             _ => None,
         };
         menu_found |= pick.is_some() && pick == state.menu_for;
@@ -185,7 +185,7 @@ pub(super) fn rows_of(
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
             Line::Chat(c) => {
                 let home = waits_tab
-                    .then(|| state.waits.groups.get(&c.chat.id).cloned())
+                    .then(|| state.waits.groups.get(c.chat.id.key()).cloned())
                     .flatten();
                 let group = home.as_deref().or(group);
                 // A favorite's "Move to group" leaves out the group it goes
@@ -390,7 +390,7 @@ fn chat_line(
 ) -> bool {
     let line = row.line;
     let look = draw.look;
-    let pick = Pick::Chat(line.chat.id.clone());
+    let pick = Pick::Chat(line.chat.id.to_string());
     let lead = row
         .family
         .filter(|_| (row.group.is_some() || row.cold) && !line.hidden);
@@ -486,7 +486,7 @@ fn chat_line(
         acts.push(Act {
             choice,
             pick,
-            window: line.chat.window,
+            window: line.chat.window.map(isize::from),
             title: line.chat.title.clone(),
             away: line.chat.away,
             fork: line.chat.fork.clone(),

@@ -75,7 +75,7 @@ fn a_session_becomes_a_chat_with_windowdecks_status() {
     );
     assert_eq!(asks.mark, Mark::AsksYou);
     assert_eq!(asks.since, Some(NOW - 2 * MIN));
-    assert_eq!(asks.window, Some(9));
+    assert_eq!(asks.window, Some(9.into()));
     let prompt = ChatWindow {
         approval: true,
         ..window.clone()

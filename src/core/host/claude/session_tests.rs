@@ -51,9 +51,8 @@ fn a_waiting_chat_with_no_window_still_gets_a_row_mark() {
         waiting_since: None,
         approval: false,
     }];
-    let at = Instant::now();
     let waits = windowless_waits(&sessions, &windows, |cli| match cli {
-        "cli-a" | "cli-b" => Some((at, Ask::Approval)),
+        "cli-a" | "cli-b" => Some((1_000, Ask::Approval)),
         _ => None,
     });
     // local_a has a window, which carries its wait; local_c has no id.
@@ -61,7 +60,7 @@ fn a_waiting_chat_with_no_window_still_gets_a_row_mark() {
     assert_eq!(waits[0].session_id, "local_b");
     assert_eq!(waits[0].hwnd, 0);
     assert!(waits[0].approval);
-    assert!(waits[0].waiting_since.is_some());
+    assert_eq!(waits[0].waiting_since, Some(1_000));
 }
 
 #[test]

@@ -356,7 +356,7 @@ fn cold_and_fork_rows_get_rename_like_other_chats() {
 #[test]
 fn show_in_app_is_offered_only_for_a_chat_with_a_local_id() {
     let mut desktop = line(0, Fold::None);
-    desktop.chat.id = "local_9f2c-41".to_string();
+    desktop.chat.id = "local_9f2c-41".into();
     assert!(chat_items(&desktop, true).starts_with(&[Item::Open, Item::ShowInApp]));
     let mut stand_in = desktop.clone();
     stand_in.stand_in = true;
@@ -370,7 +370,7 @@ fn show_in_app_is_offered_only_for_a_chat_with_a_local_id() {
 #[test]
 fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_desktop_chat() {
     let mut desktop = line(0, Fold::None);
-    desktop.chat.id = "local_9f2c-41".to_string();
+    desktop.chat.id = "local_9f2c-41".into();
     let items = |number| with_quick(chat_items(&desktop, true), &desktop, number);
     let plain = chat_items(&desktop, true);
     assert_eq!(items(None), plain, "QuickJump off: no items");
@@ -410,7 +410,7 @@ fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_des
     );
     // A fork has no Pin: the item follows its note item.
     let mut fork = line(1, Fold::None);
-    fork.chat.id = "local_ab".to_string();
+    fork.chat.id = "local_ab".into();
     let fork_items = with_quick(chat_items(&fork, true), &fork, Some(None));
     assert_eq!(
         &fork_items[..6],

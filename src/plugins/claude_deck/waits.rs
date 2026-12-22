@@ -99,7 +99,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
             Line::Chat(c) if !c.hidden && !c.stand_in => {
                 // Every chat's group, for the rows of "Recently handled" too.
                 if let (0, Some(group)) = (c.depth, group) {
-                    groups.insert(c.chat.id.clone(), group.to_string());
+                    groups.insert(c.chat.id.to_string(), group.to_string());
                 }
                 if waits(c.chat.mark) {
                     lines.push(flat(c));

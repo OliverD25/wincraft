@@ -1,7 +1,8 @@
 //! The lines of the list: groups, the fork tree, folds and the cold line.
 
 use super::*;
-use crate::plugins::claude_deck::listed::counts;
+use crate::chats::{Activity, Ask, ChatRecord, Doing, Wait};
+use crate::list::listed::counts;
 
 #[test]
 fn groups_go_new_first_then_by_name_and_chats_by_creation() {
@@ -164,7 +165,7 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
         fork("deck", "rust", 30),
         chat("other", Some(r"E:\code\Other"), 2),
     ];
-    chats[1].window = Some(5);
+    chats[1].window = Some(5.into());
     let view = View {
         only_open: true,
         ..View::default()
@@ -280,13 +281,17 @@ fn a_dragged_chat_stays_warm_for_the_cold_time() {
 fn the_cold_time_decides_which_idle_chats_go_to_the_cold_area() {
     const HOUR: u64 = 60 * MIN;
     let idle_for = |id: &str, hours: u64, cold_ms: u64| {
-        let mut session = session(id);
-        session.lineage.forked_from = None;
-        let at = NOW - hours * HOUR;
-        session.latest_user = Some(at - 5 * MIN);
-        session.last_turn_edge = Some(at);
-        session.last_activity = Some(at);
-        crate::plugins::claude_deck::model::chat(&session, None, (0, None), (NOW, cold_ms))
+        let record = ChatRecord {
+            id: id.into(),
+            folder: Some(r"E:\code\WinCraft".into()),
+            last_activity: Some(NOW - hours * HOUR),
+            ..ChatRecord::default()
+        };
+        let idle = Activity {
+            doing: Some(Doing::Idle),
+            ..Activity::default()
+        };
+        Chat::new(&record, &idle, None, (NOW, cold_ms))
     };
     let list = |cold_ms: u64| {
         let chats = vec![idle_for("a", 30, cold_ms), idle_for("b", 50, cold_ms)];
@@ -356,10 +361,66 @@ fn a_folded_chat_says_when_a_fork_is_the_most_urgent() {
         Some("A fork needs approval: Waits for your OK to run a command")
     );
     // Open, each keeps its own line.
-    let lines =
-        crate::plugins::claude_deck::model::lines(&chats, &Archived::new(), &View::default(), NOW);
+    let lines = crate::list::model::lines(&chats, &Archived::new(), &View::default(), NOW);
     assert_eq!(
         chat_line(&lines, "rust").chat.text.as_deref(),
         Some("Last: Done.")
     );
+}
+
+#[test]
+fn a_chats_status_comes_from_its_wait_then_from_what_its_agent_does() {
+    let record = ChatRecord {
+        id: "a".into(),
+        title: "A chat".into(),
+        last_activity: Some(NOW - 90 * MIN),
+        ..ChatRecord::default()
+    };
+    let does = |doing: Option<Doing>, jobs: usize| Activity {
+        doing,
+        since: Some(NOW - 5 * MIN),
+        jobs,
+    };
+    let of = |activity: Activity, wait: Option<Wait>| {
+        let chat = Chat::new(&record, &activity, wait.as_ref(), (NOW, DAY_MS));
+        (chat.mark, chat.since, chat.jobs)
+    };
+    let began = Some(NOW - 5 * MIN);
+    let last = record.last_activity;
+    let idle = Mark::Idle(Age::Cooling);
+    let working = does(Some(Doing::Working), 0);
+    assert_eq!(of(working, None), (Mark::Working, began, 0));
+    let background = does(Some(Doing::Background), 2);
+    assert_eq!(of(background, None), (Mark::Background, began, 2));
+    assert_eq!(of(does(Some(Doing::Idle), 0), None), (idle, last, 0));
+    // Nothing known: an hour without activity means idle.
+    assert_eq!(of(does(None, 0), None), (idle, last, 0));
+
+    let wait = |ask: Ask| {
+        Some(Wait {
+            ask,
+            text: Some("Which one?".into()),
+            since: NOW - MIN,
+        })
+    };
+    let asked = Some(NOW - MIN);
+    assert_eq!(
+        of(background, wait(Ask::Question)),
+        (Mark::AsksYou, asked, 0)
+    );
+    assert_eq!(
+        of(working, wait(Ask::Approval)),
+        (Mark::NeedsApproval, asked, 0)
+    );
+    let question = wait(Ask::Question);
+    let chat = Chat::new(&record, &working, question.as_ref(), (NOW, DAY_MS));
+    assert_eq!(chat.text.as_deref(), Some("Which one?"));
+    assert_eq!(chat.created, NOW - 90 * MIN, "no time of its own");
+
+    let fresh = ChatRecord {
+        last_activity: Some(NOW - 5 * MIN),
+        ..ChatRecord::default()
+    };
+    let chat = Chat::new(&fresh, &does(None, 0), None, (NOW, DAY_MS));
+    assert_eq!((chat.mark, chat.since), (Mark::Unknown, None));
 }

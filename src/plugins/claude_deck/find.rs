@@ -330,7 +330,7 @@ fn tree(found: &[&ChatLine]) -> Vec<ChatLine> {
         line.depth = depth;
         let has_forks = found[at + 1..]
             .iter()
-            .any(|other| other.chat.parent.as_deref() == Some(line.chat.id.as_str()));
+            .any(|other| other.chat.parent.as_deref() == Some(line.chat.id.key()));
         if line.fold != Fold::None {
             line.fold = if has_forks { Fold::Open } else { Fold::None };
         }
@@ -403,7 +403,7 @@ pub fn matches(lines: &[Line]) -> Vec<Pick> {
         .iter()
         .filter_map(|line| match line {
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => {
-                Some(Pick::Chat(chat.chat.id.clone()))
+                Some(Pick::Chat(chat.chat.id.to_string()))
             }
             _ => None,
         })

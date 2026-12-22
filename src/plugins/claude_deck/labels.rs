@@ -4,18 +4,15 @@ use crate::core::claude_sessions;
 
 use super::model::Mark;
 
+#[cfg(test)]
+pub use deck_engine::list::listed::add_label;
+
 /// "2 hidden chats", "1 hidden chat".
 pub fn hidden_label(chats: usize) -> String {
     match chats {
         1 => "1 hidden chat".to_string(),
         n => format!("{n} hidden chats"),
     }
-}
-
-/// The line at the end of the list over the chats "Only open windows"
-/// does not show: "Add a chat… (3 not shown)".
-pub fn add_label(chats: usize) -> String {
-    format!("Add a chat\u{2026} ({chats} not shown)")
 }
 
 /// "2 jobs", "1 job".
@@ -81,23 +78,6 @@ pub fn status_words(mark: Mark) -> &'static str {
         Mark::Stopped => "stopped",
         Mark::Failed => "failed",
         Mark::Unknown => "unknown",
-    }
-}
-
-/// The start of a folded chat's line when a fork is the most urgent.
-pub fn fork_line(mark: Mark) -> &'static str {
-    match mark {
-        Mark::NeedsApproval => "A fork needs approval",
-        Mark::AsksYou => "A fork asks you",
-        Mark::DoneNotSeen => "A fork is done",
-        Mark::Working => "A fork works",
-        Mark::WaitsOnServer => "A fork waits on a server",
-        Mark::ServerJob(_) => "A fork runs a server job",
-        Mark::Background => "A fork runs jobs",
-        Mark::Idle(_) => "A fork is idle",
-        Mark::Stopped => "A fork was stopped",
-        Mark::Failed => "A fork failed",
-        Mark::Unknown => "A fork",
     }
 }
 

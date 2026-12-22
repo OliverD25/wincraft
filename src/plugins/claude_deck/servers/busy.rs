@@ -57,7 +57,7 @@ pub fn busy_chats(pc: &[Chat], views: &[(String, HostView)]) -> Vec<Busy> {
             Some(Busy {
                 place,
                 repo: repo_of(chat.folder.as_deref()?)?,
-                id: chat.id.clone(),
+                id: chat.id.to_string(),
             })
         })
         .collect()

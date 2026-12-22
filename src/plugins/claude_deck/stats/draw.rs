@@ -87,7 +87,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel)
                         .as_ref()
                         .and_then(|id| state.chats.iter().find(|c| &c.id == id))
                     {
-                        open_chat(chat.window, &chat.id, &chat.title, to_host);
+                        open_chat(chat.window.map(isize::from), &chat.id, &chat.title, to_host);
                     }
                 }
             }

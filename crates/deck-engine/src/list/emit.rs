@@ -5,17 +5,33 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use super::favorites::Badge;
-use super::labels::fork_line;
 use super::model::{stand_in, Archived, Chat, ChatLine, Fold, Line, Mark};
 use super::tree::{Family, Tree};
 
-pub(super) fn is_cold(chat: &Chat) -> bool {
+pub fn is_cold(chat: &Chat) -> bool {
     matches!(chat.mark, Mark::Idle(age) if age.is_cold())
 }
 
 /// The most urgent of these chats; on a tie the first.
-pub(super) fn most_urgent<'a>(chats: impl Iterator<Item = &'a Chat>) -> Option<&'a Chat> {
+pub fn most_urgent<'a>(chats: impl Iterator<Item = &'a Chat>) -> Option<&'a Chat> {
     chats.min_by_key(|chat| chat.mark.rank())
+}
+
+/// The start of a folded chat's line when a fork is the most urgent.
+pub fn fork_line(mark: Mark) -> &'static str {
+    match mark {
+        Mark::NeedsApproval => "A fork needs approval",
+        Mark::AsksYou => "A fork asks you",
+        Mark::DoneNotSeen => "A fork is done",
+        Mark::Working => "A fork works",
+        Mark::WaitsOnServer => "A fork waits on a server",
+        Mark::ServerJob(_) => "A fork runs a server job",
+        Mark::Background => "A fork runs jobs",
+        Mark::Idle(_) => "A fork is idle",
+        Mark::Stopped => "A fork was stopped",
+        Mark::Failed => "A fork failed",
+        Mark::Unknown => "A fork",
+    }
 }
 
 /// A folded chat shows the most urgent of its family; when that is a fork,
@@ -123,7 +139,7 @@ impl Emit<'_> {
             .copied()
             .filter(|kid| !self.drawn.contains(kid))
             .collect();
-        let folded = self.folded.contains(&chat.id);
+        let folded = self.folded.contains(chat.id.key());
         let mut shown = chat.clone();
         let fold = if kids.is_empty() {
             Fold::None
@@ -142,12 +158,12 @@ impl Emit<'_> {
         self.lines.push(Line::Chat(Box::new(ChatLine {
             chat: shown,
             stand_in: false,
-            favorite: depth == 0 && self.favorites.contains(&chat.id),
+            favorite: depth == 0 && self.favorites.iter().any(|id| chat.id == *id),
             badge: match depth {
                 0 => self.badge,
                 _ => self.badge.map(|_| Badge::Empty),
             },
-            kept: chat.terminal.is_none() && self.kept.contains_key(&chat.id),
+            kept: chat.terminal.is_none() && self.kept.contains_key(chat.id.key()),
             hidden: false,
             adding: false,
             icon: Default::default(),
@@ -155,7 +171,7 @@ impl Emit<'_> {
                 && chat.window.is_none()
                 && chat.terminal.is_none()
                 && chat.away.is_none(),
-            note: self.notes.get(&chat.id).cloned(),
+            note: self.notes.get(chat.id.key()).cloned(),
             depth,
             rails: rails.clone(),
             last,

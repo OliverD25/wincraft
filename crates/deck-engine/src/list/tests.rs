@@ -1,0 +1,92 @@
+//! The tests of the list, by topic; the helpers here make chats and read
+//! lines back as short words.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use super::arrange::*;
+use super::model::*;
+use super::store::*;
+use crate::age::Age;
+
+const MIN: u64 = 60_000;
+const NOW: u64 = 100 * DAY_MS;
+
+fn chat(id: &str, folder: Option<&str>, created: u64) -> Chat {
+    Chat {
+        away: None,
+        id: id.into(),
+        title: format!("Chat {id}"),
+        folder: folder.map(str::to_string),
+        branch: Some("main".into()),
+        model: None,
+        parent: None,
+        created,
+        mark: Mark::Idle(Age::Fresh),
+        since: Some(NOW - MIN),
+        jobs: 0,
+        window: None,
+        text: None,
+        full: None,
+        fork: None,
+        terminal: None,
+        news: false,
+        job_on: None,
+        context: None,
+    }
+}
+
+fn fork(id: &str, parent: &str, created: u64) -> Chat {
+    Chat {
+        parent: Some(parent.into()),
+        ..chat(id, Some(r"E:\code\WinCraft"), created)
+    }
+}
+
+fn cold(id: &str, folder: Option<&str>, days: u64) -> Chat {
+    Chat {
+        mark: Mark::Idle(Age::Cold),
+        since: Some(NOW - days * DAY_MS),
+        ..chat(id, folder, days)
+    }
+}
+
+/// The lines as short words: "G name count", "C id depth", "S title",
+/// "~ count", "H count", "+ count".
+fn shape(lines: &[Line]) -> Vec<String> {
+    lines
+        .iter()
+        .map(|line| match line {
+            Line::Group(g) => format!("G {} {}", g.name, g.chats),
+            Line::Chat(c) if c.stand_in => format!("S {}", c.chat.title),
+            Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
+            Line::Cold(c) => format!("~ {}", c.chats),
+            Line::Hidden(h) => format!("H {}", h.chats),
+            Line::Add(a) => format!("+ {}", a.chats),
+        })
+        .collect()
+}
+
+fn chat_line<'a>(lines: &'a [Line], id: &str) -> &'a ChatLine {
+    lines
+        .iter()
+        .find_map(|line| match line {
+            Line::Chat(c) if c.chat.id == id => Some(c),
+            _ => None,
+        })
+        .expect("listed")
+}
+
+/// A saved arrangement with only this chat's forks folded.
+fn folded_chat(id: &str) -> Saved {
+    Saved {
+        folded_chats: BTreeSet::from([id.to_string()]),
+        ..Saved::default()
+    }
+}
+
+mod arrange;
+mod favorites;
+mod icons;
+mod lines;
+mod listed;
+mod store;

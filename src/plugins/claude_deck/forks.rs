@@ -227,7 +227,7 @@ fn row(
         .map(|chat| chat.id.clone());
     let mut chat = Chat {
         away: None,
-        id: format!("{ID_PREFIX}{}", record.id),
+        id: format!("{ID_PREFIX}{}", record.id).into(),
         title: record.title.clone(),
         folder: record
             .server
@@ -241,7 +241,7 @@ fn row(
         mark: Mark::Idle(Age::Fresh),
         since: Some(record.started),
         jobs: 0,
-        window: Some(window),
+        window: Some(window.into()),
         text: None,
         full: None,
         fork: None,

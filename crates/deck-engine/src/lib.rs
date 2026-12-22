@@ -3,12 +3,15 @@
 //! tells what they mean.
 //!
 //! The one rule: no Windows code here, and no agent tool's name outside
-//! that tool's adapter. The tests run on Windows and on Linux
-//! (`tools/engine-linux.ps1`).
+//! that tool's adapter (`tests/neutral.rs` checks both). The tests run on
+//! Windows and on Linux (`tools/engine-linux.ps1`).
 
 #![forbid(unsafe_code)]
 
+pub mod age;
+pub mod chats;
 pub mod claude;
 pub mod files;
 pub mod fuzzy;
+pub mod list;
 pub mod time;

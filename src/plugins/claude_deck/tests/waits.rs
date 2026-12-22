@@ -160,7 +160,7 @@ fn server_chats_come_without_server_lines_in_the_same_order() {
     let order: Vec<String> = server_chats(lines)
         .iter()
         .map(|line| match line {
-            ServerLine::Chat { chat, .. } => chat.id.clone(),
+            ServerLine::Chat { chat, .. } => chat.id.to_string(),
             _ => "server".into(),
         })
         .collect();

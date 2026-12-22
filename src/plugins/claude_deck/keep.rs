@@ -21,6 +21,8 @@ use super::model::{self, Archived, Chat, ChatLine};
 use super::open_app;
 use super::store::Saved;
 
+pub use super::model::Away;
+
 #[cfg(test)]
 mod tests;
 
@@ -35,30 +37,19 @@ pub const NOT_FOUND_LINE: &str = "Always kept \u{b7} not found in the Claude app
 /// The id prefix of a chat of the Claude app on this PC.
 const PC_PREFIX: &str = "local_";
 
-/// Why a kept chat is not in the Claude app's list.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Away {
-    /// The app archived it.
-    Archived,
-    /// The app has no such chat any more.
-    NotFound,
+/// The small grey tag after the bookmark.
+pub fn tag(away: Away) -> &'static str {
+    match away {
+        Away::Archived => ARCHIVED_TAG,
+        Away::NotFound => NOT_FOUND_TAG,
+    }
 }
 
-impl Away {
-    /// The small grey tag after the bookmark.
-    pub fn tag(self) -> &'static str {
-        match self {
-            Away::Archived => ARCHIVED_TAG,
-            Away::NotFound => NOT_FOUND_TAG,
-        }
-    }
-
-    /// The hover panel's line after the project line.
-    pub fn hover_line(self) -> &'static str {
-        match self {
-            Away::Archived => ARCHIVED_LINE,
-            Away::NotFound => NOT_FOUND_LINE,
-        }
+/// The hover panel's line after the project line.
+pub fn hover_line(away: Away) -> &'static str {
+    match away {
+        Away::Archived => ARCHIVED_LINE,
+        Away::NotFound => NOT_FOUND_LINE,
     }
 }
 
@@ -101,7 +92,7 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
         .iter()
         .filter(|chat| chat.away != Some(Away::NotFound))
     {
-        if let Some(name) = saved.kept.get_mut(&chat.id) {
+        if let Some(name) = saved.kept.get_mut(chat.id.key()) {
             if *name != chat.title && !chat.title.is_empty() {
                 name.clone_from(&chat.title);
             }
@@ -113,7 +104,7 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
 /// Server chats come from their servers, and forks in a terminal are
 /// never kept.
 pub fn missing(chats: &[Chat], kept: &BTreeMap<String, String>) -> HashSet<String> {
-    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.as_str()).collect();
+    let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
     kept.keys()
         .filter(|id| id.starts_with(PC_PREFIX) && !listed.contains(id.as_str()))
         .cloned()
@@ -137,9 +128,9 @@ pub fn add_rows(
     let mut found = HashSet::new();
     for mut chat in archived
         .into_iter()
-        .filter(|chat| missing.contains(&chat.id))
+        .filter(|chat| missing.contains(chat.id.key()))
     {
-        found.insert(chat.id.clone());
+        found.insert(chat.id.to_string());
         chat.away = Some(Away::Archived);
         chats.push(chat);
     }
@@ -161,7 +152,13 @@ pub fn not_found(id: &str, name: &str) -> Chat {
 /// Opens a chat as a click on its row does. A kept chat the app archived
 /// opens through the app's link; one the app no longer has only says so.
 pub(super) fn open(chat: &Chat, to_host: &HostChannel) {
-    open_by(chat.away, chat.window, &chat.id, &chat.title, to_host);
+    open_by(
+        chat.away,
+        chat.window.map(isize::from),
+        &chat.id,
+        &chat.title,
+        to_host,
+    );
 }
 
 /// `open`, from the parts a menu pick keeps.
@@ -228,7 +225,7 @@ pub fn marks(painter: &Painter, line: &ChatLine, tokens: &Tokens) -> Marks {
     }
     let tag = line.chat.away.map(|away| {
         painter.layout_job(text::job(
-            away.tag(),
+            tag(away),
             theme::regular(TAG_SIZE),
             tokens.text_secondary,
             None,

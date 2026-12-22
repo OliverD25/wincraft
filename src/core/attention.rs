@@ -14,6 +14,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
+use crate::core::claude_sessions::now_ms;
 use crate::core::claude_waits::Ask;
 
 mod lines;
@@ -52,11 +53,12 @@ pub struct Attention {
     /// Flashes until then still belong to the burst and mark nothing.
     burst_until: Option<Instant>,
     /// Windows a hook said wait for an answer, with the session title and
-    /// when the mark was set.
-    waiting: HashMap<isize, (String, Instant)>,
+    /// when the mark was set (Unix ms): the deck knows a wait by this time,
+    /// so it is read from the clock once and never worked out again.
+    waiting: HashMap<isize, (String, u64)>,
     /// The waiting marks the last `clear_all` took, so its undo can bring
     /// them back as waiting marks.
-    cleared_waiting: HashMap<isize, (String, Instant)>,
+    cleared_waiting: HashMap<isize, (String, u64)>,
     /// Waiting windows whose hook said a permission prompt blocks them.
     /// Counts only while the window also waits.
     approvals: HashSet<isize>,
@@ -64,7 +66,7 @@ pub struct Attention {
     /// session id, with the time and the kind. Kept by chat, so a window
     /// that shows the chat later, or ClaudeDeck's row of a chat with no
     /// window of its own, still shows the wait.
-    sessions: HashMap<String, (Instant, Ask)>,
+    sessions: HashMap<String, (u64, Ask)>,
 }
 
 impl Attention {
@@ -152,7 +154,7 @@ impl Attention {
     /// Returns how many were not marked as waiting before. A window that
     /// already waited keeps the time of its first mark.
     pub fn wait(&mut self, windows: &[isize], title: &str) -> usize {
-        let now = Instant::now();
+        let now = now_ms();
         windows
             .iter()
             .filter(|hwnd| {
@@ -184,8 +186,8 @@ impl Attention {
         self.waiting.contains_key(&hwnd) && self.approvals.contains(&hwnd)
     }
 
-    /// Since when a hook has said this window waits for an answer.
-    pub fn waiting_since(&self, hwnd: isize) -> Option<Instant> {
+    /// Since when (Unix ms) a hook has said this window waits for an answer.
+    pub fn waiting_since(&self, hwnd: isize) -> Option<u64> {
         self.waiting.get(&hwnd).map(|(_, since)| *since)
     }
 
@@ -222,7 +224,7 @@ impl Attention {
         let since = self
             .sessions
             .get(session)
-            .map_or_else(Instant::now, |(since, _)| *since);
+            .map_or_else(now_ms, |(since, _)| *since);
         self.sessions.insert(session.to_string(), (since, ask));
     }
 
@@ -231,8 +233,8 @@ impl Attention {
         self.sessions.remove(session).is_some()
     }
 
-    /// Since when the chat waits, and for what.
-    pub fn session_waiting(&self, session: &str) -> Option<(Instant, Ask)> {
+    /// Since when (Unix ms) the chat waits, and for what.
+    pub fn session_waiting(&self, session: &str) -> Option<(u64, Ask)> {
         self.sessions.get(session).copied()
     }
 

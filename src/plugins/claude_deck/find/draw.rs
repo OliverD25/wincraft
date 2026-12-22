@@ -159,7 +159,12 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
         _ => None,
     });
     if let Some(line) = line {
-        open_chat(line.chat.window, &line.chat.id, &line.chat.title, to_host);
+        open_chat(
+            line.chat.window.map(isize::from),
+            &line.chat.id,
+            &line.chat.title,
+            to_host,
+        );
         if state.find.from_mini {
             close(state);
         }

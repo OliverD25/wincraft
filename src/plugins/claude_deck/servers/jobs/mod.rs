@@ -40,7 +40,7 @@ pub fn refresh(deck: &mut Deck, chats: &mut [Chat], sessions: &[Session], now: u
     let launches: Vec<Arc<Vec<Launch>>> = chats
         .iter()
         .map(|chat| {
-            cli.get(chat.id.as_str())
+            cli.get(chat.id.key())
                 .and_then(|id| claude_jobs::launches(id))
                 .unwrap_or_default()
         })

@@ -75,7 +75,7 @@ pub fn place_line(chat: &Chat) -> String {
 /// under it for a kept chat the app archived (or no longer has).
 pub fn with_away(place: String, chat: &Chat) -> String {
     match chat.away {
-        Some(away) => format!("{place}\n{}", away.hover_line()),
+        Some(away) => format!("{place}\n{}", super::keep::hover_line(away)),
         None => place,
     }
 }

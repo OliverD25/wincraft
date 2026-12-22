@@ -17,7 +17,7 @@ fn chat(id: &str, mark: Mark, since: u64, window: Option<isize>) -> Chat {
         title: format!("Chat {id}"),
         mark,
         since: Some(since),
-        window,
+        window: window.map(Into::into),
         text: Some(format!("line of {id}")),
         full: Some(format!("full question of {id}")),
         ..stand_in(&Archived::new(), id, None, 1)
@@ -319,15 +319,16 @@ type MarkFn = fn(&mut Canvas, Area, &Tokens);
 
 #[test]
 fn a_closed_card_stays_closed_when_the_wait_comes_from_a_hook() {
-    // The hook's mark holds an `Instant`. Its Unix time used to move by
-    // 1 ms between looks, so each look showed the card again.
-    let asked = std::time::Instant::now();
+    // The wait's time once moved by 1 ms between looks, so each look
+    // showed the card again.
+    let mut attention = crate::core::attention::Attention::default();
+    attention.session_wait("a", crate::core::claude_waits::Ask::Question);
     let now = crate::core::claude_sessions::now_ms();
     let look = |at: u64| look(now + at);
     let mut rules = Rules::default();
     rules.step(&[], &self::look(now - 60_000), loud);
     let read = || {
-        let since = crate::core::claude_sessions::instant_ms(asked);
+        let (since, _) = attention.session_waiting("a").expect("waits");
         waiting(&[chat("a", Mark::AsksYou, since, None)])
     };
     assert!(matches!(

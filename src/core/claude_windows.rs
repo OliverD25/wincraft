@@ -6,6 +6,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
+use deck_engine::chats::{Ask, Wait};
 use windows_sys::Win32::Foundation::{HWND, RECT};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowRect;
@@ -23,6 +24,21 @@ pub struct ChatWindow {
     pub waiting_since: Option<u64>,
     /// The hook said the wait is a permission prompt, not a question.
     pub approval: bool,
+}
+
+impl ChatWindow {
+    /// What the chat waits for, in the engine's words. The hook gives no
+    /// text; the question itself is read from the transcript.
+    pub fn wait(&self) -> Option<Wait> {
+        self.waiting_since.map(|since| Wait {
+            ask: match self.approval {
+                true => Ask::Approval,
+                false => Ask::Question,
+            },
+            text: None,
+            since,
+        })
+    }
 }
 
 static LATEST: Mutex<Vec<ChatWindow>> = Mutex::new(Vec::new());

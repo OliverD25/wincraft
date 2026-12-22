@@ -118,7 +118,7 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
         .iter()
         .filter_map(|line| match line {
             Line::Group(group) => Some(Pick::Group(group.key.clone())),
-            Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.clone())),
+            Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.to_string())),
             Line::Cold(_) => Some(Pick::Cold),
             Line::Add(_) => Some(Pick::Add),
             Line::Hidden(_) => None,
@@ -333,7 +333,11 @@ pub fn keys(
             let app_chat =
                 !line.stand_in && line.chat.terminal.is_none() && line.chat.away.is_none();
             if pressed.rename && app_chat {
-                open_app::ask_rename(&line.chat.id, &line.chat.title, line.chat.window);
+                open_app::ask_rename(
+                    &line.chat.id,
+                    &line.chat.title,
+                    line.chat.window.map(isize::from),
+                );
             }
             if pressed.keep && keep::can_keep(line) {
                 keep::toggle(&mut state.saved, &id, &line.chat.title);

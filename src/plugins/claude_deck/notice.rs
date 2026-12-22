@@ -77,7 +77,7 @@ impl Waiting {
             chat.full.clone().or_else(|| chat.text.clone())
         };
         Self {
-            id: chat.id.clone(),
+            id: chat.id.to_string(),
             title: chat.title.trim().to_string(),
             approval,
             since: chat.since,
@@ -135,11 +135,11 @@ pub fn collect(
     let app = chats
         .iter()
         .filter(|chat| waits(chat.mark))
-        .map(|chat| Waiting::from_chat(chat, Way::App(chat.window)));
+        .map(|chat| Waiting::from_chat(chat, Way::App(chat.window.map(isize::from))));
     let server = views.iter().flat_map(|(server, view)| {
         view.chats
             .iter()
-            .filter(|chat| waits(chat.mark) && !hidden.contains(&chat.id))
+            .filter(|chat| waits(chat.mark) && !hidden.contains(chat.id.key()))
             .map(move |chat| {
                 let way = Way::Server {
                     server: server.clone(),

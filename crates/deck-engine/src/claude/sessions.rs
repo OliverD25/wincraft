@@ -6,14 +6,15 @@
 
 use serde::Deserialize;
 
-mod age;
 mod lineage;
+mod neutral;
 #[cfg(test)]
 mod tests;
 
-pub use age::*;
 pub use lineage::Lineage;
+pub use neutral::project_folder;
 
+use crate::chats::{Activity, Doing};
 use lineage::SpawnedFrom;
 
 /// One chat, as far as its session file says.
@@ -34,7 +35,7 @@ pub struct Session {
     /// (`turnOpenAt`). The app removes the mark when the turn ends.
     pub turn_open: Option<u64>,
     pub archived: bool,
-    /// Where the chat runs and where it came from, for ClaudeDeck.
+    /// Where the chat runs and where it came from, for the deck.
     pub lineage: Lineage,
 }
 
@@ -217,77 +218,30 @@ pub fn parse_popouts(text: &str) -> Vec<Popout> {
         .unwrap_or_default()
 }
 
-/// What a chat is doing now.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Status {
-    /// The chat asked the user something (the attention hook said so).
-    Waiting,
-    /// Claude works on the user's last message.
-    Working,
-    /// The turn ended, but a background job (a command or a subagent) still runs.
-    Background,
-    /// Idle here, but a job it started runs on a server (`core::server_jobs`).
-    ServerJob,
-    /// The turn ended and nothing waits.
-    Idle,
-}
-
 /// How much later than the user's message the edge that starts its turn
 /// may be written. Seen on 2026-11-11: the start edge comes 0 to 1.1 s after
 /// the message, the end edge 5 s or more after it (the shortest turn seen
 /// took 5.6 s).
 pub const START_EDGE_MS: u64 = 3000;
 
-/// The status from the session file. A turn the app marks as open
+/// What the session file says Claude does. A turn the app marks as open
 /// (`turnOpenAt`, seen on 2026-12-14 only in the files of working chats) is
 /// working. Otherwise the two times decide: `lastTurnEdgeAt` is written
 /// when a turn starts and again when it ends, so the chat is working while
 /// the last edge is the one that started the turn for the user's last
 /// message: not more than `START_EDGE_MS` after it. None when a time is
 /// missing.
-pub fn status(session: &Session) -> Option<Status> {
+pub fn doing(session: &Session) -> Option<Doing> {
     if session.turn_open.is_some() {
-        return Some(Status::Working);
+        return Some(Doing::Working);
     }
     let user = session.latest_user?;
     let edge = session.last_turn_edge?;
     Some(if user + START_EDGE_MS > edge {
-        Status::Working
+        Doing::Working
     } else {
-        Status::Idle
+        Doing::Idle
     })
-}
-
-/// Where a chat's job runs, as its card shows it.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OnServer {
-    /// "home2", or "2 servers".
-    pub place: String,
-    pub busy: bool,
-}
-
-/// What a Claude window's card shows: status, since when (Unix ms), activity.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Card {
-    pub status: Option<Status>,
-    /// When the status began (the wait, the user's message, a job); None for idle.
-    pub since: Option<u64>,
-    pub last_activity: Option<u64>,
-    /// Running jobs; only a Background or a ServerJob card has any.
-    pub jobs: usize,
-    pub server_job: Option<OnServer>,
-}
-
-/// The card for a window that shows `session` (None when no match), with
-/// `waiting_since` when the attention hook marked it as waiting, and
-/// `jobs`, its running background jobs (how many, the oldest's start).
-/// Priority: Waiting, Working, Background, Idle.
-pub fn card(
-    session: Option<&Session>,
-    waiting_since: Option<u64>,
-    jobs: (usize, Option<u64>),
-) -> Card {
-    card_after(session, waiting_since, jobs, Transcript::default())
 }
 
 /// What the chat's transcript tells about its last turn
@@ -320,7 +274,7 @@ impl Transcript {
 /// 2026-12-15; the user chose 30 minutes, task 77).
 pub const STALE_MS: u64 = 30 * 60 * 1000;
 
-/// `status`, corrected by the transcript.
+/// `doing`, corrected by the transcript.
 ///
 /// A prompt the app took that has written nothing yet is working: `/compact`
 /// writes its records only when it ends, and does not move the user's last
@@ -333,19 +287,19 @@ pub const STALE_MS: u64 = 30 * 60 * 1000;
 ///
 /// A Working chat whose newest sign of life is older than `STALE_MS` is
 /// Idle (see `STALE_MS`).
-pub fn status_after(session: &Session, transcript: Transcript) -> Option<Status> {
-    let status = if session.turn_open.is_some() || transcript.taken.is_some() {
-        Status::Working
+pub fn doing_after(session: &Session, transcript: Transcript) -> Option<Doing> {
+    let doing = if session.turn_open.is_some() || transcript.taken.is_some() {
+        Doing::Working
     } else {
-        match (status(session)?, session.latest_user, transcript.ended) {
-            (Status::Working, Some(user), Some(end)) if end >= user => Status::Idle,
-            (status, ..) => status,
+        match (doing(session)?, session.latest_user, transcript.ended) {
+            (Doing::Working, Some(user), Some(end)) if end >= user => Doing::Idle,
+            (doing, ..) => doing,
         }
     };
-    Some(if status == Status::Working && stale(session, transcript) {
-        Status::Idle
+    Some(if doing == Doing::Working && stale(session, transcript) {
+        Doing::Idle
     } else {
-        status
+        doing
     })
 }
 
@@ -364,41 +318,28 @@ fn stale(session: &Session, transcript: Transcript) -> bool {
     matches!((transcript.now, newest), (Some(now), Some(newest)) if now > newest + STALE_MS)
 }
 
-/// `card`, corrected by the transcript (see `status_after`).
-pub fn card_after(
-    session: Option<&Session>,
-    waiting_since: Option<u64>,
-    jobs: (usize, Option<u64>),
-    transcript: Transcript,
-) -> Card {
-    let last_activity = session.and_then(|s| s.last_activity);
-    if let Some(since) = waiting_since {
-        return Card {
-            status: Some(Status::Waiting),
-            since: Some(since),
-            last_activity,
-            ..Card::default()
-        };
-    }
-    let mut status = session.and_then(|s| status_after(s, transcript));
-    let mut since = match status {
-        Some(Status::Working) => session
-            .and_then(|s| s.turn_open)
-            .or(transcript.taken)
-            .or_else(|| session.and_then(|s| s.latest_user)),
-        _ => None,
-    };
-    let mut running = 0;
-    if let (Some(Status::Idle), (count @ 1.., oldest)) = (status, jobs) {
-        status = Some(Status::Background);
-        since = oldest;
-        running = count;
-    }
-    Card {
-        status,
-        since,
-        last_activity,
-        jobs: running,
-        server_job: None,
+/// What Claude does in this chat, with `jobs`, its running background jobs
+/// (how many, the oldest's start), and what the transcript tells about the
+/// last turn. Working wins over Background, Background over Idle.
+pub fn activity(session: &Session, jobs: (usize, Option<u64>), transcript: Transcript) -> Activity {
+    let doing = doing_after(session, transcript);
+    match (doing, jobs) {
+        (Some(Doing::Working), _) => Activity {
+            doing,
+            since: session
+                .turn_open
+                .or(transcript.taken)
+                .or(session.latest_user),
+            jobs: 0,
+        },
+        (Some(Doing::Idle), (count @ 1.., oldest)) => Activity {
+            doing: Some(Doing::Background),
+            since: oldest,
+            jobs: count,
+        },
+        _ => Activity {
+            doing,
+            ..Activity::default()
+        },
     }
 }

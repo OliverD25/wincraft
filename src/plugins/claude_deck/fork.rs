@@ -11,34 +11,9 @@ use windows_sys::Win32::System::Threading::CREATE_NEW_CONSOLE;
 
 use crate::core::instance;
 
+pub use deck_engine::chats::{valid_id, Fork};
+
 use super::forks::Launch;
-
-/// What is needed to fork one chat.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Fork {
-    /// The Claude Code session id (the name of the transcript file).
-    pub session: String,
-    /// The folder the chat runs in; `--resume` looks for the session there.
-    pub folder: String,
-}
-
-impl Fork {
-    /// None when the session id is not UUID-like or the folder is missing
-    /// or has a character that could break a command line.
-    pub fn new(session: &str, folder: Option<&str>) -> Option<Fork> {
-        let folder = folder?.trim();
-        let fine = !folder.is_empty() && !folder.chars().any(|c| c == ';' || c.is_control());
-        (valid_id(session) && fine).then(|| Fork {
-            session: session.to_string(),
-            folder: folder.to_string(),
-        })
-    }
-}
-
-/// A session id is only hex digits and dashes, so it is safe in any command.
-pub fn valid_id(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
-}
 
 /// The arguments of claude for a fork. `--session-id` names the new chat,
 /// so WinCraft knows which transcript is the fork.
@@ -124,17 +99,6 @@ mod tests {
 
     const ID: &str = "0f3a9c1e-1b2d-4c5e-8f60-123456789abc";
     const NEW: &str = "11111111-2222-4333-8444-555555555555";
-
-    #[test]
-    fn a_fork_needs_a_clean_id_and_folder() {
-        assert!(Fork::new(ID, Some("C:/Dev")).is_some());
-        assert!(Fork::new("", Some("C:/Dev")).is_none());
-        assert!(Fork::new("abc; calc", Some("C:/Dev")).is_none());
-        assert!(Fork::new("../x", Some("C:/Dev")).is_none());
-        assert!(Fork::new(ID, None).is_none());
-        assert!(Fork::new(ID, Some("  ")).is_none());
-        assert!(Fork::new(ID, Some("C:/a;b")).is_none());
-    }
 
     #[test]
     fn windows_terminal_gets_a_new_window_a_title_and_the_new_session_id() {

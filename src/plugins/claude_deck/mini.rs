@@ -216,7 +216,7 @@ pub(super) fn show(
                             continue;
                         };
                         let cell = cell(area, y, column_width);
-                        let pick = Pick::Chat(line.chat.id.clone());
+                        let pick = Pick::Chat(line.chat.id.to_string());
                         let id = ui.id().with(("cd-mini", &line.chat.id));
                         let response = ui.interact(cell, id, Sense::click());
                         let selected = state.selected.as_ref() == Some(&pick);
@@ -230,7 +230,12 @@ pub(super) fn show(
                         }
                         if response.clicked() {
                             state.selected = Some(pick);
-                            open_chat(line.chat.window, &line.chat.id, &line.chat.title, to_host);
+                            open_chat(
+                                line.chat.window.map(isize::from),
+                                &line.chat.id,
+                                &line.chat.title,
+                                to_host,
+                            );
                         }
                         if response.hovered() {
                             resting = Some((cell, &line.chat, &line.icon));

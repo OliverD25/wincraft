@@ -18,7 +18,7 @@ const NOW: u64 = 1_794_490_000_000;
 fn chat(id: &str, folder: &str, mark: Mark) -> Chat {
     Chat {
         away: None,
-        id: id.to_string(),
+        id: id.into(),
         title: format!("Chat {id}"),
         folder: Some(folder.to_string()),
         branch: None,
@@ -212,7 +212,7 @@ fn a_folded_card_shows_only_its_header_and_picks_follow_the_lines() {
 #[test]
 fn a_claude_process_belongs_to_the_chat_in_its_folder_or_is_an_orphan() {
     let view = host(true);
-    let owner = view::owner(&view.claude[0], &view.chats).map(|c| c.id.as_str());
+    let owner = view::owner(&view.claude[0], &view.chats).map(|c| c.id.key());
     assert_eq!(owner, Some("s/a"));
     assert!(view::owner(&view.claude[1], &view.chats).is_none());
     // A live chat wins over a stopped one in the same folder.
@@ -222,7 +222,7 @@ fn a_claude_process_belongs_to_the_chat_in_its_folder_or_is_an_orphan() {
     ];
     let proc = claude(1, "/w");
     assert_eq!(
-        view::owner(&proc, &chats).map(|c| c.id.as_str()),
+        view::owner(&proc, &chats).map(|c| c.id.key()),
         Some("s/new")
     );
     let lines = lines_of(&[("rdehome2".to_string(), view)], &BTreeSet::new());

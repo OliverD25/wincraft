@@ -227,7 +227,7 @@ pub fn chat_bars(
                 length,
                 share: chat_share(c, span),
                 tip: chat_tip(c),
-                chat: chat.map(|chat| chat.id.clone()),
+                chat: chat.map(|chat| chat.id.to_string()),
                 parts: split::parts(c, length, hues),
             }
         })
@@ -242,7 +242,12 @@ fn group_of<'a>(chat_id: &str, chats: &[Chat], saved: &'a Saved) -> Option<&'a s
         if let Some(group) = saved.groups.iter().find(|g| g.chats.contains(&id)) {
             return Some(group.name.as_str());
         }
-        id = chats.iter().find(|c| c.id == id)?.parent.clone()?;
+        id = chats
+            .iter()
+            .find(|c| c.id == id)?
+            .parent
+            .as_deref()?
+            .to_string();
     }
     None
 }

@@ -19,6 +19,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_COPYDATA,
 };
 
+pub use deck_engine::chats::Ask;
+
 use crate::core::{host, instance, wide};
 
 /// How long the command waits for the running WinCraft to take the title.
@@ -54,16 +56,6 @@ impl Kind {
             .into_iter()
             .find(|kind| kind.code() == code)
     }
-}
-
-/// What a waiting session waits for.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Ask {
-    /// A question in the chat, or no kind given.
-    #[default]
-    Question,
-    /// A permission prompt that blocks a tool.
-    Approval,
 }
 
 /// The `dwData` of a waiting copy for a permission prompt. A WinCraft

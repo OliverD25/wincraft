@@ -70,12 +70,12 @@ fn week() -> Span {
 fn chat(id: &str, title: &str, parent: Option<&str>) -> Chat {
     Chat {
         away: None,
-        id: id.to_string(),
+        id: id.into(),
         title: title.to_string(),
         folder: None,
         branch: None,
         model: None,
-        parent: parent.map(str::to_string),
+        parent: parent.map(Into::into),
         created: 0,
         mark: Mark::Unknown,
         since: None,

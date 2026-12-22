@@ -18,7 +18,7 @@ const NOW: u64 = 100 * DAY_MS;
 fn chat(id: &str) -> Chat {
     Chat {
         away: None,
-        id: id.to_string(),
+        id: id.into(),
         title: format!("Chat {id}"),
         folder: Some(format!(r"E:\code\{id}-project")),
         branch: Some("main".into()),
@@ -28,7 +28,7 @@ fn chat(id: &str) -> Chat {
         mark: Mark::Idle(Age::Fresh),
         since: Some(NOW - MIN),
         jobs: 0,
-        window: Some(7),
+        window: Some(7.into()),
         text: None,
         full: None,
         fork: None,

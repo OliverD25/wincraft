@@ -111,7 +111,7 @@ fn a_digit_picks_the_chat_that_holds_that_quick_access_number() {
 #[test]
 fn the_tray_count_names_wincraft_and_counts_only_waiting_chats() {
     let mut open = waiting("approve", Mark::NeedsApproval, 3);
-    open.window = Some(7);
+    open.window = Some(7.into());
     let chats = vec![
         open,
         waiting("asks", Mark::AsksYou, 2),
@@ -207,11 +207,11 @@ fn a_waiting_chat_out_of_sight_is_picked_by_the_line_that_holds_it() {
 fn the_chat_whose_window_is_in_front_is_the_marked_row() {
     let chats = vec![
         Chat {
-            window: Some(0x10),
+            window: Some(0x10.into()),
             ..chat("one", Some(r"E:\code\WinCraft"), 1)
         },
         Chat {
-            window: Some(0x20),
+            window: Some(0x20.into()),
             ..chat("two", Some(r"E:\code\WinCraft"), 2)
         },
     ];
@@ -231,7 +231,7 @@ fn the_chat_whose_window_is_in_front_is_the_marked_row() {
 fn the_main_window_marks_the_chat_a_link_showed_there() {
     let chats = vec![
         Chat {
-            window: Some(0x10),
+            window: Some(0x10.into()),
             ..chat("popped", Some(r"E:\code\WinCraft"), 1)
         },
         chat("local_a", Some(r"E:\code\WinCraft"), 2),

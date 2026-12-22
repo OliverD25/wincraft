@@ -27,7 +27,7 @@ fn the_column_has_one_mark_per_chat_and_a_line_between_groups() {
         .iter()
         .map(|item| match item {
             Item::Chat(at) => match &got[*at] {
-                Line::Chat(c) => c.chat.id.clone(),
+                Line::Chat(c) => c.chat.id.to_string(),
                 _ => "?".into(),
             },
             Item::Group(_) => "G".into(),

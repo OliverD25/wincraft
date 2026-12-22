@@ -56,12 +56,12 @@ pub(super) fn track(state: &mut DeckUi, fold_cold: bool, now: u64) {
         .lines
         .iter()
         .filter_map(|line| match line {
-            Line::Chat(c) => Some(c.chat.id.clone()),
+            Line::Chat(c) => Some(c.chat.id.to_string()),
             _ => None,
         })
         .collect();
     waiting.extend(servers.iter().filter_map(|line| match line {
-        ServerLine::Chat { chat, .. } => Some(chat.id.clone()),
+        ServerLine::Chat { chat, .. } => Some(chat.id.to_string()),
         _ => None,
     }));
     let (waits, saved) = (&state.waits, &state.saved);
@@ -185,7 +185,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
             Run::Server(lines) => {
                 let rects = draw_rows(ui, look, state, (&views, &lines), 0.0);
                 let ids = lines.iter().filter_map(|line| match line {
-                    ServerLine::Chat { chat, .. } => Some(chat.id.clone()),
+                    ServerLine::Chat { chat, .. } => Some(chat.id.to_string()),
                     _ => None,
                 });
                 placed.extend(rects.into_iter().zip(ids));
@@ -211,7 +211,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
 
 fn id_of(line: &Line) -> Option<String> {
     match line {
-        Line::Chat(c) => Some(c.chat.id.clone()),
+        Line::Chat(c) => Some(c.chat.id.to_string()),
         _ => None,
     }
 }

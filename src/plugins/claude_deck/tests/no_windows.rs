@@ -26,7 +26,7 @@ fn chat_ids(lines: &[Line]) -> Vec<String> {
     lines
         .iter()
         .filter_map(|line| match line {
-            Line::Chat(line) => Some(line.chat.id.clone()),
+            Line::Chat(line) => Some(line.chat.id.to_string()),
             _ => None,
         })
         .collect()
@@ -49,7 +49,7 @@ fn all_chats_show_under_the_line_when_no_window_is_open() {
 fn the_list_goes_back_to_open_windows_when_one_opens() {
     let mut deck = Deck::new(closed(), only_open());
     assert!(deck.state.cache.all_shown);
-    deck.state.chats[0].window = Some(1234);
+    deck.state.chats[0].window = Some(1234.into());
     deck.state.built = Some(std::time::Instant::now());
     deck.build();
     assert!(!deck.state.cache.all_shown);
@@ -79,7 +79,7 @@ fn no_chats_at_all_still_says_so_and_hidden_chats_do_not_count() {
     assert!(words.has("No Claude chats yet."), "{:?}", words.texts);
     let mut deck = Deck::new(closed(), only_open());
     for chat in &deck.state.chats {
-        deck.state.saved.hidden.insert(chat.id.clone());
+        deck.state.saved.hidden.insert(chat.id.to_string());
     }
     assert!(!no_windows::all_shown(&deck.state, true));
 }

@@ -69,7 +69,9 @@ fn code_on_path() -> Option<PathBuf> {
 /// through its link in the Claude app.
 pub fn chat(state: &DeckUi, (id, title): &(String, String), to_host: &HostChannel) {
     match state.chats.iter().find(|chat| &chat.id == id) {
-        Some(chat) => open_app::open_chat(chat.window, &chat.id, &chat.title, to_host),
+        Some(chat) => {
+            open_app::open_chat(chat.window.map(isize::from), &chat.id, &chat.title, to_host)
+        }
         None => open_app::open_without_window(id, title),
     }
 }

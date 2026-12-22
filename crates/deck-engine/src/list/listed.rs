@@ -6,12 +6,14 @@
 
 use std::collections::BTreeMap;
 
-use super::labels::add_label;
 use super::model::{Chat, ChatLine, Fold, Line, Mark};
 use super::tree::Tree;
 
-#[cfg(test)]
-mod tests;
+/// The line at the end of the list over the chats "Only open windows"
+/// does not show: "Add a chat… (3 not shown)".
+pub fn add_label(chats: usize) -> String {
+    format!("Add a chat\u{2026} ({chats} not shown)")
+}
 
 /// The "Add a chat…" line: how many chats are not shown, and whether they
 /// are listed under it.
@@ -47,7 +49,7 @@ pub fn counts(
         .map(|mark| {
             let count = chats
                 .iter()
-                .filter(|chat| listed(chat, only_open, kept.contains_key(&chat.id)))
+                .filter(|chat| listed(chat, only_open, kept.contains_key(chat.id.key())))
                 .filter(|chat| chat.mark == *mark)
                 .count();
             (*mark, count)
@@ -58,7 +60,7 @@ pub fn counts(
 
 /// The chats of `tree` that are not shown, newest activity first. Forks in
 /// a terminal are left out: they cannot be kept.
-pub fn not_shown<'a>(tree: &Tree<'a>) -> Vec<&'a Chat> {
+pub(super) fn not_shown<'a>(tree: &Tree<'a>) -> Vec<&'a Chat> {
     let mut chats: Vec<&Chat> = tree
         .chats
         .iter()
@@ -75,7 +77,7 @@ pub fn not_shown<'a>(tree: &Tree<'a>) -> Vec<&'a Chat> {
 
 /// The "Add a chat…" line and, while it is open, one dimmed row for each
 /// chat that is not shown. Nothing when every chat is shown.
-pub fn add_lines(lines: &mut Vec<Line>, tree: &Tree, open: bool) {
+pub(super) fn add_lines(lines: &mut Vec<Line>, tree: &Tree, open: bool) {
     let chats = not_shown(tree);
     if chats.is_empty() {
         return;

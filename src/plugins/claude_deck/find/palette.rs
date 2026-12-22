@@ -86,7 +86,7 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
         };
         for line in chats.into_iter().filter(|line| !line.stand_in) {
             out.push(Searched {
-                id: line.chat.id.clone(),
+                id: line.chat.id.to_string(),
                 title: line.chat.title.clone(),
                 note: line.note.clone(),
                 icon: line.icon.emoji().map(str::to_string),
@@ -94,7 +94,7 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
                 group: group.clone(),
                 mark: line.chat.mark,
                 since: line.chat.since,
-                window: line.chat.window,
+                window: line.chat.window.map(isize::from),
                 away: line.chat.away,
                 kept: line.kept,
                 can_keep: keep::can_keep(line),
@@ -129,19 +129,23 @@ pub fn from_chats(
 pub fn from_servers(views: &[(String, HostView)], saved: &Saved) -> Vec<Searched> {
     let mut out = Vec::new();
     for (server, host) in views {
-        for chat in host.chats.iter().filter(|c| !saved.hidden.contains(&c.id)) {
+        for chat in host
+            .chats
+            .iter()
+            .filter(|c| !saved.hidden.contains(c.id.key()))
+        {
             out.push(Searched {
-                id: chat.id.clone(),
+                id: chat.id.to_string(),
                 title: chat.title.clone(),
-                note: saved.notes.get(&chat.id).cloned(),
-                icon: saved.icons.get(&chat.id).cloned(),
+                note: saved.notes.get(chat.id.key()).cloned(),
+                icon: saved.icons.get(chat.id.key()).cloned(),
                 project: chat.folder.as_deref().map(model::group_name),
                 group: group_name(server),
                 mark: chat.mark,
                 since: chat.since,
                 window: None,
                 away: None,
-                kept: saved.kept.contains_key(&chat.id),
+                kept: saved.kept.contains_key(chat.id.key()),
                 can_keep: true,
                 server: Some(ServerAt {
                     name: server.clone(),
@@ -215,7 +219,7 @@ pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
     }
     parts.push(status_words(chat.mark).to_string());
     parts.push(time_label(chat.since, now));
-    parts.extend(chat.away.map(|away| away.tag().to_string()));
+    parts.extend(chat.away.map(|away| keep::tag(away).to_string()));
     let (icon, choice) = match (&chat.server, chat.window) {
         (Some(_), _) => (
             IconRef::Glyph(Glyph::Deck),
