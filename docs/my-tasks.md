@@ -10,19 +10,19 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 2 |
-| [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
+| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
+| [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
-| [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
-| [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
+| [116](#t116) | The two-part window: the picked chat at the right | 3 min | step 3 |
+| [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the other PC |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [107](#t107) | A real Codex approval | the fix: a Codex chat in a terminal shows no row |
-| [117](#t117) | The update button in Fleet's own window | the first Fleet version after 0.6.0 |
+| [107](#t107) | A real Codex approval | Fleet 0.6.1, which fixes the missing Codex row |
+| [117](#t117) | The update button in Fleet's own window | Fleet 0.6.1 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -30,7 +30,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t100"></a>
 ### 100. Clear the red Chrome icons with Ctrl+M (about 5 minutes)
 
-- **State:** Wait: the next red Chrome icon. Checked 2026-12-22: Chrome was not restarted since 2026-12-21.
+- **State:** Wait: the next red Chrome icon. Checked 2026-12-22, 21:23: Chrome still runs since 2026-12-21, so no new red icon came.
 - **You do:** after a Chrome restart, press `Ctrl+M` in WindowDeck and see that the red goes away.
 - **Next:** Part B, step 1
 - **Kind:** test · **Added:** 2026-12-21 (PC)
@@ -107,34 +107,28 @@ wrong.
 </details>
 
 <a id="t107"></a>
-### 107. Try real terminal sessions and a real Codex approval (about 10 minutes left)
+### 107. Try a real Codex chat and approval in Fleet (about 8 minutes)
 
-- **State:** Wait: deploy of the fix for Codex rows. Checked 2026-12-22: Codex is connected and trusted, but its chat shows no row.
-- **You do:** connect Codex, start it in a terminal and answer one approval.
-- **Next:** Part B, step 9, after the fix
+- **State:** Wait: deploy of Fleet 0.6.1, with the fix for Codex rows. Checked 2026-12-22, 21:23: the fix is built, 0.6.1 is not public yet.
+- **You do:** start Codex in a terminal and answer one approval on Fleet's card.
+- **Next:** update Fleet (task 117), then Part B, step 9
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [x] Before you start: the update (2026-12-22; WinCraft 0.27.0 and Fleet 0.1.1 run)
-
-Open Fleet with `Win+Alt+X` first.
-
 - [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
-**Part B. Codex** (Wait: deploy of the fix)
-
-Connect:
+**Part B. Codex** (Wait: Fleet 0.6.1)
 
 - [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
-
-Trust the hook:
-
 - [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
 
-To start Codex again, type in Windows Terminal
-`mkdir -Force $env:TEMPleet-test; cd $env:TEMPleet-test; codex`
-and press `Enter`.
+Start: open Windows Terminal, paste this line and press `Enter`. Open Fleet with
+`Win+Alt+X`.
+
+```powershell
+mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex
+```
 
 Try it:
 
@@ -172,24 +166,21 @@ Clean up:
 **Report:** "107 done", or the number of the step that looked wrong and what
 you saw.
 
-**Done when:** steps A6, A7, B9, B11, B12 and B13 work.
+**Done when:** steps 9, 11, 12 and 13 work.
 
 <details><summary>Why and history</summary>
 
-- **Why:** Fleet now shows Claude Code and Codex sessions that run in a
-  terminal. Tests with made-up events pass. A real session and a real approval
-  need you: the `claude` command in the terminal is signed out, and Codex asks
-  a person once to trust a new hook. These are the three open points of the
+- **Why:** Fleet shows Codex chats that run in a terminal. Tests with made-up
+  events pass, but a real approval needs you. It is the last open point of the
   roadmap stage "Terminal sessions and Codex" (D3).
 - **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Sent to WinCraft-Fleet.
-- **History:** 2026-12-22: the texts are for the Fleet app. When it is quit, the same steps work in WinCraft, and the balloon says WinCraft.
 
 </details>
 
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: not checked, only the other PC can show it.
+- **State:** Ready to test, with the newest Fleet version. Checked 2026-12-22: 0.6.0 is public; only the other PC can show the result.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -206,7 +197,7 @@ you saw.
    when there are none.
 - [ ] 5. Right-click the tray icon and click **Settings…**. Expect: the Settings
    window opens and the texts are readable.
-- [ ] 6. Right-click the tray icon and quit Fleet. You can delete `fleet.exe` then.
+- [ ] 6. Right-click the tray icon and click **Quit Fleet**. You can delete `fleet.exe` then.
 
 **Report:** "111 done", or the step that looked wrong.
 
@@ -223,27 +214,26 @@ you saw.
 </details>
 
 <a id="t113"></a>
-### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
+### 113. See Fleet in the taskbar and in Alt+Tab (about 1 minute)
 
-- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and is installed here since 19:27.
+- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22: 0.6.0 runs here, and its switch **Show in the taskbar and Alt+Tab** is on.
 - **You do:** open and minimise Fleet's window once.
-- **Next:** step 2
+- **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [x] 1. Fleet is installed (2026-12-22, 19:27)
-- [ ] 2. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
+- [ ] 1. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
    the taskbar.
-- [ ] 3. Hold `Alt` and press `Tab`. Expect: Fleet is there with its icon and name.
-- [ ] 4. Click the minimise button of Fleet's window. Expect: the window goes away,
+- [ ] 2. Hold `Alt` and press `Tab`. Expect: Fleet is there with its icon and name.
+- [ ] 3. Click the minimise button of Fleet's window. Expect: the window goes away,
    and its button stays in the taskbar. A click on the button brings it back.
-- [ ] 5. Click the close button. Expect: the taskbar button is gone, and the tray
+- [ ] 4. Click the close button. Expect: the taskbar button is gone, and the tray
    icon is still there.
 
 **Report:** "113 done", or the step that looked wrong.
 
-**Done when:** steps 2 to 5 work.
+**Done when:** steps 1 to 4 work.
 
 <details><summary>Why and history</summary>
 
@@ -252,29 +242,27 @@ you saw.
 </details>
 
 <a id="t114"></a>
-### 114. Fleet full screen: the maximize button (about 2 minutes)
+### 114. Fleet full screen: the maximize button (about 1 minute left)
 
-- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy; it is installed here.
+- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22: 0.6.0 runs here, and its window is maximized now.
 - **You do:** make Fleet full screen and small again, in four ways.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [x] 1. Fleet is on 0.5.0 (2026-12-22, 19:27)
-- [ ] 2. Press `Win+Alt+X`. Fleet's window opens. Click the square button at its top
-   right, between minimise and close. Expect: Fleet fills the screen, and the
-   taskbar stays in view.
-- [ ] 3. Click the same button again. Expect: the old size at the old place.
-- [ ] 4. Double-click an empty spot of Fleet's top line. Expect: full screen.
+- [x] 1. The square button fills the screen (2026-12-22; your screenshot of 20:16 and Fleet's saved place)
+- [ ] 2. Look at the taskbar while Fleet fills the screen. Expect: it is in view. Click
+   the button again. Expect: the old size at the old place.
+- [ ] 3. Double-click an empty spot of Fleet's top line. Expect: full screen.
    Double-click it again. Expect: the old size.
-- [ ] 5. Press `Win+Up`, then `Win+Down`. Expect: full screen, then the old size.
-- [ ] 6. Press `Win+Up`, then `Win+Shift+Left` or `Win+Shift+Right`. Expect: Fleet
+- [ ] 4. Press `Win+Up`, then `Win+Down`. Expect: full screen, then the old size.
+- [ ] 5. Press `Win+Up`, then `Win+Shift+Left` or `Win+Shift+Right`. Expect: Fleet
    goes to your other monitor and fills that one.
 
 **Report:** "114 done", or the step that looked wrong.
 
-**Done when:** steps 2 to 6 work.
+**Done when:** steps 2 to 5 work.
 
 <details><summary>Why and history</summary>
 
@@ -287,29 +275,27 @@ you saw.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 1 minute left)
 
-- **State:** Ready to test, on WinCraft 0.32.0. Checked 2026-12-22: Fleet shows everything; WinCraft's own list was not opened since the rename.
+- **State:** Ready to test. Checked 2026-12-22: WinCraft's saved list has 40 groups, 5 icons, 1 note and 7 favorites; you have not opened it since the rename.
 - **You do:** quit Fleet once more and look at WinCraft's own list.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [x] 1. WinCraft is on 0.31.0 (2026-12-22; checked by an agent)
-- [ ] 2. Right-click Fleet's tray icon and click **Quit Fleet**. Then press `Win+Alt+X`. Expect: WinCraft's list
-   opens at its old place, with the same groups, icons, notes and favorites.
-- [x] 3. Fleet 0.5.0 is installed (2026-12-22, 19:27)
-- [x] 4. Fleet has your list as before (2026-12-22; your word, task 117 part A)
-- [ ] 5. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs again.
-- [x] 6. A pin on the taskbar: nothing to do, Fleet is not pinned on this PC (2026-12-22; checked by an agent)
+- [x] 1. Fleet has your list as before (2026-12-22; your word, task 117 part A)
+- [ ] 2. Right-click Fleet's tray icon and click **Quit Fleet**. Then press
+   `Win+Alt+X`. Expect: WinCraft's list opens at its old place, with your groups,
+   icons, notes and favorites. Icons you added only in Fleet are not in it.
+- [ ] 3. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs again.
 
 **Report:** "115 done", or what is missing. Nothing is deleted: the old files stay.
 
-**Done when:** steps 2 and 4 show what you had before.
+**Done when:** step 2 shows what you had before.
 
 <details><summary>Why and history</summary>
 
 - **Why:** you asked that the old name ClaudeDeck is gone from everything in use.
-  Your saved files moved to new names. This is the last open point of roadmap
+  Your saved files moved to new names. This is your last check for roadmap
   stage D9 (one name: Fleet).
 - **Agent can check:** `fleet.moved.json` in the `plugins` folder of WinCraft and
   of Fleet, and the number of groups in `fleet.list.json` (40 on 2026-12-22).
@@ -317,49 +303,42 @@ you saw.
 </details>
 
 <a id="t116"></a>
-### 116. The two-part window: the picked chat at the right (about 5 minutes)
+### 116. The two-part window: the picked chat at the right (about 3 minutes left)
 
-- **State:** Ready to test, on Fleet 0.5.0 and WinCraft 0.31.0. Checked 2026-12-22: Fleet 0.5.0 is installed here; not tried yet.
-- **You do:** pick a few chats and say whether the page at the right is what you want.
-- **Next:** step 1, right after task 115
+- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22: your screenshot of 20:16 shows both parts with your real chats.
+- **You do:** try three things, and say whether the page at the right is what you want.
+- **Next:** step 3
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Win+Alt+X`. Drag the window's edge until it is about half a screen
-   wide. Expect: your list at the left, and at the right "Pick a chat at the left
-   to see its stats here." or a chat.
-- [ ] 2. Press `Down` until a chat is picked. Expect: its page shows at the
-   right: its last words, what the session works on, your tasks, its context, its
-   tokens with a cost, and its activity.
+- [x] 1-2. The list at the left, the picked chat's page at the right (2026-12-22; your screenshot)
 - [ ] 3. Press `Down` a few times. Expect: the page follows the list at once. For a
    very long chat some numbers say **counting…** for a few seconds.
-- [x] 4. Two clicks open a chat (2026-12-22; you saw it, and you chose one click everywhere; the next version brings that)
+- [x] 4. One click opens a chat (2026-12-22; your word, task 117 part B)
 - [ ] 5. In the page, click one of your tasks. Expect: the task list opens at it.
 - [ ] 6. Press `Ctrl+E` twice. Expect: the right part goes away and comes back.
-- [ ] 7. Drag the line between the parts. Expect: the list gets wider, and it stays so
-   after you close and open Fleet.
+- [x] 7. The line between the parts moves, and Fleet keeps it (2026-12-22; the saved width is 470, it starts at 360)
 - [ ] 8. Look at one chat you know well. Are the numbers believable? Which of them do
    you not need, and what do you miss?
 
 **Report:** "116 done", or the step that looked wrong, and your answer to step 8.
 
-**Done when:** steps 2 to 7 work, and you say the page is right.
+**Done when:** steps 3, 5 and 6 work, and you say the page is right.
 
 <details><summary>Why and history</summary>
 
 - **Why:** you chose layout C, "work first", for a Fleet that fills the screen
   (roadmap stage D8, the two-part window). Your word closes the stage.
-- **Checked by the agent:** opening, picking with the keys, a narrow and a wide window,
-  and a chat of 1,020 MB (read in under 4 seconds). Not tried on a real window: the
-  mouse, `Ctrl+E` and dragging the line, because agents do not use your mouse.
+- **Checked by the agent:** on a test copy: opening, picking with the keys, a narrow and
+  a wide window, and a chat of 1,020 MB (read in under 4 seconds).
 
 </details>
 
 <a id="t117"></a>
-### 117. Fleet 0.6.0: one-step update, one click, task times (about 2 minutes left)
+### 117. Update Fleet from its own window (about 2 minutes)
 
-- **State:** Wait: deploy of the first Fleet version after 0.6.0. Checked 2026-12-22: parts A and B done.
+- **State:** Wait: deploy of Fleet 0.6.1. Checked 2026-12-22, 21:23: parts A and B done; 0.6.0 runs here, 0.6.1 is not public yet.
 - **You do:** update Fleet once from its own window.
 - **Next:** Part C, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -369,8 +348,8 @@ you saw.
 - [x] Part A: Fleet updated from WinCraft's palette (2026-12-22; your word)
 - [x] Part B: one click and the task times (2026-12-22; your word)
 
-**Part C: from Fleet's own window.** State: Wait: the first Fleet version after 0.6.0.
-You need to have 0.6.0 (Part A) when that version comes out.
+**Part C: from Fleet's own window.** State: Wait: Fleet 0.6.1.
+Do not update from the palette or the tray first, or there is nothing left to test.
 
 - [ ] 1. Open Fleet with `Win+Alt+X` and pick a chat. Expect: at the top right, left of
    the gear, the button **Update to** with the new version.
