@@ -16,6 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible,
 };
 
+use crate::core::app::Name;
 use crate::core::traits::Hotkey;
 use crate::core::{hotkeys, instance, mask_key, windows_list};
 
@@ -26,15 +27,21 @@ use super::probe::{ScanResult, Status};
 pub const WATCH: Duration = Duration::from_secs(3);
 const POLL: Duration = Duration::from_millis(100);
 pub const NOTHING: &str = "Nothing visible happened in 3 s.";
-pub const TEST_COPY: &str = "A test copy of WinCraft never presses keys on your desktop.";
-const RESERVED: &str = "Windows keeps this key. WinCraft never sends it.";
+pub static TEST_COPY: Name = Name::new(|app| {
+    app.words("A test copy of WinCraft never presses keys on your desktop.")
+        .into_owned()
+});
+static RESERVED: Name = Name::new(|app| {
+    app.words("Windows keeps this key. WinCraft never sends it.")
+        .into_owned()
+});
 
 /// Why the combination may not be sent, if it may not.
 pub fn refusal(hotkey: Hotkey, test_instance: bool) -> Option<&'static str> {
     if known::is_reserved(hotkey) {
-        Some(RESERVED)
+        Some(&*RESERVED)
     } else if test_instance {
-        Some(TEST_COPY)
+        Some(&*TEST_COPY)
     } else {
         None
     }
@@ -221,9 +228,9 @@ mod tests {
 
     #[test]
     fn nothing_is_sent_in_a_test_copy_or_for_a_reserved_key() {
-        assert_eq!(refusal(key("Win+L"), false), Some(RESERVED));
-        assert_eq!(refusal(key("Ctrl+Alt+Delete"), false), Some(RESERVED));
-        assert_eq!(refusal(key("Win+`"), true), Some(TEST_COPY));
+        assert_eq!(refusal(key("Win+L"), false), Some(&*RESERVED));
+        assert_eq!(refusal(key("Ctrl+Alt+Delete"), false), Some(&*RESERVED));
+        assert_eq!(refusal(key("Win+`"), true), Some(&*TEST_COPY));
         assert_eq!(refusal(key("Win+`"), false), None);
         // The tests themselves count as a test copy only when the suffix is
         // set, so start() is checked through refusal() above and never

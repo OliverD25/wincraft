@@ -5,6 +5,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
 };
 
+use crate::core::app::app;
 use crate::core::hotkeys;
 use crate::core::traits::Hotkey;
 use crate::plugins::shortcut_detector::known;
@@ -28,7 +29,7 @@ impl Status {
             Status::Free => "Free",
             Status::TakenByApp => "App",
             Status::Windows => "Windows",
-            Status::WinCraft => "WinCraft",
+            Status::WinCraft => app().name,
         }
     }
 }
@@ -99,7 +100,7 @@ impl ScanResult {
                 thousands(self.count(Status::TakenByApp))
             ),
             format!("{} Windows", thousands(self.count(Status::Windows))),
-            format!("{} WinCraft", thousands(self.count(Status::WinCraft))),
+            format!("{} {}", thousands(self.count(Status::WinCraft)), app().name),
         ]
     }
 
@@ -202,7 +203,7 @@ pub fn verdict_text(entry: &Entry) -> String {
             entry.meaning
         ),
         Status::Windows => format!("Windows \u{2014} {}", entry.meaning),
-        Status::WinCraft => format!("WinCraft \u{2014} {}", entry.meaning),
+        Status::WinCraft => format!("{} \u{2014} {}", app().name, entry.meaning),
     }
 }
 
@@ -216,8 +217,8 @@ pub fn classify(hotkey: Hotkey, probe_failed: bool, wincraft: Option<(&str, &str
             hotkey,
             status: Status::WinCraft,
             meaning: format!("{plugin}: {label}"),
-            holder: "WinCraft".to_string(),
-            source: "WinCraft",
+            holder: app().name.to_string(),
+            source: app().name,
             taken: true,
         };
     }
