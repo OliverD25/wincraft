@@ -252,7 +252,10 @@ fn as_the_whole_app_the_deck_lives_in_the_tray_and_has_no_other_tools_settings()
             crate::plugins::fleet::Fleet::new().default_settings()["taskbar_button"],
             true
         );
-        assert!(!settings.quick_numbers);
+        assert!(
+            !crate::plugins::fleet::has_quick_numbers(),
+            "no WinCraft runs beside it here"
+        );
         let gone: Vec<_> = {
             let here = keys(fields::fields());
             in_wincraft

@@ -288,9 +288,9 @@ fn write_all(
     Ok(())
 }
 
-/// The whole copy between two data folders. The new list, and what to tell
-/// the user.
-fn copy(own: &Path, source: &Path) -> Result<(Saved, String), String> {
+/// The whole copy between two data folders. What was taken, and what to
+/// tell the user.
+fn copy(own: &Path, source: &Path) -> Result<(Taken, String), String> {
     let taken = read_whole(|| read_once(source))?;
     let old = read_once(own)?;
     let new = new_texts(&old, &taken)?;
@@ -305,7 +305,7 @@ fn copy(own: &Path, source: &Path) -> Result<(Saved, String), String> {
             own.join(BEFORE).display()
         );
     }
-    Ok((taken.list, words))
+    Ok((taken, words))
 }
 
 /// The settings row, in Fleet and while WinCraft's deck has files here.
@@ -383,11 +383,13 @@ impl Fleet {
         if state.written.is_some() && !state.writable {
             return Err("Fleet's own list is from a newer version".to_string());
         }
-        let (list, words) = copy(own, source)?;
-        state.saved = list.clone();
-        state.written = Some(list);
+        let (taken, words) = copy(own, source)?;
+        state.saved = taken.list.clone();
+        state.written = Some(taken.list);
         state.writable = true;
         state.favorites.changed = false;
+        let settings = Value::Object(taken.settings);
+        state.favorites.quick.copied(favorites::read(&settings));
         drop(state);
         if let Ok(mut shared) = self.shared.lock() {
             shared.copy_asks = false;

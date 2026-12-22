@@ -110,6 +110,10 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
         news: state.news.carry(),
         handled: std::mem::take(&mut state.handled),
         parts: std::mem::take(&mut state.parts),
+        favorites: super::super::favorites::Favs {
+            quick: std::mem::take(&mut state.favorites.quick),
+            ..Default::default()
+        },
         ..DeckUi::default()
     };
 }

@@ -8,6 +8,7 @@ use egui::{pos2, vec2, Id, Key, LayerId, Order, Painter, Pos2, Rect, Ui};
 use super::super::drop::{self, Placed};
 use super::super::edit;
 use super::super::favorites;
+use super::super::has_quick_numbers;
 use super::super::model::{ChatLine, Line};
 use super::super::rows::{self, GroupState, Look};
 use super::super::window::{DeckUi, Pick};
@@ -131,7 +132,7 @@ fn favorite_drag(
     let own = order
         .iter()
         .position(|id| id == key)
-        .map(favorites::badge_of);
+        .map(|at| number_at(at, look));
     lifted(
         &painter,
         area,
@@ -142,6 +143,12 @@ fn favorite_drag(
         own,
     );
     ui.ctx().request_repaint();
+}
+
+/// The number a favorite would have at place `at`, when numbers show.
+fn number_at(at: usize, look: &Look) -> Option<usize> {
+    let shown = look.settings.quick_numbers && has_quick_numbers();
+    (shown && at < favorites::NUMBERED).then_some(at)
 }
 
 /// Paints each favorite's badge with the number it would have in `order`.
@@ -164,22 +171,12 @@ fn renumber(
             continue;
         };
         let row = Rect::from_x_y_ranges(area.x_range(), place.top..=place.bottom);
-        let line = ChatLine {
-            badge: Some(favorites::badge_of(index)),
-            ..(**c).clone()
-        };
-        favorites::draw::badge(
-            painter,
-            row,
-            &line,
-            look.tokens,
-            look.settings.quick_numbers,
-        );
+        favorites::draw::badge(painter, row, number_at(index, look), look.tokens);
     }
 }
 
 /// The dragged line, drawn raised under the mouse; a favorite with the
-/// badge of the place it would land at.
+/// number of the place it would land at (`lands`).
 fn lifted(
     painter: &Painter,
     area: Rect,
@@ -187,7 +184,7 @@ fn lifted(
     lines: &[Line],
     pick: &Pick,
     look: &Look,
-    badge: Option<favorites::Badge>,
+    lands: Option<Option<usize>>,
 ) {
     let found = lines
         .iter()
@@ -226,10 +223,11 @@ fn lifted(
     match line {
         Line::Chat(c) => {
             let line = ChatLine {
-                badge: badge.or(c.badge),
+                badge: lands.map(|_| favorites::Badge::Empty).or(c.badge),
                 ..(**c).clone()
             };
             rows::chat(painter, rect, &line, look, false, false);
+            favorites::draw::badge(painter, rect, lands.flatten(), tokens);
         }
         Line::Group(g) => {
             rows::group(painter, rect, g, look, GroupState::default());

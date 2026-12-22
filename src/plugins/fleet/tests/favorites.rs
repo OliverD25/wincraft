@@ -1,6 +1,5 @@
 //! Favorite chats: the Favorites group, its numbers, the move from pins,
-//! the menu, the keys, the drag spots, QuickJump's ask and the agent
-//! commands.
+//! the menu, the keys, the drag spots and the agent commands.
 
 use egui::{Key, Modifiers};
 
@@ -12,9 +11,9 @@ use crate::core::quick_pins::Ask;
 use crate::core::ui_bridge::HostRequest;
 use crate::plugins::fleet::drop::{chat_spot, favorite_spot, kinds, step_chat, Placed};
 use crate::plugins::fleet::favorites::cli::{self, Known, Verb};
-use crate::plugins::fleet::favorites::{self, badge_of, Badge, Sync};
+use crate::plugins::fleet::favorites::{self, badge_of, Badge};
 use crate::plugins::fleet::menu::{chat_items, favorites_items, with_quick, Item};
-use crate::plugins::fleet::window::Pick;
+use crate::plugins::fleet::window::{self, Pick};
 use crate::plugins::fleet::Settings;
 
 const WC: &str = r"E:\code\WinCraft";
@@ -126,30 +125,22 @@ fn the_pinned_chats_become_favorites_once_in_group_order() {
     assert!(old.pinned.contains("local_a") && !old.favorites_ready);
 }
 
+/// Closing the window throws its state away, but not what QuickJump was
+/// told: opening it again is no start and no change.
 #[test]
-fn quickjump_hears_the_favorites_when_they_change_or_it_comes_on() {
-    let named = |id: &str| (format!("Chat {id}"), None);
-    let mut sync = Sync::default();
-    assert!(
-        sync.ask(&ids(&["a"]), false, named).is_none(),
-        "QuickJump off"
-    );
-    let Some(Ask::Favorites { chats, dropped }) = sync.ask(&ids(&["a"]), true, named) else {
-        panic!("QuickJump came on");
+fn a_closed_window_remembers_what_quickjump_was_told() {
+    let mut deck = Deck::new(family(), Settings::default());
+    let named = |id: &str| (id.to_string(), None);
+    let ask = |state: &mut window::DeckUi, list: &[&str]| {
+        state.favorites.quick.ask(&ids(list), Some(&[]), named)
     };
-    assert_eq!(chats[0].session, "a");
-    assert_eq!(chats[0].name, "Chat a");
-    assert!(dropped.is_empty());
-    assert!(sync.ask(&ids(&["a"]), true, named).is_none(), "nothing new");
-    let Some(Ask::Favorites { dropped, .. }) = sync.ask(&ids(&["b"]), true, named) else {
-        panic!("changed");
+    assert!(ask(&mut deck.state, &["a", "b"]).is_some());
+    window::forget(&mut deck.state);
+    assert!(ask(&mut deck.state, &["a", "b"]).is_none());
+    let Some(Ask::Favorites { dropped, .. }) = ask(&mut deck.state, &["b"]) else {
+        panic!("a change");
     };
-    assert_eq!(dropped, ["a"], "a lost its number");
-    assert!(sync.ask(&ids(&["b"]), false, named).is_none());
-    assert!(
-        sync.ask(&ids(&["b"]), true, named).is_some(),
-        "QuickJump on again hears them again"
-    );
+    assert_eq!(dropped, ["a"]);
 }
 
 #[test]

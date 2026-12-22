@@ -6,6 +6,7 @@ use std::f32::consts::PI;
 
 use egui::{pos2, vec2, Color32, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
 
+use crate::core::app::app;
 use crate::core::quick_pins;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
@@ -46,19 +47,25 @@ pub fn badge_rect(row: Rect) -> Rect {
     )
 }
 
-/// Paints the row's badge: a numbered box, or nothing for an empty place.
-/// `digits` false (the setting "Quick access numbers" off) leaves the box
-/// empty too. Returns the box when it has a number.
-pub fn badge(
-    painter: &Painter,
-    row: Rect,
-    line: &ChatLine,
-    tokens: &Tokens,
-    digits: bool,
-) -> Option<Rect> {
-    let Some(Badge::Number(slot)) = line.badge.filter(|_| digits) else {
+/// The Quick access place a favorite's badge names: the one it holds in
+/// QuickJump, which can be another one than its place in the list. While
+/// QuickJump is off, WinCraft shows the place it will have, and Fleet none.
+pub fn place(line: &ChatLine) -> Option<usize> {
+    let Badge::Number(at) = line.badge? else {
         return None;
     };
+    let held = quick_pins::number_of(&line.chat.id);
+    held_or(held, app().has_plugin("quick_jump").then_some(at))
+}
+
+fn held_or(held: Option<Option<usize>>, number: Option<usize>) -> Option<usize> {
+    held.unwrap_or(number)
+}
+
+/// Paints the row's badge: a box with the key of `place`, or nothing for
+/// an empty one. Returns the box when it has a number.
+pub fn badge(painter: &Painter, row: Rect, place: Option<usize>, tokens: &Tokens) -> Option<Rect> {
+    let slot = place?;
     let rect = badge_rect(row);
     painter.rect_filled(rect, RADIUS, tokens.hover_bg);
     painter.rect_stroke(
@@ -68,7 +75,7 @@ pub fn badge(
         StrokeKind::Inside,
     );
     let galley = painter.layout_job(text::job(
-        &quick_pins::digit_of_slot(slot).to_string(),
+        &quick_pins::key_of_slot(slot).to_string(),
         theme::regular(DIGIT),
         tokens.text_secondary,
         None,
@@ -101,4 +108,17 @@ pub fn star(painter: &Painter, left: f32, middle: f32, tokens: &Tokens) -> f32 {
         ));
     }
     STAR
+}
+
+#[cfg(test)]
+mod tests {
+    use super::held_or;
+
+    #[test]
+    fn the_badge_names_the_place_the_chat_really_holds() {
+        assert_eq!(held_or(Some(Some(4)), Some(0)), Some(4), "a pin took 1");
+        assert_eq!(held_or(Some(None), Some(0)), None, "it holds none");
+        assert_eq!(held_or(None, Some(0)), Some(0), "WinCraft, QuickJump off");
+        assert_eq!(held_or(None, None), None);
+    }
 }
