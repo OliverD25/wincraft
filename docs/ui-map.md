@@ -432,6 +432,7 @@ An app of its own that is only Fleet. Everything in the Fleet parts above is the
 - **Connect to Codex** works as in WinCraft.
 - **General** has no palette hotkey, no tips and no **Palette search**. **Hotkeys** lists only Fleet's own commands. **About** has a **Website** button instead of **Repository**, and nothing for plugin authors.
 - A chat's menu has no Quick access number or letter: they belong to QuickJump.
+- The answer card's first line says "Fleet", not "WinCraft · Fleet".
 - The first window on a PC with WinCraft's list shows a page in place of the tabs: "Take your list over from WinCraft?" with the buttons **Copy from WinCraft** and **Start empty**. `Tab` or an arrow key goes between them, `Enter` or `Space` presses. A balloon then says "Copied from WinCraft: 5 groups, 3 favorites, ... and the theme." or "Nothing was copied from WinCraft: {reason}." The page stays until one is chosen. Not in mini mode.
 - **Chats** has the row **Copy from WinCraft** with the button **Copy from WinCraft**, at the end under **Claude Code**, only while WinCraft's list has files on the PC. It puts WinCraft's list, settings, hotkeys and theme in place of Fleet's.
 - While Fleet runs, WinCraft's plugin Fleet has no window, no tray icon, no cards and no hotkeys. Settings → Plugins → Fleet says "Fleet runs the chat list now. Quit Fleet to use it here." in a tinted box at the top that stays while the page scrolls, its switch stays on, and a balloon says the same at most once a day. It comes back about two seconds after Fleet ends.
