@@ -215,7 +215,7 @@ pub fn run(this: &'static App) {
     }));
 
     core::renamed::at_start();
-    plugins::claude_deck::connect_demo();
+    plugins::fleet::connect_demo();
     let mut config = Config::load();
 
     if let Some(name) = package::current(&config::log_path()) {

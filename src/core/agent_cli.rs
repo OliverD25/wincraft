@@ -13,10 +13,10 @@ use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::app::app;
 use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
-use crate::plugins::claude_deck::favorites::cli::{self as favorites, Verb as FavoritesVerb};
-use crate::plugins::claude_deck::icons::cli::{self as deck_icons, Kind as IconKind};
-use crate::plugins::claude_deck::tasks::cli::Verb as TasksVerb;
-use crate::plugins::claude_deck::tasks::sort::Sort;
+use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
+use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
+use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
+use crate::plugins::fleet::tasks::sort::Sort;
 
 /// The first words that make the arguments an agent command.
 const NOUNS: [&str; 14] = [
@@ -428,7 +428,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             dry_run,
             actor,
         } => answer(
-            &crate::plugins::claude_deck::tasks::cli::change(
+            &crate::plugins::fleet::tasks::cli::change(
                 verb,
                 project.as_deref().unwrap_or_default(),
                 number,
@@ -438,12 +438,12 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             as_json,
         ),
         Cli::Tasks { project, sort, .. } => {
-            let reply = crate::plugins::claude_deck::tasks::cli::list(project.as_deref(), sort);
+            let reply = crate::plugins::fleet::tasks::cli::list(project.as_deref(), sort);
             if as_json || reply["ok"] != json!(true) {
                 answer(&reply, as_json)
             } else {
                 (
-                    crate::plugins::claude_deck::tasks::cli::plain(&reply["data"]),
+                    crate::plugins::fleet::tasks::cli::plain(&reply["data"]),
                     Exit::Done,
                 )
             }

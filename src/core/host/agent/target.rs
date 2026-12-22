@@ -31,7 +31,7 @@ use crate::core::other_app;
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting, ShortcutChange};
-use crate::plugins::claude_deck::icons::cli as deck_icons;
+use crate::plugins::fleet::icons::cli as deck_icons;
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 

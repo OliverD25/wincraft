@@ -242,7 +242,7 @@ impl Target for Fake {
             id: who.to_string(),
             name: format!("Chat {who}"),
             from: self.deck_icon(kind, who),
-            to: crate::plugins::claude_deck::icons::clean(emoji),
+            to: crate::plugins::fleet::icons::clean(emoji),
         })
     }
     fn set_deck_icon(&mut self, kind: IconKind, id: &str, emoji: Option<&str>) -> bool {

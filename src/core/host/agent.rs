@@ -12,7 +12,7 @@ use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
-pub(super) use crate::plugins::claude_deck::icons::cli::{Kind as IconKind, Plan as IconPlan};
+pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 
 mod find;
 mod hotkey;

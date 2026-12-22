@@ -1,0 +1,176 @@
+//! Waits for you with a held question or approval: the chat's row unfolds
+//! to the answer controls, and an answer there goes to the hook.
+
+use std::path::PathBuf;
+
+use egui::Event;
+
+use super::deck::{sample, Deck};
+use crate::core::claude_hold::{self, Reply, Request};
+use crate::core::clock;
+use crate::plugins::fleet::answer::held::{held, Board, End, Handle};
+use crate::plugins::fleet::answer::IN_APP_BUTTON;
+use crate::plugins::fleet::news::Tab;
+use crate::plugins::fleet::Settings;
+
+fn scratch(name: &str) -> PathBuf {
+    let dir =
+        std::env::temp_dir().join(format!("wincraft-answer-tab-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// The deck on Waits for you, with `request` held for chat a2 (which asks).
+fn held_deck(dir: &std::path::Path, request: Request) -> Deck {
+    claude_hold::write_request(dir, &request).unwrap();
+    let shown = held(
+        &request,
+        ("Chat a2".into(), Some("a2".into())),
+        clock::now_ms(),
+        120,
+        true,
+    )
+    .expect("held");
+    let mut board = Board::new(dir.to_path_buf());
+    board.add(shown);
+    let mut deck = Deck::new(sample(), Settings::default());
+    deck.state.answers = Handle::new(board);
+    deck.state.news.tab = Tab::Waits;
+    deck
+}
+
+fn question(id: &str, multi: bool) -> Request {
+    Request {
+        id: id.into(),
+        session: "cli-a2".into(),
+        tool_name: "AskUserQuestion".into(),
+        tool_input: serde_json::json!({"questions": [{
+            "question": "Which colour?",
+            "multiSelect": multi,
+            "options": [
+                {"label": "Blue", "description": "Calm"},
+                {"label": "Red", "description": "Loud"}
+            ]
+        }]}),
+        ..Request::default()
+    }
+}
+
+fn end(deck: &Deck, id: &str) -> Option<End> {
+    deck.state
+        .answers
+        .lock()
+        .unwrap()
+        .get(id)
+        .and_then(|held| held.end.map(|e| e.0))
+}
+
+#[test]
+fn the_row_unfolds_to_the_question_and_a_click_answers_it() {
+    let dir = scratch("click");
+    let mut deck = held_deck(&dir, question("t1", false));
+    let painted = deck.settle();
+    assert!(painted.has("Chat a2"), "the row stays: {:?}", painted.texts);
+    assert!(painted.has("Which colour?"));
+    assert!(painted.has("Blue") && painted.has("Red"));
+    assert!(
+        painted.has("Calm") && painted.has("Loud"),
+        "each option's meaning shows under it: {:?}",
+        painted.texts
+    );
+    assert!(painted.at("Calm").y > painted.at("Blue").y);
+    assert!(painted.at("Calm").y < painted.at("Red").y);
+    assert!(
+        painted.has("Goes to the app in 2:00") || painted.has("Goes to the app in 1:5"),
+        "{:?}",
+        painted.texts
+    );
+    assert_eq!(painted.has("Answer in the app"), IN_APP_BUTTON);
+    assert!(
+        painted.at("Which colour?").y > painted.at("Chat a2").y,
+        "the controls are under the chat's row"
+    );
+    deck.click(painted.at("Red"));
+    assert_eq!(end(&deck, "t1"), Some(End::Sent));
+    assert_eq!(
+        claude_hold::take_reply(&dir, "t1"),
+        Some(Reply::Answers {
+            answers: vec![("Which colour?".into(), "Red".into())]
+        })
+    );
+    let painted = deck.settle();
+    assert!(!painted.has("Which colour?"), "the row folds again");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ticks_need_send_and_typing_other_keeps_the_list_keys_off() {
+    let dir = scratch("ticks");
+    let mut deck = held_deck(&dir, question("t2", true));
+    let painted = deck.settle();
+    deck.click(painted.at("Blue"));
+    assert_eq!(end(&deck, "t2"), None, "a tick only ticks");
+    let painted = deck.settle();
+    deck.click(painted.at("Other: type your own answer"));
+    deck.frame(vec![Event::Text("k".into())]);
+    deck.settle();
+    assert!(deck.state.answer_typing);
+    assert!(
+        !deck.state.saved.kept.contains_key("a2"),
+        "K typed is a word, not Keep"
+    );
+    let painted = deck.settle();
+    deck.click(painted.at("Send"));
+    assert_eq!(end(&deck, "t2"), Some(End::Sent));
+    assert_eq!(
+        claude_hold::take_reply(&dir, "t2"),
+        Some(Reply::Answers {
+            answers: vec![("Which colour?".into(), "Blue, k".into())]
+        })
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_risky_approval_asks_allow_anyway_and_answer_in_the_app_passes() {
+    let dir = scratch("approve");
+    let request = Request {
+        id: "p1".into(),
+        session: "cli-a2".into(),
+        approval: true,
+        tool_name: "Bash".into(),
+        tool_input: serde_json::json!({"command": "git reset --hard HEAD~3"}),
+        ..Request::default()
+    };
+    let mut deck = held_deck(&dir, request);
+    let painted = deck.settle();
+    assert!(painted.has("git reset --hard HEAD~3"));
+    assert!(painted.has("This command can delete or overwrite things."));
+    deck.click(painted.at("Allow once"));
+    assert_eq!(end(&deck, "p1"), None, "the first click only asks");
+    let painted = deck.settle();
+    assert!(painted.has("Allow anyway?"));
+    deck.click(painted.at("Allow anyway?"));
+    assert_eq!(end(&deck, "p1"), Some(End::Sent));
+    assert_eq!(claude_hold::take_reply(&dir, "p1"), Some(Reply::Allow));
+
+    if IN_APP_BUTTON {
+        let mut deck = held_deck(&dir, question("t3", false));
+        let painted = deck.settle();
+        deck.click(painted.at("Answer in the app"));
+        assert_eq!(end(&deck, "t3"), Some(End::InApp));
+        assert_eq!(claude_hold::take_reply(&dir, "t3"), Some(Reply::Pass));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_card_names_the_place_the_chat_runs_in() {
+    use crate::plugins::fleet::answer::{in_app, place};
+    let request = question("place", false);
+    let mut held = held(&request, ("Chat a2".into(), None), 1000, 120, true).expect("held");
+    assert_eq!(in_app(place(&held)), "Answer in the app");
+    held.chat = Some("terminal/abc".into());
+    assert_eq!(in_app(place(&held)), "Answer in the terminal");
+}
