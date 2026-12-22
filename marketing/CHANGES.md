@@ -128,3 +128,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | claude-deck | your tasks show how old the list is, with an icon that reads it again and a button that asks the chat to check it | b8c034db | open
 - 2026-12-22 | claude-deck | an approval of Codex stays on the card until you answer it, also when Codex goes on meanwhile; a long chat name no longer hides "needs your approval" | 60a3a810 | open
 - 2026-12-22 | claude-deck | WinCraft tells you when Fleet closed and its program file is gone, and where to look in Windows Security | 1bd6be83 | open
+- 2026-12-22 | claude-deck | the chat list works with a newer Claude app that keeps its files in another folder; before, it was empty | a17b1374 | open

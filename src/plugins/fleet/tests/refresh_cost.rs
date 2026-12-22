@@ -102,6 +102,7 @@ fn refresh_cost() {
     let claude = Arc::new(Claude::new(
         Places {
             app: Some(root.join("Claude")),
+            app_data: None,
             projects: Some(projects.clone()),
             settings: Some(root.join(".claude/settings.json")),
             terminals: Vec::new(),
