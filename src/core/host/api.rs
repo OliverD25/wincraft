@@ -135,6 +135,19 @@ pub fn post_to_plugins(id: usize) {
     }
 }
 
+/// `plugin_changed` for any thread.
+pub fn post_plugin_changed() {
+    let hwnd = HOST_HWND.load(Ordering::Relaxed);
+    if hwnd != 0 {
+        unsafe { PostMessageW(hwnd as HWND, WM_APP_PLUGIN, 0, 0) };
+    }
+}
+
+/// This app's host window, for any thread; 0 before there is one.
+pub fn own_window() -> isize {
+    HOST_HWND.load(Ordering::Relaxed)
+}
+
 /// A Windows key let go, from a keyboard hook on a thread of its own:
 /// `alone` when no other key went down while it was held. Win pressed and
 /// let go alone closes an open WindowDeck, and Start opens as usual.

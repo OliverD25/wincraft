@@ -648,6 +648,9 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 Some(data) if data.dwData == crate::core::agent_door::AGENT_CODE => {
                     super::agent::target::take(hwnd, wparam, data)
                 }
+                Some(data) if crate::core::quick_pins::link::is_ours(data.dwData) => {
+                    crate::core::quick_pins::link::take(wparam, data)
+                }
                 _ => super::waits::copy_data(lparam),
             }
         }

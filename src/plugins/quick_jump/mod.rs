@@ -978,3 +978,5 @@ impl WinCraftPlugin for QuickJump {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod two_apps;

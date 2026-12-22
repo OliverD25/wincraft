@@ -583,6 +583,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     HOST.with(|cell| *cell.borrow_mut() = Some(host));
     // The other app may have started while this one did.
     step_back::look();
+    crate::core::quick_pins::link::say_hello();
 
     if flags.open_detector {
         open_shortcut_detector();

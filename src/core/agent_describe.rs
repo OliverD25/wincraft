@@ -5,6 +5,8 @@
 use serde_json::{json, Value};
 
 use crate::core::app::app;
+use crate::core::other_app;
+use crate::core::quick_pins::link;
 use crate::core::registry::{self, CommandEntry, Kind, SettingEntry};
 use crate::core::traits::{FieldKind, Risk, WinCraftPlugin};
 
@@ -189,7 +191,7 @@ pub const VERBS: [Verb; 30] = [
     Verb {
         name: "pins.list",
         usage: "wincraft pins list",
-        summary: "QuickJump's Quick access pins: each taken place (1 to 9, 0, A to Z) with its name, chat id and window handle. Needs the running WinCraft with QuickJump on",
+        summary: "QuickJump's Quick access pins: each taken place (1 to 9, 0, A to Z) with its name, chat id and window handle. Needs QuickJump on",
         risk: Risk::Low,
         changes: false,
     },
@@ -329,7 +331,8 @@ pub const RECIPES: [Recipe; 6] = [
 ];
 
 /// The verbs this app has: no plugins to switch in an app that is one
-/// plugin, no pins without QuickJump, which holds them.
+/// plugin, no pins without QuickJump, which holds them: this app's, or the
+/// one of the other app while that runs.
 pub fn verbs() -> impl Iterator<Item = &'static Verb> {
     VERBS.iter().filter(|verb| has_noun(verb.name))
 }
@@ -339,7 +342,9 @@ pub fn verbs() -> impl Iterator<Item = &'static Verb> {
 pub fn has_noun(name: &str) -> bool {
     match name.split('.').next() {
         Some("plugin") => app().only_plugin().is_none(),
-        Some("pins") => app().has_plugin("quick_jump"),
+        Some("pins") => {
+            app().has_plugin("quick_jump") || link::partner().is_some_and(other_app::runs)
+        }
         _ => true,
     }
 }

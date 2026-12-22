@@ -12,7 +12,9 @@ use crate::core::agent_describe as describe;
 use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::app::app;
 use crate::core::hotkeys;
+use crate::core::other_app;
 use crate::core::path_command::{self, PathAction};
+use crate::core::quick_pins::link;
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
@@ -218,6 +220,7 @@ fn door_or_describe(
             dry_run,
             actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             verdict: None,
+            chat_name: None,
         })
     };
     let needs = |what: &str, example: &str| {
@@ -504,12 +507,28 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                     .and_then(Value::as_str)
                     .and_then(verdict_for);
             }
-            let reply = client::send(&request).unwrap_or_else(|error| {
-                agent_door::failed(&request.action, &error.message(), error.hint())
-            });
+            if request.action == "pins.put" {
+                request.chat_name = favorites::name_of(&request.target);
+            }
+            let reply = match link::partner().filter(|_| is_theirs(&request.action)) {
+                Some(other) => client::send_to(other_app::host_window(other), &request)
+                    .unwrap_or_else(|error| {
+                        let hint = "try again in a moment";
+                        agent_door::failed(&request.action, &error.message_of(other), hint)
+                    }),
+                None => client::send(&request).unwrap_or_else(|error| {
+                    agent_door::failed(&request.action, &error.message(), error.hint())
+                }),
+            };
             answer(&reply, as_json)
         }
     }
+}
+
+/// Whether the other app does this one: QuickJump and its pins are
+/// WinCraft's, also for `fleet pins`.
+fn is_theirs(action: &str) -> bool {
+    action.starts_with("pins.") && !app().has_plugin("quick_jump")
 }
 
 fn answer(reply: &Value, as_json: bool) -> (String, Exit) {

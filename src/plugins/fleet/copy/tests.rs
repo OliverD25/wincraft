@@ -96,8 +96,8 @@ fn the_deck_is_copied_whole_and_wincrafts_files_stay_as_they_are() {
         r#"{"start_with_windows": false, "theme": "classic", "shortcuts": {"fleet.quit": "Win+Alt+F4"}}"#,
     );
     let before = files(&pc.wincraft());
-    let (saved, words) = copy(&pc.own(), &pc.wincraft()).unwrap();
-    assert_eq!(saved, list());
+    let (taken, words) = copy(&pc.own(), &pc.wincraft()).unwrap();
+    assert_eq!(taken.list, list());
     assert_eq!(
         words,
         "2 groups, 2 favorites, 2 icons, 1 note, 1 hidden chat, the settings, the hotkeys and the theme"

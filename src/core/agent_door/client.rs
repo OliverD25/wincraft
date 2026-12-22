@@ -16,7 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{Envelope, Request, MAX_BYTES, REPLY_CODE, TAKEN};
-use crate::core::app::{app, Name};
+use crate::core::app::{app, App, Name};
 use crate::core::{host, instance, wide};
 
 /// How long the host may take to take the request.
@@ -40,15 +40,18 @@ pub enum SendError {
 
 impl SendError {
     pub fn message(&self) -> String {
+        self.message_of(app())
+    }
+
+    /// `message` for a request that went to `asked`.
+    pub fn message_of(&self, asked: &App) -> String {
         match self {
-            SendError::NotRunning => app().words("WinCraft is not running").into_owned(),
-            SendError::TooOld => app()
-                .words("the running WinCraft has no agent door")
-                .into_owned(),
+            SendError::NotRunning => format!("{} is not running", asked.name),
+            SendError::TooOld => format!("the running {} has no agent door", asked.name),
             SendError::NoAnswer => format!(
-                "{app} did not answer within {} seconds",
-                REPLY_TIMEOUT.as_secs(),
-                app = app().name
+                "{} did not answer within {} seconds",
+                asked.name,
+                REPLY_TIMEOUT.as_secs()
             ),
             SendError::Window(reason) => format!("could not make the reply window: {reason}"),
         }
@@ -82,7 +85,11 @@ pub fn host_window() -> HWND {
 
 /// Sends one request and waits for the reply.
 pub fn send(request: &Request) -> Result<Value, SendError> {
-    let host = host_window();
+    send_to(host_window(), request)
+}
+
+/// `send` to the app with this host window; null when it does not run.
+pub fn send_to(host: HWND, request: &Request) -> Result<Value, SendError> {
     if host.is_null() {
         return Err(SendError::NotRunning);
     }

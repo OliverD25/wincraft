@@ -52,6 +52,10 @@ pub struct Request {
     /// while and must not hold up the host.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verdict: Option<Verdict>,
+    /// The name of the chat that is the target of a `pins.put`, as the
+    /// caller's process read it: with Fleet running, WinCraft reads no chats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_name: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -209,6 +213,7 @@ mod tests {
                 dry_run: true,
                 actor: "agent".into(),
                 verdict: None,
+                chat_name: Some("Fix the tests".into()),
             },
         };
         let bytes = encode(&envelope);

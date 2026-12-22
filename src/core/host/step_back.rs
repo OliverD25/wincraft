@@ -9,13 +9,7 @@
 //! app comes first at sign-in, each makes its host window before it looks
 //! for the other, so one of them always sees the other.
 
-use windows_sys::Win32::Foundation::CloseHandle;
-use windows_sys::Win32::System::Threading::{
-    OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
-};
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    IsWindow, SendMessageTimeoutW, SMTO_ABORTIFHUNG,
-};
+use windows_sys::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG};
 
 use super::*;
 use crate::core::app::App;
@@ -43,8 +37,6 @@ const BACK_AFTER_MS: u32 = 1_500;
 /// An antivirus program that ends an app takes its file away a moment later.
 /// An update has a new exe in place long before this.
 const GONE_AFTER: std::time::Duration = std::time::Duration::from_secs(10);
-/// The look at a process Windows does not let us wait on.
-const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
 /// How often hotkeys WinCraft still held are tried again, and how many times.
 const KEYS_EVERY_MS: u32 = 1_000;
 const KEYS_TRIES: u32 = 8;
@@ -127,17 +119,7 @@ fn watch(other: &'static App, process: u32, window: isize) {
     let exe = Some(install::exe_of(other)).filter(|exe| exe.exists());
     let watcher = std::thread::Builder::new().name("other-app".to_string());
     let started = watcher.spawn(move || {
-        let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, process) };
-        if handle.is_null() {
-            while unsafe { IsWindow(window as HWND) } != 0 {
-                std::thread::sleep(LOOK_EVERY);
-            }
-        } else {
-            unsafe {
-                WaitForSingleObject(handle, INFINITE);
-                CloseHandle(handle);
-            }
-        }
+        other_app::wait_for_end(process, window);
         unsafe { PostMessageW(host as HWND, WM_APP_OTHER, ENDED, process as LPARAM) };
         std::thread::sleep(GONE_AFTER);
         if is_gone(exe.as_deref(), other_app::runs(other)) {

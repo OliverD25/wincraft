@@ -491,7 +491,9 @@ gap. To reorder, drag a favorite inside the group, or pick it and press
 `Alt+Up` or `Alt+Down`; the numbers follow at once. If you gave a number
 by hand to another window and a favorite needs it, that pin moves after
 the favorites to the next free number, and QuickJump shows its notice with
-Undo. A favorite has no **Give a Quick access number** and no **Give a
+Undo. Only a change of your favorites moves pins. When the app starts, every pin stays where it is, and the favorites only take their
+numbers when all of those are free. So the box can show another number than
+the chat's place in the list, or none: it shows the one that works. A favorite has no **Give a Quick access number** and no **Give a
 Quick access letter**: its place is its number. **Move to group** on a favorite picks the group it goes back to.
 
 The order is the setting `fleet.favorites`, so agents change it too:
@@ -967,7 +969,17 @@ When both are there:
 - **A question is held once**: by Fleet while it runs, else by WinCraft. When
   Fleet crashes while it holds one, WinCraft's card shows it. When Fleet quits,
   the question goes to the chat.
-- WindowDeck's cards and QuickJump's chat numbers work as before.
+- WindowDeck's cards work as before.
+- **Quick access numbers work in Fleet too**, while WinCraft runs beside it
+  with QuickJump on: the boxes, the menu items, the digit keys, the setting
+  and the numbers of the favorites. WinCraft sends Fleet what each place
+  holds, and Fleet sends WinCraft what you ask (`core::quick_pins::link`:
+  window messages between the two, no network and no timer). It comes when
+  WinCraft or QuickJump starts and goes when one of them stops. The notice
+  with Undo is WinCraft's. A start of WinCraft or of Fleet moves no pin, also
+  when their favorites differ. An older version of either does not know the
+  messages; then Fleet shows no numbers. `fleet pins list`, `put` and
+  `remove` ask WinCraft, and are there only while it runs.
 - **Copy from WinCraft.** At its first start the Fleet app asks in its window
   "Take your list over from WinCraft?". **Copy from WinCraft** takes the
   groups, favorites, icons, notes, hidden chats, the settings of this page, the

@@ -10,8 +10,13 @@
 
 use std::path::PathBuf;
 
-use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+use windows_sys::Win32::Foundation::{CloseHandle, HWND};
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    FindWindowW, GetWindowThreadProcessId, IsWindow,
+};
 
 use crate::apps::ALL;
 use crate::core::app::{app, App};
@@ -66,6 +71,25 @@ pub fn pid_of(window: HWND) -> u32 {
         unsafe { GetWindowThreadProcessId(window, &mut pid) };
     }
     pid
+}
+
+/// The look at a process Windows does not let us wait on.
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Returns when the process of this host window ended, also by a crash. For
+/// a thread that has nothing else to do.
+pub fn wait_for_end(process: u32, window: isize) {
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, process) };
+    if handle.is_null() {
+        while unsafe { IsWindow(window as HWND) } != 0 {
+            std::thread::sleep(LOOK_EVERY);
+        }
+        return;
+    }
+    unsafe {
+        WaitForSingleObject(handle, INFINITE);
+        CloseHandle(handle);
+    }
 }
 
 /// The processes whose windows a list of the user's windows leaves out:

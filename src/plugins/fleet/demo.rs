@@ -263,12 +263,17 @@ fn start(state: &mut DeckUi, view: View) {
     }
 }
 
+/// As if QuickJump held the invented chats.
+pub(super) fn show_quick_places() {
+    quick_pins::open(1, chats::quick_places());
+}
+
 impl Fleet {
     /// At start: Quick access places for the invented chats, and the
     /// window (or the card) the view shows.
     pub(super) fn demo_start(&mut self, view: View) {
         if super::has_quick_numbers() {
-            quick_pins::open(1, chats::quick_places());
+            show_quick_places();
         }
         if view == View::Answer {
             self.demo_card();

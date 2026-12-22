@@ -25,7 +25,7 @@ pub(super) fn fields() -> Vec<SettingField> {
                 // whether the window has a taskbar button beside it.
                 LIVE_KEY => *field = taskbar_button(),
                 TRAY_KEY => field.help = COUNT_HELP_ALONE,
-                favorites::KEY => field.help = favorites::HELP_ALONE,
+                favorites::KEY if !has_quick_numbers() => field.help = favorites::HELP_ALONE,
                 _ => {}
             }
         }

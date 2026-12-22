@@ -217,7 +217,8 @@ pub(super) fn pins_put(target: &mut dyn Target, request: &Request) -> Outcome {
             PLACE_HINT,
         ));
     };
-    let plan = match plan(&held, &request.target, to, |id| target.chat_title(id)) {
+    let title = |id: &str| target.chat_title(id).or_else(|| request.chat_name.clone());
+    let plan = match plan(&held, &request.target, to, title) {
         Ok(plan) => plan,
         Err((message, hint)) => {
             return Outcome::reply(agent_door::failed(action, &message, &hint));

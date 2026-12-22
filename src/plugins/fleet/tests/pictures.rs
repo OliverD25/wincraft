@@ -12,13 +12,14 @@ use crate::core::app::tests::as_app;
 use crate::core::clock::now_ms;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::other_install;
+use crate::core::quick_pins;
 use crate::core::theme::Tokens;
 use crate::plugins::fleet::answer::card::{render, Look, View};
 use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::walk;
 use crate::plugins::fleet::quick;
-use crate::plugins::fleet::window::DeckUi;
+use crate::plugins::fleet::window::{DeckUi, Pick};
 use crate::plugins::fleet::Settings;
 use crate::plugins::fleet::{demo, mini};
 
@@ -94,6 +95,45 @@ fn which_app_pictures() {
             }
         });
     }
+}
+
+/// The Fleet app while WinCraft's QuickJump holds places for its chats: the
+/// numbers on the rows, and the menu of a chat with none, with a number and
+/// with a letter. Run by hand and alone: every test sees these places.
+#[test]
+#[ignore]
+fn chat_number_pictures() {
+    demo::connect_for_pictures();
+    demo::show_quick_places();
+    let mut held = quick_pins::held().unwrap_or_default();
+    let last = held.len() - 1;
+    let chat = held[last].session.clone().expect("a chat");
+    for mode in [ThemeChoice::Dark, ThemeChoice::Light] {
+        as_app(&crate::FLEET, || {
+            for (scene, slot) in [
+                ("rows", 4),
+                ("menu-none", 4),
+                ("menu-number", 4),
+                ("menu-letter", 12),
+            ] {
+                held[last].slot = slot;
+                quick_pins::publish(held.clone(), "Win+`");
+                let from = if scene == "menu-none" {
+                    "menu"
+                } else {
+                    "chats"
+                };
+                let mut deck = deck(from, mode, None);
+                if from != "menu" && scene != "rows" {
+                    let pick = Some(Pick::Chat(chat.clone()));
+                    deck.state.selected.clone_from(&pick);
+                    deck.state.menu_for = pick;
+                }
+                save("chat-numbers", scene, mode, deck);
+            }
+        });
+    }
+    quick_pins::close();
 }
 
 /// The quick settings menu alone, which mini mode shows beside the column.

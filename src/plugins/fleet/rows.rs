@@ -223,7 +223,8 @@ pub fn chat(
         painter.multiply_opacity(STAND_IN_OPACITY);
     }
     // A row in Favorites starts with its number badge; the rest moves right.
-    let badge = favorites::draw::badge(&painter, row, line, tokens, settings.quick_numbers);
+    let place = favorites::draw::place(line).filter(|_| settings.quick_numbers);
+    let badge = favorites::draw::badge(&painter, row, place, tokens);
     let row = favorites::draw::shifted(row, line);
     tree_lines(&painter, row, line, tokens.border);
     let mut x = row.left() + PAD_LEFT + indent(line.depth);

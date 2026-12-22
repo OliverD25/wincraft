@@ -2,7 +2,8 @@
 //! favorite shows only there, with its forks; its own project group still
 //! holds it, so it goes back there when it is removed. Only a chat at the
 //! top of its family can be a favorite. Favorite N holds QuickJump's
-//! Quick access number N (the first ten), through `core::quick_pins`.
+//! Quick access number N (the first ten), through `core::quick_pins`. A
+//! start of an app never moves a pin for that (`Sync`).
 //!
 //! The order is the setting `favorites` (chat ids split by `|`), so an
 //! agent changes it with `setting set` and gets Undo, the audit line and
@@ -15,7 +16,7 @@ pub mod draw;
 use serde_json::Value;
 
 use crate::core::agents;
-use crate::core::quick_pins::{self, Ask, Favorite};
+use crate::core::quick_pins::{self, Ask, Favorite, Held};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
 use super::model::{Chat, ChatLine};
@@ -24,8 +25,8 @@ use super::window::DeckUi;
 use super::ID;
 
 #[cfg(test)]
-pub use deck_engine::list::favorites::GROUP_NAME;
-pub use deck_engine::list::favorites::{badge_of, Badge, GROUP_ID, NUMBERED};
+pub use deck_engine::list::favorites::{badge_of, GROUP_NAME};
+pub use deck_engine::list::favorites::{Badge, GROUP_ID, NUMBERED};
 
 /// The first favorites hold QuickJump's Quick access numbers, one each.
 const _: () = assert!(NUMBERED == quick_pins::SLOTS);
@@ -225,14 +226,14 @@ pub(super) fn frame(state: &mut DeckUi, settings: &mut super::Settings, to_host:
     sync_quick(state, &settings.favorites.clone());
 }
 
-/// Hands QuickJump the favorites when they changed, or when QuickJump came
-/// on. While it is off nothing is sent.
+/// Hands QuickJump the favorites when `Sync` says so. While it is off
+/// nothing is sent.
 pub(super) fn sync_quick(state: &mut DeckUi, list: &[String]) {
-    let on = quick_pins::held().is_some();
+    let held = quick_pins::held();
     let chats = &state.chats;
     let kept = &state.saved.kept;
     let named = |id: &str| named(chats, kept, id);
-    if let Some(ask) = state.favorites.quick.ask(list, on, named) {
+    if let Some(ask) = state.favorites.quick.ask(list, held.as_deref(), named) {
         quick_pins::ask(ask);
     }
 }
@@ -255,38 +256,51 @@ fn named(
     }
 }
 
-/// What QuickJump was last told.
+/// When QuickJump hears the favorites. A change of the list goes to it,
+/// also one made while it was off. A start of either app is no change:
+/// then the pins stay where they are, whoever put them there, and the
+/// favorites only take numbers that are free.
 #[derive(Default)]
 pub struct Sync {
-    sent: Option<Vec<String>>,
+    /// The list QuickJump was told last, or the one of the start.
+    known: Option<Vec<String>>,
+    /// A list copied from the other app, on its way through the settings.
+    copied: Option<Vec<String>>,
     on: bool,
 }
 
 impl Sync {
-    /// The ask QuickJump needs now: the favorites changed since the last
-    /// one, or QuickJump just came on. `chat` names a chat and its window.
+    /// `list` comes from the other app's own list, which gave it its
+    /// numbers: it counts as a start, not as a change.
+    pub fn copied(&mut self, list: Vec<String>) {
+        self.copied = Some(list);
+    }
+
+    /// The ask QuickJump needs now. `held` is what it holds, None while it
+    /// is off; `chat` names a chat and its window.
     pub fn ask(
         &mut self,
         list: &[String],
-        quick_on: bool,
+        held: Option<&[Held]>,
         chat: impl Fn(&str) -> (String, Option<isize>),
     ) -> Option<Ask> {
-        let came_on = quick_on && !self.on;
-        self.on = quick_on;
-        if !quick_on || (!came_on && self.sent.as_deref() == Some(list)) {
+        if self.copied.as_deref() == Some(list) {
+            *self = Self::default();
+        }
+        let came_on = held.is_some() && !self.on;
+        self.on = held.is_some();
+        let known = self.known.get_or_insert_with(|| list.to_vec());
+        let changed = known != list;
+        let held = held?;
+        if !changed && !(came_on && only_fills(list, held)) {
             return None;
         }
-        let dropped = self
-            .sent
-            .as_ref()
-            .map(|old| {
-                old.iter()
-                    .filter(|id| !list.contains(id))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
-        self.sent = Some(list.to_vec());
+        let dropped = known
+            .iter()
+            .filter(|id| !list.contains(id))
+            .cloned()
+            .collect();
+        *known = list.to_vec();
         let chats = list
             .iter()
             .map(|id| {
@@ -302,4 +316,21 @@ impl Sync {
             .collect();
         Some(Ask::Favorites { chats, dropped })
     }
+}
+
+/// Whether the favorites' numbers are only free ones, so giving them takes
+/// or moves no pin. False when there is none to give.
+fn only_fills(list: &[String], held: &[Held]) -> bool {
+    let place = |id: &String| quick_pins::slot_of(held, id);
+    let is_free = |at: usize| held.iter().all(|held| held.slot != at);
+    let (numbered, rest) = list.split_at(list.len().min(NUMBERED));
+    let mut free = false;
+    for (at, id) in numbered.iter().enumerate() {
+        match place(id) {
+            Some(own) if own == at => {}
+            None if is_free(at) => free = true,
+            _ => return false,
+        }
+    }
+    free && rest.iter().all(|id| place(id).is_none())
 }

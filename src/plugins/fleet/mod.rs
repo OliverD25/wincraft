@@ -93,7 +93,7 @@ use crate::core::traits::{
 use crate::core::tray::MenuItem;
 use crate::core::ui_bridge::ArrangeAction;
 use crate::core::ui_bridge::{ActionKind, ListRow, SubList};
-use crate::core::{claude_windows, host, instance, renamed, window_actions};
+use crate::core::{claude_windows, host, instance, quick_pins, renamed, window_actions};
 
 const ID: &str = "fleet";
 const ACTION_OPEN: u32 = 1;
@@ -305,7 +305,7 @@ impl Settings {
             token_mark,
             token_last,
             token_counts,
-            quick_numbers: has_quick_numbers() && flag(QUICK_NUMBERS_KEY, defaults.quick_numbers),
+            quick_numbers: flag(QUICK_NUMBERS_KEY, defaults.quick_numbers),
             text: flag(TEXT_KEY, defaults.text),
             fade: flag(FADE_KEY, defaults.fade),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
@@ -936,9 +936,10 @@ impl WinCraftPlugin for Fleet {
     }
 }
 
-/// The numbers come from QuickJump, another tool of WinCraft.
+/// The numbers come from QuickJump, another tool of WinCraft. Fleet has
+/// them while WinCraft runs beside it with QuickJump on.
 fn has_quick_numbers() -> bool {
-    app().has_plugin("quick_jump")
+    app().has_plugin("quick_jump") || quick_pins::held().is_some()
 }
 
 /// The names Windows knows the deck's windows by, for `core::outside_names`.

@@ -10,13 +10,16 @@ The steps, in order:
                    "taken" notice, a question is held once, by Fleet.
 3. copy            Fleet takes WinCraft's groups, favorites, settings and
                    theme over, and WinCraft's files stay as they are.
-4. Fleet killed    while it holds a question: WinCraft's deck comes back and
+4. numbers         QuickJump is switched on: Fleet has its places, a favorite
+                   changed in Fleet moves them, a restart of WinCraft or of
+                   Fleet moves none, and they go with QuickJump.
+5. Fleet killed    while it holds a question: WinCraft's deck comes back and
                    holds the same question.
-5. Fleet quits     while it holds a question: Claude Code asks it itself, and
+6. Fleet quits     while it holds a question: Claude Code asks it itself, and
                    WinCraft's deck comes back.
-6. only Fleet      it holds a question of its own hook.
-7. WinCraft second it starts with its deck stepped back; Fleet still holds.
-8. real PC         your own logon tasks, Run values, PATH, Start menu
+7. only Fleet      it holds a question of its own hook.
+8. WinCraft second it starts with its deck stepped back; Fleet still holds.
+9. real PC         your own logon tasks, Run values, PATH, Start menu
                    shortcuts, Claude Code settings and running apps are as
                    they were.
 
@@ -238,6 +241,9 @@ foreach ($plugin in (Get-Content (Join-Path $repo 'plugins.json') -Raw | Convert
         Set-Content (Join-Path $root "WinCraft\plugins\$($plugin.id).json") '{"enabled": false}' -Encoding ascii
     }
 }
+# QuickJump comes on in one step only, with hotkeys nobody presses.
+Set-Content (Join-Path $root 'WinCraft\plugins\quick_jump.json') ('{"enabled": false, "hotkeys": ' +
+    '{"jump": "Win+Ctrl+Alt+Shift+F19", "pin": "Win+Ctrl+Alt+Shift+F18"}}') -Encoding ascii
 Set-Owner 'wincraft'
 # What WinCraft's deck has that Fleet can copy.
 Set-Content (Join-Path $root 'WinCraft\plugins\fleet.list.json') ('{"version": 1, "favorites_ready": true, "groups": ' +
@@ -289,6 +295,37 @@ try {
         Assert ($favorites.data.value -eq 'made-up-chat') "the favorites are $($favorites.data.value)"
         Assert ((& $hashes) -eq $theirs) "WinCraft's files changed"
         "group, favorite, note and theme are there, WinCraft's files did not change"
+    }
+    Invoke-Step 'numbers' {
+        # "1 made-up-chat, 2 other-chat", as Fleet's command line tells it.
+        $places = {
+            $reply = Get-Output (Start-Copy 'fleet' 'pins list') | ConvertFrom-Json
+            ($reply.data.pins | ForEach-Object { "$($_.place) $($_.chat)" }) -join ', '
+        }
+        $null = Get-Output (Start-Copy 'wincraft' 'plugin on quick_jump')
+        Wait-Log 'fleet' "WinCraft's Quick access places are here"
+        Wait-Until 20 'the favorite to take the free number 1' { (& $places) -eq '1 made-up-chat' }
+        $null = Get-Output (Start-Copy 'fleet' 'setting set fleet.favorites "other-chat|made-up-chat"')
+        $wanted = '1 other-chat, 2 made-up-chat'
+        Wait-Until 20 'the numbers to follow the favorites' { (& $places) -eq $wanted }
+        # WinCraft's own list still has the old favorites.
+        Stop-App 'wincraft'
+        Wait-Log 'fleet' 'the Quick access places are gone with their app'
+        Reset-Log
+        Start-App 'wincraft'
+        Wait-Log 'fleet' "WinCraft's Quick access places are here"
+        Stop-App 'fleet'
+        Wait-Log 'wincraft' 'fleet came back'
+        Reset-Log
+        Start-App 'fleet'
+        Wait-Log 'fleet' "WinCraft's Quick access places are here"
+        Start-Sleep -Seconds 3
+        $now = & $places
+        Assert ($now -eq $wanted) "after the restarts the places are: $now"
+        $null = Get-Output (Start-Copy 'wincraft' 'plugin off quick_jump')
+        $reply = Get-Output (Start-Copy 'fleet' 'pins list') | ConvertFrom-Json
+        Assert (-not $reply.ok) 'the places are there with QuickJump off'
+        'the numbers follow a favorite changed in Fleet, and no restart moves them'
     }
     Invoke-Step 'Fleet killed' {
         $asked = Start-Question 'wincraft' 'toolu_3'
