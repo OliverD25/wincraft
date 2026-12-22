@@ -1,6 +1,19 @@
 //! The decision JSON, pinned to the shape Claude Code reads today.
 
 use super::*;
+use serde_json::Value;
+
+const DENIED: &str = "The user denied this on the card.";
+
+fn output(approval: bool, input: Option<&Json>, reply: &Reply) -> Option<String> {
+    let asks = Asks {
+        approval,
+        tool: String::new(),
+        id: None,
+        input: input.cloned(),
+    };
+    super::output(&asks, reply, DENIED)
+}
 
 fn input(text: &str) -> Json {
     serde_json::from_str(text).unwrap()
@@ -59,10 +72,7 @@ fn approvals_allow_or_deny_once_and_never_add_a_rule() {
     let deny = output(true, None, &Reply::Deny).unwrap();
     let value: Value = serde_json::from_str(&deny).unwrap();
     assert_eq!(value["hookSpecificOutput"]["decision"]["behavior"], "deny");
-    assert_eq!(
-        value["hookSpecificOutput"]["decision"]["message"],
-        DENY_MESSAGE
-    );
+    assert_eq!(value["hookSpecificOutput"]["decision"]["message"], DENIED);
     assert!(!allow.contains("updatedPermissions") && !deny.contains("updatedPermissions"));
 }
 

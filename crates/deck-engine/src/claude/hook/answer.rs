@@ -1,27 +1,23 @@
-//! The one JSON the hook prints after the user answered on ClaudeDeck's
-//! card, in the shape Claude Code reads (code.claude.com/docs/en/hooks,
-//! checked 2026-12-15). Anything else prints nothing, and the chat asks in
-//! the app as before.
+//! The one JSON the hook prints after the user answered on the card, in the
+//! shape Claude Code reads (code.claude.com/docs/en/hooks, checked
+//! 2026-12-15). Anything else prints nothing, and the chat asks in the app
+//! as before.
 
-use deck_engine::json::Json;
-use serde_json::Value;
-
-use crate::core::claude_hold::Reply;
-
-/// What Claude reads when the user denied a permission on the card.
-pub const DENY_MESSAGE: &str = "The user denied this from WinCraft's Fleet card.";
+use crate::agent::hook::Asks;
+use crate::hold::Reply;
+use crate::json::Json;
 
 /// The hook's output for this reply: a question's answers for a
 /// PreToolUse, or allow or deny for a PermissionRequest. None for "Answer
 /// in the app", a reply of the wrong kind, or an input that is not a JSON
-/// object.
-pub fn output(approval: bool, tool_input: Option<&Json>, reply: &Reply) -> Option<String> {
-    let specific = match (approval, reply) {
+/// object. `denied` is what Claude reads when the user denied it.
+pub fn output(asks: &Asks, reply: &Reply, denied: &str) -> Option<String> {
+    let specific = match (asks.approval, reply) {
         (false, Reply::Answers { answers }) if !answers.is_empty() => {
-            question(tool_input?, answers)?
+            question(asks.input.as_ref()?, answers)?
         }
         (true, Reply::Allow) => permission("allow", None),
-        (true, Reply::Deny) => permission("deny", Some(DENY_MESSAGE)),
+        (true, Reply::Deny) => permission("deny", Some(denied)),
         _ => return None,
     };
     let root = Json::Object(vec![("hookSpecificOutput".to_string(), specific)]);
@@ -60,13 +56,6 @@ fn permission(behavior: &str, message: Option<&str>) -> Json {
         ("hookEventName".to_string(), Json::text("PermissionRequest")),
         ("decision".to_string(), Json::Object(decision)),
     ])
-}
-
-/// The input as a plain JSON value, for the request WinCraft reads.
-pub fn plain(input: Option<&Json>) -> Value {
-    input
-        .and_then(|input| serde_json::to_value(input).ok())
-        .unwrap_or(Value::Null)
 }
 
 #[cfg(test)]

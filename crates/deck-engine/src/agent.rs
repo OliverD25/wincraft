@@ -10,14 +10,17 @@
 use std::sync::Arc;
 
 pub mod event;
+pub mod hook;
 pub mod tokens;
 mod turn;
 
 pub use turn::{End, Last, Launch, Outcome, Reply, SshCall, Tool};
 
 use crate::chats::{Activity, ChatRecord, Fork};
+use crate::hold::Reply as Answer;
 use crate::list::chat::Fill;
-use event::Event;
+use event::{Event, What};
+use hook::{Asks, HookCall};
 use tokens::TokenCount;
 
 pub trait Agent: Send + Sync {
@@ -82,6 +85,24 @@ pub trait Agent: Send + Sync {
     /// What the input of the tool's hook says; None for an event the deck
     /// has no use for.
     fn event(&self, _input: &str) -> Option<Event> {
+        None
+    }
+
+    /// `event`, with the tool's own name for it and what the hook can answer.
+    /// A tool whose hook cannot give an answer back leaves this out.
+    fn hook(&self, input: &str) -> Option<HookCall> {
+        self.event(input).map(HookCall::from)
+    }
+
+    /// Whether the turn that just ended leaves the user a question.
+    fn turn_asks(&self, event: &Event) -> bool {
+        matches!(&event.what, What::TurnEnded(Some(text)) if hook::last_paragraph_asks(text))
+    }
+
+    /// What the hook prints to give the tool the user's answer; None when
+    /// the answer does not fit the question. `denied` is what the agent
+    /// reads when the user denied it.
+    fn answer(&self, _asks: &Asks, _answer: &Answer, _denied: &str) -> Option<String> {
         None
     }
 

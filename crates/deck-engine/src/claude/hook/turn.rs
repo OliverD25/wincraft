@@ -6,6 +6,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::agent::hook::last_paragraph_asks;
+
 /// Only this much of the transcript's end is read: a turn is far shorter,
 /// and a long chat's transcript can be many megabytes.
 const TAIL_BYTES: u64 = 400_000;
@@ -94,41 +96,11 @@ pub fn last_turn(path: &Path) -> (String, String) {
     turn_of(&String::from_utf8_lossy(&bytes))
 }
 
-/// Whether the last paragraph of a reply ends with a question mark. The
-/// paragraph is the text after the last blank line; code blocks are left
-/// out, and so is markdown emphasis or a closing bracket or quote after
-/// the mark ("**Which one?**").
-pub fn last_paragraph_asks(text: &str) -> bool {
-    let mut in_code = false;
-    let mut blank = false;
-    let mut paragraph: Vec<&str> = Vec::new();
-    for line in text.lines() {
-        let trimmed = line.trim();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            in_code = !in_code;
-            continue;
-        }
-        if in_code {
-            continue;
-        }
-        if trimmed.is_empty() {
-            blank = true;
-            continue;
-        }
-        if std::mem::take(&mut blank) {
-            paragraph.clear();
-        }
-        paragraph.push(trimmed);
-    }
-    let Some(last) = paragraph.last() else {
-        return false;
-    };
-    last.trim_end_matches(['*', '_', ')', '"', '\'', '\u{201d}', '\u{2019}', ' '])
-        .ends_with('?')
-}
-
 /// Whether a finished turn leaves the user a question: the app's next-step
 /// box asks one, or the last paragraph of the reply ends with "?".
 pub fn reply_asks(text: &str, ask: &str) -> bool {
     !ask.trim().is_empty() || last_paragraph_asks(text)
 }
+
+#[cfg(test)]
+pub mod tests;

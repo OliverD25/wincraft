@@ -17,6 +17,7 @@ pub mod engine;
 pub mod files;
 pub mod fuzzy;
 pub mod hold;
+pub mod hook;
 pub mod host;
 pub mod json;
 pub mod list;

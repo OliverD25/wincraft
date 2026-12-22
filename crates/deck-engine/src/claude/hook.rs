@@ -2,11 +2,20 @@
 //! permission prompt each bring more than one event: the desktop app also
 //! asks permission to show a card, and that is still the question.
 
+use std::path::Path;
+
 use serde::Deserialize;
 
 use super::turns::QUESTION_TOOL;
 use crate::agent::event::{Call, Event, What};
+use crate::agent::hook::{Asks, HookCall};
 use crate::files::strip_bom;
+use crate::json::Json;
+
+mod answer;
+mod turn;
+
+pub use answer::output;
 
 /// The fields read; every other field is skipped.
 #[derive(Default, Deserialize)]
@@ -20,6 +29,7 @@ struct Input {
     tool_use_id: Option<String>,
     notification_type: Option<String>,
     last_assistant_message: Option<String>,
+    tool_input: Option<Json>,
 }
 
 fn filled(text: Option<String>) -> Option<String> {
@@ -28,126 +38,90 @@ fn filled(text: Option<String>) -> Option<String> {
 
 /// None for text that is no hook input, a call with no session, and an
 /// event that says nothing about where the chat stands (an idle reminder).
-pub fn event(input: &str) -> Option<Event> {
+pub fn call(input: &str) -> Option<HookCall> {
     let input: Input = serde_json::from_str(strip_bom(input)).ok()?;
     let session = filled(input.session_id)?.trim().to_string();
+    let name = input.hook_event_name?;
+    let id = filled(input.tool_use_id);
     let call = filled(input.tool_name).map(|tool| Call {
         tool,
-        id: filled(input.tool_use_id),
+        id: id.clone(),
     });
     let card = call.as_ref().is_some_and(|call| call.tool == QUESTION_TOOL);
-    let what = match input.hook_event_name.as_deref()? {
+    let asks = asks(&name, call.as_ref(), card, input.tool_input);
+    let what = match name.as_str() {
         "SessionStart" => What::Started,
         "SessionEnd" => What::Ended,
         "UserPromptSubmit" => What::Message,
         "PreToolUse" | "PermissionRequest" if card => What::Question(call?),
         "PreToolUse" => What::ToolStarts(call?),
-        "PostToolUse" => What::ToolDone(call?),
+        "PostToolUse" => What::ToolDone(call.unwrap_or(Call {
+            tool: String::new(),
+            id,
+        })),
         "PermissionRequest" => What::Approval(call),
         "Notification" if input.notification_type.as_deref() == Some("permission_prompt") => {
-            What::Approval(call)
+            match call {
+                Some(call) if card => What::Question(call),
+                call => What::Approval(call),
+            }
         }
         "Stop" => What::TurnEnded(filled(input.last_assistant_message)),
         _ => return None,
     };
-    Some(Event {
-        session,
-        folder: filled(input.cwd),
-        transcript: filled(input.transcript_path),
-        what,
+    Some(HookCall {
+        event: Event {
+            session,
+            folder: filled(input.cwd),
+            transcript: filled(input.transcript_path),
+            what,
+        },
+        name,
+        asks,
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn what(fields: &str) -> Option<What> {
-        let text = format!(r#"{{"session_id":"s1","cwd":"C:\\work",{fields}}}"#);
-        event(&text).map(|event| event.what)
-    }
-
-    fn call(tool: &str, id: Option<&str>) -> Call {
-        Call {
-            tool: tool.to_string(),
-            id: id.map(str::to_string),
+/// What this call can answer: a question card with a question in it, when
+/// Claude is about to show it, or a permission request. The desktop app
+/// also asks permission to show a question card; that one is the question,
+/// not a permission to answer.
+fn asks(name: &str, call: Option<&Call>, card: bool, input: Option<Json>) -> Option<Asks> {
+    let approval = match name {
+        "PreToolUse" if card => {
+            let questions = input.as_ref().and_then(|input| input.get("questions"));
+            let some = matches!(questions, Some(Json::Array(list)) if !list.is_empty());
+            some.then_some(false)?
         }
-    }
-
-    #[test]
-    fn each_hook_event_gets_its_neutral_word() {
-        let bash = r#""tool_name":"Bash","tool_use_id":"t1""#;
-        for (name, more, expected) in [
-            ("SessionStart", "", What::Started),
-            ("SessionEnd", "", What::Ended),
-            ("UserPromptSubmit", "", What::Message),
-            (
-                "PreToolUse",
-                bash,
-                What::ToolStarts(call("Bash", Some("t1"))),
-            ),
-            (
-                "PostToolUse",
-                bash,
-                What::ToolDone(call("Bash", Some("t1"))),
-            ),
-            (
-                "PermissionRequest",
-                r#""tool_name":"Bash""#,
-                What::Approval(Some(call("Bash", None))),
-            ),
-            (
-                "Notification",
-                r#""notification_type":"permission_prompt""#,
-                What::Approval(None),
-            ),
-            ("Stop", "", What::TurnEnded(None)),
-            (
-                "Stop",
-                r#""last_assistant_message":"Done.""#,
-                What::TurnEnded(Some("Done.".into())),
-            ),
-        ] {
-            let more = if more.is_empty() {
-                String::new()
-            } else {
-                format!(",{more}")
-            };
-            let got = what(&format!(r#""hook_event_name":"{name}"{more}"#));
-            assert_eq!(got, Some(expected), "{name}");
-        }
-    }
-
-    #[test]
-    fn a_question_card_stays_a_question_when_the_app_asks_to_show_it() {
-        for name in ["PreToolUse", "PermissionRequest"] {
-            assert_eq!(
-                what(&format!(
-                    r#""hook_event_name":"{name}","tool_name":"AskUserQuestion""#
-                )),
-                Some(What::Question(call("AskUserQuestion", None))),
-                "{name}"
-            );
-        }
-    }
-
-    #[test]
-    fn what_tells_nothing_gives_no_event() {
-        assert_eq!(
-            what(r#""hook_event_name":"Notification","notification_type":"idle_prompt""#),
-            None
-        );
-        assert_eq!(what(r#""hook_event_name":"PreCompact""#), None);
-        assert_eq!(event("not json"), None);
-        assert_eq!(event(r#"{"hook_event_name":"Stop"}"#), None, "no session");
-    }
-
-    #[test]
-    fn an_event_names_its_session_folder_and_file() {
-        let text = "\u{feff}{\"session_id\":\" s1 \",\"cwd\":\"C:\\\\work\",\"transcript_path\":\"C:\\\\t.jsonl\",\"hook_event_name\":\"Stop\"}";
-        let event = event(text).unwrap();
-        assert_eq!(event.session, "s1");
-        assert_eq!(event.folder.as_deref(), Some(r"C:\work"));
-        assert_eq!(event.transcript.as_deref(), Some(r"C:\t.jsonl"));
-    }
+        "PermissionRequest" if !card => true,
+        _ => return None,
+    };
+    let call = call?;
+    Some(Asks {
+        approval,
+        tool: call.tool.clone(),
+        id: call.id.clone(),
+        input,
+    })
 }
+
+/// Whether the turn that just ended asks the user something. The app's
+/// next-step box is only in the transcript, so that is read too.
+pub fn turn_asks(event: &Event) -> bool {
+    let What::TurnEnded(said) = &event.what else {
+        return false;
+    };
+    let (text, ask) = event
+        .transcript
+        .as_deref()
+        .map(|path| turn::last_turn(Path::new(path)))
+        .unwrap_or_default();
+    turn::reply_asks(said.as_deref().unwrap_or(&text), &ask)
+}
+
+#[cfg(test)]
+mod hold_tests;
+#[cfg(test)]
+mod table_tests;
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,119 @@
+//! What the hook holds of Claude Code's events, and what it prints, on
+//! scratch folders with a made-up app.
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use super::call;
+use super::table_tests::{run, scratch, Made};
+use crate::hold::{self, answer, dir_in, Reply, Sent};
+
+const QUESTION: &str = r#"{"hook_event_name":"PreToolUse","session_id":"s-1","tool_name":"AskUserQuestion","tool_use_id":"toolu_1","tool_input":{"questions":[{"question":"Go?","options":[{"label":"Yes"},{"label":"No"}]}]}}"#;
+const BASH: &str = r#"{"hook_event_name":"PermissionRequest","session_id":"s-1","tool_name":"Bash","tool_input":{"command":"git status"}}"#;
+
+/// Some(true) for a permission request, Some(false) for a question.
+fn kind(json: &str) -> Option<bool> {
+    call(json)?.asks.map(|asks| asks.approval)
+}
+
+fn holds<'a>(hold: impl FnMut(&str) -> u64 + 'a) -> Made<'a> {
+    Made {
+        holds: Some(Box::new(hold)),
+        ..Made::default()
+    }
+}
+
+fn held(dir: &Path, input: &str, hold: impl FnMut(&str) -> u64) -> Option<String> {
+    run(dir, &[input], &mut holds(hold)).remove(0)
+}
+
+#[test]
+fn only_a_question_card_and_a_permission_request_are_held() {
+    assert_eq!(kind(QUESTION), Some(false));
+    assert_eq!(kind(BASH), Some(true));
+    let no_questions = r#"{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"AskUserQuestion","tool_input":{"questions":[]}}"#;
+    assert_eq!(kind(no_questions), None);
+    let card_permission = QUESTION.replace("PreToolUse", "PermissionRequest");
+    assert_eq!(
+        kind(&card_permission),
+        None,
+        "the app's own ask for the card"
+    );
+    for other in [
+        r#"{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash"}"#,
+        r#"{"session_id":"s","hook_event_name":"Notification","notification_type":"permission_prompt"}"#,
+        r#"{"session_id":"s","hook_event_name":"Stop"}"#,
+        r#"{"session_id":"s","hook_event_name":"PermissionRequest"}"#,
+    ] {
+        assert_eq!(kind(other), None, "{other}");
+    }
+}
+
+#[test]
+fn no_hold_means_no_wait_no_output_and_no_file_left() {
+    let dir = scratch("none");
+    let start = Instant::now();
+    assert_eq!(held(&dir, QUESTION, |_| 0), None);
+    assert!(start.elapsed() < Duration::from_secs(1));
+    assert!(!hold::waiting(&dir_in(&dir), "toolu_1"));
+    // Nothing to hold: the app is not even asked.
+    let stop = r#"{"hook_event_name":"Stop","session_id":"s"}"#;
+    let mut asked = false;
+    assert_eq!(
+        held(&dir, stop, |_| {
+            asked = true;
+            5
+        }),
+        None
+    );
+    assert!(!asked);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_answer_on_the_card_comes_back_as_the_decision() {
+    let dir = scratch("answer");
+    let folder = dir_in(&dir);
+    let out = held(&dir, QUESTION, |id| {
+        let request = hold::read_request(&folder, id).unwrap();
+        assert_eq!(request.session, "s-1");
+        assert!(!request.approval);
+        assert_eq!(request.tool_name, "AskUserQuestion");
+        assert_eq!(request.tool_input["questions"][0]["question"], "Go?");
+        let reply = Reply::Answers {
+            answers: vec![("Go?".into(), "Yes".into())],
+        };
+        assert_eq!(answer(&folder, id, &reply), Sent::Taken);
+        30
+    })
+    .unwrap();
+    assert!(out.contains(r#""answers":{"Go?":"Yes"}"#), "{out}");
+    assert!(!hold::waiting(&folder, "toolu_1"));
+
+    let out = held(&dir, BASH, |id| {
+        answer(&folder, id, &Reply::Deny);
+        30
+    })
+    .unwrap();
+    assert!(out.contains(r#""behavior":"deny""#), "{out}");
+    assert!(out.contains("The user denied this on the card."), "{out}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn answer_in_the_app_and_a_timeout_print_nothing() {
+    let dir = scratch("pass");
+    let folder = dir_in(&dir);
+    let out = held(&dir, QUESTION, |id| {
+        answer(&folder, id, &Reply::Pass);
+        30
+    });
+    assert_eq!(out, None);
+    let start = Instant::now();
+    assert_eq!(held(&dir, BASH, |_| 1), None);
+    assert!(
+        start.elapsed() >= Duration::from_secs(1),
+        "it held the whole second"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

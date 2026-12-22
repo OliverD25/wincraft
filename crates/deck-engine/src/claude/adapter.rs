@@ -8,9 +8,11 @@ use super::sessions::{activity, Session};
 use super::turns::{context, Turn};
 use super::{hook, links, tools, Claude, AGENT};
 use crate::agent::event::Event;
+use crate::agent::hook::{Asks, HookCall};
 use crate::agent::tokens::TokenCount;
 use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, Told};
 use crate::chats::Fork;
+use crate::hold::Reply as Answer;
 
 impl From<Turn> for Last {
     fn from(turn: Turn) -> Last {
@@ -140,7 +142,19 @@ impl Agent for Claude {
     }
 
     fn event(&self, input: &str) -> Option<Event> {
-        hook::event(input)
+        hook::call(input).map(|call| call.event)
+    }
+
+    fn hook(&self, input: &str) -> Option<HookCall> {
+        hook::call(input)
+    }
+
+    fn turn_asks(&self, event: &Event) -> bool {
+        hook::turn_asks(event)
+    }
+
+    fn answer(&self, asks: &Asks, answer: &Answer, denied: &str) -> Option<String> {
+        hook::output(asks, answer, denied)
     }
 
     fn open(&self, id: &str) -> Option<Open> {
