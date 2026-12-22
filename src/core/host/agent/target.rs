@@ -188,10 +188,10 @@ impl Target for Host {
     }
 
     fn setting(&self, name: &str) -> Option<Value> {
-        let (owner, key) = name.split_once('.')?;
-        if owner == app().id {
+        if let Some(key) = registry::host_setting(name) {
             return self.host_setting_value(key);
         }
+        let (owner, key) = name.split_once('.')?;
         if key.starts_with('/') {
             // A dynamic field: its plugin says the value, as the page does.
             return self.plugins.index_of(owner).and_then(|index| {
@@ -214,12 +214,12 @@ impl Target for Host {
     }
 
     fn set_setting(&mut self, name: &str, value: Value) -> Result<(), String> {
+        if let Some(key) = registry::host_setting(name) {
+            return self.set_host_value(key, &value);
+        }
         let (owner, key) = name
             .split_once('.')
             .ok_or_else(|| format!("\"{name}\" is not <plugin>.<key>"))?;
-        if owner == app().id {
-            return self.set_host_value(key, &value);
-        }
         self.handle_request(HostRequest::SetSetting {
             plugin: owner.to_string(),
             key: key.to_string(),
