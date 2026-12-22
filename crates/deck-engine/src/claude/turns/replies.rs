@@ -18,21 +18,13 @@ use std::collections::VecDeque;
 use serde_json::Value;
 
 use super::{kind_of, text_of, words, Kind, MOST_TEXT_LINE};
+pub use crate::agent::Reply;
 
 /// A reply is cut to this many characters.
 pub const REPLY_CAP: usize = 4000;
 /// How many finished replies are kept per chat, newest last: the News tab
 /// shows at most 20 of the last 24 hours, plus the newest older one.
 pub const KEEP_REPLIES: usize = 21;
-
-/// One reply Claude finished.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Reply {
-    /// When it was written, in Unix ms (the record's `timestamp`); 0 when
-    /// the record has none.
-    pub at: u64,
-    pub text: String,
-}
 
 /// The replies of one transcript, kept while it is read.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

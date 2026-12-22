@@ -4,9 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::parse::{Reply, Tokens};
-
-/// A local day (days since 1970-01-01 in local time) and hour.
-pub type Slot = (i32, u8);
+use crate::time::Slot;
 
 /// Tokens of one model in one local hour.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

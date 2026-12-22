@@ -19,8 +19,10 @@ pub mod view;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::core::claude_sessions::Session;
-use crate::core::claude_usage::{Reader, Snapshot};
+use deck_engine::agent::tokens::TokenCount;
+use deck_engine::engine::Engine;
+
+use crate::core::claude_usage::Snapshot;
 
 use super::token_mark::Counts;
 use view::Share;
@@ -65,7 +67,7 @@ pub enum Spans {
 /// The Stats part of the window's state.
 #[derive(Default)]
 pub struct StatsUi {
-    reader: Option<Reader>,
+    reader: Option<Arc<dyn TokenCount>>,
     /// The newest summary read.
     pub latest: Option<Arc<Snapshot>>,
     pub span: Spans,
@@ -73,7 +75,7 @@ pub struct StatsUi {
     pub bar_on: bool,
     /// The tab was open at the last tick.
     tab_was_open: bool,
-    /// ClaudeDeck's chat id for each Claude Code session id.
+    /// ClaudeDeck's chat id for each session id the summary counts.
     pub chat_of: HashMap<String, String>,
     /// Each chat's token mark, for the rows.
     pub rows: Arc<RowShares>,
@@ -82,11 +84,7 @@ pub struct StatsUi {
 impl StatsUi {
     /// Called each time the window reads its chats. Starts, feeds or stops
     /// the reader and takes its newest summary.
-    pub fn tick(&mut self, sessions: &[Session], tab_open: bool) {
-        self.chat_of = sessions
-            .iter()
-            .map(|s| (s.cli_session_id.clone(), s.id.clone()))
-            .collect();
+    pub fn tick(&mut self, engine: &Engine, tab_open: bool) {
         let wanted = tab_open || self.bar_on;
         if !wanted {
             self.reader = None;
@@ -94,7 +92,7 @@ impl StatsUi {
             return;
         }
         if self.reader.is_none() {
-            self.reader = start_reader();
+            self.reader = start_reader(engine);
         }
         if let Some(reader) = &self.reader {
             if tab_open && !self.tab_was_open {
@@ -107,7 +105,25 @@ impl StatsUi {
             }
         }
         self.tab_was_open = tab_open;
+        self.name_chats(engine);
         self.share_again();
+    }
+
+    /// Finds the chat of each session the summary counts.
+    fn name_chats(&mut self, engine: &Engine) {
+        let Some(latest) = &self.latest else {
+            return;
+        };
+        // The week holds today.
+        self.chat_of = latest
+            .week
+            .chats
+            .iter()
+            .filter_map(|used| {
+                let chat = engine.chat_of(&used.session)?;
+                Some((used.session.clone(), chat.to_string()))
+            })
+            .collect();
     }
 
     /// Sets the summary by hand, for tests.
@@ -145,12 +161,13 @@ pub fn keys(ui: &egui::Ui, stats: &mut StatsUi) {
     });
 }
 
-/// The real reader; none in tests, so they never read the user's chats.
-fn start_reader() -> Option<Reader> {
+/// The first agent that counts tokens: the tab shows one summary. None in
+/// tests, so they never read the user's chats.
+fn start_reader(engine: &Engine) -> Option<Arc<dyn TokenCount>> {
     if cfg!(test) {
         None
     } else {
-        Reader::start()
+        engine.agents().iter().find_map(|agent| agent.tokens())
     }
 }
 

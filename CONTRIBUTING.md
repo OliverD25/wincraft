@@ -477,13 +477,18 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   `theme::line(ctx, colour)` for a border, so High contrast can make it
   2 px. A new theme is one more token set in `src/core/theme.rs` and one more
   `ThemeName`.
-- **The deck engine is its own crate**, `crates/deck-engine`: what an agent's
-  files say and what they add up to. WinCraft re-exports it from the old
-  paths (`core::claude_turns` and the like). Its one rule: no Windows code,
-  and no agent tool's name outside that tool's adapter; its test
-  `neutral` reads the source for both. It depends only on
-  `log`, `serde` and `serde_json`, and its tests also run on Linux
-  (`tools\engine-linux.ps1`, in WSL).
+- **The deck engine is its own crate**, `crates/deck-engine`: it reads what
+  an agent tool writes about its chats and tells what it adds up to. Its
+  rules: no Windows code, no environment variable, and no agent tool's name
+  outside that tool's adapter; its test `neutral` reads the source for all
+  three. It depends only on `log`, `serde` and `serde_json`, and its tests
+  also run on Linux (`tools\engine-linux.ps1`, in WSL).
+- **An agent tool is connected through an adapter**, one implementation of
+  `deck_engine::agent::Agent`. Only its names, its reading and its list of
+  chats are required; what a tool cannot tell stays "not known". ClaudeDeck
+  asks `core::agents::engine()`, never a tool's own module, about a chat
+  it lists. `core::agents` also says where the files are and lends the
+  engine a clock and a safe way to write (`deck_engine::host::Host`).
 - **Log with `log::info!`, `log::warn!`, `log::error!`.** They go to
   `%LOCALAPPDATA%\WinCraft\wincraft.log`. Use `log::debug!` for detail that
   only matters while debugging; it is off unless `WINCRAFT_DEBUG=1` is set.

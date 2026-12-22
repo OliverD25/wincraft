@@ -21,7 +21,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, Target};
 use crate::core::agent_door::{self, MAX_BYTES, REPLY_CODE, TAKEN};
-use crate::core::claude_sessions;
+use crate::core::agents::engine;
+use crate::core::claude_sessions::now_ms;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
 use crate::core::hotkeys;
@@ -339,9 +340,10 @@ impl Target for Host {
     fn chat_title(&self, id: &str) -> Option<String> {
         // What ClaudeDeck read last; never a read of the files on the UI
         // thread.
-        claude_sessions::sessions_where(|session| session.id == id)
-            .first()
-            .map(|session| session.title.clone())
+        engine()
+            .find(|known| known == id, now_ms())
+            .pop()
+            .map(|known| known.record.title)
     }
 
     fn deck_icon_plan(

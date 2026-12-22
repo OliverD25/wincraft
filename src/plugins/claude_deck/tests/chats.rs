@@ -47,12 +47,7 @@ fn each_mark_has_its_word_and_the_ones_that_want_you_are_bold() {
 
 #[test]
 fn a_session_becomes_a_chat_with_windowdecks_status() {
-    let idle = crate::plugins::claude_deck::model::chat(
-        &session("local_a"),
-        None,
-        (0, None),
-        (NOW, DAY_MS),
-    );
+    let idle = chat_of(&session("local_a"), None, (0, None), (NOW, DAY_MS));
     assert_eq!(idle.mark, Mark::Idle(Age::Fresh));
     assert_eq!(idle.since, Some(NOW - 5 * MIN));
     assert_eq!(idle.folder.as_deref(), Some(r"E:\code\WinCraft"));
@@ -67,12 +62,7 @@ fn a_session_becomes_a_chat_with_windowdecks_status() {
         waiting_since: Some(NOW - 2 * MIN),
         approval: false,
     };
-    let asks = crate::plugins::claude_deck::model::chat(
-        &session("local_a"),
-        Some(&window),
-        (0, None),
-        (NOW, DAY_MS),
-    );
+    let asks = chat_of(&session("local_a"), Some(&window), (0, None), (NOW, DAY_MS));
     assert_eq!(asks.mark, Mark::AsksYou);
     assert_eq!(asks.since, Some(NOW - 2 * MIN));
     assert_eq!(asks.window, Some(9.into()));
@@ -80,12 +70,7 @@ fn a_session_becomes_a_chat_with_windowdecks_status() {
         approval: true,
         ..window.clone()
     };
-    let approve = crate::plugins::claude_deck::model::chat(
-        &session("local_a"),
-        Some(&prompt),
-        (0, None),
-        (NOW, DAY_MS),
-    );
+    let approve = chat_of(&session("local_a"), Some(&prompt), (0, None), (NOW, DAY_MS));
     assert_eq!(approve.mark, Mark::NeedsApproval);
     assert_eq!(approve.since, Some(NOW - 2 * MIN));
     // A stale approval flag without a waiting mark means nothing.
@@ -93,15 +78,10 @@ fn a_session_becomes_a_chat_with_windowdecks_status() {
         waiting_since: None,
         ..prompt
     };
-    let idle = crate::plugins::claude_deck::model::chat(
-        &session("local_a"),
-        Some(&stale),
-        (0, None),
-        (NOW, DAY_MS),
-    );
+    let idle = chat_of(&session("local_a"), Some(&stale), (0, None), (NOW, DAY_MS));
     assert!(matches!(idle.mark, Mark::Idle(_)));
 
-    let background = crate::plugins::claude_deck::model::chat(
+    let background = chat_of(
         &session("local_a"),
         None,
         (2, Some(NOW - 3 * MIN)),
@@ -114,28 +94,23 @@ fn a_session_becomes_a_chat_with_windowdecks_status() {
     let mut busy = session("local_a");
     busy.latest_user = Some(NOW - MIN);
     busy.last_turn_edge = Some(NOW - MIN);
-    let working = crate::plugins::claude_deck::model::chat(&busy, None, (0, None), (NOW, DAY_MS));
+    let working = chat_of(&busy, None, (0, None), (NOW, DAY_MS));
     assert_eq!(working.mark, Mark::Working);
     assert_eq!(working.since, Some(NOW - MIN));
 
     let mut old = session("local_a");
     old.last_activity = Some(NOW - 2 * DAY_MS);
     assert_eq!(
-        crate::plugins::claude_deck::model::chat(&old, None, (0, None), (NOW, DAY_MS)).mark,
+        chat_of(&old, None, (0, None), (NOW, DAY_MS)).mark,
         Mark::Idle(Age::Cold)
     );
     old.last_activity = None;
     assert_eq!(
-        crate::plugins::claude_deck::model::chat(&old, None, (0, None), (NOW, DAY_MS)).mark,
+        chat_of(&old, None, (0, None), (NOW, DAY_MS)).mark,
         Mark::Idle(Age::Fresh)
     );
 
-    let unknown = crate::plugins::claude_deck::model::chat(
-        &Session::default(),
-        None,
-        (0, None),
-        (NOW, DAY_MS),
-    );
+    let unknown = chat_of(&Session::default(), None, (0, None), (NOW, DAY_MS));
     assert_eq!(unknown.mark, Mark::Unknown);
     assert_eq!(unknown.since, None);
     assert_eq!(unknown.folder, None);
@@ -145,12 +120,11 @@ fn a_session_becomes_a_chat_with_windowdecks_status() {
         last_activity: Some(NOW - 3 * 60 * MIN),
         ..Session::default()
     };
-    let quiet = crate::plugins::claude_deck::model::chat(&unloaded, None, (0, None), (NOW, DAY_MS));
+    let quiet = chat_of(&unloaded, None, (0, None), (NOW, DAY_MS));
     assert_eq!(quiet.mark, Mark::Idle(Age::Cooling));
     assert_eq!(quiet.since, unloaded.last_activity);
     unloaded.last_activity = Some(NOW - 10 * MIN);
-    let recent =
-        crate::plugins::claude_deck::model::chat(&unloaded, None, (0, None), (NOW, DAY_MS));
+    let recent = chat_of(&unloaded, None, (0, None), (NOW, DAY_MS));
     assert_eq!(recent.mark, Mark::Unknown);
 }
 
@@ -189,8 +163,6 @@ fn labels_say_one_or_many() {
     assert_eq!(time_label(Some(NOW - 30_000), NOW), "30 s");
     assert_eq!(time_label(Some(NOW - 4 * MIN), NOW), "4 min");
     assert_eq!(time_label(None, NOW), "\u{2013}");
-    assert_eq!(model_label("claude-opus-5-5"), "opus-5-5");
-    assert_eq!(model_label("other"), "other");
     assert_eq!(
         stand_in_title(&Archived::new(), "x"),
         "Chat not found".to_string()

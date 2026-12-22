@@ -8,6 +8,10 @@
 //! written to `core::claude_windows` for its window on the UI thread.
 
 use super::*;
+use deck_engine::chats::ChatId;
+use deck_engine::claude::AGENT;
+
+use crate::core::agents::engine;
 use crate::core::claude_jobs;
 use crate::core::claude_sessions::{self, Popout, Session, ShownWindow};
 use crate::core::claude_waits::Ask;
@@ -72,7 +76,7 @@ pub(super) fn publish_chat_windows() {
     if !claude_windows::wanted() {
         return;
     }
-    claude_sessions::read_soon();
+    engine().read_soon();
     let (sessions, popouts) = claude_sessions::sessions();
     let shown = claude_windows_now();
     let by_size = claude_sessions::match_by_size(&shown, &sessions, &popouts);
@@ -102,23 +106,22 @@ pub(super) fn publish_chat_windows() {
         (windows, waits)
     });
     let now = claude_sessions::now_ms();
-    let wanted = sessions
+    let shown: Vec<ChatId> = sessions
         .iter()
-        .filter(|s| !s.cli_session_id.is_empty())
         .filter(|s| {
             claude_windows::of(&windows, &s.id).is_some()
                 || s.last_activity
                     .is_some_and(|at| now.saturating_sub(at) < JOBS_WITHIN_MS)
         })
-        .map(|s| s.cli_session_id.clone())
+        .map(|s| ChatId::new(AGENT, &s.id))
         .collect();
-    claude_jobs::want_for_deck(wanted);
+    engine().watch(&shown);
     claude_windows::publish(windows);
     claude_windows::publish_waits(waits);
     // The window may have closed while this ran: its close cleared the
     // lists first, so clear what was just written.
     if !claude_windows::wanted() {
-        claude_jobs::want_for_deck(Vec::new());
+        engine().watch(&[]);
         claude_windows::publish(Vec::new());
         claude_windows::publish_waits(Vec::new());
     }

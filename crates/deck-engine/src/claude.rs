@@ -1,11 +1,174 @@
 //! The adapter for Claude Code: how its files are read. Its name and its
 //! formats stay inside this module.
+//!
+//! `Claude` owns everything read: the desktop app's session files, the
+//! transcripts of the shown chats, the user's compaction setting and the
+//! counted tokens. Nothing is read until someone asks, and the files are
+//! read on a thread of their own.
+
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 /// The short name of this agent in a `ChatId`.
 pub const AGENT: &str = "claude-code";
 
+mod adapter;
+mod hook;
+pub mod jobs;
 pub mod launches;
+mod links;
 pub mod sessions;
+mod setting;
+#[cfg(test)]
+mod tests;
+mod tools;
 pub mod transcript;
+pub mod transcripts;
 pub mod turns;
 pub mod usage;
+
+pub use adapter::told;
+pub use links::chat_link;
+
+use crate::host::Host;
+use sessions::files::SessionFiles;
+use sessions::{Popout, Session};
+use setting::Setting;
+use transcripts::Transcripts;
+use usage::reader::Reader;
+
+/// Where Claude Code and its desktop app keep their files on this machine.
+/// A place that is None is never read.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Places {
+    /// The desktop app's folder, with the session files.
+    pub app: Option<PathBuf>,
+    /// The `projects` folder, with the transcripts.
+    pub projects: Option<PathBuf>,
+    /// The user's `settings.json`.
+    pub settings: Option<PathBuf>,
+    /// The engine's own file with the tokens counted so far.
+    pub book: Option<PathBuf>,
+}
+
+pub struct Claude {
+    places: Places,
+    host: Arc<dyn Host>,
+    files: SessionFiles,
+    pub transcripts: Transcripts,
+    setting: Setting,
+    /// The one reader of tokens, while someone holds it.
+    tokens: Mutex<Weak<Reader>>,
+    reading: AtomicBool,
+    stop: AtomicBool,
+}
+
+/// Clears the flag when dropped, also when the thread panics.
+struct ClearOnDrop<'a>(&'a AtomicBool);
+
+impl Drop for ClearOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+impl Claude {
+    pub fn new(places: Places, host: Arc<dyn Host>) -> Claude {
+        Claude {
+            places,
+            host,
+            files: SessionFiles::default(),
+            transcripts: Transcripts::default(),
+            setting: Setting::default(),
+            tokens: Mutex::new(Weak::new()),
+            reading: AtomicBool::new(false),
+            stop: AtomicBool::new(false),
+        }
+    }
+
+    /// The sessions read last, without archived ones, and the popped-out
+    /// windows. Empty until the first read has finished.
+    pub fn sessions(&self) -> (Arc<Vec<Session>>, Arc<Vec<Popout>>) {
+        self.files.sessions()
+    }
+
+    /// The sessions read last, archived ones too, that `wanted` picks.
+    pub fn sessions_where(&self, wanted: impl Fn(&Session) -> bool) -> Vec<Session> {
+        self.files.sessions_where(wanted)
+    }
+
+    /// The `cliSessionId` of the chat with this session id, which names its
+    /// transcript. None when the chat is not known or has none yet.
+    fn cli_of(&self, id: &str) -> Option<String> {
+        self.files.cli_of(id)
+    }
+
+    /// Starts reading the files again on a thread of its own, unless a read
+    /// runs now or the last one is younger than `READ_EVERY`. Never waits.
+    pub fn read_soon(self: &Arc<Self>) {
+        if self.places.app.is_none()
+            || self.stop.load(Ordering::SeqCst)
+            || self.files.fresh(self.host.uptime())
+            || self.reading.swap(true, Ordering::AcqRel)
+        {
+            return;
+        }
+        let me = Arc::clone(self);
+        let started = std::thread::Builder::new()
+            .name("claude-sessions".into())
+            .spawn(move || {
+                // Release builds unwind on a panic; without the guard a
+                // panic here would leave `reading` set and stop every later
+                // read.
+                let _done = ClearOnDrop(&me.reading);
+                me.read_now();
+                me.read_transcripts();
+            });
+        if started.is_err() {
+            self.reading.store(false, Ordering::Release);
+        }
+    }
+
+    /// Reads the session files on this thread and waits for it: for a
+    /// command line that runs once (`wincraft tasks list`), never for the UI.
+    pub fn read_now(&self) {
+        if let Some(app) = &self.places.app {
+            self.files.read(app, &*self.host, &self.stop);
+        }
+    }
+
+    /// Reads what was appended to the transcripts of the wanted chats, on
+    /// this thread.
+    pub fn read_transcripts(&self) {
+        if let Some(projects) = &self.places.projects {
+            self.transcripts
+                .refresh(projects, self.host.now_ms(), &self.stop);
+        }
+    }
+
+    /// Ends a read that runs now, and starts none any more.
+    pub fn stop(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+
+    /// The user's `autoCompactWindow`, read at most once a minute.
+    pub fn compact_setting(&self) -> Option<u64> {
+        self.setting
+            .get(self.places.settings.as_deref(), self.host.uptime())
+    }
+
+    /// The reader that counts tokens. It runs while someone holds it: all
+    /// who ask share one, and it stops when the last one lets go.
+    pub fn tokens(&self) -> Option<Arc<Reader>> {
+        let mut shared = self.tokens.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(reader) = shared.upgrade() {
+            return Some(reader);
+        }
+        let projects = self.places.projects.clone()?;
+        let book = self.places.book.clone()?;
+        let reader = Arc::new(Reader::start(projects, book, Arc::clone(&self.host)));
+        *shared = Arc::downgrade(&reader);
+        Some(reader)
+    }
+}

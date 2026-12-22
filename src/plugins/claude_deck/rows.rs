@@ -8,13 +8,14 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
 use std::sync::Arc;
 
+use crate::core::agents::engine;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::context;
 use super::favorites;
 use super::find;
-use super::labels::{chats_label, forks_label, hidden_label, jobs_label, model_label, time_label};
+use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_label};
 use super::marks;
 use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line};
 use super::sections::{COLD_GAP, GROUP_GAP, GROUP_NAME, HEADER};
@@ -345,7 +346,8 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         tags.extend(chat.branch.clone());
     }
     if settings.model {
-        tags.extend(chat.model.as_deref().map(|m| model_label(m).to_string()));
+        let model = chat.model.as_deref();
+        tags.extend(model.map(|m| engine().short_model(&chat.id, m).to_string()));
     }
     let tag = tags.join(" \u{b7} ");
     let name_job = {

@@ -11,7 +11,8 @@
 use serde_json::{json, Value};
 
 use crate::core::agent_door::{self, client, Request};
-use crate::core::claude_sessions;
+use crate::core::agents::engine;
+use crate::core::claude_sessions::now_ms;
 use crate::core::config::{self, PluginConfig};
 use crate::core::quick_pins;
 
@@ -97,13 +98,14 @@ pub struct Known {
 }
 
 fn known_now() -> Vec<Known> {
-    claude_sessions::read_now();
-    claude_sessions::sessions_where(|_| true)
-        .iter()
-        .map(|session| Known {
-            id: session.id.clone(),
-            title: session.title.clone(),
-            fork: session.lineage.parent().is_some(),
+    engine().read_now();
+    engine()
+        .find(|_| true, now_ms())
+        .into_iter()
+        .map(|known| Known {
+            id: known.record.id.to_string(),
+            fork: known.record.parent.is_some(),
+            title: known.record.title,
         })
         .collect()
 }

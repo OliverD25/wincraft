@@ -11,6 +11,7 @@
 //! Needs approval cannot be told: on the PC a hook says so, and nothing is
 //! installed on the servers.
 
+use deck_engine::agent::Last;
 use serde_json::Value;
 
 use crate::core::claude_sessions::Age;
@@ -252,6 +253,7 @@ pub fn chat(
     // it shows as ready, with the time of its last activity.
     let ready = rc && is_cold_idle(mark);
     let mark = if ready { rc_idle(quiet_ms) } else { mark };
+    let last = Last::from(turn.clone());
     // The whole path: the hover panel shows it and "Copy the folder path"
     // copies it.
     let folder = parsed.cwd.clone();
@@ -278,9 +280,9 @@ pub fn chat(
         } else if ready {
             Some(RC_READY.to_string())
         } else {
-            line_text(mark, Some(turn))
+            line_text(mark, Some(&last))
         },
-        full: full_text(mark, Some(turn)),
+        full: full_text(mark, Some(&last)),
         fork: Fork::new(
             raw.file.strip_suffix(".jsonl").unwrap_or_default(),
             parsed

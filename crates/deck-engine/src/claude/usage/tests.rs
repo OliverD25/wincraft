@@ -1,7 +1,8 @@
 use super::parse::{self, Tokens};
 use super::prices;
-use super::state::{FileState, Slot};
+use super::state::FileState;
 use super::tally;
+use crate::time::Slot;
 
 const USAGE: &str = "{\"input_tokens\":2,\"cache_creation_input_tokens\":100,\"cache_read_input_tokens\":1000,\"output_tokens\":50,\"cache_creation\":{\"ephemeral_1h_input_tokens\":100,\"ephemeral_5m_input_tokens\":0},\"iterations\":[{\"input_tokens\":2}]}";
 

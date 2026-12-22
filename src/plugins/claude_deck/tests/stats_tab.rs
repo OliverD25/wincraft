@@ -4,8 +4,7 @@
 use egui::Key;
 
 use super::deck::{sample, Deck};
-use crate::core::claude_usage::tally::ModelUse;
-use crate::core::claude_usage::{ChatUse, Progress, Snapshot, Span, Tokens};
+use crate::core::claude_usage::{ChatUse, ModelUse, Progress, Snapshot, Span, Tokens};
 use crate::plugins::claude_deck::news::Tab;
 use crate::plugins::claude_deck::stats::{view, Spans};
 use crate::plugins::claude_deck::token_mark::{Counts, Style};

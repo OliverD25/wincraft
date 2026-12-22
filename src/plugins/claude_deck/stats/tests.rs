@@ -2,8 +2,9 @@ use std::collections::HashMap;
 
 use egui::{pos2, Rect};
 
-use crate::core::claude_usage::tally::ModelUse;
-use crate::core::claude_usage::{ChatUse, Snapshot, Span, Tokens};
+use deck_engine::engine::Engine;
+
+use crate::core::claude_usage::{ChatUse, ModelUse, Snapshot, Span, Tokens};
 use crate::plugins::claude_deck::model::{Chat, Mark};
 use crate::plugins::claude_deck::store::{Group, Saved};
 
@@ -178,7 +179,7 @@ fn the_reader_never_starts_in_tests_and_the_bars_come_from_the_summary() {
         bar_on: true,
         ..StatsUi::default()
     };
-    stats.tick(&[], false);
+    stats.tick(&Engine::new(Vec::new()), false);
     assert!(!stats.is_reading(), "tests never read the user's chats");
     stats.set_latest(Snapshot {
         week: week(),

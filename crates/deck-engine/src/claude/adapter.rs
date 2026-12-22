@@ -1,0 +1,156 @@
+//! Claude Code as the engine sees it. A chat's id is its session file's
+//! `local_` id. Its transcript, its hook events and its tokens go by
+//! another id, the `cliSessionId`; that link stays inside this adapter.
+
+use std::sync::Arc;
+
+use super::sessions::{activity, Session};
+use super::turns::{context, Turn};
+use super::{hook, links, tools, Claude, AGENT};
+use crate::agent::event::Event;
+use crate::agent::tokens::TokenCount;
+use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, Told};
+use crate::chats::Fork;
+
+impl From<Turn> for Last {
+    fn from(turn: Turn) -> Last {
+        Last {
+            end: turn.end,
+            text: turn.text,
+            question: turn.question,
+            tool: turn.tool.as_deref().map(tools::words),
+            ssh: turn.ssh,
+        }
+    }
+}
+
+/// What the files tell about a chat beyond its record: its last turn, its
+/// running jobs (how many, the oldest's start) and the user's compaction
+/// setting.
+pub fn told(
+    session: &Session,
+    turn: Option<Turn>,
+    jobs: (usize, Option<u64>),
+    setting: Option<u64>,
+    now: u64,
+) -> Told {
+    let transcript = turn.as_ref().map(Turn::transcript).unwrap_or_default();
+    Told {
+        activity: activity(session, jobs, transcript.at(now)),
+        context: turn.as_ref().and_then(|turn| {
+            context::fill(&turn.context, setting, session.lineage.model.as_deref())
+        }),
+        last: turn.map(Last::from),
+        asked_at: session.latest_user,
+        turned_at: session.last_turn_edge,
+        focused_at: session.lineage.last_focused,
+        fork: session.fork(),
+    }
+}
+
+impl Claude {
+    fn chat(&self, session: &Session, setting: Option<u64>, now: u64) -> AgentChat {
+        let cli = &session.cli_session_id;
+        AgentChat {
+            record: session.record(),
+            told: told(
+                session,
+                self.transcripts.turn(cli),
+                self.transcripts.running(cli, now),
+                setting,
+                now,
+            ),
+        }
+    }
+}
+
+impl Agent for Claude {
+    fn name(&self) -> &'static str {
+        AGENT
+    }
+
+    fn shown_name(&self) -> &'static str {
+        "Claude Code"
+    }
+
+    fn read_soon(self: Arc<Self>) {
+        Claude::read_soon(&self);
+    }
+
+    fn read_now(&self) {
+        Claude::read_now(self);
+    }
+
+    fn stop(&self) {
+        Claude::stop(self);
+    }
+
+    fn chats(&self, now: u64) -> Vec<AgentChat> {
+        let setting = self.compact_setting();
+        let (sessions, _) = self.sessions();
+        sessions
+            .iter()
+            .map(|session| self.chat(session, setting, now))
+            .collect()
+    }
+
+    fn find(&self, wanted: &dyn Fn(&str) -> bool, now: u64) -> Vec<AgentChat> {
+        let setting = self.compact_setting();
+        self.sessions_where(|session| wanted(&session.id))
+            .iter()
+            .map(|session| self.chat(session, setting, now))
+            .collect()
+    }
+
+    fn watch(&self, ids: &[&str]) {
+        let wanted = ids.iter().filter_map(|id| self.cli_of(id)).collect();
+        self.transcripts.want_for_deck(wanted);
+    }
+
+    /// The desktop app's own ids. A chat on a server (`<server>/<file>`) and
+    /// a fork in a terminal (`fork/<id>`) are not in its files.
+    fn is_here(&self, id: &str) -> bool {
+        id.starts_with(links::PREFIX)
+    }
+
+    fn chat_of(&self, session: &str) -> Option<String> {
+        let (sessions, _) = self.sessions();
+        sessions
+            .iter()
+            .rev()
+            .find(|known| !session.is_empty() && known.cli_session_id == session)
+            .map(|known| known.id.clone())
+    }
+
+    fn replies(&self, id: &str) -> Option<Arc<Vec<Reply>>> {
+        self.transcripts.replies(&self.cli_of(id)?)
+    }
+
+    fn launches(&self, id: &str) -> Option<Arc<Vec<Launch>>> {
+        self.transcripts.launches(&self.cli_of(id)?)
+    }
+
+    fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
+        let reader = Claude::tokens(self)?;
+        Some(reader)
+    }
+
+    fn short_model<'a>(&self, model: &'a str) -> &'a str {
+        model.strip_prefix("claude-").unwrap_or(model)
+    }
+
+    fn event(&self, input: &str) -> Option<Event> {
+        hook::event(input)
+    }
+
+    fn open(&self, id: &str) -> Option<Open> {
+        links::chat_link(id).map(Open::Link)
+    }
+
+    fn fork(&self, fork: &Fork, new_session: &str) -> Option<Command> {
+        Some(links::fork(fork, new_session))
+    }
+}
+
+#[cfg(test)]
+mod tests;

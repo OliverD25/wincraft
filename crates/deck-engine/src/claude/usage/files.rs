@@ -10,9 +10,9 @@ use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
 
-pub use deck_engine::claude::usage::state::{FileState, Slot};
-
 use super::parse;
+use super::state::FileState;
+use crate::time::Slot;
 
 /// A transcript found on disk.
 #[derive(Clone, Debug, PartialEq, Eq)]

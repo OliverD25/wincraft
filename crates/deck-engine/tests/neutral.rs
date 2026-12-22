@@ -1,5 +1,6 @@
 //! The engine's one rule, checked in its source: no Windows code, and no
-//! agent tool's name outside that tool's adapter.
+//! agent tool's name outside that tool's adapter. It also reads no
+//! environment variable: the app says where the files are.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,6 +11,9 @@ const ADAPTERS: [&str; 1] = ["claude"];
 const AGENTS: [&str; 2] = ["claude", "codex"];
 /// What only Windows code needs.
 const WINDOWS: [&str; 3] = ["windows_sys", "windows-sys", "os::windows"];
+
+/// How a program reads its environment.
+const ENVIRONMENT: [&str; 1] = ["env::var"];
 
 /// The lines that may name an agent: file, line, and why.
 const ALLOWED: [(&str, &str, &str); 2] = [
@@ -92,6 +96,15 @@ fn there_is_no_windows_code() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
     let manifest = fs::read_to_string(manifest).expect("Cargo.toml");
     assert!(hits("Cargo.toml", &manifest, &WINDOWS).is_empty());
+}
+
+#[test]
+fn it_reads_no_environment_variable() {
+    let found: Vec<String> = sources()
+        .iter()
+        .flat_map(|(file, text)| hits(file, text, &ENVIRONMENT))
+        .collect();
+    assert!(found.is_empty(), "{}", found.join("\n"));
 }
 
 #[test]

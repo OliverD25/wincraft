@@ -12,7 +12,9 @@ use std::sync::{Arc, Mutex};
 
 use egui::{pos2, vec2, Color32, Galley, Id, Painter, Rect, Response, Shape, Stroke, StrokeKind};
 
-use crate::core::claude_sessions::{self, Session};
+use deck_engine::agent::AgentChat;
+
+use crate::core::agents::engine;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
@@ -34,8 +36,6 @@ pub const ARCHIVED_TAG: &str = "archived";
 pub const NOT_FOUND_TAG: &str = "not found";
 pub const ARCHIVED_LINE: &str = "Always kept \u{b7} archived in the Claude app";
 pub const NOT_FOUND_LINE: &str = "Always kept \u{b7} not found in the Claude app";
-/// The id prefix of a chat of the Claude app on this PC.
-const PC_PREFIX: &str = "local_";
 
 /// The small grey tag after the bookmark.
 pub fn tag(away: Away) -> &'static str {
@@ -100,20 +100,22 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
     }
 }
 
-/// The kept chats of the Claude app on this PC that are not listed now.
+/// The kept chats of the agents on this PC that are not listed now.
 /// Server chats come from their servers, and forks in a terminal are
 /// never kept.
 pub fn missing(chats: &[Chat], kept: &BTreeMap<String, String>) -> HashSet<String> {
     let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
     kept.keys()
-        .filter(|id| id.starts_with(PC_PREFIX) && !listed.contains(id.as_str()))
+        .filter(|id| !listed.contains(id.as_str()) && engine().is_here(&id.as_str().into()))
         .cloned()
         .collect()
 }
 
-/// The sessions the app archived among these missing kept chats.
-pub fn archived_sessions(missing: &HashSet<String>) -> Vec<Session> {
-    claude_sessions::sessions_where(|session| session.archived && missing.contains(&session.id))
+/// The chats their app archived among these missing kept chats.
+pub fn archived_chats(missing: &HashSet<String>, now: u64) -> Vec<AgentChat> {
+    let mut found = engine().find(|id| missing.contains(id), now);
+    found.retain(|known| known.record.archived);
+    found
 }
 
 /// Adds the rows of the missing kept chats: `archived` are the rows the

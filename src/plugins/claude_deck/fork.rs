@@ -1,6 +1,6 @@
 //! "Fork in a terminal": opens a terminal that starts a fork of a chat,
-//! `claude --resume <session id> --fork-session`. The fork is a new chat
-//! with the whole history. The chat it came from is not changed.
+//! with the command its agent gives. The fork is a new chat with the whole
+//! history. The chat it came from is not changed.
 //! The server version lives in `servers/terminal.rs`.
 
 use std::os::windows::process::CommandExt;
@@ -9,54 +9,40 @@ use std::process::Command;
 
 use windows_sys::Win32::System::Threading::CREATE_NEW_CONSOLE;
 
+use crate::core::agents::engine;
 use crate::core::instance;
 
+use deck_engine::agent::Command as AgentCommand;
 pub use deck_engine::chats::{valid_id, Fork};
 
 use super::forks::Launch;
 
-/// The arguments of claude for a fork. `--session-id` names the new chat,
-/// so WinCraft knows which transcript is the fork.
-pub fn claude_args(session: &str, new_id: &str) -> Vec<String> {
-    [
-        "--resume",
-        session,
-        "--fork-session",
-        "--session-id",
-        new_id,
-    ]
-    .map(str::to_string)
-    .to_vec()
-}
-
 /// The arguments of Windows Terminal: a new window with a fixed title, its
-/// folder, then the claude command.
-pub fn wt_args(fork: &Fork, claude: &str, launch: &Launch) -> Vec<String> {
+/// folder, then the agent's command, whose program is at `program`.
+pub fn wt_args(command: &AgentCommand, program: &str, launch: &Launch) -> Vec<String> {
     let mut args = launch.wt_prefix();
-    args.extend(["-d".to_string(), fork.folder.clone(), claude.to_string()]);
-    args.extend(claude_args(&fork.session, &launch.id));
+    if let Some(folder) = &command.folder {
+        args.extend(["-d".to_string(), folder.clone()]);
+    }
+    args.push(program.to_string());
+    args.extend(command.args.iter().cloned());
     args
 }
 
-/// `claude.exe` on PATH, else in `%USERPROFILE%\.local\bin`.
-fn claude_program() -> String {
+/// `<name>.exe` on PATH, else in `%USERPROFILE%\.local\bin`.
+fn find_program(name: &str) -> String {
+    let exe = format!("{name}.exe");
     let on_path = std::env::var_os("PATH").and_then(|path| {
         std::env::split_paths(&path)
-            .map(|dir| dir.join("claude.exe"))
+            .map(|dir| dir.join(&exe))
             .find(|file| file.is_file())
     });
     let home = std::env::var_os("USERPROFILE")
-        .map(|home| {
-            PathBuf::from(home)
-                .join(".local")
-                .join("bin")
-                .join("claude.exe")
-        })
+        .map(|home| PathBuf::from(home).join(".local").join("bin").join(&exe))
         .filter(|file| file.is_file());
-    on_path.or(home).map_or_else(
-        || "claude.exe".to_string(),
-        |file| file.display().to_string(),
-    )
+    on_path
+        .or(home)
+        .map_or(exe, |file| file.display().to_string())
 }
 
 /// Opens the terminal. A test copy of WinCraft opens nothing. `parent` is
@@ -70,11 +56,18 @@ pub fn open(fork: &Fork, parent: &str, parent_title: &str) {
         log::info!("read-only test instance: forking a chat skipped");
         return;
     }
-    let claude = claude_program();
     let launch = Launch::new(parent_title);
+    let new_id = launch
+        .as_ref()
+        .map_or_else(|| fork.session.clone(), |launch| launch.id.clone());
+    let Some(command) = engine().fork(&parent.into(), fork, &new_id) else {
+        log::warn!("Fleet: this chat's agent cannot fork it in a terminal");
+        return;
+    };
+    let program = find_program(&command.program);
     if let Some(launch) = &launch {
         let opened = Command::new("wt.exe")
-            .args(wt_args(fork, &claude, launch))
+            .args(wt_args(&command, &program, launch))
             .spawn();
         if opened.is_ok() {
             launch.remember(parent, &fork.folder, None);
@@ -82,9 +75,8 @@ pub fn open(fork: &Fork, parent: &str, parent_title: &str) {
         }
     }
     // The console has no title ClaudeDeck can find, so it gets no row.
-    let new_id = launch.map_or_else(|| fork.session.clone(), |launch| launch.id);
-    let console = Command::new(&claude)
-        .args(claude_args(&fork.session, &new_id))
+    let console = Command::new(&program)
+        .args(&command.args)
         .current_dir(&fork.folder)
         .creation_flags(CREATE_NEW_CONSOLE)
         .spawn();
@@ -104,8 +96,9 @@ mod tests {
     fn windows_terminal_gets_a_new_window_a_title_and_the_new_session_id() {
         let fork = Fork::new(ID, Some("C:/Dev/app")).unwrap();
         let launch = Launch::with_id(NEW, "Chat");
+        let command = engine().fork(&"local_a".into(), &fork, NEW).unwrap();
         assert_eq!(
-            wt_args(&fork, "C:/bin/claude.exe", &launch),
+            wt_args(&command, "C:/bin/claude.exe", &launch),
             [
                 "-w",
                 "new",
@@ -121,14 +114,6 @@ mod tests {
                 "--session-id",
                 NEW,
             ]
-        );
-    }
-
-    #[test]
-    fn the_console_fallback_runs_the_same_claude_command() {
-        assert_eq!(
-            claude_args(ID, NEW),
-            ["--resume", ID, "--fork-session", "--session-id", NEW]
         );
     }
 }

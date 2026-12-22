@@ -7,8 +7,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use deck_engine::agent::{Last, Tool};
+
 use crate::core::claude_sessions::Age;
-use crate::core::claude_turns::{End, SshCall, Turn};
+use crate::core::claude_turns::{End, SshCall};
 use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::model::{Chat, Mark, DAY_MS};
 
@@ -274,16 +276,16 @@ fn working(id: &str) -> Chat {
     }
 }
 
-fn ssh_turn(hosts: &[&str], command: &str) -> Turn {
-    Turn {
+fn ssh_turn(hosts: &[&str], command: &str) -> Last {
+    Last {
         end: End::ToolCalled,
-        tool: Some("Bash".to_string()),
+        tool: Some(Tool::default()),
         ssh: Some(SshCall {
             hosts: hosts.iter().map(|h| h.to_string()).collect(),
             command: command.to_string(),
             at: Some(NOW - 240_000),
         }),
-        ..Turn::default()
+        ..Last::default()
     }
 }
 
@@ -326,10 +328,10 @@ fn no_wait_without_a_foreground_ssh_to_a_listed_server() {
     let chat = data::waits_on_server(working("a"), Some(&other), &aliases, &mut waits);
     assert_eq!(chat.mark, Mark::Working);
     // No ssh call kept: a background job or another command.
-    let plain = Turn {
+    let plain = Last {
         end: End::ToolCalled,
-        tool: Some("Bash".to_string()),
-        ..Turn::default()
+        tool: Some(Tool::default()),
+        ..Last::default()
     };
     let chat = data::waits_on_server(working("b"), Some(&plain), &aliases, &mut waits);
     assert_eq!(chat.mark, Mark::Working);

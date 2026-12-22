@@ -4,49 +4,9 @@
 
 use std::collections::HashMap;
 
-use super::parse::Tokens;
 use super::prices;
 use super::state::FileState;
-
-/// One chat's use in a span. Its subagents are in it, and also apart.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ChatUse {
-    /// The Claude Code session id.
-    pub session: String,
-    /// The project folder's name under `projects`.
-    pub folder: String,
-    pub tokens: Tokens,
-    pub weight: f64,
-    pub subagent_tokens: Tokens,
-    pub subagent_weight: f64,
-    /// The context of its last reply, any time in the last days.
-    pub context: Option<u64>,
-    /// Some tokens are of a model the price table does not know.
-    pub other_model: bool,
-    /// The chat's weight per model id, subagents in it, biggest first.
-    pub models: Vec<(String, f64)>,
-}
-
-/// One model's use in a span.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ModelUse {
-    pub model: String,
-    pub tokens: Tokens,
-    pub weight: f64,
-    pub known: bool,
-}
-
-/// The sums of one span, biggest first.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Span {
-    pub chats: Vec<ChatUse>,
-    pub models: Vec<ModelUse>,
-    /// Each day of the span, oldest first, with its weight.
-    pub days: Vec<(i32, f64)>,
-    pub hours: [f64; 24],
-    pub tokens: Tokens,
-    pub weight: f64,
-}
+pub use crate::agent::tokens::{ChatUse, ModelUse, Span};
 
 /// Sums the buckets of days `first..=last`.
 pub fn span<'a>(files: impl Iterator<Item = &'a FileState>, first: i32, last: i32) -> Span {

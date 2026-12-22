@@ -10,7 +10,7 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
-use crate::core::claude_turns::{Tail, Turn};
+use crate::claude::turns::{Tail, Turn};
 
 /// How much of a transcript's end the quick look reads.
 pub const QUICK_BYTES: u64 = 1024 * 1024;
@@ -47,7 +47,7 @@ pub fn turn_of(bytes: &[u8], cut: bool) -> Option<Turn> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::claude_turns::End;
+    use crate::claude::turns::End;
 
     fn said(text: &str) -> String {
         format!(

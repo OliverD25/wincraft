@@ -160,16 +160,3 @@ fn the_saved_size_is_scaled_by_the_monitor() {
         vec![(7, "local_A".to_string())]
     );
 }
-
-#[test]
-fn the_reading_flag_is_cleared_when_the_read_panics() {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static FLAG: AtomicBool = AtomicBool::new(true);
-    let result = std::thread::spawn(|| {
-        let _done = read::ClearOnDrop(&FLAG);
-        panic!("a bad session file");
-    })
-    .join();
-    assert!(result.is_err());
-    assert!(!FLAG.load(Ordering::Acquire));
-}

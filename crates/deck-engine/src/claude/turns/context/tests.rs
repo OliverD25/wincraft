@@ -1,7 +1,7 @@
 use super::*;
 use crate::claude::turns::Tail;
 
-// Records in the key order the app writes them (see `claude_turns`).
+// Records in the key order the app writes them (see `turns`).
 
 fn assistant(model: &str, usage: &str) -> String {
     format!(

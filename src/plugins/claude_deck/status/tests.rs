@@ -1,6 +1,9 @@
+use deck_engine::claude::told;
+
 use super::super::data;
 use super::*;
-use crate::core::claude_sessions::Lineage;
+use crate::core::claude_sessions::{Lineage, Session};
+use crate::core::claude_turns::Turn;
 
 const MIN: u64 = 60_000;
 const NOW: u64 = 1_000 * 24 * 60 * MIN;
@@ -53,12 +56,41 @@ fn turn(end: End, text: Option<&str>) -> Turn {
     }
 }
 
-fn watching(turn: Option<&Turn>, since: u64, looked: Option<u64>) -> Evidence<'_> {
-    Evidence {
+/// What the tests give a chat: its last turn, and what ClaudeDeck saw.
+#[derive(Clone, Copy, Default)]
+struct Given<'a> {
+    turn: Option<&'a Turn>,
+    watching_since: Option<u64>,
+    looked_at: Option<u64>,
+}
+
+fn watching(turn: Option<&Turn>, since: u64, looked: Option<u64>) -> Given<'_> {
+    Given {
         turn,
         watching_since: Some(since),
         looked_at: looked,
     }
+}
+
+/// `status::refine` for a session of the Claude app.
+fn refine(chat: Chat, session: &Session, given: &Given) -> Chat {
+    let known = AgentChat {
+        record: session.record(),
+        told: told(session, given.turn.cloned(), (0, None), None, NOW),
+    };
+    let evidence = Evidence {
+        watching_since: given.watching_since,
+        looked_at: given.looked_at,
+    };
+    super::refine(chat, &known, &evidence)
+}
+
+fn line_text(mark: Mark, turn: Option<&Turn>) -> Option<String> {
+    super::line_text(mark, turn.cloned().map(Last::from).as_ref())
+}
+
+fn full_text(mark: Mark, turn: Option<&Turn>) -> Option<String> {
+    super::full_text(mark, turn.cloned().map(Last::from).as_ref())
 }
 
 const IDLE: Mark = Mark::Idle(Age::Fresh);
@@ -107,9 +139,9 @@ fn a_turn_that_ended_before_watching_stays_idle() {
     let late = watching(Some(&reply), NOW - 5 * MIN, None);
     assert_eq!(refine(chat(IDLE), &ended, &late).mark, IDLE);
     // Not watching at all.
-    let blind = Evidence {
+    let blind = Given {
         turn: Some(&reply),
-        ..Evidence::default()
+        ..Given::default()
     };
     assert_eq!(refine(chat(IDLE), &ended, &blind).mark, IDLE);
     // No end time: cannot tell.
@@ -243,14 +275,14 @@ fn the_window_in_front_is_noted_from_the_first_look() {
         },
     ];
     let mut seen = Seen::default();
-    assert_eq!(seen.evidence("local_a", None).watching_since, None);
+    assert_eq!(seen.evidence("local_a").watching_since, None);
     seen.note(&windows, 0, 100);
     seen.note(&windows, 5, 200);
     seen.note(&windows, 99, 300);
-    let a = seen.evidence("local_a", None);
+    let a = seen.evidence("local_a");
     assert_eq!(a.watching_since, Some(100));
     assert_eq!(a.looked_at, Some(200));
-    assert_eq!(seen.evidence("local_b", None).looked_at, None);
+    assert_eq!(seen.evidence("local_b").looked_at, None);
 }
 
 #[test]
@@ -279,24 +311,24 @@ fn an_open_turn_in_the_transcript_means_working_even_when_the_file_says_idle() {
     let now_working = session(MIN);
     for end in [End::ToolCalled, End::ToolDone, End::UserMessage] {
         let open = turn(end, Some("Both fixes are pushed."));
-        let evidence = Evidence {
+        let evidence = Given {
             turn: Some(&open),
-            ..Evidence::default()
+            ..Given::default()
         };
         let got = refine(chat(fresh), &now_working, &evidence);
         assert_eq!(got.mark, Mark::Working, "{end:?}");
         assert_eq!(got.since, now_working.latest_user);
     }
     let replied = turn(End::Replied, Some("Done."));
-    let evidence = Evidence {
+    let evidence = Given {
         turn: Some(&replied),
-        ..Evidence::default()
+        ..Given::default()
     };
     assert_eq!(refine(chat(fresh), &now_working, &evidence).mark, fresh);
     let cut_off = turn(End::ToolCalled, None);
-    let evidence = Evidence {
+    let evidence = Given {
         turn: Some(&cut_off),
-        ..Evidence::default()
+        ..Given::default()
     };
     let old = Mark::Idle(Age::Cooling);
     assert_eq!(

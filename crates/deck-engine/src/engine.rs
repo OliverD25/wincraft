@@ -1,0 +1,119 @@
+//! The engine: all agent tools of one machine behind one door. It asks each
+//! tool's adapter and puts the answers side by side, with every chat under
+//! its `ChatId`.
+
+use std::sync::Arc;
+
+use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply};
+use crate::chats::{ChatId, Fork};
+
+pub struct Engine {
+    agents: Vec<Arc<dyn Agent>>,
+}
+
+impl Engine {
+    pub fn new(agents: Vec<Arc<dyn Agent>>) -> Engine {
+        Engine { agents }
+    }
+
+    pub fn agents(&self) -> &[Arc<dyn Agent>] {
+        &self.agents
+    }
+
+    /// The tool this chat belongs to; None for one that is not connected.
+    pub fn agent(&self, chat: &ChatId) -> Option<&Arc<dyn Agent>> {
+        let name = chat.agent();
+        self.agents.iter().find(|agent| agent.name() == name)
+    }
+
+    /// Starts reading what changed. Never waits.
+    pub fn read_soon(&self) {
+        for agent in &self.agents {
+            Arc::clone(agent).read_soon();
+        }
+    }
+
+    /// Reads the chats on this thread, for a command that runs once.
+    pub fn read_now(&self) {
+        for agent in &self.agents {
+            agent.read_now();
+        }
+    }
+
+    /// The chats of every tool as read last, without archived ones.
+    pub fn chats(&self, now: u64) -> Vec<AgentChat> {
+        self.agents
+            .iter()
+            .flat_map(|agent| agent.chats(now))
+            .collect()
+    }
+
+    /// The chats, archived ones too, whose key `wanted` picks.
+    pub fn find(&self, wanted: impl Fn(&str) -> bool, now: u64) -> Vec<AgentChat> {
+        self.agents
+            .iter()
+            .flat_map(|agent| {
+                let name = agent.name();
+                agent.find(&|id| wanted(ChatId::new(name, id).key()), now)
+            })
+            .collect()
+    }
+
+    /// Tells each tool which of its chats the deck shows now.
+    pub fn watch(&self, chats: &[ChatId]) {
+        for agent in &self.agents {
+            let name = agent.name();
+            let ids: Vec<&str> = chats
+                .iter()
+                .filter(|chat| chat.agent() == name)
+                .map(ChatId::id)
+                .collect();
+            agent.watch(&ids);
+        }
+    }
+
+    /// Whether a connected tool keeps this chat on this machine.
+    pub fn is_here(&self, chat: &ChatId) -> bool {
+        self.agent(chat)
+            .is_some_and(|agent| agent.is_here(chat.id()))
+    }
+
+    /// The chat with this session id.
+    pub fn chat_of(&self, session: &str) -> Option<ChatId> {
+        self.agents.iter().find_map(|agent| {
+            let id = agent.chat_of(session)?;
+            Some(ChatId::new(agent.name(), &id))
+        })
+    }
+
+    pub fn replies(&self, chat: &ChatId) -> Option<Arc<Vec<Reply>>> {
+        self.agent(chat)?.replies(chat.id())
+    }
+
+    pub fn launches(&self, chat: &ChatId) -> Option<Arc<Vec<Launch>>> {
+        self.agent(chat)?.launches(chat.id())
+    }
+
+    pub fn short_model<'a>(&self, chat: &ChatId, model: &'a str) -> &'a str {
+        self.agent(chat)
+            .map_or(model, |agent| agent.short_model(model))
+    }
+
+    pub fn open(&self, chat: &ChatId) -> Option<Open> {
+        self.agent(chat)?.open(chat.id())
+    }
+
+    /// The command that forks this chat in a terminal.
+    pub fn fork(&self, chat: &ChatId, fork: &Fork, new_session: &str) -> Option<Command> {
+        self.agent(chat)?.fork(fork, new_session)
+    }
+}
+
+/// A read under way holds its adapter, so it must be told to end.
+impl Drop for Engine {
+    fn drop(&mut self) {
+        for agent in &self.agents {
+            agent.stop();
+        }
+    }
+}

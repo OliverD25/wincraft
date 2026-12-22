@@ -3,8 +3,9 @@
 //! small usage object. A line of another shape, or a broken one, is no
 //! reply: it is skipped, never an error.
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
+pub use crate::agent::tokens::Tokens;
 use crate::claude::transcript::timestamp_ms;
 
 use super::prices;
@@ -13,50 +14,7 @@ use super::prices;
 const HEAD: usize = 800;
 const USAGE_KEY: &str = "\"usage\":{";
 
-/// Tokens of the four kinds. `write_1h` is the part of `write` that went
-/// to the 1-hour cache, which costs more.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Tokens {
-    #[serde(rename = "i", default)]
-    pub input: u64,
-    #[serde(rename = "o", default)]
-    pub output: u64,
-    #[serde(rename = "r", default)]
-    pub read: u64,
-    #[serde(rename = "w", default)]
-    pub write: u64,
-    #[serde(rename = "w1", default)]
-    pub write_1h: u64,
-}
-
 impl Tokens {
-    pub fn add(&mut self, other: &Tokens) {
-        self.input += other.input;
-        self.output += other.output;
-        self.read += other.read;
-        self.write += other.write;
-        self.write_1h += other.write_1h;
-    }
-
-    pub fn take(&mut self, other: &Tokens) {
-        self.input = self.input.saturating_sub(other.input);
-        self.output = self.output.saturating_sub(other.output);
-        self.read = self.read.saturating_sub(other.read);
-        self.write = self.write.saturating_sub(other.write);
-        self.write_1h = self.write_1h.saturating_sub(other.write_1h);
-    }
-
-    /// Every token, each kind once.
-    pub fn total(&self) -> u64 {
-        self.input + self.output + self.read + self.write
-    }
-
-    /// The context the request was sent with: input, cache read and cache
-    /// write.
-    pub fn context(&self) -> u64 {
-        self.input + self.read + self.write
-    }
-
     /// The tokens weighed by the model's price, in dollars. Only compared
     /// with other weights, never shown.
     pub fn weight(&self, model: &str) -> f64 {

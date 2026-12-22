@@ -17,6 +17,10 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use deck_engine::agent::AgentChat;
+use deck_engine::chats::{Activity, Doing};
+
+use crate::core::agents::engine;
 use crate::core::claude_sessions;
 use crate::search::{Action, Choice, Context, Glyph, IconRef, Query, ResultItem, SearchProvider};
 use crate::ui::fuzzy;
@@ -362,21 +366,22 @@ impl Chats {
             return;
         }
         drop(state);
-        claude_sessions::read_soon();
+        engine().read_soon();
         let saved = self
             .saved
             .get_or_insert_with(|| store::load(&store::path()).start().0);
-        let (sessions, _) = claude_sessions::sessions();
         let cold_ms = settings.cold_ms();
-        let row = |session: &claude_sessions::Session| {
-            let turn = crate::core::claude_jobs::turn(&session.cli_session_id);
-            let transcript = turn.map(|turn| turn.transcript()).unwrap_or_default();
-            model::chat_after(session, None, (0, None), (now, cold_ms), transcript)
-        };
-        let mut chats: Vec<Chat> = sessions.iter().map(row).collect();
+        let known = engine().chats(now);
+        let mut chats: Vec<Chat> = known
+            .iter()
+            .map(|known| without_window(known, (now, cold_ms)))
+            .collect();
         let missing = keep::missing(&chats, &saved.kept);
-        if !sessions.is_empty() && !missing.is_empty() {
-            let archived = keep::archived_sessions(&missing).iter().map(row).collect();
+        if !known.is_empty() && !missing.is_empty() {
+            let archived = keep::archived_chats(&missing, now)
+                .iter()
+                .map(|known| without_window(known, (now, cold_ms)))
+                .collect();
             keep::add_rows(&mut chats, archived, &missing, &saved.kept);
         }
         self.chats = from_chats(&chats, &Archived::new(), saved, &settings, now);
@@ -412,6 +417,20 @@ impl Chats {
         store::save(&path, &saved);
         self.saved = Some(saved);
     }
+}
+
+/// A chat while ClaudeDeck's window is closed. Its running jobs are not
+/// followed then, so a chat whose turn is over counts as idle.
+fn without_window(known: &AgentChat, times: (u64, u64)) -> Chat {
+    let mut known = known.clone();
+    let activity = &mut known.told.activity;
+    if activity.doing == Some(Doing::Background) {
+        *activity = Activity {
+            doing: Some(Doing::Idle),
+            ..Activity::default()
+        };
+    }
+    model::chat_of(&known, None, times)
 }
 
 impl SearchProvider for Chats {

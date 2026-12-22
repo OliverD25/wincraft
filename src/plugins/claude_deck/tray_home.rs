@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use crate::core::plugin_tray::OwnTray;
 use crate::core::traits::WinCraftPlugin;
 use crate::core::tray::MenuItem;
-use crate::core::{claude_jobs, claude_sessions, claude_windows, host, windows_list};
+use crate::core::{agents::engine, claude_sessions, claude_windows, host, windows_list};
 use crate::ui::reveal::{self, Reveal};
 
 use super::front;
@@ -143,7 +143,7 @@ impl ClaudeDeck {
             state.servers = Deck::default();
         }
         claude_windows::set_wanted(false);
-        claude_jobs::want_for_deck(Vec::new());
+        engine().watch(&[]);
         claude_windows::publish(Vec::new());
     }
 
