@@ -235,6 +235,7 @@ fn page(mode: ThemeChoice) {
             let from = if scene == "walk" { "parts" } else { scene };
             let mut deck = deck(from, mode, None);
             deck.settings.model = true;
+            deck.state.news.count = deck.state.chats.iter().filter(|chat| chat.news).count();
             // The Fleet app has no QuickJump.
             deck.settings.quick_numbers = false;
             if scene == "mini" {
