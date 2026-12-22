@@ -222,6 +222,8 @@ pub enum HostSetting {
     /// General's "Let agents change WinCraft". Only the person can set it:
     /// the agent door refuses `wincraft.agent_door`.
     AgentDoor(bool),
+    /// "Show the chat list in WinCraft", on the list's own page.
+    ChatList(bool),
 }
 
 /// One window in the Arrange strip.
@@ -956,6 +958,9 @@ pub struct PluginInfo {
     pub enabled: bool,
     /// Switched on, but the app that is only this plugin runs it now.
     pub stepped_back: bool,
+    /// Switched on, but the chat list is off in this app: what is here is
+    /// the link to the other app, whether that runs or not.
+    pub list_off: bool,
     pub config_path: PathBuf,
     pub hotkeys: Vec<HotkeyInfo>,
     pub fields: Vec<FieldInfo>,
@@ -967,7 +972,7 @@ pub struct PluginInfo {
 impl PluginInfo {
     /// What the plugin's switch shows.
     pub fn switched_on(&self) -> bool {
-        self.enabled || self.stepped_back
+        self.enabled || self.stepped_back || self.list_off
     }
 }
 

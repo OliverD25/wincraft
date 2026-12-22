@@ -130,3 +130,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | claude-deck | WinCraft tells you when Fleet closed and its program file is gone, and where to look in Windows Security | 1bd6be83 | open
 - 2026-12-22 | claude-deck | the chat list works with a newer Claude app that keeps its files in another folder; before, it was empty | a17b1374 | open
 - 2026-12-22 | claude-deck | the window says which one you use, Fleet or WinCraft Chats, with its icon and name at the top; a button in WinCraft Chats opens or installs the Fleet app | 1f4038c7 | open
+- 2026-12-23 | claude-deck | the chat list is now only in the Fleet app: Win+Alt+X, the palette and the tray menu of WinCraft open Fleet or offer to install it, and one switch in the settings brings the list back into WinCraft | HASH | open

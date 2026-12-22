@@ -235,13 +235,15 @@ fn an_agent_reaches_the_tools_settings_and_the_apps_own() {
 
 /// What WinCraft says about the Fleet app itself. Everything else in it that
 /// says "Fleet" would give its own list the name of that app.
-const ABOUT_THE_APP: [&str; 6] = [
+const ABOUT_THE_APP: [&str; 8] = [
     "Update Fleet",
     "Fleet checks now and installs a newer version at once",
     "Open the Fleet app",
     "Install the Fleet app",
     "Opens Fleet, the chat list as an app of its own. The list in WinCraft closes while it runs.",
     "Downloads Fleet, the chat list as an app of its own, and starts it. The list in WinCraft closes while it runs.",
+    crate::core::registry::CHAT_LIST_HELP,
+    "It is in the app Fleet now;",
 ];
 
 #[test]

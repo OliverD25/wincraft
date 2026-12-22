@@ -648,6 +648,12 @@ That is also why the README of `OliverD25/fleet` links to
 newest `fleet.exe` that answers. It needs a tag `v<version>` and a file named
 `fleet.exe`. Check the address after a release, and after one was hidden.
 
+WinCraft's own list is off unless the user switches it on
+(`chat_list_in_wincraft`, stage D11). `src/core/host/list_off.rs` holds what is
+left of it: the open key, the rows in the palette and the tray menu, and the
+page. A test instance started with `--open-fleet` or `--fleet-demo` has the list
+on.
+
 Two things only Fleet does: started again, it shows the window of the one
 that runs, and `--open` (its other name is `--open-fleet`) opens the
 window at the start.
@@ -767,7 +773,7 @@ it is a separate instance:
   holds a question, and what happens when Fleet is stopped while it holds one.
   Two test instances find each other when `WINCRAFT_INSTANCE` and
   `FLEET_INSTANCE` hold the same word, and never find your own apps. Run it
-  after a change to the hook or to `src/core/host/step_back.rs`.
+  after a change to the hook or to `src/core/host/step_back.rs` or `list_off.rs`.
 - **`wincraft.exe --quit`** asks the running instance to shut down the way
   the tray's Quit does and waits up to 10 seconds. It prints one line and
   exits with 0 when WinCraft closed, 1 when none was running and 2 when it was

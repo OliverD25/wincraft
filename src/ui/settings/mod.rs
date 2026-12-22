@@ -744,6 +744,18 @@ pub(crate) fn texts_of(page: Page, search: &str, snapshot: &UiSnapshot) -> Vec<S
     texts_on(page, None, search, snapshot)
 }
 
+/// Draws a plugin's page in the settings window, for a picture.
+#[cfg(test)]
+pub(crate) fn plugin_page<'a>(id: &str, snapshot: &'a UiSnapshot) -> impl FnMut(&mut Ui) + 'a {
+    let bridge = crate::core::ui_bridge::create();
+    let mut state = SettingsState {
+        page: Page::Plugins,
+        open_plugin: Some(id.to_string()),
+        ..SettingsState::default()
+    };
+    move |ui| draw_pages(ui, snapshot, &mut state, &bridge.to_host)
+}
+
 /// The texts of a plugin's own page.
 #[cfg(test)]
 pub(crate) fn texts_of_plugin(id: &str, snapshot: &UiSnapshot) -> Vec<String> {

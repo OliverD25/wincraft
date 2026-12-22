@@ -36,6 +36,7 @@ impl Target for Real {
                 name: plugin.metadata().name.to_string(),
                 on: true,
                 run_by: None,
+                list_off: None,
             })
             .collect()
     }

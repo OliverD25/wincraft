@@ -4,6 +4,19 @@ A small window that lists your Claude Code chats from the Claude desktop
 app, so you see at a glance which chat asks you something, which one works,
 and which one is idle.
 
+**In WinCraft this list is off.** The app **Fleet** has it now. In WinCraft
+`Win+Alt+X`, the palette and the tray menu open Fleet, or offer to install it;
+a key press alone never downloads anything. **Show the chat list in WinCraft**
+on this page (Settings → Plugins → WinCraft Chats) brings the list back at
+once, with your groups, favorites and settings, for example while Fleet is not
+installed. While Fleet runs, only Fleet shows the list. The rest of this page
+is about the list itself, in Fleet or with that switch on.
+
+With the list off, WindowDeck's cards still show which chat works, waits or
+needs approval, QuickJump's numbers still open your chats, and the palette
+still finds them by name. A question of Claude Code or Codex goes to its chat
+at once, because no card is there to hold it.
+
 It is called **WinCraft Chats** inside WinCraft. **Fleet** is the same list as
 an app of its own (see "With the Fleet app on the same PC"). The header starts
 with the icon and the name of the one you use: WinCraft's "W" and "WinCraft
@@ -950,21 +963,25 @@ the same command. An agent cannot run it, because it can install a program:
 
 When both are there:
 
-- **Fleet runs the list.** While it runs, this plugin steps back: its window,
+- **Fleet runs the list.** With **Show the chat list in WinCraft** off, that is
+  all: WinCraft holds only `Win+Alt+X` while Fleet does not run, to start it.
+  With the switch on, this plugin steps back while Fleet runs: its window,
   its tray icon and its cards go, its hotkeys are free, and its settings page
   says "Fleet runs the chat list now. Quit Fleet to use it here." A balloon
   says the same, at most once a day. The plugin's switch stays as it is. When
   Fleet ends, also by a crash, the plugin comes back within about two seconds.
   Its window stays closed until you open it. When Fleet's program file went
   away with it, WinCraft says so about ten seconds later: Windows Security can
-  take a new unsigned app away.
+  take a new unsigned app away. With the switch off it also says where to turn
+  the list on.
 - **One connection serves both.** The hook in your Claude Code settings
   belongs to the app that connected first, and the other one adds none. The
   row says whose it is: "Connected to Claude Code by Fleet." **Disconnect from
   Claude Code** stops it for both. When that app was deleted, the row of the
   other says that the connection is broken, and **Connect to Claude Code**
   repairs it.
-- **A question is held once**: by Fleet while it runs, else by WinCraft. When
+- **A question is held once**: by Fleet while it runs, else by WinCraft with the
+  switch on. With it off, the question goes to its chat. When
   Fleet crashes while it holds one, WinCraft's card shows it. When Fleet quits,
   the question goes to the chat.
 - WindowDeck's cards and QuickJump's chat numbers work as before.

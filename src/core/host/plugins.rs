@@ -67,7 +67,7 @@ impl PluginSet {
                 .map(|plugin| PluginSlot {
                     plugin,
                     enabled: false,
-                    stepped_back: false,
+                    stepped_back: SteppedBack::No,
                     registered: Vec::new(),
                 })
                 .collect(),
@@ -265,7 +265,7 @@ impl PluginSet {
     /// registered with the other shortcuts.
     pub(super) fn plugin_chords(&self) -> Vec<(Shortcut, CommandId)> {
         let mut chords = Vec::new();
-        for (index, slot) in self.slots.iter().enumerate().filter(|(_, s)| s.enabled) {
+        for (index, slot) in self.slots.iter().enumerate() {
             for entry in slot.registered.iter().filter(|entry| !entry.active) {
                 if let Ok(keys) = hotkeys::parse_shortcut(&entry.keys) {
                     chords.push((
@@ -290,8 +290,11 @@ impl PluginSet {
             return;
         }
         let meta = self.slots[index].plugin.metadata();
-        if self.slots[index].stepped_back {
+        if self.slots[index].stepped_back != SteppedBack::No {
             self.save_switch(meta.id, true);
+            if self.slots[index].registered.is_empty() {
+                self.hold_open_key(index);
+            }
             return;
         }
         let settings = self.settings_of(meta.id);
@@ -314,19 +317,25 @@ impl PluginSet {
                 .push(format!("{} failed to start: {err}", meta.name));
             return;
         }
-        self.register_hotkeys(index);
+        self.register_hotkeys(index, None);
         self.slots[index].enabled = true;
         self.save_switch(meta.id, true);
         log::info!("{} enabled", meta.id);
     }
 
-    fn register_hotkeys(&mut self, index: usize) {
+    /// Registers the plugin's hotkeys; with `only`, that action's, which
+    /// opens the other app in place of this plugin (`list_off`).
+    pub(super) fn register_hotkeys(&mut self, index: usize, only: Option<u32>) {
         let meta = self.slots[index].plugin.metadata();
         let actions: Vec<(u32, &'static str, &'static str, Hotkey)> = self.slots[index]
             .plugin
             .hotkey_actions()
             .iter()
-            .map(|action| (action.id, action.name, action.label, action.default))
+            .filter(|action| only.is_none_or(|only| only == action.id))
+            .map(|action| {
+                let label = only.map_or(action.label, |_| Offer::Open.label());
+                (action.id, action.name, label, action.default)
+            })
             .collect();
 
         for (action_id, name, label, default) in actions {
@@ -372,6 +381,9 @@ impl PluginSet {
                 active: true,
             });
         }
+        if only.is_some() {
+            return;
+        }
 
         let bound: Vec<(u32, String)> = self.slots[index]
             .registered
@@ -387,11 +399,12 @@ impl PluginSet {
     }
 
     pub(super) fn disable(&mut self, index: usize) {
-        if !self.stop(index) && !self.slots[index].stepped_back {
+        if !self.stop(index) && self.slots[index].stepped_back == SteppedBack::No {
             return;
         }
         let id = self.slots[index].plugin.metadata().id;
         self.save_switch(id, false);
+        self.hold_open_key(index);
         log::info!("{id} disabled");
     }
 
@@ -399,43 +412,19 @@ impl PluginSet {
     /// not stepped back.
     pub(super) fn is_switched_on(&self, index: usize) -> bool {
         let slot = &self.slots[index];
-        slot.enabled || (slot.stepped_back && self.is_saved_on(slot.plugin.metadata().id))
+        slot.enabled
+            || (slot.stepped_back != SteppedBack::No && self.is_saved_on(slot.plugin.metadata().id))
     }
 
-    fn is_saved_on(&self, id: &str) -> bool {
+    pub(super) fn is_saved_on(&self, id: &str) -> bool {
         self.config(id).is_none_or(|plugin| plugin.enabled)
-    }
-
-    /// Stops the plugin for the app that is all of it, with its switch left
-    /// as it is. False when it had stepped back already.
-    pub(super) fn step_back(&mut self, index: usize) -> bool {
-        if std::mem::replace(&mut self.slots[index].stepped_back, true) {
-            return false;
-        }
-        self.stop(index);
-        log::info!("{} stepped back", self.slots[index].plugin.metadata().id);
-        true
-    }
-
-    /// The other app is gone: the plugin runs again when its switch is on.
-    /// False when it had not stepped back.
-    pub(super) fn come_back(&mut self, index: usize) -> bool {
-        if !std::mem::replace(&mut self.slots[index].stepped_back, false) {
-            return false;
-        }
-        let id = self.slots[index].plugin.metadata().id;
-        log::info!("{id} came back");
-        if self.is_saved_on(id) {
-            self.enable(index);
-        }
-        true
     }
 
     /// Registers the hotkeys again that were taken at the start. True when
     /// none is left; `last` tells the user of those that are.
     pub(super) fn try_keys_again(&mut self, last: bool) -> bool {
         let mut left = Vec::new();
-        for slot in self.slots.iter_mut().filter(|slot| slot.enabled) {
+        for slot in &mut self.slots {
             for entry in slot.registered.iter_mut() {
                 if !entry.active || entry.ok {
                     continue;
@@ -484,7 +473,7 @@ impl PluginSet {
         true
     }
 
-    fn free_hotkeys(&mut self, index: usize) {
+    pub(super) fn free_hotkeys(&mut self, index: usize) {
         for entry in self.slots[index].registered.drain(..) {
             if entry.active && entry.ok {
                 self.keys.unregister(entry.global_id);
@@ -499,6 +488,7 @@ impl PluginSet {
             if self.stop(index) {
                 log::info!("{} stopped", self.slots[index].plugin.metadata().id);
             }
+            self.free_hotkeys(index);
         }
         self.free_palette();
     }
@@ -509,6 +499,8 @@ impl PluginSet {
         if self.slots[index].enabled {
             self.disable(index);
             self.enable(index);
+        } else {
+            self.hold_open_key(index);
         }
     }
 
@@ -595,6 +587,7 @@ impl PluginSet {
         self.load_config(index);
         self.save_switch(plugin_id, on);
         if !self.slots[index].enabled {
+            self.hold_open_key(index);
             return;
         }
         let settings = self.settings_of(plugin_id);
@@ -603,7 +596,7 @@ impl PluginSet {
             return;
         }
         self.free_hotkeys(index);
-        self.register_hotkeys(index);
+        self.register_hotkeys(index, None);
         self.save(plugin_id);
     }
 
@@ -646,14 +639,14 @@ impl PluginSet {
             self.slots[target.0].plugin.metadata().id,
             target.1
         );
-        self.slots[target.0].enabled.then_some(target)
+        let slot = &self.slots[target.0];
+        (slot.enabled || self.has_link(target.0)).then_some(target)
     }
 
-    /// The registered hotkeys of the plugins that are on: (plugin name,
-    /// action label, keys).
+    /// The registered hotkeys: (plugin name, action label, keys).
     pub(super) fn registered(&self) -> Vec<(String, String, Hotkey)> {
         let mut found = Vec::new();
-        for slot in self.slots.iter().filter(|slot| slot.enabled) {
+        for slot in &self.slots {
             let plugin = slot.plugin.metadata().name;
             for entry in slot
                 .registered
@@ -690,17 +683,27 @@ impl PluginSet {
                 })
                 .collect();
         }
+        let held = |action: u32| {
+            slot.registered
+                .iter()
+                .find(|entry| entry.action_id == action)
+        };
         actions
             .iter()
             .map(|action| HotkeyInfo {
                 action: action.name.to_string(),
-                label: action.label.to_string(),
+                label: if self.is_link(index, action.id) {
+                    Offer::Open.label()
+                } else {
+                    action.label
+                }
+                .to_string(),
                 binding: self
                     .resolve_shortcut(meta.id, action.name, action.default)
                     .map(|keys| hotkeys::format_shortcut(&keys))
                     .unwrap_or_default(),
                 default_binding: default_text(action.default),
-                registered: true,
+                registered: held(action.id).is_none_or(|entry| entry.ok),
             })
             .collect()
     }
@@ -795,6 +798,11 @@ impl PluginSet {
                     badge: None,
                     toggle: None,
                 });
+            }
+            if self.has_link(index) {
+                let bindings = plugins.get(index).map(|info| &info.hotkeys);
+                entries.extend(self.link_entry(index, bindings));
+                continue;
             }
             // A plugin that is off keeps its commands in the list, dimmed, so
             // its hotkey does not seem to vanish; running one opens its page.

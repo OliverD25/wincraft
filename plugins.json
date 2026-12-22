@@ -83,7 +83,7 @@
       "name": "WinCraft Chats",
       "version": "0.1.0",
       "author": "community",
-      "description": "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front.",
+      "description": "The list of your Claude Code chats by project, with what each one is doing. It is in the app Fleet now; a switch shows it in WinCraft too.",
       "readme": "src/plugins/fleet/README.md",
       "category": "Windows",
       "icon": "fleet"

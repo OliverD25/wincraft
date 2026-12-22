@@ -8,6 +8,7 @@
 //! `host_rows` lists their rows, and a test checks it against the pages.
 
 use crate::core::app::app;
+use crate::core::registry;
 use crate::core::ui_bridge::{Page, PluginInfo, ShortcutInfo};
 use crate::ui::fuzzy;
 
@@ -152,7 +153,12 @@ pub fn of_plugin(plugin: &PluginInfo) -> Vec<Entry> {
     for field in &plugin.fields {
         let section = field.group.clone().unwrap_or_default();
         all.push(Entry {
-            key: format!("{}.{}", plugin.id, field.key),
+            // The one row here that is a setting of the app itself.
+            key: if field.key == registry::CHAT_LIST_KEY {
+                app().key(&field.key)
+            } else {
+                format!("{}.{}", plugin.id, field.key)
+            },
             kind: Kind::Setting,
             label: field.label.clone(),
             help: field.help.clone(),

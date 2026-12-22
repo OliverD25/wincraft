@@ -18,7 +18,7 @@ const UNDERSTAND: [&str; 7] = [
 ];
 
 /// Files and folders that say what was true on their day.
-const RECORDS: [&str; 13] = [
+const RECORDS: [&str; 14] = [
     "CLAUDE.md",
     "design/",
     "docs/agent-first-gaps.md",
@@ -27,6 +27,7 @@ const RECORDS: [&str; 13] = [
     "docs/my-tasks.md",
     "docs/roadmap.md",
     "docs/roadmap/stage-D1-new-name.md",
+    "docs/roadmap/stage-D11-one-chat-app.md",
     "docs/roadmap/stage-D2-deck-engine.md",
     "docs/roadmap/stage-D9-one-name.md",
     "docs/test-map.md",

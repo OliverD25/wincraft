@@ -34,8 +34,13 @@ impl Offer {
         }
     }
 
-    pub fn hint(self) -> &'static str {
+    /// `list_here`: the app has the list too, which closes for Fleet.
+    pub fn hint(self, list_here: bool) -> &'static str {
         match self {
+            Offer::Open if !list_here => "Opens Fleet, the app with the chat list.",
+            Offer::Install if !list_here => {
+                "Downloads Fleet, the app with the chat list, and starts it."
+            }
             Offer::Open => {
                 "Opens Fleet, the chat list as an app of its own. \
                  The list in WinCraft closes while it runs."
@@ -60,6 +65,8 @@ fn other() -> Option<&'static App> {
 thread_local! {
     /// Whether Fleet is installed, in a unit test.
     pub(crate) static INSTALLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// How often `start` was asked, in a unit test.
+    pub(crate) static STARTED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 fn is_installed(other: &App) -> bool {
@@ -83,12 +90,25 @@ pub fn offer() -> Option<Offer> {
     })
 }
 
+/// What a key press says while Fleet is not on this PC; None when it is.
+pub fn missing() -> Option<String> {
+    other()
+        .filter(|other| !is_installed(other))
+        .map(|other| format!("{} is not installed. Click here to install it.", other.name))
+}
+
 static INSTALLING: AtomicBool = AtomicBool::new(false);
+
+pub fn is_installing() -> bool {
+    INSTALLING.load(Ordering::SeqCst)
+}
 
 /// Does what `offer` says. The text is for the user to read now; `ended`
 /// hears from a thread of its own how an install went.
 pub fn start(ended: impl FnOnce(Result<(), String>) + Send + 'static) -> Option<String> {
     let other = other()?;
+    #[cfg(test)]
+    STARTED.set(STARTED.get() + 1);
     if cfg!(test) || instance::is_test() {
         log::info!("test instance: opening {} skipped", other.name);
         return None;

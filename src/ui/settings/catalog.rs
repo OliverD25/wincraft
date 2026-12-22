@@ -626,6 +626,7 @@ mod tests {
             icon: Some("pin".to_string()),
             enabled: true,
             stepped_back: false,
+            list_off: false,
             config_path: Default::default(),
             hotkeys: Vec::new(),
             fields: Vec::new(),

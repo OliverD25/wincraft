@@ -1191,7 +1191,9 @@ fn drop_stood_for(mut items: Vec<ResultItem>) -> Vec<ResultItem> {
 fn plugin_is_on(plugin: Option<&str>, plugins: &[PluginInfo]) -> bool {
     match plugin {
         None => true,
-        Some(id) => plugins.iter().any(|info| info.id == id && info.enabled),
+        Some(id) => plugins
+            .iter()
+            .any(|info| info.id == id && (info.enabled || info.list_off)),
     }
 }
 

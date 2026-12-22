@@ -6,10 +6,10 @@
 use serde_json::{json, Value};
 
 use crate::core::agent_door::{self, Change, Request, Verdict, Verify, HIGH_RISK, SWITCHED_OFF};
-use crate::core::app::{app, Name};
+use crate::core::app::{app, App, Name};
 use crate::core::hotkeys;
 use crate::core::quick_pins::{Ask, Held};
-use crate::core::registry::{CommandEntry, SettingEntry};
+use crate::core::registry::{CommandEntry, SettingEntry, CHAT_LIST_KEY};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
@@ -48,16 +48,33 @@ pub(super) struct PluginRow {
     pub on: bool,
     /// The other app of ours that runs it now instead of this one.
     pub run_by: Option<&'static str>,
+    /// The chat list is off in this app: the app that has it instead.
+    pub list_off: Option<&'static App>,
 }
 
 impl PluginRow {
     fn works(&self) -> bool {
-        self.on && self.run_by.is_none()
+        self.on && self.run_by.is_none() && self.list_off.is_none()
     }
 
     /// Why nothing of the plugin can be run, if so: the message and the
     /// hint, which ends with `then`.
     fn stopped(&self, then: &str) -> Option<(String, String)> {
+        if let Some(other) = self.list_off.filter(|_| self.on) {
+            return Some((
+                format!(
+                    "the chat list is off in {}; it is in the app {} now",
+                    app().name,
+                    other.name
+                ),
+                format!(
+                    "{id} has the same command: type {id} in place of {own}; or turn the list on with {own} setting set {key} on, then {then}",
+                    id = other.id,
+                    own = app().id,
+                    key = app().key(CHAT_LIST_KEY),
+                ),
+            ));
+        }
         match self.run_by {
             _ if !self.on => Some((
                 format!("{} is off", self.name),
@@ -403,6 +420,10 @@ fn plugin_list(target: &dyn Target) -> Value {
             let mut row = json!({"id": plugin.id, "name": plugin.name, "on": plugin.on});
             if let Some(other) = plugin.run_by.filter(|_| plugin.on) {
                 row["run_by"] = json!(other);
+            }
+            if let Some(other) = plugin.list_off.filter(|_| plugin.on) {
+                row["list_off"] = json!(true);
+                row["list_in"] = json!(other.name);
             }
             row
         })

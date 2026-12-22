@@ -229,6 +229,7 @@ pub fn run(this: &'static App) {
     core::renamed::at_start();
     plugins::fleet::connect_demo();
     let mut config = Config::load();
+    config.chat_list_in_wincraft |= plugins::fleet::scene_shows_the_list();
 
     if let Some(name) = package::current(&config::log_path()) {
         let text = package::warning(&name);

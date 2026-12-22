@@ -68,6 +68,7 @@ mod arrange;
 mod bindings;
 mod claude;
 mod detailed_log;
+mod list_off;
 mod marks;
 mod own_tray;
 mod plugins;
@@ -83,6 +84,7 @@ mod wndproc;
 
 pub use api::*;
 use arrange::*;
+use list_off::SteppedBack;
 pub use own_tray::{set_own_tray, show_plugin_page};
 use plugins::*;
 use updates::*;
@@ -224,9 +226,9 @@ struct PluginSlot {
     plugin: Box<dyn WinCraftPlugin>,
     /// It runs.
     enabled: bool,
-    /// The app that is only this plugin runs, so this one does not
-    /// (`step_back`), whatever its switch says.
-    stepped_back: bool,
+    /// Why it does not run whatever its switch says: the app that is only
+    /// this plugin does (`step_back`, `list_off`).
+    stepped_back: SteppedBack,
     registered: Vec<RegisteredHotkey>,
 }
 
@@ -313,6 +315,8 @@ enum BalloonClick {
     About,
     /// Installs the newer version the balloon names.
     Update,
+    /// Installs the Fleet app, which is not on this PC.
+    InstallFleet,
     Nothing,
 }
 
@@ -546,6 +550,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         ATTENTION.with(|attention| attention.borrow_mut().mark(window));
     }
 
+    let had_the_list = host.had_the_list();
     host.plugins.load_configs();
     host.look_for_the_other_app();
     if !step_back::say_hello() {
@@ -583,6 +588,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     HOST.with(|cell| *cell.borrow_mut() = Some(host));
     // The other app may have started while this one did.
     step_back::look();
+    with_host(|host| host.tell_of_the_move(had_the_list));
 
     if flags.open_detector {
         open_shortcut_detector();
@@ -682,4 +688,4 @@ fn wait_for_ui(thread: std::thread::JoinHandle<()>) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

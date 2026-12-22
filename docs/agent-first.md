@@ -25,10 +25,10 @@ can be undone; High is refused until stage A4):
 |---|---|---|
 | `describe [<name>] [--goal "<text>"]` | The map, one name in detail, or the steps for a goal | Low |
 | `cmd list` | Every palette command, its risk, and whether it can run now | Low |
-| `cmd run <name>` | Runs a palette command; High, list-pick and Bitwarden secret commands are refused | Medium |
+| `cmd run <name>` | Runs a palette command; High, list-pick and Bitwarden secret commands are refused. While the chat list is off in WinCraft (`wincraft.chat_list_in_wincraft`, off by default), a command of WinCraft Chats, `chats icon` and `groups icon` fail and say so: Fleet has the same commands, `fleet cmd run fleet.<name>` | Medium |
 | `setting list [<plugin>]`, `setting get <name>` | Settings, plugin and WinCraft's own, dynamic fields included | Low |
 | `setting find <text>` | The Settings search: rows whose name, help, plugin or section match, best first, each with `key`, `kind` (setting, hotkey, row, page), `label`, `where` and `score` | Low |
-| `setting set <name> <value>` | Changes a setting; read back, logged, Undo | Medium |
+| `setting set <name> <value>` | Changes a setting; read back, logged, Undo. A setting of WinCraft Chats while its list is off is saved, with a `note` that says so. `wincraft.chat_list_in_wincraft` shows the list again at once; it needs the plugin on | Medium |
 | `setting press <name>` | Presses a button field; buttons named reset, clear, delete, forget or connect are refused | Medium |
 | `path status` / `path add` / `path remove` | Whether the WinCraft folder is on the user PATH; puts it there or takes it out. Runs in the terminal, WinCraft need not be running | Low / Medium |
 | `tasks list [--project <name>] [--sort <latest-chat\|ready\|changed\|oldest\|name>]` | The tasks that wait for the user in each project's `docs/my-tasks.md` (projects from the Claude chats' folders and WinCraft Chats' **Task folders**; of the main folder's and its worktrees' copies, the one with the highest `Next number:`, then the newest file), with ready and waiting counts, as WinCraft Chats' **Tasks** tab shows them; it also lists projects with 0 and 0. The projects come in the order of the **Sort tasks by** setting (default: latest chat), or of `--sort`; the old and hidden ones last, as on the tab; the reply has `sort`. JSON per project: name, chat_at, path, file, ready, waiting, old, hidden, hidden_tasks, tasks (number, title, kind, state, added, ready, line, hidden). It still lists everything, old and hidden too; ready and waiting count every open task, while the tab leaves out the hidden and the old. Only reads files, in the terminal's own process; WinCraft need not be running | Low |
@@ -41,7 +41,7 @@ can be undone; High is refused until stage A4):
 | `pins list` | QuickJump's Quick access pins: each taken place (`1` to `9`, `0`, `A` to `Z`) with its kind (number or letter), name, chat id and window handle (`0x1A2B`, while the window is open). Needs the running WinCraft with QuickJump on | Low |
 | `pins put <pin> <place> [--dry-run]` / `pins remove <place> [--dry-run]` | Puts a pin at a place, or takes the pin at a place away. `<pin>` is a place that holds a pin (`3`, `C`; read first), a chat id (`local_...`, a chat WinCraft Chats knows) or an open window's handle from `pins list` or elsewhere (`0x1A2B` or decimal). It follows Put at number and Put at letter: a window has one place, so it leaves its old one; a letter another pin held unpins that pin, and QuickJump's notice names both and has Undo; a pin at a taken number moves down; full numbers take no new pin. Read back, audit line, the door's notice. WinCraft must be running | Medium |
 | `hotkey get <plugin>[.<action>]`, `hotkey set <name> <keys>` | Plugin hotkeys, `wincraft.palette`, and the shortcut of any command | Low / Medium |
-| `plugin list`, `plugin on <id>`, `plugin off <id>` | Plugins and their switch | Low / Medium |
+| `plugin list`, `plugin on <id>`, `plugin off <id>` | Plugins and their switch; `list_off` and `list_in` when the chat list is off here and which app has it | Low / Medium |
 
 A new plugin command, settings field or hotkey is reachable by agents with no
 extra work. `cargo test parity` fails when one is not, and when this list and

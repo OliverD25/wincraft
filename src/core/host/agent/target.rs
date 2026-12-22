@@ -94,6 +94,7 @@ impl Host {
             "download_updates_ahead" => json!(self.config.updates.download_ahead),
             "detailed_log" => json!(crate::core::detailed::on()),
             "agent_door" => json!(self.config.agent_door),
+            "chat_list_in_wincraft" => json!(self.config.chat_list_in_wincraft),
             _ => return None,
         })
     }
@@ -106,6 +107,13 @@ impl Host {
             ("check_updates", Some(on)) => HostSetting::CheckUpdatesDaily(on),
             ("download_updates_ahead", Some(on)) => HostSetting::DownloadUpdatesAhead(on),
             ("detailed_log", Some(on)) => HostSetting::DetailedLog(on),
+            ("chat_list_in_wincraft", Some(true)) if !self.plugins.list_is_on() => {
+                return Err(format!(
+                    "{} is off: run wincraft plugin on fleet, then set it again",
+                    app().list_name
+                ))
+            }
+            ("chat_list_in_wincraft", Some(on)) => HostSetting::ChatList(on),
             ("theme", _) => HostSetting::Theme(
                 ThemeName::from_key(text).ok_or_else(|| format!("no theme \"{text}\""))?,
             ),
@@ -167,8 +175,9 @@ impl Target for Host {
                     name: meta.name.to_string(),
                     on: self.plugins.is_switched_on(index),
                     run_by: other_app::alone(meta.id)
-                        .filter(|_| slot.stepped_back)
+                        .filter(|_| slot.stepped_back.other_runs())
                         .map(|other| other.name),
+                    list_off: other_app::alone(meta.id).filter(|_| slot.stepped_back.is_list_off()),
                 }
             })
             .collect()
