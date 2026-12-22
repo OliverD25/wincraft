@@ -110,11 +110,10 @@ wrong.
 **Steps**
 
 1. Open [fleet/constitution-draft.md](fleet/constitution-draft.md) and read
-   it (about 3 minutes). It has one main goal and 8 principles.
+   it (about 4 minutes). It has one main goal and 10 principles. "Fast" (3)
+   and "Yours to extend" (4) are new, from your answers of 2026-12-22.
 2. Check two things with care, because they are the agent's proposals:
-   - the order of the principles. When two of them clash, the lower number
-     wins. "Your data stays on your PC" is number 2, before "Every agent is
-     equal";
+   - what a plugin can add, in principle 4;
    - Fleet starts no session by itself, but the goal does not forbid a
      **start** button later.
 3. Open [fleet/relation.md](fleet/relation.md). It says how Fleet and WinCraft
