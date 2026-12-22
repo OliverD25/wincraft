@@ -25,6 +25,9 @@ Shown only while the plugin is switched on, between two separators.
 - QuickActions: a check mark item **Keep awake**; while keep awake is on with an end time it reads **Keep awake until {time}**.
 - LanguageIndicator, WindowNamer and Bitwarden have no tray item.
 
+### When the PC cannot draw the windows
+A Windows message box (title **WinCraft** or **Fleet**, one **OK** button) at the start: "WinCraft cannot show its windows on this PC. It needs a graphics driver with OpenGL 2.0 or newer. Install the newest driver of your graphics card, then start WinCraft again.", then what went wrong and the path of the log. The tray icon stays and its menu still quits the app.
+
 ### Fleet's own tray icon
 Shown beside WinCraft's icon while Fleet is on and **Live in the tray (no taskbar button)** is on (Fleet's settings page). The icon is the amber Fleet tile; while **Show a count on the tray icon** is on, a red badge shows the number of chats that need approval or ask you ("9+" above 9).
 - Left-click: shows Fleet at its last place and tab, or hides it when it is shown and in front.

@@ -107,3 +107,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | codex | with Claude Code and Codex chats in one Fleet list, each row names its agent in grey; type the name in the search or pick one agent under Chats of (Ctrl+,) | b32a5b7 | open
 - 2026-12-22 | fleet-app | WinCraft and the Fleet app side by side: Fleet runs the chat list, WinCraft's plugin steps back and comes back when Fleet ends; one connection to Claude Code serves both, and a question is held once | ff06613 | open
 - 2026-12-22 | fleet-app | the Fleet app can connect to Claude Code, and at its first start it offers to copy groups, favorites, icons, notes, settings, hotkeys and the theme from WinCraft | ff06613 | open
+- 2026-12-22 | core | fix: --uninstall no longer says it failed on a PC where no program ever used Windows' Run list; a PC whose graphics driver cannot draw the windows gets a message instead of a silent tray icon | next | open
