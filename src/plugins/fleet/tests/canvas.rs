@@ -8,16 +8,29 @@ use std::path::Path;
 use egui::epaint::{ClippedPrimitive, ImageData, Primitive, Vertex};
 use egui::{Color32, ColorImage, TextureId, TexturesDelta};
 
-#[derive(Default)]
+use crate::core::layered::Image;
+
 pub struct Canvas {
     textures: HashMap<TextureId, ColorImage>,
     pixels: Vec<[f32; 4]>,
     width: usize,
+    /// Pixels for each point, as the frame was laid out.
+    pub scale: f32,
     /// Paint the next frames; the ones before only upload their letters.
     pub on: bool,
 }
 
 impl Canvas {
+    pub fn new(scale: f32) -> Self {
+        Self {
+            textures: HashMap::new(),
+            pixels: Vec::new(),
+            width: 0,
+            scale,
+            on: false,
+        }
+    }
+
     /// Takes the pictures and letters egui uploads in a frame.
     pub fn take(&mut self, delta: &TexturesDelta) {
         let parts = delta.set.iter();
@@ -42,6 +55,8 @@ impl Canvas {
         if !self.on {
             return;
         }
+        let scale = self.scale;
+        let size = (size * scale).round();
         self.width = size.x as usize;
         self.pixels = vec![[0.0; 4]; self.width * size.y as usize];
         for ClippedPrimitive {
@@ -55,9 +70,14 @@ impl Canvas {
             let Some(texture) = self.textures.get(&mesh.texture_id) else {
                 continue;
             };
-            let clip = clip_rect.intersect(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
+            let clip =
+                (*clip_rect * scale).intersect(egui::Rect::from_min_size(egui::Pos2::ZERO, size));
             for corners in mesh.indices.as_chunks::<3>().0 {
-                let corner = |at: usize| mesh.vertices[corners[at] as usize];
+                let corner = |at: usize| {
+                    let mut vertex = mesh.vertices[corners[at] as usize];
+                    vertex.pos = (vertex.pos.to_vec2() * scale).to_pos2();
+                    vertex
+                };
                 let corners = [corner(0), corner(1), corner(2)];
                 triangle(&mut self.pixels, self.width, clip, texture, corners);
             }
@@ -73,9 +93,33 @@ impl Canvas {
                 raw.extend(pixel[..3].iter().map(|v| v.round().clamp(0.0, 255.0) as u8));
             }
         }
-        std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder");
-        std::fs::write(path, png(self.width as u32, height as u32, &raw)).expect("the picture");
+        write(path, self.width, height, &raw);
     }
+}
+
+/// Saves a card's picture on a plain background.
+pub fn save_card(path: &Path, image: &Image, behind: Color32) {
+    let (width, height) = (image.width as usize, image.height as usize);
+    let mut raw = Vec::with_capacity((width * 3 + 1) * height);
+    for line in image.pixels.chunks(width) {
+        raw.push(0);
+        for pixel in line {
+            let [blue, green, red, alpha] = pixel.to_le_bytes();
+            let through = 1.0 - f32::from(alpha) / 255.0;
+            let under = [behind.r(), behind.g(), behind.b()];
+            raw.extend([red, green, blue].iter().zip(under).map(|(over, under)| {
+                (f32::from(*over) + f32::from(under) * through)
+                    .round()
+                    .min(255.0) as u8
+            }));
+        }
+    }
+    write(path, width, height, &raw);
+}
+
+fn write(path: &Path, width: usize, height: usize, raw: &[u8]) {
+    std::fs::create_dir_all(path.parent().expect("a folder")).expect("the folder");
+    std::fs::write(path, png(width as u32, height as u32, raw)).expect("the picture");
 }
 
 fn triangle(

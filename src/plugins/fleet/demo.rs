@@ -1,6 +1,7 @@
 //! Invented chats, projects and tasks for the scene pictures of Fleet
-//! (`tools/scene-shot.ps1`, the pictures on the product page). Only a test
-//! instance started with `--fleet-demo=<view>` uses it: nothing is
+//! (`tools/fleet-demo-shots.ps1` draws those of the product page with no
+//! window, `tools/scene-shot.ps1` copies the screen). Only a test instance
+//! started with `--fleet-demo=<view>` uses it: nothing is
 //! read from the Claude app, the open windows, a server or the user's
 //! files, and a normal start never looks at the flag (Principle 1).
 //!
@@ -34,6 +35,8 @@ use super::window::{DeckUi, Pick};
 use super::Fleet;
 
 const FLAG: &str = "--fleet-demo=";
+/// The window of a scene that shows only the list, in points.
+const LIST: [f32; 2] = [460.0, 720.0];
 /// The hold shown on the card: the normal one, so the countdown reads like a real card.
 const HOLD_S: u64 = super::answer::DEFAULT_HOLD_S;
 
@@ -107,7 +110,7 @@ pub fn size() -> Option<[f32; 2]> {
     if let Some((size, _)) = view.two_parts() {
         return Some(size);
     }
-    matches!(view, View::Chats | View::Tasks | View::Menu).then_some([460.0, 720.0])
+    matches!(view, View::Chats | View::Tasks | View::Menu).then_some(LIST)
 }
 
 /// A scene picture must not show the hover of the real mouse, which may
@@ -129,6 +132,13 @@ pub fn connect() {
     if on() && !agents::connect_only(Arc::new(agent::Demo)) {
         log::warn!("Fleet: the engine was in use before the demo's chats");
     }
+}
+
+/// The same for the pictures drawn with no window. They are a run of their
+/// own: the engine belongs to the whole process.
+#[cfg(test)]
+pub(super) fn connect_for_pictures() {
+    agents::connect_only(Arc::new(agent::Demo));
 }
 
 /// The window's read of the chats. It does what `reading::read` does, minus
@@ -154,26 +164,38 @@ fn fill(state: &mut DeckUi, now: u64) {
     state.stats.rows = Arc::new(RowShares::from_marks(&chats::token_shares()));
 }
 
-/// The window's state for a picture of a scene of the two parts, drawn
-/// with no window, and the engine its page asks.
+/// The window's state for a picture of a scene, drawn with no window, the
+/// engine its page asks, and the window's size.
 #[cfg(test)]
 pub(super) fn picture(name: &str, now: u64) -> (DeckUi, Arc<Engine>, [f32; 2]) {
     let flag = format!("{FLAG}{name}");
     let view = parse(&[flag], true).expect("a scene");
-    let (size, picked) = view.two_parts().expect("a scene of the two parts");
+    let two = view.two_parts();
     let mut state = DeckUi::default();
     let (chats, saved, favorites) = scene(now, 48 * chats::HOUR);
     state.chats = chats;
     state.saved = saved;
     state.favorites.set(favorites);
-    state.selected = picked.map(|id| Pick::Chat(id.to_string()));
-    state.tasks.set_projects(projects::parsed());
+    start(&mut state, view);
+    state.tasks.set_projects(projects::parsed(two.is_some()));
+    if view == View::Tasks {
+        unfold_tasks(&mut state);
+    }
     fill(&mut state, now);
     (
         state,
         Arc::new(Engine::new(vec![Arc::new(agent::Demo)])),
-        size,
+        two.map_or(LIST, |(size, _)| size),
     )
+}
+
+/// The question of the `answer` scene, as the card holds it.
+#[cfg(test)]
+pub(super) fn asked(now: u64) -> super::answer::held::Held {
+    let (title, chat) = chats::question_chat();
+    let chat = (title.to_string(), Some(chat.to_string()));
+    let shows_in_app = super::answer::IN_APP_BUTTON;
+    held(&chats::question(), chat, now, HOLD_S, shows_in_app).expect("a question")
 }
 
 /// The invented list as `read` builds it at `now`: the chats, their
@@ -199,6 +221,10 @@ fn open_tasks(state: &mut DeckUi) {
     if DONE.swap(true, Ordering::AcqRel) {
         return;
     }
+    unfold_tasks(state);
+}
+
+fn unfold_tasks(state: &mut DeckUi) {
     let projects = state
         .tasks
         .listed()
@@ -219,19 +245,24 @@ fn start_once(state: &mut DeckUi) {
     if DONE.swap(true, Ordering::AcqRel) {
         return;
     }
-    match view() {
-        Some(View::Tasks) => state.news.tab = Tab::Tasks,
-        Some(View::Menu) => {
+    if let Some(view) = view() {
+        start(state, view);
+    }
+}
+
+fn start(state: &mut DeckUi, view: View) {
+    match view {
+        View::Tasks => state.news.tab = Tab::Tasks,
+        View::Menu => {
             let id = chats::menu_chat().to_string();
             state.selected = Some(Pick::Chat(id.clone()));
             state.menu_for = Some(Pick::Chat(id));
         }
-        Some(view) => {
+        view => {
             if let Some((_, Some(id))) = view.two_parts() {
                 state.selected = Some(Pick::Chat(id.to_string()));
             }
         }
-        None => {}
     }
 }
 
@@ -239,7 +270,9 @@ impl Fleet {
     /// At start: Quick access places for the invented chats, and the
     /// window (or the card) the view shows.
     pub(super) fn demo_start(&mut self, view: View) {
-        quick_pins::open(1, chats::quick_places());
+        if super::has_quick_numbers() {
+            quick_pins::open(1, chats::quick_places());
+        }
         if view == View::Answer {
             self.demo_card();
         } else {

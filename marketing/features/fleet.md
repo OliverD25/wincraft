@@ -91,10 +91,13 @@ glance which chat needs you, and you get there with one key.
 
 ## Shots made
 Made with invented chats (`tools/fleet-demo-shots.ps1`), light and dark,
-in `marketing/media/fleet/` (150 % display scale, so 690 px wide for the
-window):
+in `marketing/media/fleet/`. They are drawn as the Fleet app at 150 %, with
+no window and nothing copied from the screen:
+- `parts-<mode>.png`: the window in two parts, tall (1463 x 1598 points): a
+  chat that asks, its steps, the tasks with their times, its numbers.
+- `half-<mode>.png`: the same at half a screen (800 x 700 points).
 - `chats-<mode>.png`: the Chats tab, 12 chats in five projects, every status.
 - `answer-<mode>.png`: the answer card with a question and three options.
-- `menu-<mode>.png`: a chat's right-click menu with the Quick access items.
+- `menu-<mode>.png`: a chat's right-click menu.
 - `mini-<mode>.png`: mini mode, the column of marks.
 - `tasks-<mode>.png`: the Tasks tab with one task open.
