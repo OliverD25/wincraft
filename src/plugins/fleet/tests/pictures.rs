@@ -14,6 +14,8 @@ use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::theme::Tokens;
 use crate::plugins::fleet::answer::card::{render, Look, View};
 use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
+use crate::plugins::fleet::news::Tab;
+use crate::plugins::fleet::page::walk;
 use crate::plugins::fleet::Settings;
 use crate::plugins::fleet::{demo, mini};
 
@@ -63,6 +65,90 @@ fn update_button_pictures() {
         let mut deck = deck("parts", mode, Some([width, 1598.0]));
         deck.state.quick.update = Some("0.6.1".to_string());
         save("update", "header", mode, deck);
+    }
+}
+
+/// What the user did on the Tasks page before the picture.
+fn walked(deck: &mut Deck, scene: &str) {
+    use egui::{Event, Key};
+    let weather = Path::new("C:\\code\\weather-api");
+    deck.screen.canvas = Some(Canvas::new(1.0));
+    deck.settle();
+    if scene == "tab" || scene == "over" {
+        walk::open_from_tab(&mut deck.state, weather, 2);
+        deck.state.news.tab = Tab::Tasks;
+        deck.state.tasks.unfolded.insert(weather.to_path_buf());
+    } else {
+        let number = if scene == "decision" { 1 } else { 2 };
+        walk::open(&mut deck.state, weather, number);
+    }
+    deck.settle();
+    let steps = match scene {
+        "end" | "reported" => 6,
+        "decision" | "stats" => 0,
+        _ => 1,
+    };
+    for _ in 0..steps {
+        deck.key(Key::Space);
+    }
+    match scene {
+        "list" | "stats" => {
+            deck.key(Key::Escape);
+        }
+        "note" | "wrong" => {
+            deck.key(Key::W);
+            deck.settle();
+            let saw = "Only five days show, and the last one is empty";
+            deck.frame(vec![Event::Text(saw.to_string())]);
+        }
+        "decision" => {
+            deck.key(Key::Enter);
+        }
+        "reported" => {
+            deck.key(Key::Enter);
+        }
+        _ => {}
+    }
+    match scene {
+        "wrong" => {
+            deck.key(Key::Enter);
+        }
+        "stats" => {
+            deck.key(Key::ArrowLeft);
+        }
+        _ => {}
+    }
+    deck.now = now_ms();
+}
+
+/// The Tasks page (stage D10), to look at next to its design:
+/// `design/fleet/task-walk/design.png`.
+#[test]
+#[ignore]
+fn task_walk_pictures() {
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let page = Some([1100.0, 800.0]);
+    let mut all = Vec::new();
+    for scene in ["list", "task", "note", "end"] {
+        all.extend([(scene, dark, page), (scene, light, page)]);
+    }
+    all.extend([
+        ("task", dark, None),
+        ("list", dark, None),
+        ("tab", dark, page),
+        ("stats", dark, None),
+        ("decision", dark, page),
+        ("reported", dark, page),
+        ("wrong", dark, page),
+        ("list", dark, Some([800.0, 900.0])),
+        ("task", light, Some([800.0, 900.0])),
+        ("over", dark, Some([500.0, 900.0])),
+        ("over", light, Some([300.0, 900.0])),
+    ]);
+    for (scene, mode, size) in all {
+        let mut deck = deck("parts", mode, size);
+        walked(&mut deck, scene);
+        save("task-walk", scene, mode, deck);
     }
 }
 
@@ -144,7 +230,9 @@ fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
 }
 
 fn paint(file: &Path, scale: f32, mut deck: Deck) {
-    deck.screen.canvas = Some(Canvas::new(scale));
+    // The letters are uploaded once, so the canvas is there from the start.
+    let canvas = &mut deck.screen.canvas;
+    canvas.get_or_insert_with(|| Canvas::new(scale));
     deck.settle();
     deck.settle();
     deck.screen.canvas.iter_mut().for_each(|c| c.on = true);
