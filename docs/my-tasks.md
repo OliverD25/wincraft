@@ -338,8 +338,8 @@ you saw.
 
 ### 109. Try the Fleet app next to WinCraft
 
-- **State:** Ready to test. WinCraft 0.27.0 and Fleet 0.1.1 are public
-  (both checked 2026-12-22).
+- **State:** Partly done: parts 1-5 passed on 2026-12-22 (WinCraft 0.27.0,
+  Fleet 0.1.1). Parts 6 and 7 are ready to test; part 8 only to remove Fleet.
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** on a PC with both apps, Fleet runs the chat list and WinCraft's
   plugin steps back. Scripts tested it with made-up questions; this tests it
@@ -348,7 +348,7 @@ you saw.
 
 **Steps**
 
-**1. Update WinCraft** (it must know Fleet)
+✅ **1. Update WinCraft** (it must know Fleet)
 
 1. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
    Expect: a notice above the taskbar says "WinCraft · Updated to" and the version.
@@ -358,7 +358,7 @@ you saw.
 5. Scroll to **Claude Code**. Expect: the row **Claude Code hook** says
    "Connected to Claude Code". Leave this window open.
 
-**2. Install Fleet**
+✅ **2. Install Fleet**
 
 1. Open https://github.com/OliverD25/fleet/releases in the browser.
 2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
@@ -377,7 +377,7 @@ you saw.
    second Fleet icon, which belonged to WinCraft, is gone. A WinCraft balloon
    says "Fleet runs the chat list now. Quit Fleet to use it here."
 
-**3. Copy your list**
+✅ **3. Copy your list**
 
 1. Press `Win+Alt+X`. Expect: Fleet's window opens and asks "Take your list
    over from WinCraft?". No balloon says that a hotkey is taken.
@@ -386,7 +386,7 @@ you saw.
 3. Look at the list. Expect: your groups, favorites, icons and order, in the
    colours WinCraft has.
 
-**4. The connection**
+✅ **4. The connection**
 
 1. Right-click Fleet's tray icon.
 2. Click **Settings…**.
@@ -397,7 +397,7 @@ you saw.
    If it says "Not connected", click **Connect to Claude Code**. Expect: the
    row says "Connected to Claude Code".
 
-**5. Answer a question**
+✅ **5. Answer a question**
 
 1. Open a chat in the Claude app.
 2. Send: "Ask me with your question tool: red or blue?"
