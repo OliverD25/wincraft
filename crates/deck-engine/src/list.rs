@@ -3,11 +3,13 @@
 //! draws, and nothing here knows which agent a chat belongs to.
 
 pub mod arrange;
+pub mod chat;
 pub mod cold;
 pub mod emit;
 pub mod favorites;
 pub mod icons;
 pub mod listed;
+pub mod mark;
 pub mod model;
 pub mod store;
 mod tree;
