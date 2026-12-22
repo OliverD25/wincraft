@@ -12,6 +12,7 @@
 use std::io::{Read, Write};
 use std::path::PathBuf;
 
+use deck_engine::agent::Agent;
 use deck_engine::hook::{App, Hook};
 
 use crate::core::agents::{self, Pc};
@@ -66,6 +67,11 @@ impl App for Running {
 /// every case but one: a question or approval the user answered on the
 /// card prints its decision JSON.
 pub fn run() {
+    run_for(&**agents::claude());
+}
+
+/// `run`, for the hook of any agent.
+pub fn run_for(agent: &dyn Agent) {
     let mut text = String::new();
     if std::io::stdin()
         .take(MOST_INPUT_BYTES)
@@ -79,7 +85,7 @@ pub fn run() {
     }
     let folder = state_dir();
     let hook = Hook {
-        agent: &**agents::claude(),
+        agent,
         host: &Pc,
         folder: &folder,
     };

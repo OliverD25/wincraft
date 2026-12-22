@@ -16,15 +16,20 @@ use crate::files::{strip_bom, write_whole};
 use crate::hook::state_path;
 use crate::host::Host;
 
-/// The start of the id of a chat in a terminal, for every agent.
+/// The start of the id of a chat in a terminal, for an agent whose chats have
+/// another id in its own app.
 pub const PREFIX: &str = "terminal/";
+/// The start of the id of a terminal window the app lists itself: a fork it
+/// started, with no session its agent tells about.
+pub const WINDOW_PREFIX: &str = "fork/";
 /// The folder of the files, in the hook's folder.
 const FOLDER: &str = "terminals";
 /// An event that changes nothing else moves the time of the last one only
 /// this often: a session runs a tool every few seconds.
 const NOTE_EVERY_MS: u64 = 30_000;
 
-/// Whether this chat is a session in a terminal.
+/// Whether this is the id of a session that is only in a terminal. Another
+/// agent's chat keeps its id when it runs in one.
 pub fn is_terminal(chat: &ChatId) -> bool {
     chat.id().starts_with(PREFIX)
 }
@@ -120,10 +125,10 @@ fn read(path: &Path) -> Option<Terminal> {
 /// whose agent is not among the processes above: such a row could never
 /// leave the list.
 pub fn note(agent: &dyn Agent, host: &dyn Host, hook: &Path, call: &HookCall) {
-    if !agent.in_terminal(&|name| host.variable(name)) {
+    let event = &call.event;
+    if !agent.in_terminal(event, &|name| host.variable(name)) {
         return;
     }
-    let event = &call.event;
     let path = state_path(&dir_in(hook), &event.session);
     if event.what == What::Ended {
         let _ = std::fs::remove_file(&path);

@@ -2,13 +2,20 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
+
 use super::store::Chat;
-use super::{hook, Codex, AGENT, LISTED_MOST};
+use super::terminals::Terminals;
+use super::{hook, terminals, Codex, AGENT, LISTED_MOST};
 use crate::agent::event::Event;
+use crate::agent::hook::{Asks, HookCall};
 use crate::agent::End;
 use crate::agent::{Agent, AgentChat, Command, Last, Open, Reply, Told};
+use crate::card::approval::Wants;
 use crate::chats::{valid_id, Activity, ChatId, ChatRecord, Doing, Fork};
+use crate::hold::Reply as Answer;
 use crate::list::chat::Fill;
+use crate::terminal::{Program, Running};
 
 /// Where a repository keeps its worktrees. Codex's own worktrees lie
 /// elsewhere, and its files do not say which repository they belong to.
@@ -45,16 +52,21 @@ fn record(id: &str, chat: &Chat) -> ChatRecord {
     }
 }
 
-fn told(id: &str, chat: &Chat, now: u64) -> Told {
+fn told(id: &str, chat: &Chat, terminals: &Terminals, now: u64) -> Told {
+    let terminal = terminals.of(id).map(|terminal| {
+        let folder = terminal.folder.or_else(|| chat.rollout.cwd.clone());
+        folder.unwrap_or_default()
+    });
     let rollout = &chat.rollout;
     let fork = Fork::new(id, rollout.cwd.as_deref());
     if !chat.caught_up {
         return Told {
             fork,
+            terminal,
             ..Told::default()
         };
     }
-    let works = chat.works(now);
+    let works = chat.works(now) && !terminals.ended_after(id, chat.last_activity());
     let doing = rollout.working.map(|_| match works {
         true => Doing::Working,
         false => Doing::Idle,
@@ -88,14 +100,16 @@ fn told(id: &str, chat: &Chat, now: u64) -> Told {
                 compactions: rollout.compactions,
             }),
         fork,
-        terminal: None,
+        terminal,
     }
 }
 
-fn chat(id: &str, chat: &Chat, now: u64) -> AgentChat {
-    AgentChat {
-        record: record(id, chat),
-        told: told(id, chat, now),
+impl Codex {
+    fn chat(&self, id: &str, chat: &Chat, now: u64) -> AgentChat {
+        AgentChat {
+            record: record(id, chat),
+            told: told(id, chat, &self.terminals, now),
+        }
     }
 }
 
@@ -131,10 +145,13 @@ impl Agent for Codex {
 
     fn chats(&self, now: u64) -> Vec<AgentChat> {
         let published = self.store.published();
+        let running = self.terminals.all();
         let mut rows: Vec<(&String, &Arc<Chat>)> = published
             .chats
             .iter()
-            .filter(|(_, chat)| chat.listed(now))
+            .filter(|(id, chat)| {
+                chat.listed(now) || running.iter().any(|known| known.session == **id)
+            })
             .collect();
         rows.sort_by(|a, b| {
             b.1.last_activity()
@@ -143,7 +160,7 @@ impl Agent for Codex {
         });
         rows.iter()
             .take(LISTED_MOST)
-            .map(|(id, known)| chat(id, known, now))
+            .map(|(id, known)| self.chat(id, known, now))
             .collect()
     }
 
@@ -156,7 +173,7 @@ impl Agent for Codex {
             .filter_map(|id| {
                 self.store.ask(id);
                 let known = published.chats.get(id)?;
-                (!known.rollout.subagent).then(|| chat(id, known, now))
+                (!known.rollout.subagent).then(|| self.chat(id, known, now))
             })
             .collect()
     }
@@ -193,7 +210,42 @@ impl Agent for Codex {
         hook::read(input).map(|hook| hook.event)
     }
 
+    fn hook(&self, input: &str) -> Option<HookCall> {
+        hook::call(input)
+    }
+
+    fn in_terminal(&self, event: &Event, _variable: &dyn Fn(&str) -> Option<String>) -> bool {
+        terminals::in_terminal(event.transcript.as_deref())
+    }
+
+    fn is_program(&self, program: &Program) -> bool {
+        terminals::is_program(program)
+    }
+
+    fn terminals(&self) -> Vec<Running> {
+        self.terminals.running()
+    }
+
+    /// Codex shows its question only after the hook ended, and only a
+    /// permission can be answered by the hook.
+    fn answer(&self, asks: &Asks, answer: &Answer, denied: &str) -> Option<String> {
+        let allow = match answer {
+            Answer::Allow => true,
+            Answer::Deny => false,
+            Answer::Answers { .. } | Answer::Pass => return None,
+        };
+        asks.approval
+            .then(|| hook::permission_answer(allow, denied))
+    }
+
+    fn wants(&self, tool: &str, input: &Value) -> Wants {
+        hook::wants(tool, input)
+    }
+
     fn open(&self, id: &str) -> Option<Open> {
+        if let Some(terminal) = self.terminals.of(id) {
+            return Some(Open::Terminal(terminal.console()));
+        }
         let published = self.store.published();
         let chat = published.chats.get(id)?;
         let folder = chat.rollout.cwd.clone();

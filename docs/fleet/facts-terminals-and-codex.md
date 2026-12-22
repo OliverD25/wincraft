@@ -36,6 +36,15 @@ Measured on 2026-12-22 on one PC: Windows 11 26200, Codex CLI 0.179.0, Claude Co
 - Step 5: answer `PermissionRequest` with `hookSpecificOutput.decision.behavior` = `allow` or `deny`. Give the hook a long timeout (default 600 s by the docs).
 - `SessionEnd` has a 1 s default and 3 s maximum (docs): the hook must be fast there.
 
+## Measured for step 5 (2026-12-22)
+
+With a scratch `CODEX_HOME`, asking Codex itself which hooks it reads (`codex app-server`, the call `hooks/list`), and with PowerShell 7 and 5:
+
+- Codex reads the entries as **Connect to Codex** writes them, all seven, with no warning. A new entry says `untrusted`. A `SessionEnd` or `Interrupt` time above 3 seconds is cut to 3 with a warning. An event name Codex does not know is ignored.
+- PowerShell does not wait for `wincraft.exe --codex-hook`, because the exe has no console window. The answer would never reach Codex. With ` | Write-Output` after it PowerShell waits, the input arrives byte for byte, and the answer comes back. `$input | ...` changes the letters of other languages, so it is not used.
+- A path with spaces works as `& "path" --codex-hook | Write-Output`.
+- The whole way works with made-up events: PowerShell, the hook, a test copy of WinCraft, the card, and back `allow` or `deny`. The answers were written by a script, not clicked.
+
 ## Codex
 
 ### Install

@@ -12,9 +12,9 @@
 pub mod cli;
 pub mod draw;
 
-use deck_engine::terminal::is_terminal;
 use serde_json::Value;
 
+use crate::core::agents;
 use crate::core::quick_pins::{self, Ask, Favorite};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
@@ -296,7 +296,7 @@ impl Sync {
                     name,
                     // Its window can hold more tabs than one, so a pin must
                     // not follow the window.
-                    window: window.filter(|_| !is_terminal(&id.as_str().into())),
+                    window: window.filter(|_| !agents::in_terminal(id)),
                 }
             })
             .collect();

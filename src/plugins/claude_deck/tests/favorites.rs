@@ -181,6 +181,7 @@ fn the_menu_offers_favorites_only_to_a_top_chat_and_a_favorite_has_no_number_ite
         .iter()
         .any(|item| matches!(item, Item::Favorite(_))));
     let mut terminal = plain.clone();
+    terminal.chat.id = "fork/0f3a".into();
     terminal.chat.terminal = Some("rdehome2:E:/code".into());
     assert!(!chat_items(&terminal, true).contains(&Item::Favorite(true)));
     assert!(
@@ -415,6 +416,7 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
         clock: None,
         shares: &Default::default(),
         find: "",
+        agents: &Default::default(),
     };
     let chats = family();
     let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);

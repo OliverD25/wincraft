@@ -142,6 +142,7 @@ fn look<'a>(tokens: &'a crate::core::theme::Tokens, settings: &'a Settings) -> L
         clock: None,
         shares: Box::leak(Box::default()),
         find: "",
+        agents: Box::leak(Box::default()),
     }
 }
 

@@ -12,6 +12,7 @@ use crate::core::agents::engine;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::by_agent::Names;
 use super::context;
 use super::favorites;
 use super::find;
@@ -52,6 +53,9 @@ const NAME_SIZE: f32 = 13.0;
 const SMALL: f32 = 12.0;
 /// A branch or model squeezed below this is left out instead.
 const SMALLEST_TAG: f32 = 24.0;
+/// In a row with less room than this for the chat's own name, the agent's
+/// name is left out.
+const SMALLEST_NAME: f32 = 90.0;
 const STAND_IN_OPACITY: f32 = 0.6;
 const DOT: f32 = 8.0;
 /// The drop line: 2 px, 12 px in from the left and 10 px from the right.
@@ -70,6 +74,8 @@ pub struct Look<'a> {
     pub shares: &'a RowShares,
     /// The search text, trimmed and in lower case: its letters are marked.
     pub find: &'a str,
+    /// The agents of the list's chats.
+    pub agents: &'a Names,
 }
 
 /// The height a line takes, its gap above included. `two` is the setting
@@ -326,6 +332,23 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     }
     let room = (right - left).max(0.0);
     let mut fixed: Vec<Arc<Galley>> = Vec::new();
+    let agent = look.agents.name_of(chat).filter(|_| !line.stand_in);
+    if let Some(name) = agent {
+        let job = match look.agents.hits(line, look.find) {
+            true => find::marked(
+                name,
+                theme::regular(SMALL),
+                tokens.text_secondary,
+                look.find,
+                tokens,
+            ),
+            false => text::job(name, theme::regular(SMALL), tokens.text_secondary, None),
+        };
+        let name = painter.layout_job(job);
+        if name.size().x + SMALLEST_NAME <= room {
+            fixed.push(name);
+        }
+    }
     if settings.jobs && chat.jobs > 0 {
         fixed.push(galley(painter, &jobs_label(chat.jobs), SMALL, tokens.info));
     }

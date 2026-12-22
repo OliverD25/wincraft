@@ -249,6 +249,7 @@ fn a_chat_with_a_note_can_edit_or_remove_it_and_stand_ins_and_hidden_chats_have_
     };
     assert!(no_note(chat_items(&hidden, false)));
     let mut terminal = noted;
+    terminal.chat.id = "fork/0f3a".into();
     terminal.chat.terminal = Some("rdehome2:E:/code".to_string());
     assert!(no_note(chat_items(&terminal, true)));
 }
@@ -362,6 +363,7 @@ fn show_in_app_is_offered_only_for_a_chat_with_a_local_id() {
     stand_in.stand_in = true;
     assert!(!chat_items(&stand_in, true).contains(&Item::ShowInApp));
     let mut terminal = desktop.clone();
+    terminal.chat.id = "fork/0f3a".into();
     terminal.chat.terminal = Some("rdehome2:E:/code".to_string());
     assert!(!chat_items(&terminal, true).contains(&Item::ShowInApp));
     assert!(!chat_items(&line(0, Fold::None), true).contains(&Item::ShowInApp));

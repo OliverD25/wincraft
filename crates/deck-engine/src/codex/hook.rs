@@ -4,10 +4,15 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::agent::event::{Call, Event, What};
+use crate::agent::hook::{Asks, HookCall};
+use crate::agent::words::cap;
+use crate::card::approval::Wants;
 use crate::files::strip_bom;
 
 /// The text of a wait is cut to this many characters.
 const WAIT_CAP: usize = 600;
+/// Its "command" is the text of a patch, not a shell command.
+const PATCH_TOOL: &str = "apply_patch";
 
 /// The fields read; every other field is skipped.
 #[derive(Default, Deserialize)]
@@ -31,6 +36,10 @@ struct Input {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Hook {
     pub event: Event,
+    /// Codex's own name for the event.
+    pub name: String,
+    /// The input of the tool call.
+    pub input: Value,
     pub model: Option<String>,
     pub turn: Option<String>,
     /// The command of the tool call, whole.
@@ -53,21 +62,7 @@ impl Hook {
             .flatten()
             .map(String::as_str)
             .collect();
-        (!parts.is_empty()).then(|| cut(&parts.join("\n"), WAIT_CAP))
-    }
-}
-
-/// `text`, cut to `most` characters with an ellipsis.
-pub(super) fn cut(text: &str, most: usize) -> String {
-    match text.char_indices().nth(most) {
-        Some(_) => {
-            let end = text
-                .char_indices()
-                .nth(most.saturating_sub(1))
-                .map_or(text.len(), |(at, _)| at);
-            format!("{}\u{2026}", text[..end].trim_end())
-        }
-        None => text.to_string(),
+        (!parts.is_empty()).then(|| cap(&parts.join("\n"), WAIT_CAP))
     }
 }
 
@@ -98,7 +93,8 @@ pub fn read(input: &str) -> Option<Hook> {
         tool,
         id: filled(input.tool_use_id),
     });
-    let what = match input.hook_event_name.as_deref()? {
+    let name = input.hook_event_name?;
+    let what = match name.as_str() {
         "SessionStart" => What::Started,
         "SessionEnd" => What::Ended,
         "UserPromptSubmit" => What::Message,
@@ -106,6 +102,8 @@ pub fn read(input: &str) -> Option<Hook> {
         "PostToolUse" => What::ToolDone(call?),
         "PermissionRequest" => What::Approval(call),
         "Stop" => What::TurnEnded(filled(input.last_assistant_message)),
+        // The user stopped the turn: whatever it asked is over.
+        "Interrupt" => What::TurnEnded(None),
         _ => return None,
     };
     let description = input
@@ -125,16 +123,54 @@ pub fn read(input: &str) -> Option<Hook> {
         command: command_of(&input.tool_input),
         description: filled(description),
         reason: filled(input.reason),
+        name,
+        input: input.tool_input,
     })
 }
 
+/// The hook call as the engine takes it: a permission request can be
+/// answered.
+pub fn call(input: &str) -> Option<HookCall> {
+    let hook = read(input)?;
+    let asks = match &hook.event.what {
+        What::Approval(Some(call)) => Some(Asks {
+            approval: true,
+            tool: call.tool.clone(),
+            id: call.id.clone(),
+            input: serde_json::from_value(hook.input).ok(),
+        }),
+        _ => None,
+    };
+    Some(HookCall {
+        event: hook.event,
+        name: hook.name,
+        asks,
+        model: hook.model,
+    })
+}
+
+/// What the user allows with this call.
+pub fn wants(tool: &str, input: &Value) -> Wants {
+    Wants {
+        text: command_of(input).unwrap_or_else(|| match input {
+            Value::Null => tool.to_string(),
+            input => cap(&input.to_string(), WAIT_CAP),
+        }),
+        shell: tool != PATCH_TOOL && input.get("command").is_some(),
+    }
+}
+
 /// What the hook of a `PermissionRequest` writes to its output to answer
-/// it.
-pub fn permission_answer(allow: bool) -> String {
+/// it. `denied` is what the agent reads when the user denied it.
+pub fn permission_answer(allow: bool, denied: &str) -> String {
+    let decision = match allow {
+        true => json!({ "behavior": "allow" }),
+        false => json!({ "behavior": "deny", "message": denied }),
+    };
     json!({
         "hookSpecificOutput": {
             "hookEventName": "PermissionRequest",
-            "decision": { "behavior": if allow { "allow" } else { "deny" } },
+            "decision": decision,
         }
     })
     .to_string()

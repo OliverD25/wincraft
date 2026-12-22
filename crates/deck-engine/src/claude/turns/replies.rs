@@ -88,7 +88,7 @@ impl Replies {
         if text.is_empty() {
             return;
         }
-        let at = crate::claude::transcript::timestamp_ms(line).unwrap_or(0);
+        let at = crate::time::timestamp_ms(line).unwrap_or(0);
         let text = match self.pending.take() {
             Some(before) => format!("{}\n\n{text}", before.text),
             None => text.to_string(),

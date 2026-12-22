@@ -10,10 +10,11 @@ use super::rollout::Rollout;
 use super::tail::Tail;
 use super::{EXEC_LINGER_MS, LISTED_MOST, LISTED_MS, READ_EVERY};
 use crate::agent::Reply;
-use crate::chats::valid_id;
-use crate::claude::sessions::STALE_MS;
+use crate::chats::{valid_id, STALE_MS};
 use crate::host::Host;
 
+/// The folder of the sessions in Codex's folder.
+pub const SESSIONS: &str = "sessions";
 /// The length of a session id in a file's name.
 const ID_LEN: usize = 36;
 /// `sessions/<year>/<month>/<day>/` is this deep.
@@ -184,7 +185,7 @@ impl Store {
         let mut work = lock(&self.work);
         let now = host.now_ms();
         let mut found = HashMap::new();
-        walk(&home.join("sessions"), DEPTH, false, &mut found);
+        walk(&home.join(SESSIONS), DEPTH, false, &mut found);
         walk(&home.join("archived_sessions"), 0, true, &mut found);
         let asked = lock(&self.asked).clone();
         let mut wanted: Vec<(&String, &Found)> = found

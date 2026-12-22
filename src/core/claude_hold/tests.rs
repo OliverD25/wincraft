@@ -27,3 +27,35 @@ fn a_refusal_for_the_chat_in_front_names_the_window_and_how_it_matched() {
         "the log names the app"
     );
 }
+
+/// A held request says whose it is: the card asks that agent what its tool
+/// call means, and a request from before that field is Claude Code's.
+#[test]
+fn a_request_is_read_by_the_agent_that_asks() {
+    let request = |asks: &str| Request {
+        asks: asks.into(),
+        approval: true,
+        tool_name: "shell".into(),
+        tool_input: serde_json::json!({ "command": ["git", "push"] }),
+        ..Request::default()
+    };
+    let words = |request: &Request| match asked(request, true) {
+        Some(Asked::Approval(approval)) => approval.command,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(words(&request("codex")), "git push");
+    assert!(
+        words(&request("")).contains('['),
+        "Claude Code has no lists"
+    );
+    assert_eq!(asked(&request("not connected"), true), None);
+}
+
+/// The Claude app never shows another agent's question, so it does not
+/// count as that agent's app, whatever window is in front.
+#[test]
+fn the_claude_app_is_no_other_agents_app() {
+    let now = front_now(&[], "codex");
+    assert!(!matches!(now.front, Front::AgentApp | Front::OtherChat));
+    assert_eq!(now.shows, None);
+}

@@ -48,7 +48,8 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     );
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
-    if same && cache.saved == state.saved && cache.favorites == state.favorites.list {
+    let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
+    if same && same_agent && cache.saved == state.saved && cache.favorites == state.favorites.list {
         return;
     }
     let view = View {
@@ -61,13 +62,21 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         favorites: state.favorites.list.clone(),
     };
     open_app::show_opening(&mut state.chats);
-    let lines = model::lines(&state.chats, &state.archived, &view, now);
     state.waits = super::super::waits::build(&state.chats, &state.archived, &view, now);
     let chats = listed(state);
+    let kept = &state.saved.kept;
+    state.agents.look(
+        chats
+            .iter()
+            .filter(|chat| listed::listed(chat, only_open, kept.contains_key(chat.id.key()))),
+    );
+    let lines = super::super::find::of_agent(state, settings, now)
+        .unwrap_or_else(|| model::lines(&state.chats, &state.archived, &view, now));
     state.cache = Cache {
         built: state.built,
         saved: view.saved,
         view: view_now,
+        agent: state.agents.only(settings.mini).map(str::to_string),
         favorites: view.favorites.clone(),
         lines: Arc::new(lines),
         counts: listed::counts(&chats, only_open, &state.saved.kept),

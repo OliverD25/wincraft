@@ -194,7 +194,7 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> bool
         Pick::TokenCounts(counts) => {
             return save(token_mark::set_counts(settings, counts), to_host)
         }
-        Pick::Flip(_) | Pick::All => return false,
+        Pick::Flip(_) | Pick::Agent(_) | Pick::All => return false,
     };
     save(vec![(key, value)], to_host)
 }

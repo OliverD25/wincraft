@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::chats::BARE_AGENT;
 use crate::files::strip_bom;
 use crate::host::Host;
 
@@ -41,6 +42,10 @@ const STALE_MS: u64 = 60 * 60 * 1000;
 #[serde(default)]
 pub struct Request {
     pub id: String,
+    /// The agent that asks (`Request::agent`). Empty for the one with bare
+    /// chat ids, so its files are as they always were.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub asks: String,
     /// The agent's session id.
     pub session: String,
     /// A permission request; else a question.
@@ -52,6 +57,16 @@ pub struct Request {
     pub pid: u32,
     /// When the hook wrote it, in Unix ms.
     pub at: u64,
+}
+
+impl Request {
+    /// The short name of the agent that asks.
+    pub fn agent(&self) -> &str {
+        match self.asks.as_str() {
+            "" => BARE_AGENT,
+            name => name,
+        }
+    }
 }
 
 /// The user's answer.

@@ -34,7 +34,11 @@ impl Engine {
 
     /// The tool this chat belongs to; None for one that is not connected.
     pub fn agent(&self, chat: &ChatId) -> Option<&Arc<dyn Agent>> {
-        let name = chat.agent();
+        self.named(chat.agent())
+    }
+
+    /// The tool with this short name; None when it is not connected.
+    pub fn named(&self, name: &str) -> Option<&Arc<dyn Agent>> {
         self.agents.iter().find(|agent| agent.name() == name)
     }
 

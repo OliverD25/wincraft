@@ -8,6 +8,8 @@
 //! (`HostRequest::ClaudeDeckRefresh`); when it is closed nothing runs.
 
 mod answer;
+mod by_agent;
+mod codex_link;
 mod context;
 mod data;
 mod demo;
@@ -513,12 +515,16 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn dynamic_fields(&self) -> Vec<DynamicField> {
-        vec![hook_link::field(self.hold_s())]
+        std::iter::once(hook_link::field(self.hold_s()))
+            .chain(codex_link::field())
+            .collect()
     }
 
     fn on_button(&mut self, key: &str) {
         if key == hook_link::KEY {
             hook_link::press(self.hold_s());
+        } else if key == codex_link::KEY {
+            codex_link::press();
         }
     }
 

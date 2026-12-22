@@ -299,11 +299,16 @@ fn numbers(ui: &mut Ui, own: Option<usize>) -> Option<Choice> {
     pick
 }
 
+/// The chat is in no app that could rename or fork it.
+fn outside_app(line: &ChatLine) -> bool {
+    line.chat.terminal.is_some() || !crate::core::agents::in_an_app(&line.chat.id)
+}
+
 /// Copy, and Rename for a chat the app still lists: a session in a
 /// terminal is in no app that could rename it.
 fn copy_rename(line: &ChatLine) -> Vec<Item> {
     match line.chat.away {
-        _ if line.chat.terminal.is_some() => vec![Item::Copy],
+        _ if outside_app(line) => vec![Item::Copy],
         None => vec![Item::Copy, Item::RenameChat],
         Some(_) => vec![Item::Copy],
     }
@@ -315,7 +320,7 @@ fn keep_item(line: &ChatLine) -> Option<Item> {
 
 fn fork_item(line: &ChatLine) -> Vec<Item> {
     match line.chat.fork {
-        Some(_) if line.chat.terminal.is_some() => vec![Item::Fork],
+        Some(_) if outside_app(line) => vec![Item::Fork],
         Some(_) => vec![Item::Fork, Item::ForkInApp],
         None => Vec::new(),
     }

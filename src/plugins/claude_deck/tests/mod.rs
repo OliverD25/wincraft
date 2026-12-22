@@ -163,6 +163,7 @@ mod add_chat;
 mod agents;
 mod answer_tab;
 mod around;
+mod by_agent;
 mod chats;
 mod deck;
 mod draw_keys;

@@ -1,5 +1,5 @@
-//! WinCraft's one copy of the deck engine: where Claude Code keeps its
-//! files on this PC, and what the engine asks of Windows. ClaudeDeck,
+//! WinCraft's one copy of the deck engine: where Claude Code and Codex keep
+//! their files on this PC, and what the engine asks of Windows. ClaudeDeck,
 //! WindowDeck and QuickJump all read from it, so a file is read once.
 
 use std::path::{Path, PathBuf};
@@ -9,24 +9,30 @@ use std::time::{Duration, Instant};
 use deck_engine::agent::{Agent, Open};
 use deck_engine::chats::ChatId;
 use deck_engine::claude::{Claude, Places, AGENT};
+use deck_engine::codex::{self, Codex};
 use deck_engine::engine::Engine;
 use deck_engine::host::Host;
 use deck_engine::terminal::{self, Console, Process, Program};
 use deck_engine::time::Slot;
 
 use crate::core::{
-    claude_app, claude_hook, claude_usage, config, processes, terminal_window, write_later,
+    claude_app, claude_hook, claude_usage, codex_hook, config, processes, terminal_window,
+    write_later,
 };
 
 static CLAUDE: LazyLock<Arc<Claude>> =
     LazyLock::new(|| Arc::new(Claude::new(places(), Arc::new(Pc))));
+
+/// It reads nothing before Codex has sessions on this PC.
+static CODEX: LazyLock<Arc<Codex>> =
+    LazyLock::new(|| Arc::new(Codex::new(codex_places(), Arc::new(Pc))));
 
 static ENGINE: OnceLock<Engine> = OnceLock::new();
 
 /// The agent tools WinCraft knows, behind one door. ClaudeDeck asks here;
 /// what it lists must not depend on which tool a chat belongs to.
 pub fn engine() -> &'static Engine {
-    ENGINE.get_or_init(|| Engine::new(vec![CLAUDE.clone()]))
+    ENGINE.get_or_init(|| Engine::new(vec![CLAUDE.clone(), CODEX.clone()]))
 }
 
 /// Connects this agent and no other, for a scene with made-up chats. Only
@@ -40,6 +46,58 @@ pub fn connect_only(agent: Arc<dyn Agent>) -> bool {
 /// asks.
 pub fn claude() -> &'static Arc<Claude> {
     &CLAUDE
+}
+
+/// Codex, for its hook.
+pub fn codex() -> &'static dyn Agent {
+    &**CODEX
+}
+
+/// How long a question of this agent is held, when the settings say
+/// `hold_s` seconds: never longer than the agent waits for its hook.
+pub fn hold_for(agent: &str, hold_s: u64) -> u64 {
+    if agent == codex::AGENT {
+        return hold_s.min(codex_hook::settings::LONGEST_HOLD_S);
+    }
+    hold_s
+}
+
+/// Whether this agent's hook is connected and may wait `hold_s` seconds for
+/// the user's answer.
+pub fn hook_fits(agent: &str, hold_s: u64) -> bool {
+    if agent == codex::AGENT {
+        return codex_hook::settings::fits();
+    }
+    claude_hook::settings::settings_path()
+        .is_some_and(|path| claude_hook::settings::status_of(&path, hold_s).connected())
+}
+
+/// Whether the chat is one of a desktop app: not one its agent only runs in
+/// a terminal.
+pub fn in_an_app(id: &str) -> bool {
+    !terminal::is_terminal(&id.into())
+        && !matches!(
+            engine().open(&id.into()),
+            Some(Open::Run(_) | Open::Terminal(_))
+        )
+}
+
+/// Whether the chat runs in a terminal, so its window may hold more tabs
+/// than its own.
+pub fn in_terminal(id: &str) -> bool {
+    terminal::is_terminal(&id.into()) || terminal_of(id).is_some()
+}
+
+/// The command that goes on with this chat in a terminal, for a chat that no
+/// app and no known terminal shows.
+pub fn go_on_command(id: &str) -> Option<String> {
+    match engine().open(&id.into())? {
+        Open::Run(command) => {
+            let parts = std::iter::once(&command.program).chain(&command.args);
+            Some(parts.cloned().collect::<Vec<_>>().join(" "))
+        }
+        Open::Link(_) | Open::Terminal(_) => None,
+    }
 }
 
 /// The link that shows this chat in its agent's own app, when that app has
@@ -88,6 +146,30 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
     shown
 }
 
+/// Codex's folder: `CODEX_HOME` when set, else `%USERPROFILE%\.codex`.
+/// Tests have none: they never read the user's sessions.
+pub fn codex_home() -> Option<PathBuf> {
+    if cfg!(test) {
+        return None;
+    }
+    std::env::var_os("CODEX_HOME")
+        .filter(|home| !home.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| Some(PathBuf::from(std::env::var_os("USERPROFILE")?).join(".codex")))
+}
+
+fn codex_places() -> codex::Places {
+    codex::Places {
+        home: codex_home(),
+        terminals: terminals(),
+    }
+}
+
+/// The files the hook writes for the sessions in terminals.
+fn terminals() -> Option<PathBuf> {
+    (!cfg!(test)).then(|| terminal::dir_in(&claude_hook::state_dir()))
+}
+
 fn places() -> Places {
     let folder = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let home = folder("USERPROFILE").map(|home| home.join(".claude"));
@@ -97,7 +179,7 @@ fn places() -> Places {
         settings: folder("CLAUDE_CONFIG_DIR")
             .or(home)
             .map(|folder| folder.join("settings.json")),
-        terminals: (!cfg!(test)).then(|| terminal::dir_in(&claude_hook::state_dir())),
+        terminals: terminals(),
         // No book, no count: tests never read the user's chats.
         book: (!cfg!(test)).then(claude_usage::book_path),
     }
@@ -164,6 +246,15 @@ impl Host for Pc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// "Hold until I answer" is an hour; Codex would give its hook up long
+    /// before that.
+    #[test]
+    fn a_question_is_held_no_longer_than_its_agent_waits() {
+        assert_eq!(hold_for("codex", 3600), 600);
+        assert_eq!(hold_for("codex", 120), 120);
+        assert_eq!(hold_for(deck_engine::chats::BARE_AGENT, 3600), 3600);
+    }
 
     #[test]
     fn a_chat_is_shown_by_its_own_agents_link_only() {

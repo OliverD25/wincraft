@@ -233,6 +233,11 @@ impl Attention {
         self.sessions.remove(session).is_some()
     }
 
+    /// The session ids of the chats that wait.
+    pub fn sessions(&self) -> impl Iterator<Item = &str> {
+        self.sessions.keys().map(String::as_str)
+    }
+
     /// Since when (Unix ms) the chat waits, and for what.
     pub fn session_waiting(&self, session: &str) -> Option<(u64, Ask)> {
         self.sessions.get(session).copied()

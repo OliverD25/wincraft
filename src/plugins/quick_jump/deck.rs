@@ -5,7 +5,7 @@
 //! at the new letter is unpinned. The chat need not have a window
 //! open; its pin then opens the chat by its link.
 
-use deck_engine::terminal::is_terminal;
+use crate::core::agents;
 
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::window_identity::{bare_title, exe_key};
@@ -86,7 +86,7 @@ pub fn chat_pin(
         title: name.trim().to_string(),
         label: None,
         // A session in a terminal is in no app that could be started.
-        start: !is_terminal(&session.into()),
+        start: agents::in_an_app(session),
         claude_session: Some(session.to_string()),
         title_auto: true,
         hwnd: None,

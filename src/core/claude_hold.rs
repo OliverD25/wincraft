@@ -11,6 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use deck_engine::card::held::Asked;
+use deck_engine::claude::AGENT;
 
 pub use deck_engine::hold::*;
 
@@ -35,10 +36,13 @@ pub fn folder() -> PathBuf {
     dir_in(&claude_hook::state_dir())
 }
 
-/// What a held request asks. Every request is from Claude Code: its hook
-/// is the only one WinCraft adds.
+/// What a held request asks, in the words of the agent whose hook wrote it.
 pub fn asked(request: &Request, in_app: bool) -> Option<Asked> {
-    Asked::of(&**agents::claude(), request, in_app)
+    if request.agent() == AGENT {
+        return Asked::of(&**agents::claude(), request, in_app);
+    }
+    let agent = agents::engine().named(request.agent())?;
+    Asked::of(&**agent, request, in_app)
 }
 
 pub fn write_request(dir: &Path, request: &Request) -> Result<(), String> {
@@ -84,8 +88,10 @@ fn window_under_mouse() -> isize {
 
 /// The window in front now, sorted; `chat` are the asking chat's own
 /// windows. It counts as the chat (`Front::Chat`) only with the mouse
-/// pointer over one of them as well (`at_chat`).
-pub fn front_now(chat: &[isize]) -> FrontNow {
+/// pointer over one of them as well (`at_chat`). A window of the Claude app
+/// counts as the agent's app only when `agent` is Claude Code: another
+/// agent's question never shows there.
+pub fn front_now(chat: &[isize], agent: &str) -> FrontNow {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         GetForegroundWindow, GetWindowThreadProcessId,
     };
@@ -100,6 +106,7 @@ pub fn front_now(chat: &[isize]) -> FrontNow {
         crate::core::windows_list::exe_path(pid)
     };
     let front_hwnd = hwnd as isize;
+    let agent_app = agent == AGENT && is_claude_app(&exe);
     let under = window_under_mouse();
     let is_chat = at_chat(chat.contains(&front_hwnd), chat.contains(&under));
     let chat_of = |window: isize| {
@@ -108,7 +115,7 @@ pub fn front_now(chat: &[isize]) -> FrontNow {
             .next()
             .map(|(_, id)| id)
     };
-    let shows = if !is_chat && is_claude_app(&exe) {
+    let shows = if !is_chat && agent_app {
         chat_of(front_hwnd)
     } else {
         None
@@ -121,7 +128,7 @@ pub fn front_now(chat: &[isize]) -> FrontNow {
         front_kind(Seen {
             is_chat,
             own: pid != 0 && pid == std::process::id(),
-            agent_app: is_claude_app(&exe),
+            agent_app,
             shows_chat: shows.is_some(),
         }),
         mouse_on_it,

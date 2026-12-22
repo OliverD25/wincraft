@@ -11,8 +11,6 @@ use std::time::{Duration, Instant};
 use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest, Prompt};
 use crate::core::{agents, claude_app, host, terminal_window, window_names};
 
-use deck_engine::terminal::is_terminal;
-
 use super::window::bring_forward;
 
 /// The `host::post_to_plugins` ids a worker or the list sends: a notice
@@ -55,7 +53,7 @@ pub(crate) enum OpenWay {
 /// hold more tabs than one.
 pub(crate) fn open_way(window: Option<isize>, id: &str) -> OpenWay {
     match window {
-        _ if is_terminal(&id.into()) => OpenWay::Terminal,
+        _ if agents::in_terminal(id) => OpenWay::Terminal,
         Some(window) => OpenWay::Window(window),
         None if agents::chat_link(id).is_some() => OpenWay::Link,
         None => OpenWay::NoLink,
@@ -74,7 +72,7 @@ pub(super) fn open_chat(window: Option<isize>, id: &str, title: &str, to_host: &
         OpenWay::Link => open_in_app(id, title),
         OpenWay::NoLink => {
             log::info!("Fleet: \"{title}\" has no link in the Claude app; not opened");
-            say(no_link_notice(title.trim()));
+            say(not_opened_notice(id, title.trim()));
         }
     }
 }
@@ -85,7 +83,7 @@ pub(super) fn open_without_window(id: &str, title: &str) {
     match open_way(None, id) {
         OpenWay::Link => open_in_app(id, title),
         OpenWay::Terminal => open_terminal(id, title),
-        _ => say(no_link_notice(title.trim())),
+        _ => say(not_opened_notice(id, title.trim())),
     }
 }
 
@@ -103,6 +101,20 @@ fn open_terminal(id: &str, title: &str) {
 /// be shown. A terminal inside another program has none either.
 pub fn terminal_gone_notice(title: &str) -> String {
     format!("Fleet could not find the terminal of \"{title}\". It may be closed, or inside another program.")
+}
+
+/// The words of the notice for a chat that nothing here can show.
+fn not_opened_notice(id: &str, title: &str) -> String {
+    match agents::go_on_command(id) {
+        Some(command) => no_terminal_notice(title, &command),
+        None => no_link_notice(title),
+    }
+}
+
+/// The words of the notice for a chat of an agent with no app, when the
+/// terminal it runs in is not known.
+pub fn no_terminal_notice(title: &str, command: &str) -> String {
+    format!("Fleet knows no open terminal with \"{title}\". If the chat is closed, go on with it in a terminal: {command}")
 }
 
 /// The words of the notice when the app has no chat to open. It names

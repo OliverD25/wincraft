@@ -26,7 +26,7 @@ use super::status::{full_text, line_text};
 mod tests;
 
 /// The id of a terminal fork's row.
-pub const ID_PREFIX: &str = "fork/";
+pub const ID_PREFIX: &str = deck_engine::terminal::WINDOW_PREFIX;
 const MAX_RECORDS: usize = 20;
 const HOUR_MS: u64 = 60 * 60 * 1000;
 const KEEP_MS: u64 = 24 * HOUR_MS;

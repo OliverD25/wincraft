@@ -6,7 +6,7 @@ use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use super::rollout::{Rollout, Seen};
-use crate::claude::transcripts::FIRST_WINDOW;
+use crate::files::{line_start_after, FIRST_WINDOW};
 
 /// The part at a big file's start that holds what the session is and the
 /// first prompt.
@@ -122,23 +122,4 @@ impl Tail {
         }
         self.partial.drain(..start);
     }
-}
-
-/// The offset of the first line that starts after `from`, or `len` when no
-/// line does.
-fn line_start_after(file: &mut std::fs::File, from: u64, len: u64) -> io::Result<u64> {
-    file.seek(SeekFrom::Start(from))?;
-    let mut chunk = vec![0u8; 64 * 1024];
-    let mut at = from;
-    while at < len {
-        let got = file.read(&mut chunk)?;
-        if got == 0 {
-            break;
-        }
-        if let Some(end) = chunk[..got].iter().position(|b| *b == b'\n') {
-            return Ok(at + end as u64 + 1);
-        }
-        at += got as u64;
-    }
-    Ok(len)
 }

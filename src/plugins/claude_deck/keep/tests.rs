@@ -275,6 +275,7 @@ fn the_menu_has_always_keep_after_add_to_favorites_and_stop_keeping_on_a_kept_ch
 #[test]
 fn terminal_forks_and_stand_ins_have_no_keep_item() {
     let mut terminal = row_line(idle("fork/abc", 0), false);
+    terminal.chat.id = "fork/0f3a".into();
     terminal.chat.terminal = Some("this PC".into());
     let mut grey = row_line(idle("local_gone", 0), false);
     grey.stand_in = true;

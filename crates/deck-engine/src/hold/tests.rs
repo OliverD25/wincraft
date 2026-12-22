@@ -17,6 +17,7 @@ fn scratch(name: &str) -> PathBuf {
 fn request(id: &str) -> Request {
     Request {
         id: id.to_string(),
+        asks: String::new(),
         session: "s-1".to_string(),
         approval: false,
         tool_name: "Ask".to_string(),

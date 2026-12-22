@@ -300,6 +300,7 @@ pub fn question_chat() -> (&'static str, &'static str) {
 pub fn question() -> Request {
     Request {
         id: "demo-question".to_string(),
+        asks: String::new(),
         session: "demo-session".to_string(),
         approval: false,
         tool_name: "AskUserQuestion".to_string(),

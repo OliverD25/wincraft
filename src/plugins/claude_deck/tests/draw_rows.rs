@@ -155,6 +155,7 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
             clock: None,
             shares: &Default::default(),
             find: "",
+            agents: &Default::default(),
         };
         screen.frame(Vec::new(), |ui| {
             rows::chat(ui.painter(), row_rect(), &line, &look, hovered, selected);
@@ -197,6 +198,7 @@ fn forks_stand_ins_and_folded_parents_are_drawn_differently() {
             clock: None,
             shares: &Default::default(),
             find: "",
+            agents: &Default::default(),
         };
         screen.frame(Vec::new(), |ui| {
             rows::chat(ui.painter(), row_rect(), line, &look, false, false);
@@ -270,6 +272,7 @@ fn a_long_name_is_cut_and_a_narrow_row_does_not_panic() {
             clock: Some(0.1),
             shares: &Default::default(),
             find: "",
+            agents: &Default::default(),
         };
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 34.0));
         let painted = screen.frame(Vec::new(), |ui| {
@@ -310,6 +313,7 @@ fn group_headers_open_folded_coloured_and_being_renamed() {
             clock: None,
             shares: &Default::default(),
             find: "",
+            agents: &Default::default(),
         };
         let mut room = Rect::NOTHING;
         let painted = screen.frame(Vec::new(), |ui| {
@@ -380,6 +384,7 @@ fn the_cold_the_hidden_and_the_drop_lines() {
         clock: None,
         shares: &Default::default(),
         find: "",
+        agents: &Default::default(),
     };
     let rect = Rect::from_min_size(pos2(0.0, 30.0), vec2(360.0, 28.0));
     let cold_line = ColdLine {

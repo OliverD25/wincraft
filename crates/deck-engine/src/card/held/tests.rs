@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::agent::AgentChat;
 use crate::card::form::{Opt, Question};
+use crate::chats::BARE_AGENT;
 use crate::host::fake::Fake;
 
 /// A tool whose question input is a list of texts, each with Yes and No.
@@ -65,6 +66,7 @@ fn scratch(name: &str) -> PathBuf {
 fn question_request(id: &str) -> Request {
     Request {
         id: id.to_string(),
+        asks: String::new(),
         session: "cli-1".to_string(),
         approval: false,
         tool_name: "Ask".to_string(),
@@ -211,13 +213,19 @@ fn an_agents_window_lets_go_only_the_questions_of_the_chat_it_shows() {
     .unwrap();
     board.add(held);
     // 2026-12-16: chat A asked while chat B was in front in the agent's app.
-    assert!(board.released(&Release::Chat("app-b".into())).is_empty());
-    assert_eq!(board.released(&Release::Chat("app-a".into())), ["toolu_a"]);
+    assert!(board
+        .released(&Release::Chat("app-b".into()), BARE_AGENT)
+        .is_empty());
     assert_eq!(
-        board.released(&Release::Chat("cli-1".into())),
+        board.released(&Release::Chat("app-a".into()), BARE_AGENT),
+        ["toolu_a"]
+    );
+    assert_eq!(
+        board.released(&Release::Chat("cli-1".into()), BARE_AGENT),
         ["toolu_a"],
         "a chat named by its session id"
     );
-    assert_eq!(board.released(&Release::All), ["toolu_a"]);
-    assert!(board.released(&Release::Nothing).is_empty());
+    assert_eq!(board.released(&Release::All, BARE_AGENT), ["toolu_a"]);
+    assert!(board.released(&Release::Nothing, BARE_AGENT).is_empty());
+    assert!(board.released(&Release::All, "other").is_empty());
 }

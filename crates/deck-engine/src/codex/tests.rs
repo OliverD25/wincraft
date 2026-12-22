@@ -11,15 +11,15 @@ use super::tail::HEAD_WINDOW;
 use super::*;
 use crate::agent::{Agent, AgentChat, End, Open};
 use crate::chats::{ChatId, Doing};
-use crate::claude::transcript::timestamp_ms;
-use crate::claude::transcripts::FIRST_WINDOW;
 use crate::engine::Engine;
+use crate::files::FIRST_WINDOW;
 use crate::host::fake::Fake;
+use crate::time::timestamp_ms;
 use crate::time::Slot;
 
 const MIN: u64 = 60_000;
-const ONE: &str = "00000000-0000-0000-0000-000000000001";
-const TWO: &str = "00000000-0000-0000-0000-000000000002";
+pub(super) const ONE: &str = "00000000-0000-0000-0000-000000000001";
+pub(super) const TWO: &str = "00000000-0000-0000-0000-000000000002";
 
 /// A clock near the lines' times and the files' own.
 struct Clock(Fake, u64);
@@ -43,23 +43,23 @@ impl Host for Clock {
 }
 
 /// A made-up `.codex` folder, removed at the end.
-struct Home(PathBuf);
+pub(super) struct Home(pub(super) PathBuf);
 
 impl Home {
-    fn new(name: &str) -> Home {
+    pub(super) fn new(name: &str) -> Home {
         let root = std::env::temp_dir().join(format!("deck-codex-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("sessions/2027/01/15")).unwrap();
         Home(root)
     }
 
-    fn path(&self, id: &str) -> PathBuf {
+    pub(super) fn path(&self, id: &str) -> PathBuf {
         self.0.join(format!(
             "sessions/2027/01/15/rollout-2027-01-15T07-50-00-{id}.jsonl"
         ))
     }
 
-    fn write(&self, id: &str, lines: &[String]) {
+    pub(super) fn write(&self, id: &str, lines: &[String]) {
         let text: String = lines.iter().map(|line| format!("{line}\n")).collect();
         fs::write(self.path(id), text).unwrap();
         self.touch(id);
@@ -89,6 +89,7 @@ impl Home {
     fn codex(&self, now: u64) -> Arc<Codex> {
         let places = Places {
             home: Some(self.0.clone()),
+            terminals: Some(self.0.join("terminals")),
         };
         Arc::new(Codex::new(places, Arc::new(Clock(Fake::default(), now))))
     }
@@ -105,7 +106,7 @@ fn base() -> u64 {
     timestamp_ms("\"timestamp\":\"2027-01-15T07:50:00.000Z\"").unwrap()
 }
 
-fn meta(originator: &str, more: &str) -> String {
+pub(super) fn meta(originator: &str, more: &str) -> String {
     let payload = format!(
         r#"{{"timestamp":"2027-01-15T07:50:00.000Z","cwd":"/work/shop/.claude/worktrees/w1","originator":"{originator}"{more}}}"#
     );
@@ -116,14 +117,14 @@ fn event(second: u32, payload: &str) -> String {
     line(second, "event_msg", payload)
 }
 
-fn started(second: u32) -> String {
+pub(super) fn started(second: u32) -> String {
     event(
         second,
         r#"{"type":"task_started","model_context_window":1000}"#,
     )
 }
 
-fn finished(second: u32) -> String {
+pub(super) fn finished(second: u32) -> String {
     event(
         second,
         r#"{"type":"task_complete","last_agent_message":"Twelve items."}"#,
@@ -144,7 +145,7 @@ fn turn() -> Vec<String> {
 }
 
 /// A moment after the lines and the files' times.
-fn soon() -> u64 {
+pub(super) fn soon() -> u64 {
     base() + 10_000
 }
 
@@ -386,7 +387,10 @@ fn real_files_give_counts() {
             branches += usize::from(rollout.branch.is_some());
         }
     }
-    let places = Places { home: Some(root) };
+    let places = Places {
+        home: Some(root),
+        terminals: None,
+    };
     let now = crate::time::now_ms();
     let codex = Codex::new(places, Arc::new(Clock(Fake::default(), now)));
     codex.read_now();
@@ -398,4 +402,55 @@ fn real_files_give_counts() {
          listed with context {contexts}, unknown {unknown:?}",
         listed.len()
     );
+}
+
+/// What Codex adds to the time of one look at the real files of this
+/// machine. It writes nothing. Run: `cargo test --release -p deck-engine
+/// real_pass_time -- --ignored --nocapture`.
+#[test]
+#[ignore = "reads the real files of this machine"]
+fn real_pass_time() {
+    use std::time::Instant;
+
+    use crate::claude::{self, Claude};
+
+    let home = std::env::home_dir().expect("a home");
+    let now = crate::time::now_ms();
+    let claude_code = || {
+        let places = claude::Places {
+            app: Some(home.join("AppData/Roaming/Claude")),
+            projects: Some(home.join(".claude/projects")),
+            settings: Some(home.join(".claude/settings.json")),
+            terminals: None,
+            book: None,
+        };
+        Arc::new(Claude::new(places, Arc::new(Clock(Fake::default(), now))))
+    };
+    let codex = || {
+        let places = Places {
+            home: Some(home.join(".codex")),
+            terminals: None,
+        };
+        Arc::new(Codex::new(places, Arc::new(Clock(Fake::default(), now))))
+    };
+    let time = |name: &str, engine: Engine| {
+        let look = || {
+            let began = Instant::now();
+            engine.read_now();
+            let chats = engine.chats(now).len();
+            (began.elapsed().as_secs_f64() * 1000.0, chats)
+        };
+        let (first, chats) = look();
+        let mut later: Vec<f64> = (0..41).map(|_| look().0).collect();
+        later.sort_by(f64::total_cmp);
+        println!(
+            "{name}: first {first:.1} ms, later {:.2} ms, {chats} chats",
+            later[20]
+        );
+    };
+    for _ in 0..2 {
+        time("before", Engine::new(vec![claude_code()]));
+        time("after", Engine::new(vec![claude_code(), codex()]));
+        time("only the new one", Engine::new(vec![codex()]));
+    }
 }
