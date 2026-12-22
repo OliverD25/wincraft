@@ -9,7 +9,9 @@ fn args(list: &[&str]) -> Vec<String> {
 
 #[test]
 fn a_normal_start_never_uses_the_demo() {
-    for view in ["chats", "mini", "tasks", "answer", "menu"] {
+    let two_parts = ["parts", "half", "empty", "counting", "nothing"];
+    let views = ["chats", "mini", "tasks", "answer", "menu"];
+    for view in views.into_iter().chain(two_parts) {
         let flag = format!("--claude-deck-demo={view}");
         assert_eq!(parse(&args(&[&flag]), false), None);
         assert!(parse(&args(&[&flag]), true).is_some());

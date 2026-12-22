@@ -5,6 +5,7 @@
 use std::path::PathBuf;
 
 use super::super::store;
+use super::super::tasks::read::{self, Homes};
 
 const FILE: &str = "docs\\my-tasks.md";
 
@@ -57,14 +58,89 @@ const PROJECTS: [(&str, &[Task]); 3] = [
     ),
 ];
 
+/// What `weather-api` has besides, for the scenes of the window's two
+/// parts: tasks of every kind, and two that wait.
+const MORE: [Task; 6] = [
+    (
+        "Look at the new map colours",
+        "Ready",
+        "Say which of the two maps reads better.",
+    ),
+    (
+        "Try the alerts with the sound off",
+        "Ready",
+        "Turn the sound off and wait for one alert.",
+    ),
+    (
+        "Renew the certificate of the test server",
+        "Wait: until 15 Jan",
+        "The old one runs until the end of the month.",
+    ),
+    (
+        "Read the two pages about the storage",
+        "Ready",
+        "They end with one question.",
+    ),
+    (
+        "Test the forecast in the car",
+        "Wait: the next release",
+        "Open the page in the car's browser.",
+    ),
+    (
+        "Answer the mail of the map provider",
+        "Ready",
+        "They ask how many maps we load a day.",
+    ),
+];
+
 fn root() -> PathBuf {
     store::path().with_file_name("demo-projects")
 }
 
+/// The projects read as the tab reads them, with no file.
+#[cfg(test)]
+pub fn parsed() -> Vec<super::super::tasks::read::Project> {
+    use super::super::tasks::{parse, read::Project};
+    let project = |(name, tasks): (&str, Vec<Task>)| {
+        let path = PathBuf::from(format!("C:\\code\\{name}"));
+        Project {
+            name: name.to_string(),
+            file: path.join(FILE),
+            path,
+            modified: std::time::SystemTime::now(),
+            tasks: std::sync::Arc::new(parse::tasks(&text(&tasks))),
+            chat: None,
+            chat_at: 0,
+        }
+    };
+    lists(true).into_iter().map(project).collect()
+}
+
+fn lists(more: bool) -> Vec<(&'static str, Vec<Task>)> {
+    let list = |(name, tasks): (&'static str, &[Task])| {
+        let mut tasks = tasks.to_vec();
+        if more && name == "weather-api" {
+            tasks.extend(MORE);
+        }
+        (name, tasks)
+    };
+    PROJECTS.into_iter().map(list).collect()
+}
+
+/// The folders the invented chats run in, and where their projects are.
+pub fn homes() -> Homes {
+    let home = |(name, _): (&str, &[Task])| {
+        let chats = PathBuf::from(format!("C:\\code\\{name}"));
+        (read::key(&chats), root().join(name))
+    };
+    Homes::new(PROJECTS.into_iter().map(home).collect())
+}
+
 /// Writes the files when they are missing; returns the root to read.
-pub fn roots() -> Vec<String> {
+/// `more`: for a scene of the window's two parts.
+pub fn roots(more: bool) -> Vec<String> {
     let root = root();
-    for (name, tasks) in PROJECTS {
+    for (name, tasks) in lists(more) {
         let file = root.join(name).join(FILE);
         if file.is_file() {
             continue;
@@ -73,7 +149,7 @@ pub fn roots() -> Vec<String> {
             continue;
         };
         if std::fs::create_dir_all(folder).is_ok() {
-            let _ = std::fs::write(&file, text(tasks));
+            let _ = std::fs::write(&file, text(&tasks));
         }
     }
     vec![root.to_string_lossy().into_owned()]

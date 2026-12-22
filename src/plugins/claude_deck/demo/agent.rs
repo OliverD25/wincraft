@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use deck_engine::agent::session::SessionBook;
 use deck_engine::agent::{Agent, AgentChat, End, Last, Open, Told, Tool};
 use deck_engine::chats::{Activity, Ask, ChatId, ChatRecord, Doing, Wait};
 use deck_engine::engine::Engine;
@@ -13,6 +14,7 @@ use deck_engine::snapshot::{Adds, Given, Shown, Snapshot};
 
 use super::super::store::Saved;
 use super::chats::{Does, Row, HOUR, ROWS};
+use super::numbers::Book;
 
 const NAME: &str = "demo";
 
@@ -122,6 +124,10 @@ impl Agent for Demo {
 
     fn chat_of(&self, _session: &str) -> Option<String> {
         None
+    }
+
+    fn sessions(&self) -> Option<Arc<dyn SessionBook>> {
+        Some(Arc::new(Book))
     }
 
     /// The rows show the model as they do for the chats the scene stands for.

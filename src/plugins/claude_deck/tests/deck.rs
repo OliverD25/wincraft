@@ -13,7 +13,7 @@ use crate::core::ui_bridge::{self, Bridge, HostRequest};
 use crate::plugins::claude_deck::header::{self, Click};
 use crate::plugins::claude_deck::rows::Look;
 use crate::plugins::claude_deck::window::{self, DeckUi};
-use crate::plugins::claude_deck::{keys, mini, news, Settings};
+use crate::plugins::claude_deck::{keys, mini, parts, Settings};
 
 pub struct Deck {
     pub screen: Screen,
@@ -22,6 +22,8 @@ pub struct Deck {
     pub settings: Settings,
     pub clicked: Vec<Click>,
     pub asked: Vec<keys::Asked>,
+    /// The time the frames are drawn at.
+    pub now: u64,
 }
 
 /// Chats of three projects: a chat in "New", a folder with a fork, a cold
@@ -64,6 +66,7 @@ impl Deck {
             settings,
             clicked: Vec::new(),
             asked: Vec::new(),
+            now: NOW,
         };
         deck.build();
         deck
@@ -93,8 +96,10 @@ impl Deck {
             settings,
             clicked,
             asked,
+            now,
         } = self;
-        let mut draw = |ui: &mut Ui| window_frame(ui, state, bridge, settings, clicked, asked);
+        let mut draw =
+            |ui: &mut Ui| window_frame(ui, state, bridge, (settings, *now), clicked, asked);
         screen.frame(events, &mut draw)
     }
 
@@ -165,15 +170,15 @@ fn window_frame(
     ui: &mut Ui,
     state: &mut DeckUi,
     bridge: &Bridge,
-    settings: &mut Settings,
+    (settings, now): (&mut Settings, u64),
     clicked: &mut Vec<Click>,
     asked: &mut Vec<keys::Asked>,
 ) {
     let tokens = crate::core::theme::Tokens::get(ui.ctx());
     crate::plugins::claude_deck::favorites::frame(state, settings, &bridge.to_host);
     let settings = &*settings;
-    window::build(state, settings, NOW);
-    let lines = crate::plugins::claude_deck::find::lines(state, settings, NOW);
+    window::build(state, settings, now);
+    let lines = crate::plugins::claude_deck::find::lines(state, settings, now);
     let needle = state.find.needle();
     let agents = state.agents.names.clone();
     let counts = state.cache.counts.clone();
@@ -188,7 +193,7 @@ fn window_frame(
             let look = Look {
                 tokens: &tokens,
                 settings,
-                now: NOW,
+                now,
                 clock,
                 shares: &shares,
                 find: &needle,
@@ -208,27 +213,33 @@ fn window_frame(
                 settings,
                 &tokens,
                 &mut Default::default(),
-                false,
+                header::Window {
+                    maximized: false,
+                    two_parts: state.page.shown,
+                },
             );
             let rest = egui::Rect::from_min_max(egui::pos2(full.left(), top.bottom()), full.max);
-            news::draw::body(ui, rest, &lines, &look, state, &bridge.to_host);
+            parts::body(ui, rest, &lines, &look, state, &bridge.to_host);
         });
     if ui.ctx().input(|i| i.pointer.any_click() || !i.focused) {
         state.keyboard = false;
     }
-    let got = news::keys::keys(
+    let got = parts::keys(
         ui,
         &lines,
         state,
         &bridge.to_host,
         menu_was_open,
-        (NOW, settings.mini),
+        (now, settings.mini),
     );
     if got != keys::Asked::default() {
         asked.push(got);
     }
     if keys::pin_asked(ui, state, menu_was_open) {
         hit = Some(Click::Pin);
+    }
+    if !settings.mini && keys::right_part_asked(ui, state, menu_was_open) {
+        hit = Some(Click::RightPart);
     }
     hit.into_iter().for_each(|click| clicked.push(click));
 }

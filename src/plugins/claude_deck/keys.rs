@@ -11,7 +11,8 @@
 //! keeps the picked chat always listed (or stops keeping it),
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
-//! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, and
+//! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
+//! shows or hides the right part (`parts`), and
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
 //! Enter on one opens a terminal there.
@@ -81,35 +82,45 @@ pub struct Asked {
     pub hide: bool,
 }
 
+/// Ctrl and `wanted` were pressed this frame, not with Shift or Alt.
+fn ctrl_pressed(events: &[egui::Event], wanted: Key) -> bool {
+    events.iter().any(|event| {
+        matches!(event, egui::Event::Key { key, pressed: true, modifiers, .. }
+            if *key == wanted && modifiers.command && !modifiers.shift && !modifiers.alt)
+    })
+}
+
 /// Ctrl+W was pressed this frame (not with Shift or Alt). It is read
 /// before the tabs, so it works on every tab and in mini mode.
 pub fn hide_pressed(events: &[egui::Event]) -> bool {
-    events.iter().any(|event| {
-        matches!(event, egui::Event::Key { key: Key::W, pressed: true, modifiers, .. }
-            if modifiers.command && !modifiers.shift && !modifiers.alt)
-    })
+    ctrl_pressed(events, Key::W)
 }
 
 /// Ctrl+T was pressed this frame (not with Shift or Alt): Stay on top.
 /// Like Ctrl+W it is read before the tabs, so it works on every tab, in
 /// mini mode and in the search box.
 pub fn pin_pressed(events: &[egui::Event]) -> bool {
-    events.iter().any(|event| {
-        matches!(event, egui::Event::Key { key: Key::T, pressed: true, modifiers, .. }
-            if modifiers.command && !modifiers.shift && !modifiers.alt)
-    })
+    ctrl_pressed(events, Key::T)
 }
 
-/// Ctrl+T this frame, unless a menu, a rename, a note box, an answer or a
-/// drag has the keys.
-pub fn pin_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
-    let busy = menu_was_open
+/// A menu, a rename, a note box, an answer or a drag has the keys.
+pub fn busy(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
+    menu_was_open
         || egui::Popup::is_any_open(ui.ctx())
         || state.renaming.is_some()
         || state.noting.is_some()
         || state.answer_typing
-        || state.drag.is_some();
-    !busy && ui.ctx().input(|i| pin_pressed(&i.events))
+        || state.drag.is_some()
+}
+
+/// Ctrl+T this frame, unless something else has the keys.
+pub fn pin_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
+    !busy(ui, state, menu_was_open) && ui.ctx().input(|i| pin_pressed(&i.events))
+}
+
+/// Ctrl+E this frame, read the same way: show or hide the right part.
+pub fn right_part_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
+    !busy(ui, state, menu_was_open) && ui.ctx().input(|i| ctrl_pressed(&i.events, Key::E))
 }
 
 /// The lines that can be picked, top to bottom.

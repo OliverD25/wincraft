@@ -109,6 +109,7 @@ pub(in crate::plugins::claude_deck) fn forget(state: &mut DeckUi) {
         selected: state.selected.take(),
         news: state.news.carry(),
         handled: std::mem::take(&mut state.handled),
+        parts: std::mem::take(&mut state.parts),
         ..DeckUi::default()
     };
 }

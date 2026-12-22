@@ -5,11 +5,15 @@
 //! files, and a normal start never looks at the flag (Principle 1).
 //!
 //! The views: `chats` (the Chats tab), `mini`, `tasks`, `answer` (the answer
-//! card with a question, and no window) and `menu` (the right-click menu
-//! open on a chat).
+//! card with a question, and no window), `menu` (the right-click menu
+//! open on a chat), and the two parts of the window (`page`): `parts` (a
+//! tall window), `half` (half a screen), `empty` (a chat with no plan in a
+//! project with no tasks), `counting` (a chat read for the first time) and
+//! `nothing` (no chat picked).
 
 mod agent;
 mod chats;
+mod numbers;
 mod projects;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -40,6 +44,27 @@ pub enum View {
     Tasks,
     Answer,
     Menu,
+    Parts,
+    Half,
+    Empty,
+    Counting,
+    Nothing,
+}
+
+impl View {
+    /// The scenes of the window's two parts: its size in points, and the
+    /// chat picked in it.
+    fn two_parts(self) -> Option<([f32; 2], Option<&'static str>)> {
+        const HALF: [f32; 2] = [800.0, 700.0];
+        match self {
+            View::Parts => Some(([1463.0, 1598.0], Some(chats::picked_chat()))),
+            View::Half => Some((HALF, Some(chats::picked_chat()))),
+            View::Empty => Some((HALF, Some(numbers::EMPTY))),
+            View::Counting => Some((HALF, Some(numbers::COUNTING))),
+            View::Nothing => Some((HALF, None)),
+            _ => None,
+        }
+    }
 }
 
 /// The view the command line asks for. A normal start never has one.
@@ -54,6 +79,11 @@ pub fn parse(args: &[String], test_instance: bool) -> Option<View> {
         "tasks" => Some(View::Tasks),
         "answer" => Some(View::Answer),
         "menu" => Some(View::Menu),
+        "parts" => Some(View::Parts),
+        "half" => Some(View::Half),
+        "empty" => Some(View::Empty),
+        "counting" => Some(View::Counting),
+        "nothing" => Some(View::Nothing),
         _ => None,
     }
 }
@@ -73,7 +103,11 @@ pub fn on() -> bool {
 /// The window's size for a scene that shows the whole list: tall enough
 /// for every status, on a work area of 1392 px at 150 %.
 pub fn size() -> Option<[f32; 2]> {
-    matches!(view(), Some(View::Chats | View::Tasks | View::Menu)).then_some([460.0, 720.0])
+    let view = view()?;
+    if let Some((size, _)) = view.two_parts() {
+        return Some(size);
+    }
+    matches!(view, View::Chats | View::Tasks | View::Menu).then_some([460.0, 720.0])
 }
 
 /// A scene picture must not show the hover of the real mouse, which may
@@ -86,7 +120,7 @@ pub fn calm(ctx: &egui::Context) {
 
 /// What the Tasks tab reads instead of the user's folders.
 pub fn task_roots() -> Vec<String> {
-    projects::roots()
+    projects::roots(view().and_then(View::two_parts).is_some())
 }
 
 /// Lists the invented chats instead of the user's: they are the only agent
@@ -106,9 +140,40 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     state.saved = snapshot.saved;
     chats::icons(&mut state.saved);
     state.favorites.set(chats::favorites());
-    state.stats.rows = Arc::new(RowShares::from_marks(&chats::token_shares()));
+    fill(state, clock::now_ms());
+    state.tasks.set_homes(projects::homes());
     start_once(state);
     open_tasks(state);
+}
+
+/// The numbers of the chats, for the rows and for the page about one.
+fn fill(state: &mut DeckUi, now: u64) {
+    let (usage, chat_of) = numbers::usage(now);
+    state.stats.chat_of = chat_of;
+    state.stats.set_latest(usage);
+    state.stats.rows = Arc::new(RowShares::from_marks(&chats::token_shares()));
+}
+
+/// The window's state for a picture of a scene of the two parts, drawn
+/// with no window, and the engine its page asks.
+#[cfg(test)]
+pub(super) fn picture(name: &str, now: u64) -> (DeckUi, Arc<Engine>, [f32; 2]) {
+    let flag = format!("{FLAG}{name}");
+    let view = parse(&[flag], true).expect("a scene");
+    let (size, picked) = view.two_parts().expect("a scene of the two parts");
+    let mut state = DeckUi::default();
+    let (chats, saved, favorites) = scene(now, 48 * chats::HOUR);
+    state.chats = chats;
+    state.saved = saved;
+    state.favorites.set(favorites);
+    state.selected = picked.map(|id| Pick::Chat(id.to_string()));
+    state.tasks.set_projects(projects::parsed());
+    fill(&mut state, now);
+    (
+        state,
+        Arc::new(Engine::new(vec![Arc::new(agent::Demo)])),
+        size,
+    )
 }
 
 /// The invented list as `read` builds it at `now`: the chats, their
@@ -161,7 +226,12 @@ fn start_once(state: &mut DeckUi) {
             state.selected = Some(Pick::Chat(id.clone()));
             state.menu_for = Some(Pick::Chat(id));
         }
-        _ => {}
+        Some(view) => {
+            if let Some((_, Some(id))) = view.two_parts() {
+                state.selected = Some(Pick::Chat(id.to_string()));
+            }
+        }
+        None => {}
     }
 }
 

@@ -1,0 +1,335 @@
+//! The window in two parts: when the right one shows, what a click does
+//! then, and the keyboard's way between them.
+
+use std::sync::Arc;
+
+use egui::{pos2, Event, Key, Modifiers, PointerButton, Pos2};
+
+use super::deck::{sample, Deck};
+use super::screen::{Painted, Screen};
+use super::*;
+use crate::core::config::ThemeChoice;
+use crate::core::ui_bridge::{ArrangeAction, HostRequest};
+use crate::plugins::claude_deck::header::{Click, HIDE_RIGHT_TIP, RIGHT_KEYS, SHOW_RIGHT_TIP};
+use crate::plugins::claude_deck::news::Tab;
+use crate::plugins::claude_deck::page::Control;
+use crate::plugins::claude_deck::window::Pick;
+use crate::plugins::claude_deck::{demo, parts, Settings};
+
+const PICK: &str = "Pick a chat at the left\nto see its stats here.";
+const PLAN: &str = "The session works on";
+
+fn wide(chats: Vec<Chat>, width: f32) -> Deck {
+    let mut deck = Deck::new(chats, Settings::default());
+    deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
+    deck.screen = Screen::sized(ThemeChoice::Dark, egui::vec2(width, 900.0));
+    deck
+}
+
+/// The invented chats in half a screen, the chat with a question picked.
+fn scene(name: &str) -> Deck {
+    let now = crate::core::clock::now_ms();
+    let (state, engine, size) = demo::picture(name, now);
+    let mut deck = Deck::new(Vec::new(), Settings::default());
+    deck.now = now;
+    deck.state = state;
+    deck.state.page.engine = Some(engine);
+    deck.screen = Screen::sized(ThemeChoice::Dark, size.into());
+    deck.settle();
+    deck
+}
+
+fn opened(deck: &Deck) -> bool {
+    deck.requests().iter().any(|request| {
+        let action = ArrangeAction::Activate(1234);
+        matches!(request, HostRequest::Arrange { action: asked, .. } if *asked == action)
+    })
+}
+
+fn picked(deck: &Deck) -> Option<&str> {
+    deck.state.page.chat.as_deref()
+}
+
+fn press(at: Pos2, pressed: bool) -> Vec<Event> {
+    vec![
+        Event::PointerMoved(at),
+        Event::PointerButton {
+            pos: at,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        },
+    ]
+}
+
+fn double_click(deck: &mut Deck, at: Pos2) {
+    deck.frame(vec![Event::PointerMoved(at)]);
+    for pressed in [true, false, true, false] {
+        deck.frame(press(at, pressed));
+    }
+    deck.frame(Vec::new());
+}
+
+/// The row at the left, not the page's title.
+fn row(painted: &Painted, words: &str) -> Pos2 {
+    let (_, rect) = painted
+        .rects
+        .iter()
+        .find(|(text, rect)| text == words && rect.left() < 360.0)
+        .expect("the row");
+    rect.center()
+}
+
+#[test]
+fn the_right_part_shows_from_800_points_while_the_setting_is_on() {
+    for (width, setting, shows) in [
+        (799.0, true, false),
+        (800.0, true, true),
+        (1463.0, true, true),
+        (1463.0, false, false),
+    ] {
+        let mut deck = wide(sample(), width);
+        deck.settings.right_part = setting;
+        let painted = deck.settle();
+        assert_eq!(painted.has(PICK), shows, "{width} {setting}");
+        assert_eq!(deck.state.page.shown, shows);
+        assert!(painted.has("Chat b1"), "the list is always there");
+    }
+    let mut mini = wide(sample(), 1463.0);
+    mini.settings.mini = true;
+    assert!(!mini.settle().has(PICK), "mini mode has no right part");
+}
+
+#[test]
+fn the_list_alone_is_drawn_as_it_was() {
+    let texts = |on: bool| {
+        let mut deck = wide(sample(), 799.0);
+        deck.settings.right_part = on;
+        let painted = deck.settle();
+        (painted.rects.clone(), painted.shapes)
+    };
+    assert_eq!(texts(true), texts(false));
+}
+
+#[test]
+fn a_click_picks_and_a_double_click_or_enter_opens() {
+    let mut deck = wide(sample(), 1000.0);
+    let painted = deck.settle();
+    deck.click(row(&painted, "Chat b1"));
+    assert_eq!(picked(&deck), Some("b1"));
+    assert!(!opened(&deck), "a click only shows the chat");
+    let painted = deck.settle();
+    assert!(painted.has(PLAN) && !painted.has(PICK));
+    deck.key(Key::Enter);
+    assert!(opened(&deck), "Enter opens it");
+    let mut deck = wide(sample(), 1000.0);
+    let painted = deck.settle();
+    double_click(&mut deck, row(&painted, "Chat b1"));
+    assert!(opened(&deck), "a double-click opens it");
+    assert_eq!(picked(&deck), Some("b1"));
+}
+
+#[test]
+fn with_the_list_alone_a_click_opens_the_chat() {
+    let mut deck = wide(sample(), 700.0);
+    let painted = deck.settle();
+    deck.click(row(&painted, "Chat b1"));
+    assert!(opened(&deck));
+}
+
+#[test]
+fn on_waits_for_you_and_in_a_search_a_click_still_opens() {
+    let mut chats = sample();
+    chats[4].mark = Mark::AsksYou;
+    let mut deck = wide(chats, 1000.0);
+    deck.state.news.tab = Tab::Waits;
+    let painted = deck.settle();
+    deck.click(row(&painted, "Chat b1"));
+    assert!(opened(&deck));
+    assert_eq!(picked(&deck), Some("b1"), "and the page shows it");
+
+    let mut deck = wide(sample(), 1000.0);
+    deck.state.find.start("b1", false);
+    let painted = deck.settle();
+    deck.click(row(&painted, "Chat b1"));
+    assert!(opened(&deck));
+}
+
+#[test]
+fn the_arrow_keys_change_the_page_and_another_tab_keeps_it() {
+    let mut deck = wide(sample(), 1000.0);
+    deck.settle();
+    let mut seen = Vec::new();
+    for _ in 0..8 {
+        deck.key(Key::ArrowDown);
+        deck.settle();
+        seen.extend(picked(&deck).map(str::to_string));
+    }
+    seen.dedup();
+    assert!(seen.len() >= 4, "{seen:?}");
+    let last = picked(&deck).map(str::to_string);
+    let title = format!("Chat {}", last.as_deref().expect("a chat"));
+    for tab in [Tab::Tasks, Tab::News, Tab::Stats] {
+        deck.state.news.tab = tab;
+        let painted = deck.settle();
+        assert_eq!(picked(&deck), last.as_deref());
+        assert!(painted.at(&title).x > 360.0, "{tab:?}");
+    }
+    deck.state.selected = Some(Pick::Cold);
+    deck.settle();
+    assert_eq!(picked(&deck), last.as_deref(), "a group changes nothing");
+    deck.state
+        .chats
+        .retain(|chat| Some(chat.id.key()) != last.as_deref());
+    deck.state.cache = Default::default();
+    assert!(deck.settle().has(PICK), "the chat is gone");
+}
+
+#[test]
+fn the_header_button_and_ctrl_e_ask_for_the_other_way() {
+    let mut deck = wide(sample(), 1000.0);
+    let button = pos2(1000.0 - 4.0 - 3.5 * 22.0 - 3.0 * 3.0, 13.0);
+    let tip = deck.rest(button, 12);
+    assert!(tip.has(&format!("{HIDE_RIGHT_TIP} ({RIGHT_KEYS})")));
+    deck.click(button);
+    assert_eq!(deck.clicked, [Click::RightPart]);
+    deck.key_with(Key::E, Modifiers::COMMAND);
+    assert_eq!(deck.clicked, [Click::RightPart; 2]);
+    deck.key(Key::E);
+    assert_eq!(deck.clicked.len(), 2, "a plain E searches");
+
+    let ctx = deck.screen.ctx.clone();
+    assert!(!parts::toggle(&ctx, &mut deck.state), "it showed");
+    let mut narrow = wide(sample(), 500.0);
+    let button = pos2(500.0 - 4.0 - 3.5 * 22.0 - 3.0 * 3.0, 13.0);
+    let tip = narrow.rest(button, 12);
+    assert!(tip.has(&format!("{SHOW_RIGHT_TIP} ({RIGHT_KEYS})")));
+    assert!(parts::toggle(&ctx, &mut narrow.state), "it did not");
+
+    let mut mini = wide(sample(), 1000.0);
+    mini.settings.mini = true;
+    mini.settle();
+    mini.key_with(Key::E, Modifiers::COMMAND);
+    assert!(!mini.clicked.contains(&Click::RightPart));
+}
+
+#[test]
+fn f6_goes_to_the_page_and_esc_comes_back() {
+    let mut deck = scene("half");
+    deck.key(Key::Escape);
+    assert!(deck.asked.pop().is_some_and(|asked| asked.give_back));
+    deck.key(Key::F6);
+    assert!(deck.state.page.focused);
+    assert_eq!(deck.state.page.control, Some(Control::Open));
+    let list = deck.state.selected.clone();
+    deck.key(Key::ArrowDown);
+    assert_eq!(deck.state.page.control, Some(Control::Task(1)));
+    assert_eq!(deck.state.selected, list, "the list's pick stays");
+    deck.key(Key::Enter);
+    assert_eq!(deck.state.page.opened.len(), 1);
+    let (file, line) = deck.state.page.opened[0].clone();
+    assert!(file.ends_with(r"weather-api\docs\my-tasks.md"));
+    assert!(line > 1);
+    deck.key(Key::Escape);
+    assert!(!deck.state.page.focused);
+    assert!(deck.asked.is_empty(), "this Esc is not the list's");
+    deck.key(Key::F6);
+    deck.key(Key::F6);
+    assert!(!deck.state.page.focused, "F6 goes back too");
+    deck.key(Key::F6);
+    let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+    deck.key_with(Key::Tab, ctrl);
+    assert!(!deck.state.page.focused);
+    assert_eq!(deck.state.news.tab, Tab::Waits, "Ctrl+Tab is the list's");
+
+    let mut narrow = wide(sample(), 500.0);
+    narrow.settle();
+    narrow.key(Key::F6);
+    assert!(!narrow.state.page.focused, "there is no other part");
+}
+
+#[test]
+fn show_all_goes_to_the_project_on_the_tasks_tab() {
+    let mut deck = scene("half");
+    let painted = deck.settle();
+    assert!(painted.has("6. Read the two pages about the storage"));
+    assert!(!painted.has("8. Answer the mail"), "five where it scrolls");
+    deck.key(Key::F6);
+    deck.key(Key::End);
+    assert_eq!(deck.state.page.control, Some(Control::ShowAll));
+    deck.key(Key::Enter);
+    assert_eq!(deck.state.news.tab, Tab::Tasks);
+    assert!(!deck.state.page.focused, "the keyboard is at the list");
+    let painted = deck.settle();
+    assert!(painted.at("Answer the mail of the map provider").x < 360.0);
+
+    let painted = scene("parts").settle();
+    assert!(painted.has("8. Answer the mail"), "all where there is room");
+    assert!(!painted.has("Show all on the Tasks tab"));
+}
+
+#[test]
+fn down_past_the_last_control_scrolls_to_the_numbers() {
+    let mut deck = scene("empty");
+    let before = deck.settle().at("Context").y;
+    deck.key(Key::F6);
+    deck.key(Key::ArrowDown);
+    for _ in 0..8 {
+        deck.settle();
+    }
+    assert!(deck.settle().at("Context").y < before - 40.0);
+}
+
+#[test]
+fn the_empty_states_have_the_designs_words() {
+    let painted = scene("nothing").settle();
+    assert!(painted.has(PICK));
+    let painted = scene("empty").settle();
+    assert!(painted.has("This session has no plan right now."));
+    assert!(painted.has("Your tasks in blog-engine"));
+    assert!(painted.has("Nothing waits for you in this project."));
+    let painted = scene("counting").settle();
+    assert!(painted.has("counting\u{2026}"));
+    let mut deck = wide(sample(), 1463.0);
+    deck.state.selected = Some(Pick::Chat("a2".into()));
+    deck.settle();
+    let painted = deck.settle();
+    let unknown = |text: &&String| *text == "Not known for this agent.";
+    assert_eq!(painted.texts.iter().filter(unknown).count(), 4);
+}
+
+#[test]
+fn the_line_between_is_dragged_and_the_width_is_kept() {
+    let mut deck = wide(sample(), 1000.0);
+    deck.settle();
+    let (from, to) = (pos2(361.0, 400.0), pos2(420.0, 400.0));
+    deck.frame(vec![Event::PointerMoved(from)]);
+    deck.frame(press(from, true));
+    for x in [370.0, 390.0, 420.0] {
+        deck.frame(vec![Event::PointerMoved(pos2(x, 400.0))]);
+    }
+    deck.frame(press(to, false));
+    let sent = deck
+        .requests()
+        .into_iter()
+        .find_map(|request| match request {
+            HostRequest::SetSetting { key, value, .. } if key == "list_width" => value.as_u64(),
+            _ => None,
+        });
+    assert_eq!(sent, Some(420));
+    assert_eq!(picked(&deck), None, "the drag picks no chat");
+}
+
+#[test]
+fn the_hover_panel_stays_over_the_list() {
+    let mut deck = wide(sample(), 1000.0);
+    let painted = deck.settle();
+    let at = row(&painted, "Chat b1");
+    let painted = deck.rest(pos2(350.0, at.y), 12);
+    let words = painted
+        .rects
+        .iter()
+        .find(|(text, _)| text == "No open window" || text.contains("then the tests"));
+    let (_, rect) = words.expect("the panel");
+    assert!(rect.right() <= 360.0, "{rect:?}");
+}

@@ -337,7 +337,7 @@ fn columns(
 }
 
 /// A model's colour on the tab.
-fn colour(hue: Hue, tokens: &Tokens) -> Color32 {
+pub(in crate::plugins::claude_deck) fn colour(hue: Hue, tokens: &Tokens) -> Color32 {
     match hue {
         Hue::Accent => tokens.accent,
         Hue::Success => tokens.success,

@@ -3,6 +3,7 @@
 
 use egui::{pos2, vec2, Event, Rect, Shape, Ui};
 
+use super::canvas::Canvas;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::theme::{self, Tokens};
 
@@ -12,7 +13,9 @@ pub const HEIGHT: f32 = 600.0;
 pub struct Screen {
     pub ctx: egui::Context,
     time: f64,
-    size: egui::Vec2,
+    pub size: egui::Vec2,
+    /// Paints each frame, for a picture of it.
+    pub canvas: Option<Canvas>,
 }
 
 /// What one frame painted.
@@ -74,6 +77,7 @@ impl Screen {
             ctx,
             time: 1.0,
             size: vec2(WIDTH, HEIGHT),
+            canvas: None,
         }
     }
 
@@ -99,6 +103,9 @@ impl Screen {
             ..Default::default()
         };
         let mut output = self.ctx.run_ui(input, |ui| draw(ui));
+        if let Some(canvas) = &mut self.canvas {
+            canvas.take(&output.textures_delta);
+        }
         output.textures_delta.clear();
         let mut painted = Painted {
             shapes: 0,
@@ -108,6 +115,10 @@ impl Screen {
         };
         for clipped in &output.shapes {
             collect(&clipped.shape, &mut painted);
+        }
+        if let Some(canvas) = &mut self.canvas {
+            let primitives = self.ctx.tessellate(output.shapes, output.pixels_per_point);
+            canvas.draw(&primitives, self.size);
         }
         painted
     }

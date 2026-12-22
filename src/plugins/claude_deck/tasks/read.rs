@@ -60,7 +60,12 @@ pub struct Cache {
     files: HashMap<PathBuf, (SystemTime, Arc<Vec<Task>>)>,
     /// The repositories found under the roots, and when they were listed.
     roots: Option<(Vec<String>, Instant, Vec<PathBuf>)>,
+    /// The repository of each chat's folder, by `key`.
+    pub homes: Homes,
 }
+
+/// The repository's main folder of each chat's folder, by `key`.
+pub type Homes = Arc<HashMap<String, PathBuf>>;
 
 /// Every project known from the chats' folders and the extra roots, by
 /// name. A project with no task list is left out; one with no open task
@@ -90,6 +95,9 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
             }
         }
     }
+    let homes = of_folder.into_iter();
+    let homes = homes.filter_map(|(folder, repo)| Some((key(Path::new(&folder)), repo?)));
+    cache.homes = Arc::new(homes.collect());
     for repo in root_repos(roots, cache) {
         repos.entry(key(&repo)).or_insert(repo);
     }

@@ -31,7 +31,7 @@ mod draw;
 mod draw_old;
 pub mod hide;
 mod keys;
-mod open;
+pub(super) mod open;
 pub mod parse;
 pub mod read;
 pub mod sort;
@@ -123,7 +123,7 @@ pub enum Line {
 #[derive(Default)]
 struct Background {
     cache: read::Cache,
-    latest: Option<Arc<Vec<Project>>>,
+    latest: Option<(Arc<Vec<Project>>, read::Homes)>,
     /// The chats were not read yet: read again soon.
     soon: bool,
 }
@@ -138,6 +138,7 @@ pub struct TasksUi {
     roots: Vec<String>,
     /// Every project with a task list, by name; None before the first read.
     pub projects: Option<Arc<Vec<Project>>>,
+    homes: read::Homes,
     /// What the user hid: the settings, plus the clicks not saved yet.
     pub hidden: Hidden,
     /// The settings as the last frame saw them.
@@ -179,8 +180,9 @@ impl TasksUi {
             self.hidden = hidden.clone();
         }
         if let Ok(mut background) = self.background.try_lock() {
-            if let Some(latest) = background.latest.take() {
+            if let Some((latest, homes)) = background.latest.take() {
                 self.projects = Some(latest);
+                self.homes = homes;
                 self.every = Some(if background.soon {
                     READ_SOON
                 } else {
@@ -215,7 +217,8 @@ impl TasksUi {
                     return;
                 };
                 let projects = read::read(&sessions, &roots, &mut background.cache);
-                background.latest = Some(Arc::new(projects));
+                let homes = Arc::clone(&background.cache.homes);
+                background.latest = Some((Arc::new(projects), homes));
                 background.soon = sessions.is_empty();
                 drop(background);
                 wake();
@@ -223,6 +226,12 @@ impl TasksUi {
         if started.is_err() {
             self.busy.store(false, Ordering::Release);
         }
+    }
+
+    /// Where the projects of the chats' folders are, when no reader finds
+    /// them: the demo's chats run in folders that do not exist.
+    pub(super) fn set_homes(&mut self, homes: read::Homes) {
+        self.homes = homes;
     }
 
     /// Sets the projects by hand, for tests.
@@ -238,6 +247,41 @@ impl TasksUi {
             .flat_map(|all| all.iter())
             .filter(|p| !p.tasks.is_empty())
             .collect()
+    }
+
+    /// The project with a task list that a chat's folder belongs to. The
+    /// reader found the repository of a worktree beside its project; any
+    /// other folder is in the project it lies under.
+    pub fn project_of(&self, folder: &str) -> Option<&Project> {
+        let folder = read::key(Path::new(folder));
+        let projects = self.projects.as_ref()?;
+        if let Some(home) = self.homes.get(&folder) {
+            let home = read::key(home);
+            return projects.iter().find(|p| read::key(&p.path) == home);
+        }
+        let holds = |project: &&Project| {
+            let path = read::key(&project.path);
+            folder
+                .strip_prefix(&path)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+        };
+        projects
+            .iter()
+            .filter(holds)
+            .max_by_key(|p| p.path.as_os_str().len())
+    }
+
+    /// Shows the tab's lines of one project, also when it is in the folded
+    /// group at the bottom.
+    pub fn reveal(&mut self, path: &Path) {
+        self.fold(path, false);
+        let view = self.views(SystemTime::now());
+        let view = view.iter().find(|view| view.project.path == path);
+        if view.is_some_and(|view| view.group != Group::Normal) {
+            self.group_open = true;
+        }
+        self.selected = Some(Pick::Project(path.to_path_buf()));
+        self.scroll_to_selected = true;
     }
 
     /// The listed projects as the tab shows them: the normal ones first,

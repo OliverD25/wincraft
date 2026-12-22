@@ -19,6 +19,7 @@ use crate::plugins::claude_deck::hover;
 use crate::plugins::claude_deck::keep;
 use crate::plugins::claude_deck::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
 use crate::plugins::claude_deck::model::{ChatLine, ColdLine, Fold, HiddenLine, Line};
+use crate::plugins::claude_deck::parts;
 use crate::plugins::claude_deck::rows::{self, Look, FOLD_GAP, FOLD_LINE, ROW, ROW_TWO};
 use crate::plugins::claude_deck::sections;
 use crate::plugins::claude_deck::window::{DeckUi, Pick};
@@ -285,7 +286,8 @@ pub(super) fn row(
                 row_painter.multiply_opacity(OFFLINE_OPACITY);
             }
             rows::chat(&row_painter, rect, &row, look, response.hovered(), selected);
-            if response.clicked() {
+            let opens = response.double_clicked() || !parts::click_picks(state);
+            if response.clicked() && opens {
                 terminal::open(server, chat.folder.as_deref());
             }
             keep::tip(&response, &row);

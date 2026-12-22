@@ -1,7 +1,7 @@
 //! The 26 px header, as on the design page: the counts of the statuses
 //! that have chats, the quick settings gear (it holds "Only open
-//! windows"), the pin for stay on top, and the mini mode, minimize,
-//! maximize and close buttons. The rest of it drags the window, and a
+//! windows"), the pin for stay on top, and the mini mode, right part,
+//! minimize, maximize and close buttons. The rest of it drags the window, and a
 //! double-click there maximizes it.
 
 use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Shape, Stroke, StrokeKind, Ui};
@@ -26,6 +26,9 @@ pub const PIN_TIP: &str = "Stay on top";
 pub const PIN_KEY: &str = "Ctrl+T";
 pub const MINI_TIP: &str = "Mini mode";
 const CLOSE_TIP: &str = "Close";
+pub const SHOW_RIGHT_TIP: &str = "Show the right part";
+pub const HIDE_RIGHT_TIP: &str = "Hide the right part";
+pub const RIGHT_KEYS: &str = "Ctrl+E";
 pub const MINIMIZE_TIP: &str = "Minimize";
 pub const MAXIMIZE_TIP: &str = "Maximize";
 pub const RESTORE_TIP: &str = "Restore";
@@ -35,10 +38,20 @@ pub enum Click {
     OnlyOpen,
     Pin,
     Mini,
+    /// Show or hide the right part (`parts`).
+    RightPart,
     Minimize,
     /// Maximize, or back to the old size.
     Maximize,
     Close,
+}
+
+/// How the window is now, for the buttons that show it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Window {
+    pub maximized: bool,
+    /// The right part shows.
+    pub two_parts: bool,
 }
 
 /// Draws the header in `rect` and says what was clicked. A drag that
@@ -50,7 +63,10 @@ pub fn show(
     settings: &Settings,
     tokens: &Tokens,
     quick: &mut Quick,
-    maximized: bool,
+    Window {
+        maximized,
+        two_parts,
+    }: Window,
 ) -> Option<Click> {
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, tokens.panel_bg);
@@ -73,7 +89,8 @@ pub fn show(
     let close = button(rect.right() - PAD_RIGHT);
     let maximize = button(close.left() - COUNT_GAP);
     let minimize = button(maximize.left() - COUNT_GAP);
-    let mini = button(minimize.left() - COUNT_GAP);
+    let right_part = button(minimize.left() - COUNT_GAP);
+    let mini = button(right_part.left() - COUNT_GAP);
     let pin = button(mini.left() - COUNT_GAP);
     let gear = button(pin.left() - COUNT_GAP);
     let numbers: Vec<_> = counts
@@ -156,6 +173,28 @@ pub fn show(
     painter.line_segment([at(2.5, 6.0), at(4.5, 8.0)], stroke);
     if mini_response.clicked() {
         clicked = Some(Click::Mini);
+    }
+
+    let tip = if two_parts {
+        HIDE_RIGHT_TIP
+    } else {
+        SHOW_RIGHT_TIP
+    };
+    let right_response = ui
+        .interact(
+            right_part,
+            ui.id().with("claude-deck-right-part"),
+            Sense::click(),
+        )
+        .on_hover_text(format!("{tip} ({RIGHT_KEYS})"));
+    if two_parts {
+        painter.rect_filled(right_part, 4.0, tokens.selection_bg);
+    } else if right_response.hovered() {
+        painter.rect_filled(right_part, 4.0, tokens.hover_bg);
+    }
+    paint_right_part(&painter, right_part, two_parts, tokens);
+    if right_response.clicked() {
+        clicked = Some(Click::RightPart);
     }
 
     let minimize_response = ui
@@ -243,6 +282,22 @@ fn knob_centre(rect: Rect, on: bool) -> egui::Pos2 {
         rect.left() + inset
     };
     pos2(x, rect.center().y)
+}
+
+/// A window with a line that cuts off its left part, in the accent while
+/// the right part shows.
+fn paint_right_part(painter: &Painter, rect: Rect, on: bool, tokens: &Tokens) {
+    let origin = rect.center() - vec2(6.0, 6.0);
+    let at = |x: f32, y: f32| origin + vec2(x, y);
+    let colour = if on {
+        tokens.accent
+    } else {
+        tokens.text_secondary
+    };
+    let stroke = Stroke::new(1.2, colour);
+    let whole = Rect::from_min_max(at(1.5, 2.0), at(10.5, 10.0));
+    painter.rect_stroke(whole, 0.0, stroke, StrokeKind::Middle);
+    painter.line_segment([at(5.0, 2.0), at(5.0, 10.0)], stroke);
 }
 
 /// One square, or two that overlap while the window is maximized.

@@ -474,7 +474,9 @@ fn chat_line(
             keep::set(&mut state.saved, &line.chat.id, &line.chat.title, true);
         } else {
             state.selected = Some(pick.clone());
-            keep::open(&line.chat, to_host);
+            if response.double_clicked() || !super::parts::click_picks(state) {
+                keep::open(&line.chat, to_host);
+            }
         }
     }
     quick_number::tip(&response, quick_box, &line.chat.id);

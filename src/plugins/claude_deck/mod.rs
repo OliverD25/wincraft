@@ -49,6 +49,8 @@ mod no_windows;
 mod note;
 mod notice;
 mod open_app;
+mod page;
+mod parts;
 mod place;
 mod quick;
 mod quick_number;
@@ -129,6 +131,10 @@ const ANSWER_KEY: &str = answer::KEY;
 const HOLD_KEY: &str = answer::HOLD_KEY;
 /// Not on the settings page: the window's mini mode, kept across restarts.
 pub(crate) const MINI_KEY: &str = "mini_mode";
+/// The picked chat shows at the right of the list, where there is room.
+pub(crate) const RIGHT_KEY: &str = "right_part";
+/// Not on the settings page: how wide the list is beside it, in points.
+const LIST_WIDTH_KEY: &str = "list_width";
 
 const MARK_SHAPES: &str = "Shapes";
 const MARK_WORDS: &str = "Shapes and words";
@@ -199,6 +205,10 @@ pub struct Settings {
     pub taskbar_button: bool,
     /// The narrow column of marks instead of the list.
     pub mini: bool,
+    /// The right part, with the picked chat's page (`parts`).
+    pub right_part: bool,
+    /// The list's width beside it, in points.
+    pub list_width: u32,
     /// The ssh names of the servers to read; empty is off.
     pub servers: Vec<String>,
     /// More folders the Tasks tab looks through ("Task folders").
@@ -238,6 +248,8 @@ impl Default for Settings {
             tray_home: true,
             taskbar_button: false,
             mini: false,
+            right_part: true,
+            list_width: parts::LIST,
             servers: Vec::new(),
             task_folders: Vec::new(),
             hidden: tasks::hide::Hidden::default(),
@@ -301,6 +313,8 @@ impl Settings {
             } else {
                 !flag(LIVE_KEY, defaults.tray_home)
             },
+            right_part: flag(RIGHT_KEY, defaults.right_part),
+            list_width: parts::read_width(settings.get(LIST_WIDTH_KEY)),
             mini: flag(MINI_KEY, defaults.mini) || demo::view() == Some(demo::View::Mini),
             servers: servers::parse_servers(
                 settings
@@ -513,6 +527,8 @@ impl WinCraftPlugin for ClaudeDeck {
             tasks::sort::KEY: tasks::sort::Sort::default().label(),
             favorites::KEY: "",
         });
+        // The macro above has no room for one more.
+        defaults[RIGHT_KEY] = Value::Bool(true);
         if is_the_app() {
             defaults[BUTTON_KEY] = Value::Bool(true);
         }

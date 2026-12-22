@@ -35,6 +35,7 @@ use super::mini;
 use super::model::{Archived, Chat, Line, Mark};
 use super::modes::{fade_step, give_back, keep_min_size, min_size, switch_mode, tell_tray};
 use super::news;
+use super::parts;
 use super::place::Place;
 use super::quick;
 use super::reveal;
@@ -45,7 +46,7 @@ use super::status::Seen;
 use super::store::Saved;
 use super::taskbar;
 use super::tray_home::{self, rules::hides};
-use super::{Handle, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
+use super::{Handle, ID, MINI_KEY, ONLY_OPEN_KEY, RIGHT_KEY, STAY_ON_TOP_KEY};
 pub(super) use upkeep::{
     build, commit, forget, front_every, keep_place, listed_where, mark_clock, next_frame,
 };
@@ -196,6 +197,9 @@ pub(super) struct DeckUi {
     pub(super) waits: super::waits::Waits,
     /// Its "Recently handled" chats; kept while WinCraft runs.
     pub(super) handled: super::handled::Handled,
+    /// The two parts of the window, and the page in the right one.
+    pub(super) parts: parts::PartsUi,
+    pub(super) page: super::page::PageUi,
     /// The Tasks tab: the projects' task lists.
     pub(super) tasks: super::tasks::TasksUi,
     /// The favorites' order as the window works with it.
@@ -315,6 +319,7 @@ impl PluginWindow for DeckWindow {
             // frame must not find the dying window and mark it as placed.
             if !shared.open || shared.home.hidden {
                 super::monitor_keys::off("Fleet is hidden");
+                state.page.let_go();
                 return;
             }
             let tokens = Tokens::get(ui.ctx());
@@ -351,9 +356,13 @@ impl PluginWindow for DeckWindow {
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());
             let maximized = maximize::is(state.window);
+            let two_parts = state.page.shown;
             let mut clicked = None;
             let copy_asks = shared.copy_asks && !settings.mini;
             let mut chosen = None;
+            if settings.mini || copy_asks {
+                state.page.let_go();
+            }
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE.fill(tokens.window_bg))
                 .show(ui, |ui| {
@@ -381,14 +390,17 @@ impl PluginWindow for DeckWindow {
                         &settings,
                         &tokens,
                         &mut state.quick,
-                        maximized,
+                        header::Window {
+                            maximized,
+                            two_parts,
+                        },
                     );
                     let rest = Rect::from_min_max(pos2(full.left(), top.bottom()), full.max);
                     if copy_asks {
                         chosen = super::copy::page::show(ui, rest, &tokens);
                         return;
                     }
-                    news::draw::body(ui, rest, &lines, &look, &mut state, &to_host);
+                    parts::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
             if !settings.mini && !maximized {
                 edges::resize(ui);
@@ -413,7 +425,7 @@ impl PluginWindow for DeckWindow {
             let asked = if copy_asks {
                 super::copy::page::keys(ui)
             } else {
-                news::keys::keys(
+                parts::keys(
                     ui,
                     &lines,
                     &mut state,
@@ -427,6 +439,9 @@ impl PluginWindow for DeckWindow {
             }
             if keys::pin_asked(ui, &state, menu_was_open) {
                 clicked = Some(Click::Pin);
+            }
+            if !settings.mini && !copy_asks && keys::right_part_asked(ui, &state, menu_was_open) {
+                clicked = Some(Click::RightPart);
             }
             if asked.mini {
                 clicked = Some(Click::Mini);
@@ -458,6 +473,12 @@ impl PluginWindow for DeckWindow {
                 Some(Click::Mini) => {
                     shared.settings.mini = !settings.mini;
                     save(&to_host, MINI_KEY, shared.settings.mini);
+                    ui.ctx().request_repaint();
+                }
+                Some(Click::RightPart) => {
+                    let on = parts::toggle(ui.ctx(), &mut state);
+                    shared.settings.right_part = on;
+                    save(&to_host, RIGHT_KEY, on);
                     ui.ctx().request_repaint();
                 }
                 Some(Click::Minimize) if tray_home::minimise_hides(&mut shared, &mut state) => {}

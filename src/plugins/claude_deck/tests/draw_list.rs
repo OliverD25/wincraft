@@ -447,9 +447,16 @@ fn the_header_buttons_report_to_the_window() {
     deck.click(pos2(close.x - 25.0, middle));
     deck.click(pos2(close.x - 50.0, middle));
     deck.click(pos2(close.x - 75.0, middle));
+    deck.click(pos2(close.x - 100.0, middle));
     assert_eq!(
         deck.clicked,
-        [Click::Close, Click::Maximize, Click::Minimize, Click::Mini]
+        [
+            Click::Close,
+            Click::Maximize,
+            Click::Minimize,
+            Click::RightPart,
+            Click::Mini
+        ]
     );
 }
 

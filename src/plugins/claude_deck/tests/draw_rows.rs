@@ -465,7 +465,7 @@ fn row_heights_and_the_drawn_body() {
 }
 
 #[test]
-fn the_header_counts_and_the_five_buttons() {
+fn the_header_counts_and_the_seven_buttons() {
     let mut screen = Screen::new(ThemeChoice::Dark);
     let tokens = screen.tokens();
     let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(360.0, header::HEIGHT));
@@ -480,7 +480,15 @@ fn the_header_counts_and_the_five_buttons() {
     let mut gear_clicks = 0;
     let mut draw = |ui: &mut egui::Ui| {
         let mut quick = crate::plugins::claude_deck::quick::Quick::default();
-        let clicked = header::show(ui, rect, &counts[..2], &state, &tokens, &mut quick, false);
+        let clicked = header::show(
+            ui,
+            rect,
+            &counts[..2],
+            &state,
+            &tokens,
+            &mut quick,
+            Default::default(),
+        );
         if quick.toggle {
             gear_clicks += 1;
         }
@@ -498,12 +506,14 @@ fn the_header_counts_and_the_five_buttons() {
     let close = pos2(360.0 - 4.0 - 11.0, middle);
     let maximize = pos2(close.x - 3.0 - 22.0, middle);
     let minimize = pos2(maximize.x - 3.0 - 22.0, middle);
-    let mini = pos2(minimize.x - 3.0 - 22.0, middle);
+    let right_part = pos2(minimize.x - 3.0 - 22.0, middle);
+    let mini = pos2(right_part.x - 3.0 - 22.0, middle);
     let pin = pos2(mini.x - 3.0 - 22.0, middle);
     let gear = pos2(pin.x - 3.0 - 22.0, middle);
     screen.click(close, &mut draw);
     screen.click(maximize, &mut draw);
     screen.click(minimize, &mut draw);
+    screen.click(right_part, &mut draw);
     screen.click(mini, &mut draw);
     screen.click(pin, &mut draw);
     screen.click(gear, &mut draw);
@@ -513,6 +523,7 @@ fn the_header_counts_and_the_five_buttons() {
             Some(Click::Close),
             Some(Click::Maximize),
             Some(Click::Minimize),
+            Some(Click::RightPart),
             Some(Click::Mini),
             Some(Click::Pin)
         ]
@@ -530,7 +541,7 @@ fn the_header_counts_and_the_five_buttons() {
             &state,
             &tokens,
             &mut Default::default(),
-            false,
+            Default::default(),
         );
     });
     assert!(painted.has("4"), "{:?}", painted.texts);
@@ -548,7 +559,7 @@ fn the_header_counts_and_the_five_buttons() {
             &off_state,
             &tokens,
             &mut Default::default(),
-            false,
+            Default::default(),
         );
     });
     assert!(on.shapes > 0);
@@ -565,7 +576,7 @@ fn the_header_counts_and_the_five_buttons() {
             &words,
             &tokens,
             &mut Default::default(),
-            false,
+            Default::default(),
         );
     });
     assert!(

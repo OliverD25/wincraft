@@ -11,9 +11,9 @@ use super::super::stats::view::Share;
 
 const MINUTE: u64 = 60_000;
 pub const HOUR: u64 = 60 * MINUTE;
-const OPUS: &str = "claude-opus-4-7";
-const SONNET: &str = "claude-sonnet-4-6";
-const HAIKU: &str = "claude-haiku-4-5";
+pub const OPUS: &str = "claude-opus-4-7";
+pub const SONNET: &str = "claude-sonnet-4-6";
+pub const HAIKU: &str = "claude-haiku-4-5";
 
 const STRIPE: &str = "agent:demo:stripe";
 const DATABASE: &str = "agent:demo:database";
@@ -289,6 +289,11 @@ pub fn token_shares() -> Vec<(String, Share)> {
         )
     })
     .collect()
+}
+
+/// The chat the scenes of the two parts pick: the one with a question.
+pub fn picked_chat() -> &'static str {
+    DATABASE
 }
 
 /// The chat that asks, as its card names it: the title and the chat id.
