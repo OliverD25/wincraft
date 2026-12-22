@@ -114,3 +114,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | fleet-app | the Fleet app has its own button in the taskbar and is in Alt+Tab while its window is open; the tray icon stays; the setting Show in the taskbar and Alt+Tab turns it off | 9bb8d369 | open
 - 2026-12-22 | fleet-app | the very first start of the Fleet app opens its window; later starts stay in the tray | 57baede8 | open
 - 2026-12-22 | claude-deck | Fleet has a maximize button: the window fills its monitor above the taskbar, and it comes back that way after a restart; a double-click on the header and Win+Up do the same | next | open
+- 2026-12-22 | claude-deck | the window in two parts: in a wide window (or with Ctrl+E) the picked chat shows at the right with its question, the steps it works on, your open tasks in its project, and its context, tokens with an estimated cost and activity; a click then picks a chat, a double-click or Enter opens it | next | open

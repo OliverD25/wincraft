@@ -210,6 +210,14 @@ $scenes = @(
     # A plugin's page, and the same with words in its search box.
     @{ Name = 'settings-plugin-fleet';  Args = @('--open-settings=plugin:claude_deck');    Window = 'settings' },
     @{ Name = 'settings-plugin-search'; Args = @('--open-settings=plugin:claude_deck/token'); Window = 'settings' },
+    # Fleet's window in two parts, with invented chats: a tall window, half a
+    # screen, and the empty states. cargo test two_parts_pictures draws the
+    # same scenes with no window, while someone uses the PC.
+    @{ Name = 'fleet-two-parts';        Args = @('--claude-deck-demo=parts');              Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-half';   Args = @('--claude-deck-demo=half');               Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-empty';  Args = @('--claude-deck-demo=empty');              Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-counting'; Args = @('--claude-deck-demo=counting');         Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-nothing'; Args = @('--claude-deck-demo=nothing');           Window = 'deck'; Settle = 2500 },
     # The Layout page over a made-up saved layout (see Write-LayoutSeed).
     @{ Name = 'settings-layout';        Args = @('--open-settings=layout');                Window = 'settings'; Settle = 2500; Seed = 'full'; Helper = $true },
     # The same page with few windows, so Recent activity shows under them.
@@ -541,6 +549,7 @@ function Find-Target([System.Diagnostics.Process]$process, [string]$kind) {
                          Sort-Object { $_.Width * $_.Height } -Descending | Select-Object -First 1 }
         'strip'    { $windows | Where-Object { $_.Title -eq 'WinCraft Arrange' } | Select-Object -First 1 }
         'detector' { $windows | Where-Object { $_.Title -like 'WinCraft * Shortcut manager' } | Select-Object -First 1 }
+        'deck'     { $windows | Where-Object { $_.Title -like 'WinCraft * Fleet' } | Select-Object -First 1 }
         'panel'    { $windows | Where-Object { $_.Class -eq 'WinCraftRestoreNotice' } | Select-Object -First 1 }
         'update-notice' { $windows | Where-Object { $_.Class -eq 'WinCraftUpdateNotice' } | Select-Object -First 1 }
         'peek'     { $windows | Where-Object { $_.Class -eq 'WinCraftPeek' } |
