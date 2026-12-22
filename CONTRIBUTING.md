@@ -625,6 +625,16 @@ and fails on a text that names WinCraft, a plugin, the palette or the store.
 Everything in the next section works for `fleet.exe` too, with `FLEET_`
 instead of `WINCRAFT_` in the variables and `Fleet` as the data folder.
 
+Fleet has releases of its own: a tag `fleet-v<version>` here becomes the
+release `v<version>` in the repository `OliverD25/fleet`. Its README, licence
+and release notes are kept in [docs/fleet/repo](docs/fleet/repo) and
+[docs/fleet/release-notes](docs/fleet/release-notes), with the source of each
+claim in [docs/fleet/repo-sources.md](docs/fleet/repo-sources.md).
+`tools\release-fleet.ps1 -DryRun` checks everything and publishes nothing.
+Below 1.0.0 the releases are pre-releases, which GitHub never calls "latest", so
+the updater of such an app (`pre_releases` in its `App`) asks for the list of
+releases and takes the highest version.
+
 Two things only Fleet does: started again, it shows the window of the one
 that runs, and `--open` (its other name is `--open-claude-deck`) opens the
 window at the start.
@@ -697,12 +707,22 @@ it is a separate instance:
   check at a fake of `releases/latest`; a test instance may download from
   `http://127.0.0.1:` only then. `WINCRAFT_RELEASES_PAGE_URL` points the
   fallback for GitHub's request limit at a fake of the releases page, which
-  answers with a redirect to `/releases/tag/<tag>`; without it a test
+  answers with a redirect to `/releases/tag/<tag>`. For Fleet the first is a
+  list of releases and the second a feed with a link per release. Without it a test
   instance never asks the real page. Without that fake a test instance never
   checks on its own, and it only logs the update balloons. `--install` and
   `--uninstall` refuse inside another app's package, so from a shell started
   by Claude Desktop use a scratch `LOCALAPPDATA` under
   `%LOCALAPPDATA%\Temp`, which is not redirected.
+- **`tools\update-test.ps1 -App wincraft`** (or `-App fleet`) does all of that
+  in one run of about two minutes: it installs a test copy in a scratch folder,
+  refuses a damaged download, takes back an update that never says it is
+  healthy, updates to a good one and uninstalls, against a made-up release page
+  on this PC. At the end it checks that your own logon tasks, PATH, Start menu
+  and running WinCraft are as they were. Run it after any change to the install
+  or update code, for both apps. It needs a release build
+  (`cargo build --release`); `-OldExe` and `-NewExe` name others, for example
+  the last release and your build.
 - **`wincraft.exe --quit`** asks the running instance to shut down the way
   the tray's Quit does and waits up to 10 seconds. It prints one line and
   exits with 0 when WinCraft closed, 1 when none was running and 2 when it was
