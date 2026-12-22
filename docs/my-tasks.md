@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [117](#t117) | Update Fleet to 0.6.1 from its own window | 2 min | step 1, do this first |
+| [117](#t117) | Update Fleet to 0.6.1 from its own window, and the Alt+Tab switch | 3 min | Part C, step 1; do this first |
 | [107](#t107) | A real Codex chat and approval | 8 min | step 9, right after 117 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
@@ -173,7 +173,7 @@ you saw.
 - **Why:** Fleet shows Codex chats that run in a terminal. Tests with made-up
   events pass, but a real approval needs you. It is the last open point of the
   roadmap stage "Terminal sessions and Codex" (D3).
-- **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Sent to WinCraft-Fleet.
+- **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Fixed in Fleet 0.6.1 (54dfde3a).
 
 </details>
 
@@ -336,10 +336,10 @@ you saw.
 </details>
 
 <a id="t117"></a>
-### 117. Update Fleet from its own window (about 2 minutes)
+### 117. Update Fleet from its own window (about 3 minutes)
 
 - **State:** Ready to test. Checked 2026-12-22: parts A and B done; 0.6.1 is public, 0.6.0 runs here.
-- **You do:** update Fleet once from its own window.
+- **You do:** update Fleet once from its own window, then try the new Alt+Tab switch.
 - **Next:** Part C, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
@@ -357,12 +357,18 @@ Do not update from the palette or the tray first, or there is nothing left to te
 - [ ] 2. Click the button, or press `Ctrl+U`. Expect: the panel shows the download, the
    window closes, and it opens again at the same place with the same chat picked.
 - [ ] 3. Look at the top right again. Expect: the button is gone.
-- [ ] 4. Press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** twice. Expect:
-   Fleet's taskbar button goes away and comes back, and the window stays in place.
+
+**Part D: the Alt+Tab switch.** State: Ready to test, after Part C.
+
+- [ ] 1. In Fleet press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** (under
+   **Stay on top**). Expect: Fleet's window stays where it is, its taskbar button goes
+   away, and `Alt+Tab` does not list Fleet.
+- [ ] 2. Click the same row again. Expect: the taskbar button and the `Alt+Tab` entry are
+   back.
 
 **Report:** "117 done", or the step that looked wrong.
 
-**Done when:** all three parts work.
+**Done when:** all four parts work.
 
 <details><summary>Why and history</summary>
 
