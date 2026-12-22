@@ -8,9 +8,6 @@
 //! written to `core::claude_windows` for its window on the UI thread.
 
 use super::*;
-use deck_engine::chats::ChatId;
-use deck_engine::claude::AGENT;
-
 use crate::core::agents::engine;
 use crate::core::claude_jobs;
 use crate::core::claude_sessions::{self, Popout, Session, ShownWindow};
@@ -105,17 +102,11 @@ pub(super) fn publish_chat_windows() {
         let waits = windowless_waits(&sessions, &windows, |cli| attention.session_waiting(cli));
         (windows, waits)
     });
-    let now = claude_sessions::now_ms();
-    let shown: Vec<ChatId> = sessions
-        .iter()
-        .filter(|s| {
-            claude_windows::of(&windows, &s.id).is_some()
-                || s.last_activity
-                    .is_some_and(|at| now.saturating_sub(at) < JOBS_WITHIN_MS)
-        })
-        .map(|s| ChatId::new(AGENT, &s.id))
-        .collect();
-    engine().watch(&shown);
+    engine().watch_shown(
+        |chat| claude_windows::of(&windows, chat).is_some(),
+        claude_sessions::now_ms(),
+        JOBS_WITHIN_MS,
+    );
     claude_windows::publish(windows);
     claude_windows::publish_waits(waits);
     // The window may have closed while this ran: its close cleared the

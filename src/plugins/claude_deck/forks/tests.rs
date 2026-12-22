@@ -1,10 +1,10 @@
 //! The tests of terminal forks: no terminal, ssh or claude is started.
 
+use deck_engine::agent::{Last, Tool};
+
 use crate::core::claude_sessions::Age;
-use crate::core::claude_turns::{End, Turn};
 use crate::plugins::claude_deck::menu::{chat_items, Item};
 use crate::plugins::claude_deck::model::{Chat, ChatLine, Fold, Mark, DAY_MS};
-use crate::plugins::claude_deck::servers::status::Parsed;
 
 use super::*;
 
@@ -50,7 +50,7 @@ fn title_of(record: &Record) -> String {
     window_title(&record.title, &record.id)
 }
 
-fn no_transcript(_: &str) -> Option<Transcript> {
+fn no_transcript(_: &Record) -> Option<SessionEnd> {
     None
 }
 
@@ -166,18 +166,15 @@ fn a_fork_older_than_a_day_is_dropped_even_with_a_window() {
 fn the_row_takes_its_status_from_the_transcript() {
     let record = record(ID, None, NOW - HOUR_MS);
     let windows = vec![(1, title_of(&record))];
-    let read = |_: &str| {
-        Some(Transcript {
-            parsed: Parsed {
-                turn: Turn {
-                    end: End::ToolCalled,
-                    tool: Some("Bash".into()),
-                    ..Turn::default()
-                },
-                cwd: None,
-                title: Some("Named by Claude".into()),
-                replies: Vec::new(),
+    let read = |record: &Record| {
+        assert_eq!(record.id, ID);
+        Some(SessionEnd {
+            last: Last {
+                end: End::ToolCalled,
+                tool: Some(Tool::default()),
+                ..Last::default()
             },
+            title: Some("Named by Claude".into()),
             quiet_ms: 4_000,
         })
     };

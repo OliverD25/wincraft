@@ -76,6 +76,12 @@ pub trait Agent: Send + Sync {
         None
     }
 
+    /// The end of a session that is not in the tool's list of chats, read
+    /// now from its file: a fork that runs in a terminal.
+    fn session_end(&self, _session: &str) -> Option<SessionEnd> {
+        None
+    }
+
     /// Counts the tokens the chats used, weighed by price, while it is held.
     fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
         None
@@ -159,6 +165,16 @@ pub struct Told {
     pub context: Option<Fill>,
     /// None when the chat cannot be forked in a terminal.
     pub fork: Option<Fork>,
+}
+
+/// The end of one session's records.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SessionEnd {
+    pub last: Last,
+    /// The name its records give it.
+    pub title: Option<String>,
+    /// Since something was last written.
+    pub quiet_ms: u64,
 }
 
 /// How a chat is shown. The engine only says it; the app does it.

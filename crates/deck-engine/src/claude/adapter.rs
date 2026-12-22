@@ -8,11 +8,11 @@ use serde_json::Value;
 
 use super::sessions::{activity, Session};
 use super::turns::{context, Turn};
-use super::{card, hook, links, tools, Claude, AGENT};
+use super::{card, hook, links, tail, tools, Claude, AGENT};
 use crate::agent::event::Event;
 use crate::agent::hook::{Asks, HookCall};
 use crate::agent::tokens::TokenCount;
-use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, Told};
+use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, SessionEnd, Told};
 use crate::card::approval::Wants;
 use crate::card::form::Question;
 use crate::chats::Fork;
@@ -134,6 +134,10 @@ impl Agent for Claude {
 
     fn launches(&self, id: &str) -> Option<Arc<Vec<Launch>>> {
         self.transcripts.launches(&self.cli_of(id)?)
+    }
+
+    fn session_end(&self, session: &str) -> Option<SessionEnd> {
+        tail::session_end(self.places.projects.as_deref()?, session)
     }
 
     fn tokens(&self) -> Option<Arc<dyn TokenCount>> {

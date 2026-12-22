@@ -230,3 +230,18 @@ fn an_engine_that_goes_away_stops_its_tools() {
     drop(Engine::new(vec![Arc::new(simple)]));
     assert_eq!(stopped.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn each_tool_reads_the_chats_the_deck_shows_and_no_old_ones() {
+    let files = Files::new("shown");
+    let simple = Arc::new(Simple::default());
+    let engine = Engine::new(vec![files.claude(), simple.clone()]);
+    engine.read_now();
+    let watched = || simple.watched.lock().unwrap().clone();
+    engine.watch_shown(|_| false, NOW, DAY);
+    assert_eq!(watched(), ["1", "2"], "both active five minutes ago");
+    engine.watch_shown(|_| false, NOW, 5 * MIN);
+    assert!(watched().is_empty(), "too long ago");
+    engine.watch_shown(|chat| chat.key() == "agent:simple:2", NOW, 5 * MIN);
+    assert_eq!(watched(), ["2"], "a window is open");
+}

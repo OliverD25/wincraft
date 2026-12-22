@@ -3,7 +3,6 @@
 //! WinCraft chose. Each start is written to a small file; while the
 //! window is open, the fork shows as a row under its chat.
 
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -11,14 +10,13 @@ use windows_sys::Win32::Security::Cryptography::{
     BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
 };
 
-use deck_engine::agent::Last;
+use deck_engine::agent::{End, SessionEnd};
 
+use crate::core::agents::engine;
 use crate::core::claude_sessions::{self, Age};
-use crate::core::claude_turns::End;
 use crate::core::{config, instance, windows_list};
 
 use super::model::{project_folder, Chat, Mark};
-use super::servers::status::Parsed;
 use super::status::{full_text, line_text};
 
 #[cfg(test)]
@@ -33,7 +31,6 @@ const KEEP_MS: u64 = 24 * HOUR_MS;
 const GRACE_MS: u64 = 30_000;
 const TITLE_MAX: usize = 60;
 const SHORT: usize = 8;
-const READ_TAIL: u64 = 256 * 1024;
 
 /// One fork that was started.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -192,16 +189,9 @@ impl Launch {
     }
 }
 
-/// What the end of a fork's transcript says.
-pub struct Transcript {
-    pub parsed: Parsed,
-    /// Since the transcript was last written.
-    pub quiet_ms: u64,
-}
-
-fn mark_of(transcript: &Transcript, cold_ms: u64) -> Mark {
-    let turn = &transcript.parsed.turn;
-    let recent = transcript.quiet_ms < HOUR_MS;
+fn mark_of(end: &SessionEnd, cold_ms: u64) -> Mark {
+    let turn = &end.last;
+    let recent = end.quiet_ms < HOUR_MS;
     if turn.question.is_some() {
         Mark::AsksYou
     } else if recent && matches!(turn.end, End::UserMessage | End::ToolCalled | End::ToolDone) {
@@ -211,7 +201,7 @@ fn mark_of(transcript: &Transcript, cold_ms: u64) -> Mark {
     } else if recent && turn.end == End::Failed {
         Mark::Failed
     } else {
-        Mark::Idle(Age::of_with(transcript.quiet_ms, cold_ms))
+        Mark::Idle(Age::of_with(end.quiet_ms, cold_ms))
     }
 }
 
@@ -220,7 +210,7 @@ fn row(
     window: isize,
     chats: &[Chat],
     (now, cold_ms): (u64, u64),
-    transcript: Option<Transcript>,
+    end: Option<SessionEnd>,
 ) -> Chat {
     let on_pc = record.server.is_none();
     let parent = chats
@@ -255,18 +245,17 @@ fn row(
         job_on: None,
         context: None,
     };
-    match (&record.server, transcript) {
+    match (&record.server, end) {
         (Some(server), _) => {
             let name = server.strip_prefix("rde").unwrap_or(server);
             chat.text = Some(format!("Runs on {name} in a terminal"));
         }
-        (None, Some(transcript)) => {
-            chat.mark = mark_of(&transcript, cold_ms);
-            chat.since = Some(now.saturating_sub(transcript.quiet_ms));
-            let last = Last::from(transcript.parsed.turn);
-            chat.text = line_text(chat.mark, Some(&last));
-            chat.full = full_text(chat.mark, Some(&last));
-            if let Some(title) = transcript.parsed.title {
+        (None, Some(end)) => {
+            chat.mark = mark_of(&end, cold_ms);
+            chat.since = Some(now.saturating_sub(end.quiet_ms));
+            chat.text = line_text(chat.mark, Some(&end.last));
+            chat.full = full_text(chat.mark, Some(&end.last));
+            if let Some(title) = end.title {
                 chat.title = title;
             }
         }
@@ -283,7 +272,7 @@ pub fn rows(
     windows: &[(isize, String)],
     chats: &[Chat],
     (now, cold_ms): (u64, u64),
-    read: &dyn Fn(&str) -> Option<Transcript>,
+    read: &dyn Fn(&Record) -> Option<SessionEnd>,
 ) -> (Vec<Chat>, Vec<Record>) {
     let mut shown = Vec::new();
     let mut kept = Vec::new();
@@ -293,8 +282,8 @@ pub fn rows(
         let window = windows.iter().find(|(_, title)| title.contains(&wanted));
         match window {
             Some((hwnd, _)) if age < KEEP_MS => {
-                let transcript = read(&record.id);
-                shown.push(row(record, *hwnd, chats, (now, cold_ms), transcript));
+                let end = read(record);
+                shown.push(row(record, *hwnd, chats, (now, cold_ms), end));
                 kept.push(record.clone());
             }
             None if age < GRACE_MS => kept.push(record.clone()),
@@ -302,32 +291,6 @@ pub fn rows(
         }
     }
     (shown, kept)
-}
-
-/// The end of the transcript `<id>.jsonl` in any project folder.
-fn read_transcript(id: &str) -> Option<Transcript> {
-    let projects = std::env::var_os("USERPROFILE")
-        .map(|home| PathBuf::from(home).join(".claude").join("projects"))?;
-    let name = format!("{id}.jsonl");
-    let file = std::fs::read_dir(projects)
-        .ok()?
-        .flatten()
-        .map(|folder| folder.path().join(&name))
-        .find(|path| path.is_file())?;
-    let mut open = std::fs::File::open(&file).ok()?;
-    let length = open.metadata().ok()?.len();
-    let written = open.metadata().ok()?.modified().ok()?;
-    open.seek(SeekFrom::Start(length.saturating_sub(READ_TAIL)))
-        .ok()?;
-    let mut bytes = Vec::new();
-    open.take(READ_TAIL).read_to_end(&mut bytes).ok()?;
-    let quiet = written
-        .elapsed()
-        .map_or(0, |elapsed| elapsed.as_millis() as u64);
-    Some(Transcript {
-        parsed: super::servers::status::parse_tail(&bytes, length <= READ_TAIL),
-        quiet_ms: quiet,
-    })
 }
 
 /// Adds the rows of the open terminal forks to the chats, and forgets the
@@ -342,7 +305,8 @@ pub fn add_rows(chats: &mut Vec<Chat>, now: u64, cold_ms: u64) {
         .into_iter()
         .map(|(hwnd, record)| (hwnd as isize, record.title))
         .collect();
-    let (shown, kept) = rows(&records, &windows, chats, (now, cold_ms), &read_transcript);
+    let read = |record: &Record| engine().session_end(&record.parent.as_str().into(), &record.id);
+    let (shown, kept) = rows(&records, &windows, chats, (now, cold_ms), &read);
     if kept != records && !cfg!(test) && !instance::is_test() {
         save(&path, &kept);
     }

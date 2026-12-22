@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply};
+use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply, SessionEnd};
 use crate::chats::{ChatId, Fork};
 
 pub struct Engine {
@@ -72,6 +72,24 @@ impl Engine {
         }
     }
 
+    /// Tells each tool that the deck shows its chats with an open window and
+    /// those active in the last `within` ms.
+    pub fn watch_shown(&self, has_window: impl Fn(&ChatId) -> bool, now: u64, within: u64) {
+        let shown: Vec<ChatId> = self
+            .chats(now)
+            .into_iter()
+            .map(|chat| chat.record)
+            .filter(|chat| {
+                has_window(&chat.id)
+                    || chat
+                        .last_activity
+                        .is_some_and(|at| now.saturating_sub(at) < within)
+            })
+            .map(|chat| chat.id)
+            .collect();
+        self.watch(&shown);
+    }
+
     /// Whether a connected tool keeps this chat on this machine.
     pub fn is_here(&self, chat: &ChatId) -> bool {
         self.agent(chat)
@@ -88,6 +106,12 @@ impl Engine {
 
     pub fn replies(&self, chat: &ChatId) -> Option<Arc<Vec<Reply>>> {
         self.agent(chat)?.replies(chat.id())
+    }
+
+    /// The end of a session that is not listed, of the tool `chat` belongs
+    /// to.
+    pub fn session_end(&self, chat: &ChatId, session: &str) -> Option<SessionEnd> {
+        self.agent(chat)?.session_end(session)
     }
 
     pub fn launches(&self, chat: &ChatId) -> Option<Arc<Vec<Launch>>> {

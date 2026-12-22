@@ -21,6 +21,7 @@ pub mod launches;
 mod links;
 pub mod sessions;
 mod setting;
+pub mod tail;
 #[cfg(test)]
 mod tests;
 mod tools;

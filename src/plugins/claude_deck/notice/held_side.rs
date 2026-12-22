@@ -13,7 +13,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
-use crate::core::{claude_sessions, clock, host, instance};
+use crate::core::{agents::engine, clock, host, instance};
 
 use super::super::answer::card::{Hit, View};
 use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
@@ -50,15 +50,14 @@ fn alive(pid: u32) -> bool {
     !read || code == STILL_RUNNING
 }
 
-/// The chat's name and ClaudeDeck's id for it, from the Claude app's
-/// sessions; a terminal chat is named by its folder.
+/// The chat's name and its key, when an agent lists it; a terminal chat is
+/// named by its folder.
 fn chat_of(request: &Request) -> (String, Option<String>) {
-    let (sessions, _) = claude_sessions::sessions();
-    if let Some(session) = sessions
-        .iter()
-        .find(|session| !request.session.is_empty() && session.cli_session_id == request.session)
-    {
-        return (session.title.clone(), Some(session.id.clone()));
+    let known = engine()
+        .chat_of(&request.session)
+        .and_then(|chat| engine().find(|id| chat.key() == id, clock::now_ms()).pop());
+    if let Some(known) = known {
+        return (known.record.title, Some(known.record.id.to_string()));
     }
     let folder = Path::new(&request.cwd)
         .file_name()

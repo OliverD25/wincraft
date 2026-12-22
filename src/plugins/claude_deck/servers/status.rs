@@ -12,10 +12,10 @@
 //! installed on the servers.
 
 use deck_engine::agent::Last;
-use serde_json::Value;
+pub use deck_engine::claude::tail::{parse_tail, Parsed};
 
 use crate::core::claude_sessions::Age;
-use crate::core::claude_turns::{End, Replies, Reply, Tail, Turn};
+use crate::core::claude_turns::End;
 use crate::plugins::claude_deck::fork::Fork;
 use crate::plugins::claude_deck::model::{Chat, Mark};
 use crate::plugins::claude_deck::status::{full_text, line_text};
@@ -30,67 +30,6 @@ pub const RC_STOPPED: &str = "Remote Control stopped";
 
 /// A write this recent means the chat works, in seconds.
 const RECENT_WRITE: u64 = 60;
-
-/// What the end of a transcript tells, kept while it does not change.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Parsed {
-    pub turn: Turn,
-    /// The folder the chat runs in, from its records.
-    pub cwd: Option<String>,
-    /// The chat's title, when the transcript names one.
-    pub title: Option<String>,
-    /// The finished replies in the end that was sent, oldest first, in
-    /// the server's clock.
-    pub replies: Vec<Reply>,
-}
-
-/// Reads the end of a transcript. `whole` is false when the file was
-/// longer than what was sent: its first line is then cut and is skipped.
-pub fn parse_tail(bytes: &[u8], whole: bool) -> Parsed {
-    let text = String::from_utf8_lossy(bytes);
-    let mut lines = text.lines();
-    if !whole {
-        lines.next();
-    }
-    let mut tail = Tail::default();
-    let mut replies = Replies::default();
-    let mut parsed = Parsed::default();
-    for line in lines {
-        tail.line(line);
-        replies.line(line);
-        if let Some(cwd) = string_field(line, "cwd") {
-            parsed.cwd = Some(cwd);
-        }
-        for key in ["customTitle", "aiTitle", "summary"] {
-            if let Some(title) = title_of(line, key) {
-                parsed.title = Some(title);
-            }
-        }
-    }
-    parsed.turn = tail.turn();
-    parsed.replies = replies.all();
-    parsed
-}
-
-/// A string field of a JSON line, read only when the key is in it.
-fn string_field(line: &str, key: &str) -> Option<String> {
-    if !line.contains(&format!("\"{key}\":\"")) {
-        return None;
-    }
-    let value: Value = serde_json::from_str(line).ok()?;
-    let text = value.get(key)?.as_str()?.trim();
-    (!text.is_empty()).then(|| text.to_string())
-}
-
-/// A title record (`custom-title`, `ai-title` or `summary`); never a
-/// field of an ordinary message.
-fn title_of(line: &str, key: &str) -> Option<String> {
-    if line.starts_with("{\"parentUuid\"") {
-        return None;
-    }
-    let title = string_field(line, key)?;
-    Some(title.chars().take(120).collect())
-}
 
 /// Claude's folder name for a path: every character that is not a letter
 /// or a digit becomes `-`.

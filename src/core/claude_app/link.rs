@@ -57,18 +57,43 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
         finished();
         return false;
     };
-    if cfg!(test) {
+    if cfg!(test) || instance::is_test() {
+        open_link(&link);
         finished();
+        return true;
+    }
+    if !open_link(&link) {
+        finished();
+        return false;
+    }
+    note_home(0, id);
+    let id = id.to_string();
+    let spawned = std::thread::Builder::new()
+        .name("claude-home-forward".into())
+        .spawn(move || {
+            bring_home_forward(&id);
+            finished();
+        });
+    if let Err(err) = spawned {
+        log::warn!("could not start the claude-home-forward thread: {err}");
+    }
+    true
+}
+
+/// Lets Windows open a chat's link with the app that takes it. False when it
+/// could not. A test copy of WinCraft only reads, so it opens nothing; unit
+/// tests start nothing.
+pub fn open_link(link: &str) -> bool {
+    if cfg!(test) {
         return true;
     }
     if instance::is_test() {
         log::info!("read-only test instance: opening {link} skipped");
-        finished();
         return true;
     }
-    log::info!("Fleet: showing a chat in the Claude app with {link}");
+    log::info!("Fleet: showing a chat in its app with {link}");
     let verb = wide("open");
-    let target = wide(&link);
+    let target = wide(link);
     let result = unsafe {
         ShellExecuteW(
             std::ptr::null_mut(),
@@ -84,19 +109,7 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
             "Fleet: Windows could not open {link} (code {})",
             result as usize
         );
-        finished();
         return false;
-    }
-    note_home(0, id);
-    let id = id.to_string();
-    let spawned = std::thread::Builder::new()
-        .name("claude-home-forward".into())
-        .spawn(move || {
-            bring_home_forward(&id);
-            finished();
-        });
-    if let Err(err) = spawned {
-        log::warn!("could not start the claude-home-forward thread: {err}");
     }
     true
 }
