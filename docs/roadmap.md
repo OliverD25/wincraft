@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 waits only for the creator's tests 119, 117 and 107; D3 waits only for the creator's test 107
+Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 gets a text size and waits for the creator's tests 117 and 107; D3 waits only for the creator's test 107
 Notion card: none
 Board: none
 Updated: 2026-12-23
@@ -195,7 +195,7 @@ Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals
 
 ## Stage D10: Work through your tasks in Fleet
 
-Status: built, waits for the creator's tests 119, 117 and 107 (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1)
+Status: built, waits for the creator's tests 117 and 107 (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1)
 Size: M
 Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
 Scope:
@@ -206,7 +206,7 @@ Scope:
 - the same for agents, by command
 Done when:
 - a task is done from the first step to the report with the keyboard alone, and with the mouse alone
-- after a restart of Fleet, Continue opens the same step
+- ✅ after a restart of Fleet, Continue opens the same step (met 2026-12-23: the creator's test 119, step 4; Fleet was restarted at 01:56 between the ticks)
 - ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
 - the creator did three real tasks in Fleet without opening VS Code (2 of 3 on 2026-12-23: my-tasks 113 and 119)
 Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
