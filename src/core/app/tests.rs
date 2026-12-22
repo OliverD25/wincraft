@@ -1,7 +1,9 @@
 use super::*;
+use crate::core::app::app;
 
-/// Another app, so a name that forgets the value shows.
-static OTHER: App = App {
+/// Another app, so a name that forgets the value shows. It has only the
+/// deck, as Fleet will.
+pub(crate) static OTHER: App = App {
     name: "Other",
     id: "other",
     version: "3.2.1",
@@ -15,6 +17,10 @@ static OTHER: App = App {
     about: "Other is a test",
     site: "https://other.example",
     help: "https://other.example/help",
+    window_icon: &[],
+    has_palette: false,
+    has_store: false,
+    plugins: Some(&["claude_deck"]),
 };
 
 #[test]
@@ -59,4 +65,11 @@ fn our_texts_name_the_app_they_are_in() {
     assert_eq!(OTHER.words(text), "Run other.exe to start Other");
     let own = crate::WINCRAFT.words(text);
     assert!(matches!(own, Cow::Borrowed(same) if same == text));
+}
+
+#[test]
+fn an_app_has_all_plugins_or_the_ones_it_names() {
+    assert!(crate::WINCRAFT.has_plugin("claude_deck") && crate::WINCRAFT.has_plugin("anything"));
+    assert!(OTHER.has_plugin("claude_deck"));
+    assert!(!OTHER.has_plugin("window_deck"));
 }

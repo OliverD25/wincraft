@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::open_timing::{self, OpenStep};
 use crate::core::theme;
 use crate::core::traits::{PluginWindow, WindowFrame};
@@ -163,7 +163,7 @@ fn motion_id() -> egui::Id {
 /// would need an image crate.
 fn window_icon() -> Arc<egui::IconData> {
     Arc::new(egui::IconData {
-        rgba: include_bytes!("../../assets/wincraft-64.rgba").to_vec(),
+        rgba: app().window_icon.to_vec(),
         width: 64,
         height: 64,
     })

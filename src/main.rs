@@ -41,6 +41,10 @@ pub static WINCRAFT: App = App {
 These commands read and change the running WinCraft; they answer in JSON with exit code 0 done, 1 failed, 2 refused.",
     site: "https://github.com/OliverD25/wincraft",
     help: "https://github.com/OliverD25/wincraft/issues",
+    window_icon: include_bytes!("../assets/wincraft-64.rgba"),
+    has_palette: true,
+    has_store: true,
+    plugins: None,
 };
 
 fn main() {

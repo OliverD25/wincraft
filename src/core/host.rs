@@ -510,8 +510,10 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     }
 
     host.plugins.load_configs();
-    let palette = host.config.palette_hotkey.clone();
-    host.plugins.register_palette(&palette);
+    if app().has_palette {
+        let palette = host.config.palette_hotkey.clone();
+        host.plugins.register_palette(&palette);
+    }
     for index in host.plugins.wanted() {
         host.plugins.enable(index);
     }

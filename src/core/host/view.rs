@@ -24,10 +24,11 @@ impl Host {
             label: label.to_string(),
             checked: false,
         };
-        let mut items = vec![
-            entry(MENU_PALETTE, "Open palette"),
-            entry(MENU_SETTINGS, "Settings\u{2026}"),
-        ];
+        let mut items = Vec::new();
+        if app().has_palette {
+            items.push(entry(MENU_PALETTE, "Open palette"));
+        }
+        items.push(entry(MENU_SETTINGS, "Settings\u{2026}"));
         if let Some(release) = &self.updates.newer {
             items.push(entry(MENU_UPDATE, &format!("Update to {}", release.tag)));
         }

@@ -41,6 +41,15 @@ pub struct App {
     pub site: &'static str,
     /// The page About opens under "Issues".
     pub help: &'static str,
+    /// The icon of the app's windows: 64 x 64 pixels in RGBA. The icons of
+    /// the exe and the tray are resources, see build.rs.
+    pub window_icon: &'static [u8],
+    /// The command palette: its hotkey, its tray entry and its bookmarks.
+    pub has_palette: bool,
+    /// The Plugin Store page.
+    pub has_store: bool,
+    /// The ids of the plugins the app has; None for every plugin there is.
+    pub plugins: Option<&'static [&'static str]>,
 }
 
 impl App {
@@ -85,6 +94,10 @@ impl App {
             text.replace(WORDS_NAME, self.name)
                 .replace(WORDS_ID, self.id),
         )
+    }
+
+    pub fn has_plugin(&self, id: &str) -> bool {
+        self.plugins.is_none_or(|ids| ids.contains(&id))
     }
 
     /// What the app calls itself in a web request.
@@ -155,4 +168,4 @@ impl std::fmt::Display for Name {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
