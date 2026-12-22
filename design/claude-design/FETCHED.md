@@ -508,7 +508,7 @@ Changed in the Design artifact from here (version 1797937016-51b1), copy updated
 ## 2026-12-22 (the two-part window)
 
 Changed from this side, in the artifact and in the copy (version `1797947591-ac51`):
-- `ClaudeDeck.dc.html` — new section 27: Fleet maximized with the list at the left
-  and a Stats page of the picked session at the right (27a to 27e). Made by
+- `ClaudeDeck.dc.html` — new section 27, with three options for the page (A, B, C): Fleet maximized with the list at the left
+  and a Stats page of the picked session at the right (27a to 27g). Made by
   `make_claudedeck_twopart.py`. Decided by the user in a Q&A; the drawing is for
   their review.

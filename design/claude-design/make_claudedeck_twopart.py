@@ -49,6 +49,24 @@ CSS = """
 .p2o .k{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
 .p2o .a{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .p2o .d{color:var(--text2)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--border)}
+.kp>div{padding:14px 20px 14px;border-left:1px solid var(--border)}
+.kp>div:first-child{border-left:0}
+.kp .v{font-size:24px;line-height:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.kp .n{font-size:12px;color:var(--text2);line-height:17px}
+.p2wide{padding:0 20px}
+.p2wide .p2d{height:28px}
+.p2g.three{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;border-top:1px solid var(--border)}
+.p2ask{padding:14px 20px;display:flex;gap:10px;align-items:center;font-size:14px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--warn) 9%,transparent)}
+.p2ask .k{margin-left:auto;font-size:13px;color:var(--text2);white-space:nowrap}
+.p2w{display:grid;grid-template-columns:minmax(0,1fr) 270px;flex:1}
+.p2w>div{padding:4px 24px 20px}
+.p2w>div:last-child{border-left:1px solid var(--border);padding:4px 20px 20px;background:var(--panel)}
+.p2w .p2l{row-gap:3px}
+.p2w .big{font-size:18px;line-height:26px;margin:0 0 12px;color:var(--text)}
+.p2w .p2o{font-size:14px}
+.p2w .p2o li{min-height:30px}
+.p2w>div:last-child .p2r>span:first-child{width:86px}
 .sbtn{height:26px;padding:0 12px;border-radius:4px;display:inline-flex;align-items:center;font-size:13px;border:1px solid var(--border);background:var(--raised);color:var(--text)}
 """
 
@@ -199,6 +217,58 @@ def right(two=True, head=""):
             '<div class="tabs" style="padding:0 14px"><span class="tab on">Stats</span></div>' + body)
 
 
+def head2():
+    return (f'<div class="p2h">{ASK}<span class="t">Fleet app</span><span class="s">wincraft · main · Opus 5.6</span>'
+            '<span class="p2b"><span class="nbtn">Open the chat<span class="p2k">Enter</span></span></span></div>'
+            '<div class="tabs" style="padding:0 14px"><span class="tab on">Stats</span></div>')
+
+
+def option_b():
+    """Numbers first: four big values, the day across the whole width, then three columns."""
+    def value(v, n, extra=""):
+        return f'<div><div class="n">{n}</div><div class="v">{v}</div>{extra}</div>'
+    kpis = ('<div class="kp">'
+            + value("64%", "Context", '<div class="n">182k left before it compacts</div>')
+            + value("41.2M", "Tokens today", '<div class="n">268M in 7 days</div>')
+            + value("about $38", "Cost today, API prices", '<div class="n">about $241 in 7 days</div>')
+            + value("55 min", "Waited for you today", '<div class="n">you usually answer after 20 min</div>')
+            + "</div>")
+    ask = (f'<div class="p2ask">{ASK}<span>Fleet 0.2.1 is ready: all tests pass and the checksum is written. '
+           'May I publish it?</span><span class="k">4 min</span></div>')
+    day = activity().split('<div class="p2r" style="margin-top:10px">')[0].replace('class="p2s"', 'class="p2s f"') + "</div>"
+    tok = tokens().replace("<b>Tokens and cost</b>", "<b>Tokens, 7 days</b>")
+    tok = re.sub(r'<table class="p2t">.*?</table>', "", tok)
+    first = lambda x: x.replace('class="p2s"', 'class="p2s f"')
+    return (head2() + ask + kpis + f'<div class="p2wide">{day}</div>'
+            f'<div class="p2g three"><div>{first(PLAN)}</div><div>{first(MINE)}</div><div>{tok}</div></div>')
+
+
+def option_c():
+    """Work first: the question, the plan and your tasks in large text; all numbers in a slim side column."""
+    first = lambda x: x.replace('class="p2s"', 'class="p2s f"')
+    main = ('<div class="p2s f"><b style="color:var(--warn)">Asks you · 4 min</b>'
+            '<p class="big">Fleet 0.2.1 is ready: all tests pass and the checksum is written. May I publish it?</p>'
+            '<span class="nbtn">Open the chat<span class="p2k">Enter</span></span></div>' + PLAN + MINE)
+    facts = ('<div class="p2s"><b>Tokens</b>'
+             '<div class="p2r"><span>Today</span><span>41.2M · about $38</span></div>'
+             '<div class="p2r"><span>7 days</span><span>268M · about $241</span></div>'
+             '<div class="p2r"><span>All time</span><span>1.24B · about $1,080</span></div>'
+             '<div class="p2bar" style="margin-top:10px"><i style="width:82%;background:var(--accent)"></i>'
+             '<i style="width:14%;background:var(--ok)"></i><i style="width:4%;background:var(--warn)"></i></div>'
+             '<div class="p2l" style="gap:4px 12px"><span><i style="background:var(--accent)"></i>Opus 82%</span>'
+             '<span><i style="background:var(--ok)"></i>Sonnet 14%</span>'
+             '<span><i style="background:var(--warn)"></i>Haiku 4%</span><span>Subagents 23%</span></div>'
+             '<div class="p2n">Cost at API prices, an estimate.</div></div>')
+    about = ('<div class="p2s"><b>About</b><div class="p2r"><span>Project</span><span>wincraft · main</span></div>'
+             '<div class="p2r"><span>Agent</span><span>Claude Code · Opus 5.6</span></div>'
+             '<div class="p2r"><span>Started</span><span>12 Nov</span></div>'
+             '<div class="p2r"><span>Messages</span><span>14 today</span></div></div>')
+    act = activity().split('<div class="p2r" style="margin-top:10px">')[0].replace("gap:14px", "gap:4px") + "</div>"
+    top = (f'<div class="p2h">{ASK}<span class="t">Fleet app</span></div>'
+           '<div class="tabs" style="padding:0 14px"><span class="tab on">Stats</span></div>')
+    return top + f'<div class="p2w"><div>{main}</div><div>{first(CONTEXT)}{facts}{act}{about}</div></div>'
+
+
 def window(theme, width, height, body, maxed=False, pane=True, short=False, corner=8):
     left = f'<div class="lp"{"" if body else " style=width:100%"}>{TABS}{listing(short)}</div>'
     rest = f'<div class="split"></div><div class="rp">{body}</div>' if body else ""
@@ -233,23 +303,32 @@ SECTION = (
     '<p>Asked on 2026-12-22: a maximize button, today\'s list as the left part, and a new right part that shows the stats '
     'of the picked session. Decided in a Q&amp;A: the right part follows the picked row, not the mouse; it shows when the window '
     'is wide, and a button hides it; a click shows a chat, a double-click opens it; more pages come later.</p>'
-    '<h3 style="margin-top:26px">27a. Maximized: the list and the picked session</h3>'
+    '<h3 style="margin-top:26px">27a. Option A, balanced: maximized</h3>'
     '<p>The left part is the list you know, 360 px wide; drag the line between the parts to change it. '
-    'The right part has the chat\'s name, a row of pages (today only Stats) and the page.</p>'
+    'The right part has the chat\'s name, a row of pages (today only Stats) and the page. '
+    'Two columns: what is going on at the left, the numbers at the right.</p>'
     + window("dark", 1280, 700, right(), maxed=True, corner=0)
-    + '<h3 style="margin-top:34px">27b. Half a screen, light: one column</h3>'
+    + '<h3 style="margin-top:34px">27b. Option B, numbers first</h3>'
+    '<p>Four big numbers that you read in one look, then the day across the whole width. The question has its own line at the top. '
+    'The plan, your tasks and the tokens stand side by side.</p>'
+    + window("dark", 1280, 640, option_b(), maxed=True, corner=0)
+    + '<h3 style="margin-top:34px">27c. Option C, work first</h3>'
+    '<p>The question, the plan and your tasks get the room and larger text. All numbers are in one slim column at the far right, '
+    'which stays in place when more pages come.</p>'
+    + window("dark", 1280, 640, option_c(), maxed=True, corner=0)
+    + '<h3 style="margin-top:34px">27d. Half a screen, light: one column (drawn with option A)</h3>'
     '<p>Under 720 px for the right part, the page has one column and scrolls. The order stays: what is going on now first, numbers after.</p>'
     + window("light", 800, 700, right(False))
-    + '<h3 style="margin-top:34px">27c. The header buttons</h3>'
+    + '<h3 style="margin-top:34px">27e. The header buttons</h3>'
     '<p>Two new buttons: the right part (Ctrl+E) before Minimize, and Maximize between Minimize and Close. '
     'A double-click on the empty header maximizes too.</p><div class="side">'
     + big("dark", header(False, False), "Narrow: the list alone, as today")
     + big("dark", header(False, True), "The right part is on")
     + big("dark", header(True, True), "Maximized: the button says Restore")
-    + '</div><h3 style="margin-top:34px">27d. When something is missing</h3><div class="side">'
+    + '</div><h3 style="margin-top:34px">27f. When something is missing</h3><div class="side">'
     + panel("No chat is picked", EMPTY) + panel("A big chat, read for the first time", COUNTING)
     + panel("No plan, no tasks, or an agent with no numbers", NOPLAN)
-    + '</div><h3 style="margin-top:34px">27e. How it behaves</h3><ul>'
+    + '</div><h3 style="margin-top:34px">27g. How it behaves</h3><ul>'
     '<li><b>When it shows:</b> from 800 px width on. Hide it with the button or Ctrl+E; Fleet remembers that. '
     'In a narrow window the same button makes the window 800 px wide, and hiding brings the old width back.</li>'
     '<li><b>Mouse:</b> with two parts, one click shows a chat at the right and a double-click opens it. '
