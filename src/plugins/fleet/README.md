@@ -240,7 +240,7 @@ Cold and hidden chats are left out.
 - Click a mark to bring that chat's window to the front.
 - Rest the mouse on a mark to see the hover panel beside the column.
 - Drag the strip at the top to move the column.
-- The button at the top (**Full list**) brings the full list back, at the
+- The button under the app icon (**Full list**) brings the full list back, at the
   place and size it had.
 
 When some chat has an icon (see "Icons" below), the column grows from 30

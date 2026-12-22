@@ -68,6 +68,39 @@ fn update_button_pictures() {
     }
 }
 
+/// Which app is this (design section 27h): the header, the quick settings
+/// and mini mode of both apps.
+#[test]
+#[ignore]
+fn which_app_pictures() {
+    for app in [&crate::WINCRAFT, &crate::FLEET] {
+        as_app(app, || {
+            for mode in [ThemeChoice::Dark, ThemeChoice::Light] {
+                for width in [1463.0, 300.0] {
+                    for menu in [false, true] {
+                        let mut deck = deck("parts", mode, Some([width, 1598.0]));
+                        deck.state.quick.by_key = menu;
+                        let scene = if menu { "menu" } else { "header" };
+                        save("which-app", &format!("{}-{scene}", app.id), mode, deck);
+                    }
+                }
+                let mut deck = deck("mini", mode, None);
+                as_mini(&mut deck);
+                save("which-app", &format!("{}-mini", app.id), mode, deck);
+            }
+        });
+    }
+}
+
+/// Mini mode, as wide as its window is.
+fn as_mini(deck: &mut Deck) {
+    deck.settings.mini = true;
+    deck.build();
+    let lines = deck.lines();
+    let items = mini::items(&lines);
+    deck.screen.size = mini::size(&items, mini::wide(&lines, &items));
+}
+
 /// What the user did on the Tasks page before the picture.
 fn walked(deck: &mut Deck, scene: &str) {
     use egui::{Event, Key};
@@ -179,11 +212,7 @@ fn page(mode: ThemeChoice) {
             // The Fleet app has no QuickJump.
             deck.settings.quick_numbers = false;
             if scene == "mini" {
-                deck.settings.mini = true;
-                deck.build();
-                let lines = deck.lines();
-                let items = mini::items(&lines);
-                deck.screen.size = mini::size(&items, mini::wide(&lines, &items));
+                as_mini(&mut deck);
             }
             paint(&page_file(scene, mode), PAGE, deck);
         }

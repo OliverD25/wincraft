@@ -2,14 +2,14 @@
 //! of its own, so Windows shows it as a button apart from WinCraft's other
 //! windows. Mini mode's hover window stays out of the taskbar.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use windows_sys::Win32::Foundation::HWND;
 
 use crate::core::app::{app, Name};
-use crate::core::{appid, ico, instance};
+use crate::core::{appid, ico, instance, plugin_tray};
 
-use super::is_the_app;
+use super::{brand, is_the_app};
 
 /// The taskbar's name for Fleet's window; a test copy adds its suffix,
 /// so its button never joins the real Fleet's.
@@ -49,6 +49,24 @@ pub fn window_icon() -> Arc<egui::IconData> {
             height: ICON_SIDE,
         })
     }))
+}
+
+/// The icon next to the clock, at the size Windows shows there.
+pub fn tray_icon() -> Arc<egui::IconData> {
+    static ICONS: Mutex<Vec<Arc<egui::IconData>>> = Mutex::new(Vec::new());
+    let size = plugin_tray::tray_size();
+    let whole = if is_the_app() {
+        app().window_icon
+    } else {
+        ICON_RGBA
+    };
+    let mut icons = ICONS.lock().unwrap_or_else(|broken| broken.into_inner());
+    if let Some(icon) = icons.iter().find(|icon| icon.width == size) {
+        return Arc::clone(icon);
+    }
+    let icon = Arc::new(brand::picture(icon_file(), whole, size));
+    icons.push(Arc::clone(&icon));
+    icon
 }
 
 /// Gives the window its own taskbar button, with its icon: a button of its

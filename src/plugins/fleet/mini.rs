@@ -3,7 +3,7 @@
 //! groups. A click on a mark brings the chat's window to the front; resting
 //! the mouse on one shows the hover panel beside the column, in a small
 //! window of its own that never takes the mouse or the keyboard. The
-//! button at the top brings the full list back. When chats have emoji
+//! button at the top brings the full list back; the app's icon stands over it. When chats have emoji
 //! (`icons`), the column grows from 30 to 52 px and each mark has its
 //! chat's emoji beside it; a chat with none leaves that place empty, so
 //! the marks stay in one line.
@@ -18,6 +18,7 @@ use crate::core::ui_bridge::HostChannel;
 use crate::ui::reveal::Immediate;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNA;
 
+use super::brand::{self, Brand};
 use super::hover;
 use super::icons::draw as icon_draw;
 use super::icons::Slot;
@@ -37,8 +38,11 @@ pub const WIDTH: f32 = 30.0;
 pub const WIDE: f32 = 52.0;
 const ICON_GAP: f32 = 4.0;
 const WIDE_SEP: f32 = 30.0;
-/// The strip at the top with the button back to the full list.
-pub const TOP: f32 = 24.0;
+/// The strip at the top: the app's icon, and under it the button back to
+/// the full list.
+pub const TOP: f32 = BRAND + BACK;
+const BRAND: f32 = 20.0;
+const BACK: f32 = 24.0;
 const PAD: f32 = 6.0;
 const GAP: f32 = 6.0;
 const SEP_WIDTH: f32 = 16.0;
@@ -165,12 +169,18 @@ pub(super) fn show(
     if drag.drag_started() {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
-    let button = Rect::from_center_size(strip.center(), BUTTON);
+    let middle = strip.center().x;
+    let button = Rect::from_center_size(pos2(middle, strip.bottom() - BACK / 2.0), BUTTON);
     let back = ui
         .interact(button, ui.id().with("cd-mini-full"), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
         .on_hover_text(FULL_TIP);
     let painter = ui.painter_at(full);
+    let icon = pos2(
+        middle - brand::ICON / 2.0,
+        strip.top() + 4.0 + brand::ICON / 2.0,
+    );
+    Brand::icon_only().show(ui, &painter, icon);
     if back.hovered() {
         painter.rect_filled(button, 4.0, tokens.hover_bg);
     }

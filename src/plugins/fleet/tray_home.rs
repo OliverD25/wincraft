@@ -185,7 +185,7 @@ impl Fleet {
             host::set_tray_tip(wincraft_tip);
         }
         let own = live.then(|| OwnTray {
-            icon: taskbar::window_icon(),
+            icon: taskbar::tray_icon(),
             tip: tip(count_on, counts),
             badge: badge(count_on, counts),
         });

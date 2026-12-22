@@ -1,8 +1,9 @@
-//! The 26 px header, as on the design page: the counts of the statuses
-//! that have chats, the quick settings gear (it holds "Only open
-//! windows"), the update button while a newer Fleet is known, the pin for stay on top, and the mini mode, right part,
-//! minimize, maximize and close buttons. The rest of it drags the window, and a
-//! double-click there maximizes it.
+//! The 26 px header, as on the design page: the app's icon and the list's
+//! name (`brand`), the counts of the statuses that have chats, the quick
+//! settings gear (it holds "Only open windows"), the update button while a
+//! newer Fleet is known, the pin for stay on top, and the mini mode, right
+//! part, minimize, maximize and close buttons. The rest of it drags the
+//! window, and a double-click there maximizes it.
 
 use std::sync::Arc;
 
@@ -13,6 +14,7 @@ use egui::{
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::brand::Brand;
 use super::marks;
 use super::model::Mark;
 use super::quick::{self, Quick};
@@ -23,6 +25,12 @@ const PAD_LEFT: f32 = 10.0;
 const PAD_RIGHT: f32 = 4.0;
 const GAP: f32 = 8.0;
 const COUNT_GAP: f32 = 3.0;
+/// The room around the app's icon and between the counts when the window is
+/// too narrow for the usual one.
+const TIGHT_LEFT: f32 = 6.0;
+const TIGHT_GAP: f32 = 4.0;
+/// Between the name and the counts.
+const BRAND_GAP: f32 = 12.0;
 const BUTTON: egui::Vec2 = egui::Vec2::new(22.0, 20.0);
 const SMALL: f32 = 12.0;
 
@@ -114,10 +122,29 @@ pub fn show(
         })
         .collect();
     let width = marks::width(settings.mark).max(marks::SIZE);
-    let mut x = rect.left() + PAD_LEFT;
-    let counts_end = numbers
+    let counted: f32 = numbers
         .iter()
-        .fold(x, |x, number| x + width + COUNT_GAP + number.size().x + GAP);
+        .map(|number| width + COUNT_GAP + number.size().x)
+        .sum();
+    let all_counts = |gap: f32| counted + gap * numbers.len() as f32;
+    // The name goes before anything else gets shorter.
+    let long_update = quick.update.as_deref().map_or(0.0, |version| {
+        UpdateButton::full_width(&painter, version, tokens)
+    });
+    let left = rect.left() + PAD_LEFT;
+    let for_name = gear.left() - GAP - long_update - all_counts(GAP) - BRAND_GAP - left;
+    let brand = Brand::new(&painter, for_name, tokens);
+    let (left, mut x) = if brand.has_name() {
+        (left, left + brand.width() + BRAND_GAP)
+    } else {
+        let left = rect.left() + TIGHT_LEFT;
+        (left, left + brand.width() + TIGHT_GAP)
+    };
+    // Closer together, the counts take back what the icon takes.
+    let tight = !brand.has_name() && (quick.update.is_some() || x + all_counts(GAP) > gear.left());
+    let gap = if tight { TIGHT_GAP } else { GAP };
+    brand.show(ui, &painter, pos2(left, middle));
+    let counts_end = x + all_counts(gap);
     let update = quick.update.as_deref().map(|version| {
         let room = Rangef::new(counts_end, gear.left() - GAP);
         UpdateButton::new(&painter, version, room, middle, tokens)
@@ -146,7 +173,7 @@ pub fn show(
         x += used + COUNT_GAP;
         let size = number.size();
         painter.galley(pos2(x, middle - size.y / 2.0), number, Color32::PLACEHOLDER);
-        x += size.x + GAP;
+        x += size.x + gap;
     }
 
     let mut clicked = drag.double_clicked().then_some(Click::Maximize);
@@ -272,6 +299,17 @@ struct UpdateButton {
 
 impl UpdateButton {
     const PAD: f32 = 8.0;
+
+    /// Its width with all its words.
+    fn full_width(painter: &Painter, version: &str, tokens: &Tokens) -> f32 {
+        let job = text::job(
+            &update_text(version),
+            theme::regular(SMALL),
+            tokens.accent,
+            None,
+        );
+        painter.layout_job(job).size().x + 2.0 * Self::PAD
+    }
 
     /// `room` is from the end of the counts to the button's right side.
     fn new(painter: &Painter, version: &str, room: Rangef, middle: f32, tokens: &Tokens) -> Self {

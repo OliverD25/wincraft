@@ -8,6 +8,7 @@
 //! (`HostRequest::FleetRefresh`); when it is closed nothing runs.
 
 mod answer;
+mod brand;
 mod by_agent;
 mod codex_link;
 mod context;

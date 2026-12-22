@@ -163,6 +163,7 @@ mod add_chat;
 mod agents;
 mod answer_tab;
 mod around;
+mod brand;
 mod by_agent;
 mod canvas;
 mod chats;

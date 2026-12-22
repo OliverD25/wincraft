@@ -253,7 +253,7 @@ fn the_mini_column_clicks_bring_windows_forward_and_the_button_goes_back_to_the_
             ..
         }
     )));
-    deck.click(pos2(180.0, mini::TOP / 2.0));
+    deck.click(pos2(180.0, mini::TOP - 12.0));
     assert_eq!(deck.clicked, [Click::Mini]);
 }
 

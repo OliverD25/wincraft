@@ -245,7 +245,7 @@ impl SearchProvider for Chats {
     }
 
     fn name(&self) -> &'static str {
-        app().list_name
+        app().list_label("Fleet")
     }
 
     fn description(&self) -> &'static str {
