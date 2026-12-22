@@ -19,13 +19,15 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use super::*;
 use crate::core::app::App;
-use crate::core::{clock, other_app};
+use crate::core::{clock, install, other_app};
 
 /// The `wparam` of `WM_APP_OTHER`: the other app started and runs the
 /// plugin that is all of it.
 const STARTED: WPARAM = 1;
 /// The other app's process ended.
 const ENDED: WPARAM = 2;
+/// It ended and its exe went from its folder.
+const GONE: WPARAM = 3;
 
 /// The answers to `STARTED`; 0 is a version that does not know it.
 const BUSY: LRESULT = 1;
@@ -38,6 +40,9 @@ const HELLO_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
 /// Fleet ended: an install starts it again within this time, and the deck
 /// must not come and go.
 const BACK_AFTER_MS: u32 = 1_500;
+/// An antivirus program that ends an app takes its file away a moment later.
+/// An update has a new exe in place long before this.
+const GONE_AFTER: std::time::Duration = std::time::Duration::from_secs(10);
 /// The look at a process Windows does not let us wait on.
 const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
 /// How often hotkeys WinCraft still held are tried again, and how many times.
@@ -101,9 +106,25 @@ pub(super) fn say_hello() -> bool {
     }
 }
 
+/// What the notice says when the other app's exe went with its process:
+/// Defender took Fleet away while it ran (2026-12-22), and it was just gone.
+fn gone_line(other: &App) -> String {
+    format!(
+        "{name} closed, and its program file is gone. Windows Security may have removed it. Look there under Protection history.",
+        name = other.name
+    )
+}
+
+/// Uninstall and quit leave the exe in its folder, so an exe that was there
+/// while the app ran and is not there now was taken away by something else.
+fn is_gone(exe: Option<&std::path::Path>, runs: bool) -> bool {
+    !runs && exe.is_some_and(|exe| !exe.exists())
+}
+
 /// Tells the host when this process ended, from a thread of its own.
-fn watch(process: u32, window: isize) {
+fn watch(other: &'static App, process: u32, window: isize) {
     let host = HOST_HWND.load(Ordering::Relaxed);
+    let exe = Some(install::exe_of(other)).filter(|exe| exe.exists());
     let watcher = std::thread::Builder::new().name("other-app".to_string());
     let started = watcher.spawn(move || {
         let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, process) };
@@ -118,6 +139,10 @@ fn watch(process: u32, window: isize) {
             }
         }
         unsafe { PostMessageW(host as HWND, WM_APP_OTHER, ENDED, process as LPARAM) };
+        std::thread::sleep(GONE_AFTER);
+        if is_gone(exe.as_deref(), other_app::runs(other)) {
+            unsafe { PostMessageW(host as HWND, WM_APP_OTHER, GONE, 0) };
+        }
     });
     if let Err(err) = started {
         log::error!("cannot wait for the other app to end: {err}");
@@ -145,7 +170,7 @@ impl Host {
             }
             if self.watched != process {
                 self.watched = process;
-                watch(process, window as isize);
+                watch(other, process, window as isize);
             }
             let was_on = self.plugins.is_switched_on(index);
             if self.plugins.step_back(index) {
@@ -188,6 +213,13 @@ impl Host {
 pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if wparam == ENDED {
         unsafe { SetTimer(hwnd, OTHER_TIMER, BACK_AFTER_MS, None) };
+        return 0;
+    }
+    if wparam == GONE {
+        for other in other_app::others().filter(|other| other.only_plugin().is_some()) {
+            log::warn!("{} is gone from its folder", other.name);
+            notify(app().name, &gone_line(other));
+        }
         return 0;
     }
     if wparam != STARTED {
@@ -267,6 +299,23 @@ mod tests {
         let answer = on_message(std::ptr::null_mut(), WM_APP_OTHER, STARTED, 0);
         assert_eq!(answer, BUSY);
         assert_eq!(on_message(std::ptr::null_mut(), WM_APP_OTHER, 9, 0), 0);
+    }
+
+    #[test]
+    fn only_an_exe_that_went_away_is_told() {
+        let dir = std::env::temp_dir().join(format!("wincraft-gone-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("fleet.exe");
+        assert!(!is_gone(None, false), "it never was in its folder");
+        std::fs::write(&exe, "").unwrap();
+        assert!(!is_gone(Some(&exe), false), "quit or uninstalled");
+        std::fs::remove_file(&exe).unwrap();
+        assert!(is_gone(Some(&exe), false));
+        assert!(!is_gone(Some(&exe), true), "started again meanwhile");
+        let _ = std::fs::remove_dir_all(&dir);
+        // A tray notice takes 255 letters.
+        assert!(gone_line(&crate::FLEET).len() < 255);
+        assert!(gone_line(&crate::FLEET).starts_with("Fleet closed"));
     }
 
     #[test]

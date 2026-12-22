@@ -39,3 +39,20 @@ source projects for free. Its conditions, in short:
 
 It needs an account and an agreement in the owner's name, so only the owner can
 apply. The first pre-release goes out unsigned.
+
+## Defender blocks the public Fleet 0.6.1 (checked 2026-12-22, 22:40)
+
+- 21:19 the public file (sha256 017582b4) scanned clean, with signatures
+  1.467.123.0. 22:29 signatures 1.467.125.0 came. 22:36 Defender removed the
+  running, installed Fleet as `Trojan:Win32/Bearfoos.B!ml`.
+- It blocks the file itself: a second, separate download of the same file cannot
+  be opened any more (error 225), and a scan reports it. So other PCs with these
+  signatures can block it too. Not checked on another PC.
+- Fleet 0.6.0 and WinCraft 0.32.1 scan clean with the same signatures.
+- The Codex hook line is not shown to be the cause: the local build of 0.6.0 was
+  hit at 20:38 in a test with no Codex.
+- The line cannot lose its ` | Write-Output`: PowerShell does not wait for an exe
+  without a console window, and Codex would get no answer. A second, smaller exe
+  for the hook would be one more unknown, unsigned file.
+- `!ml` names a verdict by machine learning. What helps: a report to Microsoft as
+  a false alarm, and a signature.
