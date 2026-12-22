@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [109](#t109) | Quit Fleet once, then install 0.2.0 | 5 min | Part 7, step 1 |
+| [109](#t109) | Quit Fleet once, then install 0.2.1 | 5 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 1, right after part 2 of 109 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
@@ -324,7 +324,7 @@ you saw.
    in the tray again.
 - [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
 
-**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.2.0)
+**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.2.1)
 
 Fleet runs, but it is not installed: its log says that updates need
 `fleet.exe --install` once. So it would stay on 0.1.1.
@@ -394,7 +394,7 @@ the top of the page.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.2.0. Checked 2026-12-22: not checked, only the other PC can show it.
+- **State:** Ready to test, on Fleet 0.2.1. Checked 2026-12-22: not checked, only the other PC can show it.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -405,10 +405,10 @@ the top of the page.
 - [ ] 2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
    folder.
 - [ ] 3. Double-click it. If Windows shows a blue warning, click **More info**, then
-   **Run anyway**. Expect: Fleet's amber icon is next to the clock (maybe behind
-   the small arrow).
-- [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window opens. It lists the Claude chats of
-   that PC, or is empty when there are none.
+   **Run anyway**. Expect: Fleet's window opens by itself, and its amber icon is
+   next to the clock (maybe behind the small arrow).
+- [ ] 4. Look at the window. Expect: it lists the Claude chats of that PC, or is empty
+   when there are none.
 - [ ] 5. Right-click the tray icon and click **Settings…**. Expect: the Settings
    window opens and the texts are readable.
 - [ ] 6. Right-click the tray icon and quit Fleet. You can delete `fleet.exe` then.
@@ -430,7 +430,7 @@ the top of the page.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.2.0. Checked 2026-12-22: 0.2.0 is public and works on a test copy; your PC still runs 0.1.1.
+- **State:** Ready to test, on Fleet 0.2.1. Checked 2026-12-22: 0.2.1 is public and works on a test copy; your PC still runs 0.1.1.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -438,7 +438,7 @@ the top of the page.
 **Steps**
 
 - [ ] 1. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.2.0. If Fleet is installed already: right-click its tray icon, click
+   version 0.2.1. If Fleet is installed already: right-click its tray icon, click
    **Check for updates** and install the update there.
 - [ ] 2. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
    the taskbar.
