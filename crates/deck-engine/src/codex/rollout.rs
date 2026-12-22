@@ -174,7 +174,10 @@ impl Rollout {
         let source = payload.get("source");
         self.exec |= text_at(payload, "originator") == Some("codex_exec")
             || source.and_then(Value::as_str) == Some("exec");
-        self.cli |= source.and_then(Value::as_str) == Some("cli");
+        // A session that Codex runs in its background service says "vscode"
+        // as its source, but still names the terminal's window as its origin.
+        self.cli |= source.and_then(Value::as_str) == Some("cli")
+            || text_at(payload, "originator") == Some("codex-tui");
         self.subagent |= text_at(payload, "thread_source") == Some("subagent")
             || source.is_some_and(|source| source.get("subagent").is_some());
         self.cwd = text_at(payload, "cwd").map(str::to_string);

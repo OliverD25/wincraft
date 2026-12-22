@@ -4,10 +4,11 @@
 
 use std::ffi::c_void;
 
-use deck_engine::terminal::{Process, Program};
+use deck_engine::terminal::{Process, Program, Seen};
 use windows_sys::Win32::Foundation::{
     CloseHandle, GetLastError, ERROR_ACCESS_DENIED, FILETIME, HANDLE, UNICODE_STRING,
 };
+use windows_sys::Win32::System::ProcessStatus::K32EnumProcesses;
 use windows_sys::Win32::System::Threading::{
     GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess,
     PROCESS_QUERY_LIMITED_INFORMATION,
@@ -17,6 +18,8 @@ use crate::core::windows_list;
 
 /// More steps up than any real chain has.
 const MOST_PARENTS: usize = 32;
+/// More processes than a PC runs.
+const MOST_PROCESSES: usize = 8_192;
 /// `STILL_ACTIVE`: the exit code of a process that runs.
 const STILL_RUNNING: u32 = 259;
 /// `ProcessBasicInformation` and `ProcessCommandLineInformation`.
@@ -157,6 +160,39 @@ pub fn parent(wanted: &dyn Fn(&Program) -> bool) -> Option<Process> {
     None
 }
 
+/// Unix ms of a time in Windows' count of 100 ns since 1601.
+fn unix_ms(started: u64) -> u64 {
+    (started / 10_000).saturating_sub(11_644_473_600_000)
+}
+
+/// The processes that `wanted` picks, without their console's title.
+pub fn all(wanted: &dyn Fn(&Program) -> bool) -> Vec<Seen> {
+    let mut ids = vec![0u32; MOST_PROCESSES];
+    let mut bytes = 0u32;
+    let size = std::mem::size_of_val(ids.as_slice()) as u32;
+    if unsafe { K32EnumProcesses(ids.as_mut_ptr(), size, &mut bytes) } == 0 {
+        return Vec::new();
+    }
+    ids.truncate(bytes as usize / std::mem::size_of::<u32>());
+    let look = |pid: u32| {
+        let opened = Opened::new(pid)?;
+        let path = windows_list::exe_path(pid);
+        let command = opened.command();
+        let program = Program {
+            path: &path,
+            command: &command,
+        };
+        let started = opened.started().filter(|_| wanted(&program))?;
+        Some(Seen {
+            process: Process { pid, started },
+            parent: opened.parent().unwrap_or(0),
+            begun: unix_ms(started),
+            title: String::new(),
+        })
+    };
+    ids.into_iter().filter_map(look).collect()
+}
+
 /// Whether this very process still runs. One that Windows does not let this
 /// app look at counts as running.
 pub fn runs(process: &Process) -> bool {
@@ -185,6 +221,19 @@ mod tests {
             ..me
         }));
         assert!(!runs(&Process::default()));
+    }
+
+    #[test]
+    fn this_process_is_among_all_with_its_parent_and_its_start() {
+        let me = me();
+        let exe = std::env::current_exe().unwrap();
+        let exe = exe.to_string_lossy().into_owned();
+        let found = all(&|program| program.path.eq_ignore_ascii_case(&exe));
+        let mine = found.iter().find(|seen| seen.process == me).expect("me");
+        assert!(mine.parent != 0);
+        let now = deck_engine::time::now_ms();
+        assert!(mine.begun <= now && now - mine.begun < 3_600_000);
+        assert!(all(&|_| false).is_empty());
     }
 
     #[test]

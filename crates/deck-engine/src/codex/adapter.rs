@@ -14,8 +14,9 @@ use crate::agent::{Agent, AgentChat, Command, Last, Open, Reply, Told};
 use crate::card::approval::Wants;
 use crate::chats::{valid_id, Activity, ChatId, ChatRecord, Doing, Fork};
 use crate::hold::Reply as Answer;
+use crate::host::Host;
 use crate::list::chat::Fill;
-use crate::terminal::{Program, Running};
+use crate::terminal::{Process, Program, Running};
 
 /// Where a repository keeps its worktrees. Codex's own worktrees lie
 /// elsewhere, and its files do not say which repository they belong to.
@@ -220,6 +221,15 @@ impl Agent for Codex {
 
     fn is_program(&self, program: &Program) -> bool {
         terminals::is_program(program)
+    }
+
+    fn terminal_process(
+        &self,
+        event: &Event,
+        taken: &[Process],
+        host: &dyn Host,
+    ) -> Option<Process> {
+        terminals::process_of(event, taken, host)
     }
 
     fn terminals(&self) -> Vec<Running> {

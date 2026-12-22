@@ -141,3 +141,18 @@ SelectionItemPattern.Select() on [1]  ->  [1] selected=True
 ```
 
 Tab names alone cannot identify a session: two tabs were both called `claude`. `Select()` switches the tab; bring the window forward separately with its handle. Select() was tried while our window was already in front.
+
+## Codex 0.179: one service for every terminal (measured 2026-12-22)
+
+- The first `codex` in a terminal starts `codex.exe app-server --listen unix://
+  --managed-daemon` from `~\.codex\packages\app-server-daemon`. The sessions of
+  every terminal run in it, and it goes on after the terminals end.
+- The first line of such a session says source `vscode` and originator
+  `codex-tui`. Before, the source was `cli`. An editor's session has another
+  originator, so the originator tells a terminal's session.
+- The hook runs under the service, not under the terminal's `codex`. Neither its
+  input nor its environment names the terminal.
+- The title of the terminal's console is the chat's name and its folder, "Say
+  hello | fleet-test". The hook picks the terminal by the folder in the title,
+  then one that no other session has, then the one that started last before the
+  session was created.

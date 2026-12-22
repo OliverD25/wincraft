@@ -44,6 +44,18 @@ pub struct Process {
     pub started: u64,
 }
 
+/// A running process, as a hook sees it when it looks for its terminal.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seen {
+    pub process: Process,
+    /// The number of the process that started it.
+    pub parent: u32,
+    /// When it started, in Unix ms.
+    pub begun: u64,
+    /// The title of its console; empty when it has none.
+    pub title: String,
+}
+
 /// What a process runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Program<'a> {
@@ -139,7 +151,8 @@ pub fn note(agent: &dyn Agent, host: &dyn Host, hook: &Path, call: &HookCall) {
     let mut next = match &known {
         Some(known) => known.clone(),
         None => {
-            let Some(process) = host.parent(&|program| agent.is_program(program)) else {
+            let taken = seen_in(&dir_in(hook), &event.session);
+            let Some(process) = agent.terminal_process(event, &taken, host) else {
                 return;
             };
             Terminal {
@@ -180,6 +193,16 @@ pub fn note(agent: &dyn Agent, host: &dyn Host, hook: &Path, call: &HookCall) {
     if saved.is_err() {
         let _ = host.write(&path, &text);
     }
+}
+
+/// The processes the other sessions of this folder were seen in.
+fn seen_in(folder: &Path, session: &str) -> Vec<Process> {
+    let entries = std::fs::read_dir(folder).into_iter().flatten().flatten();
+    entries
+        .filter_map(|entry| read(&entry.path()))
+        .filter(|other| other.session != session)
+        .map(|other| other.process)
+        .collect()
 }
 
 /// Writes into the file that is there, in one go. The agent waits for this:

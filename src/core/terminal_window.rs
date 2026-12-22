@@ -16,8 +16,8 @@ use std::process::{Command, Stdio};
 use deck_engine::terminal::Console;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Console::{
-    AttachConsole, FreeConsole, GetConsoleWindow, GetStdHandle, SetStdHandle, STD_ERROR_HANDLE,
-    STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+    AttachConsole, FreeConsole, GetConsoleTitleW, GetConsoleWindow, GetStdHandle, SetStdHandle,
+    STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
 };
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -52,6 +52,16 @@ fn with_console<T>(pid: u32, work: impl FnOnce() -> T) -> Option<T> {
 /// The console window of this process, as a number.
 pub fn console_of(pid: u32) -> isize {
     with_console(pid, || unsafe { GetConsoleWindow() } as isize).unwrap_or(0)
+}
+
+/// The title of this process's console; empty when it has none.
+pub fn title_of(pid: u32) -> String {
+    let title = with_console(pid, || {
+        let mut text = [0u16; 512];
+        let length = unsafe { GetConsoleTitleW(text.as_mut_ptr(), text.len() as u32) };
+        String::from_utf16_lossy(&text[..(length as usize).min(text.len())])
+    });
+    title.unwrap_or_default()
 }
 
 /// The window on screen that shows this console window; 0 when there is

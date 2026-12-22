@@ -24,8 +24,9 @@ use crate::card::approval::Wants;
 use crate::card::form::Question;
 use crate::chats::{Activity, ChatRecord, Fork};
 use crate::hold::Reply as Answer;
+use crate::host::Host;
 use crate::list::chat::Fill;
-use crate::terminal::{Console, Program, Running};
+use crate::terminal::{Console, Process, Program, Running};
 use event::{Event, What};
 use hook::{Asks, HookCall};
 use session::SessionBook;
@@ -130,6 +131,17 @@ pub trait Agent: Send + Sync {
     /// the processes above its own.
     fn is_program(&self, _program: &Program) -> bool {
         false
+    }
+
+    /// The process of the terminal that shows the session of this event; the
+    /// hook asks. `taken` are the processes other sessions were seen in.
+    fn terminal_process(
+        &self,
+        _event: &Event,
+        _taken: &[Process],
+        host: &dyn Host,
+    ) -> Option<Process> {
+        host.parent(&|program| self.is_program(program))
     }
 
     /// The sessions listed now that run in a terminal.

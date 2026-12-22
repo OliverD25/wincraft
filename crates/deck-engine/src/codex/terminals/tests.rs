@@ -11,7 +11,7 @@ use crate::codex::{Codex, Places};
 use crate::hold::{answer, dir_in, read_request, Reply, Sent};
 use crate::hook::{App, Hook};
 use crate::host::fake::Fake;
-use crate::terminal::{dir_in as terminals_in, Process};
+use crate::terminal::{dir_in as terminals_in, Process, Seen};
 
 const CODEX: Process = Process {
     pid: 40,
@@ -108,7 +108,18 @@ impl Made {
 
 /// What `codex` writes first in a terminal.
 fn first(source: &str) -> String {
-    meta("codex-tui", &format!(r#","source":"{source}""#))
+    let who = match source {
+        "cli" => "codex-tui",
+        "exec" => "codex_exec",
+        _ => "codex_vscode",
+    };
+    meta(who, &format!(r#","source":"{source}""#))
+}
+
+/// The same since Codex 0.179, which runs its sessions in a service.
+fn served() -> String {
+    let more = r#","source":"vscode","thread_source":"user""#;
+    meta("codex-tui", more)
 }
 
 #[test]
@@ -227,4 +238,116 @@ fn the_program_is_codex_or_its_node_package() {
     ));
     assert!(!is("node.exe", "node server.js"));
     assert!(!is("pwsh.exe", "pwsh -Command codex"));
+}
+
+const SERVICE: Process = Process {
+    pid: 50,
+    started: 410,
+};
+const EXE: &str = r"C:\npm\codex.exe";
+const SERVES: &str = r#""\\?\C:\daemon\bin\codex.exe" app-server --listen unix://"#;
+
+/// 2027-01-15T07:50:00Z, when `meta` says a session was created.
+const CREATED: u64 = 1_799_999_400_000;
+
+fn seen(pid: u32, parent: u32, begun: u64, title: &str) -> Seen {
+    Seen {
+        process: Process {
+            pid,
+            started: begun,
+        },
+        parent,
+        begun,
+        title: title.to_string(),
+    }
+}
+
+/// The hook stands under the service; these terminals are open.
+fn with_service(name: &str, terminals: Vec<Seen>) -> Made {
+    let made = Made::new(name);
+    *made.host.parents.lock().unwrap() = vec![(SERVICE, EXE, SERVES), (CODEX, EXE, "codex")];
+    let others = terminals.into_iter().map(|one| (one, EXE, "codex"));
+    *made.host.others.lock().unwrap() = others.collect();
+    made
+}
+
+fn message(made: &mut Made, session: &str) -> Option<Process> {
+    made.home.write(session, &[served(), started(1)]);
+    made.event(session, "UserPromptSubmit", json!({ "prompt": "Go" }));
+    let codex = made.codex();
+    codex.read_now();
+    let running = codex.terminals();
+    let found = running.iter().find(|one| one.session == session)?;
+    Some(found.console.process)
+}
+
+#[test]
+fn a_session_in_the_service_is_a_row_until_its_terminal_ends() {
+    // The node package, the program it started, and one in another folder.
+    let mut made = with_service(
+        "served",
+        vec![
+            seen(60, 9, CREATED - 9_000, "shop"),
+            seen(61, 60, CREATED - 8_000, "shop"),
+            seen(70, 9, CREATED - 3_000, "Fix it | blog"),
+        ],
+    );
+    let node = r"node C:\npm\node_modules\@openai\codex\bin\codex.js";
+    made.host.others.lock().unwrap()[0].1 = "node.exe";
+    made.host.others.lock().unwrap()[0].2 = node;
+    assert_eq!(message(&mut made, ONE).map(|p| p.pid), Some(61));
+    let codex = made.codex();
+    codex.read_now();
+    let running = codex.terminals().remove(0);
+    assert_eq!(codex.open(ONE), Some(Open::Terminal(running.console)));
+
+    // `/quit`: the service goes on, the terminal's program does not.
+    made.host.others.lock().unwrap().remove(1);
+    codex.read_now();
+    assert!(codex.terminals().is_empty());
+}
+
+#[test]
+fn two_terminals_of_one_service_keep_their_own_sessions() {
+    // The same folder: the first was open when the session was created, the
+    // second started later.
+    let terminals = vec![
+        seen(61, 9, CREATED - 8_000, "shop"),
+        seen(62, 9, CREATED + 60_000, "shop"),
+    ];
+    let mut made = with_service("two", terminals);
+    assert_eq!(message(&mut made, ONE).map(|p| p.pid), Some(61));
+    assert_eq!(message(&mut made, TWO).map(|p| p.pid), Some(62), "is free");
+    assert_eq!(message(&mut made, ONE).map(|p| p.pid), Some(61), "stays");
+
+    // A new session in the only terminal takes the place of the old one.
+    let mut made = with_service("new", vec![seen(61, 9, CREATED - 8_000, "")]);
+    assert_eq!(message(&mut made, ONE).map(|p| p.pid), Some(61));
+    *made.host.now.lock().unwrap() += 1_000;
+    assert_eq!(message(&mut made, TWO).map(|p| p.pid), Some(61));
+    assert_eq!(message(&mut made, ONE), None, "one session at a time");
+}
+
+#[test]
+fn codex_in_an_editor_or_its_own_app_is_in_no_terminal() {
+    let mut made = with_service("editor", vec![seen(61, 9, 1, "shop")]);
+    for who in ["codex_vscode", "Codex Desktop", "codex_exec"] {
+        let head = meta(who, r#","source":"vscode","thread_source":"user""#);
+        made.home.write(ONE, &[head, started(1)]);
+        made.event(ONE, "UserPromptSubmit", json!({}));
+        let codex = made.codex();
+        codex.read_now();
+        assert!(codex.terminals().is_empty(), "{who}");
+    }
+}
+
+#[test]
+fn a_service_and_a_run_without_a_window_are_no_terminal() {
+    let is = |command| is_program(&Program { path: EXE, command });
+    assert!(is("codex"));
+    assert!(is(r#""C:\my tools\codex.exe" "explain exec to me""#));
+    assert!(is(r"codex resume --last"));
+    assert!(!is(SERVES));
+    assert!(!is("codex exec hello"));
+    assert!(!is("codex app-server daemon pid-update-loop"));
 }

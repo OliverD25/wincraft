@@ -12,7 +12,7 @@ use deck_engine::claude::{Claude, Places, AGENT};
 use deck_engine::codex::{self, Codex};
 use deck_engine::engine::Engine;
 use deck_engine::host::Host;
-use deck_engine::terminal::{self, Console, Process, Program};
+use deck_engine::terminal::{self, Console, Process, Program, Seen};
 use deck_engine::time::Slot;
 
 use crate::core::{
@@ -233,6 +233,18 @@ impl Host for Pc {
 
     fn parent(&self, wanted: &dyn Fn(&Program) -> bool) -> Option<Process> {
         processes::parent(wanted)
+    }
+
+    fn programs(&self, wanted: &dyn Fn(&Program) -> bool) -> Vec<Seen> {
+        let mut found = processes::all(wanted);
+        // One needs no title to be told from others. Only the hook asks: it
+        // is a short process with no console of its own.
+        if found.len() > 1 && !cfg!(test) {
+            for seen in &mut found {
+                seen.title = terminal_window::title_of(seen.process.pid);
+            }
+        }
+        found
     }
 
     fn runs(&self, process: &Process) -> bool {

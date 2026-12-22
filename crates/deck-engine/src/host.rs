@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use crate::terminal::{Process, Program};
+use crate::terminal::{Process, Program, Seen};
 use crate::time::Slot;
 
 pub trait Host: Send + Sync {
@@ -45,6 +45,11 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// The running processes that `wanted` picks. Only a hook asks.
+    fn programs(&self, _wanted: &dyn Fn(&Program) -> bool) -> Vec<Seen> {
+        Vec::new()
+    }
+
     /// Whether this very process still runs, not a later one with its
     /// number. True when the system cannot tell.
     fn runs(&self, _process: &Process) -> bool {
@@ -68,7 +73,7 @@ pub(crate) mod fake {
     use std::time::Duration;
 
     use super::Host;
-    use crate::terminal::{Process, Program};
+    use crate::terminal::{Process, Program, Seen};
     use crate::time::Slot;
 
     #[derive(Default)]
@@ -80,6 +85,8 @@ pub(crate) mod fake {
         /// The processes above this one, nearest first, with their path and
         /// command line. They run while they are in this list.
         pub parents: Mutex<Vec<(Process, &'static str, &'static str)>>,
+        /// The other processes that run, with their path and command line.
+        pub others: Mutex<Vec<(Seen, &'static str, &'static str)>>,
     }
 
     impl Fake {
@@ -110,9 +117,19 @@ pub(crate) mod fake {
                 .map(|(process, ..)| *process)
         }
 
+        fn programs(&self, wanted: &dyn Fn(&Program) -> bool) -> Vec<Seen> {
+            let others = self.others.lock().unwrap();
+            let wanted = others
+                .iter()
+                .filter(|(_, path, command)| wanted(&Program { path, command }));
+            wanted.map(|(seen, ..)| seen.clone()).collect()
+        }
+
         fn runs(&self, process: &Process) -> bool {
             let parents = self.parents.lock().unwrap();
+            let others = self.others.lock().unwrap();
             parents.iter().any(|(known, ..)| known == process)
+                || others.iter().any(|(seen, ..)| seen.process == *process)
         }
 
         fn console(&self, process: &Process) -> i64 {
