@@ -480,7 +480,7 @@ fn the_header_counts_and_the_five_buttons() {
     let mut gear_clicks = 0;
     let mut draw = |ui: &mut egui::Ui| {
         let mut quick = crate::plugins::claude_deck::quick::Quick::default();
-        let clicked = header::show(ui, rect, &counts[..2], &state, &tokens, &mut quick);
+        let clicked = header::show(ui, rect, &counts[..2], &state, &tokens, &mut quick, false);
         if quick.toggle {
             gear_clicks += 1;
         }
@@ -496,11 +496,13 @@ fn the_header_counts_and_the_five_buttons() {
     assert!(painted.has("2") && painted.has("1"), "{:?}", painted.texts);
     let middle = header::HEIGHT / 2.0;
     let close = pos2(360.0 - 4.0 - 11.0, middle);
-    let minimize = pos2(close.x - 3.0 - 22.0, middle);
+    let maximize = pos2(close.x - 3.0 - 22.0, middle);
+    let minimize = pos2(maximize.x - 3.0 - 22.0, middle);
     let mini = pos2(minimize.x - 3.0 - 22.0, middle);
     let pin = pos2(mini.x - 3.0 - 22.0, middle);
     let gear = pos2(pin.x - 3.0 - 22.0, middle);
     screen.click(close, &mut draw);
+    screen.click(maximize, &mut draw);
     screen.click(minimize, &mut draw);
     screen.click(mini, &mut draw);
     screen.click(pin, &mut draw);
@@ -509,6 +511,7 @@ fn the_header_counts_and_the_five_buttons() {
         got,
         [
             Some(Click::Close),
+            Some(Click::Maximize),
             Some(Click::Minimize),
             Some(Click::Mini),
             Some(Click::Pin)
@@ -527,6 +530,7 @@ fn the_header_counts_and_the_five_buttons() {
             &state,
             &tokens,
             &mut Default::default(),
+            false,
         );
     });
     assert!(painted.has("4"), "{:?}", painted.texts);
@@ -544,6 +548,7 @@ fn the_header_counts_and_the_five_buttons() {
             &off_state,
             &tokens,
             &mut Default::default(),
+            false,
         );
     });
     assert!(on.shapes > 0);
@@ -560,6 +565,7 @@ fn the_header_counts_and_the_five_buttons() {
             &words,
             &tokens,
             &mut Default::default(),
+            false,
         );
     });
     assert!(

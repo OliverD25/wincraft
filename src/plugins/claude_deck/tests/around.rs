@@ -302,6 +302,7 @@ fn the_kept_place_saves_loads_and_ignores_what_is_too_small_or_broken() {
         width: 360,
         height: 480,
         dpi: 144,
+        maximized: false,
     };
     place::save(&path, wanted);
     assert_eq!(place::load(&path), Some(wanted));

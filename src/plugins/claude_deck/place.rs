@@ -28,6 +28,10 @@ pub struct Place {
     /// has none (0); the DPI of the monitor the place is on counts then.
     #[serde(default)]
     pub dpi: u32,
+    /// The window was maximized; the rest is the size and place it goes
+    /// back to.
+    #[serde(default)]
+    pub maximized: bool,
 }
 
 /// The corner Windows gives a minimised window.
@@ -74,6 +78,7 @@ pub fn read(hwnd: isize) -> Option<Place> {
         width: right - left,
         height: bottom - top,
         dpi: unsafe { GetDpiForWindow(handle) },
+        maximized: false,
     };
     let iconic = unsafe { IsIconic(handle) } != 0;
     let on_monitor = !unsafe { MonitorFromWindow(handle, MONITOR_DEFAULTTONULL) }.is_null();
@@ -138,6 +143,7 @@ mod tests {
         width: 630,
         height: 840,
         dpi: 168,
+        maximized: false,
     };
 
     #[test]
@@ -159,5 +165,6 @@ mod tests {
         let place: Place =
             serde_json::from_str(r#"{"x":1,"y":2,"width":300,"height":400}"#).expect("loads");
         assert_eq!(place.dpi, 0);
+        assert!(!place.maximized);
     }
 }

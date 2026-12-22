@@ -3,19 +3,22 @@
 //! from the window too, so ClaudeDeck never sees them. While ClaudeDeck
 //! has the keyboard, and only then, a low-level keyboard hook takes these
 //! two combinations, sends the mask key so the Start menu does not open
-//! when Win goes up, and tells ClaudeDeck's window to move. Every other
-//! key goes on untouched.
+//! when Win goes up, and tells ClaudeDeck's window to move. A tray window
+//! gets no Win+Up and Win+Down either, so the hook takes those too, only
+//! then: maximize, and back. Every other key goes on untouched.
 //!
 //! The hook runs on its own thread (`core::ll_hook`) and only decides and
 //! posts; the move happens in the window's next frame. It is out whenever
 //! ClaudeDeck is not in front (Principle 5). A read-only test instance
 //! never puts it in: it only logs that it would have.
 
-use std::sync::atomic::{AtomicI8, AtomicIsize, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI8, AtomicIsize, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_SHIFT, MOD_WIN, VK_LEFT, VK_RIGHT};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    MOD_SHIFT, MOD_WIN, VK_DOWN, VK_LEFT, VK_RIGHT, VK_UP,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetForegroundWindow, KBDLLHOOKSTRUCT, WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP,
     WM_SYSKEYDOWN, WM_SYSKEYUP,
@@ -64,6 +67,11 @@ pub fn wanted(has_keyboard: bool, shown: bool, test_copy: bool) -> bool {
 static OWN: AtomicIsize = AtomicIsize::new(0);
 /// The arrow the hook took and has not seen go up.
 static TAKEN: AtomicU32 = AtomicU32::new(0);
+/// ClaudeDeck's window is a tray window with its full list, so Windows
+/// leaves Win+Up and Win+Down to it.
+static SIZES: AtomicBool = AtomicBool::new(false);
+/// The size the hook asked for: 1 maximized, -1 the old size, 0 none.
+static PENDING_SIZE: AtomicI8 = AtomicI8::new(0);
 /// The move the hook asked for: -1 left, 1 right, 0 none.
 static PENDING: AtomicI8 = AtomicI8::new(0);
 /// What the hook saw, for the window's log line: keys, window in front,
@@ -120,6 +128,32 @@ pub fn take_step() -> Option<isize> {
     }
 }
 
+/// Says whether Win+Up and Win+Down are ClaudeDeck's to do.
+pub fn take_sizes(ours: bool) {
+    SIZES.store(ours, Ordering::Relaxed);
+}
+
+/// The size the hook asked for since the last look: true is maximized.
+pub fn take_size() -> Option<bool> {
+    match PENDING_SIZE.swap(0, Ordering::Relaxed) {
+        0 => None,
+        size => Some(size > 0),
+    }
+}
+
+/// Win+Up maximizes and Win+Down gives the old size back; None passes the
+/// key on, as Win+Down on a window that is not maximized.
+pub fn size_asked(vk: u32, down: bool, modifiers: u32, maximized: bool) -> Option<bool> {
+    if !down || modifiers != MOD_WIN {
+        return None;
+    }
+    if vk == u32::from(VK_UP) {
+        Some(true)
+    } else {
+        (vk == u32::from(VK_DOWN) && maximized).then_some(false)
+    }
+}
+
 /// What the hook saw since the last look, as a log line.
 pub fn take_seen() -> Option<String> {
     let (keys, front, ours) = SEEN.try_lock().ok()?.take()?;
@@ -161,6 +195,16 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
     let decision = decide(vk, down, modifiers, ours, taken);
     if up && vk == taken {
         TAKEN.store(0, Ordering::Relaxed);
+    }
+    let size = (decision == Decision::Pass && ours && SIZES.load(Ordering::Relaxed))
+        .then(|| size_asked(vk, down, modifiers, super::maximize::is(front)))
+        .flatten();
+    if let Some(maximize) = size {
+        TAKEN.store(vk, Ordering::Relaxed);
+        PENDING_SIZE.store(if maximize { 1 } else { -1 }, Ordering::Relaxed);
+        mask_key::send("Fleet");
+        note(if maximize { "Win+Up" } else { "Win+Down" }, front, true);
+        return 1;
     }
     match decision {
         Decision::Pass => {

@@ -16,6 +16,27 @@ fn win_shift_arrows_move_only_while_claudedeck_is_in_front() {
 }
 
 #[test]
+fn win_up_maximizes_and_win_down_gives_the_old_size_back() {
+    let (up, down) = (u32::from(VK_UP), u32::from(VK_DOWN));
+    assert_eq!(size_asked(up, true, MOD_WIN, false), Some(true));
+    assert_eq!(size_asked(up, true, MOD_WIN, true), Some(true), "stays");
+    assert_eq!(size_asked(down, true, MOD_WIN, true), Some(false));
+    assert_eq!(
+        size_asked(down, true, MOD_WIN, false),
+        None,
+        "nothing to do"
+    );
+    assert_eq!(
+        size_asked(up, false, MOD_WIN, false),
+        None,
+        "the key goes up"
+    );
+    assert_eq!(size_asked(up, true, 0, false), None, "the list's own arrow");
+    assert_eq!(size_asked(up, true, WIN_SHIFT, false), None);
+    assert_eq!(size_asked(LEFT, true, MOD_WIN, false), None);
+}
+
+#[test]
 fn every_other_key_goes_on() {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_CONTROL, VK_UP};
     assert_eq!(

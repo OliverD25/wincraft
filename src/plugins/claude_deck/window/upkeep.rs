@@ -13,6 +13,7 @@ use super::super::arrange::hidden_chats;
 use super::super::demo;
 use super::super::front;
 use super::super::listed;
+use super::super::maximize;
 use super::super::model::{self, Chat, Line, View};
 use super::super::no_windows;
 use super::super::open_app;
@@ -179,18 +180,26 @@ pub(in crate::plugins::claude_deck) fn listed_where(
 }
 
 /// Saves the window's place and size when they changed; never the
-/// column's, so the full place comes back after mini mode.
+/// column's or the maximized one, so the full place comes back after mini mode.
 pub(in crate::plugins::claude_deck) fn keep_place(state: &mut DeckUi) {
     if state.mini_on == Some(true) {
         return;
     }
-    let Some(now) = place::read(state.window) else {
+    let maximized = maximize::is(state.window);
+    let now = if maximized {
+        maximize::kept(state.kept, state.window)
+    } else {
+        place::read(state.window)
+    };
+    let Some(now) = now else {
         return;
     };
     if state.kept != Some(now) {
         state.kept = Some(now);
         place::save(&place::path(), now);
-        super::super::monitors::remember(now);
+        if !maximized {
+            super::super::monitors::remember(now);
+        }
     }
 }
 

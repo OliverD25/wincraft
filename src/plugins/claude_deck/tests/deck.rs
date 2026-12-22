@@ -201,7 +201,15 @@ fn window_frame(
                 return;
             }
             let top = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), header::HEIGHT));
-            hit = header::show(ui, top, &counts, settings, &tokens, &mut Default::default());
+            hit = header::show(
+                ui,
+                top,
+                &counts,
+                settings,
+                &tokens,
+                &mut Default::default(),
+                false,
+            );
             let rest = egui::Rect::from_min_max(egui::pos2(full.left(), top.bottom()), full.max);
             news::draw::body(ui, rest, &lines, &look, state, &bridge.to_host);
         });

@@ -23,14 +23,16 @@ use windows_sys::Win32::UI::Shell::{
     DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, IsIconic, IsWindowVisible, IsZoomed, SetWindowPos, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WINDOWPOS, WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE,
-    WM_NCDESTROY, WM_WINDOWPOSCHANGING,
+    GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, SetWindowPos, GWL_EXSTYLE,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WINDOWPOS, WM_ENTERSIZEMOVE,
+    WM_EXITSIZEMOVE, WM_NCDESTROY, WM_WINDOWPOSCHANGING, WS_EX_TOOLWINDOW,
 };
 
 use crate::core::monitors::{self, Rect, Screen};
 use crate::core::{config, instance, key_state, window_place};
+use crate::ui::reveal::cover;
 
+use super::maximize;
 use super::monitor_keys;
 use super::place::{self, Place};
 use super::window::{keep_place, viewport_id, DeckUi};
@@ -301,13 +303,21 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     if let Some(line) = monitor_keys::take_seen() {
         log::info!("{line}");
     }
+    let mini = state.mini_on == Some(true);
+    let tray_window = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW;
+    monitor_keys::take_sizes(tray_window != 0 && !mini);
+    if let Some(maximized) = monitor_keys::take_size() {
+        maximize::set(state, maximized);
+        ctx.request_repaint();
+    }
     let step = monitor_keys::take_step();
     let moved = KEY_MOVE.lock().ok().and_then(|mut slot| slot.take());
-    let steady = shown && unsafe { IsZoomed(hwnd) == 0 };
+    let maximized = maximize::is(state.window);
+    let steady = shown && !maximized;
     if let Some(step) = step {
         let side = if step < 0 { "left" } else { "right" };
-        if !steady {
-            log::info!("Fleet: no move to the {side}: the window is hidden or maximised");
+        if !shown {
+            log::info!("Fleet: no move to the {side}: the window is hidden");
             return;
         }
         let screens = monitors::screens();
@@ -324,7 +334,20 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
             return;
         }
         log::info!("Fleet: the keys move it to the monitor on the {side}");
-        go_to(state, &screens, from, to, before);
+        if !maximized {
+            go_to(state, &screens, from, to, before);
+            return;
+        }
+        // Its own size moves, and is maximized again there; covered, so
+        // that the small window does not flash.
+        cover(state.window);
+        maximize::set(state, false);
+        if let Some(own) = window_place::rect(hwnd) {
+            go_to(state, &screens, from, to, own);
+        }
+        maximize::set(state, true);
+        super::reveal::covered_again(state);
+        ctx.request_repaint();
         return;
     }
     let Some((before, _)) = moved.filter(|(_, at)| at.elapsed() < FRESH) else {

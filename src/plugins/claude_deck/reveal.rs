@@ -8,9 +8,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, IsWindow, SW_RESTORE, SW_SHOW,
-};
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsWindow, SW_RESTORE};
 
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
@@ -19,6 +17,7 @@ use crate::ui::dwm_thumbs;
 use crate::ui::reveal::{self, Reveal, Step};
 use crate::ui::settings;
 
+use super::maximize;
 use super::place;
 use super::window::{viewport_id, DeckUi, TITLE};
 use super::Shared;
@@ -53,7 +52,8 @@ fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palet
         .on_main_frame(state.window != 0, Instant::now())
     {
         Step::Show => {
-            reveal::show_covered(state.window, SW_SHOW);
+            let how = maximize::show_how(shared.settings.mini, state.kept);
+            reveal::show_covered(state.window, how);
             // winit hides a window it thinks is hidden whenever one of its
             // flags changes (the pin, minimise), so it must know.
             ctx.send_viewport_cmd_to(viewport_id(), egui::ViewportCommand::Visible(true));

@@ -1,7 +1,8 @@
 //! The 26 px header, as on the design page: the counts of the statuses
 //! that have chats, the quick settings gear (it holds "Only open
-//! windows"), the pin for stay on top, the mini mode button and the close
-//! button. The rest of it drags the window.
+//! windows"), the pin for stay on top, and the mini mode, minimize,
+//! maximize and close buttons. The rest of it drags the window, and a
+//! double-click there maximizes it.
 
 use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Shape, Stroke, StrokeKind, Ui};
 
@@ -26,6 +27,8 @@ pub const PIN_KEY: &str = "Ctrl+T";
 pub const MINI_TIP: &str = "Mini mode";
 const CLOSE_TIP: &str = "Close";
 pub const MINIMIZE_TIP: &str = "Minimize";
+pub const MAXIMIZE_TIP: &str = "Maximize";
+pub const RESTORE_TIP: &str = "Restore";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Click {
@@ -33,6 +36,8 @@ pub enum Click {
     Pin,
     Mini,
     Minimize,
+    /// Maximize, or back to the old size.
+    Maximize,
     Close,
 }
 
@@ -45,6 +50,7 @@ pub fn show(
     settings: &Settings,
     tokens: &Tokens,
     quick: &mut Quick,
+    maximized: bool,
 ) -> Option<Click> {
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, tokens.panel_bg);
@@ -53,15 +59,20 @@ pub fn show(
         rect.bottom() - 0.5,
         theme::line(ui.ctx(), tokens.border),
     );
-    let drag = ui.interact(rect, ui.id().with("claude-deck-header"), Sense::drag());
-    if drag.drag_started() && !super::edges::pressed_on_edge(ui.ctx()) {
+    let drag = ui.interact(
+        rect,
+        ui.id().with("claude-deck-header"),
+        Sense::click_and_drag(),
+    );
+    if drag.drag_started() && (maximized || !super::edges::pressed_on_edge(ui.ctx())) {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
     let middle = rect.center().y;
     let button =
         |right: f32| Rect::from_min_size(pos2(right - BUTTON.x, middle - BUTTON.y / 2.0), BUTTON);
     let close = button(rect.right() - PAD_RIGHT);
-    let minimize = button(close.left() - COUNT_GAP);
+    let maximize = button(close.left() - COUNT_GAP);
+    let minimize = button(maximize.left() - COUNT_GAP);
     let mini = button(minimize.left() - COUNT_GAP);
     let pin = button(mini.left() - COUNT_GAP);
     let gear = button(pin.left() - COUNT_GAP);
@@ -101,7 +112,7 @@ pub fn show(
         x += size.x + GAP;
     }
 
-    let mut clicked = None;
+    let mut clicked = drag.double_clicked().then_some(Click::Maximize);
 
     quick.gear = Some(gear);
     let gear_response = ui
@@ -166,6 +177,22 @@ pub fn show(
         clicked = Some(Click::Minimize);
     }
 
+    let tip = if maximized { RESTORE_TIP } else { MAXIMIZE_TIP };
+    let maximize_response = ui
+        .interact(
+            maximize,
+            ui.id().with("claude-deck-maximize"),
+            Sense::click(),
+        )
+        .on_hover_text(tip);
+    if maximize_response.hovered() {
+        painter.rect_filled(maximize, 4.0, tokens.hover_bg);
+    }
+    paint_maximize(&painter, maximize, maximized, tokens);
+    if maximize_response.clicked() {
+        clicked = Some(Click::Maximize);
+    }
+
     let close_response = ui
         .interact(close, ui.id().with("claude-deck-close"), Sense::click())
         .on_hover_text(CLOSE_TIP);
@@ -216,6 +243,29 @@ fn knob_centre(rect: Rect, on: bool) -> egui::Pos2 {
         rect.left() + inset
     };
     pos2(x, rect.center().y)
+}
+
+/// One square, or two that overlap while the window is maximized.
+fn paint_maximize(painter: &Painter, rect: Rect, maximized: bool, tokens: &Tokens) {
+    let c = rect.center();
+    let stroke = Stroke::new(1.2, tokens.text_secondary);
+    let square = |min: egui::Pos2, side: f32| Rect::from_min_size(min, vec2(side, side));
+    if !maximized {
+        let whole = square(c - vec2(3.5, 3.5), 7.0);
+        painter.rect_stroke(whole, 1.0, stroke, StrokeKind::Middle);
+        return;
+    }
+    let front = square(c + vec2(-4.0, -1.5), 5.5);
+    painter.rect_stroke(front, 1.0, stroke, StrokeKind::Middle);
+    // The one behind: only what the front one leaves to see.
+    let back = [
+        c + vec2(-1.5, -1.5),
+        c + vec2(-1.5, -4.0),
+        c + vec2(4.0, -4.0),
+        c + vec2(4.0, 1.5),
+        c + vec2(1.5, 1.5),
+    ];
+    painter.add(Shape::line(back.to_vec(), stroke));
 }
 
 /// The gear of quick settings: a ring with six teeth.
