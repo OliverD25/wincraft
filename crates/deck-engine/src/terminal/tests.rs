@@ -268,8 +268,8 @@ fn a_shorter_text_leaves_nothing_of_the_longer_one() {
     }
     assert_eq!(read(&path), Some(short));
     assert_eq!(size(), before);
-    std::fs::remove_dir_all(&folder).unwrap();
-    assert!(write_over(&path, "{}").is_err());
+    assert!(write_over(&folder.join("none.json"), "{}").is_err());
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 #[test]
