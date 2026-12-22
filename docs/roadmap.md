@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D3: Terminal sessions and Codex (Deck app)
+Current stage: A1: Agent door (Agent-first); D10: Work through your tasks in Fleet (Deck app); D3 waits only for the creator's test 107
 Notion card: none
 Board: none
 Updated: 2026-12-22
@@ -228,6 +228,24 @@ Done when:
 - ✅ a chat file of 300 MB does not slow the list or the page down (met 2026-12-22: a real chat of 1,020 MB was read in 3.7 seconds in the background; docs/agents-tasks-log/2026-12.md)
 - the creator has used the Stats page and says it is right
 Links: plan [roadmap/stage-D8-two-part-window.md](roadmap/stage-D8-two-part-window.md), design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
+
+## Stage D10: Work through your tasks in Fleet
+
+Status: current (planned 2026-12-22 on the creator's word, after a Q&A)
+Size: M
+Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
+Scope:
+- a second page in the right part, Tasks: all tasks of the project, and one task with its steps
+- ticks by mouse and keyboard, kept in the task file and in Fleet
+- a note for a step that looks wrong, and a report for the project's chat at the end
+- how old the list is, an icon that reads it again, and a button that asks an agent to check it
+- the same for agents, by command
+Done when:
+- a task is done from the first step to the report with the keyboard alone, and with the mouse alone
+- after a restart of Fleet, Continue opens the same step
+- a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile
+- the creator did three real tasks in Fleet without opening VS Code
+Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D4: Separate Windows app
 
