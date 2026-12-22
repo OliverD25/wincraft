@@ -22,7 +22,7 @@ pub fn app_id() -> String {
 /// The one place that picks the icon of Fleet's window and taskbar
 /// button: the .ico file the taskbar takes it from, and the picture egui
 /// gives the window when it is made. Both are made from the design's
-/// "Amber list" icon by `tools/fleet-icon.py`.
+/// "Amber list" icon by `tools/deck-icon.py`.
 const ICON_FILE: &[u8] = include_bytes!("icon/fleet.ico");
 const ICON_RGBA: &[u8] = include_bytes!("icon/fleet-64.rgba");
 const ICON_SIDE: u32 = 64;

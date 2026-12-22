@@ -15,9 +15,9 @@ Source: proposed by Claude from roadmap stage D3 'Terminal sessions and Codex', 
 - [ ] A Codex approval shows as "Needs approval" and can be allowed or denied on the card; without an answer Codex asks in its terminal.
 - [ ] Enter on a Codex row brings its terminal to the front, or says in plain words how to go on with the chat.
 - [ ] The agent's name and the filter "Chats of" show only while the list has chats of more than one agent; typing the agent's name in the search finds its chats.
-  Test: src/plugins/claude_deck/tests/by_agent.rs
+  Test: src/plugins/fleet/tests/by_agent.rs
 - [ ] A person with only Claude Code sees nothing new.
-  Test: src/plugins/claude_deck/tests/by_agent.rs::the_name_shows_only_with_more_than_one_agent
+  Test: src/plugins/fleet/tests/by_agent.rs::the_name_shows_only_with_more_than_one_agent
 
 ## History
 

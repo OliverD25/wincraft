@@ -208,8 +208,8 @@ $scenes = @(
     @{ Name = 'settings-store';         Args = @('--open-settings=store');                 Window = 'settings'; Settle = 2500 },
     @{ Name = 'settings-layout-keeper'; Args = @('--open-settings=plugin:layout_keeper');  Window = 'settings' },
     # A plugin's page, and the same with words in its search box.
-    @{ Name = 'settings-plugin-fleet';  Args = @('--open-settings=plugin:claude_deck');    Window = 'settings' },
-    @{ Name = 'settings-plugin-search'; Args = @('--open-settings=plugin:claude_deck/token'); Window = 'settings' },
+    @{ Name = 'settings-plugin-fleet';  Args = @('--open-settings=plugin:fleet');    Window = 'settings' },
+    @{ Name = 'settings-plugin-search'; Args = @('--open-settings=plugin:fleet/token'); Window = 'settings' },
     # The Layout page over a made-up saved layout (see Write-LayoutSeed).
     @{ Name = 'settings-layout';        Args = @('--open-settings=layout');                Window = 'settings'; Settle = 2500; Seed = 'full'; Helper = $true },
     # The same page with few windows, so Recent activity shows under them.

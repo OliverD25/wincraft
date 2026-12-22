@@ -1,7 +1,7 @@
 # The attention hook: tell WinCraft when a chat waits for approval
 
 > **Replaced (2026-11-14).** WinCraft now ships its own hook,
-> `wincraft.exe --claude-hook`, which ClaudeDeck's **Connect to Claude Code**
+> `wincraft.exe --claude-hook`, which Fleet's **Connect to Claude Code**
 > button adds to Claude Code's settings. It sends the kind itself. This note
 > stays for hooks of your own that call `--waiting`.
 
@@ -10,13 +10,13 @@ This note is for the session that edits the global Claude config
 
 ## Why
 
-ClaudeDeck shows two different statuses for a chat that waits:
+Fleet shows two different statuses for a chat that waits:
 
 - **Needs approval**: a permission prompt blocks a tool (a yellow triangle).
 - **Asks you**: Claude asked a question in the chat (a speech bubble).
 
 Today the hook sends the same `wincraft.exe --waiting "<target>"` for both,
-so every wait shows as **Asks you**. Since WinCraft 0.20.x (ClaudeDeck stage
+so every wait shows as **Asks you**. Since WinCraft 0.20.x (Fleet stage
 2), `wincraft.exe` takes an optional argument after the target:
 
 ```
@@ -54,7 +54,7 @@ File: `C:\Users\Admin\.claude\hooks\claude-attention.py`.
 
 ## How to check it worked
 
-1. Open ClaudeDeck (`Win+Alt+X`).
+1. Open Fleet (`Win+Alt+X`).
 2. In a Claude Code chat with the "Ask" permission mode, ask Claude to run a
    command that needs approval.
 3. The chat's row shows the yellow triangle and, with **Shapes and words**,

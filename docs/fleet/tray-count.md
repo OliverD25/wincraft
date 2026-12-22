@@ -1,4 +1,4 @@
-# ClaudeDeck: a number on the tray icon (proposal, not built)
+# Fleet: a number on the tray icon (proposal, not built)
 
 The design (`design/claude-design/Fleet.dc.html`, section 10) shows an
 orange number on WinCraft's tray icon when chats wait, and the tooltip
@@ -10,8 +10,8 @@ The setting **Show a count on the tray icon** sets the tooltip only. It uses
 `host::set_tray_tip`, which plugins already have, so the host did not change.
 The window tells the plugin the new text through `host::post_to_plugins`,
 and the plugin sets it on the host thread. With no waiting chat, or with
-ClaudeDeck closed, the tooltip is the plain "WinCraft" again. The count is
-there only while ClaudeDeck is open: closed, ClaudeDeck reads nothing
+Fleet closed, the tooltip is the plain "WinCraft" again. The count is
+there only while Fleet is open: closed, Fleet reads nothing
 (Principle 5).
 
 ## What is not built, and why

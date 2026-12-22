@@ -485,7 +485,7 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   also run on Linux (`tools\engine-linux.ps1`, in WSL).
 - **An agent tool is connected through an adapter**, one implementation of
   `deck_engine::agent::Agent`. Only its names, its reading and its list of
-  chats are required; what a tool cannot tell stays "not known". ClaudeDeck
+  chats are required; what a tool cannot tell stays "not known". Fleet
   asks `core::agents::engine()`, never a tool's own module, about a chat
   it lists. `core::agents` also says where the files are and lends the
   engine a clock and a safe way to write (`deck_engine::host::Host`).
@@ -495,7 +495,7 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   waiting chats, the news and the statistics are in `deck_engine::view`, the
   answer card's rules in `card`, what a hook event means in `hook`, and the
   files of a held question in `hold`. The demo scenes list a made-up agent
-  through the same way (`claude_deck/demo/agent.rs`).
+  through the same way (`fleet/demo/agent.rs`).
 - **Log with `log::info!`, `log::warn!`, `log::error!`.** They go to
   `%LOCALAPPDATA%\WinCraft\wincraft.log`. Use `log::debug!` for detail that
   only matters while debugging; it is off unless `WINCRAFT_DEBUG=1` is set.
@@ -600,7 +600,7 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 ## Fleet, the second app
 
 `cargo build` makes two exes: `wincraft.exe`, and `fleet.exe`, an app of its
-own that has only the Fleet plugin (`claude_deck`). The code is one library:
+own that has only the Fleet plugin (`fleet`). The code is one library:
 
 - `src/lib.rs` holds the modules and `run(app)`. `src/main.rs` and
   `src/bin/fleet.rs` only call it, each with its own `App` from `src/apps.rs`.
@@ -638,7 +638,7 @@ the updater of such an app (`pre_releases` in its `App`) asks for the list of
 releases and takes the highest version.
 
 Two things only Fleet does: started again, it shows the window of the one
-that runs, and `--open` (its other name is `--open-claude-deck`) opens the
+that runs, and `--open` (its other name is `--open-fleet`) opens the
 window at the start.
 
 ## Testing next to your own WinCraft
@@ -676,8 +676,8 @@ it is a separate instance:
   | `--open-palette=<query>` | The palette with the query typed in, prefix and all: `/`, `=2+2*3`, `<chrome`, `?`. Nothing runs. |
   | `--open-settings=<page>` | `general`, `plugins`, `hotkeys` (or `shortcuts`), `layout`, `store`, `about`, or a plugin's page: `plugin:layout_keeper`. |
   | `--open-hotkey-dialog=<id>[:<keys>]` | The Hotkeys page with the hotkey dialog open on that command (`wincraft.palette`, `screen_dimmer.toggle_monitor_1`), and the keys after the colon shown as pressed: `wincraft.palette:Win+L`. No keyboard hook runs and nothing is saved. |
-  | `--open-claude-deck` | Fleet's window, with the chats of this PC. Clicks on a chat bring nothing forward in a test instance, and `Esc` gives the keyboard back to nothing. A flag without a value; `--open-claude-deck=mini` opens it in mini mode, without saving that. |
-  | `--claude-deck-demo=<view>` | Fleet with invented chats, projects and tasks, and nothing read from the real Claude app, windows or files, for the product pictures (`tools/claudedeck-demo-shots.ps1`). Views: `chats`, `mini`, `tasks`, `answer` (the answer card, no window) and `menu` (a chat's right-click menu open). Only a test instance reads it. |
+  | `--open-fleet` | Fleet's window, with the chats of this PC. Clicks on a chat bring nothing forward in a test instance, and `Esc` gives the keyboard back to nothing. A flag without a value; `--open-fleet=mini` opens it in mini mode, without saving that. |
+  | `--fleet-demo=<view>` | Fleet with invented chats, projects and tasks, and nothing read from the real Claude app, windows or files, for the product pictures (`tools/fleet-demo-shots.ps1`). Views: `chats`, `mini`, `tasks`, `answer` (the answer card, no window) and `menu` (a chat's right-click menu open). Only a test instance reads it. |
   | `--open-quick-access` | QuickJump's Quick access with the test instance's own pins (`plugins\quick_jump.state.json` in its scratch folder). A pin whose app is not running shows as not open; nothing is started or moved. Needs QuickJump on. A flag without a value. |
   | `--open-arrange=<group>` | WindowDeck on a group, by its place (`0` is the first) or its key. |
   | `--peek-card=<n>` | The strip with the hover peek on card `n` (from 0), or `chip` for the first card of a window that is not on the primary monitor. |
@@ -753,7 +753,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -Scene 
 
 - `-App fleet` takes the picture of `fleet.exe` instead, with the instance
   variable `FLEET_INSTANCE`: `-App fleet -Scene
-  '--open-settings=general,--claude-deck-demo=answer'`.
+  '--open-settings=general,--fleet-demo=answer'`.
 - `-Theme` is the theme name (`classic`, `fluent`, `terminal`, `paper`,
   `high-contrast`) and goes into the test `config.json`. `-Mode` is `light` or
   `dark` (default `dark`) and goes on the command line as `--theme=<mode>`.

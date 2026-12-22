@@ -1,15 +1,15 @@
-"""Renders ClaudeDeck's window icon from its design SVG.
+"""Renders Fleet's window icon from its design SVG.
 
 Usage (from the repo root):
-    python tools/claudedeck-icon.py
+    python tools/deck-icon.py
 
 Reads design/claude-design/fleet-icon-2/fleet-icon-a.svg (option A,
 "Fanned deck", the creator's pick of 2026-12-16; it replaced "Amber list" of
 2026-11-12) and writes, into
-src/plugins/claude_deck/icon/:
-  - claudedeck.ico: 16, 20, 24, 32, 48 and 256 px, for the taskbar and the
+src/plugins/fleet/icon/:
+  - fleet.ico: 16, 20, 24, 32, 48 and 256 px, for the taskbar and the
     title (Windows picks the size it needs);
-  - claudedeck-64.rgba: 64 x 64 raw RGBA, the picture egui gives the window.
+  - fleet-64.rgba: 64 x 64 raw RGBA, the picture egui gives the window.
 
 Each size is drawn from the SVG's shapes at that size (eight times larger,
 then averaged down), never scaled from another size. Every edge is first
@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SVG = os.path.join(ROOT, "design", "claude-design", "fleet-icon-2", "fleet-icon-a.svg")
-OUT = os.path.join(ROOT, "src", "plugins", "claude_deck", "icon")
+OUT = os.path.join(ROOT, "src", "plugins", "fleet", "icon")
 GRID = 32.0
 SIZES = [16, 20, 24, 32, 48, 256]
 SUPER = 8
@@ -78,14 +78,14 @@ def main():
     images = [render(svg, size) for size in SIZES]
     largest = images[-1]
     largest.save(
-        os.path.join(OUT, "claudedeck.ico"),
+        os.path.join(OUT, "fleet.ico"),
         format="ICO",
         sizes=[(s, s) for s in SIZES],
         append_images=images[:-1],
     )
-    with open(os.path.join(OUT, "claudedeck-64.rgba"), "wb") as f:
+    with open(os.path.join(OUT, "fleet-64.rgba"), "wb") as f:
         f.write(render(svg, 64).tobytes())
-    print(f"wrote claudedeck.ico ({', '.join(map(str, SIZES))} px) and claudedeck-64.rgba to {OUT}")
+    print(f"wrote fleet.ico ({', '.join(map(str, SIZES))} px) and fleet-64.rgba to {OUT}")
 
 
 if __name__ == "__main__":

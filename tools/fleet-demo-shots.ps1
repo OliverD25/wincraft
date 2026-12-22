@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
 The pictures of Fleet for the product page: invented chats and
-projects, each scene in a light and a dark picture, in marketing\media\claudedeck.
+projects, each scene in a light and a dark picture, in marketing\media\fleet.
 
 .DESCRIPTION
 Runs tools\scene-shot.ps1 once per scene and mode with the demo flag
-`--claude-deck-demo=<scene>` (src\plugins\claude_deck\demo.rs). The test
+`--fleet-demo=<scene>` (src\plugins\fleet\demo.rs). The test
 instance reads nothing from the real Claude app, windows or files. Each
 run shows a window for a few seconds and may take the keyboard: run it
 when you are not typing.
@@ -14,7 +14,7 @@ The pictures have the pixel scale of this PC's display (150 % here).
 Exit code: 0 all saved, 1 at least one scene failed.
 
 .EXAMPLE
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\claudedeck-demo-shots.ps1 -Scene answer
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fleet-demo-shots.ps1 -Scene answer
 #>
 [CmdletBinding()]
 param(
@@ -25,17 +25,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $repo 'marketing\media\claudedeck'
+$out = Join-Path $repo 'marketing\media\fleet'
 New-Item -ItemType Directory -Force $out | Out-Null
 # The row shows the model name, as the product page says.
-$settings = '{"claude_deck":{"show_model":true}}'
+$settings = '{"fleet":{"show_model":true}}'
 $failed = 0
 foreach ($name in ($Scene | ForEach-Object { $_ -split ',' })) {
     foreach ($mode in 'light', 'dark') {
         $file = Join-Path $out "$name-$mode.png"
         $args = @{
-            Scene          = "--claude-deck-demo=$name"
-            Plugins        = @('claude_deck')
+            Scene          = "--fleet-demo=$name"
+            Plugins        = @('fleet')
             Mode           = $mode
             Demo           = $true
             PluginSettings = $settings

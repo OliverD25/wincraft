@@ -72,7 +72,7 @@ and which one is idle.
   mode's column moves the same way, and the full list comes back on the new
   monitor. A drag to another monitor is not answered: where it ends becomes
   the place on that monitor. The places are kept per monitor (by its
-  rectangle) in `claude_deck.monitors.json`, so they survive a restart.
+  rectangle) in `fleet.monitors.json`, so they survive a restart.
 - The window stays covered until it has drawn itself, so it never shows a
   white flash when it opens, comes back from the tray or is restored.
 - **Live in the tray (no taskbar button)** (on by default): Fleet has
@@ -88,7 +88,7 @@ and which one is idle.
   and the job history stay current; nothing is painted while hidden.
 - With that setting off, Fleet has a taskbar button of its own instead,
   apart from WinCraft's other windows such as Settings (its own
-  AppUserModelID, `WinCraft.ClaudeDeck`), with the same icon, and the close
+  AppUserModelID, `WinCraft.Fleet`), with the same icon, and the close
   button closes it. Mini mode's hover panel stays out of the taskbar. Dragged to a monitor with another
   scale, the window keeps its size to the eye, and back on the first monitor
   it has exactly its old size.
@@ -302,7 +302,7 @@ an answer with no tool call after it before your next message. Words Claude
 writes before it calls a tool are not a reply. Fleet reads this from
 the same part of the transcript it already reads for the statuses, so
 nothing is read twice. Which replies you read here is kept in
-`claude_deck.news.json` next to the list's file, for 7 days.
+`fleet.news.json` next to the list's file, for 7 days.
 
 ## Your own order
 
@@ -481,7 +481,7 @@ the favorites to the next free number, and QuickJump shows its notice with
 Undo. A favorite has no **Give a Quick access number** and no **Give a
 Quick access letter**: its place is its number. **Move to group** on a favorite picks the group it goes back to.
 
-The order is the setting `claude_deck.favorites`, so agents change it too:
+The order is the setting `fleet.favorites`, so agents change it too:
 `wincraft favorites list`, `add`, `remove` and `move <chat> <place>`, each
 with `--dry-run`. The first start after this change made every pinned chat
 a favorite, in pin order, group by group. Server chats keep **Pin to the
@@ -492,10 +492,10 @@ below are QuickJump's). Hiding a chat hides its row
 in Fleet; it never archives, closes or renames the real chat, and
 nothing in the Claude app changes.
 
-The order is kept in `%LOCALAPPDATA%\WinCraft\plugins\claude_deck.list.json`
-(next to `claude_deck.place.json`, the window's place). It is written
+The order is kept in `%LOCALAPPDATA%\WinCraft\plugins\fleet.list.json`
+(next to `fleet.place.json`, the window's place). It is written
 through a temporary file, so a crash cannot leave half a file. A file that
-cannot be read is kept as `claude_deck.list.json.bad` and the list starts
+cannot be read is kept as `fleet.list.json.bad` and the list starts
 again from project folders; a file from a newer WinCraft is used but never
 written. A chat that is no longer listed keeps its place for 30 days, so it
 comes back where it was; after that it is forgotten.
@@ -586,7 +586,7 @@ a job's command line as the server reports it.
   minutes), so the question shows in the Claude app. While it is on,
   the seconds box below is greyed out. It needs **Connect to Claude Code**
   again, so the hook's timeout fits the hour. Agents set it with
-  `wincraft setting set claude_deck.hold_until_answered true`.
+  `wincraft setting set fleet.hold_until_answered true`.
 - **Hold a question on the card (seconds)**: how long it waits there
   before it goes to the chat as before (10 to 600, 120 by default). A
   longer time needs **Connect to Claude Code** again.
@@ -806,7 +806,7 @@ was added since the last pass, and only files changed in the last 8 days.
 The first pass reads every such file (on the creator's PC: 1,654 files,
 5.9 GB, about 9 s); the tab says "Counting… N of M files" meanwhile. Later
 passes take under a second. What it read is kept in
-`%LOCALAPPDATA%\WinCraft\plugins\claude_deck.usage.json`, so a restart
+`%LOCALAPPDATA%\WinCraft\plugins\fleet.usage.json`, so a restart
 does not read everything again. It reads once a minute, and only while
 Fleet's window shows and the **Stats** tab is open or **Token mark** is
 on. It never changes a chat's files.
@@ -864,8 +864,8 @@ Fleet is also an app of its own, `fleet.exe`. When both are there:
   Fleet's **Chats** settings page; what Fleet had goes to
   `%LOCALAPPDATA%\Fleet\before-copy`. WinCraft's files are only read, twice,
   and only a whole copy is used: when something fails, Fleet stays as it was.
-  Agents press it with `fleet setting press claude_deck.copy_from_wincraft`,
-  and `fleet cmd run claude_deck.start-empty` is **Start empty**.
+  Agents press it with `fleet setting press fleet.copy_from_wincraft`,
+  and `fleet cmd run fleet.start-empty` is **Start empty**.
 
 ## Homelab servers
 
@@ -921,7 +921,7 @@ this off: nothing is read, and no server line and no **Servers** tab show.
   section **Work from the PC**: the running jobs, then the ones that
   ended in the last 24 h, greyed ("ran 2 h 10 m · ended well", "failed
   (exit 1)"). Click a job to go to its chat. Ended jobs are kept in
-  `claude_deck.server_jobs.json` next to the list's file (at most 200).
+  `fleet.server_jobs.json` next to the list's file (at most 200).
 - Server statuses come from the end of each transcript: **Asks you** for an
   open question, **Working** for an open tool call or a write in the last
   minute, **Idle** after that, **Stopped** when neither a Remote Control
@@ -1019,7 +1019,7 @@ While a window with that title is open, the fork is listed under its chat
 with a small terminal icon, and its status is read from its own transcript
 (a server fork has no local transcript and says where it runs). Click the
 row to bring the terminal forward. The starts are kept in
-`claude_deck.forks.json` next to the list file: at most 20, and a fork whose
+`fleet.forks.json` next to the list file: at most 20, and a fork whose
 window is gone is forgotten. A console window (used when Windows Terminal
 is missing) cannot be found again, so it gets no row. Once the hook told of
 the fork's session, the row is a full one, as below.

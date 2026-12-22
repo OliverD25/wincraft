@@ -170,7 +170,7 @@ function Stop-App([string]$App) {
 # The deck in WinCraft's plugin list, as an agent sees it.
 function Get-Deck {
     $reply = Get-Output (Start-Copy 'wincraft' 'plugin list') | ConvertFrom-Json
-    $reply.data.plugins | Where-Object { $_.id -eq 'claude_deck' }
+    $reply.data.plugins | Where-Object { $_.id -eq 'fleet' }
 }
 
 # ------------------------------------------------- the entry and the events
@@ -226,23 +226,23 @@ foreach ($app in 'wincraft', 'fleet') {
     $plugins = Join-Path $root "$($names[$app])\plugins"
     New-Item -ItemType Directory -Force (Split-Path $exe), $plugins | Out-Null
     # Fleet's very first start opens its window, over the user's work.
-    if ($app -eq 'fleet') { Set-Content (Join-Path $plugins 'claude_deck.started.json') '{}' -Encoding ascii }
+    if ($app -eq 'fleet') { Set-Content (Join-Path $plugins 'fleet.started.json') '{}' -Encoding ascii }
     Copy-Item (Join-Path $From "$app.exe") $exe
     # The same hotkeys in both, which nobody presses.
-    Set-Content "$plugins\claude_deck.json" ("{`"hotkeys`": {`"open`": `"$openKeys`", " +
+    Set-Content "$plugins\fleet.json" ("{`"hotkeys`": {`"open`": `"$openKeys`", " +
         '"token_mark": "Win+Ctrl+Alt+Shift+F21", "answer_on_card": "Win+Ctrl+Alt+Shift+F20"}}') -Encoding ascii
     Set-Content (Join-Path $root "$($names[$app])\config.json") '{"start_with_windows": false, "palette_hotkey": "Win+Ctrl+Alt+Shift+F23"}' -Encoding ascii
 }
 foreach ($plugin in (Get-Content (Join-Path $repo 'plugins.json') -Raw | ConvertFrom-Json).plugins) {
-    if ($plugin.id -ne 'claude_deck') {
+    if ($plugin.id -ne 'fleet') {
         Set-Content (Join-Path $root "WinCraft\plugins\$($plugin.id).json") '{"enabled": false}' -Encoding ascii
     }
 }
 Set-Owner 'wincraft'
 # What WinCraft's deck has that Fleet can copy.
-Set-Content (Join-Path $root 'WinCraft\plugins\claude_deck.list.json') ('{"version": 1, "favorites_ready": true, "groups": ' +
+Set-Content (Join-Path $root 'WinCraft\plugins\fleet.list.json') ('{"version": 1, "favorites_ready": true, "groups": ' +
     '[{"id": "g1", "name": "My group", "keep": true, "chats": ["made-up-chat"]}], "notes": {"made-up-chat": "a note"}}') -Encoding ascii
-$path = Join-Path $root 'WinCraft\plugins\claude_deck.json'
+$path = Join-Path $root 'WinCraft\plugins\fleet.json'
 Set-Content $path ((Get-Content $path -Raw) -replace '^\{', '{"settings": {"favorites": "made-up-chat"}, ') -Encoding ascii
 $path = Join-Path $root 'WinCraft\config.json'
 Set-Content $path ((Get-Content $path -Raw) -replace '^\{', '{"theme": "paper", ') -Encoding ascii
@@ -261,7 +261,7 @@ try {
     }
     Invoke-Step 'Fleet second' {
         Start-App 'fleet'
-        Wait-Log 'wincraft' 'claude_deck stepped back'
+        Wait-Log 'wincraft' 'fleet stepped back'
         $deck = Get-Deck
         Assert ($deck.on -and $deck.run_by -eq 'Fleet') "WinCraft says about its deck: $($deck | ConvertTo-Json -Compress)"
         Assert ((Get-Log 'fleet').Contains("registered $openKeys")) "Fleet did not get $openKeys"
@@ -272,20 +272,20 @@ try {
         "WinCraft stepped back, Fleet has the hotkeys and held the question of WinCraft's hook"
     }
     Invoke-Step 'copy' {
-        $files = 'plugins\claude_deck.list.json', 'plugins\claude_deck.json', 'config.json'
+        $files = 'plugins\fleet.list.json', 'plugins\fleet.json', 'config.json'
         $hashes = { ($files | ForEach-Object { Get-Hash (Join-Path $root "WinCraft\$_") }) -join ' ' }
-        $choice = Join-Path $root 'Fleet\plugins\claude_deck.copy.json'
+        $choice = Join-Path $root 'Fleet\plugins\fleet.copy.json'
         Assert ((Get-Content $choice -Raw) -match '"asked"') 'Fleet does not offer to copy'
         $theirs = & $hashes
-        $reply = Get-Output (Start-Copy 'fleet' 'setting press claude_deck.copy_from_wincraft') | ConvertFrom-Json
+        $reply = Get-Output (Start-Copy 'fleet' 'setting press fleet.copy_from_wincraft') | ConvertFrom-Json
         Assert $reply.ok "the button said: $($reply | ConvertTo-Json -Compress)"
         Wait-Log 'fleet' 'copied from WinCraft: 1 group, 1 favorite, 1 note,'
         Assert ((Get-Content $choice -Raw) -match '"copied"') 'Fleet still offers to copy'
-        $list = Get-Content (Join-Path $root 'Fleet\plugins\claude_deck.list.json') -Raw | ConvertFrom-Json
+        $list = Get-Content (Join-Path $root 'Fleet\plugins\fleet.list.json') -Raw | ConvertFrom-Json
         Assert ($list.groups[0].name -eq 'My group') 'the group is not there'
         $theme = Get-Output (Start-Copy 'fleet' 'setting get fleet.theme') | ConvertFrom-Json
         Assert ($theme.data.value -match 'paper') "the theme is $($theme.data.value)"
-        $favorites = Get-Output (Start-Copy 'fleet' 'setting get claude_deck.favorites') | ConvertFrom-Json
+        $favorites = Get-Output (Start-Copy 'fleet' 'setting get fleet.favorites') | ConvertFrom-Json
         Assert ($favorites.data.value -eq 'made-up-chat') "the favorites are $($favorites.data.value)"
         Assert ((& $hashes) -eq $theirs) "WinCraft's files changed"
         "group, favorite, note and theme are there, WinCraft's files did not change"
@@ -295,7 +295,7 @@ try {
         Assert-HeldBy 'fleet' 'toolu_3'
         Get-Copies 'fleet' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
         $timer = [Diagnostics.Stopwatch]::StartNew()
-        Wait-Log 'wincraft' 'claude_deck came back'
+        Wait-Log 'wincraft' 'fleet came back'
         Wait-Log 'wincraft' '(toolu_3)'
         $took = $timer.Elapsed.TotalSeconds
         Assert ((Get-Log 'wincraft').Contains("registered $openKeys")) "WinCraft did not get $openKeys back"
@@ -305,13 +305,13 @@ try {
     }
     Invoke-Step 'Fleet quits' {
         Start-App 'fleet'
-        Wait-Log 'wincraft' 'claude_deck stepped back'
+        Wait-Log 'wincraft' 'fleet stepped back'
         $asked = Start-Question 'wincraft' 'toolu_4'
         Assert-HeldBy 'fleet' 'toolu_4'
         Stop-App 'fleet'
         $said = Get-Output $asked
         Assert (-not "$said".Trim()) "the hook printed: $said"
-        Wait-Log 'wincraft' 'claude_deck came back'
+        Wait-Log 'wincraft' 'fleet came back'
         'the question went to Claude Code, the deck came back'
     }
     Invoke-Step 'only Fleet' {
@@ -325,16 +325,16 @@ try {
     }
     Invoke-Step 'WinCraft second' {
         Start-App 'wincraft'
-        Assert ((Get-Log 'wincraft').Contains('claude_deck stepped back')) 'WinCraft did not step back'
-        Assert (-not (Get-Log 'wincraft').Contains('claude_deck enabled')) "WinCraft's deck ran for a moment"
+        Assert ((Get-Log 'wincraft').Contains('fleet stepped back')) 'WinCraft did not step back'
+        Assert (-not (Get-Log 'wincraft').Contains('fleet enabled')) "WinCraft's deck ran for a moment"
         Assert ((Get-Deck).run_by -eq 'Fleet') 'WinCraft does not say that Fleet runs the deck'
         $asked = Start-Question 'fleet' 'toolu_6'
         Assert-HeldBy 'fleet' 'toolu_6'
         Complete-Question $asked 'fleet' 'toolu_6'
-        $saved = Get-Content (Join-Path $root 'WinCraft\plugins\claude_deck.json') -Raw | ConvertFrom-Json
+        $saved = Get-Content (Join-Path $root 'WinCraft\plugins\fleet.json') -Raw | ConvertFrom-Json
         Assert ($saved.enabled -ne $false) "the switch of WinCraft's deck changed"
         Stop-App 'fleet'
-        Wait-Log 'wincraft' 'claude_deck came back'
+        Wait-Log 'wincraft' 'fleet came back'
         Stop-App 'wincraft'
         "its deck never started, Fleet held the question, and the deck came back when Fleet quit"
     }

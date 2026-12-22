@@ -29,11 +29,11 @@ glance which chat needs you, and you get there with one key.
 ## Proof points
 - Status marks: needs approval, asks you, done not seen, working, waits on
   a server, server job, background, idle, stopped, failed, unknown
-  (source: src/plugins/claude_deck/README.md, "Status marks").
+  (source: src/plugins/fleet/README.md, "Status marks").
 - `Win+Alt+X` brings it forward with the chat that waits longest selected;
   `Enter` opens it (source: docs/ui-map.md, Fleet "Keyboard").
 - News tab: every reply finished in the last 24 hours, newest first
-  (source: src/plugins/claude_deck/README.md, "News").
+  (source: src/plugins/fleet/README.md, "News").
 - Context ring: fills as the context grows; full is the point where Claude
   Code compacts (source: README, "The context ring").
 - Rows move only by your drag or `Alt+Up` / `Alt+Down` (source: README,
@@ -83,15 +83,15 @@ glance which chat needs you, and you get there with one key.
 - Any speed number: none is measured for Fleet yet.
 
 ## Shots needed
-- media/claudedeck-1.png: the full window with 6-10 chats in two or three
+- media/fleet-1.png: the full window with 6-10 chats in two or three
   groups, at least one "Needs approval" and one "Working" mark, the header
   counts visible.
-- media/claudedeck-2.gif: a chat turns to "Needs approval", then
+- media/fleet-2.gif: a chat turns to "Needs approval", then
   `Win+Alt+X` and `Enter` bring that chat to the front.
 
 ## Shots made
-Made with invented chats (`tools/claudedeck-demo-shots.ps1`), light and dark,
-in `marketing/media/claudedeck/` (150 % display scale, so 690 px wide for the
+Made with invented chats (`tools/fleet-demo-shots.ps1`), light and dark,
+in `marketing/media/fleet/` (150 % display scale, so 690 px wide for the
 window):
 - `chats-<mode>.png`: the Chats tab, 12 chats in five projects, every status.
 - `answer-<mode>.png`: the answer card with a question and three options.

@@ -39,7 +39,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -Scene 
 The update panel in the Fluent theme.
 
 .EXAMPLE
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -App fleet -Scene '--open-settings=general','--claude-deck-demo=answer'
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -App fleet -Scene '--open-settings=general','--fleet-demo=answer'
 Fleet's General page; the invented chats keep the real ones out of it.
 #>
 [CmdletBinding()]
@@ -62,7 +62,7 @@ param(
     # Settings to put into the test instance's config.json, as JSON.
     [string]$Config,
     # Settings of plugins for the test instance, as JSON by plugin id:
-    # '{"claude_deck":{"show_model":true}}'.
+    # '{"fleet":{"show_model":true}}'.
     [string]$PluginSettings,
     [string]$Exe,
     [string]$Out,
@@ -167,7 +167,7 @@ if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
 New-Item -ItemType Directory -Force (Join-Path $data 'plugins') | Out-Null
 $ids = (Get-Content (Join-Path $repo 'plugins.json') -Raw | ConvertFrom-Json).plugins | ForEach-Object { $_.id }
 foreach ($id in $ids) {
-    if ($fleet -and $id -ne 'claude_deck') { continue }
+    if ($fleet -and $id -ne 'fleet') { continue }
     $on = if ($fleet -or $Plugins -contains $id) { 'true' } else { 'false' }
     $file = [ordered]@{ enabled = ($on -eq 'true') }
     if ($PluginSettings) {
