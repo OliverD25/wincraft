@@ -35,7 +35,7 @@ impl Made {
         let places = Places {
             app: Some(root.join("app")),
             projects: Some(root.join("projects")),
-            terminals: Some(root.join("terminals")),
+            terminals: vec![root.join("terminals")],
             ..Places::default()
         };
         let claude = Arc::new(Claude::new(places, host.clone()));

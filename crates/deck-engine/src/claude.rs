@@ -54,7 +54,7 @@ pub struct Places {
     /// The user's `settings.json`.
     pub settings: Option<PathBuf>,
     /// The files the hook writes for sessions in a terminal.
-    pub terminals: Option<PathBuf>,
+    pub terminals: Vec<PathBuf>,
     /// The engine's own file with the tokens counted so far.
     pub book: Option<PathBuf>,
 }
@@ -148,9 +148,10 @@ impl Claude {
         if let Some(app) = &self.places.app {
             self.files.read(app, &*self.host, &self.stop);
         }
-        if let Some(folder) = &self.places.terminals {
+        if !self.places.terminals.is_empty() {
             let (in_app, _) = self.sessions();
-            self.terminals.read(folder, &*self.host, &in_app);
+            self.terminals
+                .read(&self.places.terminals, &*self.host, &in_app);
         }
     }
 

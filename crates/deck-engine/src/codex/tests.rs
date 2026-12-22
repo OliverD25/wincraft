@@ -89,7 +89,7 @@ impl Home {
     fn codex(&self, now: u64) -> Arc<Codex> {
         let places = Places {
             home: Some(self.0.clone()),
-            terminals: Some(self.0.join("terminals")),
+            terminals: vec![self.0.join("terminals")],
         };
         Arc::new(Codex::new(places, Arc::new(Clock(Fake::default(), now))))
     }
@@ -389,7 +389,7 @@ fn real_files_give_counts() {
     }
     let places = Places {
         home: Some(root),
-        terminals: None,
+        terminals: Vec::new(),
     };
     let now = crate::time::now_ms();
     let codex = Codex::new(places, Arc::new(Clock(Fake::default(), now)));
@@ -421,7 +421,7 @@ fn real_pass_time() {
             app: Some(home.join("AppData/Roaming/Claude")),
             projects: Some(home.join(".claude/projects")),
             settings: Some(home.join(".claude/settings.json")),
-            terminals: None,
+            terminals: Vec::new(),
             book: None,
         };
         Arc::new(Claude::new(places, Arc::new(Clock(Fake::default(), now))))
@@ -429,7 +429,7 @@ fn real_pass_time() {
     let codex = || {
         let places = Places {
             home: Some(home.join(".codex")),
-            terminals: None,
+            terminals: Vec::new(),
         };
         Arc::new(Codex::new(places, Arc::new(Clock(Fake::default(), now))))
     };

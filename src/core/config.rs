@@ -9,7 +9,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
 };
 
-use crate::core::app::app;
+use crate::core::app::{app, App};
 use crate::core::tips::TipsConfig;
 use crate::core::wide;
 
@@ -377,10 +377,15 @@ fn empty_object() -> Value {
 }
 
 pub fn data_dir() -> PathBuf {
+    data_dir_of(app())
+}
+
+/// The data folder of any app of ours.
+pub fn data_dir_of(of: &App) -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join(app().data_folder)
+    base.join(of.data_folder)
 }
 
 pub fn config_path() -> PathBuf {

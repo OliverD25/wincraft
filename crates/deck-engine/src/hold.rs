@@ -11,6 +11,9 @@
 //!    by renaming it, so the app can tell a reply it took from one it did
 //!    not (`answer`). Then it removes the request: a missing request tells
 //!    the app the hook is done.
+//! 4. An app that ends lets its requests go. One that crashed cannot, so
+//!    the hook sees that it is gone (`wait`) and asks another app of ours
+//!    (`hook::App::hold_again`), or lets the agent ask.
 //!
 //! During an update the hook and the app can be of two versions, so these
 //! files and names must not change.
@@ -132,6 +135,12 @@ pub fn read_request(dir: &Path, id: &str) -> Option<Request> {
     serde_json::from_str(strip_bom(&text)).ok()
 }
 
+/// The folder of these that holds this request; None when the hook of none
+/// of them waits for it.
+pub fn folder_of<'a>(dirs: &'a [PathBuf], id: &str) -> Option<&'a PathBuf> {
+    dirs.iter().find(|dir| waiting(dir, id))
+}
+
 /// Whether the hook still waits for this request.
 pub fn waiting(dir: &Path, id: &str) -> bool {
     ask_path(dir, id).exists()
@@ -181,17 +190,41 @@ pub fn take_reply(dir: &Path, id: &str) -> Option<Reply> {
     serde_json::from_str(strip_bom(&text?)).ok()
 }
 
+/// How the hook's wait ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Waited {
+    Answered(Reply),
+    /// Nobody answered in time.
+    Nobody,
+    /// The app that held the request is gone. The request is still there,
+    /// for another app or for `finish`.
+    AppGone,
+}
+
 /// The hook's side: waits for the reply up to `hold`, looking every
-/// `every`, then stops waiting. None when nobody answered in time.
-pub fn wait(dir: &Path, id: &str, hold: Duration, every: Duration) -> Option<Reply> {
+/// `every`, then stops waiting. `holds` says whether the app that holds
+/// the request still runs.
+pub fn wait(
+    dir: &Path,
+    id: &str,
+    hold: Duration,
+    every: Duration,
+    mut holds: impl FnMut() -> bool,
+) -> Waited {
     let start = Instant::now();
     loop {
+        // Asked before the reply is looked for: an app that ends writes its
+        // last reply first.
+        let gone = !holds();
         if let Some(reply) = take_reply(dir, id) {
             finish(dir, id);
-            return Some(reply);
+            return Waited::Answered(reply);
         }
         if start.elapsed() >= hold || !waiting(dir, id) {
             break;
+        }
+        if gone {
+            return Waited::AppGone;
         }
         std::thread::sleep(every.min(hold.saturating_sub(start.elapsed())));
     }
@@ -200,7 +233,7 @@ pub fn wait(dir: &Path, id: &str, hold: Duration, every: Duration) -> Option<Rep
     let _ = std::fs::remove_file(ask_path(dir, id));
     let reply = take_reply(dir, id);
     finish(dir, id);
-    reply
+    reply.map_or(Waited::Nobody, Waited::Answered)
 }
 
 /// Removes every file of a request.

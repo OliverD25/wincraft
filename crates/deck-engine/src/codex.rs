@@ -45,8 +45,8 @@ pub const FIRST_READ_BUDGET: u64 = 64 * 1024 * 1024;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Places {
     pub home: Option<PathBuf>,
-    /// Where the hook writes down the sessions in terminals.
-    pub terminals: Option<PathBuf>,
+    /// Where the hook of each app writes down the sessions in terminals.
+    pub terminals: Vec<PathBuf>,
 }
 
 pub struct Codex {
@@ -109,8 +109,8 @@ impl Codex {
     }
 
     fn pass(&self, budget: u64) {
-        if let Some(folder) = &self.places.terminals {
-            self.terminals.read(folder, &*self.host);
+        if !self.places.terminals.is_empty() {
+            self.terminals.read(&self.places.terminals, &*self.host);
             // An old session may run in a terminal again.
             for known in self.terminals.all().iter() {
                 self.store.ask(&known.session);

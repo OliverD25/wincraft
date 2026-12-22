@@ -11,14 +11,17 @@ chats from the Claude desktop app and shows what each one is doing.
 ![The Fleet window: made-up chats in groups by project, each with a status mark, its model and the time since its last activity](https://raw.githubusercontent.com/OliverD25/wincraft/main/marketing/media/claudedeck/chats-dark.png)
 
 *The chats in the picture are made up. The marks "Needs approval" and "Asks
-you" in it need a connection to Claude Code, which this version does not have
-yet.*
+you" in it need the connection to Claude Code, which you switch on in the
+settings.*
 
 ## What it shows
 
 - **Chats**: every chat with a mark that says working, done and not seen yet,
   waiting for a background job, idle, stopped or failed. You put the chats into
   groups and order them yourself; rows do not move on their own.
+- **Who needs you**: after **Connect to Claude Code**, a chat that asks you
+  something or needs your approval says so, and a card above the taskbar shows
+  the question. You can answer it there.
 - **News**: the replies your chats finished in the last 24 hours.
 - **Tasks**: the open tasks in the `docs/my-tasks.md` files of your projects.
 - **Stats**: how many tokens each chat used, today and in 7 days.
@@ -31,12 +34,8 @@ anywhere, and every hotkey can be changed.
 
 ## Not in this version
 
-- Fleet does not know yet when a chat waits for your approval or asks you a
-  question. **Connect to Claude Code** on its **Chats** settings page only says
-  so and changes nothing.
-- It lists the chats of the Claude desktop app, not sessions you started in a
-  terminal yourself.
 - Windows 11 only.
+- For chats on your own servers it shows no questions and no approvals.
 
 ## Get it
 
@@ -48,7 +47,13 @@ anywhere, and every hotkey can be changed.
 3. Fleet starts in the tray, next to the clock. Click its icon, or press
    `Win+Alt+X`.
 
-That is enough to use it. To let it update itself and to have it in the Start
+That is enough to use it. To let Fleet tell you that a chat asks something,
+connect it once: right-click its tray icon, **Settings…**, **Chats**, **Connect
+to Claude Code**. It adds one entry to your Claude Code settings and keeps a
+copy of the file from before. **Disconnect from Claude Code** takes the entry
+out again. Chats you start after that are covered.
+
+To let it update itself and to have it in the Start
 menu, install it once. Open Windows Terminal from the Start menu and run:
 
 ```powershell
@@ -65,7 +70,8 @@ To check a download, compare this with the line in the release's
 (Get-FileHash "$env:USERPROFILE\Downloads\fleet.exe").Hash.ToLower()
 ```
 
-To remove it, run `& "$env:LOCALAPPDATA\Programs\Fleet\fleet.exe" --uninstall`.
+To remove it, first click **Disconnect from Claude Code** on the **Chats**
+settings page, if you connected it. Then run `& "$env:LOCALAPPDATA\Programs\Fleet\fleet.exe" --uninstall`.
 It closes Fleet and removes the shortcut and the start at sign-in. Then delete
 `%LOCALAPPDATA%\Programs\Fleet` and, for the settings, `%LOCALAPPDATA%\Fleet`.
 
@@ -77,7 +83,10 @@ On your PC, and only to read:
   (`%APPDATA%\Claude\claude-code-sessions`);
 - the transcripts of your chats (`%USERPROFILE%\.claude\projects`);
 - your Claude Code settings (`%USERPROFILE%\.claude\settings.json`), for the
-  point where a chat gets compacted and to see if a connection is there;
+  point where a chat gets compacted and to see if a connection is there. Only
+  **Connect to Claude Code** and **Disconnect from Claude Code** write to it;
+- once connected: what Claude Code tells the entry, that is the question or the
+  command that waits and the chat's name;
 - `docs/my-tasks.md` in your chats' project folders;
 - the titles of the Claude app's windows, to know which chat is in front.
 
@@ -90,7 +99,8 @@ Its own settings and what it worked out are in `%LOCALAPPDATA%\Fleet`.
 
 - It sends nothing about you or your chats anywhere. There is no account and no
   telemetry.
-- It never sends a message to a chat, and never archives or closes one.
+- It never sends a message to a chat, and never archives or closes one. The one
+  thing it passes on is your own answer on the card, when you click it.
 - It never installs an update by itself. It asks GitHub for a new version about
   every hour and downloads it ahead, except on a metered connection. Both can be
   switched off in **Settings → About**.
@@ -99,6 +109,15 @@ Its own settings and what it worked out are in `%LOCALAPPDATA%\Fleet`.
 Three things in a chat's menu do change something, and only when you pick them:
 **Rename the chat…** renames it in the Claude app too, **Show in the Claude app**
 makes the app show that chat, and **Fork in a terminal** starts a new chat.
+
+## With WinCraft on the same PC
+
+WinCraft, a tray app by the same maker, has the same list as one of its tools.
+When both run, Fleet runs the list and WinCraft's tool steps back. It comes back
+when you quit Fleet. At its first start Fleet offers **Copy from WinCraft**:
+your groups, favorites, icons, notes, hidden chats, settings, hotkeys and theme.
+WinCraft's files are only read. One connection to Claude Code serves both apps,
+so **Disconnect from Claude Code** stops it for both.
 
 ## Source code and licence
 

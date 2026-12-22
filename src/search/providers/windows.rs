@@ -4,12 +4,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 
 use super::explorer;
 use crate::core::desktop_manager::{self, DesktopManager};
-use crate::core::{appid, window_names, windows_list};
+use crate::core::{appid, other_app, window_names, windows_list};
 use crate::search::{
     self, Action, Choice, Completion, Context, IconRef, Query, Reply, ResultItem, SearchProvider,
 };
@@ -253,9 +252,10 @@ pub fn active_explorer_folder() -> Option<String> {
     explorer::folder_of(front.hwnd, &front.title)
 }
 
-/// Top of the z-order first, leaving out WinCraft's own windows.
+/// Top of the z-order first, leaving out WinCraft's own windows and those
+/// of our other app.
 fn enumerate() -> Vec<OpenWindow> {
-    let own = unsafe { GetCurrentProcessId() };
+    let own = other_app::own_pids();
     search::start_com();
     let desktops = DesktopManager::new().ok();
     let on_a_desktop = |hwnd: HWND| {
@@ -269,7 +269,7 @@ fn enumerate() -> Vec<OpenWindow> {
     for (hwnd, record) in windows_list::app_window_records(&on_a_desktop) {
         let mut pid = 0;
         unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
-        if pid == own {
+        if own.contains(&pid) {
             continue;
         }
         let exe_path = exe_of_pid

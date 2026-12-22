@@ -128,7 +128,7 @@ impl Made {
     }
 
     fn live(&self) -> Vec<String> {
-        live(&*self.host, &dir_in(&self.root), "plain")
+        live_in(&*self.host, &[dir_in(&self.root)], "plain")
             .into_iter()
             .map(|terminal| terminal.session)
             .collect()

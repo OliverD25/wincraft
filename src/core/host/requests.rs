@@ -34,7 +34,7 @@ impl Host {
             CommandId::Host(HostCommand::Exit) => self.shutdown(),
             CommandId::Host(HostCommand::TogglePlugin(index)) => {
                 if index < self.plugins.slots.len() {
-                    if self.plugins.slots[index].enabled {
+                    if self.plugins.is_switched_on(index) {
                         self.plugins.disable(index);
                     } else {
                         self.enable_slot(index);
@@ -345,7 +345,9 @@ impl Host {
             }
             HostRequest::SetShortcuts(changes) => self.set_shortcuts(changes),
             HostRequest::PressButton { plugin, key } => {
-                self.plugins.press_button(&plugin, &key);
+                if self.plugins.press_button(&plugin, &key) {
+                    self.take_replaced_files(&plugin);
+                }
                 self.publish();
             }
             HostRequest::ResetPlugin(id) => self.reset_plugin(&id),
@@ -399,6 +401,22 @@ impl Host {
         self.plugins.set_setting(plugin_id, key, value);
         self.show_warnings();
         self.publish();
+    }
+
+    /// A plugin put other files in place of its own and of config.json
+    /// (`settings_replaced`): the host goes on with what they hold. Of
+    /// config.json only what such a copy brings is taken.
+    pub(super) fn take_replaced_files(&mut self, plugin_id: &str) {
+        let files = Config::load_in(&self.plugins.data);
+        self.config.theme = files.theme;
+        self.config.mode = files.mode;
+        self.config.shortcuts = files.shortcuts;
+        self.save_config();
+        theme::set_current(self.config.theme, self.config.mode);
+        self.to_ui.send(UiCommand::ThemeChanged);
+        self.plugins.take_replaced_file(plugin_id);
+        self.register_shortcuts();
+        self.show_warnings();
     }
 
     pub(super) fn reset_plugin(&mut self, plugin_id: &str) {

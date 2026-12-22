@@ -4,9 +4,13 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+use super::super::{Claude, Places};
 use super::call;
-use super::table_tests::{run, scratch, Made};
+use super::table_tests::{run, scratch, Holding, Made};
+use crate::chats::Ask;
 use crate::hold::{self, answer, dir_in, Reply, Sent};
+use crate::hook::{App, Hook};
+use crate::host::fake::Fake;
 
 const QUESTION: &str = r#"{"hook_event_name":"PreToolUse","session_id":"s-1","tool_name":"AskUserQuestion","tool_use_id":"toolu_1","tool_input":{"questions":[{"question":"Go?","options":[{"label":"Yes"},{"label":"No"}]}]}}"#;
 const BASH: &str = r#"{"hook_event_name":"PermissionRequest","session_id":"s-1","tool_name":"Bash","tool_input":{"command":"git status"}}"#;
@@ -115,5 +119,72 @@ fn answer_in_the_app_and_a_timeout_print_nothing() {
         start.elapsed() >= Duration::from_secs(1),
         "it held the whole second"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An app that holds and is gone at once; `again` is what another app says.
+struct Crashed<'a> {
+    again: Holding<'a>,
+    gone: bool,
+}
+
+impl App for Crashed<'_> {
+    fn waits(&mut self, _session: &str, _ask: Ask) {}
+    fn answered(&mut self, _session: &str) {}
+    fn hold(&mut self, _id: &str) -> u64 {
+        60
+    }
+    fn holds(&mut self) -> bool {
+        !self.gone
+    }
+    fn hold_again(&mut self, id: &str) -> u64 {
+        self.gone = false;
+        (self.again)(id)
+    }
+    fn denied(&self) -> &str {
+        "Denied."
+    }
+}
+
+fn after_a_crash(dir: &Path, again: impl FnMut(&str) -> u64) -> Option<String> {
+    let host = std::sync::Arc::new(Fake::default());
+    let claude = Claude::new(Places::default(), host.clone());
+    let hook = Hook {
+        agent: &claude,
+        host: &*host,
+        folder: dir,
+    };
+    let mut app = Crashed {
+        again: Box::new(again),
+        gone: true,
+    };
+    hook.run(BASH, &mut app)
+}
+
+#[test]
+fn a_question_whose_app_crashed_goes_to_the_other_app_or_to_the_agent() {
+    let dir = scratch("crash");
+    let folder = dir_in(&dir);
+    let start = Instant::now();
+    let mut asked = String::new();
+    let out = after_a_crash(&dir, |id| {
+        asked = id.to_string();
+        assert!(hold::waiting(&folder, id), "the request is still there");
+        assert_eq!(answer(&folder, id, &Reply::Allow), Sent::Taken);
+        120
+    });
+    assert!(out.unwrap().contains(r#""behavior":"allow""#));
+    assert!(!hold::waiting(&folder, &asked));
+
+    // No other app takes it: the agent asks at once, and no file is left.
+    assert_eq!(
+        after_a_crash(&dir, |id| {
+            asked = id.to_string();
+            0
+        }),
+        None
+    );
+    assert!(!hold::waiting(&folder, &asked));
+    assert!(start.elapsed() < Duration::from_secs(20));
     let _ = std::fs::remove_dir_all(&dir);
 }

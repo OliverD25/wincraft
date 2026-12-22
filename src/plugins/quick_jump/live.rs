@@ -6,7 +6,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsIc
 
 use crate::core::virtual_desktops::{self, Reader};
 use crate::core::window_info::{desktop_place, DesktopPlace};
-use crate::core::{appid, claude_waits, claude_windows, monitors, window_names, windows_list};
+use crate::core::{
+    appid, claude_waits, claude_windows, monitors, other_app, window_names, windows_list,
+};
 
 use super::matching::Live;
 
@@ -18,7 +20,7 @@ pub fn is_own(hwnd: HWND) -> bool {
 }
 
 /// Every app window Alt+Tab shows, top of the z-order first, without
-/// WinCraft's own; a window of the Claude app with the chat it shows.
+/// WinCraft's own and those of our other app; a window of the Claude app with the chat it shows.
 pub fn read() -> Vec<Live> {
     let mut live = windows();
     let claude: Vec<isize> = live
@@ -46,9 +48,10 @@ fn windows() -> Vec<Live> {
     let screens = monitors::screens();
     let rects: Vec<_> = screens.iter().map(|screen| screen.rect).collect();
     let names = monitors::place_names(&rects);
+    let own = other_app::own_pids();
     windows_list::app_window_records(&known)
         .into_iter()
-        .filter(|(hwnd, _)| !is_own(*hwnd))
+        .filter(|(hwnd, _)| !own.contains(&other_app::pid_of(*hwnd)))
         .map(|(hwnd, record)| {
             let mut pid = 0;
             unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };

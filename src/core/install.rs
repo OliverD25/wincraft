@@ -20,7 +20,7 @@ use windows_sys::Win32::System::Com::{
 };
 use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW};
 
-use crate::core::app::{app, Name};
+use crate::core::app::{app, App, Name};
 use crate::core::autostart::{self, Installed};
 use crate::core::com::{self, ComPtr};
 use crate::core::config::{self, Config};
@@ -96,6 +96,16 @@ fn dir_from(local: Option<OsString>, test_dir: Option<OsString>, test: bool) -> 
 
 pub fn exe() -> PathBuf {
     dir().join(&*EXE_NAME)
+}
+
+/// Where the installed copy of any app of ours is, or would be.
+pub fn exe_of(of: &App) -> PathBuf {
+    std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Programs")
+        .join(of.install_folder)
+        .join(of.exe)
 }
 
 /// Whether `exe` is the installed copy, the only one the updater replaces.

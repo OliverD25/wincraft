@@ -37,6 +37,9 @@ pub fn quiet_from(state: Option<i32>, toasts_off: bool) -> bool {
 
 /// Whether Windows asks for quiet now.
 pub fn now() -> bool {
+    if crate::core::away::hold_any_time() {
+        return false;
+    }
     let mut state = 0;
     let read = unsafe { SHQueryUserNotificationState(&mut state) } >= 0;
     quiet_from(read.then_some(state), toasts_off())

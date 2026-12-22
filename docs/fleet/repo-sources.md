@@ -11,8 +11,12 @@ change the text in the same commit. "Deck readme" is
 | the status marks, and that rows do not move | deck readme, "Status marks" and the list at the top |
 | News, Tasks, Stats, Servers, Mini mode | the deck readme's sections of these names |
 | servers are off until names are entered, and nothing on them is changed | deck readme, "Homelab servers" |
-| no "needs approval" and "asks you" yet, the button changes nothing | src/plugins/claude_deck/hook_link.rs, `HELP_ALONE` |
-| only the Claude desktop app's chats | deck readme, "Privacy"; src/core/agents.rs, `places` |
+| "needs approval" and "asks you" after **Connect to Claude Code**; what the button writes, the copy of the file, and that Disconnect takes it out | src/plugins/claude_deck/hook_link.rs; src/core/claude_hook/settings.rs and its tests |
+| the card with the question, answered there | deck readme, "Answer from the card" |
+| no questions from chats on servers | deck readme, "Answer from the card" ("and for server chats") |
+| the chats of the Claude desktop app and the sessions in a terminal | deck readme, "Sessions in a terminal"; src/core/agents.rs, `places` |
+| with WinCraft: who runs the list, one connection | deck readme, "With the Fleet app on the same PC"; tools/two-apps-test.ps1 |
+| **Copy from WinCraft**, and that WinCraft's files are only read | src/plugins/claude_deck/copy.rs and its tests |
 | starts in the tray, `Win+Alt+X` | docs/ui-map.md, "The Fleet app" |
 | what `--install` and `--uninstall` do | src/core/install.rs; tools/update-test.ps1 -App fleet |
 | updates only for the installed copy, checksum, rollback | src/core/update.rs; tools/update-test.ps1 -App fleet |
@@ -22,6 +26,3 @@ change the text in the same commit. "Deck readme" is
 | no account, no telemetry | CONSTITUTION.md, principle 5; the only addresses in the code are in src/store/ |
 | does not start with Windows by itself | src/core/config.rs, `start_with_windows` is false by default |
 | not signed | README.md, "Code Signing Policy" |
-
-The sentence "It never sends a message to a chat" and the part "Not in this
-version" change once Fleet can connect to Claude Code (stage D4, step 4).

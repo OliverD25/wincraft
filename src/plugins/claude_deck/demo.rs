@@ -192,7 +192,7 @@ impl ClaudeDeck {
         };
         if let Ok(mut board) = self.notice.answers.lock() {
             // The board ends a question whose request file is gone.
-            if claude_hold::write_request(&board.dir(), &request).is_err() {
+            if claude_hold::write_request(&board.dir_of(""), &request).is_err() {
                 return;
             }
             board.add(asked);

@@ -4,6 +4,11 @@
 //! (Principle 1). Every other key and hook stays exactly as it was, in its
 //! order; the file is parsed, edited and written through a temporary file,
 //! and never written when it cannot be read as JSON.
+//!
+//! WinCraft and Fleet share one entry, or every question would be held
+//! twice. Whoever connected first owns it: its command names that app's
+//! exe. For the other app it counts as connected while that exe is there,
+//! and Connect then only repairs it. Disconnect takes it out for both.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +16,8 @@ use deck_engine::json::Json;
 use serde_json::Value;
 
 use super::FLAG;
-use crate::core::app::app;
+use crate::apps::{ALL, WINCRAFT};
+use crate::core::app::{app, App};
 use crate::core::config;
 
 /// The events the hook needs, in the order they are added.
@@ -65,10 +71,42 @@ pub fn timeout_for(event: &str, hold_s: u64) -> u64 {
     }
 }
 
-/// Whether a hook command is WinCraft's own hook.
-pub fn is_ours(command: &str) -> bool {
+/// The exe a hook command runs: the text in its first quotes, or all before
+/// the flag.
+fn exe_of(command: &str) -> &str {
+    let command = command.trim();
+    match command
+        .strip_prefix('"')
+        .and_then(|rest| rest.split_once('"'))
+    {
+        Some((exe, _)) => exe,
+        None => command.split(FLAG).next().unwrap_or_default().trim(),
+    }
+}
+
+/// The app of ours whose hook this command is. The exe's name says it: a
+/// folder can have the other app's name in it.
+pub fn owner(command: &str) -> Option<&'static App> {
     let lower = command.to_lowercase();
-    lower.contains(FLAG) && lower.contains(app().id)
+    if !lower.contains(FLAG) {
+        return None;
+    }
+    let exe = exe_of(&lower);
+    let name = exe.rsplit(['/', '\\']).next().unwrap_or(exe);
+    ALL.into_iter()
+        .find(|app| name.starts_with(app.id))
+        // Every version of WinCraft took any command with its name for its
+        // own, a renamed exe in its folder too.
+        .or_else(|| lower.contains(WINCRAFT.id).then_some(&WINCRAFT))
+}
+
+/// Whether a hook command is the hook of WinCraft or of Fleet.
+pub fn is_ours(command: &str) -> bool {
+    owner(command).is_some()
+}
+
+fn is_owned_by(command: &str, app: &App) -> bool {
+    owner(command).is_some_and(|owner| owner.id == app.id)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,11 +122,21 @@ pub enum Status {
     /// WinCraft's hook is in, with a timeout too short for a question to
     /// wait on the card (an older WinCraft wrote it). Connect updates it.
     Outdated,
+    /// The exe the hook runs is gone. Connect puts this app's in its place.
+    Broken,
+    /// An event runs the hook of both apps. Connect keeps one.
+    Twice,
 }
 
 impl Status {
     pub fn line(self) -> &'static str {
         match self {
+            Status::Broken => {
+                "The connection is broken: the program it starts is gone. Click Connect to Claude Code to repair it"
+            }
+            Status::Twice => {
+                "WinCraft and Fleet are both connected, so Claude Code tells each question twice. Click Connect to Claude Code to keep one connection"
+            }
             Status::Connected => "Connected to Claude Code",
             Status::NotConnected => "Not connected",
             Status::Other => "Another hook already marks chats (claude-attention.py)",
@@ -159,8 +207,8 @@ fn too_short(event: &str, groups: &Json, hold_s: u64) -> bool {
 }
 
 /// The status of settings.json's text for this hold time, in seconds;
-/// None for a file that is not there.
-pub fn status(text: Option<&str>, hold_s: u64) -> Status {
+/// None for a file that is not there. `there` says whether an exe exists.
+pub fn status(text: Option<&str>, hold_s: u64, there: &dyn Fn(&Path) -> bool) -> Status {
     let Some(text) = text else {
         return Status::NotConnected;
     };
@@ -180,13 +228,73 @@ pub fn status(text: Option<&str>, hold_s: u64) -> Status {
         .flat_map(|(_, commands)| commands)
         .any(|command| command.contains(OTHER_HOOK));
     let outdated = hook_lists(&root).any(|(event, groups)| too_short(event, groups, hold_s));
+    let twice = lists.iter().any(|(_, commands)| {
+        let has = |app: &&App| commands.iter().any(|command| is_owned_by(command, app));
+        ALL.iter().all(has)
+    });
+    let broken = lists
+        .iter()
+        .flat_map(|(_, commands)| commands)
+        .any(|command| is_ours(command) && !there(Path::new(exe_of(command))));
     match (connected, other) {
+        _ if broken => Status::Broken,
+        (true, _) if twice => Status::Twice,
         (true, _) if outdated => Status::Outdated,
         (true, true) => Status::ConnectedAndOther,
         (true, false) => Status::Connected,
         (false, true) => Status::Other,
         (false, false) => Status::NotConnected,
     }
+}
+
+/// The app whose hook is in settings.json's text; None when none is.
+fn owner_in(text: &str) -> Option<&'static App> {
+    let root: Json = serde_json::from_str(config::strip_bom(text)).ok()?;
+    let found = hook_lists(&root)
+        .flat_map(|(_, groups)| commands(groups))
+        .find_map(owner);
+    found
+}
+
+/// The command to connect with: this app's, unless the other app's hook is
+/// the one that is in and its exe is there.
+fn command_to_keep(root: &Json, command: &str, there: &dyn Fn(&Path) -> bool) -> String {
+    let in_file: Vec<&str> = hook_lists(root)
+        .flat_map(|(_, groups)| commands(groups))
+        .filter(|command| is_ours(command))
+        .collect();
+    let own = in_file.iter().any(|command| is_owned_by(command, app()));
+    in_file
+        .into_iter()
+        .find(|kept| !own && there(Path::new(exe_of(kept))))
+        .unwrap_or(command)
+        .to_string()
+}
+
+fn group_has(group: &Json, wanted: &dyn Fn(&str) -> bool) -> bool {
+    let Some(Json::Array(hooks)) = group.get("hooks") else {
+        return false;
+    };
+    let mut commands = hooks
+        .iter()
+        .filter_map(|hook| hook.get("command").and_then(Json::as_str));
+    commands.any(wanted)
+}
+
+/// Takes the hooks `gone` names out of one event's list, and the groups
+/// that held nothing else. Whether it took any.
+fn take_out(groups: &mut Vec<Json>, gone: &dyn Fn(&str) -> bool) -> bool {
+    let mut changed = false;
+    groups.retain_mut(|group| {
+        let Some(Json::Array(list)) = group.get_mut("hooks") else {
+            return true;
+        };
+        let count = list.len();
+        list.retain(|hook| !hook.get("command").and_then(Json::as_str).is_some_and(gone));
+        changed |= list.len() != count;
+        list.len() == count || !list.is_empty()
+    });
+    changed
 }
 
 fn parse(text: &str) -> Result<Json, String> {
@@ -225,14 +333,24 @@ fn our_group(event: &str, command: &str, hold_s: u64) -> Json {
     Json::Object(group)
 }
 
-/// settings.json's text with WinCraft's hook in every event, with
-/// timeouts long enough for this hold time; None when it is in already
-/// so. `text` None is a file not there yet.
-pub fn connect(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<String>, String> {
+/// settings.json's text with our hook in every event, once, with timeouts
+/// long enough for this hold time; None when it is in already so. `text`
+/// None is a file not there yet. `command` is this app's; the other app's
+/// stays when it works (`command_to_keep`).
+pub fn connect(
+    text: Option<&str>,
+    command: &str,
+    hold_s: u64,
+    there: &dyn Fn(&Path) -> bool,
+) -> Result<Option<String>, String> {
     let mut root = match text {
         Some(text) => parse(text)?,
         None => Json::object(),
     };
+    let command = command_to_keep(&root, command, there);
+    let command = command.as_str();
+    let kept = owner(command);
+    let is_kept = |hook: &str| kept.is_some_and(|app| is_owned_by(hook, app));
     let mut changed = false;
     let hooks = root.entry("hooks", Json::object).ok_or("no object")?;
     if !matches!(hooks, Json::Object(_)) {
@@ -242,6 +360,9 @@ pub fn connect(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<
         let Some(Json::Array(groups)) = hooks.entry(event, || Json::Array(Vec::new())) else {
             return Err(format!("its \"hooks\".\"{event}\" is not a list"));
         };
+        if groups.iter().any(|group| group_has(group, &is_kept)) {
+            changed |= take_out(groups, &|hook| is_ours(hook) && !is_kept(hook));
+        }
         let mut found = false;
         for group in groups.iter_mut() {
             let Some(Json::Array(list)) = group.get_mut("hooks") else {
@@ -281,8 +402,8 @@ pub fn connect(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<
     write_out(&root, text.is_none_or(|text| text.ends_with('\n'))).map(Some)
 }
 
-/// settings.json's text without WinCraft's hook, and without the groups
-/// and events that held only it; None when it was not in.
+/// settings.json's text without our hook, whichever app's it is, and
+/// without the groups and events that held only it; None when it was not in.
 pub fn disconnect(text: &str) -> Result<Option<String>, String> {
     let mut root = parse(text)?;
     let mut changed = false;
@@ -295,28 +416,7 @@ pub fn disconnect(text: &str) -> Result<Option<String>, String> {
             continue;
         };
         let before = groups.len();
-        let mut emptied = Vec::new();
-        for (at, group) in groups.iter_mut().enumerate() {
-            let Some(Json::Array(list)) = group.get_mut("hooks") else {
-                continue;
-            };
-            let count = list.len();
-            list.retain(|hook| {
-                !hook
-                    .get("command")
-                    .and_then(Json::as_str)
-                    .is_some_and(is_ours)
-            });
-            if list.len() != count {
-                changed = true;
-                if list.is_empty() {
-                    emptied.push(at);
-                }
-            }
-        }
-        for at in emptied.into_iter().rev() {
-            groups.remove(at);
-        }
+        changed |= take_out(groups, &is_ours);
         if groups.len() != before && groups.is_empty() {
             gone.push(event.clone());
         }
@@ -342,9 +442,14 @@ fn read(path: &Path) -> Result<Option<String>, String> {
 /// The status of the settings file at `path` for this hold time.
 pub fn status_of(path: &Path, hold_s: u64) -> Status {
     match read(path) {
-        Ok(text) => status(text.as_deref(), hold_s),
+        Ok(text) => status(text.as_deref(), hold_s, &|exe| exe.exists()),
         Err(_) => Status::Unreadable,
     }
+}
+
+/// The app whose hook is in the settings file at `path`.
+pub fn owner_of(path: &Path) -> Option<&'static App> {
+    owner_in(&read(path).ok()??)
 }
 
 /// The backup next to the settings file, made once before the first
@@ -367,15 +472,16 @@ fn save(path: &Path, text: &str, existed: bool) -> Result<(), String> {
 /// hold time. Returns whether the file changed.
 pub fn connect_file(path: &Path, exe: &Path, hold_s: u64) -> Result<bool, String> {
     let text = read(path)?;
-    let new = connect(text.as_deref(), &command_for(exe), hold_s)?;
+    let command = command_for(exe);
+    let new = connect(text.as_deref(), &command, hold_s, &|exe| exe.exists())?;
     match new {
         Some(new) => save(path, &new, text.is_some()).map(|()| true),
         None => Ok(false),
     }
 }
 
-/// Takes WinCraft's hook out of the settings file at `path`. Returns
-/// whether the file changed.
+/// Takes our hook out of the settings file at `path`, for both apps.
+/// Returns whether the file changed.
 pub fn disconnect_file(path: &Path) -> Result<bool, String> {
     let Some(text) = read(path)? else {
         return Ok(false);
@@ -387,9 +493,20 @@ pub fn disconnect_file(path: &Path) -> Result<bool, String> {
     }
 }
 
-/// The balloon after a click.
-pub fn balloon(connected: bool, result: &Result<bool, String>, path: &Path) -> String {
+/// The balloon after a click. `other` is our other app on this PC, which
+/// the connection serves too.
+pub fn balloon(
+    connected: bool,
+    result: &Result<bool, String>,
+    path: &Path,
+    other: Option<&App>,
+) -> String {
     match (result, connected) {
+        (Ok(_), false) if other.is_some() => format!(
+            "{} disconnected from Claude Code, for {} too.",
+            app().name,
+            other.map_or("", |other| other.name)
+        ),
         (Ok(_), true) => app()
             .words("WinCraft connected to Claude Code. New chats show when they ask you.")
             .into_owned(),

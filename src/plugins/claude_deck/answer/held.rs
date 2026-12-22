@@ -9,7 +9,7 @@ pub use deck_engine::card::held::*;
 
 use crate::core::claude_hold::{self, Request};
 
-/// The board on the real hold folder, unless a test gives another.
+/// The board on the real hold folders, unless a test gives another.
 #[derive(Clone, Debug)]
 pub struct Handle(Arc<Mutex<Board>>);
 
@@ -21,7 +21,7 @@ impl Handle {
 
 impl Default for Handle {
     fn default() -> Handle {
-        Handle::new(Board::new(claude_hold::folder()))
+        Handle::new(Board::over(claude_hold::folders()))
     }
 }
 

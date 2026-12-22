@@ -5,7 +5,7 @@
 
 use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -17,7 +17,7 @@ use super::tail::title_of;
 use super::turns::{context::model_of, text_of, words};
 use super::AGENT;
 use crate::host::Host;
-use crate::terminal::{live, Program, Running, Terminal, PREFIX};
+use crate::terminal::{live_in, Program, Running, Terminal, PREFIX};
 
 /// Claude Code names what started it in this variable: `cli` for a session
 /// a person uses in a terminal, `sdk-cli` for `claude -p`, `sdk-ts` and
@@ -250,10 +250,10 @@ impl Terminals {
 
     /// Reads the hook's files. A session the desktop app lists too is left
     /// to the app: `in_app` are its sessions.
-    pub fn read(&self, folder: &Path, host: &dyn Host, in_app: &[Session]) {
+    pub fn read(&self, folders: &[PathBuf], host: &dyn Host, in_app: &[Session]) {
         let in_app: HashSet<&str> = in_app.iter().map(|s| s.cli_session_id.as_str()).collect();
         let before = self.all();
-        let now = live(host, folder, AGENT)
+        let now = live_in(host, folders, AGENT)
             .into_iter()
             .filter(|terminal| !in_app.contains(terminal.session.as_str()))
             .map(|terminal| listed(terminal, &before))

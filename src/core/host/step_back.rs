@@ -1,0 +1,278 @@
+//! With Fleet running, WinCraft's deck plugin steps back: its window, its
+//! tray icon and its cards go, its hotkeys are free, and its page says why.
+//! The plugin's own switch stays as it is, and it comes back when Fleet
+//! ends.
+//!
+//! Nothing is looked for on a timer. Fleet says hello when it starts, before
+//! it registers its hotkeys; WinCraft looks for it when it starts itself,
+//! and waits on Fleet's process, which also tells of a crash. Whichever
+//! app comes first at sign-in, each makes its host window before it looks
+//! for the other, so one of them always sees the other.
+
+use windows_sys::Win32::Foundation::CloseHandle;
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    IsWindow, SendMessageTimeoutW, SMTO_ABORTIFHUNG,
+};
+
+use super::*;
+use crate::core::app::App;
+use crate::core::{clock, other_app};
+
+/// The `wparam` of `WM_APP_OTHER`: the other app started and runs the
+/// plugin that is all of it.
+const STARTED: WPARAM = 1;
+/// The other app's process ended.
+const ENDED: WPARAM = 2;
+
+/// The answers to `STARTED`; 0 is a version that does not know it.
+const BUSY: LRESULT = 1;
+const FREED: LRESULT = 2;
+
+/// How long Fleet waits for WinCraft to free the hotkeys, and how often it
+/// asks a busy one.
+const HELLO_FOR: std::time::Duration = std::time::Duration::from_secs(3);
+const HELLO_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
+/// Fleet ended: an install starts it again within this time, and the deck
+/// must not come and go.
+const BACK_AFTER_MS: u32 = 1_500;
+/// The look at a process Windows does not let us wait on.
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+/// How often hotkeys WinCraft still held are tried again, and how many times.
+const KEYS_EVERY_MS: u32 = 1_000;
+const KEYS_TRIES: u32 = 8;
+
+/// What the page of a plugin that stepped back for `other` says.
+pub(super) fn line(other: &App) -> String {
+    format!(
+        "{name} runs the chat list now. Quit {name} to use it here.",
+        name = other.name
+    )
+}
+
+/// Tells the apps that have this one's plugin among their tools that this
+/// app runs it now, and waits until they freed its hotkeys. False when one
+/// did not say so in time.
+pub(super) fn say_hello() -> bool {
+    let Some(plugin) = app().only_plugin() else {
+        return true;
+    };
+    let Some(other) = other_app::with_tool(plugin) else {
+        return true;
+    };
+    let start = std::time::Instant::now();
+    loop {
+        let window = other_app::host_window(other);
+        if window.is_null() {
+            return true;
+        }
+        let mut answer = 0usize;
+        let sent = unsafe {
+            SendMessageTimeoutW(
+                window,
+                WM_APP_OTHER,
+                STARTED,
+                0,
+                SMTO_ABORTIFHUNG,
+                HELLO_FOR.as_millis() as u32,
+                &mut answer,
+            )
+        };
+        let answer = if sent == 0 { BUSY } else { answer as LRESULT };
+        if answer != BUSY {
+            log::info!(
+                "{} {}",
+                other.name,
+                if answer == FREED {
+                    "stepped back"
+                } else {
+                    "is of a version that does not step back"
+                }
+            );
+            return true;
+        }
+        if start.elapsed() >= HELLO_FOR {
+            log::warn!("{} did not free its hotkeys in time", other.name);
+            return false;
+        }
+        std::thread::sleep(HELLO_EVERY);
+    }
+}
+
+/// Tells the host when this process ended, from a thread of its own.
+fn watch(process: u32, window: isize) {
+    let host = HOST_HWND.load(Ordering::Relaxed);
+    let watcher = std::thread::Builder::new().name("other-app".to_string());
+    let started = watcher.spawn(move || {
+        let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, process) };
+        if handle.is_null() {
+            while unsafe { IsWindow(window as HWND) } != 0 {
+                std::thread::sleep(LOOK_EVERY);
+            }
+        } else {
+            unsafe {
+                WaitForSingleObject(handle, INFINITE);
+                CloseHandle(handle);
+            }
+        }
+        unsafe { PostMessageW(host as HWND, WM_APP_OTHER, ENDED, process as LPARAM) };
+    });
+    if let Err(err) = started {
+        log::error!("cannot wait for the other app to end: {err}");
+    }
+}
+
+impl Host {
+    /// Brings the plugins in line with the other app: a plugin steps back
+    /// while the app that is all of it runs, and comes back after it.
+    /// Returns whether one did either.
+    pub(super) fn look_for_the_other_app(&mut self) -> bool {
+        let mut changed = false;
+        for index in 0..self.plugins.slots.len() {
+            let id = self.plugins.slots[index].plugin.metadata().id;
+            let Some(other) = other_app::alone(id) else {
+                continue;
+            };
+            let window = other_app::host_window(other);
+            let process = other_app::pid_of(window);
+            // 0 too for a window that went between the two looks.
+            if process == 0 {
+                self.watched = 0;
+                changed |= self.plugins.come_back(index);
+                continue;
+            }
+            if self.watched != process {
+                self.watched = process;
+                watch(process, window as isize);
+            }
+            let was_on = self.plugins.is_switched_on(index);
+            if self.plugins.step_back(index) {
+                changed = true;
+                if was_on && told_today_first(&told_path()) {
+                    notify(app().name, &line(other));
+                }
+            }
+        }
+        changed
+    }
+
+    /// `look_for_the_other_app`, for a host that already shows itself.
+    fn other_app_changed(&mut self) {
+        if self.look_for_the_other_app() {
+            self.show_warnings();
+            self.publish();
+        }
+    }
+
+    /// Hotkeys the other app still held when this one started.
+    fn try_keys_again(&mut self) {
+        self.keys_tries += 1;
+        let last = self.keys_tries >= KEYS_TRIES;
+        if self.plugins.try_keys_again(last) || last {
+            unsafe { KillTimer(self.hwnd, KEYS_TIMER) };
+            self.show_warnings();
+            self.publish();
+        }
+    }
+
+    pub(super) fn keys_come_later(&mut self) {
+        self.plugins.taken_quietly = true;
+        unsafe { SetTimer(self.hwnd, KEYS_TIMER, KEYS_EVERY_MS, None) };
+    }
+}
+
+/// `WM_APP_OTHER`: the other app started or ended.
+pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if wparam == ENDED {
+        unsafe { SetTimer(hwnd, OTHER_TIMER, BACK_AFTER_MS, None) };
+        return 0;
+    }
+    if wparam != STARTED {
+        return 0;
+    }
+    let ready = HOST.with(|cell| cell.try_borrow().map(|host| host.is_some()));
+    match ready {
+        // Still starting: it looks for the other app itself in a moment.
+        Ok(false) => BUSY,
+        Ok(true) => {
+            with_host(Host::other_app_changed);
+            FREED
+        }
+        Err(_) => {
+            with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_changed);
+            BUSY
+        }
+    }
+}
+
+/// The look at the end of the start.
+pub(super) fn look() {
+    with_host(Host::other_app_changed);
+}
+
+/// The look some time after the other app ended.
+pub(super) fn on_other_timer(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
+    unsafe { KillTimer(hwnd, OTHER_TIMER) };
+    with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_changed);
+}
+
+pub(super) fn on_keys_timer() {
+    let _ = HOST.with(|cell| run_unless_busy(cell, Host::try_keys_again));
+}
+
+/// The day the notice was shown last, so it shows once a day.
+fn told_path() -> PathBuf {
+    config::data_dir().join(format!("{}.json", instance::name("stepped_back")))
+}
+
+fn told_today_first(path: &std::path::Path) -> bool {
+    let day = crate::core::claude_usage::local_slot(clock::now_ms()).0;
+    let known = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|told| told.get("day")?.as_i64());
+    if known == Some(i64::from(day)) {
+        return false;
+    }
+    let text = serde_json::json!({ "day": day }).to_string();
+    if let Err(err) = config::write_atomic(path, &text) {
+        log::warn!("could not note the day of a notice: {err}");
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_notice_shows_once_a_day() {
+        let dir = std::env::temp_dir().join(format!("wincraft-told-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("stepped_back.json");
+        assert!(told_today_first(&path));
+        assert!(!told_today_first(&path));
+        std::fs::write(&path, r#"{"day":3}"#).unwrap();
+        assert!(told_today_first(&path), "another day");
+        std::fs::write(&path, "broken").unwrap();
+        assert!(told_today_first(&path));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_hello_before_the_host_is_ready_is_not_answered_as_done() {
+        let answer = on_message(std::ptr::null_mut(), WM_APP_OTHER, STARTED, 0);
+        assert_eq!(answer, BUSY);
+        assert_eq!(on_message(std::ptr::null_mut(), WM_APP_OTHER, 9, 0), 0);
+    }
+
+    #[test]
+    fn the_line_names_the_app_that_runs_the_list() {
+        assert_eq!(
+            line(&crate::FLEET),
+            "Fleet runs the chat list now. Quit Fleet to use it here."
+        );
+    }
+}

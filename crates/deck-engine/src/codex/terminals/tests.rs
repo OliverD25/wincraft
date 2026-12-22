@@ -74,7 +74,7 @@ impl Made {
     fn codex(&self) -> Codex {
         let places = Places {
             home: Some(self.home.0.clone()),
-            terminals: Some(terminals_in(&self.home.0)),
+            terminals: vec![terminals_in(&self.home.0)],
         };
         Codex::new(places, self.host.clone())
     }

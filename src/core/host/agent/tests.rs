@@ -19,6 +19,8 @@ pub(super) struct Fake {
     pressed: Vec<String>,
     /// A set that does not stick, to see verify fail.
     pub(super) deaf: bool,
+    /// The other app that runs every plugin now.
+    run_by: Option<&'static str>,
     /// ClaudeDeck's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
 }
@@ -144,6 +146,7 @@ pub(super) fn fake() -> Fake {
         ran: Vec::new(),
         pressed: Vec::new(),
         deaf: false,
+        run_by: None,
         icons: BTreeMap::new(),
     }
 }
@@ -162,6 +165,7 @@ impl Target for Fake {
                 id: id.clone(),
                 name: name.clone(),
                 on: *on,
+                run_by: self.run_by,
             })
             .collect()
     }
@@ -302,6 +306,28 @@ fn reads_list_plugins_commands_settings_and_hotkeys() {
     assert_eq!(hotkey["data"]["keys"], "Win+Alt+Q");
     let all = ask(&mut target, "hotkey.get", "bitwarden", None, false).reply;
     assert_eq!(all["data"]["hotkeys"][0]["name"], "bitwarden.search");
+}
+
+#[test]
+fn a_plugin_fleet_runs_now_says_so_and_runs_nothing_here() {
+    let mut target = fake();
+    target.run_by = Some("Fleet");
+    let plugins = ask(&mut target, "plugin.list", "", None, false).reply;
+    assert_eq!(plugins["data"]["plugins"][0]["on"], true);
+    assert_eq!(plugins["data"]["plugins"][0]["run_by"], "Fleet");
+    assert!(plugins["data"]["plugins"][1].get("run_by").is_none());
+    let commands = ask(&mut target, "cmd.list", "", None, false).reply;
+    assert_eq!(commands["data"]["commands"][0]["available"], false);
+    for (action, name) in [
+        ("cmd.run", "bitwarden.sync-vault"),
+        ("setting.press", "bitwarden.sync_now"),
+    ] {
+        let reply = ask(&mut target, action, name, None, false).reply;
+        assert_eq!(exit_of(&reply), Exit::Failed, "{action}");
+        let said = reply["error"]["message"].as_str().unwrap();
+        assert!(said.starts_with("Fleet runs "), "{said}");
+    }
+    assert!(target.ran.is_empty() && target.pressed.is_empty());
 }
 
 #[test]

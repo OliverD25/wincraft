@@ -992,7 +992,7 @@ fn status_mark(ui: &mut Ui, state: &HotkeyState) {
         HotkeyState::Registered => {
             painter.circle_filled(rect.center(), 3.0, tokens.success);
         }
-        HotkeyState::PluginOff => {
+        HotkeyState::PluginOff | HotkeyState::NotUsed => {
             painter.circle_filled(rect.center(), 3.0, tokens.text_disabled);
         }
     }

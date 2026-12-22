@@ -77,7 +77,7 @@ fn list(
         let Some(plugin) = snapshot.plugins.iter().find(|plugin| plugin.id == card.id) else {
             return;
         };
-        let mut enabled = plugin.enabled;
+        let mut enabled = plugin.switched_on();
         if toggle::toggle(ui, &mut enabled).changed() {
             to_host.send(HostRequest::SetPluginEnabled {
                 id: plugin.id.clone(),
@@ -93,7 +93,7 @@ fn list(
         Activation::Open => state.open_plugin = Some(plugin.id.clone()),
         Activation::Toggle => to_host.send(HostRequest::SetPluginEnabled {
             id: plugin.id.clone(),
-            enabled: !plugin.enabled,
+            enabled: !plugin.switched_on(),
         }),
     }
 }
@@ -122,7 +122,7 @@ fn detail(
         let meta = meta(&plugin.version, &plugin.author);
         page::page_header(ui, &plugin.name, Some(&meta), &plugin.description, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
-            let mut enabled = plugin.enabled;
+            let mut enabled = plugin.switched_on();
             if toggle::toggle(ui, &mut enabled).changed() {
                 to_host.send(HostRequest::SetPluginEnabled {
                     id: plugin.id.clone(),
@@ -215,7 +215,9 @@ fn hotkey_row(
     let tokens = Tokens::get(ui.ctx());
     // The id the host gives this action on the Hotkeys page.
     let id = format!("{}.{}", plugin.id, info.action);
-    let (status, colour) = if info.registered {
+    let (status, colour) = if plugin.stepped_back {
+        ("not used now", tokens.text_secondary)
+    } else if info.registered {
         ("registered", tokens.success)
     } else {
         ("taken by another app", tokens.warning)
@@ -267,6 +269,7 @@ mod tests {
             category: category.to_string(),
             icon: None,
             enabled,
+            stepped_back: false,
             config_path: Default::default(),
             hotkeys: Vec::new(),
             fields: Vec::new(),

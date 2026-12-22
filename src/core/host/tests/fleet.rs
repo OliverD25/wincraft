@@ -169,3 +169,37 @@ fn its_commands_are_the_ones_it_can_run() {
         }
     });
 }
+
+/// After "Copy from WinCraft" the files are new; the host takes the theme,
+/// the hotkeys and the settings from them without a restart of the deck.
+#[test]
+fn it_goes_on_with_the_files_a_copy_put_in_place() {
+    let data = Scratch::new("copied-files");
+    let (log, keyboard) = (diary(), FakeKeys::default());
+    let (mut host, ui) = test_host(
+        vec![fake("claude_deck", "Fleet", "Win+Alt+F1", &log)],
+        &keyboard,
+        &data,
+    );
+    read(&log);
+    let write = |name: &str, text: &str| {
+        config::write_atomic(&data.0.join(name), text).unwrap();
+    };
+    write(
+        "plugins/claude_deck.json",
+        r#"{"hotkeys": {"go": "Win+Alt+F9"}, "settings": {"level": 7}}"#,
+    );
+    write(
+        "config.json",
+        r#"{"start_with_windows": true, "theme": "paper"}"#,
+    );
+    host.take_replaced_files("claude_deck");
+    assert_eq!(read(&log), [r#"settings claude_deck {"level":7}"#]);
+    assert_eq!(keyboard.held(), ["Win+Alt+F9"]);
+    assert_eq!(host.config.theme, config::ThemeName::Paper);
+    assert!(!host.config.start_with_windows, "only what a copy brings");
+    assert!(data.saved("claude_deck").enabled);
+    assert!(ui
+        .try_iter()
+        .any(|command| matches!(command, UiCommand::ThemeChanged)));
+}

@@ -73,8 +73,9 @@ fn the_hook_waits_up_to_the_hold_and_then_gives_up_quietly() {
         "t2",
         Duration::from_millis(120),
         Duration::from_millis(20),
+        || true,
     );
-    assert_eq!(got, None);
+    assert_eq!(got, Waited::Nobody);
     assert!(start.elapsed() >= Duration::from_millis(120));
     assert!(!waiting(&dir, "t2"), "the request is gone after the wait");
     assert_eq!(answer(&dir, "t2", &Reply::Allow), Sent::TooLate);
@@ -92,12 +93,46 @@ fn the_hook_waits_up_to_the_hold_and_then_gives_up_quietly() {
         "t3",
         Duration::from_secs(5),
         Duration::from_millis(10),
+        || true,
     );
-    assert_eq!(got, Some(Reply::Deny));
+    assert_eq!(got, Waited::Answered(Reply::Deny));
     assert_eq!(writer.join().unwrap(), Sent::Taken);
     assert!(!waiting(&dir, "t3"));
     assert!(!reply_path(&dir, "t3").exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_hook_whose_app_is_gone_stops_waiting_at_once_and_keeps_the_request() {
+    let dir = scratch("gone");
+    let look = Duration::from_millis(5);
+    write_request(&dir, &request("t4")).unwrap();
+    let start = Instant::now();
+    let mut looks = 0;
+    let got = wait(&dir, "t4", Duration::from_secs(60), look, || {
+        looks += 1;
+        looks < 4
+    });
+    assert_eq!(got, Waited::AppGone);
+    assert!(start.elapsed() < Duration::from_secs(10));
+    assert!(waiting(&dir, "t4"), "another app can still hold it");
+    // The answer of an app that ended right after it counts.
+    assert_eq!(answer(&dir, "t4", &Reply::Allow), Sent::Taken);
+    let got = wait(&dir, "t4", Duration::from_secs(60), look, || false);
+    assert_eq!(got, Waited::Answered(Reply::Allow));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_request_is_found_in_the_folder_of_either_app() {
+    let (one, two) = (scratch("one"), scratch("two"));
+    write_request(&two, &request("t5")).unwrap();
+    let dirs = [one.clone(), two.clone()];
+    assert_eq!(folder_of(&dirs, "t5"), Some(&two));
+    assert_eq!(folder_of(&dirs, "t6"), None);
+    for dir in dirs {
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 #[test]

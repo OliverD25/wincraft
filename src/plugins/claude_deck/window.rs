@@ -350,6 +350,8 @@ impl PluginWindow for DeckWindow {
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());
             let mut clicked = None;
+            let copy_asks = shared.copy_asks && !settings.mini;
+            let mut chosen = None;
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE.fill(tokens.window_bg))
                 .show(ui, |ui| {
@@ -372,6 +374,10 @@ impl PluginWindow for DeckWindow {
                     let top = Rect::from_min_size(full.min, vec2(full.width(), header::HEIGHT));
                     clicked = header::show(ui, top, &counts, &settings, &tokens, &mut state.quick);
                     let rest = Rect::from_min_max(pos2(full.left(), top.bottom()), full.max);
+                    if copy_asks {
+                        chosen = super::copy::page::show(ui, rest, &tokens);
+                        return;
+                    }
                     news::draw::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
             if !settings.mini {
@@ -386,14 +392,26 @@ impl PluginWindow for DeckWindow {
                 state.keyboard = false;
                 state.keyboard_coming = None;
             }
-            let asked = news::keys::keys(
-                ui,
-                &lines,
-                &mut state,
-                &to_host,
-                menu_was_open,
-                (now, settings.mini),
-            );
+            match chosen {
+                Some(super::copy::page::Choice::Copy) => to_host.send(HostRequest::PressButton {
+                    plugin: ID.to_string(),
+                    key: super::copy::KEY.to_string(),
+                }),
+                Some(super::copy::page::Choice::Empty) => super::copy::start_empty(&mut shared),
+                None => {}
+            }
+            let asked = if copy_asks {
+                super::copy::page::keys(ui)
+            } else {
+                news::keys::keys(
+                    ui,
+                    &lines,
+                    &mut state,
+                    &to_host,
+                    menu_was_open,
+                    (now, settings.mini),
+                )
+            };
             if asked.give_back {
                 give_back(&mut state, &to_host);
             }

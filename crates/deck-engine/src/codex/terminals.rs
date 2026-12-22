@@ -4,14 +4,14 @@
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::rollout::Rollout;
 use super::tail::HEAD_WINDOW;
 use super::AGENT;
 use crate::host::Host;
-use crate::terminal::{live, Program, Running, Terminal};
+use crate::terminal::{live_in, Program, Running, Terminal};
 
 /// The program's name, and the package a Node install runs.
 const PROGRAM: &str = "codex";
@@ -65,8 +65,8 @@ impl Terminals {
     }
 
     /// Reads the hook's files.
-    pub fn read(&self, folder: &Path, host: &dyn Host) {
-        let now = live(host, folder, AGENT);
+    pub fn read(&self, folders: &[PathBuf], host: &dyn Host) {
+        let now = live_in(host, folders, AGENT);
         let runs = |session: &str| now.iter().any(|known| known.session == session);
         let mut ended = lock(&self.ended);
         for gone in self.all().iter().filter(|known| !runs(&known.session)) {

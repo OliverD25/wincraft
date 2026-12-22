@@ -8,6 +8,8 @@ use windows_sys::Win32::System::RemoteDesktop::{
     WTS_SESSIONSTATE_LOCK,
 };
 
+use crate::core::instance;
+
 /// No key or mouse input for this long counts as away.
 pub const AWAY_IDLE_MS: u64 = 120_000;
 
@@ -17,9 +19,19 @@ pub fn is_away(locked: bool, idle_ms: u64) -> bool {
     locked || idle_ms >= AWAY_IDLE_MS
 }
 
+/// Held questions in a test instance, whatever the user does now: they count
+/// as here, not in a chat, and Windows as not asking for quiet. For
+/// `tools/two-apps-test.ps1`, which must give the same result on every run.
+const ANY_TIME_FLAG: &str = "--hold-any-time";
+
+/// Whether this is a test instance started to hold questions at any time.
+pub fn hold_any_time() -> bool {
+    instance::is_test() && std::env::args().any(|arg| arg == ANY_TIME_FLAG)
+}
+
 /// Whether the user is away from the PC now.
 pub fn user_away() -> bool {
-    is_away(session_locked(), crate::core::clock::input_idle_ms())
+    !hold_any_time() && is_away(session_locked(), crate::core::clock::input_idle_ms())
 }
 
 /// Whether this Windows session is locked. False when Windows cannot
