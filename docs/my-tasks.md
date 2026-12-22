@@ -384,7 +384,7 @@ you saw.
 <a id="t118"></a>
 ### 118. Bring Fleet back: Defender removed it by mistake (about 5 minutes)
 
-- **State:** Ready. Checked 2026-12-22, 22:37: `fleet.exe` 0.6.1 is in Defender's quarantine since 22:36.
+- **State:** Ready. Checked 2026-12-22, 22:40: not back yet. The list you see now is WinCraft's own.
 - **You do:** restore Fleet in Windows Security, then report the false alarm to Microsoft.
 - **Next:** Part A, step 1
 - **Kind:** click · **Added:** 2026-12-22 (PC)
@@ -397,8 +397,8 @@ you saw.
 - [ ] 1. Open the Start menu, type "Windows Security", press `Enter`.
 - [ ] 2. Click **Virus & threat protection**, then **Protection history**.
 - [ ] 3. Click the entry of 2026-12-22, 22:36. Its affected items must name
-   `AppData\Local\Programs\Fleet\fleet.exe`. Leave the two entries of 20:38 with
-   `Temp\fleet-update-test` alone: they are old test copies.
+   `AppData\Local\Programs\Fleet\fleet.exe`. Leave every entry with
+   `Temp` in its path alone: these are test copies (20:38 and 22:39).
 - [ ] 4. Click **Actions**, then **Restore** (or **Allow on device**, when only that is
    there). Answer the Windows question with **Yes**.
 - [ ] 5. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs with your
@@ -430,6 +430,8 @@ you saw.
 - **Why:** Defender guesses with machine learning that an unsigned, new program with
   hotkeys and an own updater is bad. It removed WinCraft three times the same way. An
   agent does not change security settings, so the restore is yours.
+- **History:** 2026-12-22: Defender got new rules at 22:29 (1.467.125.0). Six minutes later it removed
+  Fleet, and at 22:39 also a fresh download of the same release.
 - **Agent can check:** the file is there and its SHA-256 equals the one above.
 
 </details>
