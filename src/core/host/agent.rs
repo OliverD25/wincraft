@@ -262,7 +262,7 @@ fn cmd_list(target: &dyn Target) -> Value {
             let on = plugins
                 .iter()
                 .find(|plugin| plugin.id == owner)
-                .is_none_or(|plugin| plugin.works() || is_toggle(entry.id));
+                .is_none_or(|plugin| plugin.works() || is_host(entry.id));
             json!({
                 "name": entry.full_name,
                 "label": entry.label,
@@ -274,8 +274,9 @@ fn cmd_list(target: &dyn Target) -> Value {
     json!({ "commands": commands })
 }
 
-fn is_toggle(id: CommandId) -> bool {
-    matches!(id, CommandId::Host(HostCommand::TogglePlugin(_)))
+/// The app's own commands, a plugin's switch too, run while a plugin is off.
+fn is_host(id: CommandId) -> bool {
+    matches!(id, CommandId::Host(_))
 }
 
 /// Why the door does not run a command, if it does not.
@@ -332,7 +333,8 @@ fn cmd_run(target: &mut dyn Target, request: &Request) -> Outcome {
         return plugin_switch(target, request, &owner, !on);
     }
     let owner = owner_of(name);
-    if let Some(plugin) = target.plugins().into_iter().find(|p| p.id == owner) {
+    let mut plugins = target.plugins().into_iter();
+    if let Some(plugin) = plugins.find(|p| p.id == owner && !is_host(entry.id)) {
         if let Some((message, hint)) = plugin.stopped("run it again") {
             return Outcome::reply(agent_door::failed(action, &message, &hint));
         }

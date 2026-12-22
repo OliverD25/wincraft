@@ -203,3 +203,30 @@ fn it_goes_on_with_the_files_a_copy_put_in_place() {
         .try_iter()
         .any(|command| matches!(command, UiCommand::ThemeChanged)));
 }
+
+/// The app and its one tool are both called `fleet`: the door must still
+/// tell the app's own names from the tool's.
+#[test]
+fn an_agent_reaches_the_tools_settings_and_the_apps_own() {
+    use crate::core::host::agent::Target;
+    use serde_json::json;
+    use std::collections::BTreeSet;
+    in_fleet("fleet-names", |mut host, _ui| {
+        let settings = host.settings();
+        let mut names = BTreeSet::new();
+        for name in settings.iter().map(|entry| &entry.full_name) {
+            assert!(names.insert(name.clone()), "two settings are called {name}");
+        }
+        for name in Target::commands(&host)
+            .into_iter()
+            .map(|entry| entry.full_name)
+        {
+            assert!(names.insert(name.clone()), "two things are called {name}");
+        }
+        assert!(host.setting("fleet.mode").is_some(), "the app's own");
+        assert_eq!(host.setting("fleet.stay_on_top"), Some(json!(true)));
+        Target::set_setting(&mut host, "fleet.stay_on_top", json!(false)).unwrap();
+        assert_eq!(host.setting("fleet.stay_on_top"), Some(json!(false)));
+        assert!(Target::set_setting(&mut host, "fleet.agent_door", json!(false)).is_err());
+    });
+}

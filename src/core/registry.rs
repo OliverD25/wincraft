@@ -115,6 +115,16 @@ const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 7] = [
     ),
 ];
 
+/// The key of a setting the app itself owns, out of its full name. In Fleet
+/// the app and its one tool share the id `fleet`, so the id does not tell.
+pub fn host_setting(name: &str) -> Option<&str> {
+    let key = name.strip_prefix(app().id)?.strip_prefix('.')?;
+    HOST_SETTINGS
+        .iter()
+        .any(|(own, ..)| *own == key)
+        .then_some(key)
+}
+
 /// `HOST_SETTINGS` as registry entries.
 pub fn host_settings() -> Vec<SettingEntry> {
     HOST_SETTINGS
