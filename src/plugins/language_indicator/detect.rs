@@ -18,9 +18,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     RegisterWindowMessageW, HSHELL_LANGUAGE, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 
+use crate::core::app::Name;
 use crate::core::wide;
 
-pub(crate) const CLASS_NAME: &str = "WinCraftLanguageShellHook";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("LanguageShellHook"));
 
 /// A change of input language worth showing.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -123,7 +124,7 @@ pub struct ShellHook {
 impl ShellHook {
     pub fn create() -> Result<Self, String> {
         let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
-        let name = wide(CLASS_NAME);
+        let name = wide(&CLASS_NAME);
         let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
         class.lpfnWndProc = Some(shell_proc);
         class.hInstance = hinstance;

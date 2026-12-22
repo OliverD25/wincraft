@@ -18,12 +18,13 @@ use windows_sys::Win32::Networking::WinSock::{
     NL_NETWORK_CONNECTIVITY_HINT,
 };
 
+use crate::core::app::Name;
 use crate::core::sha256;
 use crate::core::update::{self, Fetch, NEW_EXE};
 use crate::store::github::{self, Release};
 
-pub const STAGED_EXE: &str = "wincraft.staged.exe";
-pub const RECORD: &str = "wincraft.staged.json";
+pub static STAGED_EXE: Name = Name::new(|app| app.file("staged.exe"));
+pub static RECORD: Name = Name::new(|app| app.file("staged.json"));
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Record {
@@ -32,7 +33,7 @@ struct Record {
 }
 
 fn record(dir: &Path) -> Option<Record> {
-    let text = fs::read_to_string(dir.join(RECORD)).ok()?;
+    let text = fs::read_to_string(dir.join(&*RECORD)).ok()?;
     serde_json::from_str(&text).ok()
 }
 
@@ -46,7 +47,7 @@ pub fn stage(
 ) -> Result<(), String> {
     remove(dir);
     let (_, sha256) =
-        update::download_as(release, dir, STAGED_EXE, fetch, local_fake, &mut |_, _| {
+        update::download_as(release, dir, &STAGED_EXE, fetch, local_fake, &mut |_, _| {
             true
         })?;
     let text = serde_json::to_string(&Record {
@@ -54,7 +55,7 @@ pub fn stage(
         sha256,
     })
     .map_err(|err| err.to_string())?;
-    if let Err(err) = fs::write(dir.join(RECORD), text) {
+    if let Err(err) = fs::write(dir.join(&*RECORD), text) {
         remove(dir);
         return Err(format!("cannot write {RECORD}: {err}"));
     }
@@ -65,7 +66,7 @@ pub fn stage(
 /// the record and looks for the file, without hashing it.
 pub fn staged_tag(dir: &Path) -> Option<String> {
     let record = record(dir)?;
-    dir.join(STAGED_EXE).is_file().then_some(record.tag)
+    dir.join(&*STAGED_EXE).is_file().then_some(record.tag)
 }
 
 /// The staged file for `tag`, renamed to `wincraft.new.exe` for the swap,
@@ -74,7 +75,7 @@ pub fn staged_tag(dir: &Path) -> Option<String> {
 /// then downloads as it always did.
 pub fn take(dir: &Path, tag: &str) -> Option<PathBuf> {
     let record = record(dir)?;
-    let staged = dir.join(STAGED_EXE);
+    let staged = dir.join(&*STAGED_EXE);
     let matches =
         record.tag == tag && sha256::of_file(&staged).is_ok_and(|actual| actual == record.sha256);
     if !matches {
@@ -85,10 +86,10 @@ pub fn take(dir: &Path, tag: &str) -> Option<PathBuf> {
         remove(dir);
         return None;
     }
-    let new = dir.join(NEW_EXE);
+    let new = dir.join(&*NEW_EXE);
     let _ = fs::remove_file(&new);
     let moved = fs::rename(&staged, &new);
-    let _ = fs::remove_file(dir.join(RECORD));
+    let _ = fs::remove_file(dir.join(&*RECORD));
     match moved {
         Ok(()) => Some(new),
         Err(err) => {
@@ -101,7 +102,7 @@ pub fn take(dir: &Path, tag: &str) -> Option<PathBuf> {
 
 /// Deletes the staged file and its record, if there are any.
 pub fn remove(dir: &Path) {
-    for name in [STAGED_EXE, RECORD] {
+    for name in [&*STAGED_EXE, &*RECORD] {
         let _ = fs::remove_file(dir.join(name));
     }
 }
@@ -184,7 +185,7 @@ mod tests {
     fn release(tag: &str) -> Release {
         Release {
             tag: tag.to_string(),
-            assets: [EXE_ASSET, SUMS_ASSET]
+            assets: [&*EXE_ASSET, SUMS_ASSET]
                 .iter()
                 .map(|name| Asset {
                     name: name.to_string(),
@@ -224,8 +225,11 @@ mod tests {
         .unwrap();
         assert_eq!(staged_tag(&dir).as_deref(), Some("v9.0.0"));
         assert_eq!(take(&dir, "v9.0.1"), None, "another release");
-        assert!(!dir.join(STAGED_EXE).exists(), "the stale file is deleted");
-        assert!(!dir.join(RECORD).exists());
+        assert!(
+            !dir.join(&*STAGED_EXE).exists(),
+            "the stale file is deleted"
+        );
+        assert!(!dir.join(&*RECORD).exists());
 
         stage(
             &release("v9.0.0"),
@@ -235,9 +239,9 @@ mod tests {
         )
         .unwrap();
         let new = take(&dir, "v9.0.0").expect("the staged file");
-        assert_eq!(new, dir.join(NEW_EXE));
+        assert_eq!(new, dir.join(&*NEW_EXE));
         assert_eq!(fs::read(&new).unwrap(), b"nine");
-        assert!(!dir.join(STAGED_EXE).exists() && !dir.join(RECORD).exists());
+        assert!(!dir.join(&*STAGED_EXE).exists() && !dir.join(&*RECORD).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -251,10 +255,10 @@ mod tests {
             false,
         )
         .unwrap();
-        fs::write(dir.join(STAGED_EXE), b"tampered").unwrap();
+        fs::write(dir.join(&*STAGED_EXE), b"tampered").unwrap();
         assert_eq!(take(&dir, "v9.0.0"), None);
-        assert!(!dir.join(STAGED_EXE).exists());
-        assert!(!dir.join(NEW_EXE).exists());
+        assert!(!dir.join(&*STAGED_EXE).exists());
+        assert!(!dir.join(&*NEW_EXE).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -269,7 +273,7 @@ mod tests {
         );
         assert!(err.is_err());
         assert_eq!(staged_tag(&dir), None);
-        assert!(!dir.join(STAGED_EXE).exists());
+        assert!(!dir.join(&*STAGED_EXE).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -291,7 +295,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(staged_tag(&dir).as_deref(), Some("v9.1.0"));
-        assert_eq!(fs::read(dir.join(STAGED_EXE)).unwrap(), b"ninety");
+        assert_eq!(fs::read(dir.join(&*STAGED_EXE)).unwrap(), b"ninety");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -309,7 +313,7 @@ mod tests {
         assert_eq!(staged_tag(&dir).as_deref(), Some("v9.0.0"), "still newer");
         tidy(&dir, "9.0.0");
         assert_eq!(staged_tag(&dir), None, "installed now");
-        assert!(!dir.join(STAGED_EXE).exists());
+        assert!(!dir.join(&*STAGED_EXE).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 

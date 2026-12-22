@@ -13,9 +13,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
+use crate::core::app::Name;
 use crate::core::wide;
 
-pub(crate) const CLASS_NAME: &str = "WinCraftDimOverlay";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("DimOverlay"));
 const HOVER_TIMER_ID: usize = 1;
 const HOVER_TIMER_MS: u32 = 100;
 /// Window extra slot 0 holds the HMONITOR this overlay covers.
@@ -42,7 +43,7 @@ impl Overlay {
                     | WS_EX_TOPMOST
                     | WS_EX_TOOLWINDOW
                     | WS_EX_NOACTIVATE,
-                wide(CLASS_NAME).as_ptr(),
+                wide(&CLASS_NAME).as_ptr(),
                 wide("").as_ptr(),
                 WS_POPUP,
                 rect.left,
@@ -127,7 +128,7 @@ fn ensure_class() -> Option<()> {
     if CLASS_REGISTERED.load(Ordering::Relaxed) {
         return Some(());
     }
-    let name = wide(CLASS_NAME);
+    let name = wide(&CLASS_NAME);
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(overlay_proc);
     class.hInstance = unsafe { GetModuleHandleW(std::ptr::null()) };

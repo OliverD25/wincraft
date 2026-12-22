@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
+use crate::core::app::Name;
 use crate::core::open_timing::{self, OpenStep};
 use crate::core::theme;
 use crate::core::traits::{PluginWindow, WindowFrame};
@@ -61,7 +62,7 @@ fn run(
     // handle, which the host needs for SetForegroundWindow and to switch off the
     // system frame. It starts hidden so the first press of the hotkey is instant.
     let viewport = egui::ViewportBuilder::default()
-        .with_title(TITLE)
+        .with_title(&*TITLE)
         .with_visible(false)
         .with_decorations(false)
         .with_transparent(true)
@@ -82,7 +83,7 @@ fn run(
     };
 
     let result = eframe::run_native(
-        TITLE,
+        &TITLE,
         options,
         Box::new(move |cc| {
             to_ui.attach(cc.egui_ctx.clone());
@@ -152,7 +153,7 @@ struct App {
 }
 
 /// The title of the palette window and of the Settings window.
-pub(crate) const TITLE: &str = "WinCraft";
+pub(crate) static TITLE: Name = Name::new(|app| app.name.to_string());
 
 fn motion_id() -> egui::Id {
     egui::Id::new("wincraft-palette-motion")

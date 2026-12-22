@@ -21,6 +21,7 @@ use windows_sys::Win32::System::Registry::{
 };
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
+use crate::core::app::Name;
 use crate::core::session::StartKind;
 use crate::core::{decode_console, install, instance, wide};
 
@@ -31,8 +32,8 @@ pub use health::note_instance_lock;
 use health::Queried;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-pub(crate) const VALUE_NAME: &str = "WinCraft";
-pub(crate) const TASK_NAME: &str = "WinCraft";
+pub(crate) static VALUE_NAME: Name = Name::new(|app| app.name.to_string());
+pub(crate) static TASK_NAME: Name = Name::new(|app| app.name.to_string());
 
 /// The command line Windows gives WinCraft when it starts it again after an
 /// update. The program's own name is not part of it.
@@ -72,7 +73,7 @@ fn write_run_value(exe: &Path) -> Result<(), String> {
     let status = unsafe {
         RegSetValueExW(
             key,
-            wide(&instance::name(VALUE_NAME)).as_ptr(),
+            wide(&instance::name(&VALUE_NAME)).as_ptr(),
             0,
             REG_SZ,
             command.as_ptr() as *const u8,
@@ -90,7 +91,7 @@ fn write_run_value(exe: &Path) -> Result<(), String> {
 /// Whether there was a value to remove.
 fn remove_run_value() -> Result<bool, String> {
     let key = open(true).ok_or_else(|| "cannot open the Run registry key".to_string())?;
-    let status = unsafe { RegDeleteValueW(key, wide(&instance::name(VALUE_NAME)).as_ptr()) };
+    let status = unsafe { RegDeleteValueW(key, wide(&instance::name(&VALUE_NAME)).as_ptr()) };
     unsafe { RegCloseKey(key) };
     match status {
         ERROR_SUCCESS => Ok(true),
@@ -101,7 +102,7 @@ fn remove_run_value() -> Result<bool, String> {
 }
 
 fn task_name() -> String {
-    instance::name(TASK_NAME)
+    instance::name(&TASK_NAME)
 }
 
 struct Ran {
@@ -663,9 +664,9 @@ mod tests {
 
     #[test]
     fn a_test_instance_gets_its_own_task_name() {
-        assert_eq!(instance::with_suffix(TASK_NAME, ""), "WinCraft");
+        assert_eq!(instance::with_suffix(&TASK_NAME, ""), "WinCraft");
         assert_eq!(
-            instance::with_suffix(TASK_NAME, "rmtest"),
+            instance::with_suffix(&TASK_NAME, "rmtest"),
             "WinCraft.rmtest"
         );
     }

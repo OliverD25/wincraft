@@ -4,6 +4,7 @@ pub mod agent_describe;
 pub mod agent_door;
 pub mod agents;
 pub mod animations;
+pub mod app;
 pub mod app_names;
 pub mod appid;
 pub mod attention;

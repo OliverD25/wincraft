@@ -56,7 +56,7 @@ fn a_junk_redirect_is_an_error() {
 
 #[test]
 fn a_release_known_by_its_tag_downloads_from_the_fixed_addresses() {
-    let release = release_from_tag("v0.20.69", RELEASES_PAGE_LATEST, None);
+    let release = release_from_tag("v0.20.69", &RELEASES_PAGE_LATEST, None);
     let urls: Vec<&str> = release.assets.iter().map(|a| a.url.as_str()).collect();
     assert_eq!(
         urls,

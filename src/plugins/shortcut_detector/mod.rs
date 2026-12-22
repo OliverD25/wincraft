@@ -23,6 +23,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, RegisterClassW, HWND_MESSAGE, WNDCLASSW,
 };
 
+use crate::core::app::Name;
 use crate::core::traits::{
     FieldKind, HostContext, Hotkey, HotkeyAction, PluginMetadata, PluginWindow, SettingField,
     TrayAction, WinCraftPlugin,
@@ -33,7 +34,7 @@ use crate::core::{host, instance, shortcuts, wide};
 use shared::{Handle, WM_APP_SCAN};
 
 const ID: &str = "shortcut_detector";
-pub(crate) const CLASS_NAME: &str = "WinCraftShortcutDetector";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("ShortcutDetector"));
 const ACTION_OPEN: u32 = 1;
 const OPEN_ACTION: &str = "open_window";
 /// The default before 0.20.16, which QuickJump took over.
@@ -155,7 +156,7 @@ unsafe extern "system" fn scanner_proc(
 /// the window on the UI thread wakes the plugin through it.
 fn create_window() -> Result<HWND, String> {
     let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
-    let name = wide(&instance::name(CLASS_NAME));
+    let name = wide(&instance::name(&CLASS_NAME));
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(scanner_proc);
     class.hInstance = hinstance;

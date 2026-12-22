@@ -2585,8 +2585,8 @@ fn download_ahead_is_kept_only_in_the_installed_copy_and_goes_when_switched_off(
 
     let stage = data.0.join("install");
     std::fs::create_dir_all(&stage).unwrap();
-    std::fs::write(stage.join(update_stage::STAGED_EXE), b"kept").unwrap();
-    std::fs::write(stage.join(update_stage::RECORD), "{}").unwrap();
+    std::fs::write(stage.join(&*update_stage::STAGED_EXE), b"kept").unwrap();
+    std::fs::write(stage.join(&*update_stage::RECORD), "{}").unwrap();
     host.updates.stage_dir = Some(stage.clone());
     host.staged("v9.9.9".to_string(), Ok(()));
     assert!(host.update_view().downloaded);
@@ -2598,8 +2598,8 @@ fn download_ahead_is_kept_only_in_the_installed_copy_and_goes_when_switched_off(
         HostSetting::DownloadUpdatesAhead(false),
     ));
     assert!(!Config::load_in(&data.0).updates.download_ahead);
-    assert!(!stage.join(update_stage::STAGED_EXE).exists());
-    assert!(!stage.join(update_stage::RECORD).exists());
+    assert!(!stage.join(&*update_stage::STAGED_EXE).exists());
+    assert!(!stage.join(&*update_stage::RECORD).exists());
     assert!(!host.update_view().downloaded);
 }
 

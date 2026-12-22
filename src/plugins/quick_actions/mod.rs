@@ -31,6 +31,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SetTimer, HWND_MESSAGE, WM_TIMER, WNDCLASSW,
 };
 
+use crate::core::app::Name;
 use crate::core::notice::{self, Clock, Message, Notice};
 use crate::core::traits::{
     FieldKind, HostContext, PaletteCommand, PluginMetadata, SettingField, TrayToggle,
@@ -44,8 +45,8 @@ use system::{Live, ReadOnly, System, WM_APP_BIN_DONE};
 
 pub const ID: &str = "quick_actions";
 const NAME: &str = "QuickActions";
-pub(crate) const CLASS_NAME: &str = "WinCraftQuickActions";
-pub(crate) const NOTICE_CLASS: &str = "WinCraftQuickActionsNotice";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("QuickActions"));
+pub(crate) static NOTICE_CLASS: Name = Name::new(|app| app.class("QuickActionsNotice"));
 
 /// The tray menu's "Keep awake" tick.
 const TRAY_KEEP_AWAKE: u32 = 1;
@@ -268,7 +269,7 @@ impl Engine {
         if outcome.undo.is_some() {
             message = message.with_undo();
         }
-        let notice = Notice::show(&message, &instance::name(NOTICE_CLASS), self.hwnd);
+        let notice = Notice::show(&message, &instance::name(&NOTICE_CLASS), self.hwnd);
         let undo = outcome.undo.map(|undo| (undo, outcome.text));
         self.shown = Some(Shown {
             notice,
@@ -360,7 +361,7 @@ unsafe extern "system" fn engine_proc(
 
 fn create_window() -> Result<HWND, String> {
     let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
-    let name = wide(&instance::name(CLASS_NAME));
+    let name = wide(&instance::name(&CLASS_NAME));
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(engine_proc);
     class.hInstance = hinstance;

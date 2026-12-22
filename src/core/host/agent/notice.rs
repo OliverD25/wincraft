@@ -4,6 +4,7 @@
 //! `core::notice`; its mouse messages and its timer come to the host window.
 
 use crate::core::agent_door::Change;
+use crate::core::app::Name;
 use crate::core::notice::{Clock, Glyph, Message, Notice};
 
 use super::Undo;
@@ -12,7 +13,7 @@ use super::Undo;
 pub(in crate::core::host) const JOIN_MS: u64 = 3_000;
 /// How often the host checks whether the notice is due to go.
 pub(in crate::core::host) const TICK_MS: u32 = 250;
-pub(crate) const CLASS_NAME: &str = "WinCraftAgentNotice";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("AgentNotice"));
 const APP: &str = "WinCraft";
 
 /// The clock of an agent notice: a notice of a change stays until the

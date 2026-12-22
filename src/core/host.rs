@@ -33,6 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use serde_json::Value;
 
+use crate::core::app::Name;
 use crate::core::attention::Attention;
 use crate::core::config::{Config, PluginConfig, UpdateConfig, DEFAULT_PALETTE_HOTKEY};
 use crate::core::hotkeys::Shortcut;
@@ -87,7 +88,8 @@ use view::announce_update;
 use wndproc::*;
 
 /// The host window's class, which `--quit` looks for; see instance::name.
-pub const CLASS_NAME: &str = "WinCraftHost";
+static HOST_CLASS: Name = Name::new(|app| app.class("Host"));
+pub const CLASS_NAME: &Name = &HOST_CLASS;
 
 const MENU_QUIT: u32 = 5;
 const MENU_PALETTE: u32 = 6;

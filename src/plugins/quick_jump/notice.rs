@@ -1,6 +1,7 @@
 //! What QuickJump's notices say. The notice itself is the shared one in
 //! `core::notice`.
 
+use crate::core::app::Name;
 use crate::core::notice::Glyph;
 pub use crate::core::notice::{click_point, Clock, Message, Notice, UNDO_MS};
 pub use crate::core::notice::{WM_APP_NOTICE_CLICK, WM_APP_NOTICE_HOVER};
@@ -8,7 +9,7 @@ pub use crate::core::notice::{WM_APP_NOTICE_CLICK, WM_APP_NOTICE_HOVER};
 use super::pins::{place_key, place_name, Pinned};
 
 /// QuickJump's own class for its notice window.
-pub const CLASS_NAME: &str = "WinCraftQuickJumpNotice";
+pub static CLASS_NAME: Name = Name::new(|app| app.class("QuickJumpNotice"));
 
 fn message(glyph: Glyph, text: String) -> Message {
     Message::new("QuickJump", glyph, text)

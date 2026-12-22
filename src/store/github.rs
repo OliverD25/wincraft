@@ -1,26 +1,36 @@
 use std::time::Duration;
 
+use crate::core::app::{app, App, Name};
 use crate::core::instance;
 use crate::core::release_cache::{self, Answer};
 use crate::store::release_lookup::{self, CheckError};
 
-pub(crate) const RAW_BASE: &str = "https://raw.githubusercontent.com/OliverD25/wincraft/main";
-pub(crate) const RELEASES_LATEST: &str =
-    "https://api.github.com/repos/OliverD25/wincraft/releases/latest";
-pub(crate) const RELEASES_BY_TAG: &str =
-    "https://api.github.com/repos/OliverD25/wincraft/releases/tags/";
-pub(crate) const USER_AGENT: &str = concat!("WinCraft/", env!("CARGO_PKG_VERSION"));
+pub(crate) static RAW_BASE: Name =
+    Name::new(|app| format!("https://raw.githubusercontent.com/{}/main", app.update_repo));
+pub(crate) static RELEASES_LATEST: Name = Name::new(|app| {
+    format!(
+        "https://api.github.com/repos/{}/releases/latest",
+        app.update_repo
+    )
+});
+pub(crate) static RELEASES_BY_TAG: Name = Name::new(|app| {
+    format!(
+        "https://api.github.com/repos/{}/releases/tags/",
+        app.update_repo
+    )
+});
+pub(crate) static USER_AGENT: Name = Name::new(App::user_agent);
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Points a test instance's update check at a local fake of the releases
 /// API. Ignored without `WINCRAFT_INSTANCE`.
-pub const RELEASES_ENV: &str = "WINCRAFT_RELEASES_URL";
+pub static RELEASES_ENV: Name = Name::new(|app| app.env("RELEASES_URL"));
 
-pub(crate) const INDEX_ENV: &str = "WINCRAFT_INDEX_URL";
+pub(crate) static INDEX_ENV: Name = Name::new(|app| app.env("INDEX_URL"));
 
 pub fn index_url() -> String {
     // Pointing this at a host that does not resolve is how the offline path
     // gets tested without unplugging anything.
-    std::env::var(INDEX_ENV).unwrap_or_else(|_| format!("{RAW_BASE}/plugins.json"))
+    std::env::var(&*INDEX_ENV).unwrap_or_else(|_| format!("{RAW_BASE}/plugins.json"))
 }
 
 pub fn readme_url(path: &str) -> String {
@@ -28,26 +38,26 @@ pub fn readme_url(path: &str) -> String {
 }
 
 pub fn repo_url() -> &'static str {
-    "https://github.com/OliverD25/wincraft"
+    app().site
 }
 
 pub fn issues_url() -> &'static str {
-    "https://github.com/OliverD25/wincraft/issues"
+    app().help
 }
 
 pub fn release_url(tag: &str) -> String {
-    format!("https://github.com/OliverD25/wincraft/releases/tag/{tag}")
+    app().repo_page(&format!("releases/tag/{tag}"))
 }
 
-pub fn releases_url() -> &'static str {
-    "https://github.com/OliverD25/wincraft/releases"
+pub fn releases_url() -> String {
+    app().repo_page("releases")
 }
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
         // GitHub's API rejects requests without one.
-        .user_agent(USER_AGENT)
+        .user_agent(&*USER_AGENT)
         .build()
         .new_agent()
 }
@@ -69,7 +79,7 @@ pub fn get(url: &str) -> Result<String, String> {
 pub fn get_if_changed(url: &str, etag: Option<&str>) -> Result<Answer, CheckError> {
     let agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
-        .user_agent(USER_AGENT)
+        .user_agent(&*USER_AGENT)
         .http_status_as_error(false)
         .build()
         .new_agent();
@@ -121,7 +131,7 @@ pub fn get_if_changed(url: &str, etag: Option<&str>) -> Result<Answer, CheckErro
 
 /// A test instance's fake releases API, when it names one.
 pub fn releases_override() -> Option<String> {
-    let url = std::env::var(RELEASES_ENV).ok()?;
+    let url = std::env::var(&*RELEASES_ENV).ok()?;
     (instance::is_test() && !url.trim().is_empty()).then(|| url.trim().to_string())
 }
 

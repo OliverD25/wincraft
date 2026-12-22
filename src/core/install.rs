@@ -20,18 +20,19 @@ use windows_sys::Win32::System::Com::{
 };
 use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW};
 
+use crate::core::app::{app, Name};
 use crate::core::autostart::{self, Installed};
 use crate::core::com::{self, ComPtr};
 use crate::core::config::{self, Config};
 use crate::core::{install_path, instance, logging, package, quit, wide};
 
-pub const EXE_NAME: &str = "wincraft.exe";
+pub static EXE_NAME: Name = Name::new(|app| app.exe.to_string());
 /// A test instance's install folder, so a live test of `--install` or of an
 /// update never touches the real one. Ignored without `WINCRAFT_INSTANCE`.
-pub const DIR_ENV: &str = "WINCRAFT_INSTALL_DIR";
+pub static DIR_ENV: Name = Name::new(|app| app.env("INSTALL_DIR"));
 /// The copy waits here until the running WinCraft has closed, so a failed
 /// copy changes nothing.
-pub(crate) const STAGED: &str = "wincraft.install.tmp";
+pub(crate) static STAGED: Name = Name::new(|app| app.file("install.tmp"));
 
 /// Exit codes of `--install` and `--uninstall`.
 pub const DONE: i32 = 0;
@@ -77,7 +78,7 @@ struct IPersistFileVtbl {
 pub fn dir() -> PathBuf {
     dir_from(
         std::env::var_os("LOCALAPPDATA"),
-        std::env::var_os(DIR_ENV),
+        std::env::var_os(&*DIR_ENV),
         instance::is_test(),
     )
 }
@@ -90,11 +91,11 @@ fn dir_from(local: Option<OsString>, test_dir: Option<OsString>, test: bool) -> 
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join("Programs")
-        .join("WinCraft")
+        .join(app().install_folder)
 }
 
 pub fn exe() -> PathBuf {
-    dir().join(EXE_NAME)
+    dir().join(&*EXE_NAME)
 }
 
 /// Whether `exe` is the installed copy, the only one the updater replaces.
@@ -120,7 +121,7 @@ pub fn shortcut_path() -> Option<PathBuf> {
     let appdata = std::env::var_os("APPDATA").filter(|dir| !dir.is_empty())?;
     Some(shortcut_in(
         Path::new(&appdata),
-        &instance::name("WinCraft"),
+        &instance::name(app().name),
     ))
 }
 
@@ -251,8 +252,8 @@ fn install_with(
     if let Some(package) = system.package() {
         return Err(Failure::Refused(refusal(&package)));
     }
-    let target = dir.join(EXE_NAME);
-    let staged = dir.join(STAGED);
+    let target = dir.join(&*EXE_NAME);
+    let staged = dir.join(&*STAGED);
     let copy = !same_path(source, &target);
     if copy {
         fs::create_dir_all(dir)
@@ -633,7 +634,7 @@ mod tests {
     #[test]
     fn install_copies_the_exe_and_running_it_again_changes_nothing() {
         let root = scratch("twice");
-        let source = root.join("repo").join(EXE_NAME);
+        let source = root.join("repo").join(&*EXE_NAME);
         fs::create_dir_all(source.parent().unwrap()).unwrap();
         fs::write(&source, b"build 1").unwrap();
         let dir = root.join("Programs").join("WinCraft");
@@ -647,9 +648,9 @@ mod tests {
             lines.push(line.to_string())
         });
         assert_eq!(result, Ok(()));
-        let target = dir.join(EXE_NAME);
+        let target = dir.join(&*EXE_NAME);
         assert_eq!(fs::read(&target).unwrap(), b"build 1");
-        assert!(!dir.join(STAGED).exists());
+        assert!(!dir.join(&*STAGED).exists());
         assert_eq!(first.shortcuts, std::slice::from_ref(&target));
         assert_eq!(first.tasks, std::slice::from_ref(&target));
         assert_eq!(first.started, [(target.clone(), true)]);
@@ -686,23 +687,23 @@ mod tests {
     #[test]
     fn a_newer_build_replaces_the_installed_copy() {
         let root = scratch("newer");
-        let source = root.join(EXE_NAME);
+        let source = root.join(&*EXE_NAME);
         let dir = root.join("Programs");
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(EXE_NAME), b"old").unwrap();
+        fs::write(dir.join(&*EXE_NAME), b"old").unwrap();
         fs::write(&source, b"new").unwrap();
         assert_eq!(
             install_with(&source, &dir, &mut Fake::default(), &mut |_| {}),
             Ok(())
         );
-        assert_eq!(fs::read(dir.join(EXE_NAME)).unwrap(), b"new");
+        assert_eq!(fs::read(dir.join(&*EXE_NAME)).unwrap(), b"new");
         let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
     fn inside_a_package_install_refuses_and_touches_nothing() {
         let root = scratch("package");
-        let source = root.join(EXE_NAME);
+        let source = root.join(&*EXE_NAME);
         fs::write(&source, b"build").unwrap();
         let dir = root.join("Programs");
         let mut system = Fake {
@@ -723,19 +724,19 @@ mod tests {
     #[test]
     fn a_wincraft_that_will_not_close_leaves_the_install_as_it_was() {
         let root = scratch("busy");
-        let source = root.join(EXE_NAME);
+        let source = root.join(&*EXE_NAME);
         fs::write(&source, b"new").unwrap();
         let dir = root.join("Programs");
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join(EXE_NAME), b"old").unwrap();
+        fs::write(dir.join(&*EXE_NAME), b"old").unwrap();
         let mut system = Fake {
             quit: Some(quit::Outcome::StillRunning),
             ..Fake::default()
         };
         let result = install_with(&source, &dir, &mut system, &mut |_| {});
         assert!(matches!(result, Err(Failure::Failed(_))), "{result:?}");
-        assert_eq!(fs::read(dir.join(EXE_NAME)).unwrap(), b"old");
-        assert!(!dir.join(STAGED).exists());
+        assert_eq!(fs::read(dir.join(&*EXE_NAME)).unwrap(), b"old");
+        assert!(!dir.join(&*STAGED).exists());
         assert!(system.started.is_empty());
         let _ = fs::remove_dir_all(&root);
     }
@@ -793,7 +794,7 @@ mod tests {
 
     fn install_lines(system: &mut Flaky, name: &str) -> (Result<(), Failure>, Vec<String>) {
         let root = scratch(name);
-        let source = root.join(EXE_NAME);
+        let source = root.join(&*EXE_NAME);
         fs::write(&source, b"build").unwrap();
         let mut lines = Vec::new();
         let result = install_with(&source, &root.join("Programs"), system, &mut |line| {
@@ -870,14 +871,14 @@ mod tests {
     #[test]
     fn a_source_that_cannot_be_copied_stops_the_install_with_both_paths_named() {
         let root = scratch("nosource");
-        let source = root.join("missing").join(EXE_NAME);
+        let source = root.join("missing").join(&*EXE_NAME);
         let dir = root.join("Programs");
         let result = install_with(&source, &dir, &mut Fake::default(), &mut |_| {});
         let Err(Failure::Failed(text)) = result else {
             panic!("expected a failure, got {result:?}");
         };
         assert!(text.starts_with("cannot copy "), "{text}");
-        assert!(text.contains(STAGED), "{text}");
+        assert!(text.contains(&*STAGED), "{text}");
         let _ = fs::remove_dir_all(&root);
     }
 

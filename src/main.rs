@@ -15,16 +15,32 @@ use windows_sys::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 
+use crate::core::app::{App, Name};
 use crate::core::config::{Config, ThemeChoice};
 use crate::core::host::SceneFlags;
 use crate::core::ui_bridge::{Page, PeekCard, SettingsTarget};
 use crate::core::{
-    autostart, config, host, install, instance, logging, package, quit, tips, update, wide,
+    app, autostart, config, host, install, instance, logging, package, quit, tips, update, wide,
 };
 
-pub(crate) const SINGLE_INSTANCE_MUTEX: &str = r"Local\WinCraft.SingleInstance";
+pub(crate) static SINGLE_INSTANCE_MUTEX: Name = Name::new(|app| app.local("SingleInstance"));
+
+pub static WINCRAFT: App = App {
+    name: "WinCraft",
+    id: "wincraft",
+    version: env!("CARGO_PKG_VERSION"),
+    exe: "wincraft.exe",
+    class_prefix: "WinCraft",
+    data_folder: "WinCraft",
+    install_folder: "WinCraft",
+    env_prefix: "WINCRAFT",
+    update_repo: "OliverD25/wincraft",
+    site: "https://github.com/OliverD25/wincraft",
+    help: "https://github.com/OliverD25/wincraft/issues",
+};
 
 fn main() {
+    app::set(&WINCRAFT).expect("nothing sets the app before main");
     let args: Vec<String> = std::env::args().collect();
     // Before the single-instance guard on purpose: regenerating the index is a
     // one-shot job a contributor runs while WinCraft may already be in the tray.
@@ -476,7 +492,7 @@ fn theme_choice(value: &str) -> Option<ThemeChoice> {
 }
 
 fn claim_single_instance() -> Option<HANDLE> {
-    let name = wide(&instance::name(SINGLE_INSTANCE_MUTEX));
+    let name = wide(&instance::name(&SINGLE_INSTANCE_MUTEX));
     let handle = unsafe { CreateMutexW(std::ptr::null(), 1, name.as_ptr()) };
     if handle.is_null() {
         return None;

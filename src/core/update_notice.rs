@@ -15,9 +15,10 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, GetCursorPos};
 
+use crate::core::app::Name;
 use crate::plugins::layout_keeper::notice::{Bar, BarKind, Content, Notice};
 
-pub const CLASS_NAME: &str = "WinCraftUpdateNotice";
+pub static CLASS_NAME: Name = Name::new(|app| app.class("UpdateNotice"));
 /// How long the "Updated to" notice stays at full strength, and how long it
 /// then takes to fade out.
 pub const HOLD_MS: u64 = 6000;
@@ -215,7 +216,7 @@ impl UpdateNotice {
     /// Shows the notice for `version`; a click on it posts `message` to
     /// `target`.
     pub fn show(version: &str, target: HWND, message: u32) -> Result<Self, String> {
-        let mut notice = Notice::create_clickable(CLASS_NAME, target, message)?;
+        let mut notice = Notice::create_clickable(&CLASS_NAME, target, message)?;
         notice.show(&content(version));
         Ok(Self {
             notice,
@@ -230,7 +231,7 @@ impl UpdateNotice {
         let mut near = POINT { x: 0, y: 0 };
         unsafe { GetCursorPos(&mut near) };
         let mut panel = Self {
-            notice: Notice::create_clickable(CLASS_NAME, target, message)?,
+            notice: Notice::create_clickable(&CLASS_NAME, target, message)?,
             since: unsafe { GetTickCount64() },
             kind: Kind::Update(stage),
             near,

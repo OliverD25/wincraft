@@ -24,10 +24,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
+use crate::core::app::Name;
 use crate::core::wide;
 use crate::ui::dwm_thumbs::{self, Placement, Thumbnail};
 
-pub(crate) const CLASS_NAME: &str = "WinCraftPeek";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("Peek"));
 /// How long the mouse rests on a card before its window is shown.
 pub const REST: Duration = Duration::from_millis(250);
 /// About 55 % black.
@@ -297,7 +298,7 @@ fn create(alpha: u8) -> isize {
             // Layered and Transparent let clicks through; NoActivate and
             // ToolWindow keep the peek out of the focus chain and the taskbar.
             WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            wide(CLASS_NAME).as_ptr(),
+            wide(&CLASS_NAME).as_ptr(),
             wide("").as_ptr(),
             WS_POPUP,
             0,
@@ -322,7 +323,7 @@ fn ensure_class() -> bool {
     if CLASS_REGISTERED.load(Ordering::Relaxed) {
         return true;
     }
-    let name = wide(CLASS_NAME);
+    let name = wide(&CLASS_NAME);
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(DefWindowProcW);
     class.hInstance = unsafe { GetModuleHandleW(std::ptr::null()) };

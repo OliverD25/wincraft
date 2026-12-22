@@ -9,6 +9,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
 };
 
+use crate::core::app::app;
 use crate::core::tips::TipsConfig;
 use crate::core::wide;
 
@@ -379,7 +380,7 @@ pub fn data_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("WinCraft")
+    base.join(app().data_folder)
 }
 
 pub fn config_path() -> PathBuf {
@@ -393,7 +394,7 @@ fn config_in(data: &Path) -> PathBuf {
 }
 
 pub fn log_path() -> PathBuf {
-    data_dir().join("wincraft.log")
+    data_dir().join(app().file("log"))
 }
 
 pub fn plugins_dir() -> PathBuf {

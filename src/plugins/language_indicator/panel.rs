@@ -17,10 +17,11 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
+use crate::core::app::Name;
 use crate::core::layered::{compose, faces, font, text_mask, utf16, Image, Layered, Run};
 use crate::core::theme;
 
-pub(crate) const CLASS_NAME: &str = "WinCraftLanguagePanel";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("LanguagePanel"));
 
 /// Sizes in logical pixels, scaled by the monitor's DPI.
 const PAD_X: f32 = 24.0;
@@ -54,7 +55,7 @@ pub struct Panel {
 impl Panel {
     pub fn create() -> Result<Self, String> {
         Ok(Self {
-            window: Layered::create(CLASS_NAME)?,
+            window: Layered::create(&CLASS_NAME)?,
         })
     }
 

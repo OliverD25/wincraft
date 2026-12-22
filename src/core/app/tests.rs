@@ -1,0 +1,52 @@
+use super::*;
+
+/// Another app, so a name that forgets the value shows.
+static OTHER: App = App {
+    name: "Other",
+    id: "other",
+    version: "3.2.1",
+    exe: "other.exe",
+    class_prefix: "Other",
+    data_folder: "OtherData",
+    install_folder: "OtherApp",
+    env_prefix: "OTHER",
+    update_repo: "someone/other",
+    site: "https://other.example",
+    help: "https://other.example/help",
+};
+
+#[test]
+fn the_app_is_set_once_and_a_second_one_is_refused() {
+    let cell = OnceLock::new();
+    set_in(&cell, &OTHER).unwrap();
+    assert!(set_in(&cell, &crate::WINCRAFT).is_err());
+    assert_eq!(cell.get().unwrap().name, "Other");
+}
+
+#[test]
+fn without_a_set_a_test_is_wincraft() {
+    assert_eq!(app().name, "WinCraft");
+    assert_eq!(app().version, env!("CARGO_PKG_VERSION"));
+}
+
+#[test]
+fn another_app_gets_names_of_its_own() {
+    assert_eq!(OTHER.class("Host"), "OtherHost");
+    assert_eq!(OTHER.local("SingleInstance"), r"Local\Other.SingleInstance");
+    assert_eq!(OTHER.file("new.exe"), "other.new.exe");
+    assert_eq!(OTHER.env("INSTANCE"), "OTHER_INSTANCE");
+    assert_eq!(
+        OTHER.repo_page("releases/latest"),
+        "https://github.com/someone/other/releases/latest"
+    );
+    assert_eq!(OTHER.user_agent(), "Other/3.2.1");
+}
+
+#[test]
+fn a_name_is_made_once_and_kept() {
+    static HOST: Name = Name::new(|app| app.class("Host"));
+    let first: &str = &HOST;
+    assert_eq!(first, "WinCraftHost");
+    let again: &str = &HOST;
+    assert_eq!(first.as_ptr(), again.as_ptr());
+}

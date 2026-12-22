@@ -11,6 +11,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, IsIconic, IsWindow, IsZoomed, KillTimer, SetTimer,
 };
 
+use crate::core::app::Name;
 use crate::core::canvas::Area;
 use crate::core::layered::{Image, Layered};
 use crate::core::monitors::{self, Rect, Screen};
@@ -23,9 +24,9 @@ use super::{
     ring, ring_box, strength, Before, Dir, Hint, Ring, EDGE_GAP, GLOW_HOLD_MS, PILL_HOLD_MS,
 };
 
-pub(crate) const GLOW_CLASS: &str = "WinCraftWindowHintGlow";
-pub(crate) const PILL_CLASS: &str = "WinCraftWindowHintPill";
-pub(crate) const TEST_CLASS: &str = "WinCraftWindowHintTest";
+pub(crate) static GLOW_CLASS: Name = Name::new(|app| app.class("WindowHintGlow"));
+pub(crate) static PILL_CLASS: Name = Name::new(|app| app.class("WindowHintPill"));
+pub(crate) static TEST_CLASS: Name = Name::new(|app| app.class("WindowHintTest"));
 /// About 60 pictures a second while it fades.
 const TICK_MS: u32 = 16;
 /// A window still minimised this long after the jump gets no glow.
@@ -154,7 +155,7 @@ impl Live {
             }
         }
         if let Some((image, at)) = self.pill_picture.take() {
-            self.pill.window = open(PILL_CLASS, &image, at);
+            self.pill.window = open(&PILL_CLASS, &image, at);
             self.pill.began = Some(ms);
             if self.pill.window.is_none() {
                 self.pill.over = true;
@@ -280,7 +281,7 @@ pub fn show_demo() {
         DEMO_HOLD_MS,
     );
     live.test_window = open(
-        TEST_CLASS,
+        &TEST_CLASS,
         &draw::test_window(size, &tokens, s),
         POINT { x: left, y: top },
     );
@@ -364,7 +365,7 @@ fn glow_window(ring: Ring) -> Option<Layered> {
     );
     let image = draw::glow(size, frame, ring.inside, &theme::current_tokens(), s);
     open(
-        GLOW_CLASS,
+        &GLOW_CLASS,
         &image,
         POINT {
             x: outer[0],

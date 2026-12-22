@@ -12,6 +12,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SW_SHOWMAXIMIZED, WINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED,
 };
 
+use crate::core::app::Name;
 use crate::core::appid;
 use crate::core::taskbar_order::Handle;
 use crate::core::virtual_desktops::{self as desktops, Desktop, DesktopId, Reader};
@@ -107,7 +108,7 @@ pub(crate) fn read_one(hwnd: HWND, exe_path: String) -> Read {
 }
 
 /// WinCraft's own windows are never listed: the strip would show itself.
-pub const OWN_EXE: &str = "wincraft.exe";
+pub static OWN_EXE: Name = Name::new(|app| app.exe.to_lowercase());
 /// Windows' own helper processes. They can own visible windows with titles
 /// (rundll32 hosts the Sound control panel, the shell hosts draw Start,
 /// search, the touch keyboard and the lock screen), but they are not apps a
@@ -137,7 +138,7 @@ pub fn is_system_helper(exe: &str) -> bool {
 /// Windows' helpers.
 pub fn is_app(exe: &str) -> bool {
     let exe = exe.to_lowercase();
-    !exe.is_empty() && exe != OWN_EXE && !is_system_helper(&exe)
+    !exe.is_empty() && exe != *OWN_EXE && !is_system_helper(&exe)
 }
 
 /// A desktop in Task View, or "every desktop" for a window shown on all of

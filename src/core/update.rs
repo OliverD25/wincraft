@@ -24,28 +24,29 @@ use windows_sys::Win32::System::Threading::{
     CreateEventW, OpenEventW, SetEvent, WaitForMultipleObjects, EVENT_MODIFY_STATE,
 };
 
+use crate::core::app::Name;
 use crate::core::install::{self, EXE_NAME};
 use crate::core::{config, instance, logging, package, release_notes, sha256, wide};
 use crate::store::github::{self, Release};
 use crate::store::release_lookup::CheckError;
 
-pub const EXE_ASSET: &str = "wincraft.exe";
+pub static EXE_ASSET: Name = Name::new(|app| app.exe.to_string());
 pub const SUMS_ASSET: &str = "SHA256SUMS.txt";
 /// Next to the installed exe while an update is under way.
-pub const NEW_EXE: &str = "wincraft.new.exe";
-pub const OLD_EXE: &str = "wincraft.old.exe";
-pub const FAILED_EXE: &str = "wincraft.failed.exe";
+pub static NEW_EXE: Name = Name::new(|app| app.file("new.exe"));
+pub static OLD_EXE: Name = Name::new(|app| app.file("old.exe"));
+pub static FAILED_EXE: Name = Name::new(|app| app.file("failed.exe"));
 /// Where a `wincraft.old.exe` goes when it cannot be deleted: a process
 /// that still runs from it (a stuck `--waiting` call of a hook, 2026-11-14)
 /// locks it against deleting, but Windows still lets it be renamed.
-pub const STALE_EXES: [&str; 5] = [
-    "wincraft.stale1.exe",
-    "wincraft.stale2.exe",
-    "wincraft.stale3.exe",
-    "wincraft.stale4.exe",
-    "wincraft.stale5.exe",
+pub static STALE_EXES: [Name; 5] = [
+    Name::new(|app| app.file("stale1.exe")),
+    Name::new(|app| app.file("stale2.exe")),
+    Name::new(|app| app.file("stale3.exe")),
+    Name::new(|app| app.file("stale4.exe")),
+    Name::new(|app| app.file("stale5.exe")),
 ];
-pub(crate) const DOWNLOADS: &str = "https://github.com/OliverD25/wincraft/releases/download/";
+pub(crate) static DOWNLOADS: Name = Name::new(|app| app.repo_page("releases/download/"));
 /// Far above the real exe; a server that sends more is not sending WinCraft.
 const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -107,7 +108,7 @@ pub const HEALTHY_AFTER: Duration = Duration::from_secs(30);
 /// How long the old version waits for that signal; twice the above, for a
 /// slow start on a busy PC.
 pub const HANDOVER_WAIT: Duration = Duration::from_secs(60);
-pub(crate) const HEALTHY_EVENT: &str = r"Local\WinCraft.Healthy";
+pub(crate) static HEALTHY_EVENT: Name = Name::new(|app| app.local("Healthy"));
 
 pub fn now_secs() -> u64 {
     SystemTime::now()
@@ -209,7 +210,7 @@ pub fn current_package() -> Option<String> {
 /// Only WinCraft's own release downloads, over HTTPS. A test instance with
 /// a fake releases API may also fetch from that fake on this PC.
 pub fn allowed_asset(url: &str, local_fake: bool) -> bool {
-    url.starts_with(DOWNLOADS) || (local_fake && url.starts_with("http://127.0.0.1:"))
+    url.starts_with(&*DOWNLOADS) || (local_fake && url.starts_with("http://127.0.0.1:"))
 }
 
 /// The error of a download the user cancelled; not a failure to report.
@@ -244,7 +245,7 @@ impl Fetch for Web {
     ) -> Result<(), String> {
         let agent = ureq::Agent::config_builder()
             .timeout_global(Some(DOWNLOAD_TIMEOUT))
-            .user_agent(github::USER_AGENT)
+            .user_agent(&*github::USER_AGENT)
             .build()
             .new_agent();
         let mut response = agent.get(url).call().map_err(|err| format!("{err}"))?;
@@ -292,7 +293,7 @@ pub fn download(
     local_fake: bool,
     progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
 ) -> Result<PathBuf, String> {
-    download_as(release, dir, NEW_EXE, fetch, local_fake, progress).map(|(path, _)| path)
+    download_as(release, dir, &NEW_EXE, fetch, local_fake, progress).map(|(path, _)| path)
 }
 
 /// `download` into `dir/name`, giving back the checksum it matched too.
@@ -311,7 +312,7 @@ pub fn download_as(
             .find(|asset| asset.name.eq_ignore_ascii_case(name))
             .ok_or_else(|| format!("release {} has no {name}", release.tag))
     };
-    let exe = asset(EXE_ASSET)?;
+    let exe = asset(&EXE_ASSET)?;
     let sums = asset(SUMS_ASSET)?;
     for asset in [exe, sums] {
         if !allowed_asset(&asset.url, local_fake) {
@@ -321,7 +322,7 @@ pub fn download_as(
             ));
         }
     }
-    let expected = sha256::expected(&fetch.text(&sums.url)?, EXE_ASSET).ok_or_else(|| {
+    let expected = sha256::expected(&fetch.text(&sums.url)?, &EXE_ASSET).ok_or_else(|| {
         format!(
             "{SUMS_ASSET} of {} has no line for {EXE_ASSET}",
             release.tag
@@ -398,9 +399,9 @@ impl Files for Disk {
 /// Puts the downloaded exe in the running one's place. When the second
 /// rename fails, the first is undone, so the folder never lacks an exe.
 pub fn swap_in(dir: &Path, files: &mut dyn Files) -> Result<(), String> {
-    let exe = dir.join(EXE_NAME);
-    let new = dir.join(NEW_EXE);
-    let old = dir.join(OLD_EXE);
+    let exe = dir.join(&*EXE_NAME);
+    let new = dir.join(&*NEW_EXE);
+    let old = dir.join(&*OLD_EXE);
     if files.exists(&old) {
         if let Err(err) = files.remove(&old) {
             move_aside(dir, &old, files).map_err(|aside| format!("{err}; {aside}"))?;
@@ -421,8 +422,8 @@ pub fn swap_in(dir: &Path, files: &mut dyn Files) -> Result<(), String> {
 /// Renames a file that cannot be deleted to the first free stale name, so
 /// its own name is free again. `remove_leftovers` deletes it later.
 fn move_aside(dir: &Path, path: &Path, files: &mut dyn Files) -> Result<(), String> {
-    for name in STALE_EXES {
-        let stale = dir.join(name);
+    for name in &STALE_EXES {
+        let stale = dir.join(&**name);
         if files.exists(&stale) && files.remove(&stale).is_err() {
             continue;
         }
@@ -439,9 +440,9 @@ fn move_aside(dir: &Path, path: &Path, files: &mut dyn Files) -> Result<(), Stri
 
 /// The other way: the old exe back in place, the new one deleted.
 fn swap_back(dir: &Path, files: &mut dyn Files) -> Result<(), String> {
-    let exe = dir.join(EXE_NAME);
-    let old = dir.join(OLD_EXE);
-    let failed = dir.join(FAILED_EXE);
+    let exe = dir.join(&*EXE_NAME);
+    let old = dir.join(&*OLD_EXE);
+    let failed = dir.join(&*FAILED_EXE);
     if !files.exists(&old) {
         return Err(format!(
             "{OLD_EXE} is gone, so there is nothing to go back to"
@@ -463,8 +464,11 @@ fn swap_back(dir: &Path, files: &mut dyn Files) -> Result<(), String> {
 /// was rolled back. Returns the ones still there.
 pub fn remove_leftovers(dir: &Path, files: &mut dyn Files) -> Vec<String> {
     let mut left = Vec::new();
-    for name in [OLD_EXE, NEW_EXE, FAILED_EXE].into_iter().chain(STALE_EXES) {
-        let path = dir.join(name);
+    for name in [&OLD_EXE, &NEW_EXE, &FAILED_EXE]
+        .into_iter()
+        .chain(&STALE_EXES)
+    {
+        let path = dir.join(&**name);
         if !files.exists(&path) {
             continue;
         }
@@ -553,7 +557,7 @@ pub fn hand_over(
     files: &mut dyn Files,
     wait: Duration,
 ) -> Outcome {
-    let exe = plan.dir.join(EXE_NAME);
+    let exe = plan.dir.join(&*EXE_NAME);
     let reason = match launcher.start(&exe, &start_args(UPDATED_FROM, &plan.from, plan.reopen)) {
         Err(err) => format!("{} did not start: {err}", plan.to),
         Ok(mut started) => match started.wait(wait) {
@@ -577,7 +581,7 @@ pub fn hand_over(
     let again = start_args(UPDATE_FAILED, &plan.to, plan.reopen);
     if let Err(err) = swap_back(&plan.dir, files) {
         // Better the old version from its odd name than no WinCraft at all.
-        let old = plan.dir.join(OLD_EXE);
+        let old = plan.dir.join(&*OLD_EXE);
         let started = files.exists(&old) && launcher.start(&old, &again).is_ok();
         return Outcome::Broken(format!(
             "{reason}; putting {} back failed: {err}{}",
@@ -676,7 +680,7 @@ fn signal(name: &str) -> bool {
 /// The new version's half: tells the old one it is healthy. False when no
 /// old version is waiting.
 pub fn report_healthy() -> bool {
-    signal(&instance::name(HEALTHY_EVENT))
+    signal(&instance::name(&HEALTHY_EVENT))
 }
 
 /// The old process, after its host stopped and its single-instance mutex
@@ -692,7 +696,7 @@ pub fn run_handover(plan: &Handover, starting: &dyn Fn()) -> i32 {
         plan.to,
         HANDOVER_WAIT.as_secs()
     );
-    let outcome = match HealthSignal::named(&instance::name(HEALTHY_EVENT)) {
+    let outcome = match HealthSignal::named(&instance::name(&HEALTHY_EVENT)) {
         Ok(mut signal) => {
             let mut first = FirstStart::new(&mut signal, starting);
             hand_over(plan, &mut first, &mut Disk, HANDOVER_WAIT)
@@ -804,7 +808,7 @@ mod tests {
 
     #[test]
     fn only_the_installed_copy_outside_a_package_may_update() {
-        let installed = install::dir().join(EXE_NAME);
+        let installed = install::dir().join(&*EXE_NAME);
         assert_eq!(blocked(&installed, None), None);
         let repo = Path::new(r"E:\code\wincraft\target\release\wincraft.exe");
         let text = blocked(repo, None).unwrap();
@@ -845,7 +849,7 @@ mod tests {
     impl FakeFetch {
         fn new(exe: &[u8], sums: &str) -> Self {
             let mut files = BTreeMap::new();
-            files.insert(url(EXE_ASSET), exe.to_vec());
+            files.insert(url(&EXE_ASSET), exe.to_vec());
             files.insert(url(SUMS_ASSET), sums.as_bytes().to_vec());
             Self { files }
         }
@@ -881,7 +885,7 @@ mod tests {
     fn published() -> Release {
         Release {
             tag: "v9.9.9".to_string(),
-            assets: [EXE_ASSET, SUMS_ASSET]
+            assets: [&*EXE_ASSET, SUMS_ASSET]
                 .iter()
                 .map(|name| Asset {
                     name: name.to_string(),
@@ -916,7 +920,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert_eq!(path, dir.join(NEW_EXE));
+        assert_eq!(path, dir.join(&*NEW_EXE));
         assert_eq!(fs::read(&path).unwrap(), b"new exe");
         assert_eq!(seen, [(7, Some(7))]);
         let _ = fs::remove_dir_all(&dir);
@@ -939,7 +943,7 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(err, CANCELLED);
-        assert!(!dir.join(NEW_EXE).exists(), "the partial file is deleted");
+        assert!(!dir.join(&*NEW_EXE).exists(), "the partial file is deleted");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -956,7 +960,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.contains("does not match its checksum"), "{err}");
-        assert!(!dir.join(NEW_EXE).exists());
+        assert!(!dir.join(&*NEW_EXE).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -967,7 +971,7 @@ mod tests {
         let err = download(&published(), &dir, &fetch, false, &mut |_, _| true).unwrap_err();
         assert!(err.contains("has no line for wincraft.exe"), "{err}");
         let mut only_exe = published();
-        only_exe.assets.retain(|asset| asset.name == EXE_ASSET);
+        only_exe.assets.retain(|asset| asset.name == *EXE_ASSET);
         let err = download(&only_exe, &dir, &fetch, false, &mut |_, _| true).unwrap_err();
         assert_eq!(err, "release v9.9.9 has no SHA256SUMS.txt");
         let mut elsewhere = published();
@@ -977,7 +981,7 @@ mod tests {
             err.starts_with("refused to download https://example.com/"),
             "{err}"
         );
-        assert!(!dir.join(NEW_EXE).exists());
+        assert!(!dir.join(&*NEW_EXE).exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1043,9 +1047,9 @@ mod tests {
 
     #[test]
     fn the_swap_renames_the_running_exe_and_puts_the_download_in_its_place() {
-        let mut files = FakeFiles::with(&[EXE_NAME, NEW_EXE, OLD_EXE]);
+        let mut files = FakeFiles::with(&[&*EXE_NAME, &*NEW_EXE, &*OLD_EXE]);
         swap_in(Path::new(DIR), &mut files).unwrap();
-        assert_eq!(files.names(), [EXE_NAME, OLD_EXE]);
+        assert_eq!(files.names(), [&*EXE_NAME, &*OLD_EXE]);
         assert_eq!(
             files.moves,
             [
@@ -1058,13 +1062,13 @@ mod tests {
 
     #[test]
     fn an_old_exe_that_cannot_be_deleted_is_moved_aside_and_the_swap_goes_on() {
-        let mut files = FakeFiles::with(&[EXE_NAME, NEW_EXE, OLD_EXE, STALE_EXES[0]]);
+        let mut files = FakeFiles::with(&[&*EXE_NAME, &*NEW_EXE, &*OLD_EXE, &*STALE_EXES[0]]);
         files.undeletable.insert(OLD_EXE.to_string());
         files.undeletable.insert(STALE_EXES[0].to_string());
         swap_in(Path::new(DIR), &mut files).unwrap();
         assert_eq!(
             files.names(),
-            [EXE_NAME, OLD_EXE, STALE_EXES[0], STALE_EXES[1]]
+            [&*EXE_NAME, &*OLD_EXE, &*STALE_EXES[0], &*STALE_EXES[1]]
         );
         assert_eq!(
             files.moves,
@@ -1078,21 +1082,21 @@ mod tests {
 
     #[test]
     fn the_stale_copies_are_deleted_as_leftovers() {
-        let mut files = FakeFiles::with(&[EXE_NAME, STALE_EXES[0], STALE_EXES[3]]);
+        let mut files = FakeFiles::with(&[&*EXE_NAME, &*STALE_EXES[0], &*STALE_EXES[3]]);
         files.undeletable.insert(STALE_EXES[3].to_string());
         assert_eq!(
             remove_leftovers(Path::new(DIR), &mut files),
-            [STALE_EXES[3]]
+            [&*STALE_EXES[3]]
         );
-        assert_eq!(files.names(), [EXE_NAME, STALE_EXES[3]]);
+        assert_eq!(files.names(), [&*EXE_NAME, &*STALE_EXES[3]]);
     }
 
     #[test]
     fn a_swap_that_fails_halfway_puts_the_running_exe_back() {
-        let mut files = FakeFiles::with(&[EXE_NAME, NEW_EXE]);
+        let mut files = FakeFiles::with(&[&*EXE_NAME, &*NEW_EXE]);
         files.locked.insert(NEW_EXE.to_string());
         assert!(swap_in(Path::new(DIR), &mut files).is_err());
-        assert_eq!(files.names(), [EXE_NAME, NEW_EXE]);
+        assert_eq!(files.names(), [&*EXE_NAME, &*NEW_EXE]);
     }
 
     struct FakeRun {
@@ -1221,7 +1225,7 @@ mod tests {
     }
 
     fn swapped() -> FakeFiles {
-        FakeFiles::with(&[EXE_NAME, OLD_EXE])
+        FakeFiles::with(&[&*EXE_NAME, &*OLD_EXE])
     }
 
     #[test]
@@ -1267,7 +1271,7 @@ mod tests {
                 "delete wincraft.failed.exe"
             ]
         );
-        assert_eq!(files.names(), [EXE_NAME]);
+        assert_eq!(files.names(), [&*EXE_NAME]);
         assert_eq!(
             launcher.started,
             [
@@ -1294,7 +1298,7 @@ mod tests {
             )
         );
         assert_eq!(*launcher.kills.borrow(), 1);
-        assert_eq!(files.names(), [EXE_NAME]);
+        assert_eq!(files.names(), [&*EXE_NAME]);
     }
 
     #[test]
@@ -1323,7 +1327,7 @@ mod tests {
             outcome,
             Outcome::RolledBack("v0.17.0 did not start: Access is denied".to_string())
         );
-        assert_eq!(files.names(), [EXE_NAME]);
+        assert_eq!(files.names(), [&*EXE_NAME]);
         assert_eq!(launcher.started[1], "wincraft.exe --update-failed v0.17.0");
     }
 
@@ -1362,14 +1366,14 @@ mod tests {
 
     #[test]
     fn leftovers_are_deleted_and_a_locked_one_is_reported() {
-        let mut files = FakeFiles::with(&[EXE_NAME, OLD_EXE, NEW_EXE, FAILED_EXE]);
+        let mut files = FakeFiles::with(&[&*EXE_NAME, &*OLD_EXE, &*NEW_EXE, &*FAILED_EXE]);
         files.locked.insert(OLD_EXE.to_string());
         let left = remove_leftovers(Path::new(DIR), &mut files);
-        assert_eq!(left, [OLD_EXE]);
-        assert_eq!(files.names(), [EXE_NAME, OLD_EXE]);
+        assert_eq!(left, [&*OLD_EXE]);
+        assert_eq!(files.names(), [&*EXE_NAME, &*OLD_EXE]);
         files.locked.clear();
         assert!(remove_leftovers(Path::new(DIR), &mut files).is_empty());
-        assert_eq!(files.names(), [EXE_NAME]);
+        assert_eq!(files.names(), [&*EXE_NAME]);
     }
 
     #[test]
@@ -1457,7 +1461,7 @@ mod tests {
             stream.write_all(&sent).unwrap();
         });
         let dir = scratch("web");
-        let dest = dir.join(NEW_EXE);
+        let dest = dir.join(&*NEW_EXE);
         let mut last = (0, None);
         Web.to_file(
             &format!("http://127.0.0.1:{port}/download/wincraft.exe"),
@@ -1493,12 +1497,12 @@ mod tests {
     fn on_a_real_disk_the_new_exe_takes_the_place_of_the_old_one() {
         let dir = update_folder(
             "swap",
-            &[(EXE_NAME, "v1"), (NEW_EXE, "v2"), (OLD_EXE, "v0")],
+            &[(&*EXE_NAME, "v1"), (&*NEW_EXE, "v2"), (&*OLD_EXE, "v0")],
         );
         swap_in(&dir, &mut Disk).unwrap();
-        assert_eq!(text_of(&dir, EXE_NAME).as_deref(), Some("v2"));
-        assert_eq!(text_of(&dir, OLD_EXE).as_deref(), Some("v1"));
-        assert_eq!(text_of(&dir, NEW_EXE), None);
+        assert_eq!(text_of(&dir, &EXE_NAME).as_deref(), Some("v2"));
+        assert_eq!(text_of(&dir, &OLD_EXE).as_deref(), Some("v1"));
+        assert_eq!(text_of(&dir, &NEW_EXE), None);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1506,21 +1510,21 @@ mod tests {
     fn on_a_real_disk_a_swap_goes_back_and_the_failed_exe_is_deleted() {
         let dir = update_folder(
             "back",
-            &[(EXE_NAME, "v2"), (OLD_EXE, "v1"), (FAILED_EXE, "x")],
+            &[(&*EXE_NAME, "v2"), (&*OLD_EXE, "v1"), (&*FAILED_EXE, "x")],
         );
         swap_back(&dir, &mut Disk).unwrap();
-        assert_eq!(text_of(&dir, EXE_NAME).as_deref(), Some("v1"));
-        assert_eq!(text_of(&dir, OLD_EXE), None);
-        assert_eq!(text_of(&dir, FAILED_EXE), None);
+        assert_eq!(text_of(&dir, &EXE_NAME).as_deref(), Some("v1"));
+        assert_eq!(text_of(&dir, &OLD_EXE), None);
+        assert_eq!(text_of(&dir, &FAILED_EXE), None);
         let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn going_back_without_the_old_exe_says_there_is_nothing_to_go_back_to() {
-        let dir = update_folder("noback", &[(EXE_NAME, "v2")]);
+        let dir = update_folder("noback", &[(&*EXE_NAME, "v2")]);
         let err = swap_back(&dir, &mut Disk).unwrap_err();
         assert!(err.contains("nothing to go back to"), "{err}");
-        assert_eq!(text_of(&dir, EXE_NAME).as_deref(), Some("v2"));
+        assert_eq!(text_of(&dir, &EXE_NAME).as_deref(), Some("v2"));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1529,17 +1533,17 @@ mod tests {
         let dir = update_folder(
             "left",
             &[
-                (EXE_NAME, "v2"),
-                (OLD_EXE, "v1"),
-                (NEW_EXE, "n"),
-                (FAILED_EXE, "f"),
+                (&*EXE_NAME, "v2"),
+                (&*OLD_EXE, "v1"),
+                (&*NEW_EXE, "n"),
+                (&*FAILED_EXE, "f"),
             ],
         );
         assert!(remove_leftovers(&dir, &mut Disk).is_empty());
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
-        assert_eq!(text_of(&dir, EXE_NAME).as_deref(), Some("v2"));
-        assert!(Disk.exists(&dir.join(EXE_NAME)));
-        assert!(!Disk.exists(&dir.join(OLD_EXE)));
+        assert_eq!(text_of(&dir, &EXE_NAME).as_deref(), Some("v2"));
+        assert!(Disk.exists(&dir.join(&*EXE_NAME)));
+        assert!(!Disk.exists(&dir.join(&*OLD_EXE)));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1587,7 +1591,7 @@ mod tests {
         assert!(inside.contains("runs inside Claude"), "{inside}");
         let elsewhere = blocked(Path::new(r"D:\build\wincraft.exe"), None).unwrap();
         assert!(elsewhere.contains("wincraft.exe --install"), "{elsewhere}");
-        let installed = install::dir().join(EXE_NAME);
+        let installed = install::dir().join(&*EXE_NAME);
         assert_eq!(blocked(&installed, None), None);
     }
 

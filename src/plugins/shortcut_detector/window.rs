@@ -16,6 +16,7 @@ use egui::{
 };
 use windows_sys::Win32::Foundation::HWND;
 
+use crate::core::app::Name;
 use crate::core::theme::{self, Tokens};
 use crate::core::traits::{Hotkey, PluginWindow, WindowFrame};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
@@ -35,7 +36,7 @@ use super::shared::{Handle, Shared};
 use super::{lnk, nearby, press};
 
 pub const WINDOW_ID: &str = "detector";
-pub(crate) const TITLE: &str = "WinCraft \u{b7} Shortcut manager";
+pub(crate) static TITLE: Name = Name::new(|app| format!("{} \u{b7} Shortcut manager", app.name));
 const SIZE: [f32; 2] = [760.0, 560.0];
 const MIN_SIZE: [f32; 2] = [560.0, 400.0];
 
@@ -165,7 +166,7 @@ impl PluginWindow for DetectorWindow {
 
     fn show(&mut self, ctx: &egui::Context, frame: &WindowFrame) {
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(TITLE)
+            .with_title(&*TITLE)
             .with_inner_size(SIZE)
             .with_min_inner_size(MIN_SIZE);
         if let Some(icon) = &frame.icon {
@@ -182,7 +183,7 @@ impl PluginWindow for DetectorWindow {
             };
             let tokens = Tokens::get(ui.ctx());
             if state.window == 0 {
-                state.window = settings::find_window(TITLE, palette);
+                state.window = settings::find_window(&TITLE, palette);
             }
             if state.window != 0 {
                 settings::sync_title_bar(state.window, tokens.dark);

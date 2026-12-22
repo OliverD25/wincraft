@@ -19,11 +19,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::restore::{Phase, Progress};
+use crate::core::app::Name;
 use crate::core::layered::{compose, faces, font, text_mask, utf16, Image, Layered, Run};
 use crate::core::theme;
 use crate::search::icons;
 
-pub(crate) const CLASS_NAME: &str = "WinCraftRestoreNotice";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("RestoreNotice"));
 /// Every line the panel shows starts with who is speaking: it is a small
 /// window of its own, and the person should know which program it is.
 const TITLE: &str = "WinCraft \u{b7} Putting your windows back \u{2014} please wait";
@@ -458,7 +459,7 @@ pub struct Notice {
 impl Notice {
     pub fn create() -> Result<Self, String> {
         Ok(Self {
-            window: Layered::create(CLASS_NAME)?,
+            window: Layered::create(&CLASS_NAME)?,
         })
     }
 
