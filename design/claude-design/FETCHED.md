@@ -494,3 +494,8 @@ note in the hover panel only. For the user's pick; nothing is built yet.
 ## 2026-12-17: Quick Access Compact, a new page (waits for approval)
 
 - Artifact version 1797518988-b4f1: new page `Quick Access Compact.dc.html` (28662 bytes), from the task 93 Q&A of 2026-12-17 (Quick access was taller than the screen). Four sections: the compact window (6 cards in a row, small previews, fits 90 % of the work area); the very full case (previews go away, one line per card, all 36 places fit); **Pin this window…** with the default keys Win+Alt+` and its tip and notices; and the build rules. Not yet approved by the user.
+
+## 2026-12-22, ClaudeDeck is called Fleet
+
+Changed in the Design artifact from here (version 1797898217-107a), copies updated:
+- `ClaudeDeck.dc.html`, `ClaudeDeck Chat Icons.dc.html`, `ClaudeDeck Favorites.dc.html`, `Quick Access Letters.dc.html`: the shown name ClaudeDeck is now Fleet (116 places), and the first page says it was called ClaudeDeck before 0.25.0. The page file names, the icon file paths and the layout are unchanged.
