@@ -3,6 +3,7 @@
 //! the marks of the waiting chats. The app reads the files, shows each
 //! session while its process runs, and deletes the files of the ended ones.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -167,12 +168,29 @@ pub fn note(agent: &dyn Agent, host: &dyn Host, hook: &Path, call: &HookCall) {
     let Ok(text) = serde_json::to_string(&next) else {
         return;
     };
-    // The host's own way also waits until the disk has the file. That takes
-    // the agent's time, and a file lost with the power belongs to a process
-    // that is gone too.
-    if write_whole(&path, &text).is_err() {
+    let saved = match known {
+        Some(_) => write_over(&path, &text),
+        None => write_whole(&path, &text),
+    };
+    if saved.is_err() {
         let _ = host.write(&path, &text);
     }
+}
+
+/// Writes into the file that is there, in one go. The agent waits for this:
+/// the host's own way also waits for the disk, and a new file that takes the
+/// old one's place costs several times as much. A shorter text gets blanks
+/// at its end, so there is no moment with a rest of the old one.
+fn write_over(path: &Path, text: &str) -> Result<(), String> {
+    let failed = |err: std::io::Error| format!("cannot write {}: {err}", path.display());
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .map_err(failed)?;
+    let length = file.metadata().map_err(failed)?.len() as usize;
+    let mut bytes = text.as_bytes().to_vec();
+    bytes.resize(length.max(bytes.len()), b' ');
+    file.write_all(&bytes).map_err(failed)
 }
 
 /// The app's part: this agent's sessions whose process still runs. The

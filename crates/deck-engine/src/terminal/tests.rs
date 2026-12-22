@@ -249,6 +249,30 @@ fn a_process_shows_the_session_it_has_now() {
 }
 
 #[test]
+fn a_shorter_text_leaves_nothing_of_the_longer_one() {
+    let folder = std::env::temp_dir().join(format!("deck-over-{}", std::process::id()));
+    let path = folder.join("s.json");
+    let terminal = |folder: &str| Terminal {
+        session: "s".to_string(),
+        folder: Some(folder.to_string()),
+        ..Terminal::default()
+    };
+    let text = |terminal: &Terminal| serde_json::to_string(terminal).unwrap();
+    let long = terminal("/work/\u{43a}\u{440}\u{430}\u{43c}\u{43d}\u{438}\u{446}\u{44f}");
+    write_whole(&path, &text(&long)).unwrap();
+    let size = || std::fs::metadata(&path).unwrap().len();
+    let before = size();
+    let short = terminal("/\u{43a}");
+    for _ in 0..3 {
+        write_over(&path, &text(&short)).unwrap();
+    }
+    assert_eq!(read(&path), Some(short));
+    assert_eq!(size(), before);
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(write_over(&path, "{}").is_err());
+}
+
+#[test]
 fn a_program_is_named_by_its_file() {
     for path in [r"C:\bin\Plain.exe", "/usr/bin/plain", "plain"] {
         assert_eq!(Program { path, command: "" }.name(), "plain");
