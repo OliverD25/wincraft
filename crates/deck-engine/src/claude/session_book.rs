@@ -196,7 +196,11 @@ impl Reader {
         let slot = |at_ms| host.local_slot(at_ms);
         let now = host.now_ms();
         let Some(session) = (self.session_of)(chat).filter(|id| is_file_name(id)) else {
-            return;
+            let missing = true;
+            return publish(SessionStats {
+                missing,
+                ..SessionStats::default()
+            });
         };
         let found = match self.folder(&session) {
             Some(folder) => files::of_session(&folder, &session),
@@ -205,9 +209,10 @@ impl Reader {
         let Some(main) = found.first().map(|file| file.path.clone()) else {
             // Moved, or nothing was written yet.
             self.folders.remove(&session);
-            let kept = self.book.sessions.get(&session).cloned();
-            publish(kept.unwrap_or_default().stats(now, &slot, false));
-            return;
+            let kept = self.book.sessions.get(&session);
+            let missing = kept.is_none();
+            let stats = kept.cloned().unwrap_or_default().stats(now, &slot, false);
+            return publish(SessionStats { missing, ..stats });
         };
         let folder = main.parent().unwrap_or(Path::new("")).to_path_buf();
         let kept = self.book.sessions.entry(session.clone()).or_default();

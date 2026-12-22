@@ -104,10 +104,8 @@ fn a_note_starts_a_turn_only_when_the_agent_answers_it() {
     assert_eq!(today(&clock, TEN + 11 * MIN).worked_ms, MIN);
     clock.replied(TEN + 12 * MIN, true);
     let day = today(&clock, TEN + 12 * MIN);
-    assert_eq!(
-        minutes(&day),
-        [(0, 1, true), (1, 10, false), (10, 12, true)]
-    );
+    // The background task ran in between, and nobody waited for the user.
+    assert_eq!(minutes(&day), [(0, 12, true)]);
     assert!(clock.answers.is_empty(), "the user did not answer");
 }
 

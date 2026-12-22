@@ -50,7 +50,7 @@ Steps 1 and 2-3 are built side by side; they share only `agent/session.rs`.
   and tokens of today and 7 days show at once. The rest comes in after, with
   "counting…" meanwhile. Chat files reach 340 MB: only what was added is read.
 - Every agent is equal (5): the window never names Claude Code. An agent that
-  gives no numbers shows "Not known for this agent."
+  gives no numbers shows "Not known for this chat."
 - Keyboard first (7), no text under 12 px (9).
 
 ## Done when

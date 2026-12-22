@@ -34,7 +34,7 @@ pub const PROJECT: &str = "Project";
 pub const AGENT: &str = "Agent";
 pub const STARTED: &str = "Started";
 pub const MESSAGES: &str = "Messages";
-pub const NOT_KNOWN: &str = "Not known for this agent.";
+pub const NOT_KNOWN: &str = "Not known for this chat.";
 
 /// A chat on a server: its files are there, so no page can be made of it.
 pub fn elsewhere(server: &str) -> String {

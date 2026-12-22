@@ -207,13 +207,15 @@ fn a_deleted_subagent_file_still_counts() {
 }
 
 #[test]
-fn a_chat_without_a_transcript_has_empty_sums_and_an_unknown_one_none() {
+fn a_chat_without_a_transcript_is_missing_and_so_is_an_unknown_one() {
     let home = Home::new("none");
     let mut reader = home.reader();
     let stats = last(&mut reader);
     assert_eq!((stats.counting, stats.all_time.total()), (false, 0));
     assert_eq!(stats.days.len(), 7);
-    assert_eq!(pass(&mut reader, "server/x"), []);
+    assert!(stats.missing);
+    let unknown = pass(&mut reader, "server/x");
+    assert!(unknown.len() == 1 && unknown[0].missing);
 }
 
 #[test]

@@ -47,6 +47,7 @@ pub fn stats(at: usize, row: &Row, now: u64) -> SessionStats {
     let cost = 40.0 + 1_040.0 / (at + 1) as f64;
     SessionStats {
         counting: false,
+        missing: false,
         started_ms: Some(now.saturating_sub(40 * DAY + at as u64 * DAY)),
         messages_today: 14 - at as u32,
         compactions: (at % 4) as u32,

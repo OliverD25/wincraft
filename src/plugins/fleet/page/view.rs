@@ -174,7 +174,8 @@ pub struct Week {
 
 pub fn build(given: &Given, engine: &Engine) -> View {
     let Given { chat, now, .. } = *given;
-    let stats = given.stats.as_deref();
+    let stats = given.stats.as_deref().filter(|stats| !stats.missing);
+    let knows = given.knows && !given.stats.as_ref().is_some_and(|stats| stats.missing);
     // The sums are not there before the whole file was read once.
     let read = stats.filter(|stats| !stats.counting);
     View {
@@ -183,11 +184,11 @@ pub fn build(given: &Given, engine: &Engine) -> View {
         state: state_line(chat, now),
         asks: chat.mark.asks_user(),
         text: chat.full.clone().or_else(|| chat.text.clone()),
-        plan: plan(given.knows, stats),
+        plan: plan(knows, stats),
         tasks: tasks_of(chat, given.tasks),
-        context: context(chat, given.knows, read),
-        used: used(given, read, engine),
-        activity: activity(given.knows, read, now),
+        context: context(chat, knows, read),
+        used: used(given, knows, read, engine),
+        activity: activity(knows, read, now),
         week: read.map(|stats| week(&stats.days, claude_usage::local_slot(now).0)),
         about: about(chat, stats, read.is_some(), now, engine),
         _held: (given.stats.clone(), given.usage.clone()),
@@ -303,14 +304,14 @@ fn use_of(span: &Span, chat: &Chat, chat_of: &HashMap<String, String>) -> ChatUs
     sum
 }
 
-fn used(given: &Given, read: Option<&SessionStats>, engine: &Engine) -> Used {
+fn used(given: &Given, knows: bool, read: Option<&SessionStats>, engine: &Engine) -> Used {
     let usage = given.usage.as_deref().filter(|u| u.counting.is_none());
     let of = |span: fn(&Snapshot) -> &Span| {
         usage.map(|usage| use_of(span(usage), given.chat, given.chat_of))
     };
     let (today, week) = (of(|u| &u.today_span), of(|u| &u.week));
     let counted = week.as_ref().is_some_and(|week| week.tokens.total() > 0);
-    if !given.knows && !counted {
+    if !knows && !counted {
         return Used::NotKnown;
     }
     let words_of = |used: &Option<ChatUse>| match used {
@@ -319,7 +320,7 @@ fn used(given: &Given, read: Option<&SessionStats>, engine: &Engine) -> Used {
     };
     let all_time = match read {
         Some(stats) => words::used(stats.all_time.total(), stats.all_time_cost),
-        None if given.knows => words::COUNTING.to_string(),
+        None if knows => words::COUNTING.to_string(),
         None => "not known".to_string(),
     };
     let rows = [

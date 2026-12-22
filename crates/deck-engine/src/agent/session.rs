@@ -23,6 +23,8 @@ pub struct SessionStats {
     /// The file is still read for the first time: `plan` may be here
     /// already, the sums are not complete.
     pub counting: bool,
+    /// The session has no file on this PC, so nothing of it is known.
+    pub missing: bool,
     pub started_ms: Option<u64>,
     /// The user's own messages today, not tool results.
     pub messages_today: u32,

@@ -304,7 +304,7 @@ fn the_empty_states_have_the_designs_words() {
     deck.state.selected = Some(Pick::Chat("a2".into()));
     deck.settle();
     let painted = deck.settle();
-    let unknown = |text: &&String| *text == "Not known for this agent.";
+    let unknown = |text: &&String| *text == "Not known for this chat.";
     assert_eq!(painted.texts.iter().filter(unknown).count(), 4);
 }
 

@@ -139,18 +139,25 @@ fn the_state_the_question_and_the_context_come_from_the_list() {
 }
 
 #[test]
-fn every_block_has_words_when_the_agent_tells_nothing() {
+fn every_block_has_words_when_nothing_is_known() {
     let mut page = Page::new();
-    page.knows = false;
-    page.stats = None;
     page.chat.context = None;
-    let view = page.view();
-    assert_eq!(view.plan, Plan::Words(words::NOT_KNOWN));
-    assert_eq!(view.context, Context::Words(words::NOT_KNOWN));
-    assert_eq!(view.used, Spent::NotKnown);
-    assert_eq!(view.activity, Activity::Words(words::NOT_KNOWN));
-    assert!(view.week.is_none());
-    assert_eq!(about(&view, words::MESSAGES), None);
+    // The agent tells, but the chat's file is not on this PC.
+    let missing = SessionStats {
+        missing: true,
+        ..SessionStats::default()
+    };
+    for (knows, stats) in [(false, None), (true, Some(missing))] {
+        page.knows = knows;
+        page.stats = stats;
+        let view = page.view();
+        assert_eq!(view.plan, Plan::Words(words::NOT_KNOWN));
+        assert_eq!(view.context, Context::Words(words::NOT_KNOWN));
+        assert_eq!(view.used, Spent::NotKnown);
+        assert_eq!(view.activity, Activity::Words(words::NOT_KNOWN));
+        assert!(view.week.is_none());
+        assert_eq!(about(&view, words::MESSAGES), None);
+    }
 }
 
 #[test]

@@ -5,7 +5,9 @@
 //!   the end of the turn.
 //! - Waited: from the end of a turn, or from a question, to the user's next
 //!   message or answer. Only the first 60 minutes of one wait count as
-//!   waited; what is longer is idle after them.
+//!   waited; what is longer is idle after them. When a note of the app ends
+//!   the wait and not the user, the agent waited for its own background
+//!   task: up to 60 minutes of that are work.
 //! - A gap of more than 10 minutes inside a turn with no record at all is
 //!   idle, because the PC slept, unless a tool ran until then.
 //!
@@ -106,7 +108,8 @@ impl Clock {
         let Some(at) = self.tick(at, true) else {
             return;
         };
-        let began = self.fresh_note(at).unwrap_or(at);
+        let note = self.fresh_note(at);
+        let began = note.unwrap_or(at);
         self.note = None;
         match self.phase.clone() {
             Phase::Unknown => self.phase = Phase::Working { since: began },
@@ -124,7 +127,11 @@ impl Clock {
                 if goes_on {
                     self.phase = Phase::Working { since };
                 } else {
-                    self.waited(since, began, false);
+                    if note.is_some() && asked.is_none() {
+                        self.add(since, began.min(since + MOST_TOOL), true);
+                    } else {
+                        self.waited(since, began, false);
+                    }
                     self.phase = Phase::Working { since: began };
                 }
             }
