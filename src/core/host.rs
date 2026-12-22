@@ -33,7 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use serde_json::Value;
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::attention::Attention;
 use crate::core::config::{Config, PluginConfig, UpdateConfig, DEFAULT_PALETTE_HOTKEY};
 use crate::core::hotkeys::Shortcut;
@@ -531,7 +531,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     );
 
     host.tray.add();
-    log::info!("WinCraft {} is running", env!("CARGO_PKG_VERSION"));
+    log::info!("WinCraft {} is running", app().version);
     if update::automatic_checks_allowed() {
         unsafe { SetTimer(hwnd, UPDATE_TIMER, FIRST_CHECK_MS, None) };
     }

@@ -15,7 +15,7 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, GetCursorPos};
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::plugins::layout_keeper::notice::{Bar, BarKind, Content, Notice};
 
 pub static CLASS_NAME: Name = Name::new(|app| app.class("UpdateNotice"));
@@ -264,7 +264,7 @@ impl UpdateNotice {
     fn draw(&mut self) {
         let elapsed = unsafe { GetTickCount64() }.saturating_sub(self.since);
         let content = match &self.kind {
-            Kind::Updated => content(env!("CARGO_PKG_VERSION")),
+            Kind::Updated => content(app().version),
             Kind::Update(stage) => stage_content(stage, sweep_phase(elapsed)),
         };
         self.notice.show_near(&content, self.near);

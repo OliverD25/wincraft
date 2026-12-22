@@ -18,6 +18,8 @@ pub struct App {
     /// The word a script types and files start with, in small letters.
     pub id: &'static str,
     pub version: &'static str,
+    /// The day the exe was built, as "2026-12-31".
+    pub build_date: &'static str,
     pub exe: &'static str,
     /// What every window class of the app starts with.
     pub class_prefix: &'static str,

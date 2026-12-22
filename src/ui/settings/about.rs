@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::core::traits::FieldKind;
 use crate::core::ui_bridge::{
@@ -44,7 +45,7 @@ pub fn show(
             let version = format!(
                 "{} \u{00B7} built {}",
                 snapshot.version,
-                env!("WINCRAFT_BUILD_DATE")
+                app().build_date
             );
             settings_row(ui, "version", RowText::new("Version"), false, |ui| {
                 text::mono(ui, &version, 13.0, tokens.text_secondary);

@@ -29,6 +29,7 @@ pub static WINCRAFT: App = App {
     name: "WinCraft",
     id: "wincraft",
     version: env!("CARGO_PKG_VERSION"),
+    build_date: env!("WINCRAFT_BUILD_DATE"),
     exe: "wincraft.exe",
     class_prefix: "WinCraft",
     data_folder: "WinCraft",

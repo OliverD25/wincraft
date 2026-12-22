@@ -5,6 +5,7 @@ static OTHER: App = App {
     name: "Other",
     id: "other",
     version: "3.2.1",
+    build_date: "2020-01-01",
     exe: "other.exe",
     class_prefix: "Other",
     data_folder: "OtherData",

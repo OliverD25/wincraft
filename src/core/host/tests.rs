@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 use crate::store::release_lookup::CheckError;
 
 // The plugin and hotkey bookkeeping below runs with fake plugins, a fake
@@ -1035,7 +1036,7 @@ fn an_update_that_does_not_happen_leaves_nothing_to_reopen() {
     // A check that finds nothing newer forgets where it was asked from.
     host.updates.blocked = None;
     host.updates.reopen = Some(update::Reopen::Palette);
-    let version = env!("CARGO_PKG_VERSION");
+    let version = app().version;
     host.checked(Ok(Checked::UpToDate(format!("v{version}"))));
     assert_eq!(host.updates.reopen, None);
 
@@ -1054,7 +1055,7 @@ fn update_wincraft_says_every_answer_and_installs_a_newer_one() {
         ..Updates::default()
     };
     let mut config = UpdateConfig::default();
-    let version = env!("CARGO_PKG_VERSION");
+    let version = app().version;
 
     let mut updates = asked();
     let after = updates.checked(
@@ -2925,7 +2926,7 @@ fn the_update_panel_ends_with_the_update_it_shows() {
 
     // Nothing newer: the panel goes, the notice says up to date.
     host.updates.panel = true;
-    let version = env!("CARGO_PKG_VERSION");
+    let version = app().version;
     host.checked(Ok(Checked::UpToDate(format!("v{version}"))));
     assert!(!host.updates.panel);
 

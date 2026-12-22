@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 
 impl Host {
     /// Shows the balloons the plugin bookkeeping asked for. Clicking one
@@ -99,7 +100,7 @@ impl Host {
         let update = self.update_view();
         let commands = self.commands_with(&plugins);
         UiSnapshot {
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: app().version.to_string(),
             start_with_windows: self.config.start_with_windows,
             agent_door: self.config.agent_door,
             autostart_note: self.autostart_note.clone(),

@@ -406,7 +406,7 @@ fn reporter() -> impl FnMut(&str) {
 fn refused_inside_package(flag: &str) -> bool {
     match Windows::package_probe() {
         Some(package) => {
-            print(&format!("WinCraft {} {flag}", env!("CARGO_PKG_VERSION")));
+            print(&format!("WinCraft {} {flag}", app().version));
             print(&refusal(&package).replace("--install", flag));
             true
         }
@@ -452,7 +452,7 @@ pub fn run() -> i32 {
         return REFUSED;
     }
     let mut say = reporter();
-    say(&format!("WinCraft {} --install", env!("CARGO_PKG_VERSION")));
+    say(&format!("WinCraft {} --install", app().version));
     let source = match std::env::current_exe() {
         Ok(path) => path,
         Err(err) => {
@@ -472,10 +472,7 @@ pub fn uninstall() -> i32 {
         return REFUSED;
     }
     let mut say = reporter();
-    say(&format!(
-        "WinCraft {} --uninstall",
-        env!("CARGO_PKG_VERSION")
-    ));
+    say(&format!("WinCraft {} --uninstall", app().version));
     match quit::run(quit::TIMEOUT) {
         quit::Outcome::StillRunning => {
             say("--uninstall failed: the running WinCraft did not close within 10 seconds");

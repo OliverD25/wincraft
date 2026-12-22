@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 use crate::core::update_notice::Stage;
 use crate::store::release_lookup::{self, CheckError};
 
@@ -202,10 +203,7 @@ impl Updates {
                 after.reload_notes = true;
                 config.latest = tag;
                 if report {
-                    after.notice = Some(format!(
-                        "WinCraft is up to date ({})",
-                        env!("CARGO_PKG_VERSION")
-                    ));
+                    after.notice = Some(format!("WinCraft is up to date ({})", app().version));
                 }
             }
             Checked::Newer(release) => {
@@ -366,7 +364,7 @@ impl Host {
         if self.updates.blocked.is_none() {
             let dir = install::dir();
             if self.config.updates.download_ahead {
-                update_stage::tidy(&dir, env!("CARGO_PKG_VERSION"));
+                update_stage::tidy(&dir, app().version);
             } else {
                 update_stage::remove(&dir);
             }
@@ -374,7 +372,7 @@ impl Host {
             self.updates.stage_dir = Some(dir);
         }
         if let Some(to) = &flags.update_failed {
-            let text = format!("Update to {to} failed, kept {}", env!("CARGO_PKG_VERSION"));
+            let text = format!("Update to {to} failed, kept {}", app().version);
             log::warn!("{text}; the log above says why");
             self.updates.failed = Some(text.clone());
             self.update_notice(&text);
@@ -471,7 +469,7 @@ Nothing is downloaded."
             None,
             self.updates.staged.as_deref(),
             &self.config.updates.latest,
-            env!("CARGO_PKG_VERSION"),
+            app().version,
         )?;
         let page = release_lookup::page_url()?;
         let notes = release_lookup::kept_notes(&tag);
@@ -628,7 +626,7 @@ Nothing is downloaded."
         log::info!("{tag} is in place; WinCraft closes and starts it");
         update::hand_over_at_exit(Handover {
             dir,
-            from: env!("CARGO_PKG_VERSION").to_string(),
+            from: app().version.to_string(),
             to: tag,
             reopen: self.updates.reopen.take(),
         });
@@ -672,7 +670,7 @@ Nothing is downloaded."
         let started = std::thread::Builder::new()
             .name("wincraft-update-check".to_string())
             .spawn(move || {
-                let asked = update::check(env!("CARGO_PKG_VERSION"), use_api);
+                let asked = update::check(app().version, use_api);
                 if tx.send(UpdateEvent::Checked(asked)).is_ok() {
                     unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
                 }
@@ -724,7 +722,7 @@ Nothing is downloaded."
 
     /// The panel that says the update worked. A click opens About.
     pub(super) fn show_updated_notice(&mut self) {
-        let version = env!("CARGO_PKG_VERSION");
+        let version = app().version;
         log::info!("update notice: Updated to {version}");
         self.close_update_notice();
         match UpdateNotice::show(version, self.hwnd, WM_APP_NOTICE_CLICK) {
@@ -753,7 +751,7 @@ Nothing is downloaded."
     /// The notes of the version that just started, for About: from the file
     /// the update kept, else from GitHub on a thread of its own.
     pub(super) fn fetch_installed_notes(&mut self) {
-        let version = env!("CARGO_PKG_VERSION");
+        let version = app().version;
         self.updates.installed_notes = release_notes::load(version);
         if self.updates.installed_notes.is_some() || !update::automatic_checks_allowed() {
             return;
@@ -826,7 +824,7 @@ Nothing is downloaded."
     pub(super) fn update_failed(&mut self, reason: String) {
         self.progress(Stage::Failed {
             reason,
-            kept: env!("CARGO_PKG_VERSION").to_string(),
+            kept: app().version.to_string(),
         });
         self.updates.panel = false;
     }
@@ -905,7 +903,7 @@ Nothing is downloaded."
             after.notice = None;
         }
         if after.reload_notes {
-            self.updates.installed_notes = release_notes::load(env!("CARGO_PKG_VERSION"));
+            self.updates.installed_notes = release_notes::load(app().version);
         }
         if let Some(text) = after.notice {
             self.update_notice(&text);

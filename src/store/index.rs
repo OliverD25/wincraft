@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+use crate::core::app::app;
 use crate::core::config;
 use crate::plugins;
 use crate::store::github;
@@ -40,7 +41,7 @@ pub struct IndexEntry {
 
 pub fn generate() -> PluginIndex {
     PluginIndex {
-        wincraft_version: env!("CARGO_PKG_VERSION").to_string(),
+        wincraft_version: app().version.to_string(),
         plugins: plugins::load_active_plugins()
             .iter()
             .map(|plugin| {
