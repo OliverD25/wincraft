@@ -29,6 +29,8 @@ use super::Tab;
 
 pub const TABS: f32 = 30.0;
 const TAB_PAD: f32 = 10.0;
+/// In a narrow list.
+const TAB_PAD_LEAST: f32 = 4.0;
 const TAB_GAP: f32 = 2.0;
 const STRIP_PAD: f32 = 6.0;
 const TAB_SIZE: f32 = 13.0;
@@ -143,6 +145,35 @@ pub(super) fn put(painter: &Painter, left: f32, middle: f32, galley: Arc<Galley>
 /// "Tasks" with the count of ready tasks in the projects' task lists,
 /// "News" with its amber count of unseen replies, and "Servers" with its
 /// red count of problems while a server is listed.
+/// One tab of the strip with its texts laid out.
+struct TabWords {
+    tab: Tab,
+    name: &'static str,
+    words: Arc<Galley>,
+    count: Option<Arc<Galley>>,
+    colour: Color32,
+}
+
+impl TabWords {
+    fn badge(&self) -> f32 {
+        let wide = |c: &Arc<Galley>| (c.size().x + 2.0 * BADGE_PAD).max(BADGE_MIN) + PART_GAP;
+        self.count.as_ref().map_or(0.0, wide)
+    }
+
+    fn width(&self, pad: f32) -> f32 {
+        2.0 * pad + self.words.size().x + self.badge()
+    }
+}
+
+/// The space at both sides of each tab's words, so that all fit in `room`:
+/// the usual one, or less in a narrow list. None when even the least is
+/// too much.
+pub(in crate::plugins::fleet) fn tab_pad(words: f32, count: usize, room: f32) -> Option<f32> {
+    let spare = room - words - TAB_GAP * count as f32;
+    let pad = (spare / (2.0 * count as f32)).min(TAB_PAD);
+    (pad >= TAB_PAD_LEAST).then_some(pad)
+}
+
 fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: usize) {
     let painter = ui.painter_at(strip);
     painter.rect_filled(strip, 0.0, tokens.window_bg);
@@ -151,14 +182,13 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
         strip.bottom() - 0.5,
         Stroke::new(1.0, tokens.border),
     );
-    let mut x = strip.left() + STRIP_PAD;
     let problems = if state.servers.is_on() {
         servers::tab::view::problems(&state.servers.views())
     } else {
         Vec::new()
     };
-    for &tab in super::keys::tabs(state.servers.is_on()) {
-        let (name, number, badge_colour) = match tab {
+    let lay = |tab: Tab, short: bool| {
+        let (name, number, colour) = match tab {
             Tab::Chats => (view::CHATS, 0, tokens.accent),
             Tab::Waits => (
                 super::super::waits::TAB,
@@ -170,39 +200,63 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             Tab::Servers => (servers::tab::view::TAB, problems.len(), tokens.danger),
             Tab::Stats => (stats::view::TAB, 0, tokens.accent),
         };
-        let on = state.news.tab == tab;
-        let (font, colour) = if on {
+        let shown = if short && tab == Tab::Waits {
+            super::super::waits::TAB_SHORT
+        } else {
+            name
+        };
+        let (font, words) = if state.news.tab == tab {
             (theme::semibold(TAB_SIZE), tokens.text_primary)
         } else {
             (theme::regular(TAB_SIZE), tokens.text_secondary)
         };
-        let words = galley(&painter, name, font, colour);
         let count = (number > 0).then(|| {
-            galley(
-                &painter,
-                &number.to_string(),
-                theme::semibold(SMALL),
-                tokens.window_bg,
-            )
+            let font = theme::semibold(SMALL);
+            galley(&painter, &number.to_string(), font, tokens.window_bg)
         });
-        let badge_w = count.as_ref().map_or(0.0, |c| {
-            (c.size().x + 2.0 * BADGE_PAD).max(BADGE_MIN) + PART_GAP
-        });
-        let width = TAB_PAD * 2.0 + words.size().x + badge_w;
+        TabWords {
+            tab,
+            name,
+            words: galley(&painter, shown, font, words),
+            count,
+            colour,
+        }
+    };
+    let all = |short| -> Vec<TabWords> {
+        let tabs = super::keys::tabs(state.servers.is_on());
+        tabs.iter().map(|&tab| lay(tab, short)).collect()
+    };
+    let room = strip.width() - STRIP_PAD - find::ICON_ROOM;
+    let fit = |tabs: &[TabWords]| {
+        let words = tabs.iter().map(|tab| tab.width(0.0)).sum();
+        tab_pad(words, tabs.len(), room)
+    };
+    let mut shown = all(false);
+    let mut pad = fit(&shown);
+    if pad.is_none() {
+        shown = all(true);
+        pad = fit(&shown);
+    }
+    let pad = pad.unwrap_or(TAB_PAD_LEAST);
+
+    let mut x = strip.left() + STRIP_PAD;
+    for one in shown {
+        let (tab, width, badge_w) = (one.tab, one.width(pad), one.badge());
+        let on = state.news.tab == tab;
         let rect = Rect::from_min_size(pos2(x, strip.bottom() - 29.0), vec2(width, 29.0));
         let response = ui
-            .interact(rect, ui.id().with(("cd-tab", name)), Sense::click())
+            .interact(rect, ui.id().with(("cd-tab", one.name)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
         if response.hovered() && !on {
             painter.rect_filled(rect, 4.0, tokens.hover_bg);
         }
         let middle = rect.center().y;
-        let mut at = rect.left() + TAB_PAD;
-        at += put(&painter, at, middle, words) + PART_GAP;
-        if let Some(count) = count {
+        let mut at = rect.left() + pad;
+        at += put(&painter, at, middle, one.words) + PART_GAP;
+        if let Some(count) = one.count {
             let w = badge_w - PART_GAP;
             let badge = Rect::from_min_size(pos2(at, middle - BADGE_H / 2.0), vec2(w, BADGE_H));
-            painter.rect_filled(badge, BADGE_H / 2.0, badge_colour);
+            painter.rect_filled(badge, BADGE_H / 2.0, one.colour);
             let size = count.size();
             painter.galley(badge.center() - size / 2.0, count, Color32::PLACEHOLDER);
         }

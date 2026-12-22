@@ -21,6 +21,8 @@ use super::{NOT_SEARCHED, PLACEHOLDER, TIP};
 
 const ICON: egui::Vec2 = egui::Vec2::new(26.0, 24.0);
 const ICON_RIGHT: f32 = 6.0;
+/// What the icon takes of the tab strip.
+pub const ICON_ROOM: f32 = ICON.x + ICON_RIGHT;
 const LOUPE: f32 = 14.0;
 const ABOVE: f32 = 6.0;
 const BOX: f32 = 30.0;

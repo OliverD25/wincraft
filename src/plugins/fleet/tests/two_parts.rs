@@ -359,3 +359,13 @@ fn a_menu_opened_near_the_line_lies_over_the_page_and_takes_its_clicks() {
     let painted = deck.settle();
     assert!(!painted.has(crate::plugins::fleet::menu::HIDE));
 }
+
+#[test]
+fn the_tabs_move_closer_in_a_narrow_list_and_never_overlap() {
+    use crate::plugins::fleet::news::draw::tab_pad;
+    // The words of five tabs, two with a badge, at the default list width.
+    assert_eq!(tab_pad(200.0, 5, 600.0), Some(10.0), "room for all");
+    let pad = tab_pad(262.0, 5, 322.0).unwrap();
+    assert!(pad < 10.0 && 262.0 + 5.0 * (2.0 * pad + 2.0) <= 322.0);
+    assert_eq!(tab_pad(300.0, 6, 322.0), None, "then a shorter word");
+}

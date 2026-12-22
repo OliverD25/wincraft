@@ -24,6 +24,8 @@ use super::servers::view::ServerLine;
 use super::window::{empty_words, DeckUi, Pick};
 
 pub const TAB: &str = "Waits for you";
+/// The same in a list too narrow for all tabs.
+pub const TAB_SHORT: &str = "Waits";
 pub const EMPTY: &str = "Nothing waits for you.\nChats that ask you, need your OK or have a reply you have not opened show here.";
 
 /// The tab's PC chats, built with the Chats tab's lines.
