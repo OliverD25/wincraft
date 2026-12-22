@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// The adapters: a tool's name may stand in its own module.
-const ADAPTERS: [&str; 1] = ["claude"];
+const ADAPTERS: [&str; 2] = ["claude", "codex"];
 /// The agent tools' names, in small letters.
 const AGENTS: [&str; 2] = ["claude", "codex"];
 /// What only Windows code needs.
@@ -16,8 +16,9 @@ const WINDOWS: [&str; 3] = ["windows_sys", "windows-sys", "os::windows"];
 const ENVIRONMENT: [&str; 1] = ["env::var"];
 
 /// The lines that may name an agent: file, line, and why.
-const ALLOWED: [(&str, &str, &str); 2] = [
+const ALLOWED: [(&str, &str, &str); 3] = [
     ("lib.rs", "pub mod claude;", "the crate lists its adapters"),
+    ("lib.rs", "pub mod codex;", "the crate lists its adapters"),
     (
         "chats.rs",
         "pub const BARE_AGENT: &str = crate::claude::AGENT;",
