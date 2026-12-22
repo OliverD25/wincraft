@@ -1,14 +1,12 @@
-//! The Top chats bars cut by model (design section 16, A1): each model
-//! keeps one colour on the whole tab, so a chat's parts, the legend under
+//! The bars of the chats cut by model: each model keeps one colour everywhere, so a chat's parts, the legend under
 //! the list and the Models section agree. Opus is the accent, Sonnet
 //! green, Haiku amber; any other model takes the next free colour of the
 //! Models section's row (info, danger, then grey).
 
-use crate::core::claude_usage::{ChatUse, Span};
+use crate::agent::tokens::{ChatUse, Span};
+use crate::engine::Engine;
 
-use super::view::model_name;
-
-/// A model's colour, as a theme token.
+/// A model's colour, by its role in the app's theme.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hue {
     Accent,
@@ -27,8 +25,9 @@ pub struct Part {
     pub length: f32,
 }
 
-fn family_hue(id: &str) -> Option<Hue> {
-    let name = model_name(id).to_ascii_lowercase();
+/// The colour a model family keeps, by the first word of its shown name.
+fn family_hue(name: &str) -> Option<Hue> {
+    let name = name.to_ascii_lowercase();
     match name.split(' ').next() {
         Some("opus") => Some(Hue::Accent),
         Some("sonnet") => Some(Hue::Success),
@@ -39,17 +38,17 @@ fn family_hue(id: &str) -> Option<Hue> {
 
 /// Each model of the span with its colour, in the span's order (biggest
 /// first). A model with no weight is left out, as on the Models bar.
-pub fn hues(span: &Span) -> Vec<(String, Hue)> {
+pub fn hues(engine: &Engine, span: &Span) -> Vec<(String, Hue)> {
     let mut out: Vec<(String, Hue)> = Vec::new();
     let mut spare = [Hue::Info, Hue::Danger].into_iter();
     for model in span.models.iter().filter(|m| m.weight > 0.0) {
         let used = |hue: Hue| out.iter().any(|(_, h)| *h == hue);
-        let name = model_name(&model.model);
+        let name = engine.model_name(&model.model);
         let twin = out
             .iter()
-            .find(|(m, _)| model_name(m) == name)
+            .find(|(m, _)| engine.model_name(m) == name)
             .map(|(_, h)| *h);
-        let hue = match (twin, family_hue(&model.model)) {
+        let hue = match (twin, family_hue(&name)) {
             (Some(hue), _) => hue,
             (None, Some(hue)) if !used(hue) => hue,
             _ => spare.next().unwrap_or(Hue::Grey),
@@ -93,13 +92,13 @@ pub fn parts(chat: &ChatUse, length: f32, hues: &[(String, Hue)]) -> Vec<Part> {
 
 /// The legend under the Top chats: the models of the listed chats, by
 /// name, in the span's order.
-pub fn legend(chats: &[&ChatUse], hues: &[(String, Hue)]) -> Vec<(String, Hue)> {
+pub fn legend(engine: &Engine, chats: &[&ChatUse], hues: &[(String, Hue)]) -> Vec<(String, Hue)> {
     let mut out: Vec<(String, Hue)> = Vec::new();
     for (model, hue) in hues {
         let listed = chats
             .iter()
             .any(|c| c.models.iter().any(|(m, w)| m == model && *w > 0.0));
-        let name = model_name(model);
+        let name = engine.model_name(model);
         if listed && !out.iter().any(|(n, _)| *n == name) {
             out.push((name, *hue));
         }

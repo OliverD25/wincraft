@@ -1,19 +1,19 @@
-//! The Stats tab's numbers and words, kept apart from the drawing so they
-//! can be tested: the bars of the chats and groups, the names of models
-//! and folders, and the tooltips with the raw token counts.
+//! The numbers and words of the statistics: the bars of the chats, groups
+//! and models, the names of days and folders, and the tooltips with the raw
+//! token counts.
 
 use std::collections::HashMap;
 
-use crate::core::claude_usage::{self, ChatUse, Span, Tokens};
-use crate::plugins::claude_deck::model::Chat;
-use crate::plugins::claude_deck::store::Saved;
-
 use super::split::{self, Hue, Part};
+use crate::agent::tokens::{ChatUse, Span, Tokens};
+use crate::engine::Engine;
+use crate::list::chat::Chat;
+use crate::list::store::Saved;
+use crate::time::weekday;
 
 pub const TAB: &str = "Stats";
 pub const TODAY: &str = "Today";
 pub const WEEK: &str = "7 days";
-pub const EMPTY: &str = "No Claude Code chats in this time yet.";
 pub const NOTE: &str = "Bars weigh each token by its model's API price.";
 pub const CHATS: &str = "Top chats";
 pub const GROUPS: &str = "Groups";
@@ -69,29 +69,6 @@ pub fn percent(part: f64, whole: f64) -> String {
     }
 }
 
-/// "claude-opus-5-5[1m]" as "Opus 5.5"; a date at the end is left out.
-pub fn model_name(id: &str) -> String {
-    let id = id.split('[').next().unwrap_or(id);
-    let id = id.strip_prefix("claude-").unwrap_or(id);
-    let mut parts = id
-        .split('-')
-        .filter(|p| !(p.len() == 8 && p.bytes().all(|b| b.is_ascii_digit())));
-    let Some(family) = parts.next() else {
-        return id.to_string();
-    };
-    let mut name: String = family
-        .chars()
-        .enumerate()
-        .map(|(at, c)| if at == 0 { c.to_ascii_uppercase() } else { c })
-        .collect();
-    let version: Vec<&str> = parts.collect();
-    if !version.is_empty() {
-        name.push(' ');
-        name.push_str(&version.join("."));
-    }
-    name
-}
-
 /// A project folder's name under `projects` in short: the part after its
 /// last "--", "E--code--wincraft" as "wincraft".
 pub fn folder_name(folder: &str) -> String {
@@ -143,7 +120,7 @@ pub struct Bar {
     /// "41.2M tokens · 34%".
     pub share: String,
     pub tip: String,
-    /// The ClaudeDeck chat a click opens, if it is listed.
+    /// The listed chat a click opens.
     pub chat: Option<String>,
     /// A chat's bar cut by model; empty for the other bars.
     pub parts: Vec<Part>,
@@ -197,7 +174,7 @@ fn tokens_tip(t: &Tokens) -> String {
     )
 }
 
-/// The top chats of a span, with their names from ClaudeDeck's list or,
+/// The top chats of a span, with their names from the list or,
 /// for a chat not listed, from its project folder, each bar cut by model.
 pub fn chat_bars(
     span: &Span,
@@ -252,7 +229,7 @@ fn group_of<'a>(chat_id: &str, chats: &[Chat], saved: &'a Saved) -> Option<&'a s
     None
 }
 
-/// The span's weight by ClaudeDeck group, biggest first.
+/// The span's weight by group, biggest first.
 pub fn group_bars(
     span: &Span,
     chats: &[Chat],
@@ -293,7 +270,7 @@ pub fn group_bars(
 }
 
 /// The models of a span, for the stacked bar and its legend.
-pub fn model_bars(span: &Span) -> Vec<Bar> {
+pub fn model_bars(engine: &Engine, span: &Span) -> Vec<Bar> {
     span.models
         .iter()
         .filter(|m| m.weight > 0.0)
@@ -303,7 +280,7 @@ pub fn model_bars(span: &Span) -> Vec<Bar> {
                 tip.push_str("\nOther model: counted at the Sonnet price");
             }
             Bar {
-                name: model_name(&m.model),
+                name: engine.model_name(&m.model),
                 length: if span.weight > 0.0 {
                     (m.weight / span.weight) as f32
                 } else {
@@ -323,7 +300,7 @@ pub fn day_label(day: i32, today: i32) -> String {
     if day == today {
         TODAY.to_string()
     } else {
-        WEEKDAYS[claude_usage::weekday(day) as usize].to_string()
+        WEEKDAYS[weekday(day) as usize].to_string()
     }
 }
 

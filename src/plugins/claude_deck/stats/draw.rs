@@ -9,6 +9,7 @@ use std::sync::Arc;
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Color32, CursorIcon, Galley, Painter, Rect, Sense, Stroke, StrokeKind, Ui};
 
+use crate::core::agents::engine;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::plugins::claude_deck::open_app::open_chat;
@@ -78,7 +79,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel)
             }
             message(ui, view::NOTE, tokens);
             title(ui, view::CHATS, tokens);
-            let hues = split::hues(span);
+            let hues = split::hues(engine(), span);
             let chats = view::chat_bars(span, &state.chats, &state.stats.chat_of, &hues);
             for bar in &chats {
                 if bar_row(ui, bar, tokens) {
@@ -92,7 +93,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel)
                 }
             }
             let listed: Vec<_> = span.chats.iter().take(view::TOP).collect();
-            legend(ui, &split::legend(&listed, &hues), tokens);
+            legend(ui, &split::legend(engine(), &listed, &hues), tokens);
             title(ui, view::GROUPS, tokens);
             for bar in view::group_bars(span, &state.chats, &state.stats.chat_of, &state.saved) {
                 bar_row(ui, &bar, tokens);
@@ -115,7 +116,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel)
                 );
             }
             title(ui, view::MODELS, tokens);
-            models(ui, &view::model_bars(span), &hues, tokens);
+            models(ui, &view::model_bars(engine(), span), &hues, tokens);
             title(ui, view::HOURS, tokens);
             let labels: Vec<String> = (0..24)
                 .map(|h| {

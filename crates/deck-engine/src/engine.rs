@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use crate::agent::words;
 use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply, SessionEnd};
 use crate::chats::{ChatId, Fork};
 
@@ -133,6 +134,12 @@ impl Engine {
     pub fn short_model<'a>(&self, chat: &ChatId, model: &'a str) -> &'a str {
         self.agent(chat)
             .map_or(model, |agent| agent.short_model(model))
+    }
+
+    /// A model's name as people say it, by the tool that knows its id.
+    pub fn model_name(&self, id: &str) -> String {
+        let known = self.agents.iter().map(|agent| agent.short_model(id));
+        words::model_name(known.into_iter().find(|short| *short != id).unwrap_or(id))
     }
 
     pub fn open(&self, chat: &ChatId) -> Option<Open> {

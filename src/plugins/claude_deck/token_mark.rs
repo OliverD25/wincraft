@@ -57,12 +57,7 @@ pub const STYLES: [(&str, Style); 3] = [
 ];
 
 /// Which tokens the share is of.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Counts {
-    Today,
-    #[default]
-    Week,
-}
+pub use super::stats::Spans as Counts;
 
 pub fn style_word(style: Style) -> &'static str {
     match style {

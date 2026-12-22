@@ -180,3 +180,26 @@ pub fn last_question(text: &str) -> Option<String> {
         (!question.is_empty()).then(|| question.to_string())
     })
 }
+
+/// A model's id as people say it: "opus-5-5[1m]" as "Opus 5.5"; a date at
+/// the end is left out.
+pub fn model_name(id: &str) -> String {
+    let id = id.split('[').next().unwrap_or(id);
+    let mut parts = id
+        .split('-')
+        .filter(|p| !(p.len() == 8 && p.bytes().all(|b| b.is_ascii_digit())));
+    let Some(family) = parts.next() else {
+        return id.to_string();
+    };
+    let mut name: String = family
+        .chars()
+        .enumerate()
+        .map(|(at, c)| if at == 0 { c.to_ascii_uppercase() } else { c })
+        .collect();
+    let version: Vec<&str> = parts.collect();
+    if !version.is_empty() {
+        name.push(' ');
+        name.push_str(&version.join("."));
+    }
+    name
+}

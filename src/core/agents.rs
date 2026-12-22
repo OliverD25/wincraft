@@ -75,7 +75,8 @@ fn places() -> Places {
         settings: folder("CLAUDE_CONFIG_DIR")
             .or(home)
             .map(|folder| folder.join("settings.json")),
-        book: Some(claude_usage::book_path()),
+        // No book, no count: tests never read the user's chats.
+        book: (!cfg!(test)).then(claude_usage::book_path),
     }
 }
 

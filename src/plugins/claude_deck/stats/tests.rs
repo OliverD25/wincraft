@@ -2,11 +2,10 @@ use std::collections::HashMap;
 
 use egui::{pos2, Rect};
 
-use deck_engine::engine::Engine;
-
-use crate::core::claude_usage::{ChatUse, ModelUse, Snapshot, Span, Tokens};
+use crate::core::agents::engine;
 use crate::plugins::claude_deck::model::{Chat, Mark};
 use crate::plugins::claude_deck::store::{Group, Saved};
+use deck_engine::agent::tokens::{ChatUse, ModelUse, Snapshot, Span, Tokens};
 
 use super::split::{self, Hue, Part};
 use super::view::{self, Bar};
@@ -115,7 +114,7 @@ fn the_biggest_chat_fills_its_row_and_others_are_shares_of_it() {
 #[test]
 fn chat_bars_take_listed_titles_and_the_folder_for_others() {
     let chats = vec![chat("a", "Stats tab", None), chat("b", "Fix", None)];
-    let hues = split::hues(&week());
+    let hues = split::hues(engine(), &week());
     let bars = view::chat_bars(&week(), &chats, &chat_of(), &hues);
     assert_eq!(bars[0].name, "Stats tab");
     assert_eq!(bars[0].share, "2k tokens \u{b7} 67%");
@@ -150,10 +149,13 @@ fn groups_sum_their_chats_and_forks_count_for_their_parents_group() {
 
 #[test]
 fn models_names_counts_and_labels_read_plainly() {
-    assert_eq!(view::model_name("claude-opus-5-5"), "Opus 5.5");
-    assert_eq!(view::model_name("claude-sonnet-5-5[1m]"), "Sonnet 5.5");
-    assert_eq!(view::model_name("claude-haiku-4-5-20251001"), "Haiku 4.5");
-    let models = view::model_bars(&week());
+    assert_eq!(engine().model_name("claude-opus-5-5"), "Opus 5.5");
+    assert_eq!(engine().model_name("claude-sonnet-5-5[1m]"), "Sonnet 5.5");
+    assert_eq!(
+        engine().model_name("claude-haiku-4-5-20251001"),
+        "Haiku 4.5"
+    );
+    let models = view::model_bars(engine(), &week());
     assert_eq!(models[0].share, "89%");
     assert!(models[1].tip.contains("Other model"));
     assert_eq!(view::count(950), "950");
@@ -175,11 +177,9 @@ fn models_names_counts_and_labels_read_plainly() {
 
 #[test]
 fn the_reader_never_starts_in_tests_and_the_bars_come_from_the_summary() {
-    let mut stats = StatsUi {
-        bar_on: true,
-        ..StatsUi::default()
-    };
-    stats.tick(&Engine::new(Vec::new()), false);
+    let mut stats = StatsUi::default();
+    stats.bar_on = true;
+    stats.tick(engine(), true);
     assert!(!stats.is_reading(), "tests never read the user's chats");
     stats.set_latest(Snapshot {
         week: week(),
@@ -200,7 +200,7 @@ fn the_reader_never_starts_in_tests_and_the_bars_come_from_the_summary() {
 #[test]
 fn a_chat_bar_is_cut_by_model_in_the_models_colours() {
     let span = week();
-    let hues = split::hues(&span);
+    let hues = split::hues(engine(), &span);
     assert_eq!(
         hues,
         vec![
@@ -226,7 +226,7 @@ fn a_chat_bar_is_cut_by_model_in_the_models_colours() {
         "a third of the biggest bar, three quarters of it Opus"
     );
     let listed: Vec<_> = span.chats.iter().collect();
-    let legend = split::legend(&listed, &hues);
+    let legend = split::legend(engine(), &listed, &hues);
     assert_eq!(
         legend,
         vec![
@@ -254,7 +254,10 @@ fn sonnet_and_haiku_keep_their_colours_whatever_the_order() {
         ],
         ..Span::default()
     };
-    let hues: Vec<Hue> = split::hues(&span).into_iter().map(|(_, h)| h).collect();
+    let hues: Vec<Hue> = split::hues(engine(), &span)
+        .into_iter()
+        .map(|(_, h)| h)
+        .collect();
     assert_eq!(
         hues,
         [Hue::Warning, Hue::Success, Hue::Accent, Hue::Info],
