@@ -19,6 +19,11 @@ lawyer.
 
 ## Signing the exe for free
 
+Decided 2026-12-22: apply again after Fleet's public launch, not before
+2027-02-15. WinCraft applied in October 2026 and was refused because the project
+was too new (README, "Code Signing Policy"). SignPath asks for a project that
+people know; it names no number of stars or downloads.
+
 Without a signature Windows SmartScreen warns, and Defender judges an unknown
 exe more strictly. [SignPath Foundation](https://signpath.org/terms) signs open
 source projects for free. Its conditions, in short:
