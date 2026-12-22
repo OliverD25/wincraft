@@ -63,6 +63,8 @@ fn run(
     // system frame. It starts hidden so the first press of the hotkey is instant.
     let viewport = egui::ViewportBuilder::default()
         .with_title(&*TITLE)
+        // Without one eframe puts its own icon on the window in front.
+        .with_icon(window_icon())
         .with_visible(false)
         .with_decorations(false)
         .with_transparent(true)

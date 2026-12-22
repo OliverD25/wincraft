@@ -47,8 +47,8 @@ People install Fleet without WinCraft.
 ## Steps
 
 1. ✅ One "app identity" value (src/core/app.rs): name, exe, mutex, window classes, data folder, update address, version, icon. WinCraft uses it with no visible change; a test holds 85 of its names (2026-12-22, released in 0.26.0) · M
-2. One library, two small exes: the code stays where it is, and `wincraft.exe` and `fleet.exe` each give their own value. (Changed 2026-12-22: the plan was to move the host, the look and the deck into shared crates. The value from step 1 makes that unnecessary, and nothing moves.) The names still fixed in the deck's files come from the value too · M
-3. The Fleet exe: its own icon (design/fleet/logo-rows.svg, my-task 104); only the deck; Settings shows General, Themes, Hotkeys, About and the deck's own page; no palette and no store; one tray icon, the deck's, with Settings and Quit in its menu · M
+2. ✅ One library, two small exes: the code stays where it is, and `wincraft.exe` and `fleet.exe` each give their own value. (Changed 2026-12-22: the plan was to move the host, the look and the deck into shared crates. The value from step 1 makes that unnecessary, and nothing moves.) The names still fixed in the deck's files come from the value too · M
+3. ✅ The Fleet exe: its own icon (design/fleet/logo-rows.svg, my-task 104); only the deck; Settings shows General, Themes, Hotkeys, About and the deck's own page; no palette and no store; one tray icon, the deck's, with Settings and Quit in its menu · M
 4. Both apps on one PC: a marker that says "the deck runs here", and one shared owner of the hook. Fleet wins, and WinCraft's plugin steps back and says so · M
 5. First start: offer to copy groups, favorites, icons and settings from WinCraft. It copies and never deletes · S
 6. Install, update with checksum and rollback, uninstall, for Fleet's names · M
