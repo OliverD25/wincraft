@@ -10,6 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
+| [117](#t117) | Update Fleet to 0.6.1 from its own window | 2 min | step 1, do this first |
+| [107](#t107) | A real Codex chat and approval | 8 min | step 9, right after 117 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
@@ -21,8 +23,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [107](#t107) | A real Codex approval | Fleet 0.6.1, which fixes the missing Codex row |
-| [117](#t117) | The update button in Fleet's own window | Fleet 0.6.1 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -109,7 +109,7 @@ wrong.
 <a id="t107"></a>
 ### 107. Try a real Codex chat and approval in Fleet (about 8 minutes)
 
-- **State:** Wait: deploy of Fleet 0.6.1, with the fix for Codex rows. Checked 2026-12-22, 21:23: the fix is built, 0.6.1 is not public yet.
+- **State:** Ready to test, on Fleet 0.6.1. Checked 2026-12-22: 0.6.1 is public and has the fix for Codex rows; 0.6.0 runs here.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
 - **Next:** update Fleet (task 117), then Part B, step 9
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -118,7 +118,7 @@ wrong.
 
 - [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
-**Part B. Codex** (Wait: Fleet 0.6.1)
+**Part B. Codex** (Ready to test, on Fleet 0.6.1)
 
 - [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
 - [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
@@ -180,7 +180,7 @@ you saw.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, with the newest Fleet version. Checked 2026-12-22: 0.6.0 is public; only the other PC can show the result.
+- **State:** Ready to test, with the newest Fleet version. Checked 2026-12-22: 0.6.1 is public; only the other PC can show the result.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -338,7 +338,7 @@ you saw.
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 2 minutes)
 
-- **State:** Wait: deploy of Fleet 0.6.1. Checked 2026-12-22, 21:23: parts A and B done; 0.6.0 runs here, 0.6.1 is not public yet.
+- **State:** Ready to test. Checked 2026-12-22: parts A and B done; 0.6.1 is public, 0.6.0 runs here.
 - **You do:** update Fleet once from its own window.
 - **Next:** Part C, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -348,14 +348,17 @@ you saw.
 - [x] Part A: Fleet updated from WinCraft's palette (2026-12-22; your word)
 - [x] Part B: one click and the task times (2026-12-22; your word)
 
-**Part C: from Fleet's own window.** State: Wait: Fleet 0.6.1.
+**Part C: from Fleet's own window.** State: Ready to test.
 Do not update from the palette or the tray first, or there is nothing left to test.
 
 - [ ] 1. Open Fleet with `Win+Alt+X` and pick a chat. Expect: at the top right, left of
-   the gear, the button **Update to** with the new version.
+   the gear, the button **Update to** with the new version. Fleet looks once an hour. If the
+   button is not there, right-click Fleet's tray icon and click **Check for updates**.
 - [ ] 2. Click the button, or press `Ctrl+U`. Expect: the panel shows the download, the
    window closes, and it opens again at the same place with the same chat picked.
 - [ ] 3. Look at the top right again. Expect: the button is gone.
+- [ ] 4. Press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** twice. Expect:
+   Fleet's taskbar button goes away and comes back, and the window stays in place.
 
 **Report:** "117 done", or the step that looked wrong.
 
