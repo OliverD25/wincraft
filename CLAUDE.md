@@ -59,6 +59,18 @@ big files read into the context and long runs of turns were most of it.
   - `-Quick` once when the change is finished (all tests and clippy);
   - the full run only once, right before a release. The main session does
     it, so a coder agent does not run the full check.
+- **Compile rarely, in big rounds** (decided 2026-12-23). A helper's job of 47
+  minutes spent 27 on 22 compile rounds. All tests run in about 15 seconds, but
+  each change builds the whole crate again first, about a minute.
+  - Write all changes of a step first, its tests too, then compile once. Several
+    compile errors are fixed in one round, not one by one.
+  - While the code does not compile yet, use `cargo check --tests`; run tests
+    only when it is clean.
+  - Run the full tests once at the end of a step. In between, only the tests of
+    the changed part. No test is left out.
+  - Never start two cargo commands at once in one worktree: they share the build
+    folder, and one waits for the other. While one runs, write the next change.
+  - A coder agent gets these rules in its brief.
 - **Filter command output.** For example
   `cargo test 2>&1 | grep -E "^test result|FAILED|panicked|^error"`, or
   `| tail -20`. Never print a full build log.
