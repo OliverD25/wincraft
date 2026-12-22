@@ -1,10 +1,9 @@
 //! Which app this exe is: its name, and every name Windows, a file or
-//! another program knows it by. The exe's `main` makes one `App` and sets it
-//! before anything else; the rest of the code asks `app()`.
+//! another program knows it by. The exe's `main` gives `run` one `App`, which
+//! is set before anything else; the rest of the code asks `app()`.
 //!
-//! WinCraft is the only app today. Fleet, the deck as an app of its own, is
-//! built from the same code with another value (docs/roadmap, stage D4), so
-//! a name in shared code comes from here and is never written out.
+//! There are two (`apps.rs`): WinCraft, and Fleet, the deck as an app of its
+//! own. So a name in shared code comes from here and is never written out.
 //! `core::outside_names` holds WinCraft's names by hand and fails when one
 //! changes.
 
@@ -44,6 +43,8 @@ pub struct App {
     /// The icon of the app's windows: 64 x 64 pixels in RGBA. The icons of
     /// the exe and the tray are resources, see build.rs.
     pub window_icon: &'static [u8],
+    /// The same icon as an .ico file, with every size.
+    pub icon_file: &'static [u8],
     /// The command palette: its hotkey, its tray entry and its bookmarks.
     pub has_palette: bool,
     /// The Plugin Store page.
@@ -96,6 +97,36 @@ impl App {
         )
     }
 
+    /// The plugin that is the whole app: Fleet is the deck and nothing
+    /// else, so the deck's window, tray icon and settings page are the
+    /// app's own. None for an app that holds many tools.
+    pub fn only_plugin(&self) -> Option<&'static str> {
+        match self.plugins {
+            Some([id]) => Some(id),
+            _ => None,
+        }
+    }
+
+    /// The title of a tool's window: "WinCraft · Fleet icon", and only
+    /// "Fleet icon" in the app that has the tool's name.
+    pub fn title(&self, tool: &str) -> String {
+        if tool.starts_with(self.name) {
+            tool.to_string()
+        } else {
+            format!("{} \u{b7} {tool}", self.name)
+        }
+    }
+
+    /// One of two texts of our own: `many` for an app with plugins, `one`
+    /// for an app that is a single tool and never speaks of plugins.
+    pub fn either<'a>(&self, many: &'a str, one: &'a str) -> Cow<'a, str> {
+        self.words(if self.only_plugin().is_some() {
+            one
+        } else {
+            many
+        })
+    }
+
     pub fn has_plugin(&self, id: &str) -> bool {
         self.plugins.is_none_or(|ids| ids.contains(&id))
     }
@@ -123,12 +154,15 @@ fn set_in(cell: &OnceLock<&'static App>, app: &'static App) -> Result<(), String
         .map_err(|_| format!("the app is already set, {} came second", app.name))
 }
 
-/// The app this exe is. A test needs no `set`: it is WinCraft there.
+/// The app this exe is. A test needs no `set`: it is WinCraft there, or
+/// the app of `tests::as_app`.
 pub fn app() -> &'static App {
     #[cfg(test)]
-    return APP.get().copied().unwrap_or(&crate::WINCRAFT);
+    return tests::pretended()
+        .or(APP.get().copied())
+        .unwrap_or(&crate::WINCRAFT);
     #[cfg(not(test))]
-    APP.get().expect("main sets the app before anything else")
+    APP.get().expect("run sets the app before anything else")
 }
 
 /// A name made from the app's value the first time it is asked for, and
@@ -151,6 +185,11 @@ impl Deref for Name {
     type Target = str;
 
     fn deref(&self) -> &str {
+        // The kept name is WinCraft's, for every other test.
+        #[cfg(test)]
+        if let Some(app) = tests::pretended() {
+            return (self.make)(app).leak();
+        }
         self.made.get_or_init(|| (self.make)(app()))
     }
 }

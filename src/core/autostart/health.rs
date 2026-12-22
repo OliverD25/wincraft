@@ -18,7 +18,7 @@ use crate::core::session::StartKind;
 /// quits at once.
 static HOLDS_LOCK: AtomicBool = AtomicBool::new(false);
 
-/// Called by main.rs right after it claimed the single-instance mutex.
+/// Called by `run` right after it claimed the single-instance mutex.
 pub fn note_instance_lock() {
     HOLDS_LOCK.store(true, Ordering::Relaxed);
 }

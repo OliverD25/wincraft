@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use deck_engine::hook::{App, Hook};
 
 use crate::core::agents::{self, Pc};
+use crate::core::app::Name;
 use crate::core::claude_hold;
 use crate::core::claude_waits::{self, Ask, Kind};
 use crate::core::config;
@@ -25,7 +26,10 @@ pub const FLAG: &str = "--claude-hook";
 /// Claude Code's input is small; anything bigger is not ours.
 const MOST_INPUT_BYTES: u64 = 4 << 20;
 /// What Claude reads when the user denied a permission on the card.
-const DENIED: &str = "The user denied this from WinCraft's Fleet card.";
+static DENIED: Name = Name::new(|app| match app.only_plugin() {
+    Some(_) => format!("The user denied this from {}'s card.", app.name),
+    None => format!("The user denied this from {}'s Fleet card.", app.name),
+});
 
 /// The folder of the marks and the held questions.
 pub fn state_dir() -> PathBuf {
@@ -49,11 +53,11 @@ impl App for Running {
     }
 
     fn hold(&mut self, id: &str) -> u64 {
-        claude_hold::ask_wincraft(id)
+        claude_hold::ask_running(id)
     }
 
     fn denied(&self) -> &str {
-        DENIED
+        &DENIED
     }
 }
 

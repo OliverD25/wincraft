@@ -2,15 +2,17 @@
 //! `host::set_own_tray` and gets its clicks through `on_own_tray_click`,
 //! `own_tray_menu` and `on_tray_action`. Each icon has the `uID` of its
 //! plugin's slot, and the same callback window and message as WinCraft's
-//! own icon, which keeps `uID` 1. An icon goes when its plugin is switched
+//! own icon, which keeps `uID` 1. In an app that is one plugin (Fleet) that
+//! plugin's icon is the only one, so the host's entries are in its menu and
+//! the host's balloons come from it. An icon goes when its plugin is switched
 //! off, and every icon goes when WinCraft quits (Principle 3: a plugin
 //! leaves nothing behind).
 
 use super::*;
 use crate::core::plugin_tray::{self, OwnTray};
 use windows_sys::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
-    NOTIFYICONDATAW,
+    Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE,
+    NIM_MODIFY, NOTIFYICONDATAW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::HICON;
 
@@ -30,6 +32,9 @@ thread_local! {
     static WANTED: RefCell<Vec<(String, Option<OwnTray>)>> = const { RefCell::new(Vec::new()) };
     static SHOWN: RefCell<Vec<Shown>> = const { RefCell::new(Vec::new()) };
     static PAGE: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The newest balloon that came before the icon, as at the start: a
+    /// hotkey that another app holds is told while the plugin still starts.
+    static WAITING: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
 }
 
 /// Gives the plugin `plugin` a tray icon of its own, or changes it; None
@@ -158,6 +163,30 @@ pub(super) fn apply(slot_if_on: impl Fn(&str) -> Option<usize>) {
             }
         }
     });
+    if SHOWN.with(|shown| shown.borrow().iter().any(|icon| icon.added)) {
+        if let Some((title, text)) = WAITING.with(|cell| cell.borrow_mut().take()) {
+            log::info!("the notice that waited for the tray icon: {title}: {text}");
+            balloon(&title, &text);
+        }
+    }
+}
+
+/// A balloon of the host, on the app's only icon. Before that icon is
+/// there it waits for it.
+pub(super) fn balloon(title: &str, text: &str) {
+    SHOWN.with(|shown| {
+        let shown = shown.borrow();
+        let Some(icon) = shown.iter().find(|icon| icon.added) else {
+            WAITING.with(|cell| *cell.borrow_mut() = Some((title.to_string(), text.to_string())));
+            return;
+        };
+        let mut data = data(icon.id, icon.icon, &icon.tray.tip);
+        data.uFlags = NIF_INFO;
+        data.dwInfoFlags = NIIF_INFO;
+        crate::core::tray::copy_into(&mut data.szInfoTitle, title);
+        crate::core::tray::copy_into(&mut data.szInfo, text);
+        unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) };
+    });
 }
 
 /// Explorer started again and forgot every icon: adds them back.
@@ -209,11 +238,14 @@ pub(super) fn clicked(plugin: &str, event: u32) {
             .plugins
             .index_of(plugin)
             .filter(|slot| host.plugins.slots[*slot].enabled)?;
-        Some((
-            host.plugins.slots[slot].plugin.own_tray_menu(),
-            host.hwnd,
-            slot,
-        ))
+        let own = host.plugins.slots[slot].plugin.own_tray_menu();
+        let items = if app().only_plugin() == Some(plugin) {
+            let newer = host.updates.newer.as_ref();
+            view::only_icon_menu(own, newer.map(|release| release.tag.as_str()))
+        } else {
+            own
+        };
+        Some((items, host.hwnd, slot))
     })
     .flatten() else {
         return;
@@ -222,6 +254,10 @@ pub(super) fn clicked(plugin: &str, event: u32) {
         return;
     }
     if let Some(choice) = show_menu(hwnd, &items) {
+        if let Some(choice) = view::host_choice(choice) {
+            wndproc::handle_menu_choice(choice);
+            return;
+        }
         with_host(|host| {
             if let Some(slot) = host.plugins.slots.get_mut(slot).filter(|s| s.enabled) {
                 detailed_log::plugin_call(

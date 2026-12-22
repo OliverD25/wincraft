@@ -14,6 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetWindowThreadProcessId, SW_SHOW,
 };
 
+use crate::core::app::Name;
 use crate::core::windows_list;
 
 use crate::core::theme::{self, Tokens};
@@ -24,7 +25,7 @@ use super::super::rows::{cut, put};
 use super::super::window::DeckUi;
 use super::{clean, draw, set_chat, set_group, COLUMNS, GRID, REMOVE};
 
-pub const TITLE: &str = "WinCraft \u{b7} Fleet icon";
+pub static TITLE: Name = Name::new(|app| app.title("Fleet icon"));
 pub const HINT: &str = "Type or paste any emoji";
 pub const KEYS: &str = "Arrows move \u{b7} Enter saves \u{b7} Esc closes";
 pub const CANCEL: &str = "Cancel";
@@ -289,7 +290,7 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
     let monitor = ctx.input(|i| i.viewport().monitor_size);
     let size = vec2(WIDTH, height());
     let builder = egui::ViewportBuilder::default()
-        .with_title(TITLE)
+        .with_title(&*TITLE)
         .with_decorations(false)
         .with_visible(false)
         .with_taskbar(false)
@@ -317,7 +318,7 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
         });
         (outcome, focused)
     });
-    picker.reveal.after_call(ctx, id, TITLE, SW_SHOW);
+    picker.reveal.after_call(ctx, id, &TITLE, SW_SHOW);
     if focused {
         picker.focused = true;
         picker.panel_logged = false;

@@ -19,8 +19,11 @@ pub(super) fn hotkey_get(target: &dyn Target, name: &str) -> Outcome {
     let Some(rows) = target.hotkeys(plugin) else {
         return Outcome::reply(agent_door::failed(
             action,
-            &format!("no plugin \"{plugin}\""),
-            "wincraft plugin list shows the plugin ids",
+            &format!("no {} \"{plugin}\"", app().either("plugin", "group")),
+            &app().either(
+                "wincraft plugin list shows the plugin ids",
+                "wincraft describe lists the groups",
+            ),
         ));
     };
     if wanted.is_empty() {

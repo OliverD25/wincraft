@@ -224,3 +224,29 @@ fn the_seconds_box_is_greyed_only_while_hold_until_i_answer_is_on() {
     );
     assert!(!deck.field_greyed(ANSWER_KEY, &on));
 }
+
+#[test]
+fn as_the_whole_app_the_deck_lives_in_the_tray_and_has_no_other_tools_settings() {
+    use crate::core::app::tests::as_app;
+    use crate::plugins::claude_deck::{fields, Settings, ID};
+    let off = serde_json::json!({ "live_in_tray": false });
+    assert!(!Settings::read(&off).tray_home, "a choice in WinCraft");
+    let keys = |fields: Vec<crate::core::traits::SettingField>| -> Vec<&'static str> {
+        fields.into_iter().map(|field| field.key).collect()
+    };
+    let in_wincraft = keys(fields::fields());
+    as_app(&crate::FLEET, || {
+        assert!(crate::core::app::app().has_plugin(ID));
+        let settings = Settings::read(&off);
+        assert!(settings.tray_home, "the only way to the app");
+        assert!(!settings.quick_numbers);
+        let gone: Vec<_> = {
+            let here = keys(fields::fields());
+            in_wincraft
+                .iter()
+                .filter(|key| !here.contains(key))
+                .collect()
+        };
+        assert_eq!(gone.len(), 2, "{gone:?}");
+    });
+}

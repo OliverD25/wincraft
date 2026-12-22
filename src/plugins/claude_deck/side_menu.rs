@@ -32,6 +32,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetWindowThreadProcessId, SW_SHOW, SW_SHOWNA,
 };
 
+use crate::core::app::app;
 use crate::core::window_place;
 use crate::ui::reveal::Immediate;
 
@@ -452,7 +453,7 @@ impl Flyout {
         let ctx = ui.ctx();
         let at = self.place(row);
         window.pass = ctx.cumulative_pass_nr();
-        let title = format!("WinCraft \u{b7} Fleet submenu {:016x}", sub_id.value());
+        let title = app().title(&format!("Fleet submenu {:016x}", sub_id.value()));
         let builder = egui::ViewportBuilder::default()
             .with_title(title.clone())
             .with_decorations(false)

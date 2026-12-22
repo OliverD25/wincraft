@@ -80,8 +80,7 @@ impl Host {
         detailed::set(on, "by the user", Some(self.plugins_on()));
         self.tray.set_detailed(on);
         self.balloon_click = BalloonClick::Nothing;
-        self.tray
-            .balloon(&NOTICE_TITLE, if on { &ON_TEXT } else { &OFF_TEXT });
+        self.balloon(&NOTICE_TITLE, if on { &ON_TEXT } else { &OFF_TEXT });
     }
 
     /// Asks for a few words, then writes the mark (`answer_mark`). With the
@@ -89,7 +88,7 @@ impl Host {
     pub(super) fn ask_mark(&mut self) {
         if !detailed::on() {
             self.balloon_click = BalloonClick::Nothing;
-            self.tray.balloon(
+            self.balloon(
                 &NOTICE_TITLE,
                 "The detailed log is off, so there is nothing to mark. Turn it on first.",
             );
@@ -136,7 +135,7 @@ impl Host {
             Err(err) => {
                 log::warn!("detailed log: the report could not be saved: {err}");
                 self.balloon_click = BalloonClick::Nothing;
-                self.tray.balloon(
+                self.balloon(
                     &NOTICE_TITLE,
                     &app().words("WinCraft could not save the report. The log file says why."),
                 );
@@ -159,7 +158,7 @@ impl Host {
             ),
         };
         self.balloon_click = BalloonClick::Nothing;
-        self.tray.balloon(&NOTICE_TITLE, &text);
+        self.balloon(&NOTICE_TITLE, &text);
     }
 }
 

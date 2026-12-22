@@ -76,6 +76,7 @@ use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN};
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
+use crate::core::app::app;
 use crate::core::traits::{
     DynamicField, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, PluginWindow,
     Risk, SettingField, TrayAction, WinCraftPlugin,
@@ -132,6 +133,14 @@ const MARK_OFF: &str = "Off";
 const SCENE_FLAG: &str = "--open-claude-deck";
 /// The same in mini mode, which is not saved.
 const SCENE_MINI_FLAG: &str = "--open-claude-deck=mini";
+/// Opens the window at start in the app that is the deck alone, also when
+/// it is not a test instance. `SCENE_FLAG` is its other name there.
+const OPEN_FLAG: &str = "--open";
+
+/// Whether the deck is the whole app (Fleet) and not one tool of WinCraft.
+fn is_the_app() -> bool {
+    app().only_plugin() == Some(ID)
+}
 
 /// How the status mark is drawn.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -268,7 +277,7 @@ impl Settings {
             token_mark,
             token_last,
             token_counts,
-            quick_numbers: flag(QUICK_NUMBERS_KEY, defaults.quick_numbers),
+            quick_numbers: has_quick_numbers() && flag(QUICK_NUMBERS_KEY, defaults.quick_numbers),
             text: flag(TEXT_KEY, defaults.text),
             fade: flag(FADE_KEY, defaults.fade),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
@@ -276,7 +285,7 @@ impl Settings {
             answer: flag(ANSWER_KEY, defaults.answer),
             hold_s: answer::read_hold(settings),
             answer_look: answer::read_look(settings),
-            tray_home: flag(LIVE_KEY, defaults.tray_home),
+            tray_home: is_the_app() || flag(LIVE_KEY, defaults.tray_home),
             mini: flag(MINI_KEY, defaults.mini) || demo::view() == Some(demo::View::Mini),
             servers: servers::parse_servers(
                 settings
@@ -422,7 +431,11 @@ impl WinCraftPlugin for ClaudeDeck {
         PluginMetadata {
             id: ID,
             name: "Fleet",
-            description: "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front. Before, it was called ClaudeDeck.",
+            description: if is_the_app() {
+                "Your Claude Code chats by project, with what each one is doing: what the list shows, and when Fleet tells you that a chat waits."
+            } else {
+                "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front. Before, it was called ClaudeDeck."
+            },
             author: "community",
             version: "0.1.0",
             readme: include_str!("README.md"),
@@ -433,7 +446,19 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn former_name(&self) -> &'static str {
-        "ClaudeDeck claude deck"
+        if is_the_app() {
+            ""
+        } else {
+            "ClaudeDeck claude deck"
+        }
+    }
+
+    fn page_name(&self) -> &'static str {
+        "Chats"
+    }
+
+    fn on_started_again(&mut self) {
+        self.tray_pick(tray_home::rules::MENU_SHOW);
     }
 
     fn default_settings(&self) -> Value {
@@ -517,7 +542,8 @@ impl WinCraftPlugin for ClaudeDeck {
                 shared.settings.mini = true;
             }
         }
-        if instance::is_test() && (scene(SCENE_FLAG) || scene(SCENE_MINI_FLAG)) {
+        let asked = scene(SCENE_FLAG) || scene(SCENE_MINI_FLAG);
+        if (instance::is_test() && asked) || (is_the_app() && (asked || scene(OPEN_FLAG))) {
             self.open();
         }
         self.start_tray(ctx.hwnd);
@@ -794,6 +820,22 @@ impl WinCraftPlugin for ClaudeDeck {
         front::stop();
         monitor_keys::off("the plugin is off");
     }
+}
+
+/// The numbers come from QuickJump, another tool of WinCraft.
+fn has_quick_numbers() -> bool {
+    app().has_plugin("quick_jump")
+}
+
+/// The names Windows knows the deck's windows by, for `core::outside_names`.
+#[cfg(test)]
+pub(crate) fn outside_names() -> [&'static str; 4] {
+    [
+        &notice::held_side::ANSWER_CLASS,
+        &notice::side::LISTEN_CLASS,
+        &notice::side::CARD_CLASS,
+        &taskbar::APP_ID,
+    ]
 }
 
 #[cfg(test)]

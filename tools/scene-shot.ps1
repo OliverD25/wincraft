@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-One picture of one WinCraft scene, now: a test instance opens the scene, its
+One picture of one WinCraft or Fleet scene, now: a test instance opens the scene, its
 window is captured, and the instance quits.
 
 .DESCRIPTION
@@ -16,6 +16,10 @@ window that was in front gets the keyboard back at the end.
 The picture is taken from the screen, so glass shows what is behind it.
 
 Exit codes: 0 saved, 1 error, 2 no window of the scene was found.
+
+-App fleet takes the picture of fleet.exe instead: its own instance variable
+(FLEET_INSTANCE), its own data folder, and the deck always on. Its window is
+put in front of the others for the picture, without taking the keyboard.
 
 -Theme is the theme name (it goes into the test config.json). -Mode is
 light or dark (it goes on the command line as --theme=<mode>).
@@ -33,12 +37,19 @@ The palette with "toggle" typed and QuickActions on.
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -Scene '--show-update-progress' -Theme fluent
 The update panel in the Fluent theme.
+
+.EXAMPLE
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -App fleet -Scene '--open-settings=general','--claude-deck-demo=answer'
+Fleet's General page; the invented chats keep the real ones out of it.
 #>
 [CmdletBinding()]
 param(
     # The scene flags, as wincraft.exe takes them (CONTRIBUTING lists them).
     [Parameter(Mandatory = $true)]
     [string[]]$Scene,
+    # The exe the scene is of.
+    [ValidateSet('wincraft', 'fleet')]
+    [string]$App = 'wincraft',
     # classic, fluent, terminal, paper or high-contrast.
     [string]$Theme = 'classic',
     # light or dark.
@@ -65,17 +76,19 @@ $ErrorActionPreference = 'Stop'
 # With -File, a comma list arrives as one string: split it between flags.
 $Scene = @($Scene | ForEach-Object { $_ -split ',(?=--)' })
 $repo = Split-Path -Parent $PSScriptRoot
+$fleet = $App -eq 'fleet'
 if (-not $Exe) {
-    $Exe = @('target\debug\wincraft.exe', 'target\verify\release\wincraft.exe', 'target\release\wincraft.exe') |
+    $Exe = @('target\debug', 'target\verify\release', 'target\release') |
+        ForEach-Object { "$_\$App.exe" } |
         ForEach-Object { Join-Path $repo $_ } |
         Where-Object { Test-Path $_ } |
         Sort-Object { (Get-Item $_).LastWriteTime } -Descending |
         Select-Object -First 1
 }
-if (-not $Exe -or -not (Test-Path $Exe)) { Write-Output 'No wincraft.exe found: build first (cargo build).'; exit 1 }
+if (-not $Exe -or -not (Test-Path $Exe)) { Write-Output "No $App.exe found: build first (cargo build)."; exit 1 }
 if (-not $Out) {
     $name = ($Scene -join '_') -replace '[^A-Za-z0-9_=-]', ''
-    $Out = Join-Path $repo ("target\shots\scene-{0}-{1}-{2}-{3}.png" -f $name, $Theme, $Mode, (Get-Date -Format 'HHmmss'))
+    $Out = Join-Path $repo ("target\shots\{4}-{0}-{1}-{2}-{3}.png" -f $name, $Theme, $Mode, (Get-Date -Format 'HHmmss'), $(if ($fleet) { 'fleet' } else { 'scene' }))
 }
 New-Item -ItemType Directory -Force (Split-Path -Parent $Out) | Out-Null
 
@@ -149,12 +162,13 @@ public static class SceneShot {
 [SceneShot]::BeDpiAware()
 
 $scratch = Join-Path $env:LOCALAPPDATA 'Temp\wincraft-scene-shot'
-$data = Join-Path $scratch 'WinCraft'
+$data = Join-Path $scratch $(if ($fleet) { 'Fleet' } else { 'WinCraft' })
 if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
 New-Item -ItemType Directory -Force (Join-Path $data 'plugins') | Out-Null
 $ids = (Get-Content (Join-Path $repo 'plugins.json') -Raw | ConvertFrom-Json).plugins | ForEach-Object { $_.id }
 foreach ($id in $ids) {
-    $on = if ($Plugins -contains $id) { 'true' } else { 'false' }
+    if ($fleet -and $id -ne 'claude_deck') { continue }
+    $on = if ($fleet -or $Plugins -contains $id) { 'true' } else { 'false' }
     $file = [ordered]@{ enabled = ($on -eq 'true') }
     if ($PluginSettings) {
         $own = ($PluginSettings | ConvertFrom-Json).$id
@@ -170,6 +184,8 @@ $settings = [ordered]@{
     mode               = $Mode
     palette_hotkey     = 'Win+Ctrl+Alt+Shift+F23'
 }
+# Fleet has no palette, so no hotkey of one either.
+if ($fleet) { $settings.Remove('palette_hotkey') }
 if ($Config) {
     ($Config | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $settings[$_.Name] = $_.Value }
 }
@@ -264,14 +280,14 @@ static class DemoHost {
     $Scene = @($Scene | ForEach-Object { if ($_ -eq '--open-arrange=demo') { "--open-arrange=$group" } else { $_ } })
 }
 
-$env:WINCRAFT_INSTANCE = 'sceneshot'
+Set-Item -Path $(if ($fleet) { 'Env:FLEET_INSTANCE' } else { 'Env:WINCRAFT_INSTANCE' }) -Value 'sceneshot'
 $env:LOCALAPPDATA = $scratch
 $process = Start-Process -FilePath $Exe -ArgumentList (@("--theme=$Mode") + $Scene | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -PassThru
 try {
     Start-Sleep -Milliseconds $SettleMs
     $rect = [SceneShot]::Largest([uint32]$process.Id, $MinWidth)
     if ($rect) {
-        if ($Demo) { [SceneShot]::ToFront(); Start-Sleep -Milliseconds 500 }
+        if ($Demo -or $fleet) { [SceneShot]::ToFront(); Start-Sleep -Milliseconds 500 }
         [SceneShot]::Capture($rect, $Out)
         Write-Output ("saved {0} ({1}x{2})" -f $Out, $rect[2], $rect[3])
     } else {

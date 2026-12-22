@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 
 use crate::core::agent_describe as describe;
 use crate::core::agent_door::{self, client, Exit, Request, Verdict};
+use crate::core::app::app;
 use crate::core::hotkeys;
 use crate::core::path_command::{self, PathAction};
 use crate::plugins::claude_deck::favorites::cli::{self as favorites, Verb as FavoritesVerb};
@@ -99,6 +100,13 @@ fn sort_word(word: &str) -> Result<Sort, Usage> {
             &format!("wincraft tasks list --sort <{}>", words.join("|")),
         )
     })
+}
+
+fn unknown_command(words: &[String]) -> Usage {
+    usage(
+        &format!("unknown command \"{}\"", words.join(" ")),
+        "wincraft help lists the commands",
+    )
 }
 
 fn usage(message: &str, hint: &str) -> Usage {
@@ -199,6 +207,11 @@ fn door_or_describe(
     let rest_from = |at: usize| (words.len() > at).then(|| words[at..].join(" "));
     let noun = word(0).unwrap_or_default();
     let verb = word(1).unwrap_or_default();
+    if !describe::has_noun(&noun) {
+        return Err(unknown_command(words));
+    }
+    // The examples name something this app has.
+    let either = |many: &str, one: &str| app().either(many, one).into_owned();
     Ok(match (noun.as_str(), verb.as_str()) {
         ("describe", _) => Cli::Describe {
             name: rest_from(1),
@@ -221,7 +234,13 @@ fn door_or_describe(
             };
             let named = word(2);
             if verb != TasksVerb::List && named.is_none() {
-                return Err(needs("the project", "wincraft tasks hide wincraft 12"));
+                return Err(needs(
+                    "the project",
+                    &either(
+                        "wincraft tasks hide wincraft 12",
+                        "wincraft tasks hide my-project 12",
+                    ),
+                ));
             }
             let number = match word(3) {
                 Some(text) => Some(text.parse::<u32>().map_err(|_| {
@@ -286,21 +305,39 @@ fn door_or_describe(
         ("cmd", "run") => request(
             "cmd.run",
             Some(word(2).ok_or_else(|| {
-                needs("the command name", "wincraft cmd run bitwarden.sync-vault")
+                needs(
+                    "the command name",
+                    &either(
+                        "wincraft cmd run bitwarden.sync-vault",
+                        "wincraft cmd run claude_deck.stay-on-top",
+                    ),
+                )
             })?),
             None,
         ),
         ("setting", "press") => request(
             "setting.press",
             Some(word(2).ok_or_else(|| {
-                needs("the button's name", "wincraft setting press <plugin>.<key>")
+                needs(
+                    "the button's name",
+                    &either(
+                        "wincraft setting press <plugin>.<key>",
+                        "wincraft setting press <group>.<key>",
+                    ),
+                )
             })?),
             None,
         ),
         ("setting", "get") | ("hotkey", "get") => request(
             &format!("{noun}.get"),
             Some(word(2).ok_or_else(|| {
-                needs("the name", "wincraft setting get bitwarden.clear_seconds")
+                needs(
+                    "the name",
+                    &either(
+                        "wincraft setting get bitwarden.clear_seconds",
+                        "wincraft setting get claude_deck.cold_after_hours",
+                    ),
+                )
             })?),
             None,
         ),
@@ -308,13 +345,19 @@ fn door_or_describe(
             let name = word(2).ok_or_else(|| {
                 needs(
                     "the name",
-                    "wincraft setting set bitwarden.clear_seconds 45",
+                    &either(
+                        "wincraft setting set bitwarden.clear_seconds 45",
+                        "wincraft setting set claude_deck.cold_after_hours 24",
+                    ),
                 )
             })?;
             let value = rest_from(3).ok_or_else(|| {
                 needs(
                     "the value",
-                    "wincraft hotkey set bitwarden.search Win+Alt+Q",
+                    &either(
+                        "wincraft hotkey set bitwarden.search Win+Alt+Q",
+                        "wincraft hotkey set claude_deck.open Win+Alt+Q",
+                    ),
                 )
             })?;
             request(&format!("{noun}.set"), Some(name), Some(json!(value)))
@@ -327,12 +370,7 @@ fn door_or_describe(
             ),
             None,
         ),
-        _ => {
-            return Err(usage(
-                &format!("unknown command \"{}\"", words.join(" ")),
-                "wincraft help lists the commands",
-            ))
-        }
+        _ => return Err(unknown_command(words)),
     })
 }
 

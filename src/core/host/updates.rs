@@ -874,7 +874,7 @@ Nothing is downloaded."
         log::info!("update notice: {text}");
         if !instance::is_test() {
             self.balloon_click = BalloonClick::About;
-            self.tray.balloon(app().name, text);
+            self.balloon(app().name, text);
         }
     }
 

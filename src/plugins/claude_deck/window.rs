@@ -17,6 +17,7 @@ use egui::{pos2, vec2, Color32, Rect, Ui};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::IsIconic;
 
+use crate::core::app::Name;
 use crate::core::claude_sessions;
 use crate::core::theme::{self, Tokens};
 use crate::core::traits::{PluginWindow, WindowFrame};
@@ -50,7 +51,7 @@ pub(super) use upkeep::{
 use upkeep::{picked_chat, refresh, save};
 
 pub const WINDOW_ID: &str = "deck";
-pub(super) const TITLE: &str = "WinCraft \u{b7} Fleet";
+pub(super) static TITLE: Name = Name::new(|app| app.title("Fleet"));
 pub(super) const SIZE: [f32; 2] = [360.0, 480.0];
 pub(super) const MIN_SIZE: [f32; 2] = [220.0, 90.0];
 /// How often the host is asked to read the chats again; the reader itself
@@ -287,7 +288,7 @@ impl PluginWindow for DeckWindow {
         // No window level here: `keep_level` sets it without the blink a
         // level change through winit causes.
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(TITLE)
+            .with_title(&*TITLE)
             .with_decorations(false)
             .with_resizable(true)
             .with_inner_size(super::demo::size().unwrap_or(SIZE))

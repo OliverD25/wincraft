@@ -445,6 +445,9 @@ pub(super) fn on_reopen_timer(hwnd: HWND) {
 }
 
 pub(super) fn show_palette() {
+    if !app().has_palette {
+        return;
+    }
     search::actions::remember_front();
     let palette = with_host(|host| {
         host.to_ui.send(UiCommand::ShowPalette(cursor_monitor()));

@@ -74,3 +74,32 @@ fn help_names_every_verb_and_the_exit_codes() {
     assert!(help_for("hotkey set").unwrap().contains("--dry-run"));
     assert!(help_for("dance").is_none());
 }
+
+/// Fleet has no palette, no plugins to switch and no QuickJump pins, so its
+/// map never sends an agent to one.
+#[test]
+fn fleets_map_and_help_list_only_what_fleet_has() {
+    use crate::core::app::tests::as_app;
+    let wrong = |text: &str| {
+        let low = text.to_lowercase();
+        ["wincraft", "plugin", "palette", "pin", "quick access"]
+            .into_iter()
+            .find(|word| low.contains(word))
+    };
+    as_app(&crate::FLEET, || {
+        let plugins = load_active_plugins();
+        let mut texts = vec![help_text(), overview(&plugins).to_string()];
+        for verb in verbs() {
+            texts.push(help_for(verb.name).unwrap());
+            texts.push(details(&plugins, verb.name).unwrap().to_string());
+        }
+        texts.extend(recipes().map(|recipe| recipe_json(recipe).to_string()));
+        for text in &texts {
+            assert_eq!(wrong(text), None, "{text}");
+        }
+        assert!(texts[0].contains("fleet setting set"));
+        assert!(help_for("plugin.on").is_none());
+        assert!(details(&plugins, "pins.set").is_none());
+        assert!(texts[1].contains("claude_deck"));
+    });
+}

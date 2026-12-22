@@ -193,6 +193,12 @@ pub(super) fn handle_menu_choice(choice: u32) {
                 host.update_now();
             });
         }
+        MENU_CHECK => {
+            with_host(|host| {
+                host.to_ui.send(UiCommand::ShowSettings(Page::About));
+                host.check_for_updates(true);
+            });
+        }
         MENU_QUIT => {
             with_host(|host| host.shutdown());
         }
@@ -285,7 +291,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
     let taskbar_created = TASKBAR_CREATED.with(|cell| cell.get());
     if taskbar_created != 0 && msg == taskbar_created {
         with_host_or_later(hwnd, msg, wparam, lparam, |host| {
-            host.tray.add();
+            host.add_tray();
             own_tray::add_all();
             host.buttons_changed();
             for slot in host.plugins.slots.iter_mut().filter(|slot| slot.enabled) {
@@ -371,18 +377,23 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 return 0;
             }
             let event = (lparam as u32) & 0xFFFF;
-            if let Some(plugin) = own_tray::owner(wparam as u32) {
-                own_tray::clicked(&plugin, event);
-                return 0;
-            }
+            // Before the plugins' icons: a balloon is the host's, whichever
+            // icon it stands on.
             if event == NIN_BALLOONUSERCLICK {
                 match with_host(|host| host.balloon_click) {
+                    Some(BalloonClick::Detector) if !app().has_plugin(DETECTOR_ID) => {
+                        with_host(|host| host.to_ui.send(UiCommand::ShowSettings(Page::Shortcuts)));
+                    }
                     Some(BalloonClick::Detector) => open_shortcut_detector(),
                     Some(BalloonClick::About) => {
                         with_host(|host| host.to_ui.send(UiCommand::ShowSettings(Page::About)));
                     }
                     _ => {}
                 }
+                return 0;
+            }
+            if let Some(plugin) = own_tray::owner(wparam as u32) {
+                own_tray::clicked(&plugin, event);
                 return 0;
             }
             if event == WM_LBUTTONUP || event == WM_RBUTTONUP || event == WM_CONTEXTMENU {
@@ -416,7 +427,7 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 }
                 for (title, text) in &requests.notices {
                     host.balloon_click = BalloonClick::Nothing;
-                    host.tray.balloon(title, text);
+                    host.balloon(title, text);
                 }
                 for (plugin, key, value) in requests.settings {
                     host.plugins.set_setting(&plugin, &key, value);
@@ -491,6 +502,18 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
             with_host_or_later(hwnd, msg, wparam, lparam, |host| {
                 while let Ok(request) = host.host_rx.try_recv() {
                     host.handle_request(request);
+                }
+            });
+            0
+        }
+        // Only from an app that is one plugin; see `quit::show_running`.
+        WM_APP_SHOW => {
+            with_host_or_later(hwnd, msg, wparam, lparam, |host| {
+                let only = app().only_plugin().and_then(|id| host.plugins.index_of(id));
+                if let Some(slot) = only.map(|at| &mut host.plugins.slots[at]) {
+                    if slot.enabled {
+                        slot.plugin.on_started_again();
+                    }
                 }
             });
             0

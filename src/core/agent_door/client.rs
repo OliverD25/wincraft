@@ -58,6 +58,9 @@ impl SendError {
     pub fn hint(&self) -> &'static str {
         match self {
             SendError::NotRunning => "WinCraft is not running: start it from the Start menu",
+            SendError::TooOld if !app().has_palette => {
+                "update WinCraft: Settings, About, Check for updates"
+            }
             SendError::TooOld => {
                 "update WinCraft: press Alt+Space, type update, pick Update WinCraft"
             }

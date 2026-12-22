@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::core::app::app;
 use crate::core::theme::Tokens;
 use crate::core::traits::FieldKind;
 use crate::core::ui_bridge::{HostChannel, HostRequest, HotkeyInfo, PluginInfo, UiSnapshot};
@@ -17,9 +18,13 @@ pub fn show(
     state: &mut SettingsState,
     to_host: &Arc<HostChannel>,
 ) {
+    let open = match app().only_plugin() {
+        Some(id) => Some(id.to_string()),
+        None => state.open_plugin.clone(),
+    };
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
-        .show(ui, |ui| match state.open_plugin.clone() {
+        .show(ui, |ui| match open {
             Some(id) => match snapshot.plugins.iter().find(|plugin| plugin.id == id) {
                 Some(plugin) => detail(ui, plugin, snapshot, state, to_host),
                 None => state.open_plugin = None,
@@ -101,25 +106,32 @@ fn detail(
     to_host: &Arc<HostChannel>,
 ) {
     let tokens = Tokens::get(ui.ctx());
-    if text::link(ui, "\u{2039} All plugins").clicked() {
-        state.open_plugin = None;
-        state.close_hotkey();
-        return;
-    }
-    ui.add_space(8.0);
-
-    let meta = meta(&plugin.version, &plugin.author);
-    page::page_header(ui, &plugin.name, Some(&meta), &plugin.description, |ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
-        let mut enabled = plugin.enabled;
-        if toggle::toggle(ui, &mut enabled).changed() {
-            to_host.send(HostRequest::SetPluginEnabled {
-                id: plugin.id.clone(),
-                enabled,
-            });
+    // The plugin that is the whole app has no list to go back to, no switch
+    // and nothing to say about itself as a plugin.
+    let alone = app().only_plugin().is_some();
+    if alone {
+        page::page_header(ui, &plugin.name, None, &plugin.description, |_| {});
+    } else {
+        if text::link(ui, "\u{2039} All plugins").clicked() {
+            state.open_plugin = None;
+            state.close_hotkey();
+            return;
         }
-        text::secondary(ui, "Enabled", tokens.text_secondary);
-    });
+        ui.add_space(8.0);
+
+        let meta = meta(&plugin.version, &plugin.author);
+        page::page_header(ui, &plugin.name, Some(&meta), &plugin.description, |ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            let mut enabled = plugin.enabled;
+            if toggle::toggle(ui, &mut enabled).changed() {
+                to_host.send(HostRequest::SetPluginEnabled {
+                    id: plugin.id.clone(),
+                    enabled,
+                });
+            }
+            text::secondary(ui, "Enabled", tokens.text_secondary);
+        });
+    }
     if let Some(status) = &plugin.status {
         text::secondary(ui, status, tokens.text_secondary);
         ui.add_space(8.0);
@@ -167,9 +179,14 @@ fn detail(
 
     page::section_header(ui, "Files");
     ui.spacing_mut().item_spacing.y = 0.0;
-    let relative = format!("plugins\\{}.json", plugin.id);
-    settings_row(ui, "files", RowText::new("Plugin settings"), false, |ui| {
-        text::mono(ui, &relative, 12.0, tokens.text_secondary);
+    let file = format!("{}.json", plugin.id);
+    let (label, file) = if alone {
+        ("Settings of this page", file)
+    } else {
+        ("Plugin settings", format!("plugins\\{file}"))
+    };
+    settings_row(ui, "files", RowText::new(label), false, |ui| {
+        text::mono(ui, &file, 12.0, tokens.text_secondary);
         if button::button(ui, "Open file", Kind::Secondary).clicked() {
             to_host.send(HostRequest::OpenPath(plugin.config_path.clone()));
         }
@@ -178,6 +195,9 @@ fn detail(
         }
     });
 
+    if alone {
+        return;
+    }
     ui.add_space(20.0);
     text::group_header(ui, "About this plugin");
     ui.add_space(8.0);

@@ -37,7 +37,10 @@ pub(super) fn setting_list(target: &dyn Target, owner: &str) -> Outcome {
         return Outcome::reply(agent_door::failed(
             action,
             &format!("no settings for \"{owner}\""),
-            "wincraft plugin list shows the plugin ids; wincraft setting list shows all",
+            &app().either(
+                "wincraft plugin list shows the plugin ids; wincraft setting list shows all",
+                "wincraft setting list shows all",
+            ),
         ));
     }
     Outcome::reply(agent_door::ok(action, json!({ "settings": rows })))

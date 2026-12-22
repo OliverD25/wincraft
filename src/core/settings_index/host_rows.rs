@@ -5,7 +5,7 @@
 //! added to a page without a line here fails the tests.
 
 use super::{Entry, Kind, Place};
-use crate::core::app::app;
+use crate::core::app::{app, App};
 use crate::core::ui_bridge::Page;
 
 pub struct HostRow {
@@ -22,6 +22,13 @@ pub struct HostRow {
 }
 
 impl HostRow {
+    /// Whether `app` draws this row.
+    pub fn is_in(&self, app: &App) -> bool {
+        let of_the_palette = self.section == SEARCH
+            || ["palette-hotkey", "show-tips", "show-tips-again"].contains(&self.anchor);
+        has_page(app, self.page) && (app.has_palette || !of_the_palette)
+    }
+
     pub fn entry(&self) -> Entry {
         let page = page_label(self.page);
         let key = if self.key.is_empty() {
@@ -33,7 +40,11 @@ impl HostRow {
             key,
             kind: self.kind,
             label: app().words(self.label).into_owned(),
-            help: app().words(self.help).into_owned(),
+            help: match self.anchor {
+                "agent-door" => app().either(self.help, AGENT_DOOR_ALONE),
+                _ => app().words(self.help),
+            }
+            .into_owned(),
             owner: String::new(),
             section: self.section.to_string(),
             place: Place::Page(self.page),
@@ -45,6 +56,21 @@ impl HostRow {
                 format!("{page} \u{203a} {}", self.section)
             },
         }
+    }
+}
+
+const AGENT_DOOR_ALONE: &str =
+    "Agents and AI chats can change WinCraft's settings and hotkeys with the wincraft command.";
+
+/// Whether the side menu of `app` has this page. The Plugins page is there
+/// in every app: where one plugin is the whole app it is that plugin's
+/// page, under the plugin's own `page_name`.
+pub fn has_page(app: &App, page: Page) -> bool {
+    match page {
+        Page::Store => app.has_store,
+        Page::Bookmarks => app.has_palette,
+        Page::Layout => app.has_plugin("layout_keeper"),
+        Page::General | Page::Themes | Page::Plugins | Page::Shortcuts | Page::About => true,
     }
 }
 

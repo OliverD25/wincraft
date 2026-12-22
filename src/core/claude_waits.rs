@@ -21,6 +21,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 pub use deck_engine::chats::Ask;
 
+use crate::core::app::app;
 use crate::core::{host, instance, wide};
 
 /// How long the command waits for the running WinCraft to take the title.
@@ -80,7 +81,9 @@ pub fn parse_ask(args: &[String]) -> Result<Ask, String> {
     match args.get(at + 2).map(|word| word.trim().to_lowercase()).as_deref() {
         Some("approval") => Ok(Ask::Approval),
         Some("question") => Ok(Ask::Question),
-        _ => Err("--kind needs approval or question, for example: wincraft.exe --waiting \"Fix the build\" --kind approval".to_string()),
+        _ => Err(app()
+            .words("--kind needs approval or question, for example: wincraft.exe --waiting \"Fix the build\" --kind approval")
+            .into_owned()),
     }
 }
 
@@ -105,8 +108,9 @@ pub fn parse_args(args: &[String]) -> Option<Result<(Kind, String), String>> {
         let title = args.get(at + 2).map(|title| title.trim()).unwrap_or("");
         if title.is_empty() {
             return Some(Err(format!(
-                "{} needs the session title, for example: wincraft.exe {} \"Fix the build\"",
+                "{} needs the session title, for example: {} {} \"Fix the build\"",
                 kind.flag(),
+                app().exe,
                 kind.flag()
             )));
         }
@@ -209,16 +213,21 @@ impl Outcome {
             Outcome::Taken {
                 kind: Kind::Waiting,
                 matched,
-            } => format!("WinCraft marked {} titled \"{title}\"", windows(*matched)),
+            } => format!(
+                "{} marked {} titled \"{title}\"",
+                app().name,
+                windows(*matched)
+            ),
             Outcome::Taken {
                 kind: Kind::Answered,
                 matched,
             } => format!(
-                "WinCraft cleared the mark of {} titled \"{title}\"",
+                "{} cleared the mark of {} titled \"{title}\"",
+                app().name,
                 windows(*matched)
             ),
-            Outcome::NotRunning => "WinCraft is not running".to_string(),
-            Outcome::NoAnswer => "WinCraft did not answer".to_string(),
+            Outcome::NotRunning => app().words("WinCraft is not running").into_owned(),
+            Outcome::NoAnswer => app().words("WinCraft did not answer").into_owned(),
             Outcome::BadArgs(line) => line.clone(),
         }
     }

@@ -4,6 +4,7 @@
 
 use windows_sys::Win32::UI::WindowsAndMessaging::{WS_EX_APPWINDOW, WS_EX_TOOLWINDOW};
 
+use crate::core::app::app;
 use crate::core::tray::MenuItem;
 
 /// The ids of the tray icon's menu entries, apart from the hotkey and
@@ -21,14 +22,17 @@ pub const QUICK_LABEL: &str = "Quick settings\u{2026}";
 pub const SETTINGS_LABEL: &str = "All settings\u{2026}";
 
 /// The right-click menu: Show or Hide, Mini mode with its tick, a line,
-/// Quick settings and All settings. Quit stays on WinCraft's own icon.
-pub fn menu(shown: bool, mini: bool) -> Vec<MenuItem> {
+/// Quick settings and All settings. Quit stays on WinCraft's own icon. Where
+/// the deck is the whole app (`alone`) the host adds Settings, the update
+/// check and Quit below, and All settings is left out: it would be a second
+/// entry for the same window.
+pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
     let entry = |id: u32, label: &str, checked: bool| MenuItem::Entry {
         id,
         label: label.to_string(),
         checked,
     };
-    vec![
+    let mut items = vec![
         if shown {
             entry(MENU_HIDE, HIDE_LABEL, false)
         } else {
@@ -37,8 +41,11 @@ pub fn menu(shown: bool, mini: bool) -> Vec<MenuItem> {
         entry(MENU_MINI, MINI_LABEL, mini),
         MenuItem::Separator,
         entry(MENU_QUICK, QUICK_LABEL, false),
-        entry(MENU_SETTINGS, SETTINGS_LABEL, false),
-    ]
+    ];
+    if !alone {
+        items.push(entry(MENU_SETTINGS, SETTINGS_LABEL, false));
+    }
+    items
 }
 
 /// The tooltip of ClaudeDeck's icon: "ClaudeDeck — 2 chats wait for you,
@@ -47,7 +54,7 @@ pub fn menu(shown: bool, mini: bool) -> Vec<MenuItem> {
 pub fn tip(count_on: bool, counts: Option<(usize, usize)>) -> String {
     let (waiting, news) = counts.unwrap_or_default();
     super::super::select::tray_tip(count_on, waiting, news)
-        .map(|text| text.replacen("WinCraft", "Fleet", 1))
+        .map(|text| text.replacen(app().name, "Fleet", 1))
         .unwrap_or_else(|| "Fleet".to_string())
 }
 

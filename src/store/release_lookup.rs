@@ -129,6 +129,10 @@ pub fn latest_tag_by_redirect(page: &str) -> Result<Option<String>, CheckError> 
         .new_agent();
     let response = agent.head(page).call()?;
     let status = response.status().as_u16();
+    // As with the API: nothing is published at this address yet.
+    if status == 404 {
+        return Ok(None);
+    }
     if !(300..400).contains(&status) {
         return Err(CheckError::Other(format!(
             "the releases page answered {status} instead of a redirect"

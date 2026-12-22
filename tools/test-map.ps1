@@ -42,7 +42,7 @@ $sourceFiles = Sorted (Get-ChildItem -Path (Join-Path $root 'src'), (Join-Path $
 
 # ------------------------------------------------------------ feature of a path
 function Get-Feature([string]$path) {
-    if ($path -eq 'src/main.rs') { return 'main: command line' }
+    if ($path -in @('src/main.rs', 'src/lib.rs', 'src/apps.rs') -or $path -like 'src/bin/*') { return 'main: command line' }
     if ($path -match '^src/plugins/([^/]+)/') { return "plugin: $($Matches[1])" }
     if ($path -match '^src/plugins/[^/]+\.rs$') { return 'plugins: contract' }
     if ($path -match '^src/(core|ui)/([^/.]+)') { return "$($Matches[1]): $($Matches[2])" }

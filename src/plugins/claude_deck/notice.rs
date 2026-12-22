@@ -410,8 +410,8 @@ pub fn run_command(
 }
 
 mod held_front;
-mod held_side;
-mod side;
+pub(super) mod held_side;
+pub(super) mod side;
 pub(super) use side::NoticeSide;
 
 #[cfg(test)]

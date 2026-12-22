@@ -152,8 +152,14 @@ struct App {
     plugin_windows: Vec<(String, Box<dyn PluginWindow>)>,
 }
 
-/// The title of the palette window and of the Settings window.
+/// The title of the palette window.
 pub(crate) static TITLE: Name = Name::new(|app| app.name.to_string());
+/// The title of the Settings window. Where one plugin is the whole app,
+/// that plugin's window has the plain name, so this one says what it is.
+pub(crate) static SETTINGS_TITLE: Name = Name::new(|app| match app.only_plugin() {
+    Some(_) => format!("{} settings", app.name),
+    None => app.name.to_string(),
+});
 
 fn motion_id() -> egui::Id {
     egui::Id::new("wincraft-palette-motion")

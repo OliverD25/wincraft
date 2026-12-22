@@ -89,8 +89,11 @@ fn unknown(projects: &[Project], name: &str, action: &str) -> Value {
     let names: Vec<&str> = projects.iter().map(|p| p.name.as_str()).collect();
     agent_door::failed(
         action,
-        &format!("no project named \"{name}\" has a docs/my-tasks.md"),
-        &format!("known projects: {}", names.join(", ")),
+        &format!(
+            "no project named \"{name}\" has a docs/my-tasks.md; known projects: {}",
+            names.join(", ")
+        ),
+        "wincraft tasks list shows every project with its tasks",
     )
 }
 

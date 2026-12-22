@@ -314,6 +314,65 @@ pub const RECIPES: [Recipe; 6] = [
     },
 ];
 
+/// The verbs this app has: no plugins to switch in an app that is one
+/// plugin, no pins without QuickJump, which holds them.
+pub fn verbs() -> impl Iterator<Item = &'static Verb> {
+    VERBS.iter().filter(|verb| has_noun(verb.name))
+}
+
+/// Whether this app has the commands that start with this word, given as
+/// the word or as a verb's whole name ("plugin.on").
+pub fn has_noun(name: &str) -> bool {
+    match name.split('.').next() {
+        Some("plugin") => app().only_plugin().is_none(),
+        Some("pins") => app().has_plugin("quick_jump"),
+        _ => true,
+    }
+}
+
+/// The recipes this app has.
+fn recipes() -> impl Iterator<Item = &'static Recipe> {
+    RECIPES
+        .iter()
+        .filter(|recipe| recipe.name != "turn-plugin-on-off" || app().only_plugin().is_none())
+}
+
+/// A text of this map in the app's own words. The map of an app that is
+/// one plugin has "groups" (its own settings, the plugin's) where WinCraft
+/// has plugins, and commands without a palette.
+fn say(text: &str) -> String {
+    let mut text = app().words(text).into_owned();
+    if app().only_plugin().is_some() {
+        for (from, to) in [
+            ("<plugin>", "<group>"),
+            ("palette command", "command"),
+            ("a plugin's settings page", "a settings page"),
+            ("A plugin's hotkeys", "A group's hotkeys"),
+            ("name, help, plugin or section", "name, help or section"),
+            (" (or hotkey set, plugin on/off)", " (or hotkey set)"),
+        ] {
+            text = text.replace(from, to);
+        }
+    }
+    if !app().has_palette {
+        text = text.replace(
+            &format!("; {} is the palette's hotkey", app().key("palette")),
+            "",
+        );
+    }
+    if !app().has_plugin("quick_jump") {
+        for with_numbers in [
+            ", each with the Quick access digit it holds (the first ten: 1 to 9, then 0)",
+            ". It takes the next Quick access number, and a pin you gave that number moves after the favorites",
+            ", loses its Quick access number, and the favorites below move up one number",
+            "; the Quick access numbers follow the new order",
+        ] {
+            text = text.replace(with_numbers, "");
+        }
+    }
+    text
+}
+
 fn all_settings(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<SettingEntry> {
     let mut all = registry::host_settings();
     all.extend(registry::settings(plugins));
@@ -340,9 +399,9 @@ pub fn overview(plugins: &[Box<dyn WinCraftPlugin>]) -> Value {
     json!({
         "app": app().id,
         "about": app().about,
-        "cli": VERBS.iter().map(|verb| json!({"usage": app().words(verb.usage), "risk": verb.risk.word()})).collect::<Vec<_>>(),
+        "cli": verbs().map(|verb| json!({"usage": say(verb.usage), "risk": verb.risk.word()})).collect::<Vec<_>>(),
         "groups": groups.into_iter().map(|(name, commands)| json!({"name": name, "commands": commands})).collect::<Vec<_>>(),
-        "recipes": RECIPES.iter().map(|recipe| json!({"name": recipe.name, "summary": app().words(recipe.summary)})).collect::<Vec<_>>(),
+        "recipes": recipes().map(|recipe| json!({"name": say(recipe.name), "summary": say(recipe.summary)})).collect::<Vec<_>>(),
         "next": format!(
             "describe <name> for details; describe --goal \"<text>\" for steps; setting list for the {} settings",
             all_settings(plugins).len()
@@ -353,7 +412,7 @@ pub fn overview(plugins: &[Box<dyn WinCraftPlugin>]) -> Value {
 /// A verb typed as "setting.set" or "setting set".
 pub fn verb(name: &str) -> Option<&'static Verb> {
     let name = name.trim().replace(' ', ".");
-    VERBS.iter().find(|verb| verb.name == name)
+    verbs().find(|verb| verb.name == name)
 }
 
 fn kind_words(kind: &FieldKind) -> Value {
@@ -373,6 +432,7 @@ fn command_details(entry: &CommandEntry) -> Value {
         "summary": entry.label,
         "from": match entry.kind {
             Kind::Host => app().id,
+            Kind::Plugin if app().only_plugin().is_some() => app().id,
             Kind::Plugin => "plugin",
         },
         "hint": entry.hint,
@@ -386,7 +446,7 @@ fn command_details(entry: &CommandEntry) -> Value {
         "errors": if refused {
             json!([{"code": "refused", "hint": "high risk: refused until the owner queue of stage A4; ask the user"}])
         } else {
-            json!([{"code": "failed", "hint": app().words("its plugin is off: wincraft plugin on <id>")}])
+            json!([{"code": "failed", "hint": app().either("its plugin is off: wincraft plugin on <id>", "WinCraft is not running")}])
         },
         "before": ["cmd list"],
         "after": [],
@@ -417,8 +477,8 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
     if let Some(verb) = verb(name) {
         return Some(json!({
             "name": verb.name,
-            "usage": app().words(verb.usage),
-            "summary": app().words(verb.summary),
+            "usage": say(verb.usage),
+            "summary": say(verb.summary),
             "risk": verb.risk.word(),
             "dry_run": verb.changes,
             "output": if verb.changes {
@@ -443,7 +503,7 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
         return Some(setting_details(&entry));
     }
     let (owner, action) = name.split_once('.')?;
-    let label = if name == app().key("palette") {
+    let label = if name == app().key("palette") && app().has_palette {
         "Open the palette".to_string()
     } else {
         plugins
@@ -491,21 +551,18 @@ pub fn recipes_for(goal: &str) -> Vec<&'static Recipe> {
         ));
         wanted.iter().filter(|word| known.contains(word)).count()
     };
-    let best = RECIPES.iter().map(score).max().unwrap_or(0);
+    let best = recipes().map(score).max().unwrap_or(0);
     if best == 0 {
         return Vec::new();
     }
-    RECIPES
-        .iter()
-        .filter(|recipe| score(recipe) == best)
-        .collect()
+    recipes().filter(|recipe| score(recipe) == best).collect()
 }
 
 pub fn recipe_json(recipe: &Recipe) -> Value {
     json!({
-        "name": recipe.name,
-        "summary": app().words(recipe.summary),
-        "steps": recipe.steps.iter().map(|(run, why)| json!({"run": app().words(run), "why": app().words(why)})).collect::<Vec<_>>(),
+        "name": say(recipe.name),
+        "summary": say(recipe.summary),
+        "steps": recipe.steps.iter().map(|(run, why)| json!({"run": say(run), "why": say(why)})).collect::<Vec<_>>(),
     })
 }
 
@@ -513,11 +570,11 @@ pub fn recipe_json(recipe: &Recipe) -> Value {
 pub fn help_text() -> String {
     let mut text =
         String::from(app().words("WinCraft for agents and scripts. Run with --json for JSON.\n\n"));
-    for verb in &VERBS {
+    for verb in verbs() {
         text.push_str(&format!(
             "  {}\n      {}\n",
-            app().words(verb.usage),
-            app().words(verb.summary)
+            say(verb.usage),
+            say(verb.summary)
         ));
     }
     text.push_str(&app().words(
@@ -532,8 +589,8 @@ pub fn help_for(name: &str) -> Option<String> {
     let verb = verb(name)?;
     Some(format!(
         "{}\n{}\nRisk: {}.{}\n",
-        app().words(verb.usage),
-        app().words(verb.summary),
+        say(verb.usage),
+        say(verb.summary),
         verb.risk.word(),
         if verb.changes {
             " --dry-run shows the change and changes nothing."
