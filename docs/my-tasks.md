@@ -82,7 +82,7 @@ wrong.
 <a id="t101"></a>
 ### 101. See that a Fleet card closed with × stays closed (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.1.1 or WinCraft 0.27.0. Checked 2026-12-22: still open.
+- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: still open; the log shows cards, but not who closed them.
 - **You do:** close two cards with × and see that they do not come back.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -134,7 +134,7 @@ wrong.
 <a id="t103"></a>
 ### 103. See that the old name still finds Fleet (about 1 minute)
 
-- **State:** Partly ready: part B, after Fleet is quit. Checked 2026-12-22: parts A and D done.
+- **State:** Partly ready: part B, after Fleet is quit. Checked 2026-12-22: parts A, C and D done.
 - **You do:** type the old name in the palette.
 - **Next:** Part B, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -142,19 +142,13 @@ wrong.
 **Steps**
 
 - [x] Part A: groups, favorites, icons and order are kept (2026-12-22; you said parts 1-5 of task 109 are done, and the log shows 40 groups, 7 favorites and 5 icons)
+- [x] Part C: the taskbar pin (2026-12-22; nothing to do, Fleet is not pinned on this PC)
 - [x] Part D: the old web address leads to the Fleet page (2026-12-22; checked by an agent)
 
 **Part B. The old name still finds it** (Ready to test, while the Fleet app is quit)
 
 - [ ] 1. Press `Alt+Space` and type "claudedeck". Expect: **Open Fleet** is in the
    list.
-
-**Part C. The taskbar pin** (Ready to test; skip it when Fleet is not pinned)
-
-- [ ] 1. Rest the mouse on the pinned icon. The pin itself may still show the old
-   name. If so, right-click it, pick **Unpin from taskbar**, open Fleet and
-   pin it again. Known fault: a click on the pin does nothing while the list
-   has no window. It is on my list; `Win+Alt+X` works.
 
 **Report:** "103 done", or which part looked wrong.
 
@@ -200,7 +194,7 @@ wrong.
 <a id="t107"></a>
 ### 107. Try real terminal sessions and a real Codex approval (about 15 minutes)
 
-- **State:** Ready to test, on Fleet 0.1.1 or WinCraft 0.27.0. Checked 2026-12-22: still open, Codex is not connected yet.
+- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: still open, Codex is not connected yet.
 - **You do:** start Claude Code and Codex in a terminal and look at their rows in Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -308,7 +302,7 @@ you saw.
 <a id="t109"></a>
 ### 109. Try the Fleet app next to WinCraft (about 5 minutes left)
 
-- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; WinCraft 0.31.0 is public, so part 6 is ready.
+- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; this PC still runs WinCraft 0.27.0 and Fleet 0.1.1.
 - **You do:** quit Fleet once, then install it so that it can update itself.
 - **Next:** Part 7, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -464,7 +458,7 @@ the top of the page.
 <a id="t114"></a>
 ### 114. Fleet full screen: the maximize button (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy.
+- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy; this PC still runs 0.1.1.
 - **You do:** make Fleet full screen and small again, in four ways.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -500,7 +494,7 @@ the top of the page.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 3 minutes)
 
-- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: both are public, and a trial with copies of your real files kept everything.
+- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: still open, this PC runs the versions before the rename; a trial with copies of your files kept everything.
 - **You do:** update both apps and look at your list.
 - **Next:** step 1, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -515,8 +509,7 @@ the top of the page.
    version 0.5.0.
 - [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window opens at its old place, with the
    same groups, icons, notes and favorites.
-- [ ] 5. Only if Fleet or its list is pinned to your taskbar: right-click the pinned
-   icon, click **Unpin from taskbar**, open Fleet and pin it again.
+- [x] 5. A pin on the taskbar: nothing to do, Fleet is not pinned on this PC (2026-12-22; checked by an agent)
 
 **Report:** "115 done", or what is missing. Nothing is deleted: the old files stay.
 
@@ -535,7 +528,7 @@ the top of the page.
 <a id="t116"></a>
 ### 116. The two-part window: the picked chat at the right (about 5 minutes)
 
-- **State:** Ready to test, on Fleet 0.5.0 and WinCraft 0.31.0. Checked 2026-12-22: both are public, and a test copy showed your real chats right.
+- **State:** Ready to test, on Fleet 0.5.0 and WinCraft 0.31.0. Checked 2026-12-22: still open, this PC runs Fleet 0.1.1; a test copy showed your real chats right.
 - **You do:** pick a few chats and say whether the page at the right is what you want.
 - **Next:** step 1, right after task 115
 - **Kind:** test · **Added:** 2026-12-22 (PC)
