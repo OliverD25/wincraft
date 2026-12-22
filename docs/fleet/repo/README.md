@@ -5,7 +5,8 @@ chats, shows what each one is doing and which one needs you. It works with
 Claude Code (in the Claude desktop app and in a terminal) and, new and little
 tested, with Codex in a terminal.
 
-[Download](https://github.com/OliverD25/fleet/releases) ·
+[Download fleet.exe](https://fleet.intellekt.dev/download) ·
+[All versions](https://github.com/OliverD25/fleet/releases) ·
 [Website](https://fleet.intellekt.dev/) ·
 [Source code](https://github.com/OliverD25/wincraft) ·
 [Report a problem](https://github.com/OliverD25/fleet/issues)
@@ -48,9 +49,10 @@ anywhere, and every hotkey can be changed.
 
 ## Get it
 
-1. Open the [releases page](https://github.com/OliverD25/fleet/releases) and
-   download `fleet.exe` from the newest release. Versions below 1.0.0 are marked
-   as pre-releases.
+1. Download [fleet.exe](https://fleet.intellekt.dev/download),
+   the newest version. Its checksum and the older versions are on the
+   [releases page](https://github.com/OliverD25/fleet/releases). Versions below
+   1.0.0 are marked as pre-releases there.
 2. Start it. **Windows SmartScreen may warn: the exe is not signed yet.** Click
    **More info**, then **Run anyway**.
 3. Fleet starts in the tray, next to the clock. Click its icon, or press

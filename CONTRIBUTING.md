@@ -636,10 +636,40 @@ GitHub builds the exe when the tag arrives (`release-fleet.yml`), and
 Below 1.0.0 the releases are pre-releases, which GitHub never calls "latest", so
 the updater of such an app (`pre_releases` in its `App`) asks for the list of
 releases and takes the highest version.
+That is also why the README of `OliverD25/fleet` links to
+`https://fleet.intellekt.dev/download`: the website goes from there to the
+newest `fleet.exe` that answers. It needs a tag `v<version>` and a file named
+`fleet.exe`. Check the address after a release, and after one was hidden.
 
 Two things only Fleet does: started again, it shows the window of the one
 that runs, and `--open` (its other name is `--open-fleet`) opens the
 window at the start.
+
+## Version numbers
+
+One rule for both apps, WinCraft and Fleet (the creator's choice: 2026-12-17
+for WinCraft, 2026-12-22 for Fleet). A version is `first.middle.last`:
+
+| What the release brings | What goes up | Example |
+| --- | --- | --- |
+| A finished feature or roadmap stage that a user can try | the middle number; the last one starts at 0 again | 0.32.1 → 0.33.0 |
+| Only fixes and small changes to what is there | the last number | 0.33.0 → 0.33.1 |
+| The step to 1.0.0, and any later rise of the first number | the first number, only on the creator's word | 0.40.2 → 1.0.0 |
+
+- A release with a feature and fixes counts as a feature.
+- **Each app has its own number.** Look at what the users of that app get: the
+  same work can be 0.33.1 in WinCraft and 0.7.1 in Fleet. An app that gets
+  nothing new has no release and keeps its number.
+- **A number is used once.** A version whose tag is pushed is never built
+  again, also when it was never published or was hidden later. The next one
+  takes the next number.
+- **A number never goes down.** The updaters install only a higher version. To
+  take back a bad release, hide it and publish a fix with a higher number.
+- One release per finished feature. Small fixes wait for the next release,
+  unless a fault stops people from using the app.
+- WinCraft's number is `version` under `[package]` in `Cargo.toml`, its tag is
+  `v<version>`. Fleet's number is `version` under `[package.metadata.fleet]`, its
+  tag is `fleet-v<version>`.
 
 ## Testing next to your own WinCraft
 

@@ -31,6 +31,9 @@ Roadmap: [docs/roadmap.md](docs/roadmap.md)
   the checks, and how to test next to a running WinCraft without touching it.
   Read its "Rules" and "Testing next to your own WinCraft" sections before
   changing code.
+- [CONTRIBUTING.md, "Version numbers"](CONTRIBUTING.md#version-numbers): the
+  one rule for the versions of WinCraft and Fleet. Read it before you raise a
+  number or push a tag.
 - [docs/design-brief.md](docs/design-brief.md): the look of WinCraft and the
   hard visual limits.
 - [docs/ui-map.md](docs/ui-map.md): where every menu, page and button is, with exact
