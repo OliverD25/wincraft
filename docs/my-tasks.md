@@ -10,9 +10,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [109](#t109) | Quit Fleet once, then install 0.5.0 | 5 min | Part 7, step 1 |
-| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 1, right after part 2 of 109 |
-| [114](#t114) | Fleet full screen: the maximize button | 2 min | step 1, right after 113 |
+| [109](#t109) | Quit Fleet once; what WinCraft says | 3 min | Part 7, step 1 |
+| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 2 |
+| [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 1, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
@@ -300,10 +300,10 @@ you saw.
 </details>
 
 <a id="t109"></a>
-### 109. Try the Fleet app next to WinCraft (about 5 minutes left)
+### 109. Try the Fleet app next to WinCraft (about 3 minutes left)
 
-- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; this PC still runs WinCraft 0.27.0 and Fleet 0.1.1.
-- **You do:** quit Fleet once, then install it so that it can update itself.
+- **State:** Ready to test: parts 7 and 6. Checked 2026-12-22: parts 1 to 5 done, Fleet 0.5.0 is installed; WinCraft is still 0.27.0.
+- **You do:** quit Fleet once and see that WinCraft takes the list back.
 - **Next:** Part 7, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
@@ -312,6 +312,7 @@ you saw.
 - [x] Part 1: WinCraft is updated (2026-12-22; 0.27.0 runs)
 - [x] Part 3: your list is copied (2026-12-22; 40 groups, 7 favorites, 5 icons, 1 note)
 - [x] Part 4: the connection (2026-12-22; you said so)
+- [x] Part 2: Fleet is installed (2026-12-22, 19:27; 0.5.0 runs from its own folder, checked in its log)
 - [x] Part 5: a question answered on the card (2026-12-22; the log shows your answers sent back)
 
 **Part 7. Quit Fleet** (Ready to test)
@@ -320,24 +321,6 @@ you saw.
 - [ ] 2. Click **Quit Fleet**. Expect: within three seconds WinCraft's Fleet icon is
    in the tray again.
 - [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
-
-**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.5.0)
-
-Fleet runs, but it is not installed: its log says that updates need
-`fleet.exe --install` once. So it would stay on 0.1.1.
-It runs from `E:\my-software\fleet.exe`; you can delete that file after this part.
-
-- [ ] 1. Open Windows Terminal from the Start menu.
-- [ ] 2. Paste this line and press `Enter`. It downloads Fleet 0.5.0, checks that
-   the file is whole, and installs it:
-
-   ```powershell
-   $f="$env:USERPROFILE\Downloads\fleet.exe"; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest https://github.com/OliverD25/fleet/releases/download/v0.5.0/fleet.exe -OutFile $f -UseBasicParsing; if((Get-FileHash $f).Hash -eq '71de45c6510af83ebafa4212fe2bf6d4ed1bb0df0a9a7c177be7f2323e7d6986'){ & $f --install } else { 'The file is not complete. Nothing was installed.' }
-   ```
-
-   Expect: after some seconds a line starts with "done: Fleet is installed in".
-   Fleet's tray icon is next to the clock.
-   (2026-12-22: the first try failed, because `fleet.exe` was not in the Downloads folder.)
 
 **Part 6. WinCraft says who runs the list** (Ready to test, on 0.28.0)
 
@@ -425,16 +408,14 @@ the top of the page.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy; your PC still runs 0.1.1.
+- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and is installed here since 19:27.
 - **You do:** open and minimise Fleet's window once.
-- **Next:** step 1
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.5.0. If Fleet is installed already: right-click its tray icon, click
-   **Check for updates** and install the update there.
+- [x] 1. Fleet is installed (2026-12-22, 19:27)
 - [ ] 2. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
    the taskbar.
 - [ ] 3. Hold `Alt` and press `Tab`. Expect: Fleet is there with its icon and name.
@@ -456,17 +437,14 @@ the top of the page.
 <a id="t114"></a>
 ### 114. Fleet full screen: the maximize button (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy; this PC still runs 0.1.1.
+- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy; it is installed here.
 - **You do:** make Fleet full screen and small again, in four ways.
-- **Next:** step 1
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Update Fleet: right-click its tray icon and click "Update to v0.5.0". The
-   entry says **Check for updates** while Fleet has not seen the new version yet;
-   that opens a page that finds it, and you install it there. If Fleet is not installed yet, do part 2 of task 109
-   first; it brings the newest version.
+- [x] 1. Fleet is on 0.5.0 (2026-12-22, 19:27)
 - [ ] 2. Press `Win+Alt+X`. Fleet's window opens. Click the square button at its top
    right, between minimise and close. Expect: Fleet fills the screen, and the
    taskbar stays in view.
@@ -492,7 +470,7 @@ the top of the page.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 3 minutes)
 
-- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: still open, this PC runs the versions before the rename; a trial with copies of your files kept everything.
+- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: Fleet's files moved, and its groups, icons, notes and settings are the same as before; WinCraft is not updated yet.
 - **You do:** update both apps and look at your list.
 - **Next:** step 1, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -503,8 +481,7 @@ the top of the page.
    Expect: WinCraft starts again as 0.31.0.
 - [ ] 2. While the Fleet app is quit, press `Win+Alt+X`. Expect: WinCraft's list
    opens at its old place, with the same groups, icons, notes and favorites.
-- [ ] 3. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.5.0.
+- [x] 3. Fleet 0.5.0 is installed (2026-12-22, 19:27)
 - [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window opens at its old place, with the
    same groups, icons, notes and favorites.
 - [x] 5. A pin on the taskbar: nothing to do, Fleet is not pinned on this PC (2026-12-22; checked by an agent)
@@ -526,7 +503,7 @@ the top of the page.
 <a id="t116"></a>
 ### 116. The two-part window: the picked chat at the right (about 5 minutes)
 
-- **State:** Ready to test, on Fleet 0.5.0 and WinCraft 0.31.0. Checked 2026-12-22: still open, this PC runs Fleet 0.1.1; a test copy showed your real chats right.
+- **State:** Ready to test, on Fleet 0.5.0 and WinCraft 0.31.0. Checked 2026-12-22: Fleet 0.5.0 is installed here; not tried yet.
 - **You do:** pick a few chats and say whether the page at the right is what you want.
 - **Next:** step 1, right after task 115
 - **Kind:** test · **Added:** 2026-12-22 (PC)
