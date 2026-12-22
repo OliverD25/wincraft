@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [118](#t118) | Update WinCraft and install Fleet 0.7.1 | 2 min | step 1; it frees 107, 113, 117 and 119 |
+| [118](#t118) | Update WinCraft, install Fleet with the new button | 2 min | step 1; it frees 107, 113, 117 and 119 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the laptop |
 
 ## Waiting
@@ -108,7 +108,7 @@ wrong.
 <a id="t107"></a>
 ### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the card fix is in Fleet 0.7.1, which is public. This PC has no Fleet yet.
+- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the card fix is in Fleet 0.7.1 and newer, which is public. This PC has no Fleet yet.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
 - **Next:** Part B, step 11
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -117,7 +117,7 @@ wrong.
 
 - [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
-**Part B. Codex** (needs Fleet 0.7.1)
+**Part B. Codex** (needs Fleet 0.7.1 or newer)
 
 - [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
 - [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
@@ -180,7 +180,7 @@ you saw.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.7.1. Checked 2026-12-22, 23:41: 0.7.1 is public and found a chat in a made-up copy of the laptop's new Claude folder.
+- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-22, 23:41: 0.8.0 is public, and 0.7.1 found a chat in a made-up copy of the laptop's new Claude folder.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1, on the laptop
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -191,7 +191,7 @@ you saw.
    click **Quit Fleet**. Then delete the old `fleet.exe` in the Downloads folder.
    (Else the new file only shows the window of the old one.)
 - [ ] 2. In a browser there open https://fleet.intellekt.dev/download. Expect: `fleet.exe`,
-   version 0.7.1, comes into your Downloads folder.
+   version 0.8.0, comes into your Downloads folder.
 - [ ] 3. Double-click it. If Windows shows a blue warning, click **More info**, then
    **Run anyway**. Expect: Fleet's window opens by itself, and its amber icon is
    next to the clock (maybe behind the small arrow).
@@ -220,7 +220,7 @@ you saw.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 1 minute)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: Fleet 0.7.1 is public, but this PC has no Fleet yet.
+- **State:** Wait: task 118. Checked 2026-12-22, 23:41: Fleet 0.8.0 is public, but this PC has no Fleet yet.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -248,7 +248,7 @@ you saw.
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the switch is in Fleet 0.7.1, which is public. This PC has no Fleet yet.
+- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the switch is in Fleet 0.7.1 and newer, which is public. This PC has no Fleet yet.
 - **You do:** try the new Alt+Tab switch, and say which button you used for the update.
 - **Next:** Part D, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -290,29 +290,30 @@ you saw.
 </details>
 
 <a id="t118"></a>
-### 118. Update WinCraft and install Fleet 0.7.1 (about 2 minutes)
+### 118. Update WinCraft and install Fleet with the new button (about 2 minutes)
 
-- **State:** Ready to test. Checked 2026-12-22, 23:41: Fleet 0.7.1 and WinCraft 0.33.1 are public, and Defender finds nothing in both files today. On this PC: WinCraft 0.32.0, no Fleet.
-- **You do:** update WinCraft, then paste one line into Windows Terminal.
+- **State:** Ready to test. Checked 2026-12-23, 01:11: WinCraft 0.34.0 and Fleet 0.8.0 are public, and Defender finds nothing in both files today. On this PC: WinCraft 0.32.0, no Fleet.
+- **You do:** update WinCraft, then install Fleet with one click.
 - **Next:** step 1
-- **Kind:** click · **Added:** 2026-12-22 (PC)
-- **Check first:** if `%LOCALAPPDATA%\Programs\Fleet` holds `fleet.exe` 0.7.1, steps 2 and 3 are done.
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Check first:** if `%LOCALAPPDATA%\Programs\Fleet` holds `fleet.exe` 0.8.0, step 3 is done.
 
 **Steps**
 
 - [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft** and press `Enter`.
-   You see: WinCraft restarts with version 0.33.1.
-- [ ] 2. Open Windows Terminal from the Start menu, paste this line and press `Enter`:
+   You see: WinCraft closes and starts again with version 0.34.0.
+- [ ] 2. Press `Win+Alt+X`. You see: at the top left of the window WinCraft's icon and the
+   name **WinCraft Chats**.
+- [ ] 3. In this window press `Ctrl+,` and click **Install the Fleet app** (above
+   **All settings…**). You see: a notice "Downloading Fleet. It opens by itself when it is
+   ready." Then Fleet's window opens, and the list of WinCraft goes away.
+- [ ] 4. Look at the top left of the new window. You see: Fleet's icon and the name **Fleet**,
+   and your list as before.
+- [ ] 5. Look next to the clock. You see: Fleet's icon with the three rows.
 
-   ```powershell
-   $d="$env:TEMP\fleet-071"; mkdir -Force $d | Out-Null; $u="https://github.com/OliverD25/fleet/releases/download/v0.7.1/fleet.exe"; Invoke-WebRequest $u -OutFile "$d\fleet.exe" -UseBasicParsing; if ((Get-FileHash "$d\fleet.exe").Hash -eq "332ff4819747e53b608cc669b05e2df58dd288132dde05d81c5f8cd2f9ba146a") { & "$d\fleet.exe" --install } else { "Wrong file, not installed" }
-   ```
+**Report:** "118 done", or the step that looked wrong and the text of the notice.
 
-- [ ] 3. Press `Win+Alt+X`. You see: Fleet's window with your list as before.
-
-**Report:** "118 done", or what the terminal says.
-
-**Done when:** Fleet 0.7.1 runs.
+**Done when:** Fleet 0.8.0 runs, installed with the button, and both windows showed their name.
 
 <details><summary>Why and history</summary>
 
@@ -321,10 +322,12 @@ you saw.
   agent does not change security settings, so the restore is yours.
 - **History:** 2026-12-22: Defender got new rules at 22:29 (1.467.125.0). Six minutes later it removed
   Fleet, and at 22:39 also a fresh download of the same release.
-- **Agent can check:** the file is there and its SHA-256 equals the one above.
+- **Agent can check:** the file is there and its version is 0.8.0 or newer.
 
 - **History:** 2026-12-22: you chose "Go back to 0.6.0" for the public download; 0.6.1 is hidden on GitHub.
 - **History:** 2026-12-22, 23:41: the restore of 0.6.1 is not needed any more, because 0.7.1 is out.
+- **History:** 2026-12-23, 01:11: 0.34.0 has the button **Install the Fleet app**, so the line for the terminal is
+  gone. You asked on 2026-12-22 to see clearly which app is open; steps 2 and 4 test that.
 - A report to Microsoft is not needed for 0.6.1 any more. If Defender hits the next version, an agent
   prepares the report for that one.
 
@@ -333,7 +336,7 @@ you saw.
 <a id="t119"></a>
 ### 119. Do your next tasks inside Fleet (about 3 minutes)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the Tasks page is in Fleet 0.7.1, which is public. Checked with tests and pictures, not yet in a real window.
+- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the Tasks page is in Fleet 0.7.1 and newer, which is public. Checked with tests and pictures, not yet in a real window.
 - **You do:** open task 113 on Fleet's new page Tasks and tick its steps there.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
