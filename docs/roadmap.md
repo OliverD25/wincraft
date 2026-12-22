@@ -192,24 +192,6 @@ Done when:
 - ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
 Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
 
-## Stage D8: Two-part window
-
-Status: planned (released 2026-12-22 in WinCraft 0.31.0 and Fleet 0.5.0; the creator's test 114 is left)
-Size: M
-Goal: Fleet fills the screen: the list at the left, the picked session at the right.
-Scope:
-- a maximize button; it ships first, on its own
-- the right part: it follows the picked row, shows in a wide window, and hides with a button
-- a row of pages at its top; the first page is Stats
-- the Stats page: now and context, the session's plan, your tasks with links, tokens and an estimated cost, the activity of the day
-- the page never waits for a chat's file (Fleet's constitution, principle 3)
-Done when:
-- Fleet maximizes and comes back to its old size and place
-- ✅ the arrow keys and a click change the session at the right, and Enter opens it (met 2026-12-22: src/plugins/fleet/tests/two_parts.rs; the mouse on a real window: my-task 116)
-- ✅ a chat file of 300 MB does not slow the list or the page down (met 2026-12-22: a real chat of 1,020 MB was read in 3.7 seconds in the background; docs/agents-tasks-log/2026-12.md)
-- ✅ the creator has used the Stats page and says it is right (met 2026-12-22: my-task 116, the creator's word)
-Links: plan [roadmap/stage-D8-two-part-window.md](roadmap/stage-D8-two-part-window.md), design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
-
 ## Stage D10: Work through your tasks in Fleet
 
 Status: current (planned 2026-12-22 on the creator's word, after a Q&A)
@@ -292,6 +274,25 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D8: Two-part window
+
+Status: done, 2026-12-22 (planned 2026-12-22; released in WinCraft 0.31.0 and Fleet 0.5.0; all 4 points ticked)
+Size: M
+Goal: Fleet fills the screen: the list at the left, the picked session at the right.
+Scope:
+- a maximize button; it ships first, on its own
+- the right part: it follows the picked row, shows in a wide window, and hides with a button
+- a row of pages at its top; the first page is Stats
+- the Stats page: now and context, the session's plan, your tasks with links, tokens and an estimated cost, the activity of the day
+- the page never waits for a chat's file (Fleet's constitution, principle 3)
+Done when:
+- ✅ Fleet maximizes and comes back to its old size and place (met 2026-12-22: my-task 114, the creator's word)
+- ✅ the arrow keys and a click change the session at the right, and Enter opens it (met 2026-12-22: src/plugins/fleet/tests/two_parts.rs; the mouse on a real window: my-task 116)
+- ✅ a chat file of 300 MB does not slow the list or the page down (met 2026-12-22: a real chat of 1,020 MB was read in 3.7 seconds in the background; docs/agents-tasks-log/2026-12.md)
+- ✅ the creator has used the Stats page and says it is right (met 2026-12-22: my-task 116, the creator's word)
+Links: plan [roadmap/stage-D8-two-part-window.md](roadmap/stage-D8-two-part-window.md), design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
+Delivered: the list at the left, the picked chat with its Stats page at the right, and a full screen window.
 
 ### Stage D9: One name: Fleet
 

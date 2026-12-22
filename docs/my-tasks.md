@@ -11,7 +11,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Time | Next |
 |---|---|---|---|
 | [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; it frees 113 |
-| [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2, in the window you have open now |
 
 ## Waiting
 
@@ -244,37 +243,6 @@ you saw.
 
 </details>
 
-<a id="t114"></a>
-### 114. Fleet full screen: the maximize button (about 1 minute left)
-
-- **State:** Ready to test now, in WinCraft's own list or in Fleet. Checked 2026-12-22, 22:57: your screenshot shows the window maximized, with its **Restore** button.
-- **You do:** make Fleet full screen and small again, in four ways.
-- **Next:** step 2
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] 1. The square button fills the screen (2026-12-22; your screenshot of 20:16 and Fleet's saved place)
-- [ ] 2. Look at the taskbar while Fleet fills the screen. Expect: it is in view. Click
-   the button again. Expect: the old size at the old place.
-- [ ] 3. Double-click an empty spot of Fleet's top line. Expect: full screen.
-   Double-click it again. Expect: the old size.
-- [ ] 4. Press `Win+Up`, then `Win+Down`. Expect: full screen, then the old size.
-- [ ] 5. Press `Win+Up`, then `Win+Shift+Left` or `Win+Shift+Right`. Expect: Fleet
-   goes to your other monitor and fills that one.
-
-**Report:** "114 done", or the step that looked wrong.
-
-**Done when:** steps 2 to 5 work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you asked for a maximize button, so that Fleet can be a full screen
-  app. It is the first step of the two-part window (roadmap stage D8).
-- **Checked by the agent:** the button, a restart, the tray and mini mode. Not
-  tried: the double-click and the keys, because agents do not press keys on your PC.
-
-</details>
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 

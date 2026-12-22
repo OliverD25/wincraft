@@ -1,5 +1,7 @@
 # Stage D8: the two-part window (plan of 2026-12-22)
 
+> **Done 2026-12-22** · 4 of 4 points met (my-tasks 114 and 116, the creator's word)
+
 Goal: Fleet fills the screen: the list at the left, the picked session at the
 right. The creator picked layout C, "work first". The picture is section 27 of
 [Fleet.dc.html](../../design/claude-design/Fleet.dc.html): 27c the
