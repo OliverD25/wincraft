@@ -33,3 +33,12 @@ fn plugin_icons_never_take_wincraft_s_own_id() {
     assert_eq!(id_for(7), 107);
     assert!(id_for(0) > 1);
 }
+
+#[test]
+fn a_notice_from_before_the_icon_waits_and_only_the_newest_is_kept() {
+    balloon("Fleet", "first");
+    balloon("Fleet", "second");
+    apply(|_| None);
+    let waiting = WAITING.with(|cell| cell.borrow().clone());
+    assert_eq!(waiting, Some(("Fleet".to_string(), "second".to_string())));
+}

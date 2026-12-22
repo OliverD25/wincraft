@@ -32,6 +32,9 @@ thread_local! {
     static WANTED: RefCell<Vec<(String, Option<OwnTray>)>> = const { RefCell::new(Vec::new()) };
     static SHOWN: RefCell<Vec<Shown>> = const { RefCell::new(Vec::new()) };
     static PAGE: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The newest balloon that came before the icon, as at the start: a
+    /// hotkey that another app holds is told while the plugin still starts.
+    static WAITING: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
 }
 
 /// Gives the plugin `plugin` a tray icon of its own, or changes it; None
@@ -160,14 +163,21 @@ pub(super) fn apply(slot_if_on: impl Fn(&str) -> Option<usize>) {
             }
         }
     });
+    if SHOWN.with(|shown| shown.borrow().iter().any(|icon| icon.added)) {
+        if let Some((title, text)) = WAITING.with(|cell| cell.borrow_mut().take()) {
+            log::info!("the notice that waited for the tray icon: {title}: {text}");
+            balloon(&title, &text);
+        }
+    }
 }
 
-/// A balloon of the host, on the app's only icon.
+/// A balloon of the host, on the app's only icon. Before that icon is
+/// there it waits for it.
 pub(super) fn balloon(title: &str, text: &str) {
     SHOWN.with(|shown| {
         let shown = shown.borrow();
         let Some(icon) = shown.iter().find(|icon| icon.added) else {
-            log::info!("no tray icon for a notice: {title}: {text}");
+            WAITING.with(|cell| *cell.borrow_mut() = Some((title.to_string(), text.to_string())));
             return;
         };
         let mut data = data(icon.id, icon.icon, &icon.tray.tip);
