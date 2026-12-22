@@ -48,6 +48,12 @@ CSS = """
 .p2o li{display:flex;gap:8px;align-items:center;min-height:24px}
 .p2o .k{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
 .upd{height:20px;padding:0 8px;margin-right:8px;border:1px solid var(--accent);border-radius:4px;background:transparent;color:var(--accent);font:12px "Segoe UI Variable Text","Segoe UI",sans-serif;white-space:nowrap;flex:none}
+.qm{background:var(--panel);padding:6px;font-size:13px;color:var(--text)}
+.qr{display:flex;align-items:center;gap:8px;height:24px;padding:0 6px;margin-bottom:2px;border-radius:4px;white-space:nowrap}
+.qr .k{margin-left:auto;font-size:12px;color:var(--text2)}
+.qr.up>span:first-child{color:var(--accent)}
+.qr.new{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.ql{height:1px;background:var(--border);margin:4px 0}
 .p2o .t{flex:none;min-width:46px;text-align:right;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .p2o .a{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .p2o .d{color:var(--text2)}
@@ -121,6 +127,26 @@ def update(words):
     if not words:
         return icon("Update to 0.6.0 (Ctrl+U)", UPD, True)
     return f'<button type="button" class="upd" title="Update to 0.6.0 (Ctrl+U)">{words}</button>'
+
+
+def quick(app, new=False):
+    """The quick settings menu, in the Fleet app or in WinCraft."""
+    def one(words, on, cls=""):
+        tick = '<path d="M3 7.2l2.6 2.6L11 4.4" fill="none" stroke="var(--win)" stroke-width="1.7"/>' if on else ""
+        box = 'fill="var(--accent)"' if on else 'fill="none" stroke="var(--text2)"'
+        mark = f'<rect x="1" y="1" width="12" height="12" rx="3" {box}/>{tick}'
+        return f'<div class="qr{cls}">{svg(mark)}<span>{words}</span></div>'
+
+    line = '<div class="ql"></div>'
+    rows = ('<div class="qr up"><span>Update to 0.6.0</span><span class="k">Ctrl+U</span></div>' + line) if new else ""
+    rows += (one("Fade when the mouse is away", True) + one("Only open windows", True) + one("Stay on top", False)
+             + (one("Show in the taskbar and Alt+Tab", True, " new") if app
+                else one("Live in the tray (no taskbar button)", True, " new"))
+             + one("Mini mode", False) + one("Fold chats idle for over 2 days", True)
+             + one("Show a count on the tray icon", True) + line
+             + '<div class="qr"><span>View</span><span class="k">&#8250;</span></div>' + line
+             + '<div class="qr"><span>All settings…</span></div>')
+    return f'<div class="qm">{rows}</div>'
 
 
 def header(maxed, pane, new=""):
@@ -432,6 +458,11 @@ SECTION = (
     + big("dark", header(False, False, update("Update to 0.6.0")), "A newer version is known", 440)
     + big("dark", header(False, False, update("Update")), "Less room")
     + big("dark", header(False, False, update("")), "No room: an arrow")
+    + '</div><p style="margin-top:16px">The quick settings menu (Ctrl+,). Right under "Stay on top" is the switch for the taskbar and Alt+Tab. '
+    'It works at once and the window stays where it is. WinCraft\'s own list has "Live in the tray" at that place.</p><div class="side">'
+    + big("dark", quick(True), "The Fleet app", 300)
+    + big("dark", quick(True, True), "The Fleet app, a newer version is known", 300)
+    + big("light", quick(False), "WinCraft\'s own list", 300)
     + '</div><h3 style="margin-top:34px">27f. When something is missing</h3><div class="side">'
     + panel("No chat is picked", EMPTY) + panel("A big chat, read for the first time", COUNTING)
     + panel("No plan, no tasks, or an agent with no numbers", NOPLAN)

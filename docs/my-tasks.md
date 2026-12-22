@@ -145,7 +145,8 @@ Try it:
 - [ ] 12. Repeat step 10, and press **Allow once** this time. You see: Codex goes on and
     writes the file.
 - [ ] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
-    comes to the front.
+    comes to the front. If you like, open a second terminal with Codex too. You
+    see: each of the two rows opens its own terminal.
 
 The name and the filter:
 
