@@ -339,7 +339,7 @@ you saw.
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 3 minutes)
 
-- **State:** Ready to test. Checked 2026-12-22: parts A and B done; 0.6.1 is public, 0.6.0 runs here.
+- **State:** Ready to test. Checked 2026-12-22, 21:35: 0.6.0 runs here; it last looked at 21:14, before 0.6.1 came out at 21:23.
 - **You do:** update Fleet once from its own window, then try the new Alt+Tab switch.
 - **Next:** Part C, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -352,9 +352,11 @@ you saw.
 **Part C: from Fleet's own window.** State: Ready to test.
 Do not update from the palette or the tray first, or there is nothing left to test.
 
-- [ ] 1. Open Fleet with `Win+Alt+X` and pick a chat. Expect: at the top right, left of
-   the gear, the button **Update to** with the new version. Fleet looks once an hour. If the
-   button is not there, right-click Fleet's tray icon and click **Check for updates**.
+- [ ] 1. Right-click Fleet's tray icon (next to the clock) and click **Check for updates**.
+   Expect: Fleet's Settings open on **About**, and after a few seconds it shows 0.6.1.
+   Do not click **Update now** there. Close Settings.
+   Open Fleet with `Win+Alt+X`. Expect: at the top right, left of the gear, the button
+   **Update to 0.6.1**.
 - [ ] 2. Click the button, or press `Ctrl+U`. Expect: the panel shows the download, the
    window closes, and it opens again at the same place with the same chat picked.
 - [ ] 3. Look at the top right again. Expect: the button is gone.
@@ -382,5 +384,8 @@ Do not update from the palette or the tray first, or there is nothing left to te
 - A click on the notice "Fleet … is available. Click here to update." does the same.
   WinCraft's notice works this way now too. Windows hides notices while **Do not
   disturb** is on; the button and the palette row show anyway. Nothing installs without your click.
+
+- **History:** 2026-12-22: you saw no button. Fleet looks for a new version once an hour,
+  and opening its window does not make it look. Sent to WinCraft-Fleet.
 
 </details>
