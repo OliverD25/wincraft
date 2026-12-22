@@ -30,6 +30,8 @@ settings.*
 - **News**: the replies your chats finished in the last 24 hours.
 - **Tasks**: the open tasks in the `docs/my-tasks.md` files of your projects.
 - **Stats**: how many tokens each chat used, today and in 7 days.
+- **The picked chat**: a wide window shows one chat at the right: its question,
+  its plan, your tasks, its context, and an estimate of what it cost.
 - **Servers**: the chats on your own servers, over ssh, when you enter their
   names. It is off until you do.
 - **Mini mode**: a narrow column with only the marks.

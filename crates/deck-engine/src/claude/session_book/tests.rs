@@ -258,6 +258,28 @@ fn a_long_file_shows_its_plan_before_it_is_read() {
 }
 
 #[test]
+fn a_read_that_stopped_does_not_bring_an_old_plan_back() {
+    let home = Home::new("stopped");
+    let filler = format!("{{\"type\":\"mode\",\"x\":\"{}\"}}\n", "x".repeat(1 << 20));
+    append(&home.main(), &[made::typed(TEN, "Go")]);
+    append(&home.main(), &[made::list(TEN + MIN, "n--")]);
+    append(&home.main(), &vec![filler; (kept::END >> 20) as usize + 1]);
+    append(&home.main(), &[made::list(TEN + 2 * MIN, "xx")]);
+    let mut reader = home.reader();
+    let lines = std::cell::Cell::new(0);
+    let three = || {
+        lines.set(lines.get() + 1);
+        lines.get() < 3
+    };
+    reader.pass(CHAT, &three, &|_| {});
+    let told = pass(&mut reader, CHAT);
+    assert!(told.len() > 1 && told[0].counting);
+    for stats in told {
+        assert_eq!(states(stats.plan), "xx");
+    }
+}
+
+#[test]
 fn the_thread_answers_a_look_and_ends_when_the_book_is_dropped() {
     let home = Home::new("thread");
     append(

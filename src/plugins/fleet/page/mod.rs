@@ -51,6 +51,8 @@ const BESIDE: f32 = 720.0;
 /// A pick is read after it rested this long, in seconds.
 const RESTS: f64 = 0.15;
 const COUNTING_EVERY: Duration = Duration::from_millis(500);
+/// The reader looks at a file every 2 seconds.
+const READ_AFTER: Duration = Duration::from_secs(3);
 
 const TITLE_ROW: f32 = 44.0;
 const TITLE: f32 = 18.0;
@@ -171,8 +173,10 @@ impl PageUi {
                 return (true, Some(Duration::from_secs_f64(RESTS - rested)));
             }
             self.looked = true;
-            book.look(chat.id());
         }
+        // On every frame: the reader stops soon after the last look, so a
+        // window nobody sees costs nothing.
+        book.look(chat.id());
         if let Some(stats) = book.latest(chat.id()) {
             self.stats = Some(stats);
         }
@@ -255,6 +259,10 @@ fn view_of(ui: &Ui, chat: &Chat, look: &Look, state: &mut DeckUi, at: f64) -> Ar
         if *built == key {
             return Arc::clone(view);
         }
+    }
+    if knows {
+        // The chat went on, and its file is read a moment later.
+        ui.ctx().request_repaint_after(READ_AFTER);
     }
     let view = Arc::new(view::build(&given, engine));
     state.page.view = Some((key, Arc::clone(&view)));

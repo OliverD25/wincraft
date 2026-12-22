@@ -9,8 +9,8 @@ use super::tokens::Tokens;
 /// Reads the sessions someone looks at, while it is held.
 pub trait SessionBook: Send + Sync {
     /// Someone looks at this chat (`ChatId::id`): its session is read, and
-    /// read again when its file grew, until another one is looked at.
-    /// Never waits.
+    /// read again when its file grew, for as long as the looks go on (at
+    /// least one a minute). Never waits.
     fn look(&self, session: &str);
 
     /// What was read last; None before the first look. Never waits for the

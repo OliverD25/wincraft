@@ -281,11 +281,12 @@ fn at_once(
     now: u64,
     slot: &dyn Fn(u64) -> crate::time::Slot,
 ) -> SessionStats {
-    if kept.main.offset == 0 && size > kept::END {
+    // Also when a read stopped on its way: the plan it had reached is old.
+    if size.saturating_sub(kept.main.offset) > kept::END {
         if let Ok(end) = kept::read_end(main, slot) {
             return SessionStats {
                 counting: true,
-                started_ms: end.started_ms,
+                started_ms: kept.facts.started_ms.or(end.started_ms),
                 plan: end.plan(),
                 ..kept.stats(now, slot, true)
             };

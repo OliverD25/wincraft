@@ -31,6 +31,7 @@ pub const TABS: f32 = 30.0;
 const TAB_PAD: f32 = 10.0;
 /// In a narrow list.
 const TAB_PAD_LEAST: f32 = 4.0;
+const DOT: f32 = 6.0;
 const TAB_GAP: f32 = 2.0;
 const STRIP_PAD: f32 = 6.0;
 const TAB_SIZE: f32 = 13.0;
@@ -151,12 +152,26 @@ struct TabWords {
     name: &'static str,
     words: Arc<Galley>,
     count: Option<Arc<Galley>>,
+    /// Its count is only a dot.
+    dot: bool,
     colour: Color32,
+}
+
+/// What a list too narrow for all tabs leaves out, one step after another.
+#[derive(Clone, Copy, PartialEq, PartialOrd)]
+enum Less {
+    No,
+    ShortName,
+    NewsDot,
+    Dots,
 }
 
 impl TabWords {
     fn badge(&self) -> f32 {
-        let wide = |c: &Arc<Galley>| (c.size().x + 2.0 * BADGE_PAD).max(BADGE_MIN) + PART_GAP;
+        let wide = |c: &Arc<Galley>| {
+            let badge = (c.size().x + 2.0 * BADGE_PAD).max(BADGE_MIN);
+            PART_GAP + if self.dot { DOT } else { badge }
+        };
         self.count.as_ref().map_or(0.0, wide)
     }
 
@@ -187,7 +202,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
     } else {
         Vec::new()
     };
-    let lay = |tab: Tab, short: bool| {
+    let lay = |tab: Tab, less: Less| {
         let (name, number, colour) = match tab {
             Tab::Chats => (view::CHATS, 0, tokens.accent),
             Tab::Waits => (
@@ -200,7 +215,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             Tab::Servers => (servers::tab::view::TAB, problems.len(), tokens.danger),
             Tab::Stats => (stats::view::TAB, 0, tokens.accent),
         };
-        let shown = if short && tab == Tab::Waits {
+        let shown = if less >= Less::ShortName && tab == Tab::Waits {
             super::super::waits::TAB_SHORT
         } else {
             name
@@ -214,28 +229,32 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             let font = theme::semibold(SMALL);
             galley(&painter, &number.to_string(), font, tokens.window_bg)
         });
+        let dot = less == Less::Dots || less == Less::NewsDot && tab == Tab::News;
         TabWords {
             tab,
             name,
+            dot,
             words: galley(&painter, shown, font, words),
             count,
             colour,
         }
     };
-    let all = |short| -> Vec<TabWords> {
+    let all = |less| -> Vec<TabWords> {
         let tabs = super::keys::tabs(state.servers.is_on());
-        tabs.iter().map(|&tab| lay(tab, short)).collect()
+        tabs.iter().map(|&tab| lay(tab, less)).collect()
     };
     let room = strip.width() - STRIP_PAD - find::ICON_ROOM;
     let fit = |tabs: &[TabWords]| {
         let words = tabs.iter().map(|tab| tab.width(0.0)).sum();
         tab_pad(words, tabs.len(), room)
     };
-    let mut shown = all(false);
+    let mut shown = all(Less::No);
     let mut pad = fit(&shown);
-    if pad.is_none() {
-        shown = all(true);
-        pad = fit(&shown);
+    for less in [Less::ShortName, Less::NewsDot, Less::Dots] {
+        if pad.is_none() {
+            shown = all(less);
+            pad = fit(&shown);
+        }
     }
     let pad = pad.unwrap_or(TAB_PAD_LEAST);
 
@@ -253,7 +272,10 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
         let middle = rect.center().y;
         let mut at = rect.left() + pad;
         at += put(&painter, at, middle, one.words) + PART_GAP;
-        if let Some(count) = one.count {
+        if one.dot && one.count.is_some() {
+            let dot = pos2(at + DOT / 2.0, middle);
+            painter.circle_filled(dot, DOT / 2.0, one.colour);
+        } else if let Some(count) = one.count {
             let w = badge_w - PART_GAP;
             let badge = Rect::from_min_size(pos2(at, middle - BADGE_H / 2.0), vec2(w, BADGE_H));
             painter.rect_filled(badge, BADGE_H / 2.0, one.colour);

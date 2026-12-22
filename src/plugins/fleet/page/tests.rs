@@ -493,7 +493,7 @@ fn a_pick_is_read_once_it_rested() {
     assert_eq!(page.read(&c, &engine, 0.8).1, Some(COUNTING_EVERY));
     *reader.answer.lock().unwrap() = Some(Arc::new(SessionStats::default()));
     assert_eq!(page.read(&c, &engine, 1.3).1, None, "no busy loop");
-    assert_eq!(looked(), ["c"], "looked at once");
+    assert_eq!(looked(), ["c"; 3], "a page that stays open goes on looking");
     // The same pick again, or a group, changes nothing.
     page.follow(Some(&Pick::Chat("agent:demo:c".into())), None, 2.0);
     page.follow(Some(&Pick::Group("g".into())), None, 2.0);

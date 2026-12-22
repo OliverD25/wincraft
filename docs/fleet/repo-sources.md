@@ -9,7 +9,7 @@ change the text in the same commit. "Deck readme" is
 | Claim | Source |
 |---|---|
 | the status marks, and that rows do not move | deck readme, "Status marks" and the list at the top |
-| News, Tasks, Stats, Servers, Mini mode | the deck readme's sections of these names |
+| News, Tasks, Stats, The picked chat, Servers, Mini mode | the deck readme's sections of these names |
 | servers are off until names are entered, and nothing on them is changed | deck readme, "Homelab servers" |
 | "needs approval" and "asks you" after **Connect to Claude Code**; what the button writes, the copy of the file, and that Disconnect takes it out | src/plugins/fleet/hook_link.rs; src/core/claude_hook/settings.rs and its tests |
 | Codex: the list, **Connect to Codex**, `/hooks`, what is read and written | src/core/codex_hook/settings.rs and its tests; crates/deck-engine/src/codex/store.rs; docs/fleet/facts-terminals-and-codex.md |

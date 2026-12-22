@@ -815,6 +815,33 @@ Limits: chats on the homelab servers are not counted, because their files
 are not on this PC. A chat Fleet does not list shows by its project
 folder, with "(not listed)". Times are this PC's local time.
 
+## The picked chat at the right
+
+A window at least 800 px wide has two parts: the list at the left and the
+picked chat at the right. A click picks a chat; a double-click or `Enter`
+opens it. `Ctrl+E` or the header button hides the right part, `F6` goes to
+the other part, and the line between them can be dragged.
+
+The page **Stats** shows the chat's question or last words, the steps the
+session keeps for itself, your open tasks in its project, the context, the
+tokens with their cost, and when the session worked and when it waited for
+you.
+
+- **Cost** is an estimate at the public API prices, also when you pay a
+  plan. Tokens of a model with no known price are counted, but not priced.
+- **Worked** is the time of the agent's turns. A background task that the
+  agent goes on after counts too, up to an hour. **Waited** is the time from
+  the end of a turn, or from a question, to your next message, up to an hour;
+  after that the chat is idle.
+- An approval that waits for you counts as work, because a chat's file does
+  not hold it.
+- The sums of a fork include the part it took over from its parent.
+
+Only the picked chat's file is read, by a thread of its own and only while
+the window shows. The first read of a long chat takes a few seconds. After
+that only what was added is read. The sums are kept in
+`plugins\fleet.sessions.json`, next to `fleet.usage.json`.
+
 ## What Fleet never does
 
 - It never archives, closes or sends a message to a chat. A click only
