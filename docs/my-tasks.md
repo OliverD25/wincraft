@@ -460,12 +460,12 @@ the top of the page.
 - [ ] 1. Press `Win+Alt+X`. Drag the window's edge until it is about half a screen
    wide. Expect: your list at the left, and at the right "Pick a chat at the left
    to see its stats here." or a chat.
-- [ ] 2. Click a chat once. Expect: the chat does not open. Its page shows at the
+- [ ] 2. Press `Down` until a chat is picked. Expect: its page shows at the
    right: its last words, what the session works on, your tasks, its context, its
    tokens with a cost, and its activity.
 - [ ] 3. Press `Down` a few times. Expect: the page follows the list at once. For a
    very long chat some numbers say **counting…** for a few seconds.
-- [ ] 4. Double-click a chat, or press `Enter`. Expect: it opens in Claude.
+- [x] 4. Two clicks open a chat (2026-12-22; you saw it, and you chose one click everywhere; the next version brings that)
 - [ ] 5. In the page, click one of your tasks. Expect: the task list opens at it.
 - [ ] 6. Press `Ctrl+E` twice. Expect: the right part goes away and comes back.
 - [ ] 7. Drag the line between the parts. Expect: the list gets wider, and it stays so
