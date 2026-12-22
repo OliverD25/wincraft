@@ -12,6 +12,7 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:30px 0 10px;font-weigh
 .tabs{display:flex;gap:16px;padding:7px 14px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--t2)}.tabs span{padding-bottom:6px}.tabs .on{color:#f3f2f2;font-weight:600;border-bottom:2px solid var(--ac)}
 .pill{background:var(--info);color:#1c1a19;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px;font-weight:600}
 .lr{padding:6px 14px;font-size:13px;display:flex;gap:8px;align-items:center}.lr .k{margin-left:auto;color:var(--t2);font-size:12px;white-space:nowrap}.lr.g{font-weight:600}.lr.i{padding-left:34px;color:var(--ac)}.lr.w0{color:var(--t2)}.lr.sel{background:#e1ad662e;outline:1px solid var(--ac);outline-offset:-1px}
+.ch{display:flex;gap:8px;padding:5px 14px 6px 22px;font-size:13px;line-height:18px}.ch>div{flex:1;min-width:0}.ch .mk{width:16px;flex:none;display:flex;justify-content:center;padding-top:5px}.ch .mk b{margin-top:-5px}.c1{display:flex}.c1 .k{margin-left:auto;color:var(--t2);font-size:12px}.c2{font-size:12px;color:var(--t2)}.ch.sel{background:#e1ad662e;outline:1px solid var(--ac);outline-offset:-1px}
 .h{padding:12px 20px 4px;font-size:18px;font-weight:600}
 .b{padding:16px 24px 24px;max-width:860px}
 .cap{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t2);white-space:nowrap}.hd{display:flex;align-items:center;font-weight:600;font-size:13px;gap:12px}.hd .cap{margin-left:auto;font-weight:400}
@@ -43,8 +44,24 @@ def left(sel):
     return f'<div class="lp"><div class="tabs"><span>Chats</span><span>Waits for you</span><span class="on">Tasks<span class="pill">9</span></span><span>News</span><span>Stats</span></div>{out}</div>'
 
 
-def window(sel, body, title="weather-api"):
-    return f'<div class="w"><div class="top">Fleet<b>⚙ ⊼ — □ ✕</b></div><div class="parts">{left(sel)}<div class="rp"><div class="h">{title}</div><div class="tabs"><span>Stats</span><span class="on">Tasks<span class="pill">6</span></span></div><div class="b">{body}</div></div></div></div>'
+def chats():
+    def chat(mark, name, words, time, cls=""):
+        return f'<div class="ch {cls}"><span class="mk">{mark}</span><div><div class="c1"><span>{name}</span><span class="k">{time}</span></div><div class="c2">{words}</div></div></div>'
+    ring, ask, work, done = ('<span class="ring"></span>', '<b style="color:var(--warn)">?</b>', '<span class="dot"></span>', '<b style="color:var(--ok)">✓</b>')
+    out = '<div class="lr g"><span>★ Favorites</span><span class="k">3</span></div>'
+    out += chat(ring, "Add Stripe checkout to the cart", "Last: The checkout is live on the test shop.", "3 min")
+    out += chat(ask, "Choose the forecast storage", "Which database should the weather-api use?", "1 min", "sel")
+    out += chat(work, "Fix the flaky forecast cache test", "Editing a file", "42 s")
+    out += '<div class="lr g"><span>blog-engine</span><span class="k">2</span></div>'
+    out += chat(work, "Draft the launch post", "Thinking", "2 min") + chat(ring, "Add an RSS feed", "Last: The feed is ready.", "40 min")
+    out += '<div class="lr g"><span>invoice-bot</span><span class="k">2</span></div>'
+    out += chat(done, "Read invoices from PDF", "Last: 38 of 40 sample invoices are read.", "14 min") + chat(ring, "Retry failed webhooks", "You stopped it", "55 min")
+    out += '<div class="lr g" style="color:var(--info)"><span>✻ Cold chats</span><span class="k">1 chat · 5 days</span></div>'
+    return f'<div class="lp"><div class="tabs"><span class="on">Chats</span><span>Waits for you</span><span>Tasks<span class="pill">9</span></span><span>News</span><span>Stats</span></div>{out}</div>'
+
+
+def window(side, body, title):
+    return f'<div class="w"><div class="top">Fleet<b>⚙ ⊼ — □ ✕</b></div><div class="parts">{side}<div class="rp"><div class="h">{title}</div><div class="tabs"><span>Stats</span><span class="on">Tasks<span class="pill">6</span></span></div><div class="b">{body}</div></div></div></div>'
 
 
 def row(sign, name, side, time, c="a", prog=""):
@@ -99,10 +116,12 @@ KEYS = """<table><tr><td>↑ ↓</td><td>go to another step or task</td><td clas
 
 HTML = f"""<!doctype html><meta charset="utf-8"><title>Fleet: work through your tasks</title><style>{CSS}</style>
 <h1>Fleet: work through your tasks (stage D10)</h1><p class="n">Invented tasks. The right part gets a second page, Tasks, next to Stats.</p>
-<h2 id="a">1. A task, step by step</h2><p class="n">The step you are on is framed. Done steps shrink to one line and say who ticked them. A click on any step makes it the current one.</p>
-<section id="s1">{window(True, HEAD + PROG + steps(NOW))}</section>
-<h2>2. All tasks of the project</h2><p class="n">Continue brings you back to your place, also after a restart. At the top right: how old the list is, the update icon, and the button that asks an agent to check the tasks.</p>
-<section id="s2">{window(False, LIST)}</section>
+<h2>1. From the chat list: a task, step by step</h2><p class="n">Your chats stay at the left. The right part shows the tasks of the picked chat's project. It keeps the page Tasks while you go through your chats, and your place in each task.</p>
+<section id="s1">{window(chats(), HEAD + PROG + steps(NOW), "Choose the forecast storage")}</section>
+<h2>2. From the chat list: all tasks of the project</h2><p class="n">Continue brings you back to your place, also after a restart. At the top right: how old the list is, the update icon, and the button that asks an agent to check the tasks.</p>
+<section id="s2">{window(chats(), LIST, "Choose the forecast storage")}</section>
+<h2>2b. The second way in: the Tasks tab, with the tasks of all projects</h2><p class="n">A click on a task there opens the same page at the right. The title is then the project's name.</p>
+<section id="s2b">{window(left(True), HEAD + PROG, "weather-api")}</section>
 <h2>3. A step looks wrong, and the end of a task</h2><section id="s3" class="g2"><div class="w"><div class="b">{HEAD}{steps(WRONG)}</div></div><div class="w"><div class="b">{FIN}</div></div></section>
 <h2>4. The Stats page and the keys</h2><section id="s4" class="g2"><div class="w"><div class="b"><div class="hd">Your tasks in weather-api · 8 tasks, about 1 h<span class="cap">12 min ago <span class="ib">{REFRESH}</span></span></div><div class="sm">6 ready, about 40 min · 2 waiting, about 20 min</div>
 {row('dot','2. Test the forecast on the phone','test','3 min',prog='<span class="sm">4 of 9</span>'+bar(4,0,9,'mini'))}{row('dot','1. Approve the new rate limit','decision','2 min')}<div class="sm">A click opens the task on the Tasks page, no longer in VS Code.</div></div></div><div class="w"><div class="b">{KEYS}</div></div></section>"""

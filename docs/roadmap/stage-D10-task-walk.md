@@ -12,8 +12,10 @@ their place between the steps.
 
 - **Look:** all steps show, the current one is framed, done ones shrink.
 - **Place:** a second page, **Tasks**, in the right part, next to **Stats**.
-  It shows the tasks of the picked chat's project. A click on a task on the
-  **Tasks** tab at the left opens it there too. In a narrow window the task
+  It shows the tasks of the picked chat's project, and the chat list stays in
+  view at the left: this is the main way (said again on 2026-12-22). The page
+  stays on **Tasks** while other chats are picked, and each task keeps its
+  place. A click on a task on the **Tasks** tab opens it there too. In a narrow window the task
   covers the list, with a way back.
 - **Ticks:** in the task file (only the box of that step) and in Fleet's own
   memory, in case an agent overwrites the file.
