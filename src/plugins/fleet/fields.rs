@@ -12,6 +12,8 @@ const VIEW_GROUP: &str = super::quick_view::VIEW;
 /// The fold toggle on the Settings page. A field's label is fixed, so the
 /// cold time shows in the "Cold after" field right under it; the quick
 /// settings say it in the label (`cold::fold_label`).
+pub(super) const BUTTON_LABEL: &str = "Show in the taskbar and Alt+Tab";
+pub(super) const LIVE_LABEL: &str = "Live in the tray (no taskbar button)";
 pub(super) const FOLD_LABEL: &str = "Fold idle chats";
 
 pub(super) fn fields() -> Vec<SettingField> {
@@ -37,7 +39,7 @@ pub(super) fn fields() -> Vec<SettingField> {
 fn taskbar_button() -> SettingField {
     SettingField {
         key: BUTTON_KEY,
-        label: "Show in the taskbar and Alt+Tab",
+        label: BUTTON_LABEL,
         help: "While its window is open, Fleet has a button in the taskbar and is in Alt+Tab, with its own icon. The tray icon is always there, and the \u{d7} button hides the window to it.",
         kind: FieldKind::Toggle,
     }
@@ -95,7 +97,7 @@ fn all() -> Vec<SettingField> {
         },
         SettingField {
             key: LIVE_KEY,
-            label: "Live in the tray (no taskbar button)",
+            label: LIVE_LABEL,
             help: "Fleet gets a tray icon of its own instead of a taskbar button, and it is not in Alt+Tab. Its \u{d7} button hides it to the tray; a click on its tray icon, its hotkey or the palette brings it back where it was. While it lives in the tray, Fleet keeps reading your chats and servers, so its count and news stay current.",
             kind: FieldKind::Toggle,
         },

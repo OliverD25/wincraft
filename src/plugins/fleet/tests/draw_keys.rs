@@ -405,3 +405,35 @@ fn the_palette_command_switches_stay_on_top_on_and_off() {
     plugin.on_palette_command(command.id);
     assert_eq!(on(&plugin), before);
 }
+
+#[test]
+fn a_command_switches_the_taskbar_button_in_both_apps() {
+    use crate::core::app::tests::as_app;
+    use crate::core::traits::WinCraftPlugin;
+    let flips = |name: &str, label: &str| {
+        let mut plugin = crate::plugins::fleet::Fleet::new();
+        let commands = plugin.palette_commands();
+        let command = commands.iter().find(|command| command.name == name);
+        let command = command.expect("the command");
+        assert_eq!(command.label, label);
+        let id = command.id;
+        assert_eq!(commands.iter().filter(|one| one.id == id).count(), 1);
+        let now = |plugin: &crate::plugins::fleet::Fleet| {
+            let shared = plugin.shared.lock().unwrap();
+            (shared.settings.taskbar_button, shared.settings.tray_home)
+        };
+        let before = now(&plugin);
+        plugin.on_palette_command(id);
+        let after = now(&plugin);
+        plugin.on_palette_command(id);
+        assert_eq!(now(&plugin), before);
+        (before, after)
+    };
+    let tool = flips("live-in-tray", "Fleet: Live in the tray");
+    assert_eq!(tool, ((false, true), (true, false)));
+    let app = as_app(&crate::FLEET, || {
+        flips("taskbar-button", "Fleet: Show in the taskbar and Alt+Tab")
+    });
+    assert_eq!((app.0 .1, app.1 .1), (true, true), "its tray icon stays");
+    assert_ne!(app.0 .0, app.1 .0);
+}

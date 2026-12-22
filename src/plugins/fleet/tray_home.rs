@@ -12,13 +12,14 @@ use std::sync::{Arc, Mutex};
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, IsIconic, IsWindowVisible, KillTimer, SetTimer, SetWindowLongPtrW,
-    SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_FRAMECHANGED,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNA, WM_TIMER,
+    GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, KillTimer,
+    SetForegroundWindow, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE,
+    HWND_NOTOPMOST, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SW_HIDE, SW_SHOWNA, WM_TIMER,
 };
 
 use crate::core::plugin_tray::OwnTray;
-use crate::core::traits::WinCraftPlugin;
+use crate::core::traits::{PaletteCommand, Risk, WinCraftPlugin};
 use crate::core::tray::MenuItem;
 use crate::core::{
     agents::engine, claude_sessions, claude_windows, config, host, renamed, windows_list,
@@ -30,8 +31,11 @@ use super::reading;
 use super::servers::Deck;
 use super::taskbar;
 use super::window::{self, DeckUi};
-use super::{Fleet, Shared, ACTION_MINI, COMMAND_QUICK, ID};
+use super::{
+    is_the_app, Fleet, Shared, ACTION_MINI, BUTTON_KEY, COMMAND_BUTTON, COMMAND_QUICK, ID, LIVE_KEY,
+};
 use rules::*;
+use serde_json::Value;
 
 /// The host-thread timer that reads while the window is not shown.
 const TIMER_ID: usize = 0xC1A0_DEC1;
@@ -217,6 +221,24 @@ impl Fleet {
         }
     }
 
+    /// The command that turns the taskbar button on or off, and saves it.
+    pub(super) fn flip_button(&self) {
+        let (key, on) = {
+            let Ok(mut shared) = self.shared.lock() else {
+                return;
+            };
+            let button = !shared.settings.taskbar_button;
+            shared.settings.taskbar_button = button;
+            if is_the_app() {
+                (BUTTON_KEY, button)
+            } else {
+                shared.settings.tray_home = !button;
+                (LIVE_KEY, !button)
+            }
+        };
+        host::save_setting(ID, key, Value::Bool(on));
+    }
+
     /// A left click: the same toggle as the hotkey.
     pub(super) fn tray_click(&mut self) {
         if let Ok(mut shared) = self.shared.lock() {
@@ -400,6 +422,35 @@ pub(super) fn minimise_hides(shared: &mut Shared, state: &mut DeckUi) -> bool {
     !shared.settings.taskbar_button && hides_instead(shared, state)
 }
 
+/// "Show in the taskbar and Alt+Tab" as a command, in the words of the
+/// setting this app has for it.
+pub(super) fn button_command() -> PaletteCommand {
+    let (name, label, hint) = if is_the_app() {
+        (
+            "taskbar-button",
+            "Fleet: Show in the taskbar and Alt+Tab",
+            "Give Fleet's window a taskbar button and an Alt+Tab entry, or take them away",
+        )
+    } else {
+        (
+            "live-in-tray",
+            "Fleet: Live in the tray",
+            "Take Fleet's window out of the taskbar and Alt+Tab, or put it back",
+        )
+    };
+    PaletteCommand {
+        id: COMMAND_BUTTON,
+        name,
+        risk: Risk::Low,
+        label,
+        hint,
+        words: "taskbar alt tab button switcher hide show",
+        confirm: "",
+        list: false,
+        toggle: None,
+    }
+}
+
 /// Gives the window the style the settings ask for: a tool window with no
 /// taskbar button and no Alt+Tab entry while it lives only in the tray, else
 /// its own taskbar button. Runs on every frame of the window and
@@ -421,6 +472,9 @@ pub(super) fn keep_style(shared: &mut Shared, hwnd: isize) -> bool {
         log::info!("Fleet: Windows lost the tray window style; put back");
     }
     let visible = plan.set && unsafe { IsWindowVisible(handle) } != 0;
+    // Windows gives the keyboard to the next window when this one hides, and
+    // puts that one above it.
+    let front = visible && unsafe { GetForegroundWindow() } == handle;
     if plan.set {
         unsafe {
             if visible {
@@ -447,7 +501,12 @@ pub(super) fn keep_style(shared: &mut Shared, hwnd: isize) -> bool {
         }
     }
     if visible {
-        unsafe { ShowWindow(handle, SW_SHOWNA) };
+        unsafe {
+            ShowWindow(handle, SW_SHOWNA);
+            if front {
+                SetForegroundWindow(handle);
+            }
+        }
     }
     visible
 }

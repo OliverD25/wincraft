@@ -152,8 +152,8 @@ fn the_keys_reach_the_filter_in_the_menu() {
 
     state.agents.look(both().iter());
     assert!(frame(&mut state, None).has(TITLE));
-    // Six toggles, then All agents, Claude Code, Codex.
-    for _ in 0..8 {
+    // Seven toggles, then All agents, Claude Code, Codex.
+    for _ in 0..9 {
         frame(&mut state, Some(Key::ArrowDown));
         frame(&mut state, None);
     }

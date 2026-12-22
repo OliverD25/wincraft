@@ -37,6 +37,17 @@ pub struct Toggle {
 impl Toggle {
     /// The label in the menu. The fold toggle says the cold time: "Fold
     /// chats idle for over 2 days".
+    /// Whether this app's menu has the row: the Fleet app always has its
+    /// tray icon and asks about the taskbar button, WinCraft's tool asks
+    /// whether it lives in the tray instead.
+    fn here(&self) -> bool {
+        match self.key {
+            super::BUTTON_KEY => super::is_the_app(),
+            super::LIVE_KEY => !super::is_the_app(),
+            _ => true,
+        }
+    }
+
     pub fn text(&self, settings: &Settings) -> String {
         if self.key == super::FOLD_COLD_KEY {
             super::cold::fold_label(settings.cold_hours)
@@ -48,7 +59,7 @@ impl Toggle {
 
 /// The settings the menu lists, in its order. The row settings follow in
 /// the **View** submenu.
-pub const TOGGLES: [Toggle; 6] = [
+pub const TOGGLES: [Toggle; 8] = [
     Toggle {
         label: "Fade when the mouse is away",
         key: super::FADE_KEY,
@@ -66,6 +77,21 @@ pub const TOGGLES: [Toggle; 6] = [
         key: STAY_ON_TOP_KEY,
         get: |s| s.stay_on_top,
         set: |s, on| s.stay_on_top = on,
+    },
+    Toggle {
+        label: super::fields::BUTTON_LABEL,
+        key: super::BUTTON_KEY,
+        get: |s| s.taskbar_button,
+        set: |s, on| s.taskbar_button = on,
+    },
+    Toggle {
+        label: super::fields::LIVE_LABEL,
+        key: super::LIVE_KEY,
+        get: |s| s.tray_home,
+        set: |s, on| {
+            s.tray_home = on;
+            s.taskbar_button = !on;
+        },
     },
     Toggle {
         label: "Mini mode",
@@ -165,7 +191,7 @@ fn rows(
         }
         ui.separator();
     }
-    for (at, toggle) in TOGGLES.iter().enumerate() {
+    for (at, toggle) in TOGGLES.iter().enumerate().filter(|(_, t)| t.here()) {
         let mut on = (toggle.get)(settings);
         let response = ui.checkbox(&mut on, toggle.text(settings));
         if at == 0 && focus_first && update.is_none() {
@@ -370,11 +396,30 @@ mod tests {
         let deck = super::super::Fleet::new();
         use crate::core::traits::WinCraftPlugin;
         let fields = deck.settings_fields();
-        for toggle in TOGGLES.iter().filter(|t| t.key != MINI_KEY) {
+        for toggle in TOGGLES.iter().filter(|t| t.key != MINI_KEY && t.here()) {
             let field = fields.iter().find(|field| field.key == toggle.key);
             assert_eq!(field.map(|field| field.label), Some(toggle.label));
         }
-        assert_eq!(TOGGLES[3].label, super::super::header::MINI_TIP);
+        assert_eq!(TOGGLES[5].label, super::super::header::MINI_TIP);
+    }
+
+    #[test]
+    fn each_app_asks_about_the_taskbar_in_its_own_words() {
+        let labels = || -> Vec<&str> {
+            let here = TOGGLES.iter().filter(|toggle| toggle.here());
+            here.map(|toggle| toggle.label).collect()
+        };
+        let (button, live) = (
+            "Show in the taskbar and Alt+Tab",
+            "Live in the tray (no taskbar button)",
+        );
+        let at = |labels: &[&str], label| labels.iter().position(|one| *one == label);
+        let tool = labels();
+        assert_eq!(at(&tool, live), at(&tool, "Stay on top").map(|at| at + 1));
+        assert_eq!(at(&tool, button), None);
+        let app = crate::core::app::tests::as_app(&crate::FLEET, labels);
+        assert_eq!(at(&app, button), at(&app, "Stay on top").map(|at| at + 1));
+        assert_eq!(at(&app, live), None);
     }
 
     #[test]
@@ -410,9 +455,15 @@ mod tests {
             Some(Click::Pin)
         );
         assert_eq!(
-            apply(&mut settings, Pick::Flip(3), to_host),
+            apply(&mut settings, Pick::Flip(5), to_host),
             Some(Click::Mini)
         );
+        assert_eq!(apply(&mut settings, Pick::Flip(4), to_host), None);
+        assert!(!settings.tray_home && settings.taskbar_button);
+        assert!(matches!(
+            from_ui.try_recv(),
+            Ok(HostRequest::SetSetting { key, value: Value::Bool(false), .. }) if key == "live_in_tray"
+        ));
         assert_eq!(apply(&mut settings, Pick::All, to_host), None);
         assert!(matches!(
             from_ui.try_recv(),

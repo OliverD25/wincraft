@@ -204,6 +204,11 @@ How WinCraft tells each status:
 - `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
   **Stay on top (Ctrl+T)**). The palette command **Fleet: Stay on
   top** does the same from anywhere, also while Fleet is hidden.
+- Whether Fleet is in the taskbar and in Alt+Tab is a row of the quick
+  settings (`Ctrl+,`) too: **Live in the tray (no taskbar button)** in
+  WinCraft, **Show in the taskbar and Alt+Tab** in the Fleet app. It works at
+  once. The command **Fleet: Live in the tray** (in the Fleet app **Fleet:
+  Show in the taskbar and Alt+Tab**) does the same.
 - `Ctrl+M` switches mini mode. The hotkey command **Fleet mini mode**
   does the same from anywhere; it has no keys until you set some in
   Settings → Hotkeys.

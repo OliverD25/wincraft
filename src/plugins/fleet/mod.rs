@@ -105,6 +105,7 @@ const COMMAND_QUICK: u32 = 2;
 const COMMAND_SHOW: u32 = 3;
 /// The palette command that switches Stay on top.
 const COMMAND_PIN: u32 = 8;
+const COMMAND_BUTTON: u32 = 10;
 // The token mark's palette commands are 4 and 5 (`token_mark`).
 /// The `host::post_to_plugins` id the window sends when the tray count
 /// changed.
@@ -790,6 +791,7 @@ impl WinCraftPlugin for Fleet {
                 list: false,
                 toggle: None,
             },
+            tray_home::button_command(),
             token_mark::command(token_mark::Asked::Flip),
             token_mark::command(token_mark::Asked::Counts),
             notice::command(),
@@ -828,6 +830,10 @@ impl WinCraftPlugin for Fleet {
             if let Some(on) = on {
                 host::save_setting(ID, STAY_ON_TOP_KEY, Value::Bool(on));
             }
+            return;
+        }
+        if id == COMMAND_BUTTON {
+            self.flip_button();
             return;
         }
         if id == COMMAND_SHOW {
