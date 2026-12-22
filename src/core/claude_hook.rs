@@ -21,6 +21,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use deck_engine::json::Json;
 use serde::{Deserialize, Serialize};
 
 use crate::core::claude_hold;
@@ -29,7 +30,6 @@ use crate::core::config;
 
 mod decision;
 mod hold;
-mod json;
 pub mod settings;
 mod turn;
 
@@ -62,7 +62,7 @@ pub struct Input {
     pub last_assistant_message: Option<String>,
     /// The tool's input, its keys in their order (`updatedInput` must
     /// give it back whole).
-    pub tool_input: Option<json::Json>,
+    pub tool_input: Option<Json>,
     pub cwd: Option<String>,
 }
 

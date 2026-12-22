@@ -7,9 +7,9 @@
 
 use std::path::{Path, PathBuf};
 
+use deck_engine::json::Json;
 use serde_json::Value;
 
-use super::json::Json;
 use super::FLAG;
 use crate::core::config;
 

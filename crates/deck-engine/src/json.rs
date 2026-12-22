@@ -1,7 +1,7 @@
-//! A JSON value that keeps the order of an object's keys, so editing the
-//! user's Claude Code `settings.json` changes only the hook entries.
+//! A JSON value that keeps the order of an object's keys, so a file of the
+//! user's or a tool's input comes back with only the asked change in it.
 //! serde_json's own `Value` sorts the keys without its `preserve_order`
-//! feature, which WinCraft does not turn on.
+//! feature, which is not turned on.
 
 use std::fmt;
 
@@ -9,7 +9,7 @@ use serde::de::{Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
 use serde_json::Value;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Json {
     Object(Vec<(String, Json)>),
     Array(Vec<Json>),

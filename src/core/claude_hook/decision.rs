@@ -3,9 +3,9 @@
 //! checked 2026-12-15). Anything else prints nothing, and the chat asks in
 //! the app as before.
 
+use deck_engine::json::Json;
 use serde_json::Value;
 
-use super::json::Json;
 use crate::core::claude_hold::Reply;
 
 /// What Claude reads when the user denied a permission on the card.

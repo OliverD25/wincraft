@@ -23,7 +23,7 @@ pub fn kind(input: &Input) -> Option<bool> {
 
 fn has_questions(input: &Input) -> bool {
     let questions = input.tool_input.as_ref().and_then(|i| i.get("questions"));
-    matches!(questions, Some(super::json::Json::Array(list)) if !list.is_empty())
+    matches!(questions, Some(deck_engine::json::Json::Array(list)) if !list.is_empty())
 }
 
 /// The request's id: the tool call's own id, or, for a permission request
