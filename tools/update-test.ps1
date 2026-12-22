@@ -81,6 +81,8 @@ function Get-Hash([string]$path) {
 function Get-RealPc {
     $values = {
         param($key, $filter)
+        # A new PC has no Run key until the first program asks for one.
+        if (-not (Test-Path $key)) { return }
         (Get-Item $key).Property | Where-Object { $_ -match $filter } |
             ForEach-Object { "$_=" + (Get-Item $key).GetValue($_, '', 'DoNotExpandEnvironmentNames') }
     }
