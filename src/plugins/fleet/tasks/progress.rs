@@ -238,7 +238,9 @@ pub fn step_name(part: &str, step: &Step) -> String {
 
 /// "steps 9, 11-13" of these steps; without the word when `bare`.
 fn names(steps: &[(String, &Step)], bare: bool) -> String {
-    let mut groups: Vec<(&str, Vec<(u32, u32)>, Vec<String>)> = Vec::new();
+    // Of each part: its name, its runs of numbers, its steps with no number.
+    type Group<'a> = (&'a str, Vec<(u32, u32)>, Vec<String>);
+    let mut groups: Vec<Group> = Vec::new();
     for (part, step) in steps {
         if groups.last().is_none_or(|(last, ..)| last != part) {
             groups.push((part, Vec::new(), Vec::new()));
