@@ -420,7 +420,7 @@ SECTION = (
     '<li><b>Speed:</b> status, context and tokens show at once. What must be read from the chat\'s file comes in after, '
     'and the page never waits for it. Fleet reads only what was added since the last time.</li>'
     '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first; all of them when there is room, else five and a line to the rest.</li>'
-    '<li><b>A narrow list:</b> the tabs move closer together, and "Waits for you" becomes "Waits" when that is not enough.</li>'
+    '<li><b>A narrow list:</b> the tabs move closer together. When that is not enough, "Waits for you" becomes "Waits", then the count on News becomes a dot, then every count does.</li>'
     '<li><b>Mini mode</b> has no right part.</li></ul></section>')
 
 if __name__ == "__main__":

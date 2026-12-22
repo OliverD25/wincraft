@@ -229,7 +229,7 @@ Links: plan [roadmap/stage-D9-one-name.md](roadmap/stage-D9-one-name.md)
 
 ## Stage D8: Two-part window
 
-Status: planned
+Status: planned (released 2026-12-22 in WinCraft 0.31.0 and Fleet 0.5.0; the creator's tests 114 and 116 are left)
 Size: M
 Goal: Fleet fills the screen: the list at the left, the picked session at the right.
 Scope:
@@ -240,10 +240,10 @@ Scope:
 - the page never waits for a chat's file (Fleet's constitution, principle 3)
 Done when:
 - Fleet maximizes and comes back to its old size and place
-- the arrow keys and a click change the session at the right, and Enter opens it
-- a chat file of 300 MB does not slow the list or the page down
+- ✅ the arrow keys and a click change the session at the right, and Enter opens it (met 2026-12-22: src/plugins/fleet/tests/two_parts.rs; the mouse on a real window is in my-task 116)
+- ✅ a chat file of 300 MB does not slow the list or the page down (met 2026-12-22: a real chat of 1,020 MB was read in 3.7 seconds in the background; docs/agents-tasks-log/2026-12.md)
 - the creator has used the Stats page and says it is right
-Links: design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
+Links: plan [roadmap/stage-D8-two-part-window.md](roadmap/stage-D8-two-part-window.md), design section 27 of [Fleet.dc.html](../design/claude-design/Fleet.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D4: Separate Windows app
 
