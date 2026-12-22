@@ -47,6 +47,7 @@ CSS = """
 .p2o{list-style:none;margin:0;padding:0;font-size:13px}
 .p2o li{display:flex;gap:8px;align-items:center;min-height:24px}
 .p2o .k{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
+.upd{height:20px;padding:0 8px;margin-right:8px;border:1px solid var(--accent);border-radius:4px;background:transparent;color:var(--accent);font:12px "Segoe UI Variable Text","Segoe UI",sans-serif;white-space:nowrap;flex:none}
 .p2o .t{flex:none;min-width:46px;text-align:right;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .p2o .a{color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .p2o .d{color:var(--text2)}
@@ -112,9 +113,19 @@ BACK = "M2 4h6v6H2zM4 4V2h6v6H8"
 CLOSE = "M2.5 2.5l7 7M9.5 2.5l-7 7"
 
 
-def header(maxed, pane):
+UPD = "M6 1.5v5.5M3.5 4.8 6 7.3l2.5-2.5M2 10h8"
+
+
+def update(words):
+    """The button of a newer version: all words, one word, or an arrow."""
+    if not words:
+        return icon("Update to 0.6.0 (Ctrl+U)", UPD, True)
+    return f'<button type="button" class="upd" title="Update to 0.6.0 (Ctrl+U)">{words}</button>'
+
+
+def header(maxed, pane, new=""):
     counts = f'<span class="cnt">{ASK}1</span><span class="cnt">{WORK}2</span><span class="cnt">{DONE}1</span>'
-    return ('<div class="hdr">' + counts + '<span class="sp"></span>'
+    return ('<div class="hdr">' + counts + '<span class="sp"></span>' + new
             + icon("Quick settings (Ctrl+,)", GEAR) + icon("Stay on top", PIN)
             + icon("Mini mode (Ctrl+M)", MINI)
             + icon(("Hide" if pane else "Show") + " the right part (Ctrl+E)", PANE, pane)
@@ -366,8 +377,8 @@ def window(theme, width, height, body, maxed=False, pane=True, short=False, corn
             f'{header(maxed, pane)}<div class="parts">{left}{rest}</div></div>')
 
 
-def big(theme, header_html, name):
-    return (f'<div><div class="cap">{name}</div><div class="{theme} deck" style="width:360px">{header_html}</div></div>')
+def big(theme, header_html, name, wide=360):
+    return (f'<div><div class="cap">{name}</div><div class="{theme} deck" style="width:{wide}px">{header_html}</div></div>')
 
 
 EMPTY = ('<div style="flex:1;display:flex;align-items:center;justify-content:center;padding:60px;text-align:center;'
@@ -416,6 +427,11 @@ SECTION = (
     + big("dark", header(False, False), "Narrow: the list alone, as today")
     + big("dark", header(False, True), "The right part is on")
     + big("dark", header(True, True), "Maximized: the button says Restore")
+    + '</div><p style="margin-top:16px">Only while a newer Fleet is known, a button stands left of the gear. One click or Ctrl+U updates, and Fleet opens again at the same place. '
+    'The first row of the Ctrl+, menu says the same. In WinCraft\'s palette, "Update Fleet" does it too.</p><div class="side">'
+    + big("dark", header(False, False, update("Update to 0.6.0")), "A newer version is known", 440)
+    + big("dark", header(False, False, update("Update")), "Less room")
+    + big("dark", header(False, False, update("")), "No room: an arrow")
     + '</div><h3 style="margin-top:34px">27f. When something is missing</h3><div class="side">'
     + panel("No chat is picked", EMPTY) + panel("A big chat, read for the first time", COUNTING)
     + panel("No plan, no tasks, or an agent with no numbers", NOPLAN)
