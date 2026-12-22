@@ -456,6 +456,7 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 | `--waiting "<title>"` / `--answered "<title>"` | Marks the Claude windows whose title is exactly `<title>` as waiting for your answer, or clears that mark. See [Claude windows that wait for you](#claude-windows-that-wait-for-you) (exit codes: `0` taken, `1` none running or no answer, `2` no title). |
 | `--install` | Copies this exe to `%LOCALAPPDATA%\Programs\WinCraft`, adds the Start menu shortcut, points the logon task at it, and starts it (`0` done, `1` failed, `2` refused inside another app's package). |
 | `--uninstall` | Closes WinCraft and removes the shortcut and logon task while keeping the program and settings. |
+| `--update` | Checks for a newer version now and installs it at once. The running copy does it; when none runs, this one starts and does it. `fleet.exe --update` is what **Update Fleet** in the palette starts. |
 | `--from-task` | Given by the logon task (and the Run key), so WinCraft knows it was started at sign-in. |
 | `--restarted` / `--updated-from <v>` / `--update-failed <v>` | Used by Windows and WinCraft's self-updater across restarts and rollbacks. |
 | `--write-plugin-index` | Regenerates `plugins.json` (for contributors). |

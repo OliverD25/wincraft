@@ -842,6 +842,21 @@ the window shows. The first read of a long chat takes a few seconds. After
 that only what was added is read. The sums are kept in
 `plugins\fleet.sessions.json`, next to `fleet.usage.json`.
 
+## Updating the Fleet app
+
+The Fleet app looks for a new version every hour and never installs one by
+itself. When it found one, each of these installs it at once:
+
+- a click on the notice "Fleet 0.6.0 is available. Click here to update.";
+- **Update to 0.6.0** in the header, `Ctrl+U`, or the first row of the quick
+  settings (`Ctrl+,`);
+- **Update Fleet** in WinCraft's palette, also while Fleet does not run.
+
+A small panel shows each step. Fleet then opens its window again at the same
+place, with the same chat picked, when it was open before. It does not take
+the keyboard. When the new version does not start properly, the old one comes
+back and says so.
+
 ## What Fleet never does
 
 - It never archives, closes or sends a message to a chat. A click only

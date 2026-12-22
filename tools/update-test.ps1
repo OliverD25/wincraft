@@ -13,8 +13,8 @@ The steps, in order:
                releases page's redirect, or its feed for an app below 1.0.0.
 3. rollback    an update to a program that never says it is healthy is undone
                and the old version runs again.
-4. update      an update to a good build ends with the new version running and
-               the old file gone.
+4. update      the running copy, asked by a second start with --update, updates
+               to a good build: the new version runs and the old file is gone.
 5. uninstall   <app>.exe --uninstall closes it and removes the shortcut; the
                program and the settings stay.
 6. real PC     your own logon tasks, Run values, PATH, Start menu shortcuts,
@@ -46,6 +46,10 @@ param(
     [string]$App = 'wincraft',
     [string]$OldExe,
     [string]$NewExe,
+    # Fleet only: opens the test copy's window before the last update, and
+    # checks that it is open again after it, at its place and without taking the
+    # keyboard. The window shows on your screen for about half a minute.
+    [switch]$Window,
     # Leaves the scratch folder with its logs in place.
     [switch]$Keep
 )
@@ -64,6 +68,36 @@ $installed = Join-Path $programs $exeName
 $data = Join-Path $root $name
 $logFile = Join-Path $data "$App.log"
 $shortcut = Join-Path $root "Roaming\Microsoft\Windows\Start Menu\Programs\$name.updtest.lnk"
+
+# "--update" came with these versions; an older -OldExe has the test flag only.
+$firstWithFlag = if ($App -eq 'fleet') { '0.6.0' } else { '0.32.0' }
+$knowsUpdate = [version](Get-Item $OldExe).VersionInfo.ProductVersion -ge [version]$firstWithFlag
+$updateFlag = if ($knowsUpdate) { '--update' } else { '--update-now' }
+
+if ($Window) {
+    Add-Type -Namespace UpdTest -Name Win -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
+delegate bool Each(IntPtr window, IntPtr data);
+[DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr data);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+[DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+public static uint Front() { uint id; GetWindowThreadProcessId(GetForegroundWindow(), out id); return id; }
+public static string Biggest(uint process) {
+    string found = ""; long most = 40000;
+    EnumWindows((window, data) => {
+        uint id; Rect r; GetWindowThreadProcessId(window, out id);
+        if (id == process && IsWindowVisible(window) && GetWindowRect(window, out r)) {
+            long area = (long)(r.R - r.L) * (r.B - r.T);
+            if (area > most) { most = area; found = r.L + "," + r.T + " " + (r.R - r.L) + "x" + (r.B - r.T); }
+        }
+        return true;
+    }, IntPtr.Zero);
+    return found;
+}
+'@
+}
 
 # ---------------------------------------------------------------- processes
 function Get-Copies {
@@ -160,15 +194,43 @@ function Stop-Copy {
     Wait-Until 20 "the test copy to close" { @(Get-Copies).Count -eq 0 }
 }
 
-# Offers one release and starts the installed copy with "Update now".
-function Start-Update([string]$Tag, [string]$Serve, [string]$Sums, [switch]$Limited) {
+# The copy installs a version it knows without asking again. The made-up GitHub
+# takes the last one away, so the stopped copy has to forget it.
+function Clear-Known {
+    $file = Join-Path $data 'config.json'
+    $config = Get-Content $file -Raw | ConvertFrom-Json
+    if (-not $config.updates) { return }
+    $config.updates.latest = ''
+    $config.updates.last_check = 0
+    [IO.File]::WriteAllText($file, ($config | ConvertTo-Json -Depth 20))
+}
+
+# Offers one release and starts the installed copy with --update, which checks
+# and installs at once. With -Running the copy runs already and a second start
+# asks it, as "Update Fleet" in WinCraft's palette does.
+function Start-Update([string]$Tag, [string]$Serve, [string]$Sums, [switch]$Limited, [switch]$Running) {
     Stop-Copy
+    Clear-Known
     $server.Tag = $Tag
     $server.Exe = [IO.File]::ReadAllBytes($Serve)
     $server.Sums = "$((Get-Hash $Sums).ToLowerInvariant())  $exeName`r`n"
     $server.Limited = [bool]$Limited
     $server.Asked.Clear()
-    Start-Copy $installed '--update-now'
+    if ($Running) {
+        Start-Copy $installed ''
+        Wait-Until 20 'the installed copy to run' { @(Get-Running '').Count -eq 1 }
+        Start-Sleep -Seconds 2
+        if ($Window) { Open-Window }
+    }
+    Start-Copy $installed $updateFlag
+}
+
+# A second start shows the window of the copy that runs.
+function Open-Window {
+    Start-Copy $installed ''
+    Wait-Until 20 'the window to open' { [UpdTest.Win]::Biggest(@(Get-Copies)[0].ProcessId) }
+    Start-Sleep -Seconds 2
+    $script:placed = [UpdTest.Win]::Biggest(@(Get-Copies)[0].ProcessId)
 }
 
 function Get-Running([string]$Argument) {
@@ -300,7 +362,7 @@ try {
         Start-Update 'v99.0.1' $bad $good -Limited
         Wait-Until 40 'the refusal in the log' { Test-Log 'does not match its checksum' }
         Assert ((Get-Hash $installed) -eq $oldHash) 'the installed exe changed'
-        Assert (@(Get-Running '--update-now').Count -eq 1) 'the old version does not run any more'
+        Assert (@(Get-Running $updateFlag).Count -eq 1) 'the old version does not run any more'
         Assert (-not (Test-Path (Join-Path $programs "$App.new.exe"))) 'the damaged download was kept'
         "refused, the old version still runs; asked: $($server.Asked -join ', ')"
     }
@@ -314,12 +376,21 @@ try {
         'the silent program was ended, the old version is back and runs'
     }
     Invoke-Step 'update' {
-        Start-Update 'v99.0.3' $good $good
+        Start-Update 'v99.0.3' $good $good -Running:$knowsUpdate
         Wait-Until 40 'the new version to run' { @(Get-Running '--updated-from').Count -eq 1 }
         Wait-Until 60 'the healthy signal' { Test-Log 'v99.0.3 reported healthy; the old version ends here' }
         Assert ((Get-Hash $installed) -eq (Get-Hash $good)) 'the installed exe is not the new one'
         Wait-Until 40 'the old file to go' { -not (Test-Path (Join-Path $programs "$App.old.exe")) }
         Assert (@(Get-Running '').Count -eq 1) 'not exactly one copy runs'
+        if ($Window) {
+            $new = @(Get-Copies)[0].ProcessId
+            Wait-Until 20 'the window to come back' { [UpdTest.Win]::Biggest($new) }
+            Start-Sleep -Seconds 1
+            $back = [UpdTest.Win]::Biggest($new)
+            Assert ($back -eq $placed) "the window was at $placed and came back at $back"
+            Assert ([UpdTest.Win]::Front() -ne $new) 'the window took the keyboard'
+            "the window is back at $back, without the keyboard;"
+        }
         "$((Get-Item $installed).VersionInfo.ProductVersion) runs and is healthy; asked: $($server.Asked -join ', ')"
     }
     Invoke-Step 'uninstall' {
