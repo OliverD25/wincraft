@@ -3,7 +3,7 @@
 Updated: 2026-12-22. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 117
+Next number: 118
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -16,6 +16,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
+| [117](#t117) | Fleet 0.6.0: one-step update, one click, task times | 4 min | Part A, step 1 |
 
 ## Waiting
 
@@ -426,3 +427,61 @@ the top of the page.
 
 </details>
 
+<a id="t117"></a>
+### 117. Fleet 0.6.0: one-step update, one click, task times (about 4 minutes now, 2 at the next Fleet version)
+
+- **State:** Partly ready: Parts A and B. Part C waits for the next Fleet version. Checked 2026-12-22: 0.32.0 and 0.6.0 are public.
+- **You do:** update Fleet from WinCraft's palette, click a few chats, look at the times of your tasks; later update from Fleet's own window.
+- **Next:** Part A, step 1
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+
+**Steps**
+
+**Part A: from WinCraft's palette.** State: Ready to test.
+
+- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`.
+   Expect: WinCraft restarts as 0.32.0.
+- [ ] 2. See that Fleet runs: its icon is in the tray. (Fleet 0.5.0 can be updated this
+   way only while it runs. Later versions do not need that.)
+- [ ] 3. Press `Alt+Space`, type "update fleet", press `Enter`. Expect: a small panel at
+   the bottom right shows the download, and Fleet restarts as 0.6.0.
+- [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window with your list, as before.
+
+**Part B: one click and the task times.** State: Ready to test, after Part A.
+
+- [ ] 1. In Fleet click a chat once. Expect: it opens in Claude, and the right part shows
+   it. Try the same on the tab **Waits for you**.
+- [ ] 2. Hold `Ctrl` and click another chat. Expect: only the right part changes, nothing
+   opens.
+- [ ] 3. Double-click a chat, as out of habit. Expect: it opens once.
+- [ ] 4. Pick a chat of this project (WinCraft) and look at "Your tasks in" at the right.
+   Expect: the number of tasks and the total time, and a time at the end of each task.
+- [ ] 5. Only if you like two clicks better: Settings → **Chats** → **Open a chat with** →
+   **Double-click**. Expect: one click only shows a chat, everywhere.
+
+**Part C: from Fleet's own window.** State: Wait: the first Fleet version after 0.6.0.
+You need to have 0.6.0 (Part A) when that version comes out.
+
+- [ ] 1. Open Fleet with `Win+Alt+X` and pick a chat. Expect: at the top right, left of
+   the gear, the button **Update to** with the new version.
+- [ ] 2. Click the button, or press `Ctrl+U`. Expect: the panel shows the download, the
+   window closes, and it opens again at the same place with the same chat picked.
+- [ ] 3. Look at the top right again. Expect: the button is gone.
+
+**Report:** "117 parts A and B done", later "117 done", or the step that looked wrong.
+
+**Done when:** all three parts work.
+
+<details><summary>Why and history</summary>
+
+- **Why:** you asked for three things on 2026-12-22: an update of Fleet as quick as the
+  one of WinCraft, one click to open a chat again, and a time for each of your tasks.
+- **Checked by the agent:** on test copies: the palette command with Fleet running,
+  stopped and on 0.5.0; a damaged download and a version that hangs (the old version
+  came back); the button in a wide and a narrow window; the clicks on every tab, for a
+  server chat and in mini mode, with both settings; the times in each form your lists use.
+- A click on the notice "Fleet … is available. Click here to update." does the same.
+  WinCraft's notice works this way now too. Windows hides notices while **Do not
+  disturb** is on; the button and the palette row show anyway. Nothing installs without your click.
+
+</details>
