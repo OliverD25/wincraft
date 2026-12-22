@@ -100,6 +100,14 @@ pub fn run(this: &'static App) {
         std::process::exit(code);
     }
 
+    // A person types these three in a terminal, and reads there how it went.
+    if ["--quit", "--install", "--uninstall"]
+        .iter()
+        .any(|flag| has_flag(&args, flag))
+    {
+        core::console::for_output();
+    }
+
     // Before the single-instance guard and logging::init, which would empty the
     // running WinCraft's log.
     if has_flag(&args, "--quit") {
