@@ -9,6 +9,7 @@ use std::sync::Arc;
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Galley, Id, Key, Modifiers, Sense, Ui};
 
+use crate::core::app::app;
 use crate::core::settings_index::{self, Entry, Place};
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{Page, UiSnapshot};
@@ -57,7 +58,7 @@ fn entries(snapshot: &UiSnapshot) -> Vec<Entry> {
 /// there says; everywhere else Ctrl+F goes to the Settings search.
 fn page_has_own_search(state: &SettingsState) -> bool {
     match state.page {
-        Page::Plugins => state.open_plugin.is_none(),
+        Page::Plugins => state.open_plugin.is_none() && app().only_plugin().is_none(),
         Page::Store => state.store.browsing(),
         Page::Shortcuts => true,
         _ => false,

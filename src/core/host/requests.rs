@@ -202,6 +202,10 @@ impl Host {
             self.run_command(id);
             return;
         };
+        if !app().has_palette {
+            log::info!("the hotkey for \"{label}\" does nothing: nothing here can ask first");
+            return;
+        }
         log::info!("the hotkey for \"{label}\" opens the palette on it");
         search::actions::remember_front();
         self.to_ui.send(UiCommand::ShowPalette(cursor_monitor()));
@@ -317,6 +321,9 @@ impl Host {
             HostRequest::ClearPaletteUsage => self.to_ui.send(UiCommand::ClearPaletteUsage),
             HostRequest::ChangeHotkeyOf(hotkey) => {
                 self.to_ui.send(UiCommand::ChangeHotkeyOf(hotkey))
+            }
+            HostRequest::SetPluginEnabled { id, .. } if app().only_plugin() == Some(&*id) => {
+                log::info!("{id} is the whole app and stays on");
             }
             HostRequest::SetPluginEnabled { id, enabled } => {
                 if let Some(index) = self.plugins.index_of(&id) {

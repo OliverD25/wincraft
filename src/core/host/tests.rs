@@ -1,4 +1,7 @@
 use super::*;
+
+mod fleet;
+
 use crate::core::app::app;
 use crate::store::release_lookup::CheckError;
 

@@ -187,7 +187,7 @@ impl ClaudeDeck {
 
     pub(super) fn tray_menu(&self) -> Vec<MenuItem> {
         match self.shared.lock() {
-            Ok(shared) => menu(shown(&shared), shared.settings.mini),
+            Ok(shared) => menu(shown(&shared), shared.settings.mini, super::is_the_app()),
             Err(_) => Vec::new(),
         }
     }

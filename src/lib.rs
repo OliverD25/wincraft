@@ -164,8 +164,15 @@ pub fn run(this: &'static App) {
     }
 
     // A second copy, such as the one the logon task's test start makes
-    // while WinCraft runs, quits here and does nothing else.
+    // while WinCraft runs, quits here and does nothing else. Fleet, started
+    // again by the user, shows the window of the one that runs.
     let Some(mutex) = claim_single_instance() else {
+        let by_windows = [autostart::FROM_TASK_FLAG, autostart::RESTARTED_FLAG]
+            .iter()
+            .any(|flag| has_flag(&args, flag));
+        if app().only_plugin().is_some() && !by_windows {
+            quit::show_running();
+        }
         return;
     };
     autostart::note_instance_lock();

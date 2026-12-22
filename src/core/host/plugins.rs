@@ -126,14 +126,17 @@ impl PluginSet {
     }
 
     /// The plugins to start: those their file has on, and any without one.
+    /// The plugin that is the whole app is always one of them.
     pub(super) fn wanted(&self) -> Vec<usize> {
         (0..self.slots.len())
             .filter(|index| {
                 let id = self.slots[*index].plugin.metadata().id;
-                self.configs
-                    .get(id)
-                    .map(|plugin| plugin.enabled)
-                    .unwrap_or(true)
+                app().only_plugin() == Some(id)
+                    || self
+                        .configs
+                        .get(id)
+                        .map(|plugin| plugin.enabled)
+                        .unwrap_or(true)
             })
             .collect()
     }
@@ -600,7 +603,7 @@ impl PluginSet {
     pub(super) fn palette_entries(&self, plugins: &[PluginInfo]) -> Vec<PaletteEntry> {
         let mut entries = Vec::new();
         let host_group = app().name.to_string();
-        for (command, label) in registry::HOST_COMMANDS {
+        for (command, label) in registry::host_commands(app()) {
             entries.push(PaletteEntry {
                 id: CommandId::Host(command),
                 group: host_group.clone(),
@@ -648,27 +651,29 @@ impl PluginSet {
         for (index, slot) in self.slots.iter().enumerate() {
             let meta = slot.plugin.metadata();
             let group = meta.name.to_string();
-            entries.push(PaletteEntry {
-                id: CommandId::Host(HostCommand::TogglePlugin(index)),
-                group: group.clone(),
-                label: if slot.enabled {
-                    format!("Turn {} off", meta.name)
-                } else {
-                    format!("Turn {} on", meta.name)
-                },
-                hint: String::new(),
-                words: String::new(),
-                confirm: String::new(),
-                list: false,
-                disabled: false,
-                plugin: Some(meta.id.to_string()),
-                subtitle: None,
-                shortcut_id: String::new(),
-                shortcut: String::new(),
-                quiet: false,
-                badge: None,
-                toggle: None,
-            });
+            if app().only_plugin().is_none() {
+                entries.push(PaletteEntry {
+                    id: CommandId::Host(HostCommand::TogglePlugin(index)),
+                    group: group.clone(),
+                    label: if slot.enabled {
+                        format!("Turn {} off", meta.name)
+                    } else {
+                        format!("Turn {} on", meta.name)
+                    },
+                    hint: String::new(),
+                    words: String::new(),
+                    confirm: String::new(),
+                    list: false,
+                    disabled: false,
+                    plugin: Some(meta.id.to_string()),
+                    subtitle: None,
+                    shortcut_id: String::new(),
+                    shortcut: String::new(),
+                    quiet: false,
+                    badge: None,
+                    toggle: None,
+                });
+            }
             // A plugin that is off keeps its commands in the list, dimmed, so
             // its hotkey does not seem to vanish; running one opens its page.
             let disabled = !slot.enabled;
@@ -739,7 +744,7 @@ impl PluginSet {
                     toggle: None,
                 });
             }
-            for command in slot.plugin.palette_commands() {
+            for command in registry::plugin_commands(app(), slot.plugin.as_ref()) {
                 entries.push(PaletteEntry {
                     id: CommandId::Plugin {
                         index,

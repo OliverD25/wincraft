@@ -9,7 +9,8 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetWindowThreadProcessId, IsWindow, PostMessageW, WM_CLOSE,
+    AllowSetForegroundWindow, FindWindowW, GetWindowThreadProcessId, IsWindow, PostMessageW,
+    WM_CLOSE,
 };
 
 use crate::core::app::app;
@@ -91,6 +92,23 @@ pub fn run(timeout: Duration) -> Outcome {
         Outcome::Closed
     } else {
         Outcome::StillRunning
+    }
+}
+
+/// A second start of an app that is one plugin (Fleet) asks the running
+/// one to show its window. The user started this process, so it may pass on
+/// the right to come to the front.
+pub fn show_running() {
+    let class = wide(&instance::name(host::CLASS_NAME));
+    let hwnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
+    if hwnd.is_null() {
+        return;
+    }
+    let mut pid = 0u32;
+    unsafe {
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        AllowSetForegroundWindow(pid);
+        PostMessageW(hwnd, host::WM_APP_SHOW, 0, 0);
     }
 }
 

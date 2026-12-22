@@ -91,6 +91,7 @@ fn names_of_the_deck() {
 #[test]
 fn window_titles() {
     same(&ui::TITLE, "WinCraft");
+    same(&ui::SETTINGS_TITLE, "WinCraft");
     same(&ui::arrange::TITLE, "WinCraft Arrange");
     same(
         &shortcut_detector::window::TITLE,

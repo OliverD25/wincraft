@@ -96,6 +96,7 @@ const MENU_PALETTE: u32 = 6;
 const MENU_SETTINGS: u32 = 7;
 const MENU_UPDATE: u32 = 8;
 const MENU_DETAILED_LOG: u32 = 9;
+const MENU_CHECK: u32 = 10;
 const MENU_PLUGIN_ACTION_BASE: u32 = 1000;
 
 const DETECTOR_ID: &str = "shortcut_detector";
@@ -181,6 +182,8 @@ pub const PLUGIN_POST: u32 = WM_APP + 30;
 /// Posted by `agent::target::take`: a request from `wincraft <noun> <verb>`
 /// waits in its queue.
 const WM_APP_AGENT: u32 = WM_APP + 31;
+/// Posted by a second start of an app that is one plugin: show its window.
+pub const WM_APP_SHOW: u32 = WM_APP + 32;
 /// How long an opening strip waits for windows that are still being read
 /// on their own thread. They take 10–30 ms; reading them again on the host
 /// takes as long, so waiting is never slower unless the thread is stuck.
@@ -532,7 +535,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         host.plugin_windows(),
     );
 
-    host.tray.add();
+    host.add_tray();
     log::info!("{app} {} is running", app().version, app = app().name);
     if update::automatic_checks_allowed() {
         unsafe { SetTimer(hwnd, UPDATE_TIMER, FIRST_CHECK_MS, None) };

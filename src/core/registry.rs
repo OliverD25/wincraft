@@ -6,8 +6,8 @@
 //! Public names: "wincraft.<name>" for the host, "<plugin id>.<name>" for a
 //! plugin command and "<plugin id>.<key>" for a setting.
 
-use crate::core::app::app;
-use crate::core::traits::{FieldKind, Risk, WinCraftPlugin};
+use crate::core::app::{app, App};
+use crate::core::traits::{FieldKind, PaletteCommand, Risk, WinCraftPlugin};
 use crate::core::ui_bridge::{ActionKind, CommandId, HostCommand};
 
 /// The palette title of the detailed-log switch; its state shows beside it.
@@ -43,6 +43,27 @@ pub const HOST_COMMANDS: [(HostCommand, &str); 14] = [
     (HostCommand::MarkAllSeen, "Mark all windows as seen"),
     (HostCommand::Exit, "Quit WinCraft"),
 ];
+
+/// The host commands that `app` has something for.
+pub fn host_commands(app: &'static App) -> impl Iterator<Item = (HostCommand, &'static str)> {
+    HOST_COMMANDS
+        .into_iter()
+        .filter(move |(command, _)| match command {
+            HostCommand::OpenStore => app.has_store,
+            HostCommand::OpenLayout => app.has_plugin("layout_keeper"),
+            HostCommand::PaletteCentre => app.has_palette,
+            HostCommand::MarkAllSeen => app.has_plugin("window_deck"),
+            _ => true,
+        })
+}
+
+/// The palette commands of a plugin that `app` can run: one that shows rows
+/// to pick from needs the palette to show them in.
+pub fn plugin_commands(app: &App, plugin: &dyn WinCraftPlugin) -> Vec<PaletteCommand> {
+    let mut commands = plugin.palette_commands();
+    commands.retain(|command| app.has_palette || !command.list);
+    commands
+}
 
 const THEMES: [&str; 5] = ["classic", "fluent", "terminal", "paper", "high-contrast"];
 const MODES: [&str; 3] = ["system", "light", "dark"];
@@ -144,9 +165,8 @@ pub fn commands(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<CommandEntry> {
 pub fn commands_of<'a>(
     plugins: impl IntoIterator<Item = &'a dyn WinCraftPlugin>,
 ) -> Vec<CommandEntry> {
-    let mut entries: Vec<CommandEntry> = HOST_COMMANDS
-        .iter()
-        .map(|&(command, label)| CommandEntry {
+    let mut entries: Vec<CommandEntry> = host_commands(app())
+        .map(|(command, label)| CommandEntry {
             full_name: app().key(command.name()),
             label: app().words(label).into_owned(),
             hint: String::new(),
@@ -159,16 +179,18 @@ pub fn commands_of<'a>(
     for (index, plugin) in plugins.into_iter().enumerate() {
         let meta = plugin.metadata();
         let toggle = HostCommand::TogglePlugin(index);
-        entries.push(CommandEntry {
-            full_name: format!("{}.{}", meta.id, toggle.name()),
-            label: format!("Turn {} on or off", meta.name),
-            hint: String::new(),
-            risk: toggle.risk(),
-            kind: Kind::Host,
-            id: CommandId::Host(toggle),
-            list: false,
-        });
-        for command in plugin.palette_commands() {
+        if app().only_plugin().is_none() {
+            entries.push(CommandEntry {
+                full_name: format!("{}.{}", meta.id, toggle.name()),
+                label: format!("Turn {} on or off", meta.name),
+                hint: String::new(),
+                risk: toggle.risk(),
+                kind: Kind::Host,
+                id: CommandId::Host(toggle),
+                list: false,
+            });
+        }
+        for command in plugin_commands(app(), plugin) {
             entries.push(CommandEntry {
                 full_name: format!("{}.{}", meta.id, command.name),
                 label: command.label.to_string(),

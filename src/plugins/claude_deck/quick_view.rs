@@ -124,6 +124,9 @@ fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
     }
     ui.separator();
     for (at, toggle) in TOGGLES.iter().enumerate() {
+        if toggle.key == super::QUICK_NUMBERS_KEY && !super::has_quick_numbers() {
+            continue;
+        }
         let mut on = (toggle.get)(settings);
         if ui.checkbox(&mut on, toggle.label).clicked() {
             picked = Some(Pick::View(at));

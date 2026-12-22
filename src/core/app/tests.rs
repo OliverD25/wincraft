@@ -24,6 +24,28 @@ pub(crate) static OTHER: App = App {
     plugins: Some(&["claude_deck"]),
 };
 
+thread_local! {
+    static PRETENDED: std::cell::Cell<Option<&'static App>> = const { std::cell::Cell::new(None) };
+}
+
+pub(crate) fn pretended() -> Option<&'static App> {
+    PRETENDED.with(|cell| cell.get())
+}
+
+/// Runs `work` as `app` on this thread, and as WinCraft again after it,
+/// also when it panics.
+pub(crate) fn as_app<T>(app: &'static App, work: impl FnOnce() -> T) -> T {
+    struct Back;
+    impl Drop for Back {
+        fn drop(&mut self) {
+            PRETENDED.with(|cell| cell.set(None));
+        }
+    }
+    PRETENDED.with(|cell| cell.set(Some(app)));
+    let _back = Back;
+    work()
+}
+
 #[test]
 fn the_app_is_set_once_and_a_second_one_is_refused() {
     let cell = OnceLock::new();
@@ -65,6 +87,27 @@ fn a_window_names_the_app_once() {
 fn fleet_is_the_deck_alone_and_wincraft_is_not() {
     assert_eq!(crate::FLEET.only_plugin(), Some("claude_deck"));
     assert_eq!(crate::WINCRAFT.only_plugin(), None);
+}
+
+#[test]
+fn a_text_speaks_of_plugins_only_where_there_are_some() {
+    let text = |app: &App| {
+        app.either("WinCraft and its plugins", "WinCraft")
+            .into_owned()
+    };
+    assert_eq!(text(&crate::WINCRAFT), "WinCraft and its plugins");
+    assert_eq!(text(&crate::FLEET), "Fleet");
+}
+
+#[test]
+fn a_test_can_be_another_app_for_a_while() {
+    static CLASS: Name = Name::new(|app| app.class("Host"));
+    as_app(&crate::FLEET, || {
+        assert_eq!(app().name, "Fleet");
+        assert_eq!(&*CLASS, "FleetHost");
+    });
+    assert_eq!(app().name, "WinCraft");
+    assert_eq!(&*CLASS, "WinCraftHost");
 }
 
 #[test]

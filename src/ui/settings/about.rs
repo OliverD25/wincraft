@@ -92,7 +92,12 @@ pub fn show(
             );
 
             settings_row(ui, "links", RowText::new("Links"), false, |ui| {
-                if button::button(ui, "Repository", Kind::Secondary).clicked() {
+                let site = if github::repo_url().starts_with("https://github.com/") {
+                    "Repository"
+                } else {
+                    "Website"
+                };
+                if button::button(ui, site, Kind::Secondary).clicked() {
                     ui.ctx()
                         .open_url(egui::OpenUrl::new_tab(github::repo_url()));
                 }
@@ -121,10 +126,12 @@ pub fn show(
                 ui.spacing_mut().item_spacing.y = 0.0;
             }
 
-            ui.add_space(20.0);
-            text::group_header(ui, "For plugin authors");
-            ui.add_space(6.0);
-            authors_note(ui);
+            if app().only_plugin().is_none() {
+                ui.add_space(20.0);
+                text::group_header(ui, "For plugin authors");
+                ui.add_space(6.0);
+                authors_note(ui);
+            }
         });
 }
 

@@ -15,6 +15,28 @@ const VIEW_GROUP: &str = super::quick_view::VIEW;
 pub(super) const FOLD_LABEL: &str = "Fold idle chats";
 
 pub(super) fn fields() -> Vec<SettingField> {
+    let mut fields = all();
+    if is_the_app() {
+        // The tray icon is the only way to the app, so it is always there.
+        fields.retain(|field| field.key != LIVE_KEY);
+        for field in &mut fields {
+            match field.key {
+                TRAY_KEY => field.help = COUNT_HELP_ALONE,
+                favorites::KEY => field.help = favorites::HELP_ALONE,
+                _ => {}
+            }
+        }
+    }
+    if !has_quick_numbers() {
+        fields.retain(|field| field.key != QUICK_NUMBERS_KEY);
+    }
+    fields
+}
+
+/// The count's help where the deck is the whole app.
+const COUNT_HELP_ALONE: &str = "A red badge on the tray icon counts the chats that need approval or ask you, and its tooltip also says how many replies you have not seen, for example \"Fleet \u{2014} 2 chats wait for you, 4 new replies\".";
+
+fn all() -> Vec<SettingField> {
     vec![
         SettingField {
             key: STAY_ON_TOP_KEY,

@@ -32,7 +32,7 @@ pub fn show(
                 ui,
                 "General",
                 None,
-                &app().words("How WinCraft starts and searches."),
+                &app().either("How WinCraft starts and searches.", "How WinCraft starts."),
                 |_| {},
             );
             ui.add_space(16.0);
@@ -59,31 +59,36 @@ pub fn show(
                 },
             );
 
-            let (verdict, colour) = if snapshot.palette_hotkey_registered {
-                ("registered", tokens.success)
-            } else {
-                ("taken by another app", tokens.warning)
-            };
-            let mut change = false;
-            settings_row(
-                ui,
-                "palette-hotkey",
-                RowText::new("Palette hotkey").desc(verdict, colour),
-                false,
-                |ui| {
-                    change = hotkey_dialog::trigger(ui, &snapshot.palette_hotkey).clicked();
-                },
-            );
-            if change {
-                if let Some(target) = Target::find(&snapshot.shortcuts, &PALETTE_ID) {
-                    state.open_hotkey(target);
+            if app().has_palette {
+                let (verdict, colour) = if snapshot.palette_hotkey_registered {
+                    ("registered", tokens.success)
+                } else {
+                    ("taken by another app", tokens.warning)
+                };
+                let mut change = false;
+                settings_row(
+                    ui,
+                    "palette-hotkey",
+                    RowText::new("Palette hotkey").desc(verdict, colour),
+                    false,
+                    |ui| {
+                        change = hotkey_dialog::trigger(ui, &snapshot.palette_hotkey).clicked();
+                    },
+                );
+                if change {
+                    if let Some(target) = Target::find(&snapshot.shortcuts, &PALETTE_ID) {
+                        state.open_hotkey(target);
+                    }
                 }
             }
 
             agent_door_row(ui, snapshot.agent_door, to_host);
             super::path_row::row(ui);
 
-            tips_rows(ui, &snapshot.tips, &mut state.tips_reset, to_host);
+            // Every tip is about the palette.
+            if app().has_palette {
+                tips_rows(ui, &snapshot.tips, &mut state.tips_reset, to_host);
+            }
 
             file_row(
                 ui,
@@ -95,9 +100,11 @@ pub fn show(
             file_row(ui, "log-file", "Log file", &snapshot.log_path, to_host);
             detailed_log_row(ui, to_host);
 
-            page::section_header(ui, "Palette search");
-            search_rows(ui, &snapshot.search, to_host);
-            usage_rows(ui, &snapshot.search, &mut state.usage_cleared, to_host);
+            if app().has_palette {
+                page::section_header(ui, "Palette search");
+                search_rows(ui, &snapshot.search, to_host);
+                usage_rows(ui, &snapshot.search, &mut state.usage_cleared, to_host);
+            }
         });
 }
 
@@ -373,7 +380,10 @@ fn agent_door_row(ui: &mut egui::Ui, on: bool, to_host: &Arc<HostChannel>) {
         ui,
         "agent-door",
         RowText::new(&app().words("Let agents change WinCraft")).desc(
-            &app().words("Agents and AI chats can change WinCraft's settings, hotkeys and plugins with the wincraft command. Risky commands are always refused."),
+            &app().either(
+                "Agents and AI chats can change WinCraft's settings, hotkeys and plugins with the wincraft command. Risky commands are always refused.",
+                "Agents and AI chats can change WinCraft's settings and hotkeys with the wincraft command. Risky commands are always refused.",
+            ),
             tokens.text_secondary,
         ),
         false,
@@ -448,7 +458,10 @@ fn detailed_log_row(ui: &mut egui::Ui, to_host: &Arc<HostChannel>) {
         ui,
         "detailed-log",
         RowText::new("Detailed log").desc(
-            &app().words("Records everything WinCraft does, to find a bug: keys and palette text. It turns itself off when WinCraft restarts. The files stay on this PC."),
+            &app().either(
+                "Records everything WinCraft does, to find a bug: keys and palette text. It turns itself off when WinCraft restarts. The files stay on this PC.",
+                "Records everything WinCraft does, to find a bug: keys and the names of your chats. It turns itself off when WinCraft restarts. The files stay on this PC.",
+            ),
             tokens.text_secondary,
         ),
         false,

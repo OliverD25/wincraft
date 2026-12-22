@@ -1,13 +1,61 @@
 use super::*;
 use crate::core::app::app;
 
+/// The host's entries in the menu of a plugin's icon that is the app's only
+/// one start here, above any id a plugin uses.
+const MENU_HOST_BASE: u32 = 0x4000;
+
+/// The menu of the app's only tray icon: the plugin's own entries, then
+/// what the host's icon has in an app with two. `update` is the tag of a
+/// newer version.
+pub(super) fn only_icon_menu(own: Vec<MenuItem>, update: Option<&str>) -> Vec<MenuItem> {
+    let entry = |id: u32, label: &str| MenuItem::Entry {
+        id: MENU_HOST_BASE + id,
+        label: label.to_string(),
+        checked: false,
+    };
+    let mut items = own;
+    items.push(MenuItem::Separator);
+    items.push(entry(MENU_SETTINGS, "Settings\u{2026}"));
+    items.push(match update {
+        Some(tag) => entry(MENU_UPDATE, &format!("Update to {tag}")),
+        None => entry(MENU_CHECK, "Check for updates"),
+    });
+    items.push(MenuItem::Separator);
+    items.push(entry(MENU_QUIT, &app().words("Quit WinCraft")));
+    items
+}
+
+/// The host's own menu id of a pick in that menu; None for the plugin's.
+pub(super) fn host_choice(choice: u32) -> Option<u32> {
+    choice.checked_sub(MENU_HOST_BASE)
+}
+
 impl Host {
+    /// Shows the host's tray icon, unless the app is one plugin whose icon
+    /// is the app's. When that plugin did not start, the host's icon is
+    /// there after all, or nothing on screen would lead to the app.
+    pub(super) fn add_tray(&mut self) {
+        if app().only_plugin().is_none_or(|id| !self.plugins.is_on(id)) {
+            self.tray.add();
+        }
+    }
+
+    /// A balloon on the host's tray icon, or on the app's only one.
+    pub(super) fn balloon(&mut self, title: &str, text: &str) {
+        if self.tray.is_shown() {
+            self.tray.balloon(title, text);
+        } else {
+            own_tray::balloon(title, text);
+        }
+    }
+
     /// Shows the balloons the plugin bookkeeping asked for. Clicking one
     /// opens ShortcutManager.
     pub(super) fn show_warnings(&mut self) {
         for text in std::mem::take(&mut self.plugins.warnings) {
             self.balloon_click = BalloonClick::Detector;
-            self.tray.balloon(app().name, &text);
+            self.balloon(app().name, &text);
         }
     }
 
@@ -80,7 +128,10 @@ impl Host {
                 let settings = self.plugins.settings_of(meta.id);
                 PluginInfo {
                     id: meta.id.to_string(),
-                    name: meta.name.to_string(),
+                    name: match app().only_plugin() {
+                        Some(_) => slot.plugin.page_name().to_string(),
+                        None => meta.name.to_string(),
+                    },
                     version: meta.version.to_string(),
                     author: meta.author.to_string(),
                     description: meta.description.to_string(),
@@ -203,7 +254,7 @@ impl Host {
     /// The rows of the Hotkeys page: the palette hotkey, then
     /// every command the palette lists.
     pub(super) fn shortcut_infos(&self, commands: &[PaletteEntry]) -> Vec<ShortcutInfo> {
-        let mut infos = vec![ShortcutInfo {
+        let palette = ShortcutInfo {
             id: app().key("palette"),
             command: None,
             group: shortcuts::HOST_GROUP.to_string(),
@@ -216,8 +267,13 @@ impl Host {
             default_binding: DEFAULT_PALETTE_HOTKEY.to_string(),
             registered: self.plugins.palette_hotkey.is_none_or(|(_, ok)| ok),
             one_press: true,
-        }];
-        for entry in commands {
+        };
+        let mut infos: Vec<ShortcutInfo> =
+            app().has_palette.then_some(palette).into_iter().collect();
+        // A command that asks first asks in the palette, so without one it
+        // cannot have a shortcut.
+        let can_ask = |entry: &&PaletteEntry| app().has_palette || entry.confirm.is_empty();
+        for entry in commands.iter().filter(can_ask) {
             let index = match entry.id {
                 CommandId::Plugin { index, .. } => Some(index),
                 CommandId::Host(HostCommand::TogglePlugin(index)) => Some(index),

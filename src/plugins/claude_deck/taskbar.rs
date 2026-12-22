@@ -9,6 +9,8 @@ use windows_sys::Win32::Foundation::HWND;
 use crate::core::app::{app, Name};
 use crate::core::{appid, ico, instance};
 
+use super::is_the_app;
+
 /// The taskbar's name for ClaudeDeck's window; a test copy adds its suffix,
 /// so its button never joins the real ClaudeDeck's.
 pub(crate) static APP_ID: Name = Name::new(|app| format!("{}.ClaudeDeck", app.name));
@@ -25,11 +27,7 @@ const ICON_FILE: &[u8] = include_bytes!("icon/claudedeck.ico");
 const ICON_RGBA: &[u8] = include_bytes!("icon/claudedeck-64.rgba");
 const ICON_SIDE: u32 = 64;
 
-/// The deck is the whole app, so its window carries the app's own icon.
-fn is_the_app() -> bool {
-    app().only_plugin() == Some(super::ID)
-}
-
+/// Where the deck is the whole app, its window carries the app's own icon.
 fn icon_file() -> &'static [u8] {
     if is_the_app() {
         app().icon_file
@@ -83,7 +81,12 @@ fn relaunch_command() -> Option<String> {
 }
 
 fn pin_command(exe: &str) -> String {
-    format!("\"{exe}\" --open-claude-deck")
+    let flag = if is_the_app() {
+        super::OPEN_FLAG
+    } else {
+        super::SCENE_FLAG
+    };
+    format!("\"{exe}\" {flag}")
 }
 
 /// A pinned button takes its picture from an icon file, not from the
@@ -113,6 +116,7 @@ pub fn release(hwnd: isize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::app::tests::as_app;
 
     #[test]
     fn the_icon_files_hold_every_size_the_taskbar_and_the_title_use() {
@@ -145,5 +149,16 @@ mod tests {
             r#""C:\Apps\WinCraft\wincraft.exe" --open-claude-deck"#
         );
         assert_eq!(PIN_NAME, "Fleet");
+        as_app(&crate::FLEET, || {
+            assert_eq!(
+                pin_command(r"C:\Apps\Fleet\fleet.exe"),
+                r#""C:\Apps\Fleet\fleet.exe" --open"#
+            );
+            assert_eq!(
+                ico::widths(icon_file()),
+                [16, 20, 24, 32, 40, 48, 64, 256],
+                "the app's own icon"
+            );
+        });
     }
 }

@@ -12,6 +12,7 @@ use egui::{
     Response, Sense, StrokeKind, Ui,
 };
 
+use crate::core::app::app;
 use crate::core::hotkeys::{self, Shortcut};
 use crate::core::shortcuts::{self, Filter, CHORD_WAIT, HOST_GROUP};
 use crate::core::theme::{self, Tokens};
@@ -250,7 +251,7 @@ fn search_row(ui: &mut Ui, view: &mut View) {
                 ui,
                 search_id,
                 &mut view.query,
-                "Search by name, plugin or keys",
+                &app().either("Search by name, plugin or keys", "Search by name or keys"),
                 layout.search,
             );
             if response.has_focus()

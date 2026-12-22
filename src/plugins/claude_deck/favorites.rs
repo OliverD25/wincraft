@@ -31,6 +31,8 @@ const _: () = assert!(NUMBERED == quick_pins::SLOTS);
 
 pub const KEY: &str = "favorites";
 pub const LABEL: &str = "Favorite chats";
+/// The help where there is no QuickJump.
+pub const HELP_ALONE: &str = "The chats in the Favorites group at the top of the Chats tab, in their order, as chat ids split by |. Change them with the chat's right-click menu.";
 pub const HELP: &str = "The chats in the Favorites group at the top of the Chats tab, in their order, as chat ids split by |. Favorite 1 to 10 hold Quick access numbers 1 to 0. Change them with the chat's right-click menu.";
 pub const ADD: &str = "Add to favorites";
 pub const REMOVE: &str = "Remove from favorites";

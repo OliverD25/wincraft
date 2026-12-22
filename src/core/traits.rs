@@ -510,6 +510,16 @@ pub trait WinCraftPlugin {
         None
     }
 
+    /// The name of its settings page in an app that is this plugin alone.
+    /// The plugin's own name is the app's there, and says nothing.
+    fn page_name(&self) -> &'static str {
+        self.metadata().name
+    }
+
+    /// The app that is this plugin alone was started a second time: show
+    /// its window.
+    fn on_started_again(&mut self) {}
+
     /// What the plugin was called before, split by spaces. The palette and
     /// the settings search find all of it by these words too, without
     /// showing them.

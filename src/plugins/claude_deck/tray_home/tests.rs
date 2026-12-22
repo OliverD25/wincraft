@@ -12,7 +12,7 @@ fn labels(items: &[MenuItem]) -> Vec<(String, bool)> {
 
 #[test]
 fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
-    let shown = labels(&menu(true, false));
+    let shown = labels(&menu(true, false, false));
     assert_eq!(
         shown,
         vec![
@@ -23,7 +23,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
             ("All settings\u{2026}".to_string(), false),
         ]
     );
-    let hidden = labels(&menu(false, true));
+    let hidden = labels(&menu(false, true, false));
     assert_eq!(hidden[0], ("Show Fleet".to_string(), false));
     assert_eq!(
         hidden[1],
@@ -38,7 +38,10 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
 
 #[test]
 fn the_menu_ids_never_clash_with_the_hotkey_actions() {
-    for item in menu(true, true).iter().chain(&menu(false, false)) {
+    for item in menu(true, true, false)
+        .iter()
+        .chain(&menu(false, false, true))
+    {
         if let MenuItem::Entry { id, .. } = item {
             assert!(*id > super::super::ACTION_MINI, "{id}");
         }

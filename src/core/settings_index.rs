@@ -7,6 +7,7 @@
 //! fields and hotkeys they declare. The host pages have no declarations, so
 //! `host_rows` lists their rows, and a test checks it against the pages.
 
+use crate::core::app::app;
 use crate::core::ui_bridge::{Page, PluginInfo, ShortcutInfo};
 use crate::ui::fuzzy;
 
@@ -14,7 +15,7 @@ mod host_rows;
 #[cfg(test)]
 mod tests;
 
-pub use host_rows::{HostRow, HOST_ROWS};
+pub use host_rows::{has_page, HostRow, HOST_ROWS};
 
 /// Where a row lives in the Settings window.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -113,7 +114,11 @@ const TIER_STEP: i32 = 100_000;
 /// plugin's fields and hotkeys, then the Hotkeys page. The palette passes
 /// no shortcuts: its commands provider lists those commands already.
 pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
-    let mut all: Vec<Entry> = HOST_ROWS.iter().map(HostRow::entry).collect();
+    let mut all: Vec<Entry> = HOST_ROWS
+        .iter()
+        .filter(|row| row.is_in(app()))
+        .map(HostRow::entry)
+        .collect();
     for plugin in plugins {
         let also = |label: &str| {
             if plugin.former_name.is_empty() {

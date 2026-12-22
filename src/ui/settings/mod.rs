@@ -26,6 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::app::{app, App};
 use crate::core::hotkeys;
+use crate::core::settings_index::has_page;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest, LayoutSnapshot, Page, UiSnapshot};
 use crate::ui::widgets::hotkey_dialog::{self, Dialog, Editor, Outcome, Target};
@@ -423,7 +424,11 @@ impl Settings {
 
     pub fn open_at(&self, page: Page) {
         if let Ok(mut shared) = self.shared.lock() {
-            shared.state.page = page;
+            shared.state.page = if has_page(app(), page) {
+                page
+            } else {
+                Page::General
+            };
             shared.state.open_plugin = None;
             shared.closed = false;
             shared.raise = true;
@@ -524,7 +529,7 @@ impl Settings {
         let shared = Arc::clone(&self.shared);
         let palette_hwnd = self.palette_hwnd;
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(&*super::TITLE)
+            .with_title(&*super::SETTINGS_TITLE)
             .with_inner_size([1024.0, 640.0])
             .with_min_inner_size([720.0, 480.0]);
         if let Some(icon) = icon {
@@ -547,7 +552,7 @@ impl Settings {
             let tokens = Tokens::get(ui.ctx());
 
             if *window == 0 {
-                *window = find_window(&super::TITLE, palette_hwnd);
+                *window = find_window(&super::SETTINGS_TITLE, palette_hwnd);
             }
             if *raise && *window != 0 {
                 *raise = false;
@@ -557,91 +562,7 @@ impl Settings {
                 sync_title_bar(*window, tokens.dark);
             }
 
-            // The design page draws a 240 px nav with 44/36 px page margins. The
-            // window opens at 1024 so pages keep the width they had with the
-            // old 200 px nav; below 960 the nav narrows to 168 and the margins to 24.
-            let wide = ui.max_rect().width() >= 960.0;
-            let nav_width = if wide { 240.0 } else { 168.0 };
-            let side = if wide { 44 } else { 24 };
-            let top = if wide { 36 } else { 24 };
-
-            egui::Panel::left("wincraft-nav")
-                .resizable(false)
-                .exact_size(nav_width)
-                .frame(
-                    egui::Frame::NONE
-                        .fill(tokens.window_bg)
-                        .inner_margin(Margin {
-                            left: 20,
-                            right: 12,
-                            top: 8,
-                            bottom: 16,
-                        }),
-                )
-                .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        ui.add_space(8.0);
-                        text::single(
-                            ui,
-                            text::job(
-                                app().name,
-                                theme::semibold(20.0),
-                                tokens.text_primary,
-                                Some(26.0),
-                            ),
-                        );
-                    });
-                    ui.add_space(2.0);
-                    ui.horizontal(|ui| {
-                        ui.add_space(8.0);
-                        text::mono(
-                            ui,
-                            &format!("v{}", snapshot.version),
-                            13.0,
-                            tokens.text_disabled,
-                        );
-                    });
-                    ui.add_space(16.0);
-                    search::nav(ui, snapshot, state, !wide);
-                    ui.add_space(12.0);
-                    for (page, label) in pages(app()) {
-                        let shown = state.page == *page && !state.search.active();
-                        if row::nav_item(ui, label, shown).clicked() {
-                            state.page = *page;
-                            state.open_plugin = None;
-                            state.search.query.clear();
-                            state.close_hotkey();
-                        }
-                    }
-                });
-
-            egui::CentralPanel::default()
-                .frame(
-                    egui::Frame::NONE
-                        .fill(tokens.window_bg)
-                        .inner_margin(Margin {
-                            left: side,
-                            right: side,
-                            top,
-                            bottom: top,
-                        }),
-                )
-                .show(ui, |ui| match state.page {
-                    _ if state.search.active() => search::results(ui, snapshot, state),
-                    Page::General => general::show(ui, snapshot, state, to_host),
-                    Page::Themes => themes::show(ui, snapshot, state, to_host),
-                    Page::Plugins => plugins::show(ui, snapshot, state, to_host),
-                    Page::Shortcuts => {
-                        state.shortcuts.editing = state.hotkey_dialog.is_some();
-                        shortcuts::show(ui, snapshot, &mut state.shortcuts, to_host)
-                    }
-                    Page::Layout => layout::show(ui, snapshot, state, to_host),
-                    Page::Bookmarks => bookmarks::show(ui, snapshot, state, to_host),
-                    Page::Store => store::show(ui, snapshot, state, to_host),
-                    Page::About => about::show(ui, snapshot, state, to_host),
-                });
+            draw_pages(ui, snapshot, state, to_host);
             if state.page != Page::Shortcuts || state.search.active() {
                 state.shortcuts.leave();
             }
@@ -680,6 +601,108 @@ impl Settings {
     }
 }
 
+/// The side menu and the page it has open.
+fn draw_pages(
+    ui: &mut Ui,
+    snapshot: &UiSnapshot,
+    state: &mut SettingsState,
+    to_host: &Arc<HostChannel>,
+) {
+    let tokens = Tokens::get(ui.ctx());
+    // The design page draws a 240 px nav with 44/36 px page margins. The
+    // window opens at 1024 so pages keep the width they had with the
+    // old 200 px nav; below 960 the nav narrows to 168 and the margins to 24.
+    let wide = ui.max_rect().width() >= 960.0;
+    let nav_width = if wide { 240.0 } else { 168.0 };
+    let side = if wide { 44 } else { 24 };
+    let top = if wide { 36 } else { 24 };
+
+    egui::Panel::left("wincraft-nav")
+        .resizable(false)
+        .exact_size(nav_width)
+        .frame(
+            egui::Frame::NONE
+                .fill(tokens.window_bg)
+                .inner_margin(Margin {
+                    left: 20,
+                    right: 12,
+                    top: 8,
+                    bottom: 16,
+                }),
+        )
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.add_space(8.0);
+                text::single(
+                    ui,
+                    text::job(
+                        app().name,
+                        theme::semibold(20.0),
+                        tokens.text_primary,
+                        Some(26.0),
+                    ),
+                );
+            });
+            ui.add_space(2.0);
+            ui.horizontal(|ui| {
+                ui.add_space(8.0);
+                text::mono(
+                    ui,
+                    &format!("v{}", snapshot.version),
+                    13.0,
+                    tokens.text_disabled,
+                );
+            });
+            ui.add_space(16.0);
+            search::nav(ui, snapshot, state, !wide);
+            ui.add_space(12.0);
+            for (page, label) in pages(app()) {
+                let label = match (page, snapshot.plugins.first()) {
+                    // The one plugin's page has the plugin's name for it.
+                    (Page::Plugins, Some(plugin)) if app().only_plugin().is_some() => {
+                        plugin.name.as_str()
+                    }
+                    _ => label,
+                };
+                let shown = state.page == *page && !state.search.active();
+                if row::nav_item(ui, label, shown).clicked() {
+                    state.page = *page;
+                    state.open_plugin = None;
+                    state.search.query.clear();
+                    state.close_hotkey();
+                }
+            }
+        });
+
+    egui::CentralPanel::default()
+        .frame(
+            egui::Frame::NONE
+                .fill(tokens.window_bg)
+                .inner_margin(Margin {
+                    left: side,
+                    right: side,
+                    top,
+                    bottom: top,
+                }),
+        )
+        .show(ui, |ui| match state.page {
+            _ if state.search.active() => search::results(ui, snapshot, state),
+            Page::General => general::show(ui, snapshot, state, to_host),
+            Page::Themes => themes::show(ui, snapshot, state, to_host),
+            Page::Plugins => plugins::show(ui, snapshot, state, to_host),
+            Page::Shortcuts => {
+                state.shortcuts.editing = state.hotkey_dialog.is_some();
+                shortcuts::show(ui, snapshot, &mut state.shortcuts, to_host)
+            }
+            Page::Layout => layout::show(ui, snapshot, state, to_host),
+            Page::Bookmarks => bookmarks::show(ui, snapshot, state, to_host),
+            Page::Store => store::show(ui, snapshot, state, to_host),
+            Page::About => about::show(ui, snapshot, state, to_host),
+        });
+}
+
 const PAGES: &[(Page, &str)] = &[
     (Page::General, "General"),
     (Page::Themes, "Themes"),
@@ -693,12 +716,7 @@ const PAGES: &[(Page, &str)] = &[
 
 /// The pages of the side menu that `app` has something for.
 fn pages(app: &App) -> impl Iterator<Item = &'static (Page, &'static str)> + '_ {
-    PAGES.iter().filter(|(page, _)| match page {
-        Page::Store => app.has_store,
-        Page::Bookmarks => app.has_palette,
-        Page::Plugins | Page::Layout => app.plugins.is_none(),
-        Page::General | Page::Themes | Page::Shortcuts | Page::About => true,
-    })
+    PAGES.iter().filter(|(page, _)| has_page(app, *page))
 }
 
 /// The page `step` places down (1) or up (-1) the side menu, stopping at
@@ -713,6 +731,48 @@ fn next_page(current: Page, step: i32) -> Option<Page> {
     (to != at).then(|| pages[to as usize])
 }
 
+/// Draws a page of the whole window a few frames, so the rows have measured
+/// themselves, and returns every text on it.
+#[cfg(test)]
+pub(crate) fn texts_of(page: Page, search: &str, snapshot: &UiSnapshot) -> Vec<String> {
+    use crate::core::config::{ThemeChoice, ThemeName};
+    fn collect(shape: &egui::Shape, into: &mut Vec<String>) {
+        match shape {
+            egui::Shape::Text(text) => into.push(text.galley.text().to_string()),
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| collect(shape, into)),
+            _ => {}
+        }
+    }
+    let ctx = egui::Context::default();
+    theme::install_fonts(&ctx);
+    theme::apply(&ctx, ThemeName::Classic, ThemeChoice::Dark);
+    let bridge = crate::core::ui_bridge::create();
+    let mut state = SettingsState {
+        page,
+        ..SettingsState::default()
+    };
+    let mut found = Vec::new();
+    for _ in 0..4 {
+        state.search.query = search.to_string();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1024.0, 6000.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            draw_pages(ui, snapshot, &mut state, &bridge.to_host);
+        });
+        output.textures_delta.clear();
+        found.clear();
+        for clipped in &output.shapes {
+            collect(&clipped.shape, &mut found);
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -723,7 +783,11 @@ mod tests {
         let labels: Vec<_> = pages(&crate::core::app::tests::OTHER)
             .map(|(_, label)| *label)
             .collect();
-        assert_eq!(labels, ["General", "Themes", "Hotkeys", "About"]);
+        assert_eq!(
+            labels,
+            ["General", "Themes", "Plugins", "Hotkeys", "About"],
+            "Plugins is the one plugin's own page there"
+        );
     }
 
     #[test]

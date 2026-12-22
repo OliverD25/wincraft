@@ -117,6 +117,16 @@ impl App {
         }
     }
 
+    /// One of two texts of our own: `many` for an app with plugins, `one`
+    /// for an app that is a single tool and never speaks of plugins.
+    pub fn either<'a>(&self, many: &'a str, one: &'a str) -> Cow<'a, str> {
+        self.words(if self.only_plugin().is_some() {
+            one
+        } else {
+            many
+        })
+    }
+
     pub fn has_plugin(&self, id: &str) -> bool {
         self.plugins.is_none_or(|ids| ids.contains(&id))
     }
@@ -144,10 +154,13 @@ fn set_in(cell: &OnceLock<&'static App>, app: &'static App) -> Result<(), String
         .map_err(|_| format!("the app is already set, {} came second", app.name))
 }
 
-/// The app this exe is. A test needs no `set`: it is WinCraft there.
+/// The app this exe is. A test needs no `set`: it is WinCraft there, or
+/// the app of `tests::as_app`.
 pub fn app() -> &'static App {
     #[cfg(test)]
-    return APP.get().copied().unwrap_or(&crate::WINCRAFT);
+    return tests::pretended()
+        .or(APP.get().copied())
+        .unwrap_or(&crate::WINCRAFT);
     #[cfg(not(test))]
     APP.get().expect("run sets the app before anything else")
 }
@@ -172,6 +185,11 @@ impl Deref for Name {
     type Target = str;
 
     fn deref(&self) -> &str {
+        // The kept name is WinCraft's, for every other test.
+        #[cfg(test)]
+        if let Some(app) = tests::pretended() {
+            return (self.make)(app).leak();
+        }
         self.made.get_or_init(|| (self.make)(app()))
     }
 }

@@ -384,6 +384,13 @@ fn plugin_list(target: &dyn Target) -> Value {
 
 fn plugin_switch(target: &mut dyn Target, request: &Request, id: &str, on: bool) -> Outcome {
     let action = request.action.as_str();
+    if app().only_plugin().is_some() {
+        return Outcome::reply(agent_door::refused(
+            action,
+            &format!("{} has no plugins to turn on or off", app().name),
+            "wincraft help lists the commands",
+        ));
+    }
     let Some(plugin) = target.plugins().into_iter().find(|plugin| plugin.id == id) else {
         return Outcome::reply(agent_door::failed(
             action,

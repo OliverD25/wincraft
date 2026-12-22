@@ -94,6 +94,10 @@ impl Tray {
         }
     }
 
+    pub fn is_shown(&self) -> bool {
+        self.visible
+    }
+
     pub fn refresh_icon(&mut self) {
         self.data.hIcon = icon_for_taskbar(self.hinstance);
         if self.visible {
