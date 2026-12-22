@@ -81,7 +81,8 @@ fn opened<'a>(shown: &'a Shown, number: u32, state: &mut DeckUi) -> Option<Opene
     let through = counts.total > 0 && counts.done + counts.wrong >= counts.total;
     let has = |key: &str| body.steps().any(|step| step.key == key);
     let framed = match &state.page.walk.at {
-        Some(Stop::Step(key)) if has(key) => Some(key.clone()),
+        // At the end a step is only looked at: the memory keeps no place.
+        Some(Stop::Step(key)) if through && has(key) => Some(key.clone()),
         _ if through => None,
         _ => progress::current(&body, walk.as_ref()).map(|step| step.key.clone()),
     };
@@ -171,6 +172,10 @@ fn settle_keys(open: &Opened, ended: bool, chat: bool, walk: &mut WalkUi) {
     }
     stops.push(Stop::Hide);
     walk.stops = stops;
+    if !open.through && matches!(walk.at, Some(Stop::Step(_))) {
+        // The memory has it as the step the user is on.
+        walk.at = None;
+    }
     if walk.at.as_ref().is_some_and(|at| walk.stops.contains(at)) {
         return;
     }

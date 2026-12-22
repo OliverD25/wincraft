@@ -7,7 +7,6 @@ use egui::{vec2, Event, Key, Modifiers, Pos2};
 
 use super::deck::Deck;
 use super::screen::{Painted, Screen};
-use super::*;
 use crate::core::config::ThemeChoice;
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::tasks::progress::Walk;

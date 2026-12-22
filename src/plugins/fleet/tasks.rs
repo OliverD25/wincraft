@@ -29,9 +29,11 @@
 //!   at the bottom and the hide buttons.
 //! - `sort`: the order of the projects and the "Sort:" button.
 //! - `open`: Open the file and Open the project's chat.
-//! - `steps`: a task's text as steps; `progress`, `walks`: what the user
-//!   did in them; `tick`: the box in the file.
-//! - `cli`: `wincraft tasks list`.
+//! - `steps`: one task's text as steps, options and text (pure).
+//! - `progress`: what the user did in each task, and the report.
+//! - `tick`: changes one box in a task file.
+//! - `walks`: the three above as the window uses them.
+//! - `cli`: `wincraft tasks list`; `cli_steps`: `tasks steps` and `tick`.
 
 pub mod cli;
 mod draw;
@@ -53,7 +55,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::core::claude_sessions;
+use crate::core::{claude_sessions, clock};
 
 use super::demo;
 
@@ -128,6 +130,8 @@ pub enum Line {
 struct Background {
     cache: read::Cache,
     latest: Option<(Arc<Vec<Project>>, read::Homes)>,
+    /// What the user did in the tasks, when its file changed.
+    memory: Option<walks::Fresh>,
     /// The chats were not read yet: read again soon.
     soon: bool,
 }
@@ -183,8 +187,11 @@ impl TasksUi {
             self.seen = hidden.clone();
             self.hidden = hidden.clone();
         }
+        let settled = self.walks.settle(wake);
         if let Ok(mut background) = self.background.try_lock() {
             if let Some((latest, homes)) = background.latest.take() {
+                let memory = background.memory.take();
+                self.walks.follow(&latest, memory, clock::now_ms());
                 self.projects = Some(latest);
                 self.homes = homes;
                 self.every = Some(if background.soon {
@@ -198,6 +205,16 @@ impl TasksUi {
             self.roots = roots.to_vec();
             self.asked = None;
         }
+        let wake = match settled {
+            // What is read now would be old in a moment; the thread wakes
+            // the window when it is through.
+            walks::Settled::Working => return,
+            walks::Settled::Wrote(wake) => {
+                self.asked = None;
+                wake
+            }
+            walks::Settled::Quiet(wake) => wake,
+        };
         let due = self
             .asked
             .is_none_or(|at| at.elapsed() >= self.every.unwrap_or(READ_EVERY));
@@ -208,6 +225,7 @@ impl TasksUi {
         let background = Arc::clone(&self.background);
         let busy = Arc::clone(&self.busy);
         let roots = self.roots.clone();
+        let memory = self.walks.reading();
         let started = std::thread::Builder::new()
             .name("fleet-tasks".into())
             .spawn(move || {
@@ -223,6 +241,10 @@ impl TasksUi {
                 let projects = read::read(&sessions, &roots, &mut background.cache);
                 let homes = Arc::clone(&background.cache.homes);
                 background.latest = Some((Arc::new(projects), homes));
+                // One not taken yet stays: the file did not change since.
+                if let Some(memory) = memory.read() {
+                    background.memory = Some(memory);
+                }
                 background.soon = sessions.is_empty();
                 drop(background);
                 wake();

@@ -58,10 +58,17 @@ impl Project {
     }
 }
 
+/// What one task file says: its tasks, and when an agent checked them.
+#[derive(Clone)]
+struct Listed {
+    tasks: Arc<Vec<Task>>,
+    checked: Option<String>,
+}
+
 /// What is kept between two reads.
 #[derive(Default)]
 pub struct Cache {
-    files: HashMap<PathBuf, (SystemTime, Arc<Vec<Task>>)>,
+    files: HashMap<PathBuf, (SystemTime, Listed)>,
     /// The repositories found under the roots, and when they were listed.
     roots: Option<(Vec<String>, Instant, Vec<PathBuf>)>,
     /// The repository of each chat's folder, by `key`.
@@ -109,7 +116,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
         .into_iter()
         .filter_map(|(at, repo)| {
             let (file, modified) = best_copy(&repo)?;
-            let tasks = tasks_of(&file, modified, cache)?;
+            let listed = tasks_of(&file, modified, cache)?;
             Some(Project {
                 name: name_of(&repo),
                 chat_at: chats.get(&at).map_or(0, |(at, _, _)| *at),
@@ -117,8 +124,8 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
                 path: repo,
                 file,
                 modified,
-                checked: None,
-                tasks,
+                checked: listed.checked,
+                tasks: listed.tasks,
             })
         })
         .collect();
@@ -224,18 +231,23 @@ fn next_number_of(file: &Path) -> u32 {
     parse::next_number(&head.join("\n"))
 }
 
-fn tasks_of(file: &Path, modified: SystemTime, cache: &mut Cache) -> Option<Arc<Vec<Task>>> {
-    if let Some((seen, tasks)) = cache.files.get(file) {
+fn tasks_of(file: &Path, modified: SystemTime, cache: &mut Cache) -> Option<Listed> {
+    if let Some((seen, listed)) = cache.files.get(file) {
         if *seen == modified {
-            return Some(Arc::clone(tasks));
+            return Some(listed.clone());
         }
     }
     let bytes = std::fs::read(file).ok()?;
-    let tasks = Arc::new(parse::tasks(&String::from_utf8_lossy(&bytes)));
+    let text = String::from_utf8_lossy(&bytes);
+    let tasks = parse::tasks(&text);
+    let listed = Listed {
+        checked: parse::checked(&text, &tasks),
+        tasks: Arc::new(tasks),
+    };
     cache
         .files
-        .insert(file.to_path_buf(), (modified, Arc::clone(&tasks)));
-    Some(tasks)
+        .insert(file.to_path_buf(), (modified, listed.clone()));
+    Some(listed)
 }
 
 /// The repositories with a task list under the roots, at most `DEPTH`

@@ -194,3 +194,21 @@ fn the_time_in_a_headings_last_brackets_is_taken_out_of_the_title() {
         assert_eq!(title_and_minutes(title), (title, None));
     }
 }
+
+#[test]
+fn the_newest_check_of_the_states_counts() {
+    let of = |text: &str| checked(text, &tasks(text));
+    let head = "# Tasks\n\nUpdated: 2026-12-20. Kept by the skill.\n\n";
+    assert_eq!(
+        of(&format!("{head}### 1. A\n")).as_deref(),
+        Some("2026-12-20")
+    );
+    let list = format!(
+        "{head}### 1. A\n- **State:** Ready. Checked 2026-12-22: open.\n\n\
+         ### 2. B\n- **State:** Ready,\n  with more. Checked 2026-12-22, 21:23: open.\n\
+         - **Why:** Checked 2026-12-30.\n\n### 3. C\n- **State:** Ready. Checked 2026-12-21 evening.\n"
+    );
+    assert_eq!(of(&list).as_deref(), Some("2026-12-22, 21:23"));
+    assert_eq!(of("### 1. A\n- **State:** Checked by hand\n"), None);
+    assert_eq!(of("Updated: \u{434}\u{435}\u{43d}\u{44c} 2026\n"), None);
+}
