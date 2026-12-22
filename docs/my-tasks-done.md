@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 103. See that the old name still finds Fleet (added 2026-12-22, done 2026-12-22): the user says it works; "claudedeck" finds **Open Fleet**.
 - 101. See that a Fleet card closed with × stays closed (added 2026-12-22, done 2026-12-22): the user says it works.
 - 112. Say how I may publish new versions of Fleet (added 2026-12-22, done 2026-12-22): always for Fleet; 0.2.0 is published.
 - 110. Check the small choices of the away run (added 2026-12-22, done 2026-12-22): fine, but Fleet's first start opens its window; story US-009 approved.

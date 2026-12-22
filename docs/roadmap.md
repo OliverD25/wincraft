@@ -176,22 +176,6 @@ first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
 [fleet/relation.md](fleet/relation.md). Fleet has its own
 constitution, adopted 2026-12-22: [fleet/CONSTITUTION.md](fleet/CONSTITUTION.md).
 
-## Stage D1: New name
-
-Status: planned (planned 2026-12-22; all is released; only the creator's test, my-task 103, is left)
-Size: S
-Goal: no public text uses "Claude" as the name of our product.
-Scope:
-- the name is Fleet and the address is `fleet.intellekt.dev` (the creator, 2026-12-22); other agent tools use "Fleet" too, so public texts say "Fleet by intellekt" at first use
-- the app's labels, the README, docs/ui-map.md, the web page and the post draft
-- plain text may still say that the deck works with Claude Code
-- old command names, setting keys and hotkeys keep working
-Done when:
-- ✅ the app, the README, the web page and the post draft use the new name (met 2026-12-22: 0.25.0, https://fleet.intellekt.dev/)
-- ✅ the old page address leads to the new one (met 2026-12-22: 301 from /claudedeck/ and /uk/claudedeck/, live check)
-- the creator's settings, groups and hotkeys still work after the update
-Links: plan [roadmap/stage-D1-new-name.md](roadmap/stage-D1-new-name.md), [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
-
 ## Stage D3: Terminal sessions and Codex
 
 Status: current (planned 2026-12-22; its plan was adjusted to measured facts on 2026-12-22)
@@ -309,6 +293,23 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D1: New name
+
+Status: done, 2026-12-22 (planned 2026-12-22; released in 0.25.0; all 3 points ticked)
+Size: S
+Goal: no public text uses "Claude" as the name of our product.
+Scope:
+- the name is Fleet and the address is `fleet.intellekt.dev` (the creator, 2026-12-22); other agent tools use "Fleet" too, so public texts say "Fleet by intellekt" at first use
+- the app's labels, the README, docs/ui-map.md, the web page and the post draft
+- plain text may still say that the deck works with Claude Code
+- old command names, setting keys and hotkeys keep working
+Done when:
+- ✅ the app, the README, the web page and the post draft use the new name (met 2026-12-22: 0.25.0, https://fleet.intellekt.dev/)
+- ✅ the old page address leads to the new one (met 2026-12-22: 301 from /claudedeck/ and /uk/claudedeck/, live check)
+- ✅ the creator's settings, groups and hotkeys still work after the update (met 2026-12-22: my-tasks 109 parts 1-5 and 103, the creator's word)
+Links: plan [roadmap/stage-D1-new-name.md](roadmap/stage-D1-new-name.md), [Anthropic's rule on names](https://code.claude.com/docs/en/legal-and-compliance)
+Delivered: the deck is called Fleet everywhere people read it; its page is https://fleet.intellekt.dev/, and the old address leads there.
 
 ### Stage D2: Deck engine
 

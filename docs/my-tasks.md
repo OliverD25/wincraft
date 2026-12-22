@@ -13,9 +13,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [109](#t109) | Quit Fleet once; what WinCraft says | 3 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 2 |
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
-| [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 1, after part 7 of 109 |
+| [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
-| [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
@@ -75,37 +74,6 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
-
-</details>
-
-<a id="t103"></a>
-### 103. See that the old name still finds Fleet (about 1 minute)
-
-- **State:** Partly ready: part B, after Fleet is quit. Checked 2026-12-22: parts A, C and D done.
-- **You do:** type the old name in the palette.
-- **Next:** Part B, right after part 7 of task 109
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] Part A: groups, favorites, icons and order are kept (2026-12-22; you said parts 1-5 of task 109 are done, and the log shows 40 groups, 7 favorites and 5 icons)
-- [x] Part C: the taskbar pin (2026-12-22; nothing to do, Fleet is not pinned on this PC)
-- [x] Part D: the old web address leads to the Fleet page (2026-12-22; checked by an agent)
-
-**Part B. The old name still finds it** (Ready to test, while the Fleet app is quit)
-
-- [ ] 1. Press `Alt+Space` and type "claudedeck". Expect: **Open Fleet** is in the
-   list.
-
-**Report:** "103 done", or which part looked wrong.
-
-**Done when:** Parts A, B and D work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** ClaudeDeck is called Fleet from 0.25.0 on. Only the shown name
-  changed. This test shows that nothing of yours was lost. It is the last
-  open point of the rename (roadmap stage D1).
 
 </details>
 
@@ -417,15 +385,14 @@ the top of the page.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 3 minutes)
 
-- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: Fleet's files moved, and its groups, icons, notes and settings are the same as before; WinCraft is not updated yet.
-- **You do:** update both apps and look at your list.
-- **Next:** step 1, right after part 7 of task 109
+- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: Fleet's files moved, and its groups, icons, notes and settings are the same as before; WinCraft's files moved too, with the same content. Only your look at the list is left.
+- **You do:** look at your list in both apps.
+- **Next:** step 2, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft** and press `Enter`.
-   Expect: WinCraft starts again as 0.31.0.
+- [x] 1. WinCraft is on 0.31.0 (2026-12-22; checked by an agent)
 - [ ] 2. While the Fleet app is quit, press `Win+Alt+X`. Expect: WinCraft's list
    opens at its old place, with the same groups, icons, notes and favorites.
 - [x] 3. Fleet 0.5.0 is installed (2026-12-22, 19:27)

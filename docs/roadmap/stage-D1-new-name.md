@@ -1,8 +1,8 @@
 # Stage D1 'New name'
 
-> **Running** · **2 of 3 points met** · `▓▓▓▓▓▓░░░░` 67%
-> **Now:** WinCraft 0.25.0 and the page are live; the creator's test is left.
-> **Blocked by:** [my-task 103](../my-tasks.md)
+> **Done, 2026-12-22** · **3 of 3 points met** · `▓▓▓▓▓▓▓▓▓▓` 100%
+> **Now:** nothing is left.
+> **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | ✅ | the app, the README, the web page and the post draft use the new name | 0.25.0, https://fleet.intellekt.dev/ (2026-12-22) |
 | ✅ | the old page address leads to the new one | 301, `npm run verify` in the site repository (2026-12-22) |
-| 🟡 | the creator's settings, groups and hotkeys still work after the update | the ids are unchanged, checked by tests; the creator's test 103 is left |
+| ✅ | the creator's settings, groups and hotkeys still work after the update | my-tasks 109 parts 1-5 and 103, the creator's word (2026-12-22) |
 
 ---
 
