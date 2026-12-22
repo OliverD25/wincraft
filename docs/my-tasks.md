@@ -3,15 +3,16 @@
 Updated: 2026-12-22. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 114
+Next number: 115
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [109](#t109) | Quit Fleet once, then install 0.2.1 | 5 min | Part 7, step 1 |
+| [109](#t109) | Quit Fleet once, then install 0.3.0 | 5 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 1, right after part 2 of 109 |
+| [114](#t114) | Fleet full screen: the maximize button | 2 min | step 1, right after 113 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
@@ -324,7 +325,7 @@ you saw.
    in the tray again.
 - [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
 
-**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.2.1)
+**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.3.0)
 
 Fleet runs, but it is not installed: its log says that updates need
 `fleet.exe --install` once. So it would stay on 0.1.1.
@@ -394,7 +395,7 @@ the top of the page.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.2.1. Checked 2026-12-22: not checked, only the other PC can show it.
+- **State:** Ready to test, on Fleet 0.3.0. Checked 2026-12-22: not checked, only the other PC can show it.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -430,7 +431,7 @@ the top of the page.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.2.1. Checked 2026-12-22: 0.2.1 is public and works on a test copy; your PC still runs 0.1.1.
+- **State:** Ready to test, on Fleet 0.3.0. Checked 2026-12-22: 0.3.0 is public and works on a test copy; your PC still runs 0.1.1.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -438,7 +439,7 @@ the top of the page.
 **Steps**
 
 - [ ] 1. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.2.1. If Fleet is installed already: right-click its tray icon, click
+   version 0.3.0. If Fleet is installed already: right-click its tray icon, click
    **Check for updates** and install the update there.
 - [ ] 2. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
    the taskbar.
@@ -455,5 +456,42 @@ the top of the page.
 <details><summary>Why and history</summary>
 
 - **Why:** you asked that Fleet has its own icon in the taskbar and in Alt+Tab.
+
+</details>
+
+<a id="t114"></a>
+### 114. Fleet full screen: the maximize button (about 2 minutes)
+
+- **State:** Ready to test, on Fleet 0.3.0. Checked 2026-12-22: 0.3.0 is public and works on a test copy.
+- **You do:** make Fleet full screen and small again, in four ways.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+
+**Steps**
+
+- [ ] 1. Update Fleet: right-click its tray icon and click "Update to v0.3.0". The
+   entry says **Check for updates** while Fleet has not seen the new version yet;
+   that opens a page that finds it, and you install it there. If Fleet is not installed yet, do part 2 of task 109
+   first; it brings the newest version.
+- [ ] 2. Press `Win+Alt+X`. Fleet's window opens. Click the square button at its top
+   right, between minimise and close. Expect: Fleet fills the screen, and the
+   taskbar stays in view.
+- [ ] 3. Click the same button again. Expect: the old size at the old place.
+- [ ] 4. Double-click an empty spot of Fleet's top line. Expect: full screen.
+   Double-click it again. Expect: the old size.
+- [ ] 5. Press `Win+Up`, then `Win+Down`. Expect: full screen, then the old size.
+- [ ] 6. Press `Win+Up`, then `Win+Shift+Left` or `Win+Shift+Right`. Expect: Fleet
+   goes to your other monitor and fills that one.
+
+**Report:** "114 done", or the step that looked wrong.
+
+**Done when:** steps 2 to 6 work.
+
+<details><summary>Why and history</summary>
+
+- **Why:** you asked for a maximize button, so that Fleet can be a full screen
+  app. It is the first step of the two-part window (roadmap stage D8).
+- **Checked by the agent:** the button, a restart, the tray and mini mode. Not
+  tried: the double-click and the keys, because agents do not press keys on your PC.
 
 </details>
