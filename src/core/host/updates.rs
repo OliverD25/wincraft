@@ -140,6 +140,8 @@ pub(super) struct AfterCheck {
     pub(super) answered: bool,
     /// The balloon that says a newer version is there, once per new tag.
     pub(super) notice: Option<String>,
+    /// A click on that balloon installs it.
+    pub(super) click_updates: bool,
     /// Read this version's notes again: the newest release is this one.
     pub(super) reload_notes: bool,
     /// Install the newer version now: Update now started this check.
@@ -218,14 +220,21 @@ impl Updates {
                 log::info!("update check: {} is available", release.tag);
                 self.status = UpdateStatus::Idle;
                 if config.latest != release.tag {
+                    after.click_updates = self.blocked.is_none();
                     after.notice = Some(format!(
-                        "{app} {} is available \u{2014} open About to update",
+                        "{app} {} is available. Click here to {}.",
                         release.tag.trim_start_matches(['v', 'V']),
+                        if after.click_updates {
+                            "update"
+                        } else {
+                            "read about it"
+                        },
                         app = app().name
                     ));
                     config.latest = release.tag.clone();
                 }
                 if report && auto_update {
+                    after.click_updates = false;
                     after.notice = Some(format!(
                         "Updating {app} to {}. It restarts when the new version is in place.",
                         release.tag.trim_start_matches(['v', 'V']),
@@ -390,7 +399,7 @@ impl Host {
             let text = format!("Update to {to} failed, kept {}", app().version);
             log::warn!("{text}; the log above says why");
             self.updates.failed = Some(text.clone());
-            self.update_notice(&text);
+            self.update_notice(&text, BalloonClick::About);
         }
         if flags.scene.update_notice {
             self.show_updated_notice();
@@ -430,6 +439,9 @@ Nothing is downloaded."
             self.updates.auto_update = true;
             self.check_for_updates(true);
         }
+        if flags.update {
+            self.update_asked(None);
+        }
     }
 
     /// The version that started this one waits for this; a clean quit
@@ -452,10 +464,11 @@ Nothing is downloaded."
         }
     }
 
-    /// The palette's "Update WinCraft": choosing it is the consent. It
-    /// checks now and installs a newer release at once, by the same path as
-    /// About's Update now; any other answer is said in a notice.
-    pub(super) fn update_from_palette(&mut self) {
+    /// The palette's "Update WinCraft", or a start with `--update`: choosing
+    /// it is the consent. It checks now and installs a newer release at once,
+    /// by the same path as About's Update now; any other answer is said in a
+    /// notice. `reopen` is where the user was.
+    pub(super) fn update_asked(&mut self, reopen: Option<update::Reopen>) {
         if self.updates.busy {
             log::info!(
                 "update {app}: an update is already running",
@@ -464,13 +477,14 @@ Nothing is downloaded."
             return;
         }
         if let Some(reason) = self.updates.blocked.clone() {
-            self.update_notice(&format!(
+            let text = format!(
                 "This {app} cannot update itself: {reason}",
                 app = app().name
-            ));
+            );
+            self.update_notice(&text, BalloonClick::About);
             return;
         }
-        self.updates.reopen = Some(update::Reopen::Palette);
+        self.updates.reopen = reopen;
         if self.known_release().is_some() {
             self.update_now();
             return;
@@ -511,7 +525,7 @@ Nothing is downloaded."
             return;
         }
         if let Some(reason) = self.updates.blocked.clone() {
-            self.update_notice(&reason);
+            self.update_notice(&reason, BalloonClick::About);
             return;
         }
         let Some(release) = self.known_release() else {
@@ -656,6 +670,7 @@ Nothing is downloaded."
             from: app().version.to_string(),
             to: tag,
             reopen: self.updates.reopen.take(),
+            window: self.only_slot().and_then(|slot| slot.plugin.shown_now()),
         });
         // "Restarting WinCraft…" stays until the new version starts.
         unsafe { KillTimer(self.hwnd, NOTICE_TIMER) };
@@ -708,8 +723,18 @@ Nothing is downloaded."
         }
     }
 
+    /// What the other app's own check found, for "Update Fleet".
+    pub(super) fn look_at_the_other_update(&mut self) {
+        let now = crate::core::other_update::read();
+        if now != self.other_update {
+            self.other_update = now;
+            self.publish();
+        }
+    }
+
     /// The hourly timer: asks GitHub each time it comes round.
     pub(super) fn timed_check(&mut self) {
+        self.look_at_the_other_update();
         unsafe { SetTimer(self.hwnd, UPDATE_TIMER, CHECK_TIMER_MS, None) };
         self.automatic_check(update_timing::Trigger::Timer);
     }
@@ -868,12 +893,12 @@ Nothing is downloaded."
         }
     }
 
-    /// A balloon that opens About when clicked. A test instance only logs
-    /// it: a fake release must never put a notice on the user's screen.
-    pub(super) fn update_notice(&mut self, text: &str) {
+    /// A balloon about updates. A test instance only logs it: a fake
+    /// release must never put a notice on the user's screen.
+    pub(super) fn update_notice(&mut self, text: &str, click: BalloonClick) {
         log::info!("update notice: {text}");
         if !instance::is_test() {
-            self.balloon_click = BalloonClick::About;
+            self.balloon_click = click;
             self.balloon(app().name, text);
         }
     }
@@ -933,7 +958,12 @@ Nothing is downloaded."
             self.updates.installed_notes = release_notes::load(app().version);
         }
         if let Some(text) = after.notice {
-            self.update_notice(&text);
+            let click = if after.click_updates {
+                BalloonClick::Update
+            } else {
+                BalloonClick::About
+            };
+            self.update_notice(&text, click);
         }
         if !after.update_now && !self.updates.busy {
             self.updates.reopen = None;
@@ -1019,9 +1049,13 @@ Nothing is downloaded."
 
     /// Ctrl+Del on the palette's "Update ready" row. Typing "Update
     /// WinCraft" still finds the update with its badge.
-    pub(super) fn hide_update(&mut self, tag: String) {
+    pub(super) fn hide_update(&mut self, command: HostCommand, tag: String) {
         log::info!("the palette hides the update to {tag} until a newer one");
-        self.config.updates.hidden_version = tag;
+        if command == HostCommand::UpdateFleet {
+            self.config.updates.hidden_other = tag;
+        } else {
+            self.config.updates.hidden_version = tag;
+        }
         self.save_config();
         self.publish();
     }

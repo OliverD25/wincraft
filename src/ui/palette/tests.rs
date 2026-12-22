@@ -1981,7 +1981,7 @@ fn ctrl_del_hides_the_row_and_tells_the_host_its_tag() {
         vec![ctrl_key(egui::Key::Delete)],
     );
     let hidden = bridge.host_rx.try_iter().find_map(|request| match request {
-        HostRequest::HideUpdate(tag) => Some(tag),
+        HostRequest::HideUpdate { tag, .. } => Some(tag),
         _ => None,
     });
     assert_eq!(hidden.as_deref(), Some("v0.20.60"));

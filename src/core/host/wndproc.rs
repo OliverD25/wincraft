@@ -391,6 +391,12 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                     Some(BalloonClick::About) => {
                         with_host(|host| host.to_ui.send(UiCommand::ShowSettings(Page::About)));
                     }
+                    Some(BalloonClick::Update) => {
+                        with_host(|host| {
+                            host.updates.reopen = None;
+                            host.update_now();
+                        });
+                    }
                     _ => {}
                 }
                 return 0;
@@ -509,14 +515,14 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
             });
             0
         }
-        // Only from an app that is one plugin; see `quit::show_running`.
+        // The window only from an app that is one plugin; see
+        // `quit::show_running`.
         WM_APP_SHOW => {
             with_host_or_later(hwnd, msg, wparam, lparam, |host| {
-                let only = app().only_plugin().and_then(|id| host.plugins.index_of(id));
-                if let Some(slot) = only.map(|at| &mut host.plugins.slots[at]) {
-                    if slot.enabled {
-                        slot.plugin.on_started_again();
-                    }
+                if wparam == SHOW_UPDATE {
+                    host.update_asked(None);
+                } else if let Some(slot) = host.only_slot() {
+                    slot.plugin.on_started_again();
                 }
             });
             0

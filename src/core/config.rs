@@ -239,6 +239,9 @@ pub struct UpdateConfig {
     /// tag shows again. Empty for none.
     #[serde(default)]
     pub hidden_version: String,
+    /// The same for the other app's update ("Update Fleet").
+    #[serde(default)]
+    pub hidden_other: String,
 }
 
 impl Default for UpdateConfig {
@@ -249,6 +252,7 @@ impl Default for UpdateConfig {
             latest: String::new(),
             download_ahead: true,
             hidden_version: String::new(),
+            hidden_other: String::new(),
         }
     }
 }

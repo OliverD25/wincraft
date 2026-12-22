@@ -40,10 +40,17 @@ impl SearchProvider for Commands {
                 let score = if query.text.is_empty() {
                     0
                 } else {
-                    let label = fuzzy::score_command(&query.text, &entry.group, &entry.label);
-                    let words = fuzzy::score_words(&query.text, &entry.words);
-                    label.max(words)?
+                    score(&query.text, entry)?
                 };
+                // "update" fits both apps, and "Update Fleet" is the shorter
+                // name: this app's own update still comes first.
+                let own = context
+                    .commands
+                    .iter()
+                    .find(|own| own.id == CommandId::Host(HostCommand::UpdateWinCraft))
+                    .filter(|_| entry.id == CommandId::Host(HostCommand::UpdateFleet))
+                    .and_then(|own| self::score(&query.text, own));
+                let score = own.map_or(score, |own| score.min(own - 1));
                 let action = match (&entry.plugin, entry.disabled) {
                     (Some(plugin), true) => Action::OpenPlugin(plugin.clone()),
                     _ => Action::Command(entry.id),
@@ -77,6 +84,11 @@ impl SearchProvider for Commands {
             })
             .collect()
     }
+}
+
+fn score(text: &str, entry: &PaletteEntry) -> Option<i32> {
+    let label = fuzzy::score_command(text, &entry.group, &entry.label);
+    label.max(fuzzy::score_words(text, &entry.words))
 }
 
 /// The same for a command across restarts and whatever order the plugins
@@ -323,10 +335,11 @@ mod tests {
     }
 
     #[test]
-    fn typing_upd_finds_the_one_update_command() {
+    fn typing_upd_finds_the_updates_and_wincrafts_own_first() {
         let commands = [
             host_entry(HostCommand::OpenSettings, "WinCraft", "Open settings"),
             host_entry(HostCommand::UpdateWinCraft, "WinCraft", "Update WinCraft"),
+            host_entry(HostCommand::UpdateFleet, "WinCraft", "Update Fleet"),
         ];
         let context = Context {
             commands: &commands,
@@ -341,8 +354,15 @@ mod tests {
         assert!(has(&mut router, None, "update", "Update WinCraft"));
         let found = router.search(Some("!"), "upd", &context);
         let titles: Vec<&str> = found.items.iter().map(|item| item.title.as_str()).collect();
-        assert_eq!(titles, ["Update WinCraft"]);
-        assert!(!titles.contains(&"Open settings"));
+        assert_eq!(titles, ["Update WinCraft", "Update Fleet"]);
+        for text in ["update", "up"] {
+            let found = router.search(None, text, &context);
+            assert_eq!(found.items[0].title, "Update WinCraft", "{text}");
+        }
+        for text in ["update fleet", "fleet"] {
+            let found = router.search(None, text, &context);
+            assert_eq!(found.items[0].title, "Update Fleet", "{text}");
+        }
     }
 
     #[test]

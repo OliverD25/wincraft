@@ -288,6 +288,9 @@ pub struct WindowFrame {
     /// For the requests only the host thread can do, such as bringing the
     /// window to the front right after a hotkey.
     pub to_host: std::sync::Arc<HostChannel>,
+    /// A newer version, "0.6.0", for a window with an update button
+    /// (`HostRequest::UpdateFromWindow`); None when there is nothing to offer.
+    pub update: Option<String>,
 }
 
 pub struct HostContext<'a> {
@@ -526,6 +529,16 @@ pub trait WinCraftPlugin {
     /// The app that is this plugin alone was started a second time: show
     /// its window.
     fn on_started_again(&mut self) {}
+
+    /// The app that is this plugin alone restarts for an update: what
+    /// `show_again` needs to show its window as it is now. None when the
+    /// window does not show.
+    fn shown_now(&self) -> Option<String> {
+        None
+    }
+
+    /// The start after that update, with what `shown_now` said.
+    fn show_again(&mut self, _what: &str) {}
 
     /// What the plugin was called before, split by spaces. The palette and
     /// the settings search find all of it by these words too, without

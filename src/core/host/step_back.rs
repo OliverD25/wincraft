@@ -160,6 +160,7 @@ impl Host {
 
     /// `look_for_the_other_app`, for a host that already shows itself.
     fn other_app_changed(&mut self) {
+        self.look_at_the_other_update();
         if self.look_for_the_other_app() {
             self.show_warnings();
             self.publish();

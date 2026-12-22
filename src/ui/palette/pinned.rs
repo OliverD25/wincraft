@@ -30,6 +30,10 @@ pub fn scene_select_update() -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PinnedUpdate {
     pub row: ResultItem,
+    /// What updates: "WinCraft", or "Fleet" when WinCraft has no update.
+    pub name: &'static str,
+    /// The command that updates it.
+    pub command: HostCommand,
     /// The release tag, such as "v0.20.60"; Ctrl+Del hides this one.
     pub tag: String,
     /// "0.20.60".
@@ -48,20 +52,65 @@ pub struct PinnedUpdate {
 }
 
 /// The pinned row when it belongs on screen: a newer release is known,
-/// this copy can update itself, and the user did not hide that release.
+/// this copy can update itself, and the user did not hide that release. One
+/// row at a time: this app's own update comes before the other app's.
 pub fn pinned_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
+    own_update(snapshot).or_else(|| other_update(snapshot))
+}
+
+fn own_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
     let view = &snapshot.update;
     let release = view.available.as_ref()?;
     if view.blocked.is_some() || view.hidden {
         return None;
     }
-    let version = release.tag.trim_start_matches(['v', 'V']).to_string();
-    let current = snapshot.version.clone();
-    let entry = snapshot
-        .commands
-        .iter()
-        .find(|entry| entry.id == CommandId::Host(HostCommand::UpdateWinCraft));
-    let shortcut = entry
+    Some(pinned(
+        snapshot,
+        PinnedUpdate {
+            row: ResultItem::default(),
+            name: app().name,
+            command: HostCommand::UpdateWinCraft,
+            tag: release.tag.clone(),
+            version: release.tag.trim_start_matches(['v', 'V']).to_string(),
+            current: snapshot.version.clone(),
+            notes: release.notes.clone(),
+            page: release.page.clone(),
+            downloaded: view.downloaded,
+            found: view.last_check,
+            shortcut: None,
+        },
+    ))
+}
+
+fn other_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
+    let other = snapshot.other_update.as_ref()?;
+    let new = other.newer.as_ref()?;
+    if snapshot.other_update_hidden {
+        return None;
+    }
+    Some(pinned(
+        snapshot,
+        PinnedUpdate {
+            row: ResultItem::default(),
+            name: other.name,
+            command: HostCommand::UpdateFleet,
+            tag: new.tag.clone(),
+            version: new.tag.trim_start_matches(['v', 'V']).to_string(),
+            current: other.installed.clone(),
+            notes: String::new(),
+            page: new.page.clone(),
+            downloaded: new.downloaded,
+            found: new.found,
+            shortcut: None,
+        },
+    ))
+}
+
+/// Fills in the row and the shortcut from the update's command.
+fn pinned(snapshot: &UiSnapshot, mut update: PinnedUpdate) -> PinnedUpdate {
+    let command = CommandId::Host(update.command);
+    let entry = snapshot.commands.iter().find(|entry| entry.id == command);
+    update.shortcut = entry
         .filter(|entry| !entry.shortcut_id.is_empty())
         .map(|entry| Choice {
             label: "Change hotkey\u{2026}".to_string(),
@@ -70,20 +119,20 @@ pub fn pinned_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
                 label: entry.label.clone(),
             },
         });
-    let subtitle = first_line(&release.notes).unwrap_or_else(|| {
+    let subtitle = first_line(&update.notes).unwrap_or_else(|| {
         format!(
-            "You have {current} \u{b7} {app} restarts after it",
-            app = app().name
+            "You have {} \u{b7} {} restarts after it",
+            update.current, update.name
         )
     });
-    let row = ResultItem {
+    update.row = ResultItem {
         group: UPDATE_GROUP.to_string(),
-        title: format!("Update {app} to {version}", app = app().name),
+        title: format!("Update {} to {}", update.name, update.version),
         subtitle,
         icon: IconRef::None,
         enter: Some(Choice {
             label: "Update now".to_string(),
-            action: Action::Command(CommandId::Host(HostCommand::UpdateWinCraft)),
+            action: Action::Command(command),
         }),
         badge: Some("New".to_string()),
         keys: entry
@@ -92,17 +141,7 @@ pub fn pinned_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
         provider: "update".to_string(),
         ..Default::default()
     };
-    Some(PinnedUpdate {
-        row,
-        tag: release.tag.clone(),
-        version,
-        current,
-        notes: release.notes.clone(),
-        page: release.page.clone(),
-        downloaded: view.downloaded,
-        found: view.last_check,
-        shortcut,
-    })
+    update
 }
 
 impl PinnedUpdate {
@@ -113,14 +152,14 @@ impl PinnedUpdate {
             format!(
                 "Already downloaded and checked. Restarts {app}. \
                  If it does not start properly, {current} comes back.",
-                app = app().name
+                app = self.name
             )
         } else {
             format!(
                 "Downloads {}, checks it and restarts {app}. \
                  If it does not start properly, {current} comes back.",
                 self.version,
-                app = app().name
+                app = self.name
             )
         }
     }
@@ -214,6 +253,7 @@ fn plain(line: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::other_update::{Newer, OtherUpdate};
     use crate::core::ui_bridge::{NewRelease, PaletteEntry, UpdateView};
 
     fn snapshot(notes: &str) -> UiSnapshot {
@@ -230,6 +270,37 @@ mod tests {
             },
             ..UiSnapshot::default()
         }
+    }
+
+    #[test]
+    fn fleets_update_has_the_row_when_wincraft_has_none() {
+        let mut both = snapshot("");
+        both.other_update = Some(OtherUpdate {
+            name: "Fleet",
+            installed: "0.6.0".to_string(),
+            newer: Some(Newer {
+                tag: "v0.6.1".to_string(),
+                ..Newer::default()
+            }),
+        });
+        assert_eq!(pinned_update(&both).unwrap().name, "WinCraft");
+        both.update.available = None;
+        let fleet = pinned_update(&both).unwrap();
+        assert_eq!(fleet.row.title, "Update Fleet to 0.6.1");
+        assert_eq!(
+            fleet.row.subtitle,
+            "You have 0.6.0 \u{b7} Fleet restarts after it"
+        );
+        assert_eq!(
+            fleet.row.enter.as_ref().map(|choice| &choice.action),
+            Some(&Action::Command(CommandId::Host(HostCommand::UpdateFleet)))
+        );
+        assert!(fleet.description().contains("restarts Fleet"));
+        both.other_update_hidden = true;
+        assert_eq!(pinned_update(&both), None);
+        both.other_update_hidden = false;
+        both.other_update.as_mut().unwrap().newer = None;
+        assert_eq!(pinned_update(&both), None, "Fleet is up to date");
     }
 
     #[test]

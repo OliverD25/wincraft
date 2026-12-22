@@ -584,3 +584,68 @@ fn the_header_counts_and_the_seven_buttons() {
         "the counts that do not fit are left out"
     );
 }
+
+/// "Update to 0.6.0" shows only while there is one, and gives way to the
+/// counts step by step.
+#[test]
+fn the_update_button_shows_what_fits_beside_the_counts() {
+    let counts = vec![
+        (Mark::NeedsApproval, 2),
+        (Mark::AsksYou, 1),
+        (Mark::Working, 3),
+        (Mark::DoneNotSeen, 4),
+    ];
+    let draw = |width: f32, update: Option<&str>, click: bool| {
+        let mut screen = Screen::sized(ThemeChoice::Dark, vec2(width, 200.0));
+        let tokens = screen.tokens();
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(width, header::HEIGHT));
+        let mut hit = None;
+        let mut frame = |ui: &mut egui::Ui| {
+            let mut quick = crate::plugins::fleet::quick::Quick::default();
+            quick.update = update.map(str::to_string);
+            let settings = Settings::default();
+            let window = Default::default();
+            hit = header::show(ui, rect, &counts, &settings, &tokens, &mut quick, window).or(hit);
+        };
+        let painted = screen.settle(&mut frame);
+        if click {
+            let gear_left = width - 4.0 - 7.0 * 25.0 + 3.0;
+            screen.click(
+                pos2(gear_left - 8.0 - 11.0, header::HEIGHT / 2.0),
+                &mut frame,
+            );
+        }
+        for (_, count) in &counts {
+            assert!(
+                painted.has(&count.to_string()),
+                "{width}: {:?}",
+                painted.texts
+            );
+        }
+        let words = painted.texts.iter().map(|text| format!("{text:?}"));
+        let words = words
+            .filter(|text| text.contains("Update"))
+            .collect::<String>();
+        (words, hit)
+    };
+    assert_eq!(
+        draw(1463.0, None, true),
+        (String::new(), None),
+        "up to date"
+    );
+    let (words, hit) = draw(1463.0, Some("0.6.0"), true);
+    assert!(words.contains("Update to 0.6.0"), "{words}");
+    assert_eq!(hit, Some(Click::Update));
+    let (words, hit) = draw(390.0, Some("0.6.0"), true);
+    assert!(
+        words.contains("Update") && !words.contains("0.6.0"),
+        "{words}"
+    );
+    assert_eq!(hit, Some(Click::Update));
+    let (words, hit) = draw(360.0, Some("0.6.0"), true);
+    assert_eq!(
+        (words.as_str(), hit),
+        ("", Some(Click::Update)),
+        "the arrow"
+    );
+}

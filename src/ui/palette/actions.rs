@@ -69,7 +69,10 @@ pub enum Run {
     /// Marks or unmarks the window.
     Mark,
     /// Ctrl+Del on the "Update ready" row: hides that release tag.
-    HideUpdate(String),
+    HideUpdate {
+        command: HostCommand,
+        tag: String,
+    },
     /// Enter on "N more windows": the nested list shows them all.
     Expand,
 }
@@ -233,9 +236,7 @@ pub fn update_actions(update: &PinnedUpdate) -> Vec<RowAction> {
             Key::Enter,
             "Update now",
             "Update",
-            Run::Action(Action::Command(CommandId::Host(
-                HostCommand::UpdateWinCraft,
-            ))),
+            Run::Action(Action::Command(CommandId::Host(update.command))),
         ),
         RowAction::new(
             Key::CtrlO,
@@ -253,7 +254,10 @@ pub fn update_actions(update: &PinnedUpdate) -> Vec<RowAction> {
             Key::CtrlDelete,
             "Hide until next version",
             "Hide until next version",
-            Run::HideUpdate(update.tag.clone()),
+            Run::HideUpdate {
+                command: update.command,
+                tag: update.tag.clone(),
+            },
         )
         .footer_only(),
     );

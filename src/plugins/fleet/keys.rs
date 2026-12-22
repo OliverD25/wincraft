@@ -123,6 +123,11 @@ pub fn right_part_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     !busy(ui, state, menu_was_open) && ui.ctx().input(|i| ctrl_pressed(&i.events, Key::E))
 }
 
+/// Ctrl+U this frame, read the same way: install the newer version.
+pub fn update_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
+    !busy(ui, state, menu_was_open) && ui.ctx().input(|i| ctrl_pressed(&i.events, Key::U))
+}
+
 /// The lines that can be picked, top to bottom.
 pub fn picks(lines: &[Line]) -> Vec<Pick> {
     lines

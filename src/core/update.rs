@@ -58,6 +58,13 @@ pub const UPDATE_FAILED: &str = "--update-failed";
 /// Given after either of those, only when the user started the update from
 /// the palette or from About: `--reopen palette` or `--reopen about`.
 pub const REOPEN: &str = "--reopen";
+/// Given after either of those by an app that is one plugin, when its window
+/// was open: `--reopen-window <what the plugin said>`.
+pub const REOPEN_WINDOW: &str = "--reopen-window";
+/// Checks now and installs a newer version at once: the running copy does
+/// it, and this process starts as usual when none runs. "Update Fleet" in
+/// WinCraft's palette gives it (`core::other_update`).
+pub const UPDATE: &str = "--update";
 
 /// What the user was looking at when they started an update, so the next
 /// start can open it again. An unattended update or the tray menu has none.
@@ -92,12 +99,16 @@ pub fn reopen_at_start(started_by_update: bool, word: Option<&str>) -> Option<Re
 }
 
 /// The arguments the next process starts with: what started it, the version
-/// that goes with it, and where to reopen.
-fn start_args(flag: &str, version: &str, reopen: Option<Reopen>) -> Vec<String> {
+/// that goes with it, and what to reopen.
+fn start_args(flag: &str, version: &str, plan: &Handover) -> Vec<String> {
     let mut args = vec![flag.to_string(), version.to_string()];
-    if let Some(reopen) = reopen {
+    if let Some(reopen) = plan.reopen {
         args.push(REOPEN.to_string());
         args.push(reopen.word().to_string());
+    }
+    if let Some(window) = &plan.window {
+        args.push(REOPEN_WINDOW.to_string());
+        args.push(window.clone());
     }
     args
 }
@@ -512,6 +523,9 @@ pub struct Handover {
     /// Opened again by whichever version runs next, the new one or, after a
     /// rollback, the old one: the user is waiting for it either way.
     pub reopen: Option<Reopen>,
+    /// The window of the app's only plugin was open: what the plugin wants
+    /// to hear to show it as it was (`WinCraftPlugin::shown_now`).
+    pub window: Option<String>,
 }
 
 static PENDING: Mutex<Option<Handover>> = Mutex::new(None);
@@ -561,7 +575,7 @@ pub fn hand_over(
     wait: Duration,
 ) -> Outcome {
     let exe = plan.dir.join(&*EXE_NAME);
-    let reason = match launcher.start(&exe, &start_args(UPDATED_FROM, &plan.from, plan.reopen)) {
+    let reason = match launcher.start(&exe, &start_args(UPDATED_FROM, &plan.from, plan)) {
         Err(err) => format!("{} did not start: {err}", plan.to),
         Ok(mut started) => match started.wait(wait) {
             Waited::Healthy => return Outcome::Healthy,
@@ -581,7 +595,7 @@ pub fn hand_over(
             }
         },
     };
-    let again = start_args(UPDATE_FAILED, &plan.to, plan.reopen);
+    let again = start_args(UPDATE_FAILED, &plan.to, plan);
     if let Err(err) = swap_back(&plan.dir, files) {
         // Better the old version from its odd name than no WinCraft at all.
         let old = plan.dir.join(&*OLD_EXE);
@@ -1164,6 +1178,7 @@ mod tests {
             from: "0.16.0".to_string(),
             to: "v0.17.0".to_string(),
             reopen: None,
+            window: None,
         }
     }
 
@@ -1207,6 +1222,23 @@ mod tests {
                 [format!("wincraft.exe --updated-from 0.16.0{tail}")]
             );
         }
+    }
+
+    #[test]
+    fn a_window_that_was_open_comes_back_in_whichever_version_runs_next() {
+        let mut launcher = FakeLauncher::new(vec![Ok((None, Some(2))), Ok((None, None))]);
+        let plan = Handover {
+            window: Some("chat-1".to_string()),
+            ..plan()
+        };
+        hand_over(&plan, &mut launcher, &mut swapped(), HANDOVER_WAIT);
+        assert_eq!(
+            launcher.started,
+            [
+                "wincraft.exe --updated-from 0.16.0 --reopen-window chat-1",
+                "wincraft.exe --update-failed v0.17.0 --reopen-window chat-1"
+            ]
+        );
     }
 
     #[test]

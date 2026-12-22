@@ -144,7 +144,7 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
             Some(kept) => place::apply(state.window, kept),
             None => window_place::centre_on_cursor_monitor(state.window as HWND),
         }
-        state.focus_wanted = true;
+        state.focus_wanted = !std::mem::take(&mut state.no_keyboard);
     }
 }
 

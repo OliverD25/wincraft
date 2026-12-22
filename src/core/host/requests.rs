@@ -18,7 +18,14 @@ impl Host {
             }
             CommandId::Host(HostCommand::OpenConfig) => open_in_notepad(&config::config_path()),
             CommandId::Host(HostCommand::OpenLog) => open_in_notepad(&config::log_path()),
-            CommandId::Host(HostCommand::UpdateWinCraft) => self.update_from_palette(),
+            CommandId::Host(HostCommand::UpdateWinCraft) => {
+                self.update_asked(Some(update::Reopen::Palette))
+            }
+            CommandId::Host(HostCommand::UpdateFleet) => {
+                if let Err(reason) = crate::core::other_update::start() {
+                    self.update_notice(&reason, BalloonClick::Nothing);
+                }
+            }
             CommandId::Host(HostCommand::DetailedLog) => {
                 self.set_detailed_log(!crate::core::detailed::on());
                 self.save_config();
@@ -145,6 +152,7 @@ impl Host {
     /// check when the last one is old. Its answer shows from the next
     /// opening, since the palette keeps what it saw when it opened.
     pub(super) fn palette_opened(&mut self) {
+        self.look_at_the_other_update();
         self.send_toggle_states();
         self.automatic_check(update_timing::Trigger::PaletteOpen);
     }
@@ -360,12 +368,16 @@ impl Host {
                 self.save_config();
                 self.publish();
             }
-            HostRequest::HideUpdate(tag) => self.hide_update(tag),
+            HostRequest::HideUpdate { command, tag } => self.hide_update(command, tag),
             HostRequest::CheckForUpdates => self.check_for_updates(true),
             HostRequest::UpdateNow => {
                 if !self.updates.busy && self.updates.blocked.is_none() {
                     self.updates.reopen = Some(update::Reopen::About);
                 }
+                self.update_now();
+            }
+            HostRequest::UpdateFromWindow => {
+                self.updates.reopen = None;
                 self.update_now();
             }
             HostRequest::CancelUpdate => {

@@ -99,6 +99,16 @@ pub fn run(timeout: Duration) -> Outcome {
 /// one to show its window. The user started this process, so it may pass on
 /// the right to come to the front.
 pub fn show_running() {
+    tell_running(host::SHOW_WINDOW);
+}
+
+/// A start with `--update` while this app runs: the running one checks and
+/// updates itself.
+pub fn update_running() {
+    tell_running(host::SHOW_UPDATE);
+}
+
+fn tell_running(what: usize) {
     let class = wide(&instance::name(host::CLASS_NAME));
     let hwnd = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
     if hwnd.is_null() {
@@ -108,7 +118,7 @@ pub fn show_running() {
     unsafe {
         GetWindowThreadProcessId(hwnd, &mut pid);
         AllowSetForegroundWindow(pid);
-        PostMessageW(hwnd, host::WM_APP_SHOW, 0, 0);
+        PostMessageW(hwnd, host::WM_APP_SHOW, what, 0);
     }
 }
 

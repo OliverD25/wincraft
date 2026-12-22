@@ -38,6 +38,7 @@ use crate::core::attention::Attention;
 use crate::core::config::{Config, PluginConfig, UpdateConfig, DEFAULT_PALETTE_HOTKEY};
 use crate::core::hotkeys::Shortcut;
 use crate::core::open_timing::{self, OpenStep};
+use crate::core::other_update::OtherUpdate;
 use crate::core::registry;
 use crate::core::shortcuts::{self, FirstPress};
 use crate::core::traits::{
@@ -185,6 +186,10 @@ pub const PLUGIN_POST: u32 = WM_APP + 30;
 const WM_APP_AGENT: u32 = WM_APP + 31;
 /// Posted by a second start of an app that is one plugin: show its window.
 pub const WM_APP_SHOW: u32 = WM_APP + 32;
+/// Its `wparam`: show the window, or check now and update. A version from
+/// before 0.32.0 (Fleet 0.6.0) shows the window for either.
+pub const SHOW_WINDOW: usize = 0;
+pub const SHOW_UPDATE: usize = 1;
 /// The other app of ours started or ended; see `step_back`. Between two
 /// processes that may be of two versions, so its number stays.
 const WM_APP_OTHER: u32 = WM_APP + 33;
@@ -263,6 +268,8 @@ struct Host {
     reveal: taskbar_number::Reveal,
     reveal_line: String,
     updates: Updates,
+    /// The installed Fleet and what its own check found.
+    other_update: Option<OtherUpdate>,
     /// The "Updated to" panel while it is on screen.
     update_notice: Option<UpdateNotice>,
     /// Why this copy leaves the logon task alone, worked out once at start.
@@ -303,6 +310,8 @@ enum WinDigit {
 enum BalloonClick {
     Detector,
     About,
+    /// Installs the newer version the balloon names.
+    Update,
     Nothing,
 }
 
@@ -319,6 +328,11 @@ pub struct StartupFlags {
     /// `--reopen palette|about`, given with either of those: the surface the
     /// user started the update from.
     pub reopen: Option<update::Reopen>,
+    /// `--reopen-window <text>`, given with either of those: the only
+    /// plugin's window was open.
+    pub reopen_window: Option<String>,
+    /// `--update`: check now and install a newer version at once.
+    pub update: bool,
     /// `--restarted`: Windows started WinCraft again after an installer
     /// closed it.
     pub restarted: bool,
@@ -499,6 +513,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         reveal: taskbar_number::Reveal::default(),
         reveal_line: String::new(),
         updates: Updates::default(),
+        other_update: None,
         update_notice: None,
         autostart_note: autostart::hands_off_note(),
         shortcut_keys: Vec::new(),
@@ -575,6 +590,13 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         show_palette();
     } else if flags.reopen == Some(update::Reopen::Palette) {
         reopen_palette_when_ready(hwnd);
+    }
+    if let Some(what) = &flags.reopen_window {
+        with_host(|host| {
+            if let Some(slot) = host.only_slot() {
+                slot.plugin.show_again(what);
+            }
+        });
     }
     if let Some(text) = flags.scene.palette_query.filter(|text| !text.is_empty()) {
         with_host(|host| host.to_ui.send(UiCommand::TypeInPalette(text)));

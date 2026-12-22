@@ -12,9 +12,9 @@ use std::sync::{Arc, Mutex};
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, IsWindowVisible, KillTimer, SetTimer, SetWindowLongPtrW, SetWindowPos,
-    ShowWindow, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNA, WM_TIMER,
+    GetWindowLongPtrW, IsIconic, IsWindowVisible, KillTimer, SetTimer, SetWindowLongPtrW,
+    SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOWNA, WM_TIMER,
 };
 
 use crate::core::plugin_tray::OwnTray;
@@ -35,6 +35,9 @@ use rules::*;
 
 /// The host-thread timer that reads while the window is not shown.
 const TIMER_ID: usize = 0xC1A0_DEC1;
+
+/// What a restart hears in place of a chat's id when none was picked.
+pub const NO_CHAT: &str = "none";
 
 /// What the window and the plugin share about living in the tray.
 #[derive(Default)]
@@ -192,6 +195,25 @@ impl Fleet {
         match self.shared.lock() {
             Ok(shared) => menu(shown(&shared), shared.settings.mini, super::is_the_app()),
             Err(_) => Vec::new(),
+        }
+    }
+
+    /// Whether the user sees the window: open, not in the tray and not
+    /// minimised.
+    pub(super) fn window_shows(&self) -> bool {
+        if !self.shared.lock().is_ok_and(|shared| shown(&shared)) {
+            return false;
+        }
+        let window = self.home.state.lock().map_or(0, |state| state.window);
+        window == 0 || unsafe { IsIconic(window as HWND) } == 0
+    }
+
+    /// The id of the chat picked in the list, else `NO_CHAT`.
+    pub(super) fn picked_id(&self) -> String {
+        let state = self.home.state.lock();
+        match state.as_ref().map(|state| &state.selected) {
+            Ok(Some(window::Pick::Chat(id))) => id.clone(),
+            _ => NO_CHAT.to_string(),
         }
     }
 

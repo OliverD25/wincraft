@@ -1,10 +1,14 @@
 //! The 26 px header, as on the design page: the counts of the statuses
 //! that have chats, the quick settings gear (it holds "Only open
-//! windows"), the pin for stay on top, and the mini mode, right part,
+//! windows"), the update button while a newer Fleet is known, the pin for stay on top, and the mini mode, right part,
 //! minimize, maximize and close buttons. The rest of it drags the window, and a
 //! double-click there maximizes it.
 
-use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Shape, Stroke, StrokeKind, Ui};
+use std::sync::Arc;
+
+use egui::{
+    pos2, vec2, Color32, Galley, Painter, Rangef, Rect, Sense, Shape, Stroke, StrokeKind, Ui,
+};
 
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
@@ -29,9 +33,16 @@ const CLOSE_TIP: &str = "Close";
 pub const SHOW_RIGHT_TIP: &str = "Show the right part";
 pub const HIDE_RIGHT_TIP: &str = "Hide the right part";
 pub const RIGHT_KEYS: &str = "Ctrl+E";
+pub const UPDATE_KEY: &str = "Ctrl+U";
+const UPDATE_SHORT: &str = "Update";
 pub const MINIMIZE_TIP: &str = "Minimize";
 pub const MAXIMIZE_TIP: &str = "Maximize";
 pub const RESTORE_TIP: &str = "Restore";
+
+/// The update button and its row in the quick settings.
+pub fn update_text(version: &str) -> String {
+    format!("Update to {version}")
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Click {
@@ -43,6 +54,8 @@ pub enum Click {
     Minimize,
     /// Maximize, or back to the old size.
     Maximize,
+    /// Install the newer version now.
+    Update,
     Close,
 }
 
@@ -102,8 +115,19 @@ pub fn show(
         .collect();
     let width = marks::width(settings.mark).max(marks::SIZE);
     let mut x = rect.left() + PAD_LEFT;
+    let counts_end = numbers
+        .iter()
+        .fold(x, |x, number| x + width + COUNT_GAP + number.size().x + GAP);
+    let update = quick.update.as_deref().map(|version| {
+        let room = Rangef::new(counts_end, gear.left() - GAP);
+        UpdateButton::new(&painter, version, room, middle, tokens)
+    });
+    let counts_right = update
+        .as_ref()
+        .map_or(gear.left(), |update| update.rect.left())
+        - GAP;
     for ((mark, _), number) in counts.iter().zip(numbers) {
-        if x + width + COUNT_GAP + number.size().x > gear.left() - GAP {
+        if x + width + COUNT_GAP + number.size().x > counts_right {
             break;
         }
         let style = match settings.mark {
@@ -126,6 +150,12 @@ pub fn show(
     }
 
     let mut clicked = drag.double_clicked().then_some(Click::Maximize);
+
+    if let Some(update) = update {
+        if update.show(ui, &painter, tokens) {
+            clicked = Some(Click::Update);
+        }
+    }
 
     quick.gear = Some(gear);
     let gear_response = ui
@@ -230,6 +260,70 @@ pub fn show(
         clicked = Some(Click::Close);
     }
     clicked
+}
+
+/// "Update to 0.6.0" left of the gear, in the accent. In a narrow window
+/// it is only "Update", then only an arrow, so the counts keep their room.
+struct UpdateButton {
+    rect: Rect,
+    words: Option<Arc<Galley>>,
+    tip: String,
+}
+
+impl UpdateButton {
+    const PAD: f32 = 8.0;
+
+    /// `room` is from the end of the counts to the button's right side.
+    fn new(painter: &Painter, version: &str, room: Rangef, middle: f32, tokens: &Tokens) -> Self {
+        let long = update_text(version);
+        let fits = |words: &str| {
+            let words =
+                painter.layout_job(text::job(words, theme::regular(SMALL), tokens.accent, None));
+            (words.size().x + 2.0 * Self::PAD <= room.max - room.min).then_some(words)
+        };
+        let words = fits(&long).or_else(|| fits(UPDATE_SHORT));
+        let width = words
+            .as_ref()
+            .map_or(BUTTON.x, |words| words.size().x + 2.0 * Self::PAD);
+        let left_top = pos2(room.max - width, middle - BUTTON.y / 2.0);
+        Self {
+            rect: Rect::from_min_size(left_top, vec2(width, BUTTON.y)),
+            words,
+            tip: format!("{long} ({UPDATE_KEY})"),
+        }
+    }
+
+    /// Draws it and says whether it was clicked.
+    fn show(self, ui: &Ui, painter: &Painter, tokens: &Tokens) -> bool {
+        let response = ui
+            .interact(self.rect, ui.id().with("fleet-update"), Sense::click())
+            .on_hover_text(self.tip);
+        let fill = if response.hovered() {
+            tokens.accent_tint
+        } else {
+            Color32::TRANSPARENT
+        };
+        let stroke = Stroke::new(1.0, tokens.accent);
+        painter.rect(self.rect, 4.0, fill, stroke, StrokeKind::Inside);
+        match self.words {
+            Some(words) => {
+                let at = self.rect.center() - words.size() / 2.0;
+                painter.galley(at, words, Color32::PLACEHOLDER);
+            }
+            None => paint_arrow(painter, self.rect, tokens),
+        }
+        response.clicked()
+    }
+}
+
+/// An arrow down onto a line, for the update button without words.
+fn paint_arrow(painter: &Painter, rect: Rect, tokens: &Tokens) {
+    let c = rect.center();
+    let stroke = Stroke::new(1.3, tokens.accent);
+    painter.line_segment([c + vec2(0.0, -5.0), c + vec2(0.0, 2.0)], stroke);
+    painter.line_segment([c + vec2(-3.0, -1.0), c + vec2(0.0, 2.0)], stroke);
+    painter.line_segment([c + vec2(3.0, -1.0), c + vec2(0.0, 2.0)], stroke);
+    painter.line_segment([c + vec2(-4.0, 5.0), c + vec2(4.0, 5.0)], stroke);
 }
 
 /// The small switch of the design: 24 x 13, the knob on the right and the

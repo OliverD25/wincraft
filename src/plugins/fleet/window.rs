@@ -118,6 +118,9 @@ pub(super) struct DeckUi {
     pub window: isize,
     pub(super) placed: bool,
     pub(super) focus_wanted: bool,
+    /// The window comes back after an update: its first show does not take
+    /// the keyboard.
+    pub(super) no_keyboard: bool,
     /// Hidden until it is in its place, then covered until it has drawn.
     pub(super) reveal: Reveal,
     pub(super) closed: bool,
@@ -212,6 +215,8 @@ pub struct DeckWindow {
     /// The pin and the mini mode as read last, for a frame whose locks
     /// were busy: a changed builder would move or resize the window.
     look: (bool, bool),
+    /// The newer version it offers to install.
+    update: Option<String>,
 }
 
 impl DeckWindow {
@@ -220,6 +225,7 @@ impl DeckWindow {
             shared,
             state,
             look: (true, false),
+            update: None,
         }
     }
 }
@@ -242,6 +248,7 @@ impl PluginWindow for DeckWindow {
         };
         let by_hotkey = shared.by_hotkey.take();
         let keep_open = std::mem::take(&mut shared.keep_open);
+        let after_update = std::mem::take(&mut shared.after_update);
         if let Ok(mut state) = self.state.lock() {
             if tray_home::open_asked(&mut shared, &mut state) {
                 return;
@@ -256,7 +263,9 @@ impl PluginWindow for DeckWindow {
                 if state.window != 0 && unsafe { IsIconic(state.window as HWND) } != 0 {
                     reveal::restore(&mut state);
                 }
-                state.focus_wanted = true;
+                // The user may work elsewhere by now, so the keyboard stays there.
+                state.focus_wanted = !after_update;
+                state.no_keyboard = after_update;
             }
             if let Some(id) = shared.pick_wanted.take() {
                 state.selected = Some(Pick::Chat(id));
@@ -293,6 +302,11 @@ impl PluginWindow for DeckWindow {
             }
             self.look = look;
         }
+        if self.update != frame.update {
+            self.update.clone_from(&frame.update);
+            ctx.request_repaint_of(viewport_id());
+        }
+        let update = self.update.clone();
         let (on_top, mini) = self.look;
         // No window level here: `keep_level` sets it without the blink a
         // level change through winit causes.
@@ -322,6 +336,7 @@ impl PluginWindow for DeckWindow {
                 state.page.let_go();
                 return;
             }
+            state.quick.update.clone_from(&update);
             let tokens = Tokens::get(ui.ctx());
             reveal::find_and_place(&mut state, palette, &tokens);
             if tray_home::keep_style(&mut shared, state.window) {
@@ -443,6 +458,9 @@ impl PluginWindow for DeckWindow {
             if !settings.mini && !copy_asks && keys::right_part_asked(ui, &state, menu_was_open) {
                 clicked = Some(Click::RightPart);
             }
+            if update.is_some() && keys::update_asked(ui, &state, menu_was_open) {
+                clicked = Some(Click::Update);
+            }
             if asked.mini {
                 clicked = Some(Click::Mini);
             }
@@ -491,6 +509,7 @@ impl PluginWindow for DeckWindow {
                     maximize::set(&mut state, !maximized);
                     ui.ctx().request_repaint();
                 }
+                Some(Click::Update) => to_host.send(HostRequest::UpdateFromWindow),
                 Some(Click::Close) => state.closed = true,
                 None => {}
             }

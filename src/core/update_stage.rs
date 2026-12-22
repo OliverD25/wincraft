@@ -18,7 +18,7 @@ use windows_sys::Win32::Networking::WinSock::{
     NL_NETWORK_CONNECTIVITY_HINT,
 };
 
-use crate::core::app::Name;
+use crate::core::app::{app, App, Name};
 use crate::core::sha256;
 use crate::core::update::{self, Fetch, NEW_EXE};
 use crate::store::github::{self, Release};
@@ -33,7 +33,11 @@ struct Record {
 }
 
 fn record(dir: &Path) -> Option<Record> {
-    let text = fs::read_to_string(dir.join(&*RECORD)).ok()?;
+    record_of(dir, app())
+}
+
+fn record_of(dir: &Path, of: &App) -> Option<Record> {
+    let text = fs::read_to_string(dir.join(of.file("staged.json"))).ok()?;
     serde_json::from_str(&text).ok()
 }
 
@@ -65,8 +69,14 @@ pub fn stage(
 /// The release a file is staged for, when there is one. Cheap: it reads
 /// the record and looks for the file, without hashing it.
 pub fn staged_tag(dir: &Path) -> Option<String> {
-    let record = record(dir)?;
-    dir.join(&*STAGED_EXE).is_file().then_some(record.tag)
+    staged_tag_of(dir, app())
+}
+
+/// `staged_tag` for the installed copy of any app of ours, in its `dir`.
+pub fn staged_tag_of(dir: &Path, of: &App) -> Option<String> {
+    let record = record_of(dir, of)?;
+    let staged = dir.join(of.file("staged.exe"));
+    staged.is_file().then_some(record.tag)
 }
 
 /// The staged file for `tag`, renamed to `wincraft.new.exe` for the swap,

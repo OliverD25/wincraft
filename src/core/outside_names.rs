@@ -276,6 +276,7 @@ fn names_of_the_commands_and_settings() {
             "wincraft.config-file",
             "wincraft.log-file",
             "wincraft.update",
+            "wincraft.update-fleet",
             "wincraft.detailed-log",
             "wincraft.detailed-log-mark",
             "wincraft.detailed-log-report",

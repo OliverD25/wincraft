@@ -16,7 +16,7 @@ use crate::ui::reveal::Immediate;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
 
 use super::by_agent::{self, Agents};
-use super::header::Click;
+use super::header::{self, Click};
 use super::quick_view;
 use super::window::DeckUi;
 use super::{Settings, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
@@ -101,6 +101,8 @@ pub enum Pick {
     TokenStyle(super::token_mark::Style),
     TokenCounts(super::token_mark::Counts),
     All,
+    /// "Update to 0.6.0".
+    Update,
     /// The filter by agent: a row of `by_agent::Agents::choices`.
     Agent(usize),
 }
@@ -108,6 +110,8 @@ pub enum Pick {
 /// The menu's state in the window.
 #[derive(Default)]
 pub struct Quick {
+    /// The newer version that the header and the menu offer to install.
+    pub update: Option<String>,
     /// The gear's place in the header this frame.
     pub gear: Option<Rect>,
     /// The gear was clicked: open or close the menu.
@@ -143,17 +147,28 @@ fn rows(
     ui: &mut Ui,
     settings: &Settings,
     agents: &Agents,
-    focus_first: bool,
+    (update, focus_first): (Option<&str>, bool),
     below: Option<&mut bool>,
 ) -> Option<Pick> {
     // The theme's 32 px rows would make the menu too tall for the window.
     ui.spacing_mut().interact_size.y = ROW;
     ui.spacing_mut().item_spacing.y = 2.0;
     let mut picked = None;
+    if let Some(version) = update {
+        let button = egui::Button::new(header::update_text(version)).right_text(header::UPDATE_KEY);
+        let response = ui.add(button);
+        if focus_first {
+            response.request_focus();
+        }
+        if response.clicked() {
+            picked = Some(Pick::Update);
+        }
+        ui.separator();
+    }
     for (at, toggle) in TOGGLES.iter().enumerate() {
         let mut on = (toggle.get)(settings);
         let response = ui.checkbox(&mut on, toggle.text(settings));
-        if at == 0 && focus_first {
+        if at == 0 && focus_first && update.is_none() {
             response.request_focus();
         }
         if response.clicked() {
@@ -210,15 +225,16 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
         .gear
         .unwrap_or_else(|| Rect::from_min_size(full.min + vec2(8.0, 4.0), vec2(1.0, 20.0)));
     let focus_first = std::mem::take(&mut quick.focus_first);
+    let update = quick.update.as_deref();
     let shown = egui::Popup::new(popup_id(), ui.ctx().clone(), anchor, ui.layer_id())
         .kind(egui::PopupKind::Menu)
         .layout(egui::Layout::top_down_justified(egui::Align::Min))
         .style(egui::containers::menu::menu_style)
         .open_memory(command)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| rows(ui, settings, agents, focus_first, None));
+        .show(|ui| rows(ui, settings, agents, (update, focus_first), None));
     let picked = shown.and_then(|shown| shown.inner);
-    if picked == Some(Pick::All) {
+    if matches!(picked, Some(Pick::All | Pick::Update)) {
         egui::Popup::close_id(ui.ctx(), popup_id());
     }
     picked
@@ -271,7 +287,7 @@ fn beside(
                     ui,
                     settings,
                     agents,
-                    focus_first,
+                    (quick.update.as_deref(), focus_first),
                     Some(&mut quick.mini_view),
                 )
             })
@@ -289,7 +305,7 @@ fn beside(
         quick.mini_focused = true;
     }
     let lost = quick.mini_focused && !focused;
-    if close || lost || picked == Some(Pick::All) {
+    if close || lost || matches!(picked, Some(Pick::All | Pick::Update)) {
         quick.mini_open = false;
     }
     picked
@@ -304,6 +320,7 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
             to_host.send(HostRequest::ShowPluginPage(ID.to_string()));
             return None;
         }
+        Pick::Update => return Some(Click::Update),
         Pick::Agent(_) => return None,
         Pick::Flip(at) => TOGGLES.get(at)?,
         Pick::View(_)

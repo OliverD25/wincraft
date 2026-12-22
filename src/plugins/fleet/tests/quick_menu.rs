@@ -6,7 +6,8 @@ use egui::{pos2, vec2, Event, Key, Modifiers, Rangef, Rect};
 
 use super::screen::{Painted, Screen};
 use crate::core::config::ThemeChoice;
-use crate::plugins::fleet::quick::{self, ALL};
+use crate::plugins::fleet::header::Click;
+use crate::plugins::fleet::quick::{self, Pick, ALL};
 use crate::plugins::fleet::quick_view::VIEW;
 use crate::plugins::fleet::side_menu;
 use crate::plugins::fleet::window::DeckUi;
@@ -90,6 +91,39 @@ fn submenu_beside(menu: &Painted, origin_x: f32, work: f32) -> (side_menu::Side,
     let at = side_menu::place(side, menu_x, view.top(), size, work_rect);
     let menu_rect = Rect::from_x_y_ranges(menu_x, view.top()..=all.bottom());
     (side, Rect::from_min_size(at, size), menu_rect)
+}
+
+#[test]
+fn enter_on_the_menus_first_row_updates_while_there_is_a_newer_version() {
+    let (mut screen, mut state) = opened(vec2(900.0, 700.0), None);
+    let menu = frame(&mut screen, &mut state, Vec::new());
+    assert!(!menu.texts.iter().any(|text| text.contains("Update")));
+
+    let mut screen = Screen::sized(ThemeChoice::Dark, vec2(900.0, 700.0));
+    let mut state = DeckUi::default();
+    state.quick.by_key = true;
+    state.quick.update = Some("0.6.0".to_string());
+    let menu = rest(&mut screen, &mut state, pos2(880.0, 690.0));
+    let row = rect_of(&menu, "Update to 0.6.0");
+    assert!(row.top() < rect_of(&menu, "Only open windows").top());
+    let tokens = screen.tokens();
+    let mut picked = None;
+    let enter = [true, false].map(|pressed| Event::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    });
+    let mut settings = Settings::default();
+    screen.frame(enter.to_vec(), |ui: &mut egui::Ui| {
+        picked = quick::show(ui, &mut state, &settings, &tokens).or(picked);
+    });
+    assert_eq!(picked, Some(Pick::Update));
+    assert!(!state.quick.is_open(&screen.ctx), "the menu is done");
+    let bridge = crate::core::ui_bridge::create();
+    let click = quick::apply(&mut settings, Pick::Update, &bridge.to_host);
+    assert_eq!(click, Some(Click::Update));
 }
 
 #[test]

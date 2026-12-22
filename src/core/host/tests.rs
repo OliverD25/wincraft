@@ -851,8 +851,8 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
     );
     assert_eq!(
         off.iter().filter(|entry| entry.group == "WinCraft").count(),
-        14,
-        "ten commands and the detailed log's four"
+        15,
+        "eleven commands and the detailed log's four"
     );
     set.enable(0);
     let on = set.palette_entries(&plugins(&set));
@@ -879,13 +879,71 @@ fn the_palette_has_one_update_command_whatever_is_known() {
         .into_iter()
         .filter(|entry| entry.group == "WinCraft" && entry.label.contains("pdate"))
         .collect();
-    assert_eq!(updates.len(), 1);
+    assert_eq!(updates.len(), 2);
+    assert_eq!(updates[1].label, "Update Fleet");
     assert_eq!(updates[0].label, "Update WinCraft");
     assert_eq!(updates[0].id, CommandId::Host(HostCommand::UpdateWinCraft));
     assert_eq!(
         updates[0].subtitle.as_deref(),
         Some("Checks now and installs a newer version at once")
     );
+}
+
+#[test]
+fn a_copy_that_cannot_update_itself_does_not_offer_it_on_the_notice() {
+    let mut updates = Updates {
+        blocked: Some("a development build".to_string()),
+        ..Updates::default()
+    };
+    let mut config = UpdateConfig::default();
+    let after = updates.checked(Ok(Checked::Newer(release("v0.17.0"))), &mut config, 100);
+    assert_eq!(
+        after.notice.as_deref(),
+        Some("WinCraft 0.17.0 is available. Click here to read about it.")
+    );
+    assert!(!after.click_updates);
+}
+
+#[test]
+fn update_fleet_is_listed_only_while_fleet_is_installed() {
+    let data = Scratch::new("update-fleet");
+    let (log, keyboard) = (diary(), FakeKeys::default());
+    let (mut host, ui) = test_host(
+        vec![fake("fake_a", "Fake A", "Win+Alt+F1", &log)],
+        &keyboard,
+        &data,
+    );
+    let listed = |host: &mut Host| {
+        host.publish();
+        let last = snapshots(&ui).pop().unwrap();
+        last.commands
+            .into_iter()
+            .find(|entry| entry.id == CommandId::Host(HostCommand::UpdateFleet))
+    };
+    assert!(listed(&mut host).is_none(), "not installed");
+    let mut other = OtherUpdate {
+        name: "Fleet",
+        installed: "0.6.0".to_string(),
+        newer: None,
+    };
+    host.other_update = Some(other.clone());
+    let entry = listed(&mut host).unwrap();
+    assert!(entry.label == "Update Fleet" && entry.badge.is_none() && entry.quiet);
+    other.newer = Some(crate::core::other_update::Newer {
+        tag: "v0.6.1".to_string(),
+        ..Default::default()
+    });
+    host.other_update = Some(other);
+    let entry = listed(&mut host).unwrap();
+    assert_eq!(entry.badge.as_deref(), Some("0.6.1 available"));
+    assert_eq!(entry.subtitle.as_deref(), Some("Installs Fleet 0.6.1 now"));
+
+    host.handle_request(HostRequest::HideUpdate {
+        command: HostCommand::UpdateFleet,
+        tag: "v0.6.1".to_string(),
+    });
+    assert!(snapshots(&ui).pop().unwrap().other_update_hidden);
+    assert_eq!(host.config.updates.hidden_version, "", "not WinCraft's own");
 }
 
 #[test]
@@ -1177,9 +1235,9 @@ fn a_newer_release_is_announced_once_and_installed_only_after_update_now() {
     let after = updates.checked(Ok(Checked::Newer(release("v0.17.0"))), &mut config, 100);
     assert_eq!(
         after.notice.as_deref(),
-        Some("WinCraft 0.17.0 is available \u{2014} open About to update")
+        Some("WinCraft 0.17.0 is available. Click here to update.")
     );
-    assert!(!after.update_now);
+    assert!(!after.update_now && after.click_updates);
     assert_eq!(config.latest, "v0.17.0");
     assert_eq!(
         updates.newer.as_ref().map(|r| r.tag.as_str()),
@@ -1189,6 +1247,7 @@ fn a_newer_release_is_announced_once_and_installed_only_after_update_now() {
     updates.auto_update = true;
     let after = updates.checked(Ok(Checked::Newer(release("v0.17.0"))), &mut config, 200);
     assert_eq!(after.notice, None, "the same tag is not announced again");
+    assert!(!after.click_updates);
     assert!(after.update_now && !updates.auto_update);
 }
 
@@ -1248,6 +1307,7 @@ fn test_host(
         reveal: taskbar_number::Reveal::default(),
         reveal_line: String::new(),
         updates: Updates::default(),
+        other_update: None,
         update_notice: None,
         autostart_note: None,
         shortcut_keys: Vec::new(),
@@ -2561,7 +2621,10 @@ fn ctrl_del_hides_a_release_until_a_newer_tag_comes() {
     );
     host.updates.newer = Some(release("v0.21.0"));
     assert!(!host.update_view().hidden);
-    host.handle_request(HostRequest::HideUpdate("v0.21.0".to_string()));
+    host.handle_request(HostRequest::HideUpdate {
+        command: HostCommand::UpdateWinCraft,
+        tag: "v0.21.0".to_string(),
+    });
     assert!(host.update_view().hidden);
     assert_eq!(
         Config::load_in(&data.0).updates.hidden_version,

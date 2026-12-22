@@ -1,5 +1,6 @@
 use super::*;
 use crate::core::app::app;
+use crate::core::ui_bridge::HostCommand;
 
 impl Palette {
     /// A search provider's question, such as the phrase for a bookmark.
@@ -270,13 +271,18 @@ impl Palette {
 
     /// Ctrl+Del on the pinned row: it goes now, and the host keeps the tag
     /// so it stays away until a newer release.
-    pub(super) fn hide_pinned(&mut self, tag: String, to_host: &Arc<HostChannel>) {
+    pub(super) fn hide_pinned(
+        &mut self,
+        command: HostCommand,
+        tag: String,
+        to_host: &Arc<HostChannel>,
+    ) {
         self.pinned = Some(None);
         self.searched = None;
         self.selected = 0;
         self.follow_selection = true;
         self.action_cursor = None;
-        to_host.send(HostRequest::HideUpdate(tag));
+        to_host.send(HostRequest::HideUpdate { command, tag });
     }
 
     /// Puts `text` in the box as if it had been typed, so a prefix at its

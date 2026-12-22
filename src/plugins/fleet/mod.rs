@@ -359,6 +359,8 @@ pub struct Shared {
     pub picked: Option<(String, String)>,
     /// The next `open` picks this chat (the card's "more" words).
     pub pick_wanted: Option<String>,
+    /// The next `open` brings the window back after an update.
+    pub after_update: bool,
     /// The window asks whether to copy from WinCraft (`copy`).
     pub copy_asks: bool,
 }
@@ -491,6 +493,18 @@ impl WinCraftPlugin for Fleet {
     }
 
     fn on_started_again(&mut self) {
+        self.tray_pick(tray_home::rules::MENU_SHOW);
+    }
+
+    fn shown_now(&self) -> Option<String> {
+        self.window_shows().then(|| self.picked_id())
+    }
+
+    fn show_again(&mut self, what: &str) {
+        if let Ok(mut shared) = self.shared.lock() {
+            shared.after_update = true;
+            shared.pick_wanted = Some(what.to_string()).filter(|id| id != tray_home::NO_CHAT);
+        }
         self.tray_pick(tray_home::rules::MENU_SHOW);
     }
 

@@ -179,7 +179,19 @@ impl Host {
             tips: self.config.tips.clone(),
             palette_spots: self.config.palette_spots.clone(),
             update,
+            other_update_hidden: self
+                .other_update
+                .as_ref()
+                .and_then(|other| other.newer.as_ref())
+                .is_some_and(|new| update_hidden(&new.tag, &self.config.updates.hidden_other)),
+            other_update: self.other_update.clone(),
         }
+    }
+
+    /// The plugin that is all of this app, while it is on.
+    pub(super) fn only_slot(&mut self) -> Option<&mut PluginSlot> {
+        let at = self.plugins.index_of(app().only_plugin()?)?;
+        self.plugins.slots.get_mut(at).filter(|slot| slot.enabled)
     }
 
     pub(super) fn search_router(&self) -> Router {
@@ -236,6 +248,7 @@ impl Host {
     pub(super) fn commands_with(&self, plugins: &[PluginInfo]) -> Vec<PaletteEntry> {
         let mut entries = self.plugins.palette_entries(plugins);
         announce_update(&mut entries, &self.update_view());
+        announce_other(&mut entries, self.other_update.as_ref());
         for entry in &mut entries {
             let hotkey = matches!(
                 entry.id,
@@ -352,6 +365,24 @@ pub(super) fn announce_update(entries: &mut [PaletteEntry], update: &UpdateView)
             entry.badge = Some(format!("{version} available"));
             entry.subtitle = Some(format!("Installs {app} {version} now", app = app().name));
         }
+    }
+}
+
+/// "Update Fleet": only while Fleet is installed, with a badge when Fleet's
+/// own check found a newer version.
+pub(super) fn announce_other(entries: &mut Vec<PaletteEntry>, other: Option<&OtherUpdate>) {
+    let command = CommandId::Host(HostCommand::UpdateFleet);
+    let Some(other) = other else {
+        entries.retain(|entry| entry.id != command);
+        return;
+    };
+    let Some(new) = &other.newer else {
+        return;
+    };
+    let version = new.tag.trim_start_matches('v');
+    for entry in entries.iter_mut().filter(|entry| entry.id == command) {
+        entry.badge = Some(format!("{version} available"));
+        entry.subtitle = Some(format!("Installs {} {version} now", other.name));
     }
 }
 

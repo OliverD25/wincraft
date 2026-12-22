@@ -224,6 +224,17 @@ fn the_header_button_and_ctrl_e_ask_for_the_other_way() {
 }
 
 #[test]
+fn ctrl_u_updates_only_while_there_is_a_newer_version() {
+    let mut deck = wide(sample(), 1000.0);
+    deck.key_with(Key::U, Modifiers::COMMAND);
+    assert!(deck.clicked.is_empty());
+    deck.state.quick.update = Some("0.6.0".to_string());
+    assert!(deck.settle().has("Update to 0.6.0"));
+    deck.key_with(Key::U, Modifiers::COMMAND);
+    assert_eq!(deck.clicked, [Click::Update]);
+}
+
+#[test]
 fn f6_goes_to_the_page_and_esc_comes_back() {
     let mut deck = scene("half");
     deck.key(Key::Escape);

@@ -49,6 +49,8 @@ pub enum HostCommand {
     OpenConfig,
     /// Check now, and install a newer release at once.
     UpdateWinCraft,
+    /// Asks the installed Fleet to do the same (`core::other_update`).
+    UpdateFleet,
     /// Turns the detailed log on or off.
     DetailedLog,
     /// Asks for a few words and writes them into the detailed log.
@@ -77,6 +79,7 @@ impl HostCommand {
             HostCommand::OpenConfig => "config-file",
             HostCommand::OpenLog => "log-file",
             HostCommand::UpdateWinCraft => "update",
+            HostCommand::UpdateFleet => "update-fleet",
             HostCommand::DetailedLog => "detailed-log",
             HostCommand::DetailedLogMark => "detailed-log-mark",
             HostCommand::DetailedLogReport => "detailed-log-report",
@@ -91,7 +94,9 @@ impl HostCommand {
     pub fn risk(self) -> Risk {
         match self {
             HostCommand::Exit | HostCommand::DetailedLogDelete => Risk::High,
-            HostCommand::UpdateWinCraft | HostCommand::TogglePlugin(_) => Risk::Medium,
+            HostCommand::UpdateWinCraft
+            | HostCommand::UpdateFleet
+            | HostCommand::TogglePlugin(_) => Risk::Medium,
             _ => Risk::Low,
         }
     }
@@ -764,7 +769,11 @@ pub enum HostRequest {
     },
     /// Ctrl+Del on the palette's "Update ready" row: no pinned row for this
     /// release tag, until a newer one comes out.
-    HideUpdate(String),
+    HideUpdate {
+        /// The row's update command, which says whose update it is.
+        command: HostCommand,
+        tag: String,
+    },
     RunCommand(CommandId),
     /// The palette selected a plugin command's row: what its inspector
     /// should show. Asked once per selection.
@@ -852,6 +861,8 @@ pub enum HostRequest {
     CheckForUpdates,
     /// About's "Update now" for the newer release the host knows of.
     UpdateNow,
+    /// The same from the window of the app's only plugin.
+    UpdateFromWindow,
     /// About's "Cancel" while the new version downloads.
     CancelUpdate,
     OpenPath(PathBuf),
@@ -1015,6 +1026,10 @@ pub struct UiSnapshot {
     pub tips: TipsConfig,
     pub palette_spots: std::collections::BTreeMap<String, crate::core::config::PaletteSpot>,
     pub update: UpdateView,
+    /// The other app, when it is installed; None in Fleet.
+    pub other_update: Option<crate::core::other_update::OtherUpdate>,
+    /// The user hid its newer version from the palette with Ctrl+Del.
+    pub other_update_hidden: bool,
 }
 
 /// What the About page and the tray menu know about updates.

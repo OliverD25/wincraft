@@ -126,6 +126,44 @@ fn the_plugin_asks_for_a_hide_or_a_close_through_open() {
 }
 
 #[test]
+fn after_an_update_the_window_comes_back_with_its_chat_and_without_the_keyboard() {
+    let before = Fleet::new();
+    assert_eq!(before.shown_now(), None, "no window, nothing to show again");
+    before.shared.lock().unwrap().open = true;
+    assert_eq!(before.shown_now().as_deref(), Some(NO_CHAT));
+    before.home.state.lock().unwrap().selected = Some(window::Pick::Chat("chat-1".to_string()));
+    let what = before.shown_now().unwrap();
+    before.shared.lock().unwrap().home.hidden = true;
+    assert_eq!(before.shown_now(), None, "it was in the tray");
+
+    let mut after = Fleet::new();
+    let mut window = after.windows().pop().unwrap();
+    let state = Arc::clone(&after.home.state);
+    after.show_again(&what);
+    window.open();
+    let picked = |state: &Mutex<DeckUi>| state.lock().unwrap().selected.clone();
+    assert!(window.is_open());
+    assert!(!state.lock().unwrap().focus_wanted);
+    assert_eq!(
+        picked(&state),
+        Some(window::Pick::Chat("chat-1".to_string()))
+    );
+
+    after.on_started_again();
+    window.open();
+    assert!(
+        state.lock().unwrap().focus_wanted,
+        "a start by the user does"
+    );
+    after.show_again(NO_CHAT);
+    window.open();
+    assert_eq!(
+        picked(&state),
+        Some(window::Pick::Chat("chat-1".to_string()))
+    );
+}
+
+#[test]
 fn hiding_needs_the_setting_and_a_window() {
     let mut shared = Shared::default();
     let mut state = DeckUi::default();

@@ -193,7 +193,9 @@ pub fn run(this: &'static App) {
         let by_windows = [autostart::FROM_TASK_FLAG, autostart::RESTARTED_FLAG]
             .iter()
             .any(|flag| has_flag(&args, flag));
-        if app().only_plugin().is_some() && !by_windows {
+        if has_flag(&args, update::UPDATE) {
+            quit::update_running();
+        } else if app().only_plugin().is_some() && !by_windows {
             quit::show_running();
         }
         return;
@@ -210,6 +212,8 @@ pub fn run(this: &'static App) {
         updated_from.is_some() || update_failed.is_some(),
         arg_after(&args, update::REOPEN).as_deref(),
     );
+    let by_update = updated_from.is_some() || update_failed.is_some();
+    let reopen_window = arg_after(&args, update::REOPEN_WINDOW).filter(|_| by_update);
     if updated_from.is_some() || update_failed.is_some() {
         logging::init_appending();
     } else {
@@ -310,6 +314,8 @@ pub fn run(this: &'static App) {
         open_arrange: has_flag(&args, "--open-arrange"),
         open_settings: has_flag(&args, "--open-settings"),
         reopen,
+        reopen_window,
+        update: has_flag(&args, update::UPDATE),
         updated_from,
         update_failed,
         restarted: has_flag(&args, autostart::RESTARTED_FLAG),

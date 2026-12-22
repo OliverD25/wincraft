@@ -742,6 +742,11 @@ impl PluginSet {
                     (command == HostCommand::UpdateWinCraft)
                         .then(|| "Checks now and installs a newer version at once".to_string())
                         .or_else(|| {
+                            (command == HostCommand::UpdateFleet).then(|| {
+                                "Fleet checks now and installs a newer version at once".to_string()
+                            })
+                        })
+                        .or_else(|| {
                             (command == HostCommand::MarkAllSeen)
                                 .then(|| {
                                     crate::core::attention::palette_subtitle(
@@ -758,6 +763,7 @@ impl PluginSet {
                     HostCommand::OpenSettings
                         | HostCommand::OpenStore
                         | HostCommand::UpdateWinCraft
+                        | HostCommand::UpdateFleet
                 ),
                 badge: None,
                 toggle: detailed_log::host_toggle_look(command),

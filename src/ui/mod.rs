@@ -22,7 +22,7 @@ use crate::core::open_timing::{self, OpenStep};
 use crate::core::theme;
 use crate::core::traits::{PluginWindow, WindowFrame};
 use crate::core::ui_bridge::{
-    HostChannel, HostRequest, MonitorRect, UiChannel, UiCommand, UiSnapshot,
+    HostChannel, HostRequest, MonitorRect, UiChannel, UiCommand, UiSnapshot, UpdateStatus,
 };
 use crate::core::{config, detailed, raw_input, wide};
 use crate::search::Router;
@@ -702,6 +702,7 @@ impl eframe::App for App {
                 icon: Some(Arc::clone(&self.icon)),
                 palette_hwnd: self.palette_hwnd,
                 to_host: Arc::clone(&self.to_host),
+                update: offered(&self.snapshot),
             };
             for (_, window) in self.plugin_windows.iter_mut() {
                 if window.is_open() {
@@ -763,9 +764,47 @@ impl eframe::App for App {
     }
 }
 
+/// The newer version a plugin's window offers to install: only in an app
+/// that is this plugin alone, when this copy can update itself, and not
+/// while it does.
+fn offered(snapshot: &UiSnapshot) -> Option<String> {
+    let update = &snapshot.update;
+    let running = matches!(
+        update.status,
+        UpdateStatus::Downloading(_) | UpdateStatus::Installing
+    );
+    if app().only_plugin().is_none() || update.blocked.is_some() || running {
+        return None;
+    }
+    let release = update.available.as_ref()?;
+    Some(release.tag.trim_start_matches(['v', 'V']).to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_offers_an_update_only_in_fleet_and_only_when_it_can_start() {
+        use crate::core::ui_bridge::NewRelease;
+        let mut snapshot = UiSnapshot::default();
+        let fleet = |snapshot: &UiSnapshot| {
+            crate::core::app::tests::as_app(&crate::FLEET, || offered(snapshot))
+        };
+        assert_eq!(fleet(&snapshot), None, "up to date");
+        snapshot.update.available = Some(NewRelease {
+            tag: "v0.6.0".to_string(),
+            notes: String::new(),
+            page: String::new(),
+        });
+        assert_eq!(fleet(&snapshot).as_deref(), Some("0.6.0"));
+        assert_eq!(offered(&snapshot), None, "WinCraft has its palette");
+        snapshot.update.status = UpdateStatus::Downloading(None);
+        assert_eq!(fleet(&snapshot), None, "it runs already");
+        snapshot.update.status = UpdateStatus::Idle;
+        snapshot.update.blocked = Some("not installed".to_string());
+        assert_eq!(fleet(&snapshot), None);
+    }
 
     #[test]
     fn a_pc_that_cannot_draw_gets_a_message_that_names_the_app_and_the_fix() {

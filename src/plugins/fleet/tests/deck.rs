@@ -212,7 +212,7 @@ fn window_frame(
                 &counts,
                 settings,
                 &tokens,
-                &mut Default::default(),
+                &mut state.quick,
                 header::Window {
                     maximized: false,
                     two_parts: state.page.shown,
@@ -237,6 +237,9 @@ fn window_frame(
     }
     if keys::pin_asked(ui, state, menu_was_open) {
         hit = Some(Click::Pin);
+    }
+    if state.quick.update.is_some() && keys::update_asked(ui, state, menu_was_open) {
+        hit = Some(Click::Update);
     }
     if !settings.mini && keys::right_part_asked(ui, state, menu_was_open) {
         hit = Some(Click::RightPart);
