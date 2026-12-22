@@ -696,8 +696,10 @@ below), with either setting.
 
 The **Tasks** tab (the third tab, after **Waits for you**) shows the tasks
 that wait for you in your projects: the tests, clicks, decisions and
-secrets each project keeps in its `docs/my-tasks.md`. It only reads; you
-close a task in the project's chat, as before ("done 3").
+secrets each project keeps in its `docs/my-tasks.md`. You close a task in
+the project's chat, as before ("done 3"). Fleet writes one thing into the
+file: the box of a step, and only when you tick that step with a click or a
+key.
 
 - One line per project with open tasks: the fold arrow, the project's
   folder name, and **3 ready · 6 waiting** at the right. The tab shows the
@@ -708,12 +710,9 @@ close a task in the project's chat, as before ("done 3").
 - A click (or `Enter`) unfolds a project into its tasks: a blue dot for a
   ready task, a grey ring for a waiting one, **12. Title**, and the kind
   (test, click, decision, ...) at the right.
-- A click on a task shows its text (State, Kind, Why, Steps, Done when)
-  under it, with two buttons: **Open the file** opens `docs/my-tasks.md` at
-  the task's heading in VS Code (`code -g`) when `code` is on your PATH,
-  else in your app for `.md` files; **Open the project's chat** opens the
-  project's newest chat, greyed when it has none; **Hide this task** takes
-  the task off the list.
+- A click on a task (or `Enter`) opens it on the page **Tasks** of the right
+  part, step by step. In a window with no right part it opens over the
+  list, and **‹ All tasks** goes back.
 - **Old and hidden projects (3)**: a folded group at the bottom of the tab
   (closed until you click it). A project goes there by itself when it has
   no open chat and its task list has not changed for 14 days or more, and
@@ -722,7 +721,7 @@ close a task in the project's chat, as before ("done 3").
   the button says **Show project** and brings it back. An old project you
   bring back stays on the main list.
 - **Hide this task** only hides it on this tab. WinCraft remembers it (the
-  settings below); your `docs/my-tasks.md` is never written. The task is
+  settings below); hiding writes nothing into `docs/my-tasks.md`. The task is
   remembered by its project, number and title, so when its title changes
   it shows again by itself. The project's line then reads **3 ready · 1
   waiting · 1 hidden**; **Show hidden tasks** under the project lists them,
@@ -737,7 +736,7 @@ close a task in the project's chat, as before ("done 3").
   "Waiting"), or when it has a "Wait:" line that is not "none". Everything
   else is ready, "Waits for your answer" and "Partly ready" too.
 - Keys: `↑` `↓` move over projects, tasks, the group's title and the
-  buttons; `→` unfolds or opens, `←` folds, closes or goes up; `Enter` or
+  buttons; `→` unfolds or opens, `←` folds or goes up; `Enter` or
   `Space` does what a click does, on every button too.
 - It reads on a short background thread, only while the window shows,
   at most every 30 s, and parses a file again only when it changed.
@@ -837,6 +836,9 @@ click only shows the chat, everywhere. `Ctrl+E` or the header button hides
 the right part, `F6` goes to the other part, and the line between them can be
 dragged.
 
+It has two pages, **Stats** and **Tasks**; `←` and `→` change them. The page
+you pick stays while you pick other chats.
+
 The page **Stats** shows the chat's question or last words, the steps the
 session keeps for itself, your open tasks in its project, the context, the
 tokens with their cost, and when the session worked and when it waited for
@@ -861,6 +863,29 @@ Only the picked chat's file is read, by a thread of its own and only while
 the window shows. The first read of a long chat takes a few seconds. After
 that only what was added is read. The sums are kept in
 `plugins\fleet.sessions.json`, next to `fleet.usage.json`.
+
+### The Tasks page
+
+The page **Tasks** walks you through the tasks of the picked chat's project,
+so you never lose the step you are on.
+
+- The list says when `docs/my-tasks.md` changed and when an agent checked it.
+  The update icon (`F5`) reads the lists at once. **Check with the agent**
+  copies `/my-tasks` and opens the project's chat, where you paste it.
+- **Continue** goes back to the task and the step you left, also after a
+  restart.
+- In a task the step you are on has a frame. `Space` ticks it and goes on,
+  `W` says it looks wrong and takes a note, `C` copies the command or the
+  text to type. A click on a box takes a tick back.
+- A tick changes the letter in that step's box in the file, and nothing
+  else. When the list has no boxes, or an agent changed the step meanwhile,
+  Fleet keeps the tick in its own memory only and says so.
+- After the last step Fleet shows the report, for example "2 done", or the
+  steps that look wrong with your notes. **Copy the report and open the
+  chat** puts it on the clipboard. Fleet sends nothing by itself.
+- A decision shows its options; a task without steps has **Mark as done**.
+- `N` and `P` go to the next task and the one before, `Esc` goes one step
+  back.
 
 ## Updating the Fleet app
 

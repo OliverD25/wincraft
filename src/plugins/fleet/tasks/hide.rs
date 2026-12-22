@@ -1,6 +1,6 @@
 //! What the user hid on the Tasks tab, and which projects are old. Only
 //! WinCraft remembers it, in three Fleet settings; a project's
-//! `docs\my-tasks.md` is never written.
+//! hiding writes nothing into `docs\my-tasks.md`.
 //!
 //! The setting text uses `|` between entries, because Windows does not
 //! allow that character in a path (a `;` can be in one). A task is
@@ -22,7 +22,7 @@ pub const TASKS_KEY: &str = "hidden_tasks";
 pub const TASKS_LABEL: &str = "Hidden tasks";
 pub const PROJECTS_HELP: &str = "Projects hidden on the Tasks tab, as folders split by |. Hide or show them on the tab itself; they stay in the bottom group there.";
 pub const SHOWN_HELP: &str = "Old projects (no open chat, task list unchanged for 14 days) that you brought back on the Tasks tab, as folders split by |.";
-pub const TASKS_HELP: &str = "Tasks hidden on the Tasks tab, as folder#number#code split by |. A task whose title changes shows again. Only WinCraft remembers them; your task list is never written.";
+pub const TASKS_HELP: &str = "Tasks hidden on the Tasks tab, as folder#number#code split by |. A task whose title changes shows again. Only WinCraft remembers them; hiding changes nothing in your task list.";
 
 /// A project with no live chat and a task list this old is "old".
 pub const OLD_AFTER: Duration = Duration::from_secs(14 * 24 * 60 * 60);

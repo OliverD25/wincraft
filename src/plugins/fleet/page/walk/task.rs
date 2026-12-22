@@ -275,10 +275,18 @@ fn state_line(open: &Opened, now: u64) -> String {
 fn bar(ui: &mut Ui, open: &Opened, tokens: &Tokens) {
     let size = vec2(ui.available_width(), 17.0);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let words = words::progress(open.counts, open.row.minutes);
     let font = theme::regular(lines::SMALL);
     let room = rect.width() - BAR_LEAST - SIDE;
-    let words = lines::cut(ui.painter(), &words, font, tokens.text_secondary, room);
+    let lay = |minutes, room| {
+        let words = words::progress(open.counts, minutes);
+        let color = tokens.text_secondary;
+        lines::cut(ui.painter(), &words, font.clone(), color, room)
+    };
+    let mut words = lay(open.row.minutes, f32::INFINITY);
+    if words.size().x > room {
+        // No room for the time: the count alone says more than half a time.
+        words = lay(None, room);
+    }
     let x = rect.right() - words.size().x;
     let at = pos2(x, rect.center().y - words.size().y / 2.0);
     ui.painter().galley(at, words, egui::Color32::PLACEHOLDER);
