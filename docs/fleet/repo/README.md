@@ -5,7 +5,7 @@ chats, shows what each one is doing and which one needs you. It works with
 Claude Code (in the Claude desktop app and in a terminal) and, new and little
 tested, with Codex in a terminal.
 
-[Download fleet.exe](https://github.com/OliverD25/fleet/releases/download/v0.7.1/fleet.exe) ·
+[Download fleet.exe](https://fleet.intellekt.dev/download) ·
 [All versions](https://github.com/OliverD25/fleet/releases) ·
 [Website](https://fleet.intellekt.dev/) ·
 [Source code](https://github.com/OliverD25/wincraft) ·
@@ -49,7 +49,7 @@ anywhere, and every hotkey can be changed.
 
 ## Get it
 
-1. Download [fleet.exe](https://github.com/OliverD25/fleet/releases/download/v0.7.1/fleet.exe),
+1. Download [fleet.exe](https://fleet.intellekt.dev/download),
    the newest version. Its checksum and the older versions are on the
    [releases page](https://github.com/OliverD25/fleet/releases). Versions below
    1.0.0 are marked as pre-releases there.

@@ -22,7 +22,6 @@ the same from a PC where `gh auth status` says you are signed in. In order:
    downloads these two by name.
 6. gh release create, marked as a pre-release below 1.0.0. Then both files are
    downloaded again and their checksum compared.
-7. fleet-download-link.ps1 points the README's download links to this version.
 
 WinCraft's own releases and its "latest" are never touched: this script writes
 only to OliverD25/fleet.
@@ -160,10 +159,4 @@ $same = (Get-FileHash (Join-Path $check 'fleet.exe') -Algorithm SHA256).Hash -eq
     (Get-Content -Raw (Join-Path $check 'SHA256SUMS.txt')).Contains($hash)
 if (-not $same) { Stop-Release 'the release is out, but its files are not the ones checked here: delete it' }
 Write-Host "ok    published and downloaded again: $($made.Text)"
-
-# ---------------------------------------------------------- 7. download links
-& (Join-Path $PSScriptRoot 'fleet-download-link.ps1')
-if ($LASTEXITCODE -ne 0) {
-    Write-Host 'note  the release is out, but the README still links to the version before'
-}
 exit 0
