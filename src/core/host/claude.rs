@@ -7,9 +7,12 @@
 //! ClaudeDeck asks for the same matching of windows to chats, and gets it
 //! written to `core::claude_windows` for its window on the UI thread.
 
+use std::collections::BTreeSet;
+
+use deck_engine::chats::ChatId;
+
 use super::*;
 use crate::core::agents::engine;
-use crate::core::claude_jobs;
 use crate::core::claude_sessions::{self, Popout, Session, ShownWindow};
 use crate::core::claude_waits::Ask;
 use crate::core::claude_windows::{self, session_for, shown_window, ChatWindow};
@@ -39,31 +42,32 @@ pub(super) fn fill_claude_cards(groups: &mut [ArrangeGroup]) {
         .collect();
     let by_size = claude_sessions::match_by_size(&shown, &sessions, &popouts);
     let now = claude_sessions::now_ms();
-    let mut wanted: Vec<String> = Vec::new();
+    let sessions_shown: Vec<Option<&Session>> = shown
+        .iter()
+        .map(|seen| session_for(&sessions, &popouts, &by_size, seen))
+        .collect();
+    // Two windows can show the same chat.
+    let ids: BTreeSet<&str> = sessions_shown
+        .iter()
+        .flatten()
+        .map(|session| session.id.as_str())
+        .collect();
+    let ids: Vec<ChatId> = ids.into_iter().map(ChatId::from).collect();
+    let chats = engine().find(|key| ids.iter().any(|id| id.key() == key), now);
     ATTENTION.with(|attention| {
         let attention = attention.borrow();
-        for (window, seen) in windows.iter_mut().zip(&shown) {
-            let session = session_for(&sessions, &popouts, &by_size, seen);
+        for (window, session) in windows.iter_mut().zip(&sessions_shown) {
             let waiting = attention.waiting_since(window.hwnd).or_else(|| {
-                let cli = &session?.cli_session_id;
+                let cli = &session.as_ref()?.cli_session_id;
                 attention.session_waiting(cli).map(|(since, _)| since)
             });
-            let jobs = session.map_or((0, None), |s| {
-                if !s.cli_session_id.is_empty() && !wanted.contains(&s.cli_session_id) {
-                    wanted.push(s.cli_session_id.clone());
-                }
-                claude_jobs::running(&s.cli_session_id, now)
-            });
-            let transcript = session
-                .and_then(|s| claude_jobs::turn(&s.cli_session_id))
-                .map(|turn| turn.transcript())
-                .unwrap_or_default()
-                .at(now);
-            let card = claude_sessions::card_after(session, waiting, jobs, transcript);
-            window.claude = Some(server_jobs::with_job(card, session.map(|s| s.id.as_str())));
+            let id = session.map(|session| session.id.as_str());
+            let chat = id.and_then(|id| chats.iter().find(|chat| chat.record.id == id));
+            let card = claude_sessions::card_after(chat, waiting);
+            window.claude = Some(server_jobs::with_job(card, id));
         }
     });
-    claude_jobs::want(wanted);
+    engine().watch_windows(&ids);
 }
 
 /// ClaudeDeck's window is open: starts a read of the session files (at most

@@ -331,6 +331,24 @@ fn before_the_first_read_nothing_is_called_gone_and_nothing_is_arranged() {
     assert_eq!(chat(&shown, "local_a").away, None);
 }
 
+#[test]
+fn a_window_list_does_not_drop_the_chats_of_the_deck() {
+    let files = Files::new("windows");
+    let claude = files.claude();
+    let engine = Engine::new(vec![claude.clone()]);
+    engine.read_now();
+    engine.watch(&["local_a".into()]);
+    engine.watch_windows(&[]);
+    claude.read_transcripts();
+    let known = engine.find(|key| key == "local_a", NOW);
+    let last = known[0]
+        .told
+        .last
+        .as_ref()
+        .expect("its transcript was read");
+    assert_eq!(last.text.as_deref(), Some("All tests pass."));
+}
+
 /// An app with a word and a row of its own.
 struct App;
 

@@ -33,7 +33,8 @@ pub fn connect_only(agent: Arc<dyn Agent>) -> bool {
 }
 
 /// Claude Code as WinCraft reads it, for what is about the Claude desktop
-/// app itself: its windows, their titles and WindowDeck's cards. Nothing is read until someone asks.
+/// app itself: its windows and their titles. Nothing is read until someone
+/// asks.
 pub fn claude() -> &'static Arc<Claude> {
     &CLAUDE
 }

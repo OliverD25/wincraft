@@ -113,6 +113,11 @@ impl Agent for Claude {
         self.transcripts.want_for_deck(wanted);
     }
 
+    fn watch_windows(&self, ids: &[&str]) {
+        let wanted = ids.iter().filter_map(|id| self.cli_of(id)).collect();
+        self.transcripts.want(wanted);
+    }
+
     /// The desktop app's own ids. A chat on a server (`<server>/<file>`) and
     /// a fork in a terminal (`fork/<id>`) are not in its files.
     fn is_here(&self, id: &str) -> bool {

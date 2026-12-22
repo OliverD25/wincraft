@@ -57,6 +57,11 @@ pub trait Agent: Send + Sync {
     /// reads the last turns, replies and jobs of these only.
     fn watch(&self, _ids: &[&str]) {}
 
+    /// The chats whose windows an open window list shows, such as
+    /// WindowDeck's cards: it needs their running jobs only. The two lists
+    /// are apart, so neither drops the other's chats.
+    fn watch_windows(&self, _ids: &[&str]) {}
+
     /// Whether this is the id of a chat the tool keeps on this machine. When
     /// it is, and `find` does not have it, the chat is gone.
     fn is_here(&self, _id: &str) -> bool {

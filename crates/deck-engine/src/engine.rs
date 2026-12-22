@@ -11,6 +11,16 @@ pub struct Engine {
     agents: Vec<Arc<dyn Agent>>,
 }
 
+/// The ids of this tool's chats among `chats`, as the tool knows them.
+fn ids_of<'a>(agent: &dyn Agent, chats: &'a [ChatId]) -> Vec<&'a str> {
+    let name = agent.name();
+    chats
+        .iter()
+        .filter(|chat| chat.agent() == name)
+        .map(ChatId::id)
+        .collect()
+}
+
 impl Engine {
     pub fn new(agents: Vec<Arc<dyn Agent>>) -> Engine {
         Engine { agents }
@@ -62,13 +72,15 @@ impl Engine {
     /// Tells each tool which of its chats the deck shows now.
     pub fn watch(&self, chats: &[ChatId]) {
         for agent in &self.agents {
-            let name = agent.name();
-            let ids: Vec<&str> = chats
-                .iter()
-                .filter(|chat| chat.agent() == name)
-                .map(ChatId::id)
-                .collect();
-            agent.watch(&ids);
+            agent.watch(&ids_of(&**agent, chats));
+        }
+    }
+
+    /// Tells each tool which of its chats an open window list shows, next to
+    /// the deck.
+    pub fn watch_windows(&self, chats: &[ChatId]) {
+        for agent in &self.agents {
+            agent.watch_windows(&ids_of(&**agent, chats));
         }
     }
 
