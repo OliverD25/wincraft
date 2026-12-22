@@ -333,7 +333,11 @@ fn title(pen: &mut Pen, view: &View) {
         .map_or(0.0, |s| pen.fonts.measure(s, SMALL).0 as f32 + pen.px(8.0));
     let x = pen.left + pen.px(MARK + 8.0);
     let room = (pen.right - x - step_w).round() as i32;
-    let words = pen.fonts.fit(&held.headline(), SEMI, room);
+    // The first message of a chat can be its name. What the chat wants must
+    // stay readable, so only the name is cut.
+    let (name, ending) = held.headline_parts();
+    let ending_w = pen.fonts.measure(ending, SEMI).0;
+    let words = format!("{}{ending}", pen.fonts.fit(name, SEMI, room - ending_w));
     let y = pen.y;
     pen.text(&words, SEMI, tokens.text_primary, x, y);
     if let Some(step) = step {

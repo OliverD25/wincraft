@@ -21,6 +21,7 @@ use crate::agent::hook::HookCall;
 use crate::agent::Agent;
 use crate::chats::Ask;
 use crate::files::strip_bom;
+use crate::hold::{approval_waits, dir_in};
 use crate::host::Host;
 use crate::terminal;
 
@@ -186,6 +187,12 @@ pub fn state_path(folder: &Path, session: &str) -> PathBuf {
     folder.join(format!("{safe}.json"))
 }
 
+/// The user stopped the turn, or the session ended: what it asked is over,
+/// also when the tool has not stopped the waiting hook yet.
+fn is_end(call: &HookCall) -> bool {
+    matches!(call.event.what, What::Ended) || call.name == "Interrupt"
+}
+
 fn read_saved(path: &Path) -> Option<Saved> {
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(strip_bom(&text)).ok()
@@ -219,6 +226,12 @@ impl Hook<'_> {
         let event = &call.event;
         let session = event.session.as_str();
         let path = state_path(self.folder, session);
+        if self.agent.hook_holds_approval()
+            && !is_end(call)
+            && approval_waits(self.host, &dir_in(self.folder), session)
+        {
+            return Plan::default();
+        }
         let saved = read_saved(&path);
         let plan = plan(&event.what, saved.as_ref(), || self.agent.turn_asks(event));
         if plan.answer {

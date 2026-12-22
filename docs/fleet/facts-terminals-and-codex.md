@@ -156,3 +156,17 @@ Tab names alone cannot identify a session: two tabs were both called `claude`. `
   hello | fleet-test". The hook picks the terminal by the folder in the title,
   then one that no other session has, then the one that started last before the
   session was created.
+
+## An approval that outlives its turn (2026-12-22, Codex 0.179, on the user's PC)
+
+- Started with `codex -a on-request`. Without it Codex did not ask at all in
+  this folder.
+- 22:09:20 the `PermissionRequest` hook waits. 31 s later Codex puts the
+  command in the background ("Script running with cell ID 1"), and at 22:09:58
+  it ends its turn with "Approval is pending". `Stop` comes while the
+  `PermissionRequest` hook still waits.
+- Codex shows no question of its own while the hook waits. So a message,
+  another tool or the end of the turn is never the answer. Only the hook's own
+  end is, or `Interrupt`.
+- Not known: whether the command still runs when the user allows it after the
+  turn's end. The user's test 107 shows it.

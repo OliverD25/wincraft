@@ -193,6 +193,16 @@ pub fn all(wanted: &dyn Fn(&Program) -> bool) -> Vec<Seen> {
     ids.into_iter().filter_map(look).collect()
 }
 
+/// Whether a process with this number runs. 0 is one nobody noted, and one
+/// that Windows does not let this app look at counts as running.
+pub fn alive(pid: u32) -> bool {
+    pid == 0
+        || match Opened::new(pid) {
+            Some(opened) => opened.running(),
+            None => (unsafe { GetLastError() }) == ERROR_ACCESS_DENIED,
+        }
+}
+
 /// Whether this very process still runs. One that Windows does not let this
 /// app look at counts as running.
 pub fn runs(process: &Process) -> bool {

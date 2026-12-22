@@ -56,6 +56,12 @@ pub trait Host: Send + Sync {
         true
     }
 
+    /// Whether a process with this number runs. False when the system
+    /// cannot tell.
+    fn alive(&self, _pid: u32) -> bool {
+        false
+    }
+
     /// The console window the process writes to, as a number of the system;
     /// 0 when it has none.
     fn console(&self, _process: &Process) -> i64 {
@@ -130,6 +136,11 @@ pub(crate) mod fake {
             let others = self.others.lock().unwrap();
             parents.iter().any(|(known, ..)| known == process)
                 || others.iter().any(|(seen, ..)| seen.process == *process)
+        }
+
+        fn alive(&self, pid: u32) -> bool {
+            let others = self.others.lock().unwrap();
+            others.iter().any(|(seen, ..)| seen.process.pid == pid)
         }
 
         fn console(&self, process: &Process) -> i64 {

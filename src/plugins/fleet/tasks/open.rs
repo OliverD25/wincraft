@@ -1,4 +1,4 @@
-//! The two buttons of an open task. Open the file: VS Code at the task's
+//! What an open task opens. Open the file: VS Code at the task's
 //! heading when `code` is on the PATH, else the file in its default app.
 //! Open the project's chat: the project's newest chat, the way a click on
 //! its row opens it.
@@ -19,20 +19,49 @@ use super::super::window::DeckUi;
 
 /// Opens the task list at a line.
 pub fn file(file: &Path, line: usize) {
-    if cfg!(test) {
+    if !cfg!(test) && !in_code(file, line) {
+        by_default(file);
+    }
+}
+
+/// Opens a file that a task links to. With no VS Code only a file to read
+/// opens: Windows would run a script or a program.
+pub fn linked(file: &Path, line: usize) {
+    if cfg!(test) || in_code(file, line) {
         return;
     }
-    if let Some(code) = code_on_path() {
-        let spawned = Command::new(&code)
-            .arg("-g")
-            .arg(format!("{}:{line}", file.display()))
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
-        match spawned {
-            Ok(_) => return,
-            Err(err) => log::warn!("Fleet: cannot start {}: {err}", code.display()),
-        }
+    if is_read(file) {
+        by_default(file);
+    } else {
+        log::warn!("Fleet: {} needs VS Code to open", file.display());
     }
+}
+
+fn is_read(file: &Path) -> bool {
+    const READ: [&str; 9] = [
+        "md", "txt", "pdf", "png", "jpg", "jpeg", "gif", "webp", "csv",
+    ];
+    let kind = file.extension().and_then(|kind| kind.to_str());
+    kind.is_some_and(|kind| READ.iter().any(|read| kind.eq_ignore_ascii_case(read)))
+}
+
+/// Whether VS Code was started with the file.
+fn in_code(file: &Path, line: usize) -> bool {
+    let Some(code) = code_on_path() else {
+        return false;
+    };
+    let spawned = Command::new(&code)
+        .arg("-g")
+        .arg(format!("{}:{line}", file.display()))
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn();
+    if let Err(err) = &spawned {
+        log::warn!("Fleet: cannot start {}: {err}", code.display());
+    }
+    spawned.is_ok()
+}
+
+fn by_default(file: &Path) {
     let verb = wide("open");
     let target = wide(&file.to_string_lossy());
     let result = unsafe {
@@ -73,5 +102,20 @@ pub fn chat(state: &DeckUi, (id, title): &(String, String), to_host: &HostChanne
             open_app::open_chat(chat.window.map(isize::from), &chat.id, &chat.title, to_host)
         }
         None => open_app::open_without_window(id, title),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_vs_code_nothing_runs() {
+        for read in ["a.md", "B.PNG", "docs/a.b.txt"] {
+            assert!(is_read(Path::new(read)), "{read}");
+        }
+        for runs in ["a.exe", "a.bat", "a.js", "a.ps1", "a.md.lnk", "md", "a"] {
+            assert!(!is_read(Path::new(runs)), "{runs}");
+        }
     }
 }

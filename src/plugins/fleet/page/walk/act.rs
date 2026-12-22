@@ -1,5 +1,7 @@
 //! What a click or a key on the Tasks page does.
 
+use std::path::{Component, Path, PathBuf};
+
 use crate::core::claude_app;
 use crate::core::clipboard;
 use crate::core::ui_bridge::HostChannel;
@@ -71,13 +73,7 @@ pub(super) fn perform(
             return;
         }
         Act::Link(url) => {
-            if is_web(&url) {
-                #[cfg(test)]
-                walk.links.push(url.clone());
-                claude_app::open_link(&url);
-            } else {
-                log::warn!("Fleet: refused to open {url:?}: not a web address");
-            }
+            link(state, &project.file, &url);
             return;
         }
         Act::On(Stop::Step(step)) => {
@@ -230,15 +226,48 @@ fn copy(state: &mut DeckUi, words: &str) -> bool {
     copied
 }
 
-/// A task file can name anything, so only web pages open.
+/// Opens a link of a task: a web page in the browser, a file of the
+/// project as "Open the file" does. A task file can name anything, so
+/// nothing else opens.
+fn link(state: &mut DeckUi, list: &Path, url: &str) {
+    if is_web(url) {
+        #[cfg(test)]
+        state.page.walk.links.push(url.to_string());
+        claude_app::open_link(url);
+    } else if let Some((file, line)) = linked_file(list, url) {
+        #[cfg(test)]
+        state.page.opened.push((file.clone(), line));
+        open::linked(&file, line);
+    } else {
+        log::warn!("Fleet: {url:?} is no web address and no file of the project");
+    }
+}
+
 fn is_web(url: &str) -> bool {
     let address = url.to_ascii_lowercase();
     address.starts_with("https://") || address.starts_with("http://")
 }
 
+/// The file a link names, from the folder of the task list, and its line:
+/// "../src/main.rs:12". None when there is no such file, and for a path
+/// that starts at a drive or a server, which is not the project's.
+fn linked_file(list: &Path, url: &str) -> Option<(PathBuf, usize)> {
+    let path = url.split('#').next().unwrap_or_default();
+    let (path, line) = match path.rsplit_once(':') {
+        Some((path, line)) => (path, line.parse().ok()?),
+        None => (path, 1),
+    };
+    let inside = |part: Component| !matches!(part, Component::Prefix(_) | Component::RootDir);
+    if path.is_empty() || !Path::new(path).components().all(inside) {
+        return None;
+    }
+    let file = list.parent()?.join(path);
+    file.is_file().then_some((file, line))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::is_web;
+    use super::*;
 
     #[test]
     fn only_web_pages_open() {
@@ -251,6 +280,31 @@ mod tests {
             "https",
         ] {
             assert!(!is_web(other), "{other}");
+        }
+    }
+    #[test]
+    fn a_file_opens_from_the_folder_of_the_task_list() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let list = root.join("docs").join("my-tasks.md");
+        let file = |url: &str| linked_file(&list, url);
+        assert_eq!(file("ui-map.md"), Some((root.join("docs/ui-map.md"), 1)));
+        let (main, line) = file("../src/main.rs:12").expect("the file");
+        assert!(main.is_file() && line == 12);
+        assert!(file("../README.md#install").is_some());
+        for other in [
+            "",
+            "#t7",
+            "nothing-here.md",
+            "../src",
+            "C:/Windows/notepad.exe",
+            "C:Cargo.toml",
+            "//server/share/a.md",
+            "\\\\server\\share\\a.md",
+            "/Windows/notepad.exe",
+            "file:///C:/Windows/notepad.exe",
+            "claude://chat",
+        ] {
+            assert_eq!(file(other), None, "{other}");
         }
     }
 }

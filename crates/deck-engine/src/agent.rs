@@ -149,6 +149,13 @@ pub trait Agent: Send + Sync {
         Vec::new()
     }
 
+    /// Whether the tool asks nothing itself while its hook waits for an
+    /// approval. Then no other event of the session can be the answer: a
+    /// message, another tool, or the end of the turn.
+    fn hook_holds_approval(&self) -> bool {
+        false
+    }
+
     /// Whether the turn that just ended leaves the user a question.
     fn turn_asks(&self, event: &Event) -> bool {
         matches!(&event.what, What::TurnEnded(Some(text)) if hook::last_paragraph_asks(text))
@@ -164,6 +171,11 @@ pub trait Agent: Send + Sync {
     /// The questions in the input of a question tool, for the card.
     fn questions(&self, _input: &Value) -> Vec<Question> {
         Vec::new()
+    }
+
+    /// The tool's name on the card.
+    fn shown_tool<'a>(&self, tool: &'a str) -> &'a str {
+        tool
     }
 
     /// What this tool call wants to do, for the card.

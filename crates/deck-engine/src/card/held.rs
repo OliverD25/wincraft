@@ -25,7 +25,7 @@ impl Asked {
         if request.approval {
             let wants = agent.wants(&request.tool_name, &request.tool_input);
             return Some(Asked::Approval(Approval::new(
-                &request.tool_name,
+                agent.shown_tool(&request.tool_name),
                 wants,
                 in_app,
             )));
@@ -122,16 +122,22 @@ impl Held {
 
     /// The card's semibold line, naming the chat.
     pub fn headline(&self) -> String {
-        let name = if self.title.trim().is_empty() {
-            "A chat"
-        } else {
-            self.title.trim()
+        let (name, ending) = self.headline_parts();
+        format!("{name}{ending}")
+    }
+
+    /// The chat's name, and what it wants: a card with little room cuts the
+    /// name and never the ending.
+    pub fn headline_parts(&self) -> (&str, &'static str) {
+        let name = match self.title.trim() {
+            "" => "A chat",
+            name => name,
         };
-        if self.approval() {
-            format!("{name} needs your approval")
-        } else {
-            format!("{name} asks you")
-        }
+        let ending = match self.approval() {
+            true => " needs your approval",
+            false => " asks you",
+        };
+        (name, ending)
     }
 
     /// Whether this is the chat the deck lists with this key.

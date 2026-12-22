@@ -28,6 +28,8 @@ pub struct Laid {
     links: Vec<(Range<usize>, String)>,
 }
 
+const CODE_DROP: f32 = 2.0;
+
 /// Lays `pieces` out after a `lead`: its words, and whether they are bold.
 /// A fenced block is left out, it has a box of its own.
 pub fn lay(
@@ -51,6 +53,8 @@ pub fn lay(
             Piece::Bold(words) => (words, bold.clone()),
             Piece::Code(words) => {
                 let mono = theme::mono(face.size - 1.0);
+                // The code font sits higher in its line than the text beside it.
+                let line = Some(face.line - CODE_DROP);
                 let mut format = text::format(mono, face.strong, line);
                 format.background = tokens.sunken_bg();
                 (words, format)
@@ -133,7 +137,7 @@ pub fn copies(step: &Step) -> Vec<&str> {
     };
     let mut found: Vec<&str> = Vec::new();
     for words in steps::copies(step) {
-        if typed(words) && !is_keys(words) && !found.contains(&words) {
+        if typed(words) && !found.contains(&words) {
             found.push(words);
         }
     }
@@ -142,79 +146,20 @@ pub fn copies(step: &Step) -> Vec<&str> {
 
 /// What to do, without a text that stands in its own box right below it:
 /// "Paste this: `x`" says "Paste this:" over the box with x.
-pub fn before_box(words: &[Piece]) -> &[Piece] {
+pub fn before_box(step: &Step) -> &[Piece] {
+    let words = step.words.as_slice();
     let end = match words.last() {
         Some(Piece::Text(last)) if last.trim().trim_matches('.').is_empty() => words.len() - 1,
         _ => words.len(),
     };
     match &words[..end] {
         [before @ .., Piece::Text(lead), Piece::Code(code)]
-            if lead.trim_end().ends_with(':') && !is_keys(code) =>
+            if lead.trim_end().ends_with(':') && copies(step).contains(&code.as_str()) =>
         {
             &words[..before.len() + 1]
         }
         _ => words,
     }
-}
-
-const MODIFIERS: [&str; 7] = ["ctrl", "control", "shift", "alt", "altgr", "win", "windows"];
-const NAMED: [&str; 27] = [
-    "enter",
-    "return",
-    "esc",
-    "escape",
-    "tab",
-    "space",
-    "backspace",
-    "delete",
-    "del",
-    "insert",
-    "ins",
-    "home",
-    "end",
-    "page up",
-    "page down",
-    "pageup",
-    "pagedown",
-    "pgup",
-    "pgdn",
-    "up",
-    "down",
-    "left",
-    "right",
-    "print screen",
-    "prtsc",
-    "caps lock",
-    "menu",
-];
-
-/// Whether a code is a key to press: `Enter`, `F5`, `Ctrl+V`, `Win+Alt+X`,
-/// or a row of such chords, `Ctrl+K Ctrl+S`.
-pub fn is_keys(code: &str) -> bool {
-    let code = code.trim();
-    let chord = |words: &str| {
-        let mut keys: Vec<String> = words
-            .split('+')
-            .map(|key| key.trim().to_lowercase())
-            .collect();
-        let last = keys.pop().unwrap_or_default();
-        !keys.is_empty() && keys.iter().all(|key| MODIFIERS.contains(&key.as_str())) && key(&last)
-    };
-    let alone = code.to_lowercase();
-    let mut chords = code.split_whitespace();
-    key(&alone)
-        || MODIFIERS.contains(&alone.as_str())
-        || chord(code)
-        || (!code.is_empty() && chords.all(chord))
-}
-
-/// One key by its name in small letters: a sign or a letter, F1 to F24, an
-/// arrow, or a key with a word on it.
-fn key(name: &str) -> bool {
-    let function = name.strip_prefix('f').and_then(|n| n.parse::<u8>().ok());
-    name.chars().count() == 1
-        || function.is_some_and(|n| (1..=24).contains(&n))
-        || NAMED.contains(&name)
 }
 
 #[cfg(test)]
@@ -229,61 +174,30 @@ mod tests {
         Piece::Code(words.into())
     }
 
-    #[test]
-    fn a_key_to_press_is_not_a_text_to_copy() {
-        for keys in [
-            "Enter",
-            "Esc",
-            "Ctrl+V",
-            "Win+Alt+X",
-            "Alt + Space",
-            "Ctrl+K Ctrl+S",
-            "Page Down",
-            "F5",
-            "\u{2191}",
-            "W",
-            "Win",
-            "Win+`",
-            "Shift+F10",
-        ] {
-            assert!(is_keys(keys), "{keys}");
-        }
-        for words in [
-            "cargo test",
-            "Kyiv, Ukraine",
-            "C++",
-            "a+b",
-            "/my-tasks",
-            "https://example.com",
-            "main",
-            "F99",
-            "Enter the town",
-            "",
-        ] {
-            assert!(!is_keys(words), "{words}");
-        }
-    }
-
-    #[test]
-    fn a_step_gives_its_commands_once_and_no_keys() {
-        let step = Step {
+    fn step(words: Vec<Piece>) -> Step {
+        Step {
             key: String::new(),
             label: "1".into(),
             ticked: None,
             line: 1,
             first_line: String::new(),
-            words: vec![
-                text("Press "),
-                code("Win+R"),
-                text(", type "),
-                code("cmd"),
-                text(" and run: "),
-                Piece::Fence("cargo test".into()),
-                code("cmd"),
-            ],
+            words,
             see: vec![code("ok")],
             proof: None,
-        };
+        }
+    }
+
+    #[test]
+    fn a_step_gives_its_commands_once_and_no_keys() {
+        let step = step(vec![
+            text("Press "),
+            code("Win+R"),
+            text(", type "),
+            code("cmd"),
+            text(" and run: "),
+            Piece::Fence("cargo test".into()),
+            code("cmd"),
+        ]);
         assert_eq!(copies(&step), ["cmd", "cargo test"]);
         assert_eq!(
             plain(&step.words),
@@ -293,12 +207,15 @@ mod tests {
 
     #[test]
     fn a_text_in_its_own_box_is_not_said_twice() {
-        let words = [text("Search for: "), code("Kyiv"), text(".")];
-        assert_eq!(before_box(&words), &words[..1]);
-        let inside = [text("Open "), code("main"), text(" and look.")];
-        assert_eq!(before_box(&inside), &inside);
-        let keys = [text("Press: "), code("Enter")];
-        assert_eq!(before_box(&keys), &keys);
-        assert!(before_box(&[]).is_empty());
+        let boxed = step(vec![text("Search for: "), code("Kyiv"), text(".")]);
+        assert_eq!(before_box(&boxed), &boxed.words[..1]);
+        for words in [
+            vec![text("Open "), code("main"), text(" and look.")],
+            vec![text("Press: "), code("Enter")],
+            Vec::new(),
+        ] {
+            let whole = step(words);
+            assert_eq!(before_box(&whole), whole.words);
+        }
     }
 }

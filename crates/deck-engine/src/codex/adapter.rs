@@ -215,6 +215,20 @@ impl Agent for Codex {
         hook::call(input)
     }
 
+    /// Codex goes on with its turn, and even ends it, while an approval
+    /// waits (0.179: a command that takes over 30 s goes to the background).
+    fn hook_holds_approval(&self) -> bool {
+        true
+    }
+
+    /// Codex's hook says "Bash" for every shell, PowerShell too.
+    fn shown_tool<'a>(&self, tool: &'a str) -> &'a str {
+        match tool {
+            "Bash" => "Command",
+            tool => tool,
+        }
+    }
+
     fn in_terminal(&self, event: &Event, _variable: &dyn Fn(&str) -> Option<String>) -> bool {
         terminals::in_terminal(event.transcript.as_deref())
     }

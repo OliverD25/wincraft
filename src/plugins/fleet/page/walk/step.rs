@@ -76,6 +76,10 @@ pub(super) fn paragraph(
         tokens,
         ui.available_width(),
     );
+    if laid.galley.job.text.is_empty() {
+        // Only a command, which has its box below.
+        return None;
+    }
     let size = vec2(ui.available_width(), laid.galley.size().y);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     laid.paint(ui, rect.min, id).map(Act::Link)
@@ -290,7 +294,6 @@ impl Code {
         let mut job = text::job(words, font, tokens.text_primary, Some(18.0));
         job.wrap = egui::text::TextWrapping {
             max_width: (width - 2.0 * CODE_PAD.x - side).max(1.0),
-            break_anywhere: true,
             ..Default::default()
         };
         let words = ui.painter().layout_job(job);
@@ -389,7 +392,7 @@ pub(super) fn framed(
             line: BIG_LINE,
             ..plain_face(tokens)
         };
-        let title = pieces::before_box(&step.words);
+        let title = pieces::before_box(step);
         let part = (tokens, id(ui, step, "words"));
         act = paragraph(ui, (&lead(step), false), title, big, part);
         act = copies(ui, step, tokens, walk).or(act.take());

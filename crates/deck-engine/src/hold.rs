@@ -146,6 +146,18 @@ pub fn waiting(dir: &Path, id: &str) -> bool {
     ask_path(dir, id).exists()
 }
 
+/// Whether a hook waits for the user's approval in this session now. A
+/// request whose process is gone was left behind by a stopped hook.
+pub fn approval_waits(host: &dyn Host, dir: &Path, session: &str) -> bool {
+    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    entries
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            read_request(dir, name.strip_suffix(".ask.json")?)
+        })
+        .any(|request| request.approval && request.session == session && host.alive(request.pid))
+}
+
 /// The app's side: writes the user's answer, once. The hook takes it
 /// within a moment, or has stopped waiting.
 pub fn answer(dir: &Path, id: &str, reply: &Reply) -> Sent {
