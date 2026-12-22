@@ -53,6 +53,7 @@ pub mod monitors;
 pub mod notice;
 pub mod open_timing;
 pub mod other_app;
+pub mod other_install;
 pub mod other_update;
 #[cfg(test)]
 mod outside_names;

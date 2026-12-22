@@ -764,6 +764,7 @@ impl PluginSet {
                         | HostCommand::OpenStore
                         | HostCommand::UpdateWinCraft
                         | HostCommand::UpdateFleet
+                        | HostCommand::OpenFleet
                 ),
                 badge: None,
                 toggle: detailed_log::host_toggle_look(command),

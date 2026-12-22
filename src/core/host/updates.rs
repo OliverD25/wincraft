@@ -14,6 +14,8 @@ pub(super) enum UpdateEvent {
     Staged(String, Result<(), String>),
     /// The download is complete; its checksum is being checked.
     Verifying,
+    /// The install of the other app ended; the error is for the user.
+    OtherInstalled(Result<(), String>),
 }
 
 /// The download's network, telling the host when the file is complete and
@@ -732,6 +734,18 @@ Nothing is downloaded."
         }
     }
 
+    pub(super) fn open_or_install_fleet(&mut self) {
+        let (tx, hwnd) = (self.updates.tx.clone(), self.hwnd as isize);
+        let said = other_install::start(move |result| {
+            if tx.send(UpdateEvent::OtherInstalled(result)).is_ok() {
+                unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
+            }
+        });
+        if let Some(text) = said {
+            self.update_notice(&text, BalloonClick::Nothing);
+        }
+    }
+
     /// The hourly timer: asks GitHub each time it comes round.
     pub(super) fn timed_check(&mut self) {
         self.look_at_the_other_update();
@@ -931,6 +945,12 @@ Nothing is downloaded."
                 UpdateEvent::Downloaded(result) => self.downloaded(result),
                 UpdateEvent::InstalledNotes(notes) => self.updates.installed_notes = Some(notes),
                 UpdateEvent::Staged(tag, result) => self.staged(tag, result),
+                UpdateEvent::OtherInstalled(result) => {
+                    self.look_at_the_other_update();
+                    if let Err(reason) = result {
+                        self.update_notice(&reason, BalloonClick::Nothing);
+                    }
+                }
             }
         }
         self.publish();

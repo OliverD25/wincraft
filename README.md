@@ -213,7 +213,7 @@ Searches your Bitwarden vault in the palette through the official Bitwarden CLI 
 
 Shows all your Claude Code chats in one small window, with what each one is doing: it needs your approval, asks you something, works, or is done. `Win+Alt+X` opens it with the chat that has waited longest already picked, and `Enter` goes there. Questions and approvals can be answered from a card above the taskbar.
 
-**Fleet** is the same list as an app of its own, without WinCraft. The name at the top left of the window says which one you use: "WinCraft Chats" or "Fleet".
+**Fleet** is the same list as an app of its own, without WinCraft. The name at the top left of the window says which one you use: "WinCraft Chats" or "Fleet". **Open the Fleet app** (or **Install the Fleet app**) in the quick settings (`Ctrl+,`) of WinCraft Chats takes you there.
 
 The page with a demo you can click: [fleet.intellekt.dev](https://fleet.intellekt.dev/). Details: [the plugin's README](src/plugins/fleet/README.md). It is not made or endorsed by Anthropic.
 

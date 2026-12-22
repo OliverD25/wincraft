@@ -937,7 +937,18 @@ back and says so.
 
 ## With the Fleet app on the same PC
 
-Fleet is also an app of its own, `fleet.exe`. When both are there:
+Fleet is also an app of its own, `fleet.exe`. The quick settings (`Ctrl+,`) of
+WinCraft Chats have a row for it above **All settings…**, and the palette has
+the same command (`wincraft cmd run wincraft.open-fleet-app` for agents):
+
+- **Open the Fleet app** starts it with its window open.
+- **Install the Fleet app** is there while it is not installed. A click
+  downloads the newest release from Fleet's page on GitHub, checks it against
+  the release's SHA-256 checksum, and runs its own installer; Fleet then opens
+  by itself. Nothing is downloaded before the click. When a step fails, a
+  notice says so and where to get Fleet by hand.
+
+When both are there:
 
 - **Fleet runs the list.** While it runs, this plugin steps back: its window,
   its tray icon and its cards go, its hotkeys are free, and its settings page

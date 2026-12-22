@@ -66,7 +66,10 @@ fn a_release_known_by_its_tag_downloads_from_the_fixed_addresses() {
         ]
     );
     for url in urls {
-        assert!(crate::core::update::allowed_asset(url, false), "{url}");
+        assert!(
+            crate::core::update::allowed_asset(crate::core::app::app(), url, false),
+            "{url}"
+        );
     }
     assert!(release.notes.is_empty());
     assert!(release.page.ends_with("/releases/tag/v0.20.69"));
@@ -196,7 +199,10 @@ fn an_app_with_pre_releases_asks_other_addresses_and_wincraft_does_not() {
             ]
         );
         for url in urls {
-            assert!(crate::core::update::allowed_asset(url, false), "{url}");
+            assert!(
+                crate::core::update::allowed_asset(crate::core::app::app(), url, false),
+                "{url}"
+            );
         }
     });
 }

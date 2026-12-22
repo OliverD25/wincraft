@@ -85,6 +85,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, MOD
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 use crate::core::app::app;
+use crate::core::other_install::OPEN_FLAG;
 use crate::core::traits::{
     DynamicField, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, PluginWindow,
     Risk, SettingField, TrayAction, WinCraftPlugin,
@@ -150,9 +151,6 @@ const MARK_OFF: &str = "Off";
 const SCENE_FLAG: &str = "--open-fleet";
 /// The same in mini mode, which is not saved.
 const SCENE_MINI_FLAG: &str = "--open-fleet=mini";
-/// Opens the window at start in the app that is the deck alone, also when
-/// it is not a test instance. `SCENE_FLAG` is its other name there.
-const OPEN_FLAG: &str = "--open";
 
 /// Whether the deck is the whole app (Fleet) and not one tool of WinCraft.
 fn is_the_app() -> bool {

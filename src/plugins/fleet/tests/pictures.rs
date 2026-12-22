@@ -11,11 +11,14 @@ use super::screen::Screen;
 use crate::core::app::tests::as_app;
 use crate::core::clock::now_ms;
 use crate::core::config::{ThemeChoice, ThemeName};
+use crate::core::other_install;
 use crate::core::theme::Tokens;
 use crate::plugins::fleet::answer::card::{render, Look, View};
 use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::walk;
+use crate::plugins::fleet::quick;
+use crate::plugins::fleet::window::DeckUi;
 use crate::plugins::fleet::Settings;
 use crate::plugins::fleet::{demo, mini};
 
@@ -77,19 +80,40 @@ fn which_app_pictures() {
         as_app(app, || {
             for mode in [ThemeChoice::Dark, ThemeChoice::Light] {
                 for width in [1463.0, 300.0] {
-                    for menu in [false, true] {
-                        let mut deck = deck("parts", mode, Some([width, 1598.0]));
-                        deck.state.quick.by_key = menu;
-                        let scene = if menu { "menu" } else { "header" };
-                        save("which-app", &format!("{}-{scene}", app.id), mode, deck);
-                    }
+                    let deck = deck("parts", mode, Some([width, 1598.0]));
+                    save("which-app", &format!("{}-header", app.id), mode, deck);
                 }
                 let mut deck = deck("mini", mode, None);
                 as_mini(&mut deck);
                 save("which-app", &format!("{}-mini", app.id), mode, deck);
+                for installed in [false, true] {
+                    other_install::INSTALLED.set(installed);
+                    let scene = if installed { "open" } else { "install" };
+                    menu(&format!("{}-menu-{scene}", app.id), mode);
+                }
             }
         });
     }
+}
+
+/// The quick settings menu alone, which mini mode shows beside the column.
+fn menu(scene: &str, mode: ThemeChoice) {
+    let mut screen = Screen::sized(mode, egui::vec2(360.0, 420.0));
+    screen.canvas = Some(Canvas::new(1.0));
+    let tokens = screen.tokens();
+    let mut state = DeckUi::default();
+    state.quick.by_key = true;
+    let settings = Settings::default();
+    let mut draw = |ui: &mut egui::Ui| {
+        quick::show(ui, &mut state, &settings, &tokens);
+    };
+    screen.settle(&mut draw);
+    screen.settle(&mut draw);
+    screen.canvas.iter_mut().for_each(|canvas| canvas.on = true);
+    screen.frame(Vec::new(), &mut draw);
+    let name = format!("target/shots/which-app/{scene}-{}.png", word(mode));
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+    screen.canvas.as_ref().expect("a canvas").save(&file);
 }
 
 /// Mini mode, as wide as its window is.

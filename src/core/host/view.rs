@@ -369,8 +369,19 @@ pub(super) fn announce_update(entries: &mut [PaletteEntry], update: &UpdateView)
 }
 
 /// "Update Fleet": only while Fleet is installed, with a badge when Fleet's
-/// own check found a newer version.
+/// own check found a newer version. "Open the Fleet app" is "Install the
+/// Fleet app" until then.
 pub(super) fn announce_other(entries: &mut Vec<PaletteEntry>, other: Option<&OtherUpdate>) {
+    let offer = if other.is_some() {
+        Offer::Open
+    } else {
+        Offer::Install
+    };
+    let open = CommandId::Host(HostCommand::OpenFleet);
+    for entry in entries.iter_mut().filter(|entry| entry.id == open) {
+        entry.label = offer.label().to_string();
+        entry.subtitle = Some(offer.hint().to_string());
+    }
     let command = CommandId::Host(HostCommand::UpdateFleet);
     let Some(other) = other else {
         entries.retain(|entry| entry.id != command);
