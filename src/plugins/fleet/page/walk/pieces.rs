@@ -10,7 +10,7 @@ use egui::{Color32, CursorIcon, Galley, Id, Painter, Pos2, Rect, Sense, Stroke, 
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
-use super::super::super::tasks::steps::{Piece, Step};
+use super::super::super::tasks::steps::{self, Piece, Step};
 
 /// How a text is drawn: its size, the height of its lines, its colour and
 /// that of its bold words.
@@ -111,17 +111,8 @@ impl Laid {
 
 /// The words with no marks, on one line.
 pub fn plain(pieces: &[Piece]) -> String {
-    let mut all = String::new();
-    for piece in pieces {
-        all.push_str(match piece {
-            Piece::Text(words)
-            | Piece::Bold(words)
-            | Piece::Code(words)
-            | Piece::Link { words, .. } => words,
-            Piece::Fence(_) => continue,
-        });
-    }
-    all.split_whitespace().collect::<Vec<_>>().join(" ")
+    let words = steps::plain(pieces);
+    words.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub fn fences(pieces: &[Piece]) -> impl Iterator<Item = &str> {
@@ -135,14 +126,14 @@ pub fn fences(pieces: &[Piece]) -> impl Iterator<Item = &str> {
 /// what to do. A key such as `Ctrl+V` is pressed, not copied, and what the
 /// user should see is not typed anywhere.
 pub fn copies(step: &Step) -> Vec<&str> {
+    let typed = |words: &str| {
+        step.words
+            .iter()
+            .any(|piece| matches!(piece, Piece::Code(code) | Piece::Fence(code) if code == words))
+    };
     let mut found: Vec<&str> = Vec::new();
-    for piece in &step.words {
-        let words = match piece {
-            Piece::Code(words) if !is_keys(words) => words,
-            Piece::Fence(words) => words,
-            _ => continue,
-        };
-        if !found.contains(&words.as_str()) {
+    for words in steps::copies(step) {
+        if typed(words) && !is_keys(words) && !found.contains(&words) {
             found.push(words);
         }
     }
@@ -294,7 +285,10 @@ mod tests {
             proof: None,
         };
         assert_eq!(copies(&step), ["cmd", "cargo test"]);
-        assert_eq!(plain(&step.words), "Press Win+R, type cmd and run: cmd");
+        assert_eq!(
+            plain(&step.words),
+            "Press Win+R, type cmd and run: cargo test cmd"
+        );
     }
 
     #[test]

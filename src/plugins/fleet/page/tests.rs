@@ -102,7 +102,7 @@ impl Page {
         }
     }
 
-    fn view(&self) -> View {
+    fn view(&mut self) -> View {
         let of = [("s1", "agent:demo:one"), ("s2", "agent:demo:one")];
         let chat_of = of.map(|(s, c)| (s.to_string(), c.to_string())).into();
         let given = Given {
@@ -111,10 +111,9 @@ impl Page {
             stats: self.stats.clone().map(Arc::new),
             usage: self.usage.clone().map(Arc::new),
             chat_of: &chat_of,
-            tasks: &self.tasks,
             now: now(),
         };
-        build(&given, &Engine::new(Vec::new()))
+        build(&given, &mut self.tasks, &Engine::new(Vec::new()))
     }
 }
 
@@ -416,7 +415,7 @@ fn ready_tasks_come_first_and_hidden_ones_stay_away() {
 
 #[test]
 fn a_task_has_its_time_and_the_totals_count_every_task_that_is_not_hidden() {
-    let timed = |number: u32, ready: bool, title: &str| super::tasks::parse::Task {
+    let timed = |number: u32, ready: bool, title: &str| Task {
         title: title.to_string(),
         ..task(number, ready, if ready { "Ready" } else { "Wait: a day" })
     };

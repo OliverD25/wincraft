@@ -229,29 +229,13 @@ fn lines_and_picks_follow_the_folds() {
     let b = project("b", "### 7. One\n", false);
     let (_, views) = views_of(vec![a.clone(), b.clone()]);
     let none = BTreeSet::new();
-    let folded = lines(&views, &none, None, &none, false);
+    let folded = lines(&views, &none, &none, false);
     assert_eq!(folded, vec![Line::Project(0), Line::Project(1)]);
     let unfolded: BTreeSet<PathBuf> = [a.path.clone(), b.path.clone()].into();
-    let open = (b.path.clone(), 7);
-    let shown = lines(&views, &unfolded, Some(&open), &none, false);
-    assert_eq!(shown.len(), 1 + 1 + 3 + 1 + 1 + 1 + 2);
-    assert_eq!(shown[shown.len() - 2], Line::Text(1, 0));
+    let shown = lines(&views, &unfolded, &none, false);
+    assert_eq!(shown.len(), 1 + 1 + 3 + 1 + 1 + 1);
     let picked = picks(&views, &shown);
-    assert_eq!(
-        picked.last(),
-        Some(&Pick::HideTask(b.path.clone(), 7)),
-        "Hide this task is the last button"
-    );
-    assert!(
-        !picked.contains(&Pick::OpenChat(b.path.clone(), 7)),
-        "no chat button"
-    );
-    let open_a = (a.path.clone(), 2);
-    let picked = picks(
-        &views,
-        &lines(&views, &unfolded, Some(&open_a), &none, false),
-    );
-    assert!(picked.contains(&Pick::OpenChat(a.path.clone(), 2)));
+    assert_eq!(picked.last(), Some(&Pick::Task(b.path.clone(), 7)));
 }
 
 fn old_project(name: &str, days: u64, chat: bool) -> Project {
@@ -301,10 +285,10 @@ fn old_and_hidden_projects_go_to_the_bottom_group_and_do_not_count() {
         "the old project's task is not counted"
     );
     let none = BTreeSet::new();
-    let closed = lines(&views, &none, None, &none, false);
+    let closed = lines(&views, &none, &none, false);
     assert_eq!(closed.last(), Some(&Line::Group(1)));
     assert_eq!(closed.len(), 3 + 1, "three projects and the group title");
-    let open = lines(&views, &none, None, &none, true);
+    let open = lines(&views, &none, &none, true);
     assert_eq!(open.len(), 3 + 1 + 1);
     ui.hidden.hide_project(&PathBuf::from("C:\\p\\a"));
     let views = ui.views(SystemTime::now());
@@ -342,12 +326,12 @@ fn a_hidden_task_does_not_count_and_a_new_title_brings_it_back() {
     let none = BTreeSet::new();
     let unfolded: BTreeSet<PathBuf> = [a.path.clone()].into();
     let listed: BTreeSet<PathBuf> = [a.path.clone()].into();
-    let shown = lines(&views, &unfolded, None, &listed, false);
+    let shown = lines(&views, &unfolded, &listed, false);
     assert_eq!(shown.last(), Some(&Line::HiddenTask(0, 0)));
     let picked = picks(&views, &shown);
     assert!(picked.contains(&Pick::HiddenToggle(a.path.clone())));
     assert_eq!(picked.last(), Some(&Pick::ShowTask(a.path.clone(), 1)));
-    assert!(!lines(&views, &unfolded, None, &none, false).contains(&Line::HiddenTask(0, 0)));
+    assert!(!lines(&views, &unfolded, &none, false).contains(&Line::HiddenTask(0, 0)));
     let renamed = project("a", &LIST.replace("Ready one", "Ready one, reworded"), true);
     ui.set_projects(vec![renamed]);
     assert_eq!(ui.ready(), 2, "the title changed: the task is back");
@@ -437,15 +421,11 @@ fn hide_and_show_work_out_the_new_lists() {
 }
 
 #[test]
-fn folding_and_opening_a_task() {
+fn a_project_folds_and_unfolds() {
     let mut ui = TasksUi::default();
     let path = PathBuf::from("C:\\p\\a");
     ui.fold(&path, false);
     assert!(ui.unfolded.contains(&path));
-    ui.toggle_task(&path, 3);
-    assert_eq!(ui.open, Some((path.clone(), 3)));
-    ui.toggle_task(&path, 3);
-    assert_eq!(ui.open, None);
     ui.fold(&path, true);
     assert!(ui.unfolded.is_empty());
 }

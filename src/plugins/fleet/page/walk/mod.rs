@@ -356,6 +356,3 @@ fn small(ui: &mut Ui, words: &str, tokens: &Tokens) {
     let font = theme::regular(lines::SMALL);
     lines::wrapped(ui, words, font, tokens.text_secondary, (17.0, 3));
 }
-
-#[cfg(test)]
-mod tests;

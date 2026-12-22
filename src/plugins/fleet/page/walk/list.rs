@@ -84,7 +84,7 @@ fn to_continue(shown: &Shown, face: &Face, state: &mut DeckUi) -> Option<Continu
 
 /// The place of a step in its task, from 1, as `progress::counts` counts:
 /// "1-4" is four steps.
-pub(super) fn place_of(body: &Body, key: &str) -> usize {
+fn place_of(body: &Body, key: &str) -> usize {
     let before = body.steps().take_while(|step| step.key != key);
     before.map(|step| steps_in(&step.label)).sum::<usize>() + 1
 }
@@ -208,4 +208,15 @@ fn card(ui: &mut Ui, next: &Continue, face: &Face, walk: &mut WalkUi) -> bool {
     }
     mark(ui, rect, &Stop::Continue, face, walk);
     whole.clicked() || pressed.clicked()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::steps_in;
+
+    #[test]
+    fn a_range_counts_as_its_steps() {
+        let counted = ["9", "1-4", "1\u{2013}3", "", "2a", "4-1"].map(steps_in);
+        assert_eq!(counted, [1, 4, 3, 1, 1, 1]);
+    }
 }

@@ -194,10 +194,11 @@ fn f6_goes_to_the_page_and_esc_comes_back() {
     assert_eq!(deck.state.page.control, Some(Control::Task(1)));
     assert_eq!(deck.state.selected, list, "the list's pick stays");
     deck.key(Key::Enter);
-    assert_eq!(deck.state.page.opened.len(), 1);
-    let (file, line) = deck.state.page.opened[0].clone();
-    assert!(file.ends_with(r"weather-api\docs\my-tasks.md"));
-    assert!(line > 1);
+    let painted = deck.settle();
+    assert!(painted.has("\u{2039} All tasks"), "the task is on the page");
+    assert!(deck.state.page.opened.is_empty(), "no longer in VS Code");
+    deck.key(Key::Escape);
+    assert!(deck.state.page.focused, "first back to the project's tasks");
     deck.key(Key::Escape);
     assert!(!deck.state.page.focused);
     assert!(deck.asked.is_empty(), "this Esc is not the list's");

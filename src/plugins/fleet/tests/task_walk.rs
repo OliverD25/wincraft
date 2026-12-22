@@ -1,0 +1,483 @@
+//! The Tasks page in the window: the two ways to a task, its steps with
+//! the mouse and the keys, the note, the report, and who has the keyboard.
+
+use std::path::PathBuf;
+
+use egui::{vec2, Event, Key, Modifiers, Pos2};
+
+use super::deck::Deck;
+use super::screen::{Painted, Screen};
+use super::*;
+use crate::core::config::ThemeChoice;
+use crate::plugins::fleet::news::Tab;
+use crate::plugins::fleet::tasks::progress::Walk;
+use crate::plugins::fleet::window::Pick;
+use crate::plugins::fleet::{demo, Settings};
+
+const PHONE: &str = "2. Test the forecast on the phone";
+const ALL: &str = "\u{2039} All tasks";
+const BESIDE: f32 = 1463.0;
+const NARROW: f32 = 500.0;
+
+/// The invented chats and tasks; a chat of weather-api is picked.
+fn scene(width: f32) -> Deck {
+    let now = crate::core::clock::now_ms();
+    let (state, engine, _) = demo::picture("parts", now);
+    let mut deck = Deck::new(Vec::new(), Settings::default());
+    deck.now = now;
+    deck.state = state;
+    deck.state.page.engine = Some(engine);
+    deck.screen = Screen::sized(ThemeChoice::Dark, vec2(width, 1500.0));
+    deck.settle();
+    deck
+}
+
+/// The middle of the words in the right part.
+fn right(painted: &Painted, words: &str) -> Pos2 {
+    let mut all = painted.rects.iter();
+    let found = all.find(|(text, rect)| text.contains(words) && rect.left() > 361.0);
+    let Some((_, rect)) = found else {
+        panic!("{words:?} is not at the right: {:?}", painted.texts);
+    };
+    rect.center()
+}
+
+fn shows_right(painted: &Painted, words: &str) -> bool {
+    let mut all = painted.rects.iter();
+    all.any(|(text, rect)| text.contains(words) && rect.left() > 361.0)
+}
+
+fn click(deck: &mut Deck, words: &str) -> Painted {
+    let painted = deck.settle();
+    deck.click(right(&painted, words));
+    deck.settle()
+}
+
+/// The page Tasks with the project's list.
+fn on_tasks() -> Deck {
+    let mut deck = scene(BESIDE);
+    click(&mut deck, "Tasks");
+    deck
+}
+
+/// The task with steps, opened from the picked chat.
+fn on_phone() -> Deck {
+    let mut deck = on_tasks();
+    click(&mut deck, PHONE);
+    deck
+}
+
+fn path() -> PathBuf {
+    PathBuf::from("C:\\code\\weather-api")
+}
+
+fn walk(deck: &Deck, number: u32) -> Walk {
+    let walk = deck.state.tasks.walk(&path(), number);
+    walk.cloned().unwrap_or_default()
+}
+
+/// The labels of the steps the user said something about.
+fn said(deck: &mut Deck) -> Vec<String> {
+    let project = deck.state.tasks.project_of("C:\\code\\weather-api");
+    let project = project.cloned().expect("the project");
+    let body = deck.state.tasks.body(&project, 2).expect("the task");
+    let walk = walk(deck, 2);
+    let steps = body.steps();
+    let said = steps.filter(|step| walk.said.contains_key(&step.key));
+    said.map(|step| step.label.clone()).collect()
+}
+
+fn type_words(deck: &mut Deck, words: &str) {
+    for letter in words.chars() {
+        deck.frame(vec![Event::Text(letter.to_string())]);
+    }
+}
+
+fn clip(deck: &Deck) -> Vec<&str> {
+    let clip = deck.state.page.walk.clip.iter();
+    clip.map(String::as_str).collect()
+}
+
+#[test]
+fn the_page_shows_the_tasks_of_the_picked_chats_project() {
+    let mut deck = scene(BESIDE);
+    let list = deck.settle().at("Choose the forecast storage");
+    let painted = click(&mut deck, "Tasks");
+    assert!(painted.has("Your tasks in weather-api \u{b7} 8 tasks, about 1 h"));
+    assert!(painted.has("Changed 12 min ago \u{b7} checked by an agent today 21:23"));
+    assert!(shows_right(&painted, "Check with the agent"));
+    assert!(shows_right(&painted, "3 of 9"), "an agent did three steps");
+    assert!(!painted.has("Continue"), "the user began nothing");
+    assert_eq!(
+        painted.at("Choose the forecast storage"),
+        list,
+        "the chat list stays as it is"
+    );
+    assert!(deck.state.page.focused, "the page has the keyboard");
+    let painted = click(&mut deck, PHONE);
+    for words in [
+        ALL,
+        "Ready to test, on version 1.4 \u{b7} you do: open the app and look at three screens",
+        "3 of 9 done \u{b7} about 3 min left",
+        "Part A. The first screen",
+        "1-3. The app is installed and opens.",
+        "by an agent, 21 Dec",
+        "4. Pull the list down.",
+        "Done",
+        "Looks wrong",
+        "Done when: steps 4 to 9 work.",
+        "Hide this task",
+    ] {
+        assert!(shows_right(&painted, words), "{words}: {:?}", painted.texts);
+    }
+    assert!(!painted.has("The old forecast"), "the fold is closed");
+    let painted = click(&mut deck, "Why and history");
+    assert!(painted.has("The old forecast had five days"));
+}
+
+#[test]
+fn the_page_and_the_place_stay_while_other_chats_are_picked() {
+    let mut deck = on_phone();
+    deck.key(Key::Space);
+    deck.settle();
+    let mut other = None;
+    for chat in deck.state.chats.clone() {
+        if chat.folder.as_deref() == Some("C:\\code\\acme-shop") {
+            other = Some(chat.id.to_string());
+        }
+    }
+    let first = deck.state.page.chat.clone().expect("a chat");
+    deck.state.selected = Some(Pick::Chat(other.expect("a chat of acme-shop")));
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Your tasks in acme-shop"));
+    assert!(!shows_right(&painted, ALL));
+    deck.state.selected = Some(Pick::Chat(first));
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "5. Search for this town"));
+    assert!(shows_right(&painted, "Kyiv, Ukraine"), "still in its frame");
+    assert!(shows_right(&painted, "4 of 9 done"));
+}
+
+#[test]
+fn a_task_of_the_tab_opens_at_the_right_under_its_projects_name() {
+    let mut deck = scene(BESIDE);
+    deck.state.news.tab = Tab::Tasks;
+    deck.state.tasks.unfolded.insert(path());
+    let painted = deck.settle();
+    let row = painted.at("2. Test the forecast on the phone (about 5 minutes)");
+    assert!(row.x < 360.0);
+    let painted = deck.click(row);
+    assert!(shows_right(&painted, ALL) && shows_right(&painted, "weather-api"));
+    assert!(!shows_right(&painted, "Choose the forecast storage"));
+    assert!(deck.state.page.focused);
+    // The next task is picked in the list too.
+    deck.key(Key::N);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "3. Look at the new map colours"));
+    assert_eq!(
+        deck.state.tasks.selected,
+        Some(crate::plugins::fleet::tasks::Pick::Task(path(), 3))
+    );
+    // A chat picked again: the page is about it, also when it is the same.
+    deck.state.news.tab = Tab::Chats;
+    let painted = deck.settle();
+    assert!(!shows_right(&painted, "Choose the forecast storage"));
+    deck.click(painted.at("Choose the forecast storage"));
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Choose the forecast storage"));
+}
+
+#[test]
+fn enter_on_the_tab_opens_the_task_and_esc_comes_back_step_by_step() {
+    let mut deck = scene(BESIDE);
+    deck.state.news.tab = Tab::Tasks;
+    deck.state.tasks.unfolded.insert(path());
+    deck.settle();
+    deck.key(Key::End);
+    for _ in 0..40 {
+        if deck.state.tasks.selected == Some(crate::plugins::fleet::tasks::Pick::Task(path(), 2)) {
+            break;
+        }
+        deck.key(Key::ArrowUp);
+    }
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "4. Pull the list down."));
+    deck.key(Key::W);
+    assert!(deck.settle().has("Save and go on"));
+    deck.key(Key::Escape);
+    let painted = deck.settle();
+    assert!(!painted.has("Save and go on") && painted.has(ALL));
+    deck.key(Key::Escape);
+    let painted = deck.settle();
+    assert!(!painted.has(ALL) && painted.has("Check with the agent"));
+    assert!(deck.state.page.focused);
+    deck.key(Key::Enter);
+    assert!(deck.settle().has(ALL), "the keys were on the task again");
+    deck.key(Key::Escape);
+    deck.key(Key::Escape);
+    assert!(!deck.state.page.focused, "back at the left");
+    assert!(deck.asked.is_empty(), "no Esc was the window's");
+}
+
+#[test]
+fn space_ticks_and_goes_on_and_takes_a_tick_back() {
+    let mut deck = on_phone();
+    deck.key(Key::Space);
+    assert_eq!(said(&mut deck), ["4"]);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "4 of 9 done"));
+    assert!(shows_right(&painted, "you, "), "{:?}", painted.texts);
+    assert!(shows_right(&painted, "Copy"), "step 5 is in the frame");
+    deck.key(Key::Space);
+    assert_eq!(said(&mut deck), ["4", "5"]);
+    deck.key(Key::ArrowUp);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Take the tick back"));
+    deck.key(Key::Space);
+    assert_eq!(said(&mut deck), ["4"]);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Copy"), "it stays on step 5");
+    let held = Event::Key {
+        key: Key::Space,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    };
+    for _ in 0..3 {
+        deck.frame(vec![held.clone()]);
+    }
+    assert_eq!(said(&mut deck), ["4", "5"], "a key held down ticks once");
+}
+
+#[test]
+fn the_mouse_ticks_a_box_and_picks_a_step() {
+    let mut deck = on_phone();
+    let painted = deck.settle();
+    let words = |painted: &Painted, step: &str| {
+        let mut all = painted.rects.iter();
+        let found = all.find(|(text, _)| text.starts_with(step));
+        found.expect("the step").1
+    };
+    let seventh = words(&painted, "7. Tap");
+    deck.click(seventh.left_top() + vec2(-18.0, 10.0));
+    assert_eq!(said(&mut deck), ["7"]);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "8. Tap Cancel."));
+    let seventh = words(&painted, "7. Tap");
+    deck.click(seventh.left_center() + vec2(-18.0, 0.0));
+    assert!(said(&mut deck).is_empty(), "the box again takes it back");
+    let painted = deck.settle();
+    deck.click(words(&painted, "6. Turn").center());
+    deck.key(Key::Space);
+    assert_eq!(said(&mut deck), ["6"], "a click on a step picks it");
+    click(&mut deck, "Done");
+    assert_eq!(said(&mut deck).len(), 2, "the button does what Space does");
+}
+
+#[test]
+fn no_key_leaks_out_of_the_page_or_the_note() {
+    let mut deck = on_phone();
+    let picked = deck.state.selected.clone();
+    for key in [Key::K, Key::W, Key::ArrowDown, Key::Num1] {
+        deck.key(key);
+    }
+    assert!(deck.settle().has("Save and go on"));
+    let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+    deck.clicked.clear();
+    for key in [Key::E, Key::T, Key::M, Key::W] {
+        deck.key_with(key, ctrl);
+    }
+    deck.key(Key::Space);
+    deck.key(Key::N);
+    deck.key(Key::F6);
+    assert!(deck.clicked.is_empty() && deck.asked.is_empty());
+    assert!(
+        deck.settle().has("Save and go on"),
+        "the note is still open"
+    );
+    assert!(said(&mut deck).is_empty(), "Space is a letter in the note");
+    assert_eq!(deck.state.selected, picked);
+    assert!(!deck.state.find.open && deck.state.noting.is_none());
+    deck.key(Key::Escape);
+    deck.key_with(Key::E, ctrl);
+    assert_eq!(deck.clicked.len(), 1, "after it the window's keys work");
+}
+
+#[test]
+fn a_wrong_step_keeps_what_the_user_saw() {
+    let mut deck = on_phone();
+    deck.key(Key::W);
+    deck.settle();
+    type_words(&mut deck, "The spinner stays");
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "You wrote: The spinner stays"));
+    assert!(shows_right(&painted, "looks wrong, "));
+    assert!(shows_right(&painted, "3 of 9 done \u{b7} 1 looks wrong"));
+    assert!(shows_right(&painted, "Copy"), "it went on to step 5");
+    assert!(clip(&deck).is_empty(), "nothing is sent by itself");
+    // The note goes on where it was, and Ctrl+Enter sends the report.
+    deck.key(Key::ArrowUp);
+    deck.key(Key::W);
+    deck.settle();
+    type_words(&mut deck, " a minute");
+    deck.key_with(Key::Enter, Modifiers::CTRL | Modifiers::COMMAND);
+    let sent = clip(&deck).last().map(ToString::to_string);
+    let sent = sent.expect("a report");
+    assert!(sent.starts_with("2: "), "{sent}");
+    assert!(sent.contains("The spinner stays a minute"), "{sent}");
+    assert!(walk(&deck, 2).reported.is_some());
+}
+
+#[test]
+fn the_end_shows_the_report_and_sends_it() {
+    let mut deck = on_phone();
+    for _ in 0..6 {
+        deck.key(Key::Space);
+    }
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "You went through every step."));
+    assert!(shows_right(&painted, "9 of 9 done"));
+    assert!(shows_right(&painted, "Copy the report and open the chat"));
+    assert!(clip(&deck).is_empty());
+    deck.key(Key::Enter);
+    let report = clip(&deck);
+    assert_eq!(report.len(), 1);
+    assert!(painted.has(report[0]), "the card said what was copied");
+    assert!(walk(&deck, 2).reported.is_some());
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Reported "));
+    deck.key(Key::ArrowUp);
+    assert!(
+        deck.settle().has("Take the tick back"),
+        "a tick can still go"
+    );
+    deck.key(Key::Escape);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "9 of 9") && shows_right(&painted, "Reported "));
+    assert!(!painted.has("Continue 2."), "nothing is left in it");
+}
+
+#[test]
+fn the_list_offers_to_continue() {
+    let mut deck = on_phone();
+    deck.key(Key::Space);
+    deck.key(Key::Escape);
+    let painted = deck.settle();
+    assert!(shows_right(
+        &painted,
+        "Continue 2. Test the forecast on the phone"
+    ));
+    assert!(shows_right(
+        &painted,
+        "You are at step 5 of 9 \u{b7} last tick just now"
+    ));
+    deck.key(Key::Home);
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Kyiv, Ukraine"));
+    deck.key(Key::C);
+    assert_eq!(clip(&deck), ["Kyiv, Ukraine"]);
+    assert!(deck.frame(Vec::new()).has("Copied"));
+    for _ in 0..20 {
+        deck.frame(Vec::new());
+    }
+    assert!(!deck.settle().has("Copied"), "only for a moment");
+}
+
+#[test]
+fn a_decision_is_picked_and_reported() {
+    let mut deck = on_tasks();
+    let painted = click(&mut deck, "1. Approve the new rate limit");
+    assert!(shows_right(&painted, "Sixty a minute"));
+    assert!(shows_right(&painted, "recommended"));
+    assert!(!painted.has("Your answer is ready."));
+    deck.key(Key::ArrowDown);
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "Your answer is ready."));
+    assert!(shows_right(&painted, "1: Two hundred a minute"));
+    deck.key(Key::Enter);
+    assert_eq!(clip(&deck), ["1: Two hundred a minute"]);
+}
+
+#[test]
+fn a_task_that_is_only_a_text_is_marked_as_done() {
+    let mut deck = on_tasks();
+    let painted = click(&mut deck, "3. Look at the new map colours");
+    assert!(shows_right(
+        &painted,
+        "Say which of the two maps reads better."
+    ));
+    assert!(!shows_right(&painted, "State:"), "it is in the line above");
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "You marked this task as done."));
+    assert!(shows_right(&painted, "3 done"));
+    deck.key(Key::Enter);
+    assert_eq!(clip(&deck), ["3 done"]);
+    deck.key(Key::N);
+    assert!(shows_right(&deck.settle(), "4. Try the alerts"));
+    deck.key(Key::P);
+    assert!(shows_right(&deck.settle(), "Reported "));
+}
+
+#[test]
+fn in_a_narrow_window_the_task_lies_over_the_list() {
+    let mut deck = scene(NARROW);
+    deck.state.news.tab = Tab::Tasks;
+    deck.state.tasks.unfolded.insert(path());
+    let painted = deck.settle();
+    let painted = deck.click(painted.at("2. Test the forecast on the phone (about"));
+    assert!(painted.has(ALL) && painted.has("4. Pull the list down."));
+    assert!(!painted.has("acme-shop"), "the list is covered");
+    assert!(painted.has("News"), "the tabs are not");
+    deck.key(Key::Space);
+    assert_eq!(said(&mut deck), ["4"]);
+    deck.key(Key::W);
+    deck.settle();
+    deck.key(Key::K);
+    deck.key(Key::Escape);
+    assert!(deck.settle().has(ALL), "the first Esc closed the note");
+    deck.key(Key::Escape);
+    let painted = deck.settle();
+    assert!(!painted.has(ALL) && painted.has("acme-shop"));
+    assert!(deck.asked.is_empty());
+    deck.key(Key::Escape);
+    assert!(deck.asked.pop().is_some_and(|asked| asked.give_back));
+}
+
+#[test]
+fn the_check_button_and_the_file_link_do_what_they_say() {
+    let mut deck = on_tasks();
+    click(&mut deck, "Check with the agent");
+    assert_eq!(clip(&deck), ["/my-tasks"]);
+    click(&mut deck, PHONE);
+    click(&mut deck, "Open the file");
+    let (file, line) = deck.state.page.opened.pop().expect("the file");
+    assert!(file.ends_with(r"weather-api\docs\my-tasks.md") && line > 1);
+}
+
+#[test]
+fn left_and_right_turn_the_page() {
+    let mut deck = scene(BESIDE);
+    deck.key(Key::F6);
+    deck.key(Key::ArrowRight);
+    assert!(deck.settle().has("Check with the agent"));
+    deck.key(Key::ArrowLeft);
+    let painted = deck.settle();
+    assert!(painted.has("The session works on") && deck.state.page.focused);
+}
+
+#[test]
+fn the_stats_page_shows_the_age_and_opens_a_task_on_the_page() {
+    let mut deck = scene(BESIDE);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, "12 min ago"));
+    assert!(shows_right(&painted, "3 of 9"));
+    let painted = click(&mut deck, PHONE);
+    assert!(shows_right(&painted, ALL));
+    assert!(deck.state.page.opened.is_empty(), "not in VS Code");
+}

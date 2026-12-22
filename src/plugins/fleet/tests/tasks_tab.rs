@@ -53,7 +53,7 @@ fn the_tab_counts_ready_tasks_and_lists_projects_with_open_tasks() {
 }
 
 #[test]
-fn the_keyboard_unfolds_a_project_and_a_task() {
+fn the_keyboard_unfolds_a_project_and_goes_over_its_tasks() {
     let mut deck = deck();
     deck.state.news.tab = Tab::Tasks;
     deck.settle();
@@ -74,47 +74,30 @@ fn the_keyboard_unfolds_a_project_and_a_task() {
         "Hide project comes right after the project"
     );
     deck.key(Key::ArrowDown);
-    deck.key(Key::Space);
-    let painted = deck.settle();
-    assert!(
-        painted
-            .texts
-            .iter()
-            .any(|t| t.contains("Why: the release waits.")),
-        "{:?}",
-        painted.texts
-    );
-    assert!(painted.has(tasks::OPEN_FILE));
-    assert!(painted.has(tasks::OPEN_CHAT));
-    deck.key(Key::ArrowDown);
-    assert_eq!(
-        deck.state.tasks.selected,
-        Some(Pick::OpenFile(alpha.clone(), 1))
-    );
-    deck.key(Key::ArrowDown);
-    assert_eq!(
-        deck.state.tasks.selected,
-        Some(Pick::HideTask(alpha.clone(), 1)),
-        "no chat: Open the project's chat is not a stop"
-    );
-    deck.key(Key::ArrowDown);
-    assert_eq!(
-        deck.state.tasks.selected,
-        Some(Pick::Task(alpha.clone(), 2))
-    );
-    deck.key(Key::ArrowUp);
-    deck.key(Key::ArrowLeft);
     assert_eq!(
         deck.state.tasks.selected,
         Some(Pick::Task(alpha.clone(), 1))
     );
-    deck.key(Key::ArrowDown);
-    deck.key(Key::ArrowDown);
+    deck.key(Key::ArrowLeft);
     assert_eq!(
         deck.state.tasks.selected,
-        Some(Pick::HideTask(alpha.clone(), 1))
+        Some(Pick::Project(alpha.clone())),
+        "Left goes up to the project"
     );
-    deck.key(Key::Enter);
+}
+
+#[test]
+fn a_hidden_task_leaves_the_list_and_the_count() {
+    let mut deck = deck();
+    deck.state.news.tab = Tab::Tasks;
+    let alpha = PathBuf::from("E:\\alpha");
+    deck.state.tasks.unfolded.insert(alpha);
+    let painted = deck.settle();
+    deck.click(painted.at("1. Run the tests"));
+    let painted = deck.settle();
+    assert!(painted.has(tasks::OPEN_FILE), "{:?}", painted.texts);
+    assert!(!painted.has(tasks::OPEN_CHAT), "the project has no chat");
+    deck.click(painted.at(tasks::HIDE_TASK));
     let painted = deck.settle();
     assert!(!painted.has("1. Run the tests"), "hidden: not listed");
     assert!(
@@ -122,12 +105,8 @@ fn the_keyboard_unfolds_a_project_and_a_task() {
         "{:?}",
         painted.texts
     );
-    assert!(deck
-        .state
-        .tasks
-        .hidden
-        .tasks_text()
-        .starts_with("e:\\alpha#1#"));
+    let hidden = deck.state.tasks.hidden.tasks_text();
+    assert!(hidden.starts_with("e:\\alpha#1#"));
 }
 
 #[test]

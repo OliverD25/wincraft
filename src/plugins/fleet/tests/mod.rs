@@ -196,6 +196,7 @@ mod servers_keys;
 mod servers_tab;
 mod stats_tab;
 mod store;
+mod task_walk;
 mod tasks_tab;
 mod two_parts;
 mod waits;

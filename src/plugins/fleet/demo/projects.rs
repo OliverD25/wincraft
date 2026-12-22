@@ -12,6 +12,36 @@ const FILE: &str = "docs\\my-tasks.md";
 /// A task: its title, its state line and its text.
 type Task = (&'static str, &'static str, &'static str);
 
+/// A task with steps in two parts, some of them done.
+const PHONE: &str = "**You do:** open the app and look at three screens
+
+**Part A. The first screen**
+
+- [x] 1-3. The app is installed and opens. (2026-12-21; seen in the log)
+- [ ] 4. Pull the list down.
+
+**Part B. Another town**
+
+- [ ] 5. Search for this town and tap the first result.
+  ```
+  Kyiv, Ukraine
+  ```
+  You see: the forecast of Kyiv, with seven days.
+- [ ] 6. Turn the phone to the side.
+  You see: the week as a chart.
+- [ ] 7. Tap **Share**.
+  You see: the share sheet of the phone, with a picture of the chart.
+- [ ] 8. Tap **Cancel**.
+- [ ] 9. Close the app.
+
+**Done when:** steps 4 to 9 work.
+
+<details><summary>Why and history</summary>
+
+The old forecast had five days, and users asked for the weekend.
+
+</details>";
+
 const PROJECTS: [(&str, &[Task]); 3] = [
     (
         "acme-shop",
@@ -39,12 +69,15 @@ const PROJECTS: [(&str, &[Task]); 3] = [
             (
                 "Approve the new rate limit (about 2 minutes)",
                 "Ready",
-                "Sixty requests a minute for each key. Say yes or give another number.",
+                "How many requests a minute may one key make?\n\n**Options**\n\n\
+                 - **Sixty a minute** (recommended): no customer needs more today.\n\
+                 - **Two hundred a minute**: safe for the server, and nobody asks again soon.\n\
+                 - **No limit**: one broken script can stop the service for everyone.",
             ),
             (
                 "Test the forecast on the phone (about 5 minutes)",
-                "Ready",
-                "Open the demo page on a phone and check that the map loads in two seconds.",
+                "Ready to test, on version 1.4",
+                PHONE,
             ),
         ],
     ),
@@ -101,14 +134,17 @@ fn root() -> PathBuf {
 #[cfg(test)]
 pub fn parsed(more: bool) -> Vec<super::super::tasks::read::Project> {
     use super::super::tasks::{parse, read::Project};
+    let now = std::time::SystemTime::now();
+    let today = crate::core::clock::local_iso(now);
+    let checked = format!("{}, 21:23", &today[..10]);
     let project = |(name, tasks): (&str, Vec<Task>)| {
         let path = PathBuf::from(format!("C:\\code\\{name}"));
         Project {
-            checked: None,
+            checked: Some(checked.clone()),
             name: name.to_string(),
             file: path.join(FILE),
             path,
-            modified: std::time::SystemTime::now(),
+            modified: now - std::time::Duration::from_secs(12 * 60 + 5),
             tasks: std::sync::Arc::new(parse::tasks(&text(&tasks))),
             chat: None,
             chat_at: 0,

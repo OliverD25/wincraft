@@ -138,8 +138,7 @@ pub(super) fn perform(
         Act::Hide => hide_task(state, project, number, to_host),
         Act::Done(step) => say(state, shown, number, step, Say::Done, now),
         Act::Undo(step) => {
-            say(state, shown, number, step.clone(), Say::Open, now);
-            state.tasks.stand_on(path, number, &step);
+            say(state, shown, number, step, Say::Open, now);
         }
         Act::Wrong(step) => {
             let body = state.tasks.body(project, number);
