@@ -38,18 +38,44 @@ fn two_parts_pictures() {
         ("counting", light, None),
         ("nothing", dark, None),
     ];
-    let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots/two-parts");
     for (scene, mode, size) in scenes {
-        let mut deck = deck(scene, mode, size);
-        deck.screen.canvas = Some(Default::default());
-        deck.settle();
-        deck.settle();
-        deck.screen.canvas.iter_mut().for_each(|c| c.on = true);
-        deck.frame(Vec::new());
-        let [width, height] = [deck.screen.size.x, deck.screen.size.y];
-        let mode = if mode == dark { "dark" } else { "light" };
-        let name = format!("{scene}-{width}x{height}-{mode}.png");
-        let canvas = deck.screen.canvas.as_ref().expect("a canvas");
-        canvas.save(&out.join(&name));
+        save("two-parts", scene, mode, deck(scene, mode, size));
     }
+}
+
+/// The header with its update button, wide and as narrow as the list gets.
+#[test]
+#[ignore]
+fn update_button_pictures() {
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let sizes = [
+        (dark, 1463.0),
+        (light, 1463.0),
+        (dark, 390.0),
+        (light, 330.0),
+    ];
+    for (mode, width) in sizes {
+        let mut deck = deck("parts", mode, Some([width, 1598.0]));
+        deck.state.quick.update = Some("0.6.1".to_string());
+        save("update", "header", mode, deck);
+    }
+}
+
+/// Saves the scene under `target/shots/<folder>`.
+fn save(folder: &str, scene: &str, mode: ThemeChoice, mut deck: Deck) {
+    let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots");
+    deck.screen.canvas = Some(Default::default());
+    deck.settle();
+    deck.settle();
+    deck.screen.canvas.iter_mut().for_each(|c| c.on = true);
+    deck.frame(Vec::new());
+    let [width, height] = [deck.screen.size.x, deck.screen.size.y];
+    let mode = if mode == ThemeChoice::Dark {
+        "dark"
+    } else {
+        "light"
+    };
+    let name = format!("{scene}-{width}x{height}-{mode}.png");
+    let canvas = deck.screen.canvas.as_ref().expect("a canvas");
+    canvas.save(&out.join(folder).join(&name));
 }

@@ -692,7 +692,7 @@ it is a separate instance:
   | `--show-update-available` | A sample newer release (v9.9.9), shown as if this copy could install it: About lists it and the palette pins its "Update ready" row above Recent. Every real update stays refused. A flag without a value. |
   | `--select-update` | With the one above and `--open-palette`: the palette opens with the "Update ready" row selected, so its inspector shows. Nothing runs. A flag without a value. |
   | `--show-update-progress` | About and the update panel at the bottom right half way through a sample download of v9.9.9 (42 %). Nothing is downloaded. A flag without a value. |
-  | `--update-now` | Checks for an update at once and installs what it finds, as if Update now were clicked. With `WINCRAFT_RELEASES_URL` pointing at a fake releases API on this PC and `WINCRAFT_INSTALL_DIR` (or a scratch `LOCALAPPDATA`) giving the test instance an install folder of its own, the whole update and its rollback run without the internet. A flag without a value. |
+  | `--update-now` | Checks for an update at once and installs what it finds, as if Update now were clicked. With `WINCRAFT_RELEASES_URL` pointing at a fake releases API on this PC and `WINCRAFT_INSTALL_DIR` (or a scratch `LOCALAPPDATA`) giving the test instance an install folder of its own, the whole update and its rollback run without the internet. `--update`, which users have too, installs a version it already knows without asking again. A flag without a value. |
   | `--rename-window=<hwnd>:<name>` | Renames that window through WindowNamer at start, for a live test on a window the test owns. Never point it at a window you did not create. |
 
   A test instance's WindowNamer renames only on request and puts saved
