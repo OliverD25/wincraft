@@ -546,14 +546,14 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 - **Clean up in `teardown`.** A plugin can be switched off and on again from
   the settings window, so `init` must work a second time.
 - **The app's name comes from `core::app`, never from a literal.** Two apps
-  are built from the host's code: WinCraft, and later Fleet. `main` sets one
-  `App`, and `app()` gives it. A window class, a file, an event or an
+  are built from the host's code: WinCraft and Fleet (see "Fleet, the second
+  app"). `run` sets one `App`, and `app()` gives it. A window class, a file, an event or an
   environment variable is a `Name` made from it
   (`Name::new(|app| app.class("Host"))`). A text that is only our own is
   written with the word WinCraft and goes through `app().words("...")`; a text
   that also holds something of the user's is put together with
   `{app}` and `app = app().name`. `env!("CARGO_PKG_VERSION")` stays in
-  `main.rs`; elsewhere it is `app().version`. The test `core::outside_names`
+  `apps.rs`; elsewhere it is `app().version`. The test `core::outside_names`
   holds the names other programs know WinCraft by: when it fails, the code is
   wrong, not the list. The texts of a plugin that only WinCraft has may name
   WinCraft.
@@ -575,7 +575,7 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   `tools\coverage-floor.txt` (needs `cargo install cargo-llvm-cov`), and stops
   at the first failure. It has three levels:
   - `-Fast`: fmt and only the tests of the modules you changed since the
-    last commit (all tests when the change is wide, or touches `main.rs`,
+    last commit (all tests when the change is wide, or touches `lib.rs`,
     `build.rs` or `Cargo.toml`). A few seconds. Use it while you work.
   - `-Quick`: fmt, every test and clippy. The pre-push hook runs this.
   - no switch: everything, with the release build and the coverage run.
@@ -596,6 +596,38 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 - **A pre-push hook runs `check.ps1 -Quick`.** Turn it on once in each clone
   with `git config core.hooksPath .githooks`. `git push --no-verify` skips it
   for one push.
+
+## Fleet, the second app
+
+`cargo build` makes two exes: `wincraft.exe`, and `fleet.exe`, an app of its
+own that has only the Fleet plugin (`claude_deck`). The code is one library:
+
+- `src/lib.rs` holds the modules and `run(app)`. `src/main.rs` and
+  `src/bin/fleet.rs` only call it, each with its own `App` from `src/apps.rs`.
+- What an app does not have, it does not show. Ask the value, never the name:
+  `app().has_palette`, `app().has_store`, `app().has_plugin("...")`, and
+  `app().only_plugin()` for an app that is one plugin. Such an app has no
+  Plugins page (the plugin's page is in the side menu, under
+  `page_name()`), one tray icon (the plugin's, with the host's entries in its
+  menu), and a plugin that cannot be turned off. A text that speaks of plugins
+  or the palette needs a second wording: `app().either("...", "...")`.
+- `build.rs` gives each exe its own icon, version and publisher facts. Fleet's
+  version is `version` under `[package.metadata.fleet]` in `Cargo.toml`, and
+  nowhere else.
+- Fleet's icons are made from `design/fleet/logo-rows.svg` by
+  `python tools\fleet-icon.py`. `--sheet <file.png>` also draws them enlarged,
+  to check the small ones by eye.
+
+Run it with `cargo run --bin fleet`; `cargo run` alone runs WinCraft. A test
+runs code as Fleet with `as_app(&crate::FLEET, || ...)`
+(`core::app::tests`). `src/core/host/tests/fleet.rs` draws Fleet's Settings
+and fails on a text that names WinCraft, a plugin, the palette or the store.
+Everything in the next section works for `fleet.exe` too, with `FLEET_`
+instead of `WINCRAFT_` in the variables and `Fleet` as the data folder.
+
+Two things only Fleet does: started again, it shows the window of the one
+that runs, and `--open` (its other name is `--open-claude-deck`) opens the
+window at the start.
 
 ## Testing next to your own WinCraft
 
@@ -691,6 +723,9 @@ hotkey that no one presses, so the test copy never takes yours).
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\scene-shot.ps1 -Scene '--open-palette=toggle' -Plugins quick_actions -Theme fluent -Mode light
 ```
 
+- `-App fleet` takes the picture of `fleet.exe` instead, with the instance
+  variable `FLEET_INSTANCE`: `-App fleet -Scene
+  '--open-settings=general,--claude-deck-demo=answer'`.
 - `-Theme` is the theme name (`classic`, `fluent`, `terminal`, `paper`,
   `high-contrast`) and goes into the test `config.json`. `-Mode` is `light` or
   `dark` (default `dark`) and goes on the command line as `--theme=<mode>`.

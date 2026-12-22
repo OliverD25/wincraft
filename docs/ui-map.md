@@ -395,6 +395,16 @@ Opened by: the **Servers** tab under Fleet's header (only while **Servers (ssh n
 ## Fleet: the Stats tab
 Opened by: the **Stats** tab under Fleet's header (always the last tab), or `Ctrl+Tab` in the window. Two buttons at the top: **Today** and **7 days** (the default); `Left` picks **Today**, `Right` picks **7 days**. Under them the line "Bars weigh each token by its model's API price.", then the sections **Top chats** (10 bars: the chat's name, at the right its tokens and share, such as 41.2M tokens · 31%; each bar is cut into its models in the colours of **Models** (Opus the accent colour, Sonnet green, Haiku amber), with one line under the list naming the models; a click opens the chat; the tooltip has the raw counts, **Subagents: {n}%**, **Cache read: {n}% of the tokens**, **Context now: {n}**, and for an unknown model **Other model: counted at the Sonnet price**), **Groups** (bars by Fleet group; chats in none are **Not in a group**), **Days** (7 days only: a column per day, labelled **Mon** … **Sun** and **Today**), **Models** (one bar cut by model, then a line per model: its name, such as Opus 5.5, and its share) and **Busiest hours** (24 columns, labelled 0, 6, 12, 18; the tooltip says the hour and its share, such as 14:00–15:00: 12%). A chat not in Fleet's list shows as **{project folder} (not listed)**. While the first count runs: **Counting… {n} of {m} files**. With nothing in the time: **No Claude Code chats in this time yet.**
 
+## The Fleet app (fleet.exe)
+An app of its own that is only Fleet. Everything in the Fleet parts above is the same there, except what this part says. Not released yet.
+- Opened by: a click on its tray icon, or by starting `fleet.exe` again while it runs. `Win+Alt+X` works too. `fleet.exe --open` starts it with the window open; without the flag it starts in the tray. There is no palette and no plugin store.
+- One tray icon, Fleet's own, always there (the setting **Live in the tray (no taskbar button)** is not in this app). Its right-click menu: **Show Fleet** (or **Hide Fleet**), **Mini mode**, a line, **Quick settings…**, a line, **Settings…**, **Check for updates** (opens About and checks; **Update to v{version}** when a newer one is known), a line, **Quit Fleet**.
+- Settings (window title "Fleet settings"), the side menu: **General**, **Themes**, **Chats**, **Hotkeys**, **About**.
+- **Chats** is Fleet's own settings page, the one WinCraft has under Plugins → Fleet, without the list of plugins, the switch and the readme. It has no **Live in the tray (no taskbar button)** and no **Quick access numbers**. Its file row is **Settings of this page**.
+- **Connect to Claude Code** on that page changes nothing yet: it only shows a notice.
+- **General** has no palette hotkey, no tips and no **Palette search**. **Hotkeys** lists only Fleet's own commands. **About** has a **Website** button instead of **Repository**, and nothing for plugin authors.
+- A chat's menu has no Quick access number or letter: they belong to QuickJump.
+
 ## Bitwarden: the unlock box
 Opened by: `Enter` on **Unlock Bitwarden** in the palette (behind `bw `). A small window titled **WinCraft · Unlock Bitwarden**, on top of other windows.
 - **Master password**: the label over a masked box; typing goes there at once.
