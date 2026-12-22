@@ -9,6 +9,7 @@ use super::deck::Deck;
 use super::screen::{Painted, Screen};
 use crate::core::config::ThemeChoice;
 use crate::plugins::fleet::news::Tab;
+use crate::plugins::fleet::tasks::parse;
 use crate::plugins::fleet::tasks::progress::Walk;
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::{demo, Settings};
@@ -479,4 +480,69 @@ fn the_stats_page_shows_the_age_and_opens_a_task_on_the_page() {
     let painted = click(&mut deck, PHONE);
     assert!(shows_right(&painted, ALL));
     assert!(deck.state.page.opened.is_empty(), "not in VS Code");
+}
+
+/// The page on a task 2 with these lines under its heading.
+fn on_lines(lines: &str) -> Deck {
+    let mut deck = on_tasks();
+    let project = deck.state.tasks.project_of("C:\\code\\weather-api");
+    let mut project = project.cloned().expect("the project");
+    let text = format!("### 2. Try it\n\n- **State:** Ready\n\n{lines}\n");
+    project.tasks = parse::tasks(&text).into();
+    project.modified += std::time::Duration::from_secs(1);
+    deck.state.tasks.set_projects(vec![project]);
+    click(&mut deck, "2. Try it");
+    deck
+}
+
+#[test]
+fn a_list_without_boxes_says_where_the_tick_is() {
+    let mut deck = on_lines("1. Open the app.\n2. Close it.");
+    let kept = "This list has no boxes, so the tick is kept in Fleet only.";
+    assert!(!deck.settle().has(kept));
+    deck.key(Key::Space);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, kept), "{:?}", painted.texts);
+    assert!(shows_right(&painted, "1 of 2 done"));
+}
+
+#[test]
+fn a_link_in_a_step_opens_and_does_not_tick() {
+    let mut deck = on_lines(
+        "- [ ] 1. [The page](https://example.com/a) is first.\n\
+         - [ ] 2. [A program](C:/Windows/notepad.exe) is no page.",
+    );
+    let painted = deck.settle();
+    let at = |painted: &Painted, step: &str| {
+        let mut all = painted.rects.iter();
+        let found = all.find(|(text, _)| text.starts_with(step));
+        found.expect("the step").1.left_center() + vec2(40.0, 0.0)
+    };
+    deck.click(at(&painted, "1. The page"));
+    assert_eq!(deck.state.page.walk.links, ["https://example.com/a"]);
+    let painted = deck.settle();
+    deck.click(at(&painted, "2. A program"));
+    assert_eq!(deck.state.page.walk.links.len(), 1, "only web pages");
+    assert!(deck.state.page.opened.is_empty());
+    assert_eq!(walk(&deck, 2).said.len(), 0);
+}
+
+#[test]
+fn the_page_does_not_draw_again_while_nothing_changes() {
+    let mut deck = on_phone();
+    deck.key(Key::Space);
+    deck.key(Key::C);
+    let soon = std::time::Duration::from_secs(2);
+    let next = deck.frame(Vec::new()).next;
+    assert!(next < soon, "\"Copied\" goes by itself: {next:?}");
+    for key in [None, Some(Key::Escape)] {
+        if let Some(key) = key {
+            deck.key(key);
+        }
+        for _ in 0..30 {
+            deck.frame(Vec::new());
+        }
+        let next = deck.frame(Vec::new()).next;
+        assert!(next > soon, "{key:?}: {next:?}");
+    }
 }

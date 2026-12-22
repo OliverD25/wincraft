@@ -27,6 +27,8 @@ pub struct Painted {
     /// Where each picture (a mesh with a texture of its own, such as an
     /// emoji) was painted.
     pub images: Vec<Rect>,
+    /// When the frame asks for the next one; `MAX` when it does not.
+    pub next: std::time::Duration,
 }
 
 impl Painted {
@@ -118,6 +120,7 @@ impl Screen {
             texts: Vec::new(),
             rects: Vec::new(),
             images: Vec::new(),
+            next: output.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
         };
         for clipped in &output.shapes {
             collect(&clipped.shape, &mut painted);
