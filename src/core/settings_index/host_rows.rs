@@ -5,6 +5,7 @@
 //! added to a page without a line here fails the tests.
 
 use super::{Entry, Kind, Place};
+use crate::core::app::app;
 use crate::core::ui_bridge::Page;
 
 pub struct HostRow {
@@ -24,15 +25,15 @@ impl HostRow {
     pub fn entry(&self) -> Entry {
         let page = page_label(self.page);
         let key = if self.key.is_empty() {
-            format!("wincraft.{}", self.anchor)
+            app().key(&app().words(self.anchor))
         } else {
-            self.key.to_string()
+            app().words(self.key).into_owned()
         };
         Entry {
             key,
             kind: self.kind,
-            label: self.label.to_string(),
-            help: self.help.to_string(),
+            label: app().words(self.label).into_owned(),
+            help: app().words(self.help).into_owned(),
             owner: String::new(),
             section: self.section.to_string(),
             place: Place::Page(self.page),

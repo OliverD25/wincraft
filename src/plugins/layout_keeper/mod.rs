@@ -3,7 +3,7 @@ mod guard;
 mod monitors;
 // The look of the panel is shared with the host's update notice.
 pub(crate) mod notice;
-mod offer;
+pub(crate) mod offer;
 mod plugin;
 mod restore;
 mod restore_plan;

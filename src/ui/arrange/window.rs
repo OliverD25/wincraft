@@ -71,7 +71,7 @@ impl Arrange {
             return;
         };
         if open_timing::is_active() {
-            let existed = settings::find_window(TITLE, self.palette_hwnd) != 0;
+            let existed = settings::find_window(&TITLE, self.palette_hwnd) != 0;
             open_timing::set_new_window(!existed);
         }
         crate::detailed!(
@@ -261,7 +261,7 @@ impl Arrange {
         if let Ok(mut shared) = self.shared.lock() {
             // Hidden, so Windows gives the keyboard back to the window the
             // user was in, as when the window was destroyed.
-            let window = settings::find_window(TITLE, self.palette_hwnd);
+            let window = settings::find_window(&TITLE, self.palette_hwnd);
             if window != 0 {
                 let before = unsafe { ShowWindow(window as HWND, SW_HIDE) };
                 crate::core::detailed::call(
@@ -307,7 +307,7 @@ impl Arrange {
             return;
         };
         let now = Instant::now();
-        let found = settings::find_window(TITLE, self.palette_hwnd);
+        let found = settings::find_window(&TITLE, self.palette_hwnd);
         if found != 0 && !shared.reveal.pending() && unsafe { IsWindowVisible(found as HWND) } == 0
         {
             // Made again by egui, or made after the wait had given up.
@@ -381,7 +381,7 @@ impl Arrange {
         // Every value here stays the same from one opening to the next:
         // egui makes the window again when some of them change.
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(TITLE)
+            .with_title(&*TITLE)
             .with_decorations(false)
             .with_window_level(egui::WindowLevel::AlwaysOnTop)
             .with_taskbar(false)
@@ -407,7 +407,7 @@ impl Arrange {
                 open_timing::mark(OpenStep::FirstFrame);
             }
             if shared.window == 0 {
-                shared.window = settings::find_window(TITLE, palette_hwnd);
+                shared.window = settings::find_window(&TITLE, palette_hwnd);
                 if shared.window != 0 {
                     let border = theme::colorref(Tokens::get(ui.ctx()).border);
                     dwm_thumbs::round_corners(shared.window as HWND, border);

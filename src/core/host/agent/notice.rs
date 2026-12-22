@@ -4,6 +4,7 @@
 //! `core::notice`; its mouse messages and its timer come to the host window.
 
 use crate::core::agent_door::Change;
+use crate::core::app::{app, Name};
 use crate::core::notice::{Clock, Glyph, Message, Notice};
 
 use super::Undo;
@@ -12,8 +13,7 @@ use super::Undo;
 pub(in crate::core::host) const JOIN_MS: u64 = 3_000;
 /// How often the host checks whether the notice is due to go.
 pub(in crate::core::host) const TICK_MS: u32 = 250;
-pub(in crate::core::host) const CLASS_NAME: &str = "WinCraftAgentNotice";
-const APP: &str = "WinCraft";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("AgentNotice"));
 
 /// The clock of an agent notice: a notice of a change stays until the
 /// user presses Undo or clicks it away, so it is not missed (decided
@@ -85,7 +85,7 @@ impl Batch {
     }
 
     pub fn message(&self) -> Message {
-        let message = Message::new(APP, Glyph::Settings, self.text());
+        let message = Message::new(app().name, Glyph::Settings, self.text());
         let message = if self.items.len() > 1 && self.can_undo() {
             message.detail(format!("Undo puts all {} back.", self.items.len()))
         } else {
@@ -127,7 +127,7 @@ pub(in crate::core::host) struct AgentNotice {
 }
 
 pub(in crate::core::host) fn undone(text: &str) -> Message {
-    Message::new(APP, Glyph::Info, "Undone".to_string()).detail(text.to_string())
+    Message::new(app().name, Glyph::Info, "Undone".to_string()).detail(text.to_string())
 }
 
 #[cfg(test)]

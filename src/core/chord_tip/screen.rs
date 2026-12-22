@@ -10,6 +10,7 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST};
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, KillTimer, SetTimer};
 
+use crate::core::app::Name;
 use crate::core::layered::Layered;
 use crate::core::panel_look as look;
 use crate::core::{instance, theme};
@@ -18,7 +19,7 @@ use crate::ui::taskbar_badges;
 use super::draw::{self, Picture};
 use super::{Content, End, Frame, Timeline};
 
-const CLASS_NAME: &str = "WinCraftChordTip";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("ChordTip"));
 /// About 30 pictures a second while the dots move.
 const TICK_MS: u32 = 33;
 /// Between the tip and the top of the taskbar.
@@ -174,7 +175,7 @@ impl Tip {
 
     fn present(&mut self, image: &crate::core::layered::Image, at: POINT) {
         if self.window.is_none() {
-            match Layered::create(&instance::name(CLASS_NAME)) {
+            match Layered::create(&instance::name(&CLASS_NAME)) {
                 Ok(window) => {
                     if window.present(image, at) {
                         window.show();

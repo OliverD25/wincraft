@@ -5,6 +5,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use crate::core::app::app;
 use crate::core::path_command;
 use crate::core::theme::Tokens;
 use crate::ui::widgets::button::{self, Kind};
@@ -69,20 +70,21 @@ pub fn row(ui: &mut egui::Ui) {
         start(ui.ctx(), read_state);
     }
     let now = state().clone();
+    let help = app().words(HELP);
     let (desc, colour) = match &now {
         State::Failed(err, _) => (err.as_str(), tokens.warning),
-        _ => (HELP, tokens.text_secondary),
+        _ => (&*help, tokens.text_secondary),
     };
     settings_row(
         ui,
         "wincraft-on-path",
-        RowText::new("wincraft command on PATH").desc(desc, colour),
+        RowText::new(&app().words("wincraft command on PATH")).desc(desc, colour),
         false,
         |ui| {
             let Some(label) = button_label(&now) else {
                 return;
             };
-            if button::button(ui, label, Kind::Secondary).clicked() {
+            if button::button(ui, &app().words(label), Kind::Secondary).clicked() {
                 let on = matches!(now, State::On | State::Failed(_, true));
                 start(ui.ctx(), move || {
                     match path_command::set_install_folder(!on) {

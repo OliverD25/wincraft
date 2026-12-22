@@ -15,9 +15,10 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, GetCursorPos};
 
+use crate::core::app::{app, Name};
 use crate::plugins::layout_keeper::notice::{Bar, BarKind, Content, Notice};
 
-pub const CLASS_NAME: &str = "WinCraftUpdateNotice";
+pub static CLASS_NAME: Name = Name::new(|app| app.class("UpdateNotice"));
 /// How long the "Updated to" notice stays at full strength, and how long it
 /// then takes to fade out.
 pub const HOLD_MS: u64 = 6000;
@@ -92,10 +93,10 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             kind: BarKind::Plain,
         })
     };
-    let updating = |version: &str| format!("WinCraft \u{b7} Updating to {version}");
+    let updating = |version: &str| format!("{app} \u{b7} Updating to {version}", app = app().name);
     let (title, line, bar) = match stage {
         Stage::Checking => (
-            "WinCraft \u{b7} Updating".to_string(),
+            app().words("WinCraft \u{b7} Updating").into_owned(),
             "Checking for the new version\u{2026}".to_string(),
             moving,
         ),
@@ -104,7 +105,10 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             percent: Some(percent),
         } => (
             updating(version),
-            format!("Downloading WinCraft {version} \u{b7} {percent} %"),
+            format!(
+                "Downloading {app} {version} \u{b7} {percent} %",
+                app = app().name
+            ),
             share(*percent),
         ),
         Stage::Downloading {
@@ -112,7 +116,7 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             percent: None,
         } => (
             updating(version),
-            format!("Downloading WinCraft {version}\u{2026}"),
+            format!("Downloading {app} {version}\u{2026}", app = app().name),
             moving,
         ),
         Stage::UsingStaged { version } => (
@@ -127,13 +131,16 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
         ),
         Stage::Restarting { version } => (
             updating(version),
-            "Restarting WinCraft\u{2026}".to_string(),
+            app().words("Restarting WinCraft\u{2026}").into_owned(),
             share(100),
         ),
         Stage::Failed { reason, kept } => {
             return Content {
-                title: "WinCraft \u{b7} Update failed".to_string(),
-                lines: vec![reason.clone(), format!("WinCraft {kept} stays")],
+                title: app().words("WinCraft \u{b7} Update failed").into_owned(),
+                lines: vec![
+                    reason.clone(),
+                    format!("{app} {kept} stays", app = app().name),
+                ],
                 footer: Some("Click for details in Settings \u{2192} About".to_string()),
                 bar: None,
             }
@@ -156,7 +163,9 @@ pub fn plain_reason(err: &str) -> String {
     } else if lower.contains("put the new version in place") || lower.contains("cannot write") {
         "The new version could not be saved next to the old one.".to_string()
     } else if lower.contains("has no ") || lower.contains("refused to download") {
-        "This release has no WinCraft download.".to_string()
+        app()
+            .words("This release has no WinCraft download.")
+            .into_owned()
     } else if lower.contains("http status") {
         "GitHub did not give the download. Try again later.".to_string()
     } else {
@@ -190,7 +199,7 @@ pub fn sweep_phase(elapsed_ms: u64) -> u16 {
 
 pub fn content(version: &str) -> Content {
     Content {
-        title: format!("WinCraft \u{b7} Updated to {version}"),
+        title: format!("{app} \u{b7} Updated to {version}", app = app().name),
         lines: vec!["See what's new in Settings \u{2192} About".to_string()],
         footer: None,
         bar: None,
@@ -215,7 +224,7 @@ impl UpdateNotice {
     /// Shows the notice for `version`; a click on it posts `message` to
     /// `target`.
     pub fn show(version: &str, target: HWND, message: u32) -> Result<Self, String> {
-        let mut notice = Notice::create_clickable(CLASS_NAME, target, message)?;
+        let mut notice = Notice::create_clickable(&CLASS_NAME, target, message)?;
         notice.show(&content(version));
         Ok(Self {
             notice,
@@ -230,7 +239,7 @@ impl UpdateNotice {
         let mut near = POINT { x: 0, y: 0 };
         unsafe { GetCursorPos(&mut near) };
         let mut panel = Self {
-            notice: Notice::create_clickable(CLASS_NAME, target, message)?,
+            notice: Notice::create_clickable(&CLASS_NAME, target, message)?,
             since: unsafe { GetTickCount64() },
             kind: Kind::Update(stage),
             near,
@@ -263,7 +272,7 @@ impl UpdateNotice {
     fn draw(&mut self) {
         let elapsed = unsafe { GetTickCount64() }.saturating_sub(self.since);
         let content = match &self.kind {
-            Kind::Updated => content(env!("CARGO_PKG_VERSION")),
+            Kind::Updated => content(app().version),
             Kind::Update(stage) => stage_content(stage, sweep_phase(elapsed)),
         };
         self.notice.show_near(&content, self.near);

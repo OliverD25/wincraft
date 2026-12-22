@@ -5,18 +5,20 @@
 //! the user is running. A test instance is also read-only towards the
 //! user's real windows (see LayoutKeeper).
 
-pub const ENV: &str = "WINCRAFT_INSTANCE";
+use crate::core::app::Name;
+
+pub static ENV: Name = Name::new(|app| app.env("INSTANCE"));
 
 /// `base`, with this process's instance suffix when `WINCRAFT_INSTANCE` is
 /// set; exactly `base` when it is not.
 pub fn name(base: &str) -> String {
-    with_suffix(base, &std::env::var(ENV).unwrap_or_default())
+    with_suffix(base, &std::env::var(&*ENV).unwrap_or_default())
 }
 
 /// Whether this process is a test instance: `WINCRAFT_INSTANCE` names a
 /// usable suffix. The one place that decides it.
 pub fn is_test() -> bool {
-    is_test_suffix(&std::env::var(ENV).unwrap_or_default())
+    is_test_suffix(&std::env::var(&*ENV).unwrap_or_default())
 }
 
 pub fn is_test_suffix(raw: &str) -> bool {

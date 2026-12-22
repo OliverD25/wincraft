@@ -4,6 +4,7 @@
 
 use egui::Color32;
 
+use crate::core::app::app;
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::layered::Image;
 use crate::core::panel_look as look;
@@ -273,7 +274,7 @@ fn esc_cancel(
 ) -> f32 {
     let (word_w, _) = fonts.measure("Cancel", PLUS_FONT);
     let (esc_w, _) = fonts.measure("Esc", SMALL_FONT);
-    let (name_w, _) = fonts.measure("WinCraft", PLUS_FONT);
+    let (name_w, _) = fonts.measure(app().name, PLUS_FONT);
     let cap_w = (esc_w as f32 + 2.0 * SMALL_CAP_PAD * s)
         .max(ESC_CAP * s)
         .round();
@@ -282,7 +283,7 @@ fn esc_cancel(
     text(
         canvas,
         fonts,
-        "WinCraft",
+        app().name,
         PLUS_FONT,
         tokens.text_disabled,
         (name_left, middle),

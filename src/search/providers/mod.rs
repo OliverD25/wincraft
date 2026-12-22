@@ -8,7 +8,7 @@ mod deep;
 mod drives;
 mod everything_ipc;
 mod explorer;
-mod files;
+pub(crate) mod files;
 mod installed;
 mod oledb;
 mod paths;

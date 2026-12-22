@@ -12,6 +12,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GetWindowThreadProcessId, IsWindow, PostMessageW, WM_CLOSE,
 };
 
+use crate::core::app::app;
 use crate::core::{host, instance, wide};
 
 pub const TIMEOUT: Duration = Duration::from_secs(10);
@@ -34,11 +35,12 @@ impl Outcome {
 
     pub fn message(self) -> String {
         match self {
-            Outcome::Closed => "WinCraft closed".to_string(),
-            Outcome::NotRunning => "WinCraft is not running".to_string(),
+            Outcome::Closed => app().words("WinCraft closed").into_owned(),
+            Outcome::NotRunning => app().words("WinCraft is not running").into_owned(),
             Outcome::StillRunning => format!(
-                "WinCraft is still running after {} seconds",
-                TIMEOUT.as_secs()
+                "{app} is still running after {} seconds",
+                TIMEOUT.as_secs(),
+                app = app().name
             ),
         }
     }

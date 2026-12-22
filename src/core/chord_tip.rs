@@ -15,7 +15,7 @@
 //! `draw` paints it.
 
 mod draw;
-mod screen;
+pub(crate) mod screen;
 
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN};
 

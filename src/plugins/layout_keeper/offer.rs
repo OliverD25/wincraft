@@ -16,6 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::*;
+use crate::core::app::Name;
 use crate::core::clock::tick_ms;
 use crate::core::notice::{self as shared, Clock, Glyph, Message, Notice};
 
@@ -27,8 +28,8 @@ pub(super) const LATE_START_MS: u64 = 60_000;
 /// Wakes the plugin when the notice heard the mouse.
 pub(super) const OFFER_POST_ID: usize = 0x4C4B_0003;
 const NAME: &str = "LayoutKeeper";
-const LISTEN_CLASS: &str = "WinCraftLayoutKeeperListen";
-const NOTICE_CLASS: &str = "WinCraftLayoutKeeperNotice";
+pub(crate) static LISTEN_CLASS: Name = Name::new(|app| app.class("LayoutKeeperListen"));
+pub(crate) static NOTICE_CLASS: Name = Name::new(|app| app.class("LayoutKeeperNotice"));
 const PUT_BACK: &str = "Put back";
 const DEFAULT_RESTORE_KEY: &str = "Win+Alt+L";
 
@@ -128,7 +129,7 @@ impl Offers {
             None
         } else {
             self.listener()
-                .and_then(|target| Notice::show(&message, &instance::name(NOTICE_CLASS), target))
+                .and_then(|target| Notice::show(&message, &instance::name(&NOTICE_CLASS), target))
         };
         self.shown = Some(Shown {
             #[cfg(test)]
@@ -246,7 +247,7 @@ unsafe extern "system" fn listen_proc(
 
 fn create_listener() -> Result<HWND, String> {
     let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
-    let name = wide(&instance::name(LISTEN_CLASS));
+    let name = wide(&instance::name(&LISTEN_CLASS));
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(listen_proc);
     class.hInstance = hinstance;

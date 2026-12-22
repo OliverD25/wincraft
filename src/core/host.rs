@@ -33,6 +33,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use serde_json::Value;
 
+use crate::core::app::{app, Name};
 use crate::core::attention::Attention;
 use crate::core::config::{Config, PluginConfig, UpdateConfig, DEFAULT_PALETTE_HOTKEY};
 use crate::core::hotkeys::Shortcut;
@@ -59,7 +60,7 @@ use crate::search::{self, Router, SearchProvider};
 use crate::store::github::{self, Release};
 use crate::ui;
 
-mod agent;
+pub(crate) mod agent;
 mod api;
 mod arrange;
 mod bindings;
@@ -87,7 +88,8 @@ use view::announce_update;
 use wndproc::*;
 
 /// The host window's class, which `--quit` looks for; see instance::name.
-pub const CLASS_NAME: &str = "WinCraftHost";
+static HOST_CLASS: Name = Name::new(|app| app.class("Host"));
+pub const CLASS_NAME: &Name = &HOST_CLASS;
 
 const MENU_QUIT: u32 = 5;
 const MENU_PALETTE: u32 = 6;
@@ -429,7 +431,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         CreateWindowExW(
             0,
             class_name.as_ptr(),
-            wide("WinCraft").as_ptr(),
+            wide(app().name).as_ptr(),
             WS_OVERLAPPED,
             0,
             0,
@@ -508,8 +510,10 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     }
 
     host.plugins.load_configs();
-    let palette = host.config.palette_hotkey.clone();
-    host.plugins.register_palette(&palette);
+    if app().has_palette {
+        let palette = host.config.palette_hotkey.clone();
+        host.plugins.register_palette(&palette);
+    }
     for index in host.plugins.wanted() {
         host.plugins.enable(index);
     }
@@ -529,7 +533,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     );
 
     host.tray.add();
-    log::info!("WinCraft {} is running", env!("CARGO_PKG_VERSION"));
+    log::info!("{app} {} is running", app().version, app = app().name);
     if update::automatic_checks_allowed() {
         unsafe { SetTimer(hwnd, UPDATE_TIMER, FIRST_CHECK_MS, None) };
     }
@@ -608,7 +612,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     if let Some(thread) = ui_thread {
         wait_for_ui(thread);
     }
-    log::info!("WinCraft stopped");
+    log::info!("{app} stopped", app = app().name);
     crate::core::detailed::flush();
 }
 

@@ -10,6 +10,7 @@
 
 pub mod client;
 
+use crate::core::app::app;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -157,6 +158,8 @@ pub fn refused(action: &str, message: &str, hint: &str) -> Value {
 }
 
 fn error(action: &str, code: &str, message: &str, hint: &str) -> Value {
+    // Every hint is written with `wincraft` as the command to type.
+    let hint = app().words(hint);
     json!({
         "ok": false,
         "action": action,

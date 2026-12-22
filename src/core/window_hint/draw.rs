@@ -5,6 +5,7 @@
 
 use egui::Color32;
 
+use crate::core::app::app;
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::layered::Image;
 use crate::core::panel_look as look;
@@ -88,7 +89,7 @@ pub fn pill(name: &str, place: &str, dir: Dir, tokens: &Tokens, s: f32) -> (Imag
         (Weight::Regular, px(14.0)),
         (Weight::Semibold, px(14.0)),
     ]);
-    let caption = "WinCraft";
+    let caption = app().name;
     let (place_w, _) = fonts.measure(place, WORDS_FONT);
     let name = fonts.fit(name, WORDS_FONT, (px(WORDS_MAX) - place_w).max(0));
     let (caption_w, _) = fonts.measure(caption, CAPTION_FONT);
@@ -150,7 +151,7 @@ pub fn test_window(size: (i32, i32), tokens: &Tokens, s: f32) -> Image {
     canvas.outline(area, radius, look::border(tokens, s), tokens.rim);
     let fonts = Fonts::new(&[(Weight::Semibold, (14.0 * s).round() as i32)]);
     let run = fonts.run(
-        "WinCraft test window",
+        &app().words("WinCraft test window"),
         0,
         tokens.text_secondary,
         (16.0 * s).round() as i32,

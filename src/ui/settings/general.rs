@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::core::app::{app, Name};
 use crate::core::config::SearchConfig;
 use crate::core::theme::{self, Tokens};
 use crate::core::tips::TipsConfig;
@@ -15,7 +16,7 @@ use crate::ui::widgets::row::{settings_row, RowText};
 use crate::ui::widgets::{choice, text, toggle};
 
 /// The palette's own hotkey on the Hotkeys page and in config.json.
-const PALETTE_ID: &str = "wincraft.palette";
+static PALETTE_ID: Name = Name::new(|app| app.key("palette"));
 
 pub fn show(
     ui: &mut egui::Ui,
@@ -31,7 +32,7 @@ pub fn show(
                 ui,
                 "General",
                 None,
-                "How WinCraft starts and searches.",
+                &app().words("How WinCraft starts and searches."),
                 |_| {},
             );
             ui.add_space(16.0);
@@ -74,7 +75,7 @@ pub fn show(
                 },
             );
             if change {
-                if let Some(target) = Target::find(&snapshot.shortcuts, PALETTE_ID) {
+                if let Some(target) = Target::find(&snapshot.shortcuts, &PALETTE_ID) {
                     state.open_hotkey(target);
                 }
             }
@@ -265,7 +266,7 @@ fn ask_ai_rows(ui: &mut egui::Ui, search: &SearchConfig, to_host: &Arc<HostChann
         ui,
         "ask-ai-site",
         RowText::new("Ask AI site").desc(
-            "Ask AI and the ? prefix open this website in your browser with your question. WinCraft sends nothing itself.",
+            &app().words("Ask AI and the ? prefix open this website in your browser with your question. WinCraft sends nothing itself."),
             tokens.text_secondary,
         ),
         false,
@@ -371,8 +372,8 @@ fn agent_door_row(ui: &mut egui::Ui, on: bool, to_host: &Arc<HostChannel>) {
     settings_row(
         ui,
         "agent-door",
-        RowText::new("Let agents change WinCraft").desc(
-            "Agents and AI chats can change WinCraft's settings, hotkeys and plugins with the wincraft command. Risky commands are always refused.",
+        RowText::new(&app().words("Let agents change WinCraft")).desc(
+            &app().words("Agents and AI chats can change WinCraft's settings, hotkeys and plugins with the wincraft command. Risky commands are always refused."),
             tokens.text_secondary,
         ),
         false,
@@ -447,7 +448,7 @@ fn detailed_log_row(ui: &mut egui::Ui, to_host: &Arc<HostChannel>) {
         ui,
         "detailed-log",
         RowText::new("Detailed log").desc(
-            "Records everything WinCraft does, to find a bug: keys and palette text. It turns itself off when WinCraft restarts. The files stay on this PC.",
+            &app().words("Records everything WinCraft does, to find a bug: keys and palette text. It turns itself off when WinCraft restarts. The files stay on this PC."),
             tokens.text_secondary,
         ),
         false,

@@ -10,6 +10,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_APP,
 };
 
+use crate::core::app::app;
 use crate::core::{theme, wide};
 
 pub const WM_TRAY_CALLBACK: u32 = WM_APP + 1;
@@ -66,7 +67,7 @@ pub struct Tray {
 /// The tooltip: a plugin's, or the plain name, with "detailed log on"
 /// after it while the detailed log records.
 pub fn tip_text(plugin_tip: Option<&str>, detailed: bool) -> String {
-    let base = plugin_tip.unwrap_or("WinCraft");
+    let base = plugin_tip.unwrap_or(app().name);
     if detailed {
         format!("{base} \u{b7} detailed log on")
     } else {
@@ -83,7 +84,7 @@ impl Tray {
         data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         data.uCallbackMessage = WM_TRAY_CALLBACK;
         data.hIcon = icon_for_taskbar(hinstance);
-        copy_into(&mut data.szTip, "WinCraft");
+        copy_into(&mut data.szTip, app().name);
         Self {
             data,
             visible: false,

@@ -6,6 +6,7 @@
 
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN};
 
+use crate::core::app::app;
 use crate::core::chord::{Stroke, Verdict};
 use crate::core::taskbar::Button;
 use crate::core::traits::Hotkey;
@@ -171,12 +172,18 @@ pub fn badge_text(number: usize) -> String {
 /// The line at the bottom of the screen while Win+Alt+A waits. `keys` is the
 /// hotkey as the user set it.
 pub fn wait_line(keys: &str) -> String {
-    format!("WinCraft: press a taskbar number, or {keys} again for this app")
+    format!(
+        "{app}: press a taskbar number, or {keys} again for this app",
+        app = app().name
+    )
 }
 
 /// The line the strip shows for a button whose app it cannot show.
 pub fn no_windows(number: usize) -> String {
-    format!("Button {number} has no windows WinCraft can show.")
+    format!(
+        "Button {number} has no windows {app} can show.",
+        app = app().name
+    )
 }
 
 #[cfg(test)]

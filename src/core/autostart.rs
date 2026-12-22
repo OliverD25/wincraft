@@ -21,6 +21,7 @@ use windows_sys::Win32::System::Registry::{
 };
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
+use crate::core::app::{app, Name};
 use crate::core::session::StartKind;
 use crate::core::{decode_console, install, instance, wide};
 
@@ -31,8 +32,8 @@ pub use health::note_instance_lock;
 use health::Queried;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const VALUE_NAME: &str = "WinCraft";
-const TASK_NAME: &str = "WinCraft";
+pub(crate) static VALUE_NAME: Name = Name::new(|app| app.name.to_string());
+pub(crate) static TASK_NAME: Name = Name::new(|app| app.name.to_string());
 
 /// The command line Windows gives WinCraft when it starts it again after an
 /// update. The program's own name is not part of it.
@@ -72,7 +73,7 @@ fn write_run_value(exe: &Path) -> Result<(), String> {
     let status = unsafe {
         RegSetValueExW(
             key,
-            wide(&instance::name(VALUE_NAME)).as_ptr(),
+            wide(&instance::name(&VALUE_NAME)).as_ptr(),
             0,
             REG_SZ,
             command.as_ptr() as *const u8,
@@ -90,7 +91,7 @@ fn write_run_value(exe: &Path) -> Result<(), String> {
 /// Whether there was a value to remove.
 fn remove_run_value() -> Result<bool, String> {
     let key = open(true).ok_or_else(|| "cannot open the Run registry key".to_string())?;
-    let status = unsafe { RegDeleteValueW(key, wide(&instance::name(VALUE_NAME)).as_ptr()) };
+    let status = unsafe { RegDeleteValueW(key, wide(&instance::name(&VALUE_NAME)).as_ptr()) };
     unsafe { RegCloseKey(key) };
     match status {
         ERROR_SUCCESS => Ok(true),
@@ -101,7 +102,7 @@ fn remove_run_value() -> Result<bool, String> {
 }
 
 fn task_name() -> String {
-    instance::name(TASK_NAME)
+    instance::name(&TASK_NAME)
 }
 
 struct Ran {
@@ -167,7 +168,8 @@ fn xml_unescape(text: &str) -> String {
 
 /// The task's definition. The trigger and the principal both name the user:
 /// without that a non-admin user gets "Access is denied" for a logon task.
-fn task_xml(user: &str, exe: &Path) -> String {
+pub(crate) fn task_xml(user: &str, exe: &Path) -> String {
+    let app = xml_escape(app().name);
     let user = xml_escape(user);
     let command = xml_escape(&exe.to_string_lossy());
     let folder = exe.parent().map(|dir| xml_escape(&dir.to_string_lossy()));
@@ -177,7 +179,7 @@ fn task_xml(user: &str, exe: &Path) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Starts WinCraft when you sign in.</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Starts {app} when you sign in.</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{user}</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><Enabled>true</Enabled><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy></Settings>
@@ -210,8 +212,11 @@ fn user_name() -> Result<String, String> {
 
 fn create_task(name: &str, exe: &Path) -> Result<(), String> {
     let xml = task_xml(&user_name()?, exe);
-    let file =
-        std::env::temp_dir().join(format!("wincraft-task-{}-{name}.xml", std::process::id()));
+    let file = std::env::temp_dir().join(format!(
+        "{}-task-{}-{name}.xml",
+        app().id,
+        std::process::id()
+    ));
     std::fs::write(&file, utf16le_with_bom(&xml))
         .map_err(|e| format!("cannot write {}: {e}", file.display()))?;
     let ran = run_schtasks(&[
@@ -331,9 +336,10 @@ fn hands_off_reason(running: &Path, installed: &Path, installed_exists: bool) ->
             .to_string()
     };
     Some(format!(
-        "autostart: this is not the installed WinCraft ({}); the logon task keeps starting {}",
+        "autostart: this is not the installed {app} ({}); the logon task keeps starting {}",
         plain(running),
-        plain(installed)
+        plain(installed),
+        app = app().name
     ))
 }
 
@@ -501,8 +507,13 @@ fn sync(wanted: bool, start: StartKind) {
     let repair = health::repair_at_start(wanted, start);
     let why = match check(queried_task(&name).as_ref(), &exe) {
         Check::Ok if repair => {
-            log::info!("WinCraft did not start at sign-in; re-creating the start task");
-            "WinCraft did not start at sign-in".to_string()
+            log::info!(
+                "{app} did not start at sign-in; re-creating the start task",
+                app = app().name
+            );
+            app()
+                .words("WinCraft did not start at sign-in")
+                .into_owned()
         }
         Check::Ok if never_ran_since_sign_in(&name) => {
             log::info!("the logon task never ran, though Windows signed in after it was made; re-creating it");
@@ -663,9 +674,9 @@ mod tests {
 
     #[test]
     fn a_test_instance_gets_its_own_task_name() {
-        assert_eq!(instance::with_suffix(TASK_NAME, ""), "WinCraft");
+        assert_eq!(instance::with_suffix(&TASK_NAME, ""), "WinCraft");
         assert_eq!(
-            instance::with_suffix(TASK_NAME, "rmtest"),
+            instance::with_suffix(&TASK_NAME, "rmtest"),
             "WinCraft.rmtest"
         );
     }

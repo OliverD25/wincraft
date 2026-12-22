@@ -15,7 +15,7 @@
 //! it on screen and `draw` paints it.
 
 mod draw;
-mod screen;
+pub(crate) mod screen;
 
 pub use screen::{hide, show, show_demo};
 

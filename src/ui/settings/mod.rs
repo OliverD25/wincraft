@@ -24,6 +24,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumThreadWindows, GetWindowTextW, IsIconic, ShowWindow, SW_RESTORE,
 };
 
+use crate::core::app::{app, App};
 use crate::core::hotkeys;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest, LayoutSnapshot, Page, UiSnapshot};
@@ -523,7 +524,7 @@ impl Settings {
         let shared = Arc::clone(&self.shared);
         let palette_hwnd = self.palette_hwnd;
         let mut builder = egui::ViewportBuilder::default()
-            .with_title("WinCraft")
+            .with_title(&*super::TITLE)
             .with_inner_size([1024.0, 640.0])
             .with_min_inner_size([720.0, 480.0]);
         if let Some(icon) = icon {
@@ -546,7 +547,7 @@ impl Settings {
             let tokens = Tokens::get(ui.ctx());
 
             if *window == 0 {
-                *window = find_window("WinCraft", palette_hwnd);
+                *window = find_window(&super::TITLE, palette_hwnd);
             }
             if *raise && *window != 0 {
                 *raise = false;
@@ -585,7 +586,7 @@ impl Settings {
                         text::single(
                             ui,
                             text::job(
-                                "WinCraft",
+                                app().name,
                                 theme::semibold(20.0),
                                 tokens.text_primary,
                                 Some(26.0),
@@ -605,7 +606,7 @@ impl Settings {
                     ui.add_space(16.0);
                     search::nav(ui, snapshot, state, !wide);
                     ui.add_space(12.0);
-                    for (page, label) in PAGES {
+                    for (page, label) in pages(app()) {
                         let shown = state.page == *page && !state.search.active();
                         if row::nav_item(ui, label, shown).clicked() {
                             state.page = *page;
@@ -690,20 +691,40 @@ const PAGES: &[(Page, &str)] = &[
     (Page::About, "About"),
 ];
 
+/// The pages of the side menu that `app` has something for.
+fn pages(app: &App) -> impl Iterator<Item = &'static (Page, &'static str)> + '_ {
+    PAGES.iter().filter(|(page, _)| match page {
+        Page::Store => app.has_store,
+        Page::Bookmarks => app.has_palette,
+        Page::Plugins | Page::Layout => app.plugins.is_none(),
+        Page::General | Page::Themes | Page::Shortcuts | Page::About => true,
+    })
+}
+
 /// The page `step` places down (1) or up (-1) the side menu, stopping at
 /// either end; None when nothing changes.
 fn next_page(current: Page, step: i32) -> Option<Page> {
     if step == 0 {
         return None;
     }
-    let at = PAGES.iter().position(|(page, _)| *page == current)? as i32;
-    let to = (at + step).clamp(0, PAGES.len() as i32 - 1);
-    (to != at).then(|| PAGES[to as usize].0)
+    let pages: Vec<Page> = pages(app()).map(|(page, _)| *page).collect();
+    let at = pages.iter().position(|page| *page == current)? as i32;
+    let to = (at + step).clamp(0, pages.len() as i32 - 1);
+    (to != at).then(|| pages[to as usize])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_side_menu_shows_the_pages_the_app_has() {
+        assert_eq!(pages(&crate::WINCRAFT).count(), PAGES.len());
+        let labels: Vec<_> = pages(&crate::core::app::tests::OTHER)
+            .map(|(_, label)| *label)
+            .collect();
+        assert_eq!(labels, ["General", "Themes", "Hotkeys", "About"]);
+    }
 
     #[test]
     fn opening_settings_again_brings_the_open_window_forward() {

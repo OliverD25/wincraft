@@ -29,6 +29,7 @@ use super::everything_ipc::{
     self as ipc, Hit, ParseError, Query2Header, Reply as Answer, REQUEST_FIELDS,
 };
 use super::windows_index::{self, Outcome};
+use crate::core::app::{app, Name};
 use crate::core::config::SearchConfig;
 use crate::core::wide;
 use crate::search::{
@@ -58,7 +59,7 @@ const MOST_REPLY_BYTES: usize = 8 * 1024 * 1024;
 
 const WM_JOB: u32 = WM_APP + 1;
 const DEBOUNCE_TIMER: usize = 1;
-const CLASS_NAME: &str = "WinCraftEverythingReply";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("EverythingReply"));
 
 /// Why there are no rows, in words for the person.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,7 +206,7 @@ fn wake_worker() {
 
 fn worker() {
     let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
-    let name = wide(CLASS_NAME);
+    let name = wide(&CLASS_NAME);
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(worker_proc);
     class.hInstance = hinstance;
@@ -646,7 +647,7 @@ fn prefixed_list<'a>(text: &str, answer: &'a Answer, rows: usize) -> Vec<Ranked<
 fn hint(status: Status) -> ResultItem {
     ResultItem {
         group: "Files".to_string(),
-        title: status.title().to_string(),
+        title: app().words(status.title()).into_owned(),
         subtitle: status.subtitle().to_string(),
         icon: IconRef::Glyph(Glyph::Search),
         tone: status.tone(),

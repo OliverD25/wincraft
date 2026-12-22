@@ -15,6 +15,7 @@
 //! input (egui gets its keys as window messages), so the registration is
 //! removed. The mouse registration stays; it does no harm.
 
+use crate::core::app::app;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -99,13 +100,13 @@ pub fn keep_hooks_working() {
         Some(true) => {
             if !SAID.swap(true, Ordering::Relaxed) {
                 log::info!(
-                    "raw keyboard input registration removed, so Windows keeps calling WinCraft's keyboard hooks while a WinCraft window is in front"
+                    "raw keyboard input registration removed, so Windows keeps calling {app}'s keyboard hooks while a {app} window is in front", app = app().name
                 );
             }
         }
         Some(false) => log::warn!(
-            "could not remove the raw keyboard input registration: {}; Win+number may fail while a WinCraft window is in front",
-            std::io::Error::last_os_error()
+            "could not remove the raw keyboard input registration: {}; Win+number may fail while a {app} window is in front",
+            std::io::Error::last_os_error(), app = app().name
         ),
     }
 }

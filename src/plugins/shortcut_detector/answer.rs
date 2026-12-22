@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use egui::{pos2, vec2, Align, Align2, Id, Layout, Rect, Sense, Ui, UiBuilder};
 
+use crate::core::app::app;
 use crate::core::hotkeys;
 use crate::core::theme::{self, Tokens};
 use crate::core::traits::Hotkey;
@@ -109,7 +110,7 @@ fn button(action: Action, label: &'static str) -> Button {
 
 fn press_button(hotkey: Hotkey, test_instance: bool) -> Option<Button> {
     match press::refusal(hotkey, test_instance) {
-        Some(why) if why == press::TEST_COPY => Some(Button {
+        Some(why) if why == &*press::TEST_COPY => Some(Button {
             enabled: false,
             tip: Some(why.to_string()),
             ..button(Action::Press, "Press it for real")
@@ -183,7 +184,7 @@ pub fn plan(entry: &Entry, found: Option<Found>, test_instance: bool, ui: &Answe
     let (line, buttons) = match (entry.status, found) {
         (Status::Free | Status::Windows, _) => (String::new(), Vec::new()),
         (Status::WinCraft, _) => (
-            format!("WinCraft uses it: {}", entry.meaning),
+            format!("{} uses it: {}", app().name, entry.meaning),
             vec![button(Action::Change, "Change")],
         ),
         (Status::TakenByApp, Some(Found::Link(link))) => (
@@ -404,7 +405,7 @@ mod tests {
         let test = plan(&entry, None, true, &ui);
         assert_eq!(actions(&test), [Action::Press]);
         assert!(!test.buttons[0].enabled);
-        assert_eq!(test.buttons[0].tip.as_deref(), Some(press::TEST_COPY));
+        assert_eq!(test.buttons[0].tip.as_deref(), Some(&*press::TEST_COPY));
     }
 
     #[test]

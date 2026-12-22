@@ -10,15 +10,16 @@
 
 use std::time::Duration;
 
+use crate::core::app::Name;
 use crate::core::instance;
 use crate::core::release_cache;
 use crate::store::github::{self, Asset, Release};
 
-const RELEASES_PAGE_LATEST: &str = "https://github.com/OliverD25/wincraft/releases/latest";
+pub(crate) static RELEASES_PAGE_LATEST: Name = Name::new(|app| app.repo_page("releases/latest"));
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Points a test instance's fallback at a local fake of the releases page.
 /// Ignored without `WINCRAFT_INSTANCE`.
-pub const RELEASES_PAGE_ENV: &str = "WINCRAFT_RELEASES_PAGE_URL";
+pub static RELEASES_PAGE_ENV: Name = Name::new(|app| app.env("RELEASES_PAGE_URL"));
 /// Waiting for GitHub's limit never counts longer than this, whatever a
 /// header says: the limit lifts within the hour.
 const LONGEST_WAIT: u64 = 60 * 60;
@@ -81,7 +82,7 @@ pub fn page_url() -> Option<String> {
     if !instance::is_test() {
         return Some(RELEASES_PAGE_LATEST.to_string());
     }
-    let url = std::env::var(RELEASES_PAGE_ENV).ok()?;
+    let url = std::env::var(&*RELEASES_PAGE_ENV).ok()?;
     let url = url.trim();
     (!url.is_empty()).then(|| url.to_string())
 }
@@ -121,7 +122,7 @@ pub fn tag_from_location(location: &str) -> Result<Option<String>, String> {
 pub fn latest_tag_by_redirect(page: &str) -> Result<Option<String>, CheckError> {
     let agent = ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
-        .user_agent(concat!("WinCraft/", env!("CARGO_PKG_VERSION")))
+        .user_agent(&*github::USER_AGENT)
         .max_redirects(0)
         .http_status_as_error(false)
         .build()
@@ -156,7 +157,7 @@ pub fn release_from_tag(tag: &str, page: &str, kept_notes: Option<&str>) -> Rele
         notes: kept_notes.unwrap_or_default().to_string(),
         page: github::release_url(tag),
         assets: vec![
-            asset(crate::core::update::EXE_ASSET),
+            asset(&crate::core::update::EXE_ASSET),
             asset(crate::core::update::SUMS_ASSET),
         ],
     }

@@ -1,8 +1,8 @@
-mod arrange;
+pub(crate) mod arrange;
 pub(crate) mod dwm_thumbs;
 pub use deck_engine::fuzzy;
 mod palette;
-mod peek;
+pub(crate) mod peek;
 pub(crate) mod reveal;
 pub(crate) mod settings;
 pub(crate) mod slide;
@@ -17,6 +17,7 @@ use std::sync::Arc;
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
+use crate::core::app::{app, Name};
 use crate::core::open_timing::{self, OpenStep};
 use crate::core::theme;
 use crate::core::traits::{PluginWindow, WindowFrame};
@@ -61,7 +62,7 @@ fn run(
     // handle, which the host needs for SetForegroundWindow and to switch off the
     // system frame. It starts hidden so the first press of the hotkey is instant.
     let viewport = egui::ViewportBuilder::default()
-        .with_title("WinCraft")
+        .with_title(&*TITLE)
         .with_visible(false)
         .with_decorations(false)
         .with_transparent(true)
@@ -82,7 +83,7 @@ fn run(
     };
 
     let result = eframe::run_native(
-        "WinCraft",
+        &TITLE,
         options,
         Box::new(move |cc| {
             to_ui.attach(cc.egui_ctx.clone());
@@ -151,6 +152,9 @@ struct App {
     plugin_windows: Vec<(String, Box<dyn PluginWindow>)>,
 }
 
+/// The title of the palette window and of the Settings window.
+pub(crate) static TITLE: Name = Name::new(|app| app.name.to_string());
+
 fn motion_id() -> egui::Id {
     egui::Id::new("wincraft-palette-motion")
 }
@@ -159,7 +163,7 @@ fn motion_id() -> egui::Id {
 /// would need an image crate.
 fn window_icon() -> Arc<egui::IconData> {
     Arc::new(egui::IconData {
-        rgba: include_bytes!("../../assets/wincraft-64.rgba").to_vec(),
+        rgba: app().window_icon.to_vec(),
         width: 64,
         height: 64,
     })

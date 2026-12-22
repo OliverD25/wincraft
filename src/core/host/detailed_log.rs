@@ -3,22 +3,30 @@
 //! commands "Mark this moment" and "Delete the files".
 
 use super::*;
+use crate::core::app::{app, Name};
 use crate::core::detailed;
 use crate::core::ui_bridge::ToggleLook;
 
 /// The name the host answers prompts under; no plugin has it.
-pub(super) const HOST_PROMPT: &str = "wincraft";
+pub(super) static HOST_PROMPT: Name = Name::new(|app| app.id.to_string());
 /// The host's prompt for the words of a mark.
 pub(super) const PROMPT_MARK: u32 = 1;
 
-const NOTICE_TITLE: &str = "WinCraft: detailed log";
-const ON_TEXT: &str = "WinCraft now records keys and palette text in a detailed log, for this run only. It stays on this PC. Turn it off from the palette or the tray menu.";
-const OFF_TEXT: &str =
-    "WinCraft stopped the detailed log. Its files stay on this PC until you delete them.";
+static NOTICE_TITLE: Name = Name::new(|app| app.words("WinCraft: detailed log").into_owned());
+static ON_TEXT: Name = Name::new(|app| {
+    app.words("WinCraft now records keys and palette text in a detailed log, for this run only. It stays on this PC. Turn it off from the palette or the tray menu.").into_owned()
+});
+static OFF_TEXT: Name = Name::new(|app| {
+    app.words("WinCraft stopped the detailed log. Its files stay on this PC until you delete them.")
+        .into_owned()
+});
 
 /// Words that find the switch: what the old titles said, and what it is.
 pub(super) const TOGGLE_WORDS: &str = "turn on turn off toggle debug logging record";
-const ON_LINE: &str = "Recording keys and palette text on this PC, until WinCraft restarts";
+static ON_LINE: Name = Name::new(|app| {
+    app.words("Recording keys and palette text on this PC, until WinCraft restarts")
+        .into_owned()
+});
 const OFF_LINE: &str = "Off. Nothing is recorded";
 
 /// The switch's row look. The tile is red when on, because it records.
@@ -33,7 +41,7 @@ pub(super) const fn toggle_look() -> ToggleLook {
 /// The switch's state in the palette, from the log's state.
 pub(super) fn toggle_state(on: bool) -> ToggleState {
     if on {
-        ToggleState::on(ON_LINE)
+        ToggleState::on(&*ON_LINE)
     } else {
         ToggleState::off(OFF_LINE)
     }
@@ -73,7 +81,7 @@ impl Host {
         self.tray.set_detailed(on);
         self.balloon_click = BalloonClick::Nothing;
         self.tray
-            .balloon(NOTICE_TITLE, if on { ON_TEXT } else { OFF_TEXT });
+            .balloon(&NOTICE_TITLE, if on { &ON_TEXT } else { &OFF_TEXT });
     }
 
     /// Asks for a few words, then writes the mark (`answer_mark`). With the
@@ -82,7 +90,7 @@ impl Host {
         if !detailed::on() {
             self.balloon_click = BalloonClick::Nothing;
             self.tray.balloon(
-                NOTICE_TITLE,
+                &NOTICE_TITLE,
                 "The detailed log is off, so there is nothing to mark. Turn it on first.",
             );
             return;
@@ -129,8 +137,8 @@ impl Host {
                 log::warn!("detailed log: the report could not be saved: {err}");
                 self.balloon_click = BalloonClick::Nothing;
                 self.tray.balloon(
-                    NOTICE_TITLE,
-                    "WinCraft could not save the report. The log file says why.",
+                    &NOTICE_TITLE,
+                    &app().words("WinCraft could not save the report. The log file says why."),
                 );
             }
         }
@@ -142,18 +150,23 @@ impl Host {
         log::info!("detailed log: {count} files deleted");
         let text = match count {
             0 => "There were no detailed log files to delete.".to_string(),
-            1 => "WinCraft deleted 1 detailed log file or report.".to_string(),
-            n => format!("WinCraft deleted {n} detailed log files and reports."),
+            1 => app()
+                .words("WinCraft deleted 1 detailed log file or report.")
+                .into_owned(),
+            n => format!(
+                "{app} deleted {n} detailed log files and reports.",
+                app = app().name
+            ),
         };
         self.balloon_click = BalloonClick::Nothing;
-        self.tray.balloon(NOTICE_TITLE, &text);
+        self.tray.balloon(&NOTICE_TITLE, &text);
     }
 }
 
 /// The second line of the detailed log's palette commands.
 pub(super) fn subtitle(command: HostCommand) -> Option<String> {
     let text = match command {
-        HostCommand::DetailedLog if detailed::on() => ON_LINE,
+        HostCommand::DetailedLog if detailed::on() => &ON_LINE,
         HostCommand::DetailedLog => OFF_LINE,
         HostCommand::DetailedLogMark => "Writes the time and a few words into the detailed log",
         HostCommand::DetailedLogReport => {

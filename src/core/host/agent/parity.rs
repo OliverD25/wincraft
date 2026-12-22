@@ -199,7 +199,7 @@ fn every_setting_field_can_be_read_and_changed_or_pressed() {
             continue;
         }
         let reply = ask(&mut target, "setting.set", name, Some(sample(&entry.kind)));
-        if name == DOOR_SETTING {
+        if name.as_str() == &*DOOR_SETTING {
             assert_eq!(exit_of(&reply), Exit::Refused, "the door's own switch");
         } else {
             assert_eq!(
@@ -240,7 +240,7 @@ fn every_host_setting_has_a_get_and_a_set_arm_in_the_host() {
             source.contains(&format!("\"{key}\" => json!")),
             "wincraft.{key} cannot be read: add a get arm in target.rs"
         );
-        if entry.full_name != DOOR_SETTING {
+        if entry.full_name != *DOOR_SETTING {
             assert!(
                 source.contains(&format!("(\"{key}\", ")),
                 "wincraft.{key} cannot be set: add a set arm in target.rs"

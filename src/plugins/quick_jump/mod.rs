@@ -16,7 +16,7 @@ mod keys;
 mod list;
 mod live;
 mod matching;
-mod notice;
+pub(crate) mod notice;
 mod picker;
 mod pictures;
 mod pins;
@@ -38,6 +38,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     RegisterClassW, SetTimer, HWND_MESSAGE, WM_APP, WM_TIMER, WNDCLASSW,
 };
 
+use crate::core::app::Name;
 use crate::core::traits::{
     FieldKind, HostContext, Hotkey, HotkeyAction, PaletteCommand, PluginMetadata, PluginWindow,
     Risk, SettingField, TrayAction, WinCraftPlugin,
@@ -58,7 +59,7 @@ use wait::Mode;
 
 pub const ID: &str = "quick_jump";
 const NAME: &str = "QuickJump";
-const CLASS_NAME: &str = "WinCraftQuickJump";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("QuickJump"));
 
 const ACTION_JUMP: u32 = 1;
 const ACTION_PIN: u32 = 2;
@@ -456,7 +457,7 @@ impl Engine {
 
     fn notify(&mut self, message: Message, undo: Option<(Undo, String)>) {
         self.close_notice();
-        let notice = Notice::show(&message, &instance::name(notice::CLASS_NAME), self.hwnd);
+        let notice = Notice::show(&message, &instance::name(&notice::CLASS_NAME), self.hwnd);
         let has_undo = message.has_button() && undo.is_some();
         self.shown = Some(Shown {
             notice,
@@ -664,7 +665,7 @@ unsafe extern "system" fn engine_proc(
 
 fn create_window() -> Result<HWND, String> {
     let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
-    let name = wide(&instance::name(CLASS_NAME));
+    let name = wide(&instance::name(&CLASS_NAME));
     let mut class: WNDCLASSW = unsafe { std::mem::zeroed() };
     class.lpfnWndProc = Some(engine_proc);
     class.hInstance = hinstance;

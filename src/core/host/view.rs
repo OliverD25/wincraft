@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 
 impl Host {
     /// Shows the balloons the plugin bookkeeping asked for. Clicking one
@@ -6,7 +7,7 @@ impl Host {
     pub(super) fn show_warnings(&mut self) {
         for text in std::mem::take(&mut self.plugins.warnings) {
             self.balloon_click = BalloonClick::Detector;
-            self.tray.balloon("WinCraft", &text);
+            self.tray.balloon(app().name, &text);
         }
     }
 
@@ -23,10 +24,11 @@ impl Host {
             label: label.to_string(),
             checked: false,
         };
-        let mut items = vec![
-            entry(MENU_PALETTE, "Open palette"),
-            entry(MENU_SETTINGS, "Settings\u{2026}"),
-        ];
+        let mut items = Vec::new();
+        if app().has_palette {
+            items.push(entry(MENU_PALETTE, "Open palette"));
+        }
+        items.push(entry(MENU_SETTINGS, "Settings\u{2026}"));
         if let Some(release) = &self.updates.newer {
             items.push(entry(MENU_UPDATE, &format!("Update to {}", release.tag)));
         }
@@ -66,7 +68,7 @@ impl Host {
             label: "Detailed log".to_string(),
             checked: crate::core::detailed::on(),
         });
-        items.push(entry(MENU_QUIT, "Quit WinCraft"));
+        items.push(entry(MENU_QUIT, &app().words("Quit WinCraft")));
         items
     }
 
@@ -99,7 +101,7 @@ impl Host {
         let update = self.update_view();
         let commands = self.commands_with(&plugins);
         UiSnapshot {
-            version: env!("CARGO_PKG_VERSION").to_string(),
+            version: app().version.to_string(),
             start_with_windows: self.config.start_with_windows,
             agent_door: self.config.agent_door,
             autostart_note: self.autostart_note.clone(),
@@ -202,7 +204,7 @@ impl Host {
     /// every command the palette lists.
     pub(super) fn shortcut_infos(&self, commands: &[PaletteEntry]) -> Vec<ShortcutInfo> {
         let mut infos = vec![ShortcutInfo {
-            id: "wincraft.palette".to_string(),
+            id: app().key("palette"),
             command: None,
             group: shortcuts::HOST_GROUP.to_string(),
             plugin: None,
@@ -286,7 +288,7 @@ pub(super) fn announce_update(entries: &mut [PaletteEntry], update: &UpdateView)
     for entry in entries {
         if entry.id == CommandId::Host(HostCommand::UpdateWinCraft) {
             entry.badge = Some(format!("{version} available"));
-            entry.subtitle = Some(format!("Installs WinCraft {version} now"));
+            entry.subtitle = Some(format!("Installs {app} {version} now", app = app().name));
         }
     }
 }

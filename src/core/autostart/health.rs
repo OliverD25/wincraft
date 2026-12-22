@@ -10,6 +10,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::{xml_unescape, Installed};
+use crate::core::app::{app, Name};
 use crate::core::session::StartKind;
 
 /// Set once this process holds the single-instance mutex. Only then may the
@@ -71,10 +72,15 @@ pub(super) fn try_task(
     Ok(Tried::FellBack(error))
 }
 
+static OWN_TASK: Name = Name::new(|app| {
+    app.words("a test instance's task would start the user's own WinCraft")
+        .into_owned()
+});
+
 /// Whether this process may start its own task as a test.
 pub(super) fn may_run_task(holds_lock: bool, test_instance: bool) -> Result<(), &'static str> {
     if test_instance {
-        Err("a test instance's task would start the user's own WinCraft")
+        Err(&OWN_TASK)
     } else if !holds_lock {
         Err("this process does not hold the single-instance lock")
     } else {
@@ -90,7 +96,7 @@ pub(super) fn holds_lock() -> bool {
 pub(super) fn tried_line(tried: &Tried) -> String {
     match tried {
         Tried::Started => {
-            "logon task checked: Windows started it, and that copy quit because WinCraft runs"
+            app().words("logon task checked: Windows started it, and that copy quit because WinCraft runs")
                 .to_string()
         }
         Tried::Skipped(why) => format!("logon task not test-started: {why}"),

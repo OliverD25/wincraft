@@ -9,6 +9,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
 };
 
+use crate::core::app::app;
 use crate::core::tips::TipsConfig;
 use crate::core::wide;
 
@@ -379,7 +380,7 @@ pub fn data_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("WinCraft")
+    base.join(app().data_folder)
 }
 
 pub fn config_path() -> PathBuf {
@@ -393,7 +394,7 @@ fn config_in(data: &Path) -> PathBuf {
 }
 
 pub fn log_path() -> PathBuf {
-    data_dir().join("wincraft.log")
+    data_dir().join(app().file("log"))
 }
 
 pub fn plugins_dir() -> PathBuf {
@@ -437,8 +438,9 @@ fn save_readable(path: &Path, text: &str) -> Result<(), String> {
     if is_unreadable(path) {
         return Err(format!(
             "{} could not be read at start, so it is kept as it is; \
-             fix or delete it and restart WinCraft to save changes",
-            path.display()
+             fix or delete it and restart {app} to save changes",
+            path.display(),
+            app = app().name
         ));
     }
     write_atomic(path, text)

@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 use crate::core::update_notice::Stage;
 use crate::store::release_lookup::{self, CheckError};
 
@@ -191,7 +192,11 @@ impl Updates {
                 self.status = UpdateStatus::NoRelease;
                 self.newer = None;
                 if report {
-                    after.notice = Some("No WinCraft release is published yet".to_string());
+                    after.notice = Some(
+                        app()
+                            .words("No WinCraft release is published yet")
+                            .into_owned(),
+                    );
                 }
             }
             Checked::UpToDate(tag) => {
@@ -203,8 +208,9 @@ impl Updates {
                 config.latest = tag;
                 if report {
                     after.notice = Some(format!(
-                        "WinCraft is up to date ({})",
-                        env!("CARGO_PKG_VERSION")
+                        "{app} is up to date ({})",
+                        app().version,
+                        app = app().name
                     ));
                 }
             }
@@ -213,15 +219,17 @@ impl Updates {
                 self.status = UpdateStatus::Idle;
                 if config.latest != release.tag {
                     after.notice = Some(format!(
-                        "WinCraft {} is available \u{2014} open About to update",
-                        release.tag.trim_start_matches(['v', 'V'])
+                        "{app} {} is available \u{2014} open About to update",
+                        release.tag.trim_start_matches(['v', 'V']),
+                        app = app().name
                     ));
                     config.latest = release.tag.clone();
                 }
                 if report && auto_update {
                     after.notice = Some(format!(
-                        "Updating WinCraft to {}. It restarts when the new version is in place.",
-                        release.tag.trim_start_matches(['v', 'V'])
+                        "Updating {app} to {}. It restarts when the new version is in place.",
+                        release.tag.trim_start_matches(['v', 'V']),
+                        app = app().name
                     ));
                 }
                 self.newer = Some(release);
@@ -236,14 +244,18 @@ impl Updates {
     pub(super) fn failure_text(&self, err: &CheckError, now: u64) -> String {
         match err {
             CheckError::Limited { .. } => format!(
-                "GitHub is limiting update checks for now. WinCraft tries again in {} minutes.",
-                release_lookup::minutes(Some(self.checks_paused_until.saturating_sub(now)))
+                "GitHub is limiting update checks for now. {app} tries again in {} minutes.",
+                release_lookup::minutes(Some(self.checks_paused_until.saturating_sub(now))),
+                app = app().name
             ),
-            CheckError::Offline(_) => {
-                "WinCraft could not reach GitHub. Is the PC online?".to_string()
-            }
+            CheckError::Offline(_) => app()
+                .words("WinCraft could not reach GitHub. Is the PC online?")
+                .into_owned(),
             CheckError::Other(reason) => {
-                format!("WinCraft could not check for updates: {reason}")
+                format!(
+                    "{app} could not check for updates: {reason}",
+                    app = app().name
+                )
             }
         }
     }
@@ -255,8 +267,9 @@ impl Updates {
             let until = now + wait.unwrap_or(60 * 60);
             self.api_paused_until = self.api_paused_until.max(until);
             log::info!(
-                "GitHub's API is paused for WinCraft for {} minutes; checks ask the releases page",
-                release_lookup::minutes(Some(until - now))
+                "GitHub's API is paused for {app} for {} minutes; checks ask the releases page",
+                release_lookup::minutes(Some(until - now)),
+                app = app().name
             );
         }
     }
@@ -366,7 +379,7 @@ impl Host {
         if self.updates.blocked.is_none() {
             let dir = install::dir();
             if self.config.updates.download_ahead {
-                update_stage::tidy(&dir, env!("CARGO_PKG_VERSION"));
+                update_stage::tidy(&dir, app().version);
             } else {
                 update_stage::remove(&dir);
             }
@@ -374,7 +387,7 @@ impl Host {
             self.updates.stage_dir = Some(dir);
         }
         if let Some(to) = &flags.update_failed {
-            let text = format!("Update to {to} failed, kept {}", env!("CARGO_PKG_VERSION"));
+            let text = format!("Update to {to} failed, kept {}", app().version);
             log::warn!("{text}; the log above says why");
             self.updates.failed = Some(text.clone());
             self.update_notice(&text);
@@ -429,7 +442,10 @@ Nothing is downloaded."
         if update::report_healthy() {
             log::info!("told {from} that this version is healthy");
         } else {
-            log::info!("no WinCraft {from} was waiting to hear that this version is healthy");
+            log::info!(
+                "no {app} {from} was waiting to hear that this version is healthy",
+                app = app().name
+            );
         }
         if tidy {
             update::remove_leftovers_soon(install::dir());
@@ -441,11 +457,17 @@ Nothing is downloaded."
     /// About's Update now; any other answer is said in a notice.
     pub(super) fn update_from_palette(&mut self) {
         if self.updates.busy {
-            log::info!("update WinCraft: an update is already running");
+            log::info!(
+                "update {app}: an update is already running",
+                app = app().name
+            );
             return;
         }
         if let Some(reason) = self.updates.blocked.clone() {
-            self.update_notice(&format!("This WinCraft cannot update itself: {reason}"));
+            self.update_notice(&format!(
+                "This {app} cannot update itself: {reason}",
+                app = app().name
+            ));
             return;
         }
         self.updates.reopen = Some(update::Reopen::Palette);
@@ -471,7 +493,7 @@ Nothing is downloaded."
             None,
             self.updates.staged.as_deref(),
             &self.config.updates.latest,
-            env!("CARGO_PKG_VERSION"),
+            app().version,
         )?;
         let page = release_lookup::page_url()?;
         let notes = release_lookup::kept_notes(&tag);
@@ -625,10 +647,13 @@ Nothing is downloaded."
         if let Some(stage) = &self.updates.stage_dir {
             update_stage::remove(stage);
         }
-        log::info!("{tag} is in place; WinCraft closes and starts it");
+        log::info!(
+            "{tag} is in place; {app} closes and starts it",
+            app = app().name
+        );
         update::hand_over_at_exit(Handover {
             dir,
-            from: env!("CARGO_PKG_VERSION").to_string(),
+            from: app().version.to_string(),
             to: tag,
             reopen: self.updates.reopen.take(),
         });
@@ -672,7 +697,7 @@ Nothing is downloaded."
         let started = std::thread::Builder::new()
             .name("wincraft-update-check".to_string())
             .spawn(move || {
-                let asked = update::check(env!("CARGO_PKG_VERSION"), use_api);
+                let asked = update::check(app().version, use_api);
                 if tx.send(UpdateEvent::Checked(asked)).is_ok() {
                     unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
                 }
@@ -724,7 +749,7 @@ Nothing is downloaded."
 
     /// The panel that says the update worked. A click opens About.
     pub(super) fn show_updated_notice(&mut self) {
-        let version = env!("CARGO_PKG_VERSION");
+        let version = app().version;
         log::info!("update notice: Updated to {version}");
         self.close_update_notice();
         match UpdateNotice::show(version, self.hwnd, WM_APP_NOTICE_CLICK) {
@@ -753,7 +778,7 @@ Nothing is downloaded."
     /// The notes of the version that just started, for About: from the file
     /// the update kept, else from GitHub on a thread of its own.
     pub(super) fn fetch_installed_notes(&mut self) {
-        let version = env!("CARGO_PKG_VERSION");
+        let version = app().version;
         self.updates.installed_notes = release_notes::load(version);
         if self.updates.installed_notes.is_some() || !update::automatic_checks_allowed() {
             return;
@@ -826,7 +851,7 @@ Nothing is downloaded."
     pub(super) fn update_failed(&mut self, reason: String) {
         self.progress(Stage::Failed {
             reason,
-            kept: env!("CARGO_PKG_VERSION").to_string(),
+            kept: app().version.to_string(),
         });
         self.updates.panel = false;
     }
@@ -849,7 +874,7 @@ Nothing is downloaded."
         log::info!("update notice: {text}");
         if !instance::is_test() {
             self.balloon_click = BalloonClick::About;
-            self.tray.balloon("WinCraft", text);
+            self.tray.balloon(app().name, text);
         }
     }
 
@@ -905,7 +930,7 @@ Nothing is downloaded."
             after.notice = None;
         }
         if after.reload_notes {
-            self.updates.installed_notes = release_notes::load(env!("CARGO_PKG_VERSION"));
+            self.updates.installed_notes = release_notes::load(app().version);
         }
         if let Some(text) = after.notice {
             self.update_notice(&text);

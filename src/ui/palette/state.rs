@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 
 impl Palette {
     /// A search provider's question, such as the phrase for a bookmark.
@@ -616,7 +617,7 @@ impl Palette {
                     .find(|info| info.id == *plugin)
                     .map(|info| format!("From {} {}", info.name, info.version))
                     .unwrap_or_else(|| "From a plugin".to_string()),
-                None => format!("WinCraft {}", snapshot.version),
+                None => format!("{app} {}", snapshot.version, app = app().name),
             },
             "apps" => "App from the Start menu".to_string(),
             "files" => "File search".to_string(),

@@ -8,6 +8,7 @@ use std::path::Path;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::Shell::{SHAppBarMessage, ABM_GETTASKBARPOS, APPBARDATA};
 
+use crate::core::app::app;
 use crate::core::{monitor_list, virtual_desktops, windows_list};
 
 /// Programs known to watch or change the keyboard, by the start of their
@@ -59,7 +60,7 @@ pub fn write_later(plugins: Vec<String>) {
 
 fn lines(plugins: &[String]) -> Vec<String> {
     let mut lines = vec![
-        format!("WinCraft {}", env!("CARGO_PKG_VERSION")),
+        format!("{app} {}", app().version, app = app().name),
         format!(
             "Windows build {}",
             virtual_desktops::os_build().map_or("unknown".to_string(), |build| build.to_string())

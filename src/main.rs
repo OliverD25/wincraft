@@ -15,16 +15,40 @@ use windows_sys::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 
+use crate::core::app::app;
+use crate::core::app::{App, Name};
 use crate::core::config::{Config, ThemeChoice};
 use crate::core::host::SceneFlags;
 use crate::core::ui_bridge::{Page, PeekCard, SettingsTarget};
 use crate::core::{
-    autostart, config, host, install, instance, logging, package, quit, tips, update, wide,
+    app, autostart, config, host, install, instance, logging, package, quit, tips, update, wide,
 };
 
-const SINGLE_INSTANCE_MUTEX: &str = r"Local\WinCraft.SingleInstance";
+pub(crate) static SINGLE_INSTANCE_MUTEX: Name = Name::new(|app| app.local("SingleInstance"));
+
+pub static WINCRAFT: App = App {
+    name: "WinCraft",
+    id: "wincraft",
+    version: env!("CARGO_PKG_VERSION"),
+    build_date: env!("WINCRAFT_BUILD_DATE"),
+    exe: "wincraft.exe",
+    class_prefix: "WinCraft",
+    data_folder: "WinCraft",
+    install_folder: "WinCraft",
+    env_prefix: "WINCRAFT",
+    update_repo: "OliverD25/wincraft",
+    about: "WinCraft is a small Windows 11 tray app built from plugins: hotkeys, a command palette and window tools. \
+These commands read and change the running WinCraft; they answer in JSON with exit code 0 done, 1 failed, 2 refused.",
+    site: "https://github.com/OliverD25/wincraft",
+    help: "https://github.com/OliverD25/wincraft/issues",
+    window_icon: include_bytes!("../assets/wincraft-64.rgba"),
+    has_palette: true,
+    has_store: true,
+    plugins: None,
+};
 
 fn main() {
+    app::set(&WINCRAFT).expect("nothing sets the app before main");
     let args: Vec<String> = std::env::args().collect();
     // Before the single-instance guard on purpose: regenerating the index is a
     // one-shot job a contributor runs while WinCraft may already be in the tray.
@@ -134,7 +158,8 @@ fn main() {
         } else {
             let _ = writeln!(
                 std::io::stdout(),
-                "--ddc-test= ignored: only a test instance (WINCRAFT_INSTANCE) takes it"
+                "--ddc-test= ignored: only a test instance ({}) takes it",
+                instance::ENV
             );
             2
         };
@@ -177,7 +202,7 @@ fn main() {
         let text = package::warning(&name);
         log::warn!("{text}");
         if !instance::is_test() {
-            host::notify("WinCraft", &text);
+            host::notify(app().name, &text);
         }
     }
     if has_flag(&args, autostart::RESTARTED_FLAG) {
@@ -218,7 +243,8 @@ fn main() {
         }
         if !instance::is_test() {
             notes.push(format!(
-                "{flag} ignored: only a test instance (WINCRAFT_INSTANCE) takes it"
+                "{flag} ignored: only a test instance ({}) takes it",
+                instance::ENV
             ));
         } else if flag == "--update-now" {
             scene.update_now = true;
@@ -330,7 +356,8 @@ fn scene_flags(
         }
         if !test_instance {
             notes.push(format!(
-                "{flag}= ignored: only a test instance (WINCRAFT_INSTANCE) takes it"
+                "{flag}= ignored: only a test instance ({}) takes it",
+                instance::ENV
             ));
             continue;
         }
@@ -395,8 +422,11 @@ fn scene_tip(args: &[String], test_instance: bool) -> (Option<String>, Option<St
         return (None, None);
     };
     if !test_instance {
-        let note = "--show-tip= ignored: only a test instance (WINCRAFT_INSTANCE) takes it";
-        return (None, Some(note.to_string()));
+        let note = format!(
+            "--show-tip= ignored: only a test instance ({}) takes it",
+            instance::ENV
+        );
+        return (None, Some(note));
     }
     let id = value.trim();
     if id.is_empty() {
@@ -477,7 +507,7 @@ fn theme_choice(value: &str) -> Option<ThemeChoice> {
 }
 
 fn claim_single_instance() -> Option<HANDLE> {
-    let name = wide(&instance::name(SINGLE_INSTANCE_MUTEX));
+    let name = wide(&instance::name(&SINGLE_INSTANCE_MUTEX));
     let handle = unsafe { CreateMutexW(std::ptr::null(), 1, name.as_ptr()) };
     if handle.is_null() {
         return None;

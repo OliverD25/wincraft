@@ -14,12 +14,13 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
+use crate::core::app::Name;
 use crate::core::layered::{compose, faces, font, text_mask, utf16, Image, Layered, Run};
 use crate::core::taskbar::Button;
 use crate::core::taskbar_number::badge_text;
 use crate::core::theme;
 
-const CLASS_NAME: &str = "WinCraftTaskbarBadge";
+pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("TaskbarBadge"));
 
 /// Sizes in logical pixels, scaled by the monitor's DPI.
 const BADGE_HEIGHT: f32 = 20.0;
@@ -149,7 +150,7 @@ pub fn badge_place(button: [i32; 4], size: (i32, i32), gap: i32) -> POINT {
 
 /// A click-through panel showing `image` at `at`, on top of every window.
 pub fn present(image: &Image, at: POINT) -> Option<Layered> {
-    let window = Layered::create(CLASS_NAME)
+    let window = Layered::create(&CLASS_NAME)
         .map_err(|reason| log::warn!("a taskbar number badge could not be made: {reason}"))
         .ok()?;
     if !window.present(image, at) {

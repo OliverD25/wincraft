@@ -14,6 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SWP_NOACTIVATE, SW_HIDE, SW_SHOWNOACTIVATE,
 };
 
+use crate::core::app::Name;
 use crate::core::open_timing::{self, OpenStep};
 use crate::core::taskbar_scope::MultiMonitor;
 use crate::core::theme::{self, Tokens};
@@ -68,7 +69,7 @@ pub use strip::*;
 use window::*;
 
 /// Unique, so the strip's window can be found among the UI thread's windows.
-const TITLE: &str = "WinCraft Arrange";
+pub(crate) static TITLE: Name = Name::new(|app| format!("{} Arrange", app.name));
 
 const PADDING: f32 = 12.0;
 /// Small enough that a group of 15+ windows fits on one screen.

@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use windows_sys::core::GUID;
 use windows_sys::Win32::System::Com::{CoInitializeEx, CLSCTX_ALL, COINIT_APARTMENTTHREADED};
 
+use crate::core::app::app;
 use crate::core::clock;
 use crate::core::com::ComPtr;
 use crate::core::config::SearchConfig;
@@ -372,7 +373,7 @@ pub trait SearchProvider: Send {
     /// shell the terminal provider runs commands in.
     fn describe(&self, context: &Context) -> String {
         let _ = context;
-        self.description().to_string()
+        app().words(self.description()).into_owned()
     }
 
     /// The prefix that sends a query here when config.json names none.
@@ -1023,7 +1024,7 @@ impl Router {
         };
         let mut rows = vec![row(
             "Commands, apps and windows",
-            "No prefix: WinCraft commands, Start menu apps and open windows together",
+            &app().words("No prefix: WinCraft commands, Start menu apps and open windows together"),
             "",
         )];
         rows.extend(self.slots.iter().filter_map(|slot| {

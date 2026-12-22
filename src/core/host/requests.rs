@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 
 impl Host {
     pub(super) fn run_command(&mut self, id: CommandId) {
@@ -259,7 +260,7 @@ impl Host {
                 target,
                 text,
             } => match self.plugins.index_of(&plugin) {
-                _ if plugin == detailed_log::HOST_PROMPT => self.host_prompt_answer(id, &text),
+                _ if plugin == *detailed_log::HOST_PROMPT => self.host_prompt_answer(id, &text),
                 Some(index) if self.plugins.slots[index].enabled => self.plugins.slots[index]
                     .plugin
                     .on_prompt_answer(id, target, &text),
@@ -274,7 +275,7 @@ impl Host {
                     // WindowDeck hides Rename when WindowNamer is off;
                     // ClaudeDeck's menu and F2 cannot know, so say why.
                     crate::core::host::notify(
-                        "WinCraft",
+                        app().name,
                         "WindowNamer is off. Switch it on in Settings, on the Plugins page, to rename a window.",
                     );
                     return;
@@ -444,7 +445,7 @@ impl Host {
     }
 
     pub(super) fn shutdown(&mut self) {
-        log::info!("WinCraft is shutting down");
+        log::info!("{app} is shutting down", app = app().name);
         super::QUITTING.store(true, Ordering::Relaxed);
         super::marks::save_now();
         self.report_healthy(true);

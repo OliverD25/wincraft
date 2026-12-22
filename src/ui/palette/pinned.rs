@@ -6,6 +6,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::core::app::app;
 use crate::core::clock;
 use crate::core::ui_bridge::{CommandId, HostCommand, UiSnapshot};
 use crate::search::{Action, Choice, IconRef, ResultItem};
@@ -69,11 +70,15 @@ pub fn pinned_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
                 label: entry.label.clone(),
             },
         });
-    let subtitle = first_line(&release.notes)
-        .unwrap_or_else(|| format!("You have {current} \u{b7} WinCraft restarts after it"));
+    let subtitle = first_line(&release.notes).unwrap_or_else(|| {
+        format!(
+            "You have {current} \u{b7} {app} restarts after it",
+            app = app().name
+        )
+    });
     let row = ResultItem {
         group: UPDATE_GROUP.to_string(),
-        title: format!("Update WinCraft to {version}"),
+        title: format!("Update {app} to {version}", app = app().name),
         subtitle,
         icon: IconRef::None,
         enter: Some(Choice {
@@ -106,14 +111,16 @@ impl PinnedUpdate {
         let current = &self.current;
         if self.downloaded {
             format!(
-                "Already downloaded and checked. Restarts WinCraft. \
-                 If it does not start properly, {current} comes back."
+                "Already downloaded and checked. Restarts {app}. \
+                 If it does not start properly, {current} comes back.",
+                app = app().name
             )
         } else {
             format!(
-                "Downloads {}, checks it and restarts WinCraft. \
+                "Downloads {}, checks it and restarts {app}. \
                  If it does not start properly, {current} comes back.",
-                self.version
+                self.version,
+                app = app().name
             )
         }
     }

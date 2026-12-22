@@ -3,6 +3,7 @@
 
 use egui::{pos2, vec2, Align, EventFilter, Id, Key, Layout, Modifiers, Rect, Sense, Ui};
 
+use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::PluginInfo;
 use crate::store::github;
@@ -269,7 +270,10 @@ impl StoreState {
         let (label, tone) = match self {
             StoreState::Enabled => ("Enabled".to_string(), Tone::Good),
             StoreState::Disabled => ("Installed, disabled".to_string(), Tone::Quiet),
-            StoreState::NeedsUpdate(version) => (format!("Needs WinCraft {version}"), Tone::Warn),
+            StoreState::NeedsUpdate(version) => (
+                format!("Needs {app} {version}", app = app().name),
+                Tone::Warn,
+            ),
             StoreState::NotInstalled => return None,
         };
         Some(BadgeSpec { label, tone })

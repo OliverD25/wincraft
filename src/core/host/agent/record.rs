@@ -74,7 +74,7 @@ impl Host {
     fn show_agent_notice(&mut self, message: &Message, clock: Clock) {
         // The old notice goes first: a joined change replaces it.
         self.agent_notice.shown = None;
-        if let Some(shown) = Notice::show(message, &instance::name(CLASS_NAME), self.hwnd) {
+        if let Some(shown) = Notice::show(message, &instance::name(&CLASS_NAME), self.hwnd) {
             self.agent_notice.shown = Some((shown, clock));
             unsafe { SetTimer(self.hwnd, AGENT_NOTICE_TIMER, TICK_MS, None) };
         }

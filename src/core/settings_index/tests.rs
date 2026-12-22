@@ -216,7 +216,8 @@ fn every_row_a_host_page_draws_is_in_the_table() {
         Page::About,
     ] {
         for file in sources(page) {
-            let mut rest = drawn(file);
+            let source = drawn(file).replace("RowText::new(&app().words(", "RowText::new(");
+            let mut rest = source.as_str();
             while let Some(at) = rest.find(OPEN) {
                 rest = &rest[at + OPEN.len()..];
                 let label = &rest[..rest.find('"').unwrap_or(0)];

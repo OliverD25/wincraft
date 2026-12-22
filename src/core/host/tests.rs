@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 use crate::store::release_lookup::CheckError;
 
 // The plugin and hotkey bookkeeping below runs with fake plugins, a fake
@@ -1035,7 +1036,7 @@ fn an_update_that_does_not_happen_leaves_nothing_to_reopen() {
     // A check that finds nothing newer forgets where it was asked from.
     host.updates.blocked = None;
     host.updates.reopen = Some(update::Reopen::Palette);
-    let version = env!("CARGO_PKG_VERSION");
+    let version = app().version;
     host.checked(Ok(Checked::UpToDate(format!("v{version}"))));
     assert_eq!(host.updates.reopen, None);
 
@@ -1054,7 +1055,7 @@ fn update_wincraft_says_every_answer_and_installs_a_newer_one() {
         ..Updates::default()
     };
     let mut config = UpdateConfig::default();
-    let version = env!("CARGO_PKG_VERSION");
+    let version = app().version;
 
     let mut updates = asked();
     let after = updates.checked(
@@ -2585,8 +2586,8 @@ fn download_ahead_is_kept_only_in_the_installed_copy_and_goes_when_switched_off(
 
     let stage = data.0.join("install");
     std::fs::create_dir_all(&stage).unwrap();
-    std::fs::write(stage.join(update_stage::STAGED_EXE), b"kept").unwrap();
-    std::fs::write(stage.join(update_stage::RECORD), "{}").unwrap();
+    std::fs::write(stage.join(&*update_stage::STAGED_EXE), b"kept").unwrap();
+    std::fs::write(stage.join(&*update_stage::RECORD), "{}").unwrap();
     host.updates.stage_dir = Some(stage.clone());
     host.staged("v9.9.9".to_string(), Ok(()));
     assert!(host.update_view().downloaded);
@@ -2598,8 +2599,8 @@ fn download_ahead_is_kept_only_in_the_installed_copy_and_goes_when_switched_off(
         HostSetting::DownloadUpdatesAhead(false),
     ));
     assert!(!Config::load_in(&data.0).updates.download_ahead);
-    assert!(!stage.join(update_stage::STAGED_EXE).exists());
-    assert!(!stage.join(update_stage::RECORD).exists());
+    assert!(!stage.join(&*update_stage::STAGED_EXE).exists());
+    assert!(!stage.join(&*update_stage::RECORD).exists());
     assert!(!host.update_view().downloaded);
 }
 
@@ -2925,7 +2926,7 @@ fn the_update_panel_ends_with_the_update_it_shows() {
 
     // Nothing newer: the panel goes, the notice says up to date.
     host.updates.panel = true;
-    let version = env!("CARGO_PKG_VERSION");
+    let version = app().version;
     host.checked(Ok(Checked::UpToDate(format!("v{version}"))));
     assert!(!host.updates.panel);
 

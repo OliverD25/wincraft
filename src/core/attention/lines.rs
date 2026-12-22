@@ -1,14 +1,16 @@
 //! What WinCraft says about marks: in the strip, in a balloon and in the
 //! palette.
 
+use crate::core::app::app;
+
 /// What WinCraft says after "Mark all as seen" for `count` marked windows,
 /// when Windows was told that `stopped` windows stopped flashing. Whether a
 /// taskbar button lost its orange cannot be read, so the line does not say.
 pub fn marked_line(count: usize, stopped: usize) -> String {
     match count {
-        0 if stopped > 0 => {
-            "No orange cards. WinCraft asked the taskbar to clear its orange.".to_string()
-        }
+        0 if stopped > 0 => app()
+            .words("No orange cards. WinCraft asked the taskbar to clear its orange.")
+            .into_owned(),
         0 => "No windows to mark as seen".to_string(),
         1 => "Marked 1 window as seen".to_string(),
         n => format!("Marked {n} windows as seen"),

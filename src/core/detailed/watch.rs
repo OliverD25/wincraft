@@ -17,6 +17,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     QS_ALLINPUT, WINEVENT_OUTOFCONTEXT, WM_QUIT,
 };
 
+use crate::core::app::app;
 use crate::core::windows_list;
 
 struct Running {
@@ -130,9 +131,10 @@ fn asked_for(hwnd: isize) -> Option<String> {
         .filter(|ask| ask.hwnd == hwnd && ask.at.elapsed() < ASK_COUNTS)
         .map(|ask| {
             format!(
-                "asked by WinCraft {} ms before ({})",
+                "asked by {app} {} ms before ({})",
                 ask.at.elapsed().as_millis(),
-                ask.how
+                ask.how,
+                app = app().name
             )
         })
 }
@@ -153,7 +155,8 @@ unsafe extern "system" fn on_foreground(
     let thread = unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
     let exe = windows_list::exe_path(pid);
     let exe = exe.rsplit('\\').next().unwrap_or("");
-    let asked = asked_for(hwnd as isize).unwrap_or_else(|| "not asked by WinCraft".to_string());
+    let asked = asked_for(hwnd as isize)
+        .unwrap_or_else(|| app().words("not asked by WinCraft").into_owned());
     crate::detailed!(
         "front: {:#x} class \"{}\" exe \"{exe}\" pid {pid} thread {thread}; {asked}",
         hwnd as isize,

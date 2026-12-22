@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::core::app::app;
 use crate::core::config::ThemeChoice;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest, HostSetting, UiSnapshot};
@@ -20,7 +21,7 @@ pub fn show(
                 ui,
                 "Themes",
                 None,
-                "How WinCraft looks. Point at a theme to try it.",
+                &app().words("How WinCraft looks. Point at a theme to try it."),
                 |_| {},
             );
             ui.add_space(16.0);
@@ -42,7 +43,8 @@ fn theme_rows(
         ui,
         "theme",
         RowText::new("Theme").desc(
-            "Point at a theme to try it in every WinCraft window. Click it to keep it.",
+            &app()
+                .words("Point at a theme to try it in every WinCraft window. Click it to keep it."),
             tokens.text_secondary,
         ),
         false,
@@ -56,7 +58,7 @@ fn theme_rows(
         ui.add_space(8.0);
         text::secondary(
             ui,
-            "Windows high contrast is on, so WinCraft uses High contrast.",
+            &app().words("Windows high contrast is on, so WinCraft uses High contrast."),
             tokens.warning,
         );
     }

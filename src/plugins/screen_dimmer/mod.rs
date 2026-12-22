@@ -2,7 +2,7 @@ mod ddc;
 mod ddc_test;
 mod fence;
 mod machine;
-mod overlay;
+pub(crate) mod overlay;
 #[cfg(test)]
 mod recovery_test;
 mod saved;

@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 use windows_sys::Win32::UI::WindowsAndMessaging::{BringWindowToTop, GetAncestor, GA_ROOTOWNER};
 
 /// Shows a tray balloon for a plugin. Safe to call from any plugin callback.
@@ -253,7 +254,7 @@ pub fn registered_hotkeys() -> Vec<(String, String, Hotkey)> {
                         } else {
                             "Start of a chord"
                         };
-                        ("WinCraft".to_string(), what.to_string(), press.hotkey)
+                        (app().name.to_string(), what.to_string(), press.hotkey)
                     },
                 ));
                 found
@@ -316,7 +317,10 @@ pub fn bring_to_front(hwnd: HWND) {
         return;
     }
     let second_error = last_error();
-    log::warn!("Windows did not let WinCraft take the keyboard");
+    log::warn!(
+        "Windows did not let {app} take the keyboard",
+        app = app().name
+    );
     let foreground = unsafe { GetForegroundWindow() };
     if foreground.is_null() {
         return;

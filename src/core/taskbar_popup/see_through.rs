@@ -20,11 +20,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WS_EX_LAYERED,
 };
 
+use crate::core::app::Name;
 use crate::core::wide;
 
 /// The window property that says WinCraft made this popup see-through, and
 /// holds what to put back and which WinCraft did it.
-pub const MARKER: &str = "WinCraft.SeeThrough";
+pub static MARKER: Name = Name::new(|app| format!("{}.SeeThrough", app.name));
 const TAG: usize = 0x5743_0000;
 const ADDED: usize = 0x100;
 
@@ -138,7 +139,7 @@ pub fn read(hwnd: HWND) -> Layered {
 }
 
 fn marker_value(hwnd: HWND) -> usize {
-    unsafe { GetPropW(hwnd, wide(MARKER).as_ptr()) as usize }
+    unsafe { GetPropW(hwnd, wide(&MARKER).as_ptr()) as usize }
 }
 
 pub fn marker(hwnd: HWND) -> Option<Saved> {
@@ -187,11 +188,11 @@ pub fn apply(hwnd: HWND) -> Result<bool, String> {
         repair(hwnd);
     }
     let saved = plan(read(hwnd)).map_err(str::to_string)?;
-    let name = wide(MARKER);
+    let name = wide(&MARKER);
     // The marker goes first, so a crash after the style change can be
     // repaired at the next start.
     let ok = unsafe { SetPropW(hwnd, name.as_ptr(), saved.encode(me()) as _) } != 0;
-    call("SetPropW WinCraft.SeeThrough", hwnd, i64::from(ok), !ok);
+    call(&format!("SetPropW {MARKER}"), hwnd, i64::from(ok), !ok);
     if !ok {
         return Err(format!("SetPropW failed ({})", unsafe { GetLastError() }));
     }
@@ -238,7 +239,7 @@ pub fn repair(hwnd: HWND) -> Repair {
         Repair::Nothing => {}
         Repair::Restore(saved) => put_back(hwnd, saved),
         Repair::DropMarker => unsafe {
-            RemovePropW(hwnd, wide(MARKER).as_ptr());
+            RemovePropW(hwnd, wide(&MARKER).as_ptr());
         },
     }
     action
@@ -257,7 +258,7 @@ fn put_back(hwnd: HWND, saved: Saved) {
             log::warn!("taskbar preview: {error}");
         }
     }
-    unsafe { RemovePropW(hwnd, wide(MARKER).as_ptr()) };
+    unsafe { RemovePropW(hwnd, wide(&MARKER).as_ptr()) };
 }
 
 fn set_layered(hwnd: HWND, on: bool) -> Result<(), String> {

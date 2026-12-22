@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_CONTROL, MOD_WIN};
 
+use crate::core::app::{app, Name};
 use crate::core::chord::{Stroke, Verdict};
 use crate::core::hotkeys::{self, Shortcut};
 use crate::core::traits::Hotkey;
@@ -19,7 +20,7 @@ use crate::core::ui_bridge::{CommandId, ShortcutChange, ShortcutInfo};
 pub const CHORD_WAIT: Duration = Duration::from_secs(3);
 
 /// The group of WinCraft's own commands, listed first.
-pub const HOST_GROUP: &str = "WinCraft";
+pub static HOST_GROUP: Name = Name::new(|app| app.name.to_string());
 
 const ESCAPE: u32 = 0x1B;
 
@@ -169,7 +170,10 @@ impl Check {
                 format!("Replace gives {keys} to {target}. {label} is left with no hotkey."),
             ),
             Check::HeldByApp { keys } => (
-                format!("Another app holds {keys}, so it may not reach WinCraft."),
+                format!(
+                    "Another app holds {keys}, so it may not reach {app}.",
+                    app = app().name
+                ),
                 "You can save it anyway and try it.".to_string(),
             ),
         };
@@ -384,8 +388,8 @@ pub fn groups(
         }
     }
     groups.sort_by(|(a, _), (b, _)| {
-        (a != HOST_GROUP)
-            .cmp(&(b != HOST_GROUP))
+        (a != &*HOST_GROUP)
+            .cmp(&(b != &*HOST_GROUP))
             .then_with(|| a.to_lowercase().cmp(&b.to_lowercase()))
     });
     groups
@@ -556,7 +560,7 @@ mod tests {
                 "Win+Alt+A",
                 "Win+Alt+A",
             ),
-            info("wincraft.quit", HOST_GROUP, "Quit WinCraft", "", ""),
+            info("wincraft.quit", &HOST_GROUP, "Quit WinCraft", "", ""),
         ]
     }
 
@@ -638,7 +642,7 @@ mod tests {
             one_press: true,
             ..info(
                 "wincraft.palette",
-                HOST_GROUP,
+                &HOST_GROUP,
                 "Open the palette",
                 "Win+Alt+P",
                 "Win+Alt+P",

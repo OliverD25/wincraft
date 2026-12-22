@@ -8,10 +8,14 @@ use log::{Level, Metadata, Record};
 use windows_sys::Win32::Foundation::SYSTEMTIME;
 use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 
+use crate::core::app::{app, Name};
 use crate::core::config;
 
 /// Outside the logger, so the file can be opened again in append mode.
 static FILE: Mutex<Option<File>> = Mutex::new(None);
+
+/// Set to 1, it writes debug lines to the log too.
+pub(crate) static DEBUG_ENV: Name = Name::new(|app| app.env("DEBUG"));
 
 /// The level wincraft.log is written at, as a `log::Level` number.
 static FILE_LEVEL: AtomicUsize = AtomicUsize::new(Level::Info as usize);
@@ -33,7 +37,7 @@ impl log::Log for FileLogger {
         if !self.enabled(record.metadata()) {
             return;
         }
-        let target = record.target().rsplit("::").next().unwrap_or("wincraft");
+        let target = record.target().rsplit("::").next().unwrap_or(app().id);
         crate::detailed!("log {} {target}: {}", record.level(), record.args());
         if record.level() > self.level {
             return;
@@ -128,7 +132,7 @@ fn open(path: &Path, append: bool) -> Option<File> {
 }
 
 fn start(path: &Path, append: bool) {
-    let debug = std::env::var("WINCRAFT_DEBUG")
+    let debug = std::env::var(&*DEBUG_ENV)
         .map(|v| v == "1")
         .unwrap_or(false);
     let level = if debug { Level::Debug } else { Level::Info };

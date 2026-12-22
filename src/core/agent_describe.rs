@@ -4,11 +4,9 @@
 
 use serde_json::{json, Value};
 
+use crate::core::app::app;
 use crate::core::registry::{self, CommandEntry, Kind, SettingEntry};
 use crate::core::traits::{FieldKind, Risk, WinCraftPlugin};
-
-pub const ABOUT: &str = "WinCraft is a small Windows 11 tray app built from plugins: hotkeys, a command palette and window tools. \
-These commands read and change the running WinCraft; they answer in JSON with exit code 0 done, 1 failed, 2 refused.";
 
 /// One verb of the command line.
 pub struct Verb {
@@ -340,11 +338,11 @@ pub fn overview(plugins: &[Box<dyn WinCraftPlugin>]) -> Value {
         }
     }
     json!({
-        "app": "wincraft",
-        "about": ABOUT,
-        "cli": VERBS.iter().map(|verb| json!({"usage": verb.usage, "risk": verb.risk.word()})).collect::<Vec<_>>(),
+        "app": app().id,
+        "about": app().about,
+        "cli": VERBS.iter().map(|verb| json!({"usage": app().words(verb.usage), "risk": verb.risk.word()})).collect::<Vec<_>>(),
         "groups": groups.into_iter().map(|(name, commands)| json!({"name": name, "commands": commands})).collect::<Vec<_>>(),
-        "recipes": RECIPES.iter().map(|recipe| json!({"name": recipe.name, "summary": recipe.summary})).collect::<Vec<_>>(),
+        "recipes": RECIPES.iter().map(|recipe| json!({"name": recipe.name, "summary": app().words(recipe.summary)})).collect::<Vec<_>>(),
         "next": format!(
             "describe <name> for details; describe --goal \"<text>\" for steps; setting list for the {} settings",
             all_settings(plugins).len()
@@ -374,12 +372,12 @@ fn command_details(entry: &CommandEntry) -> Value {
         "name": entry.full_name,
         "summary": entry.label,
         "from": match entry.kind {
-            Kind::Host => "wincraft",
+            Kind::Host => app().id,
             Kind::Plugin => "plugin",
         },
         "hint": entry.hint,
-        "run": format!("wincraft cmd run {}", entry.full_name),
-        "shortcut": format!("wincraft hotkey set {} <keys>", entry.full_name),
+        "run": format!("{} cmd run {}", app().id, entry.full_name),
+        "shortcut": format!("{} hotkey set {} <keys>", app().id, entry.full_name),
         "inputs": {},
         "output": "the standard result shape, with changes and audit_id",
         "risk": entry.risk.word(),
@@ -388,7 +386,7 @@ fn command_details(entry: &CommandEntry) -> Value {
         "errors": if refused {
             json!([{"code": "refused", "hint": "high risk: refused until the owner queue of stage A4; ask the user"}])
         } else {
-            json!([{"code": "failed", "hint": "its plugin is off: wincraft plugin on <id>"}])
+            json!([{"code": "failed", "hint": app().words("its plugin is off: wincraft plugin on <id>")}])
         },
         "before": ["cmd list"],
         "after": [],
@@ -402,13 +400,13 @@ fn setting_details(entry: &SettingEntry) -> Value {
         "help": entry.help,
         "kind": kind_words(&entry.kind),
         "run": if matches!(entry.kind, FieldKind::Button(_)) {
-            format!("wincraft setting press {}", entry.full_name)
+            format!("{} setting press {}", app().id, entry.full_name)
         } else {
-            format!("wincraft setting set {} <value>", entry.full_name)
+            format!("{} setting set {} <value>", app().id, entry.full_name)
         },
         "risk": "medium",
         "dry_run": true,
-        "undo": "Undo on the WinCraft notice, or set the change's \"from\" value back",
+        "undo": app().words("Undo on the WinCraft notice, or set the change's \"from\" value back"),
         "before": [format!("setting get {}", entry.full_name)],
         "after": [],
     })
@@ -419,8 +417,8 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
     if let Some(verb) = verb(name) {
         return Some(json!({
             "name": verb.name,
-            "usage": verb.usage,
-            "summary": verb.summary,
+            "usage": app().words(verb.usage),
+            "summary": app().words(verb.summary),
             "risk": verb.risk.word(),
             "dry_run": verb.changes,
             "output": if verb.changes {
@@ -429,7 +427,7 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
                 "ok and data"
             },
             "errors": [{"code": "refused", "hint": "exit 2: a rule says no; the hint says which"},
-                       {"code": "failed", "hint": "exit 1: a wrong name or value, or WinCraft is not running"}],
+                       {"code": "failed", "hint": app().words("exit 1: a wrong name or value, or WinCraft is not running")}],
         }));
     }
     if let Some(entry) = registry::commands(plugins)
@@ -445,7 +443,7 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
         return Some(setting_details(&entry));
     }
     let (owner, action) = name.split_once('.')?;
-    let label = if name == "wincraft.palette" {
+    let label = if name == app().key("palette") {
         "Open the palette".to_string()
     } else {
         plugins
@@ -461,10 +459,10 @@ pub fn details(plugins: &[Box<dyn WinCraftPlugin>], name: &str) -> Option<Value>
         "name": name,
         "summary": label,
         "kind": "hotkey",
-        "run": format!("wincraft hotkey set {name} <keys>"),
+        "run": format!("{} hotkey set {name} <keys>", app().id),
         "risk": "medium",
         "dry_run": true,
-        "undo": "Undo on the WinCraft notice",
+        "undo": app().words("Undo on the WinCraft notice"),
         "before": [format!("hotkey get {name}")],
         "after": [],
     }))
@@ -506,21 +504,26 @@ pub fn recipes_for(goal: &str) -> Vec<&'static Recipe> {
 pub fn recipe_json(recipe: &Recipe) -> Value {
     json!({
         "name": recipe.name,
-        "summary": recipe.summary,
-        "steps": recipe.steps.iter().map(|(run, why)| json!({"run": run, "why": why})).collect::<Vec<_>>(),
+        "summary": app().words(recipe.summary),
+        "steps": recipe.steps.iter().map(|(run, why)| json!({"run": app().words(run), "why": app().words(why)})).collect::<Vec<_>>(),
     })
 }
 
 /// `wincraft help`: the verbs, as plain text.
 pub fn help_text() -> String {
-    let mut text = String::from("WinCraft for agents and scripts. Run with --json for JSON.\n\n");
+    let mut text =
+        String::from(app().words("WinCraft for agents and scripts. Run with --json for JSON.\n\n"));
     for verb in &VERBS {
-        text.push_str(&format!("  {}\n      {}\n", verb.usage, verb.summary));
+        text.push_str(&format!(
+            "  {}\n      {}\n",
+            app().words(verb.usage),
+            app().words(verb.summary)
+        ));
     }
-    text.push_str(
+    text.push_str(&app().words(
         "\nExit codes: 0 done, 1 failed, 2 refused. Every error has a hint.\n\
          wincraft help <command> shows one command; wincraft describe --goal \"<text>\" gives steps.\n",
-    );
+    ));
     text
 }
 
@@ -529,8 +532,8 @@ pub fn help_for(name: &str) -> Option<String> {
     let verb = verb(name)?;
     Some(format!(
         "{}\n{}\nRisk: {}.{}\n",
-        verb.usage,
-        verb.summary,
+        app().words(verb.usage),
+        app().words(verb.summary),
         verb.risk.word(),
         if verb.changes {
             " --dry-run shows the change and changes nothing."
