@@ -129,7 +129,7 @@ def update(words):
     return f'<button type="button" class="upd" title="Update to 0.6.0 (Ctrl+U)">{words}</button>'
 
 
-def quick(app, new=False):
+def quick(app, new=False, missing=False):
     """The quick settings menu, in the Fleet app or in WinCraft."""
     def one(words, on, cls=""):
         tick = '<path d="M3 7.2l2.6 2.6L11 4.4" fill="none" stroke="var(--win)" stroke-width="1.7"/>' if on else ""
@@ -139,19 +139,42 @@ def quick(app, new=False):
 
     line = '<div class="ql"></div>'
     rows = ('<div class="qr up"><span>Update to 0.6.0</span><span class="k">Ctrl+U</span></div>' + line) if new else ""
+    fleet = "" if app else f'<div class="qr new"><span>{"Install" if missing else "Open"} the Fleet app</span></div>' + line
     rows += (one("Fade when the mouse is away", True) + one("Only open windows", True) + one("Stay on top", False)
              + (one("Show in the taskbar and Alt+Tab", True, " new") if app
                 else one("Live in the tray (no taskbar button)", True, " new"))
              + one("Mini mode", False) + one("Fold chats idle for over 2 days", True)
              + one("Show a count on the tray icon", True) + line
-             + '<div class="qr"><span>View</span><span class="k">&#8250;</span></div>' + line
+             + '<div class="qr"><span>View</span><span class="k">&#8250;</span></div>' + line + fleet
              + '<div class="qr"><span>All settings…</span></div>')
     return f'<div class="qm">{rows}</div>'
 
 
-def header(maxed, pane, new=""):
+FLEET_ICON = ('<svg width="16" height="16" viewBox="0 0 64 64" style="flex:none"><rect width="64" height="64" rx="14" fill="#1d2733"/>'
+              '<circle cx="16" cy="17" r="5" fill="#8fb4d9"/><rect x="26" y="13" width="27" height="8" rx="4" fill="#8fb4d9"/>'
+              '<circle cx="16" cy="32" r="7" fill="#e8a94f"/><rect x="26" y="27" width="30" height="10" rx="5" fill="#e8a94f"/>'
+              '<circle cx="16" cy="47" r="5" fill="#8fb4d9"/><rect x="26" y="43" width="20" height="8" rx="4" fill="#8fb4d9"/></svg>')
+TILE = ('<rect width="64" height="64" rx="14" fill="#1c1b19"/>'
+        '<rect x="4" y="4" width="56" height="56" rx="11" fill="none" stroke="#b98a35" stroke-width="{line}"/>')
+WIN_ICON = ('<svg width="16" height="16" viewBox="0 0 64 64" style="flex:none">' + TILE.format(line=3)
+            + '<path d="M13 18l9 29 10-24 10 24 9-29" fill="none" stroke="#f3f3f3" stroke-width="7"/></svg>')
+WIN_CHATS_ICON = ('<svg width="{0}" height="{0}" viewBox="0 0 64 64" style="flex:none">' + TILE.format(line=4)
+                  + '<circle cx="18" cy="20" r="4" fill="#f3f3f3"/><rect x="27" y="16" width="23" height="8" rx="4" fill="#f3f3f3"/>'
+                  '<circle cx="18" cy="33" r="6" fill="#e8a94f"/><rect x="27" y="28" width="25" height="10" rx="5" fill="#e8a94f"/>'
+                  '<circle cx="18" cy="46" r="4" fill="#f3f3f3"/><rect x="27" y="42" width="17" height="8" rx="4" fill="#f3f3f3"/></svg>')
+
+
+def brand(app, words):
+    """The app's icon and name at the start of the header; the icon alone when there is no room."""
+    name = "Fleet" if app else "WinCraft Chats"
+    word = f'<b style="font-size:12px;font-weight:600;white-space:nowrap">{name}</b>' if words else ""
+    return (f'<span title="{name}" style="display:inline-flex;align-items:center;gap:6px;margin-right:4px">'
+            f'{FLEET_ICON if app else WIN_ICON}{word}</span>')
+
+
+def header(maxed, pane, new="", app=True, words=False):
     counts = f'<span class="cnt">{ASK}1</span><span class="cnt">{WORK}2</span><span class="cnt">{DONE}1</span>'
-    return ('<div class="hdr">' + counts + '<span class="sp"></span>' + new
+    return ('<div class="hdr">' + brand(app, words) + counts + '<span class="sp"></span>' + new
             + icon("Quick settings (Ctrl+,)", GEAR) + icon("Stay on top", PIN)
             + icon("Mini mode (Ctrl+M)", MINI)
             + icon(("Hide" if pane else "Show") + " the right part (Ctrl+E)", PANE, pane)
@@ -400,7 +423,7 @@ def window(theme, width, height, body, maxed=False, pane=True, short=False, corn
     left = f'<div class="lp"{"" if body else " style=width:100%"}>{TABS}{long_listing() if tall else listing(short)}</div>'
     rest = f'<div class="split"></div><div class="rp">{body}</div>' if body else ""
     return (f'<div class="{theme} deck w2" style="width:{width}px;min-height:{height}px;border-radius:{corner}px">'
-            f'{header(maxed, pane)}<div class="parts">{left}{rest}</div></div>')
+            f'{header(maxed, pane, words=True)}<div class="parts">{left}{rest}</div></div>')
 
 
 def big(theme, header_html, name, wide=360):
@@ -459,10 +482,10 @@ SECTION = (
     + big("dark", header(False, False, update("Update")), "Less room")
     + big("dark", header(False, False, update("")), "No room: an arrow")
     + '</div><p style="margin-top:16px">The quick settings menu (Ctrl+,). Right under "Stay on top" is the switch for the taskbar and Alt+Tab. '
-    'It works at once and the window stays where it is. WinCraft\'s own list has "Live in the tray" at that place.</p><div class="side">'
+    'It works at once and the window stays where it is. WinCraft Chats, the list inside WinCraft, has "Live in the tray" at that place.</p><div class="side">'
     + big("dark", quick(True), "The Fleet app", 300)
     + big("dark", quick(True, True), "The Fleet app, a newer version is known", 300)
-    + big("light", quick(False), "WinCraft\'s own list", 300)
+    + big("light", quick(False), "WinCraft Chats", 300)
     + '</div><h3 style="margin-top:34px">27f. When something is missing</h3><div class="side">'
     + panel("No chat is picked", EMPTY) + panel("A big chat, read for the first time", COUNTING)
     + panel("No plan, no tasks, or an agent with no numbers", NOPLAN)
@@ -477,7 +500,28 @@ SECTION = (
     'and the page never waits for it. Fleet reads only what was added since the last time.</li>'
     '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first; all of them when there is room, else five and a line to the rest. Each task has its estimated time at the right, from the task list ("about 5 minutes"). The heading has the number of open tasks and their total time, and the line under it splits both into ready and waiting. A task without a time shows a dash, and the line says how many there are.</li>'
     '<li><b>A narrow list:</b> the tabs move closer together. When that is not enough, "Waits for you" becomes "Waits", then the count on News becomes a dot, then every count does.</li>'
-    '<li><b>Mini mode</b> has no right part.</li></ul></section>')
+    '<li><b>Mini mode</b> has no right part.</li></ul>'
+    '<h3 style="margin-top:34px">27h. Which one am I using? <span class="rec">your picks</span></h3>'
+    '<p>Asked on 2026-12-22: "I must clearly see what I am using right now". The Fleet app and the list inside WinCraft run the same code and looked the same. '
+    'Now "Fleet" is only the app. The list inside WinCraft is called "WinCraft Chats". The header starts with the icon and the name.</p><div class="side">'
+    + big("dark", header(False, True, words=True), "The Fleet app", 560)
+    + big("dark", header(False, True, app=False, words=True), "WinCraft Chats, the list inside WinCraft", 560)
+    + '</div><div class="side" style="margin-top:16px">'
+    + big("light", header(False, True, words=True), "The Fleet app, light", 560)
+    + big("light", header(False, True, app=False, words=True), "WinCraft Chats, light", 560)
+    + '</div><p style="margin-top:16px">In a narrow window the name goes first, and the icon stays. The counts and the update button keep their room. '
+    'The tooltip of the icon always says the name.</p><div class="side">'
+    + big("dark", header(False, False), "The Fleet app, narrow")
+    + big("dark", header(False, False, app=False), "WinCraft Chats, narrow")
+    + '</div><p style="margin-top:16px">The menu of WinCraft Chats has one more row above "All settings…". It opens the Fleet app, or installs it when its program is missing. '
+    'Nothing starts or installs without the click.</p><div class="side">'
+    + big("dark", quick(False), "The Fleet app is installed, but not running", 300)
+    + big("dark", quick(False, missing=True), "The Fleet app is not installed", 300)
+    + '<div><div class="cap">Next to the clock: Fleet, WinCraft, WinCraft Chats</div><div class="dark deck" style="width:300px;padding:18px;display:flex;gap:18px;align-items:center;box-sizing:border-box">'
+    + FLEET_ICON.replace('width="16" height="16"', 'width="32" height="32"') + WIN_ICON.replace('width="16" height="16"', 'width="32" height="32"') + WIN_CHATS_ICON.format(32) + "</div>"
+    '<p style="width:300px">WinCraft Chats gets its own icon next to the clock: the three rows on WinCraft\'s dark tile. '
+    'So it is neither Fleet nor a second W.</p></div>'
+    + '</div></section>')
 
 if __name__ == "__main__":
     page = PAGE.read_text(encoding="utf8")

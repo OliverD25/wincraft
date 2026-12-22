@@ -12,7 +12,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|---|
 | [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; it frees 113 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2, in the window you have open now |
-| [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the other PC |
 
 ## Waiting
 
@@ -21,6 +20,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [107](#t107) | A real Codex chat and approval | the next Fleet version, with the card fix |
 | [117](#t117) | The Alt+Tab switch in Fleet | the next Fleet version |
+| [111](#t111) | Open Fleet on a PC without WinCraft | a Fleet version that finds the new Claude folder |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | task 118 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
@@ -180,15 +180,15 @@ you saw.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22, 22:52: 0.6.0 is the newest public version; only the other PC can show the result.
+- **State:** Wait: deploy of a Fleet version that finds the new Claude folder. Checked 2026-12-22, 23:10: on the laptop Fleet runs, but its list is empty.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
-- **Next:** step 1
+- **Next:** step 1, with the new version
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
 - [ ] 1. On that PC open https://github.com/OliverD25/fleet/releases
-- [ ] 2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
+- [ ] 2. Click `fleet.exe` under the newest release, the one at the top of the page. Expect: it is in your Downloads
    folder.
 - [ ] 3. Double-click it. If Windows shows a blue warning, click **More info**, then
    **Run anyway**. Expect: Fleet's window opens by itself, and its amber icon is
@@ -210,6 +210,9 @@ you saw.
   no WinCraft. This is the last open part of the point "installs, runs and
   updates on a PC with no WinCraft" of the roadmap stage "Separate Windows app"
   (D4).
+- **History:** 2026-12-22: tried on the Omen laptop with Fleet 0.1.1 (the oldest file on the page). The window
+  opened, but it said "No Claude chats yet." The Claude app there keeps its chats in
+  `%LOCALAPPDATA%\Claude-Data`, and every Fleet version looks only in `%APPDATA%\Claude`. Sent to WinCraft-Fleet.
 
 </details>
 
