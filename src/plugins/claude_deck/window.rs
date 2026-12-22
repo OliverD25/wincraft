@@ -30,6 +30,7 @@ use super::fade::Fade;
 use super::front;
 use super::header::{self, Click};
 use super::keys;
+use super::maximize;
 use super::mini;
 use super::model::{Archived, Chat, Line, Mark};
 use super::modes::{fade_step, give_back, keep_min_size, min_size, switch_mode, tell_tray};
@@ -349,6 +350,7 @@ impl PluginWindow for DeckWindow {
             let clock = mark_clock(&state, settings.animate);
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());
+            let maximized = maximize::is(state.window);
             let mut clicked = None;
             let copy_asks = shared.copy_asks && !settings.mini;
             let mut chosen = None;
@@ -372,7 +374,15 @@ impl PluginWindow for DeckWindow {
                         return;
                     }
                     let top = Rect::from_min_size(full.min, vec2(full.width(), header::HEIGHT));
-                    clicked = header::show(ui, top, &counts, &settings, &tokens, &mut state.quick);
+                    clicked = header::show(
+                        ui,
+                        top,
+                        &counts,
+                        &settings,
+                        &tokens,
+                        &mut state.quick,
+                        maximized,
+                    );
                     let rest = Rect::from_min_max(pos2(full.left(), top.bottom()), full.max);
                     if copy_asks {
                         chosen = super::copy::page::show(ui, rest, &tokens);
@@ -380,7 +390,7 @@ impl PluginWindow for DeckWindow {
                     }
                     news::draw::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
-            if !settings.mini {
+            if !settings.mini && !maximized {
                 edges::resize(ui);
             }
             let (any_click, focused) = ui.ctx().input(|i| (i.pointer.any_click(), i.focused));
@@ -454,6 +464,10 @@ impl PluginWindow for DeckWindow {
                 Some(Click::Minimize) => {
                     ui.ctx()
                         .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                }
+                Some(Click::Maximize) => {
+                    maximize::set(&mut state, !maximized);
+                    ui.ctx().request_repaint();
                 }
                 Some(Click::Close) => state.closed = true,
                 None => {}

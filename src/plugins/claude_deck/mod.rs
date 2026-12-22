@@ -35,6 +35,7 @@ mod keys;
 mod labels;
 mod list;
 mod marks;
+mod maximize;
 mod menu;
 mod menu_keys;
 mod mini;

@@ -11,6 +11,7 @@ use crate::core::ui_bridge::{HostChannel, HostRequest};
 use crate::core::{host, instance};
 
 use super::fade;
+use super::maximize;
 use super::mini;
 use super::model::Line;
 use super::no_windows;
@@ -37,6 +38,11 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
     let items = mini::items(lines);
     let wide = mini::wide(lines, &items);
     let size = mini.then(|| mini::size(&items, wide) + vec2(0.0, top));
+    if mini && state.mini_on == Some(true) && maximize::is(state.window) {
+        // Win+Up in mini mode: the column stays a column.
+        maximize::restore(state.window);
+        state.mini_size = None;
+    }
     if state.mini_on == Some(mini) && state.mini_size == size {
         return;
     }
@@ -48,11 +54,15 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
                 state.mini_on = Some(false);
                 keep_place(state);
                 state.mini_on = Some(true);
+                maximize::restore(state.window);
             }
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
         }
         None if was == Some(true) => match state.kept {
-            Some(kept) => place::apply(state.window, kept),
+            Some(kept) => {
+                place::apply(state.window, kept);
+                maximize::set(state, kept.maximized);
+            }
             None => ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(SIZE.into())),
         },
         None => {}
@@ -113,7 +123,8 @@ pub(super) fn fade_step(ctx: &egui::Context, state: &mut DeckUi, on: bool) -> Op
     let menu_open = egui::Popup::is_any_open(ctx) || state.quick.is_open(ctx);
     let waiting = &state.cache.waiting_ids;
     let seen = fade::Seen {
-        on,
+        // Over the whole screen it is the app in use, not a list beside it.
+        on: on && !maximize::is(state.window),
         mouse_in,
         focused,
         new_wait: select::new_wait(&state.waiting_before, waiting),
