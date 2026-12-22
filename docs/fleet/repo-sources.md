@@ -12,6 +12,7 @@ change the text in the same commit. "Deck readme" is
 | News, Tasks, Stats, Servers, Mini mode | the deck readme's sections of these names |
 | servers are off until names are entered, and nothing on them is changed | deck readme, "Homelab servers" |
 | "needs approval" and "asks you" after **Connect to Claude Code**; what the button writes, the copy of the file, and that Disconnect takes it out | src/plugins/claude_deck/hook_link.rs; src/core/claude_hook/settings.rs and its tests |
+| Codex: the list, **Connect to Codex**, `/hooks`, what is read and written | src/core/codex_hook/settings.rs and its tests; crates/deck-engine/src/codex/store.rs; docs/fleet/facts-terminals-and-codex.md |
 | the card with the question, answered there | deck readme, "Answer from the card" |
 | no questions from chats on servers | deck readme, "Answer from the card" ("and for server chats") |
 | the chats of the Claude desktop app and the sessions in a terminal | deck readme, "Sessions in a terminal"; src/core/agents.rs, `places` |

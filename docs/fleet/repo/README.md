@@ -1,7 +1,9 @@
 # Fleet
 
-**Fleet by intellekt** is a small Windows 11 app that lists your Claude Code
-chats from the Claude desktop app and shows what each one is doing.
+**Fleet by intellekt** is a small Windows 11 app that lists your coding agents'
+chats, shows what each one is doing and which one needs you. It works with
+Claude Code (in the Claude desktop app and in a terminal) and, new and little
+tested, with Codex in a terminal.
 
 [Download](https://github.com/OliverD25/fleet/releases) ·
 [Website](https://fleet.intellekt.dev/) ·
@@ -22,6 +24,9 @@ settings.*
 - **Who needs you**: after **Connect to Claude Code**, a chat that asks you
   something or needs your approval says so, and a card above the taskbar shows
   the question. You can answer it there.
+- **Terminals**: a session you started in a terminal yourself is in the list
+  too, after **Connect to Claude Code** or **Connect to Codex**. `Enter` on it
+  brings its terminal to the front.
 - **News**: the replies your chats finished in the last 24 hours.
 - **Tasks**: the open tasks in the `docs/my-tasks.md` files of your projects.
 - **Stats**: how many tokens each chat used, today and in 7 days.
@@ -35,6 +40,8 @@ anywhere, and every hotkey can be changed.
 ## Not in this version
 
 - Windows 11 only.
+- Codex: an approval was tested only with made-up events, not yet with a real
+  one. Codex sessions in its desktop app were not tested.
 - For chats on your own servers it shows no questions and no approvals.
 
 ## Get it
@@ -52,6 +59,9 @@ connect it once: right-click its tray icon, **Settings…**, **Chats**, **Connec
 to Claude Code**. It adds one entry to your Claude Code settings and keeps a
 copy of the file from before. **Disconnect from Claude Code** takes the entry
 out again. Chats you start after that are covered.
+
+For Codex, click **Connect to Codex** on the same page. Then type `/hooks` in
+Codex and trust the new entries: Codex asks for this once.
 
 To let it update itself and to have it in the Start
 menu, install it once. Open Windows Terminal from the Start menu and run:
@@ -87,6 +97,9 @@ On your PC, and only to read:
   **Connect to Claude Code** and **Disconnect from Claude Code** write to it;
 - once connected: what Claude Code tells the entry, that is the question or the
   command that waits and the chat's name;
+- when Codex is on the PC: its session files (`%USERPROFILE%\.codex\sessions`)
+  and its settings (`%USERPROFILE%\.codex\config.toml`). Only **Connect to
+  Codex** and **Disconnect from Codex** write to the settings;
 - `docs/my-tasks.md` in your chats' project folders;
 - the titles of the Claude app's windows, to know which chat is in front.
 
@@ -128,4 +141,5 @@ here is built from the tag `fleet-v<version>` there.
 
 Free and open source under the [MIT licence](LICENSE).
 
-Fleet works with Claude Code. It is not made or endorsed by Anthropic.
+Fleet works with Claude Code and Codex. It is not made or endorsed by Anthropic
+or OpenAI.

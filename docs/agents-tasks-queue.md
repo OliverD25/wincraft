@@ -6,6 +6,7 @@ The next tasks in order. Every finished or dropped task moves to
 
 | # | Task | Stage | Size | Files | Done when | Holder |
 |---|---|---|---|---|---|---|
+| Q13 | A taskbar pin of the deck in WinCraft opens it: the pin starts `wincraft.exe --open-claude-deck`, which only a test copy obeys. A second start with this flag shows the deck of the running WinCraft, as `fleet.exe --open` does | D4 | S | src/lib.rs, src/plugins/claude_deck/mod.rs, src/core/quit.rs | a test with a test copy: the second start shows the window | free |
 
 _Stage D2's later tasks are added when its plan is adjusted (Q11). Stages D3 to D5 have draft plans: each gets its tasks after the stage before it is done._
 

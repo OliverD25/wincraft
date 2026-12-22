@@ -1,6 +1,6 @@
 # Stage D3 'Terminal sessions and Codex'
 
-> **Planned (draft)** · **0 of 3 points met** · `░░░░░░░░░░` 0%
+> **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
 > **Now:** all 8 steps are built; the three points wait for a try with real sessions (docs/fleet/test-task-codex.md).
 > **Blocked by:** nothing
 > **Goal plans:** none
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| ⬜ | a terminal session shows working, needs you or done | not started |
-| ⬜ | a Codex approval request shows as "needs approval" | not started |
-| ⬜ | `Enter` on a terminal session brings its terminal to the front | not started |
+| 🟡 | a terminal session shows working, needs you or done | built, passes with made-up sessions; a real one is my-task 107, part A |
+| 🟡 | a Codex approval request shows as "needs approval" | built, passes with made-up events; a real one is my-task 107, part B |
+| 🟡 | `Enter` on a terminal session brings its terminal to the front | built, the right window and tab were found in tests; a real press is my-task 107 |
 
 ---
 
