@@ -630,7 +630,9 @@ release `v<version>` in the repository `OliverD25/fleet`. Its README, licence
 and release notes are kept in [docs/fleet/repo](docs/fleet/repo) and
 [docs/fleet/release-notes](docs/fleet/release-notes), with the source of each
 claim in [docs/fleet/repo-sources.md](docs/fleet/repo-sources.md).
-`tools\release-fleet.ps1 -DryRun` checks everything and publishes nothing.
+GitHub builds the exe when the tag arrives (`release-fleet.yml`), and
+`tools\release-fleet.ps1` on the creator's PC publishes that file. With
+`-DryRun` it checks everything and publishes nothing.
 Below 1.0.0 the releases are pre-releases, which GitHub never calls "latest", so
 the updater of such an app (`pre_releases` in its `App`) asks for the list of
 releases and takes the highest version.

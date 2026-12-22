@@ -16,35 +16,34 @@ jobs:
     runs-on: windows-latest
 
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned toolchain
+        run: rustup show
+
       # The token GitHub gives a workflow writes to this repository only.
       # FLEET_RELEASE_TOKEN is a fine-grained personal access token of
       # OliverD25 for the one repository OliverD25/fleet, with the permission
-      # Contents: Read and write, and nothing else. Without it the release is
-      # made from a PC with tools/release-fleet.ps1.
-      - name: Look for the token
-        id: token
+      # Contents: Read and write, and nothing else. Without it this run only
+      # builds; tools/release-fleet.ps1 on a PC publishes the file built here.
+      - name: Build, and release when the token is there
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.FLEET_RELEASE_TOKEN }}
         run: |
           if ($env:GH_TOKEN) {
-            'ready=true' >> $env:GITHUB_OUTPUT
+            ./tools/release-fleet.ps1 -Tag $env:GITHUB_REF_NAME
           } else {
-            '::warning::No secret FLEET_RELEASE_TOKEN, so this workflow published nothing. Run tools/release-fleet.ps1 on a PC.'
+            '::notice::No secret FLEET_RELEASE_TOKEN: built, not published. Run tools/release-fleet.ps1 on a PC.'
+            ./tools/release-fleet.ps1 -Tag $env:GITHUB_REF_NAME -DryRun
           }
+          exit $LASTEXITCODE
 
-      - uses: actions/checkout@v4
-        if: steps.token.outputs.ready == 'true'
-
-      - name: Install the pinned toolchain
-        if: steps.token.outputs.ready == 'true'
-        run: rustup show
-
-      # Checks the tag against Fleet's version, builds, writes SHA256SUMS.txt
-      # and creates the release.
-      - name: Build and release
-        if: steps.token.outputs.ready == 'true'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.FLEET_RELEASE_TOKEN }}
-        run: ./tools/release-fleet.ps1 -Tag $env:GITHUB_REF_NAME
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fleet
+          path: |
+            target/fleet-release/fleet.exe
+            target/fleet-release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
