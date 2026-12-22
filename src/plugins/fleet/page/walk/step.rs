@@ -301,7 +301,7 @@ impl Code {
         Self {
             words,
             height,
-            tokens: tokens.clone(),
+            tokens: *tokens,
         }
     }
 

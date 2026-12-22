@@ -146,7 +146,7 @@ impl WalkUi {
     }
 
     /// Whether the page is about a project opened on the Tasks tab.
-    pub fn from_tab(&self) -> bool {
+    pub fn is_from_tab(&self) -> bool {
         self.from_tab.is_some()
     }
 
@@ -211,7 +211,7 @@ pub(in crate::plugins::fleet) fn open(state: &mut DeckUi, path: &Path, number: u
     state.page.page = Page::Tasks;
     state.page.focused = state.page.shown;
     state.page.walk.open.insert(path.to_path_buf(), number);
-    if state.page.walk.from_tab() {
+    if state.page.walk.is_from_tab() {
         state.tasks.selected = Some(Pick::Task(path.to_path_buf(), number));
         state.tasks.scroll_to_selected = true;
     }
@@ -238,7 +238,7 @@ fn shown(state: &mut DeckUi, now: u64) -> Option<Shown> {
         // An agent closed the task, or the user hid it.
         walk.open.remove(&project.path);
     }
-    let chat = project.chat.is_some() || !walk.from_tab() && shown_chat(state).is_some();
+    let chat = project.chat.is_some() || !walk.is_from_tab() && shown_chat(state).is_some();
     Some(Shown {
         project,
         rows,

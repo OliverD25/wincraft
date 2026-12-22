@@ -73,7 +73,17 @@ pub(super) fn perform(
             return;
         }
         Act::Link(url) => {
-            link(state, &project.file, &url);
+            if is_web(&url) {
+                #[cfg(test)]
+                walk.links.push(url.clone());
+                claude_app::open_link(&url);
+            } else if let Some((file, line)) = linked_file(&project.file, &url) {
+                #[cfg(test)]
+                state.page.opened.push((file.clone(), line));
+                open::linked(&file, line);
+            } else {
+                log::warn!("Fleet: {url:?} is no web address and no file of the project");
+            }
             return;
         }
         Act::On(Stop::Step(step)) => {
@@ -205,7 +215,7 @@ fn report(state: &mut DeckUi, shown: &Shown, number: u32, now: u64, to_host: &Ho
 /// Opens the picked chat when the page is about it, else the project's
 /// newest chat.
 fn chat(state: &DeckUi, shown: &Shown, to_host: &HostChannel) {
-    if !state.page.walk.from_tab() {
+    if !state.page.walk.is_from_tab() {
         if let Some(chat) = shown_chat(state) {
             return keep::open(&chat, to_host);
         }
@@ -226,23 +236,8 @@ fn copy(state: &mut DeckUi, words: &str) -> bool {
     copied
 }
 
-/// Opens a link of a task: a web page in the browser, a file of the
-/// project as "Open the file" does. A task file can name anything, so
-/// nothing else opens.
-fn link(state: &mut DeckUi, list: &Path, url: &str) {
-    if is_web(url) {
-        #[cfg(test)]
-        state.page.walk.links.push(url.to_string());
-        claude_app::open_link(url);
-    } else if let Some((file, line)) = linked_file(list, url) {
-        #[cfg(test)]
-        state.page.opened.push((file.clone(), line));
-        open::linked(&file, line);
-    } else {
-        log::warn!("Fleet: {url:?} is no web address and no file of the project");
-    }
-}
-
+/// A task file can name anything, so only a web page or a file of the
+/// project opens.
 fn is_web(url: &str) -> bool {
     let address = url.to_ascii_lowercase();
     address.starts_with("https://") || address.starts_with("http://")
