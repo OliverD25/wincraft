@@ -100,3 +100,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-21 | taskbar-red-seen | Ctrl+M in WindowDeck now also asks the taskbar to clear its orange for windows that show no orange card, such as the Chrome windows that all flash after a Chrome restart, and orange cards stay after a WinCraft restart or update | 34e18c3 | open
 - 2026-12-22 | card-stays-closed | A ClaudeDeck card you close with the × stays closed: the same question no longer brings a new card every few seconds, also after the × on the answer card; the chat keeps its mark and the tray count | b0459bd | open
 - 2026-12-22 | fleet-name | ClaudeDeck is now called Fleet in the app and its docs; the old name still finds it in the palette and in Settings | b55928b | open
+- 2026-12-22 | deck-engine | Fleet's logic is now apart from Windows and from Claude Code, so other agents can be added; nothing looks or works differently | d649cbd | open

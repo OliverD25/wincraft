@@ -124,6 +124,11 @@ impl Agent for Demo {
         None
     }
 
+    /// The rows show the model as they do for the chats the scene stands for.
+    fn short_model<'a>(&self, model: &'a str) -> &'a str {
+        model.strip_prefix("claude-").unwrap_or(model)
+    }
+
     /// A test instance opens no link, so the address does not matter; that
     /// there is one gives the chat its menu.
     fn open(&self, id: &str) -> Option<Open> {

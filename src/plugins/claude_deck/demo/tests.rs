@@ -67,3 +67,15 @@ fn the_question_has_three_options() {
     };
     assert_eq!(form.questions[0].options.len(), 3);
 }
+
+#[test]
+fn the_rows_show_the_model_without_the_makers_word() {
+    use deck_engine::agent::Agent;
+    let demo = agent::Demo;
+    let chats = demo.chats(1_800_000_000_000);
+    assert!(!chats.is_empty());
+    for chat in chats {
+        let model = chat.record.model.expect("every demo chat has a model");
+        assert!(!demo.short_model(&model).contains("claude"), "{model}");
+    }
+}

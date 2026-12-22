@@ -79,5 +79,7 @@ Servers and My tasks stay in the plugin for now. They are not in this stage's sc
 - 2026-12-22 · steps 1 and 2 done: crate `deck-engine`, `tools/engine-linux.ps1`, the golden list in src/plugins/claude_deck/tests/golden.txt. Stayed in the app: writing files (`write_atomic`), local time, window matching, the readers' statics
 - 2026-12-22 · step 3 done: chat id, record, activity, wait and window number in crates/deck-engine/src/chats.rs; the list in crates/deck-engine/src/list. A bare saved id means Claude Code; another agent's chat is saved as `agent:<name>:<id>`
 - 2026-12-22 · steps 4 and 5 done: `Engine`, the trait `Agent`, the Claude Code adapter; the app's one copy is src/core/agents.rs. A refresh takes 15.0 ms, before 14.4 ms (200 made-up chats)
+- 2026-12-22 · steps 6 to 8 done: hook decisions, held questions and answer card rules (hook.rs, hold.rs, card.rs), `Engine::snapshot`, the demo as an agent of its own, the view logic (view/). A hook run takes 93 ms, as before
+- 2026-12-22 · step 9 done, compared with docs/fleet/relation.md. Open there, all for stage D4: one hook for both apps, stepping back for Fleet, copying settings. The abilities are three traits (`Host`, `hook::App`, `snapshot::Adds`), not one list. Servers and My tasks still read Claude's files themselves, as planned
 
 </details>
