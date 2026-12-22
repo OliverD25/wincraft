@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 104
+Next number: 105
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -163,3 +163,26 @@ wrong.
 **Report:** "103 done", or which part looked wrong.
 
 **Done when:** Parts A, B and D work.
+
+### 104. Keep or change Fleet's logo and agent mark
+
+- **State:** Ready, no hurry. The work goes on with my picks.
+- **Kind:** decision · **Added:** 2026-12-22 (PC)
+- **Why:** You let the agent choose Fleet's logo and the small mark that
+  shows which agent a chat belongs to, and said you may change them later.
+  A change is cheap until the first Fleet release.
+
+**Steps**
+
+1. Open the logo picture: [logo-options.png](../design/fleet/logo-options.png).
+   My pick is **2 Rows**: it is still clear at tray size (16 px), and the lit
+   row says "this one needs you". **1 Formation** turns into three specks at
+   that size. **3 Sails** is clear too, but it says "boats", not "agents".
+2. Open the mark picture:
+   [agent-mark-options.png](../design/fleet/agent-mark-options.png).
+   My pick is **1 The word**: the agent's plain name in grey. It shows only
+   when the list has chats of more than one agent.
+
+**Report:** "104 keep", or for example "104 logo 3, mark 2".
+
+**Done when:** you said keep or named another option.
