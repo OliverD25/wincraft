@@ -3,7 +3,7 @@
 Updated: 2026-12-22
 list; say "done 1" to close task 1. Secret values never go here, only names.
 
-Next number: 111
+Next number: 112
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
@@ -212,7 +212,7 @@ wrong.
 
 ### 106. Apply for free signing of the exe, or stay unsigned
 
-- **State:** Wait: the first public Fleet pre-release (the service asks for one)
+- **State:** Ready, no hurry. The first Fleet pre-release is out (2026-12-22).
 - **Kind:** decision · **Added:** 2026-12-22 (PC)
 - **Why:** Windows warns when somebody starts an exe without a signature (a
   proof of who made the file). Defender has also removed `wincraft.exe` three
@@ -225,7 +225,7 @@ wrong.
    [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
    Windows would show "SignPath Foundation" as the publisher, not you.
 2. Choose one:
-   - **Apply** (my recommendation, after the first pre-release): say it, and I
+   - **Apply** (my recommendation): say it, and I
      write the policy text and every answer of the form for you to send.
    - **Stay unsigned:** people see the SmartScreen warning and click
      **More info**, then **Run anyway**.
@@ -336,44 +336,10 @@ you saw.
 
 **Done when:** steps A6, A7, B9, B11, B12 and B13 work.
 
-### 108. Let me create the public Fleet repository
-
-- **State:** Ready. Fleet's first release waits only for this.
-- **Kind:** approval · **Added:** 2026-12-22 (PC)
-- **Why:** You allowed the public repository `OliverD25/fleet`. GitHub refused:
-  the GitHub key that my chats use (`GITHUB_TOKEN`) may not create
-  repositories. Your PC has a second GitHub login that may do it. I did not
-  use it, because you never told me to go past that limit.
-
-**Steps**
-
-Choose one:
-
-1. **Allow it once** (my recommendation): write "108 use my GitHub login". I
-   create the repository, try Fleet on a clean Windows at GitHub, publish
-   Fleet 0.1.0 as an early version and put the download button on the page. I
-   use that login only for these steps.
-2. **Create it yourself:**
-   1. Open https://github.com/new
-   2. In "Repository name" type `fleet`.
-   3. Select **Public**. Leave everything else as it is.
-   4. Click **Create repository**. Expect: an empty page of
-      `OliverD25/fleet`.
-   5. Open
-      https://github.com/OliverD25/wincraft/actions/workflows/fleet-clean-pc.yml
-      and click **Run workflow** at the right. In the box type `50993297822`,
-      then click the green **Run workflow**. This tries Fleet on a clean
-      Windows at GitHub; it is free for a public repository.
-   6. Write "108 created". If my key cannot write to the new repository, I
-      tell you which right it needs.
-
-**Report:** "108 use my GitHub login" or "108 created".
-
-**Done when:** Fleet 0.1.0 is on https://github.com/OliverD25/fleet/releases
-
 ### 109. Try the Fleet app next to WinCraft
 
-- **State:** Wait: task 108
+- **State:** Ready to test. WinCraft 0.27.0 and Fleet 0.1.1 are public
+  (both checked 2026-12-22).
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** on a PC with both apps, Fleet runs the chat list and WinCraft's
   plugin steps back. Scripts tested it with made-up questions; this tests it
@@ -498,7 +464,7 @@ Choose one:
 | e | After you quit Fleet, WinCraft's list comes back in the tray but does not open its window | open the window | one line |
 | f | The first start of Fleet stays in the tray | open the window at once | one line |
 | g | One place holds the code, and it makes two programs (`wincraft.exe`, `fleet.exe`), about 18 MB each | smaller parts, a smaller Fleet | later work |
-| h | Fleet's version starts at 0.1.0 and it is marked as an early version | 1.0.0 | a number |
+| h | Fleet's versions start at 0.1 (the first public one is 0.1.1) and it is marked as an early version | 1.0.0 | a number |
 | i | The official Codex command 0.179.0 is on your PC for your user | remove it | `npm uninstall -g @openai/codex` |
 | j | I published WinCraft 0.25.0, 0.26.0 and 0.27.0 in this run | one release at the end | none needed |
 | k | A GitHub check that you start by hand tries Fleet on a clean Windows | no such check | delete `.github/workflows/fleet-clean-pc.yml` |
@@ -514,3 +480,33 @@ Choose one:
 
 **Done when:** you said fine or named what to change, and said yes or no to the
 story.
+
+### 111. Open Fleet once on a PC without WinCraft
+
+- **State:** Ready to test, on Fleet 0.1.1 (public, checked 2026-12-22).
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+- **Why:** GitHub's clean Windows installed, updated and removed Fleet, but it
+  has no graphics driver, so Fleet's windows were never seen on a PC that has
+  no WinCraft. This is the last open part of the point "installs, runs and
+  updates on a PC with no WinCraft" of the roadmap stage "Separate Windows app"
+  (D4).
+- **Time:** about 3 minutes, on another Windows 11 PC, for example your Omen
+  laptop, if WinCraft is not on it.
+
+**Steps**
+
+1. On that PC open https://github.com/OliverD25/fleet/releases
+2. Click `fleet.exe` under the newest release. Expect: it is in your Downloads
+   folder.
+3. Double-click it. If Windows shows a blue warning, click **More info**, then
+   **Run anyway**. Expect: Fleet's amber icon is next to the clock (maybe behind
+   the small arrow).
+4. Press `Win+Alt+X`. Expect: Fleet's window opens. It lists the Claude chats of
+   that PC, or is empty when there are none.
+5. Right-click the tray icon and click **Settings…**. Expect: the Settings
+   window opens and the texts are readable.
+6. Right-click the tray icon and quit Fleet. You can delete `fleet.exe` then.
+
+**Report:** "111 done", or the step that looked wrong.
+
+**Done when:** steps 3 to 5 work.

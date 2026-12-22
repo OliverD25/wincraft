@@ -1,8 +1,8 @@
 # Stage D4 'Separate Windows app'
 
-> **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** all is built; the first release waits for my-task 108, the public repository.
-> **Blocked by:** my-task 108
+> **Running** · **1 of 3 points met** · `███░░░░░░░` 33%
+> **Now:** Fleet 0.1.1 is public with its page; two tries by the creator are left (my-tasks 109 and 111).
+> **Blocked by:** my-tasks 109 and 111
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| 🟡 | the deck app installs, runs and updates on a PC with no WinCraft | the exe GitHub built installs, updates, rolls back and uninstalls in scratch folders (2026-12-22); a clean PC is part of my-task 108 |
+| 🟡 | the deck app installs, runs and updates on a PC with no WinCraft | on GitHub's clean Windows the published exe installs, runs, updates, rolls back and uninstalls ([run](https://github.com/OliverD25/wincraft/actions/runs/51042827337), 2026-12-22); its windows could not be drawn there, so they are my-task 111 |
 | 🟡 | with both apps installed, only one runs the deck | tools/two-apps-test.ps1 passes; with real chats it is my-task 109 |
-| 🟡 | the page and the download repository are live | the page is live, its download button is ready; the repository is my-task 108 |
+| ✅ | the page and the download repository are live | https://fleet.intellekt.dev/ with its download button, https://github.com/OliverD25/fleet with Fleet 0.1.1 (2026-12-22) |
 
 ---
 
@@ -52,17 +52,12 @@ People install Fleet without WinCraft.
 4. ✅ Both apps on one PC: each finds the other by its host window, and one entry in Claude Code's settings serves both. Fleet wins, and WinCraft's plugin steps back and says so. `tools/two-apps-test.ps1` runs both (2026-12-22, not released yet) · M
 5. ✅ First start: a page in the window offers to copy groups, favorites, icons, notes, hidden chats, settings, hotkeys and the theme from WinCraft. It copies and never deletes (2026-12-22, not released yet) · S
 6. ✅ Install, update with checksum and rollback, uninstall, for Fleet's names · M
-7. The public download repository (README, releases, licence), a release workflow with the tag `fleet-v*`, and the checks for both exes · M
+7. ✅ The public download repository (README, releases, licence), a release workflow with the tag `fleet-v*`, and the checks for both exes · M
 8. ✅ Look and logo: today's deck look, a simple logo chosen by the agent, pictures of 2-3 options for the creator, who can change it · M
-9. Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
+9. ✅ Test on a clean Windows (Windows Sandbox or a virtual machine), then the page gets its download button · S
 10. ✅ The launch texts, as drafts (marketing/posts/2026-12-22-fleet-launch.md). The creator posts them · S
 
-**To publish 0.1.0 after my-task 108** (all of it is built and tested):
-
-1. The first commit of `OliverD25/fleet`: README.md and LICENSE from docs/fleet/repo.
-2. Clean PC: the workflow "Fleet on a clean PC" with run 50993297822 (its exe is kept until 2027-01-21; after that, push a new tag).
-3. In a worktree at the tag `fleet-v0.1.0`: `tools\release-fleet.ps1`. It takes the exe that GitHub built, publishes it and compares the checksum.
-4. The site: merge the branch `work/fleet-download` of intellekt.dev, `npm run deploy:fleet`, `npm run deploy`, both verify runs, and look at the page. Then tick the points here.
+**To publish the next version:** raise the version in Cargo.toml, write docs/fleet/release-notes/<version>.md, push, push the tag `fleet-v<version>`, wait for "Release Fleet", run "Fleet on a clean PC" with that run's id, then `tools\release-fleet.ps1` in a worktree at the tag.
 
 ## Open questions
 
@@ -77,5 +72,6 @@ People install Fleet without WinCraft.
 - 2026-12-22 · step 1 done. Steps 2 and 3 adjusted: one library with two exes instead of shared crates
 - 2026-12-22 · step 4 done on the branch feat/two-apps. The hook writes to the folder of the app that owns the entry, and both apps read both folders, not only the owner's: a session that was open while the entry changed goes on with the old one
 - 2026-12-22 · step 5 done on the same branch. The creator's test for a PC with both apps is my-task 109
+- 2026-12-22 · steps 7 and 9 done. The clean Windows found that `--uninstall` failed where Windows has no Run list, and that a PC without OpenGL showed nothing at all; both fixed. The first public version is 0.1.1, because the tag of 0.1.0 was public already
 
 </details>

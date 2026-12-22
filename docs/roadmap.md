@@ -221,7 +221,7 @@ Scope:
 Done when:
 - the deck app installs, runs and updates on a PC with no WinCraft
 - with both apps installed, only one runs the deck
-- the page and the download repository are live
+- ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
 Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
 
 ## Stage D5: Linux and macOS

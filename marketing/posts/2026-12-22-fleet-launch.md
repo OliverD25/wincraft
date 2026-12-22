@@ -5,8 +5,8 @@ Channels: Reddit (r/ClaudeAI, later one for Codex), Hacker News (Show HN), X
 Built from: features/fleet.md, docs/fleet/repo/README.md with its sources in
 docs/fleet/repo-sources.md, voice.md (draft)
 Status: draft. The creator approves and posts by hand.
-Before posting: my-task 105 (the name), 107 and 109 (tried with real chats),
-108 (the download is public). Without 107, take the lines about Codex out.
+Before posting: my-task 105 (the name), 107 and 109 (tried with real chats).
+The download is public. Without 107, take the lines about Codex out.
 Rules of each channel: not checked, the creator reads them (self-promotion, flair).
 Posted: no
 
