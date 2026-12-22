@@ -367,7 +367,7 @@ Opened by: the **Tasks** tab under Fleet's header (the third tab, right after **
 - Reading: on a short background thread, only while the window shows its tabs, at most every 30 s; nothing reads while Fleet is hidden. Before the first read: **Reading the task lists of your projects…**
 - Keyboard: `↑` `↓` move over the projects, the tasks and the open task's buttons, `Home` `End` go to the first and the last, `Esc` gives the keyboard back. On **Old and hidden projects**: `→` opens it, `←` closes it. On a project: `→` unfolds, `←` folds, `Enter` or `Space` does either. On a task: `Enter` or `Space` opens or closes its text, `→` opens it, `←` closes it (or goes to its project when it is closed). On a button: `Enter` or `Space` presses it, `←` goes back to its task (the project's buttons and **Show this task**: to the project).
 - Empty: **Nothing waits for you in your projects.**
-- Agents: `wincraft tasks list [--project <name>]` gives the same projects and counts as JSON; `wincraft tasks hide|show <project> [<number>]` hides or shows (see docs/agent-first.md).
+- Agents: `wincraft tasks list [--project <name>]` gives the same projects and counts as JSON; `wincraft tasks hide|show <project> [<number>]` hides or shows; `wincraft tasks steps <project> <number>` shows one task step by step and `wincraft tasks tick <project> <number> <step>` ticks a step (see docs/agent-first.md).
 
 ## Fleet: the card when a chat needs you
 Shown by itself (only while **Notify when a chat needs you** is on, Settings → Fleet) when a chat gets **Asks you** or **Needs approval**: Claude app, terminal and server chats. It sits above the taskbar at the bottom right of the main monitor, 360 px wide, and never takes the keyboard.

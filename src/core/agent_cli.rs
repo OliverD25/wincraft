@@ -16,7 +16,9 @@ use crate::core::path_command::{self, PathAction};
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
+use crate::plugins::fleet::tasks::cli_steps as task_steps;
 use crate::plugins::fleet::tasks::sort::Sort;
+use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
 const NOUNS: [&str; 14] = [
@@ -59,6 +61,12 @@ pub enum Cli {
         sort: Option<Sort>,
         number: Option<u32>,
         dry_run: bool,
+        actor: String,
+    },
+    /// `tasks steps|tick`, done in this process: `steps` only reads;
+    /// `tick` changes the task file and Fleet's memory of the task.
+    TaskSteps {
+        ask: task_steps::Ask,
         actor: String,
     },
     /// Done in this process: `list` only reads; the changes send the new
@@ -120,6 +128,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut goal = None;
     let mut project = None;
     let mut sort = None;
+    let mut say = None;
     let mut words: Vec<String> = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -149,6 +158,18 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             other if other.starts_with("--project=") => {
                 project = Some(other["--project=".len()..].to_string())
             }
+            "--open" => say = Some(Say::Open),
+            "--wrong" => {
+                say = Some(Say::Wrong(rest.next().cloned().ok_or_else(|| {
+                    usage(
+                        "--wrong needs what you saw",
+                        "wincraft tasks tick wincraft 107 9 --wrong \"no card shows\"",
+                    )
+                })?))
+            }
+            other if other.starts_with("--wrong=") => {
+                say = Some(Say::Wrong(other["--wrong=".len()..].to_string()))
+            }
             "--sort" => {
                 sort = Some(sort_word(
                     rest.next().map(String::as_str).unwrap_or_default(),
@@ -175,7 +196,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             .join(" ");
         Cli::Help((!topic.is_empty()).then_some(topic))
     } else {
-        door_or_describe(&words, word, dry_run, goal, project, sort)?
+        door_or_describe(&words, word, dry_run, goal, project, sort, say)?
     };
     Ok(Parsed { cli, json })
 }
@@ -187,6 +208,7 @@ fn door_or_describe(
     goal: Option<String>,
     project: Option<String>,
     sort: Option<Sort>,
+    say: Option<Say>,
 ) -> Result<Cli, Usage> {
     let request = |action: &str, target: Option<String>, value: Option<Value>| {
         Cli::Door(Request {
@@ -264,6 +286,10 @@ fn door_or_describe(
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             }
         }
+        ("tasks", "steps" | "tick") => Cli::TaskSteps {
+            ask: task_steps::words(&words[1..], say, dry_run)?,
+            actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
+        },
         ("favorites", "list" | "add" | "remove" | "move") => {
             let (verb, chat, to) = favorites::words(&verb, &words[2..])?;
             Cli::Favorites {
@@ -446,6 +472,14 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                     crate::plugins::fleet::tasks::cli::plain(&reply["data"]),
                     Exit::Done,
                 )
+            }
+        }
+        Cli::TaskSteps { ask, actor } => {
+            let reply = task_steps::run(&ask, &actor);
+            if as_json || reply["ok"] != json!(true) || ask.tick.is_some() {
+                answer(&reply, as_json)
+            } else {
+                (task_steps::plain(&reply["data"]), Exit::Done)
             }
         }
         Cli::Favorites {

@@ -758,6 +758,12 @@ close a task in the project's chat, as before ("done 3").
   [<number>] [--dry-run]` and `wincraft tasks show <project> [<number>]
   [--dry-run]` hide and show a project or a task through the running
   WinCraft (`setting set`), so its notice with Undo appears.
+- `wincraft tasks steps <project> <number>` gives one task step by step:
+  what is done, the step you are on and the report. `wincraft tasks tick
+  <project> <number> <step> [--open|--wrong "<note>"] [--dry-run]` ticks a
+  step, as your click does: it changes that one box in the task file and
+  Fleet's memory (`plugins\fleet.tasks.json`). WinCraft need not run for
+  either.
 
 ## Stats
 

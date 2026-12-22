@@ -47,7 +47,7 @@ impl Verb {
 }
 
 /// The chats and task lists read now, and what the user hid.
-fn read_all() -> (Vec<Project>, Hidden, Sort) {
+pub(super) fn read_all() -> (Vec<Project>, Hidden, Sort) {
     claude_sessions::read_now();
     let sessions = claude_sessions::sessions_where(|_| true);
     let settings = PluginConfig::load_in(&config::data_dir(), super::super::ID).settings;
@@ -74,7 +74,7 @@ pub fn list(project: Option<&str>, sort: Option<Sort>) -> Value {
 }
 
 /// The project named by its folder name (any case) or its folder path.
-fn find<'a>(projects: &'a [Project], name: &str) -> Option<&'a Project> {
+pub(super) fn find<'a>(projects: &'a [Project], name: &str) -> Option<&'a Project> {
     let name = name.trim().trim_matches('"');
     projects
         .iter()
@@ -85,7 +85,7 @@ fn find<'a>(projects: &'a [Project], name: &str) -> Option<&'a Project> {
         })
 }
 
-fn unknown(projects: &[Project], name: &str, action: &str) -> Value {
+pub(super) fn unknown(projects: &[Project], name: &str, action: &str) -> Value {
     let names: Vec<&str> = projects.iter().map(|p| p.name.as_str()).collect();
     agent_door::failed(
         action,
