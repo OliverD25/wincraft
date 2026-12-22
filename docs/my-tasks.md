@@ -15,7 +15,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
-| [107](#t107) | A real Codex approval | 10 min | Part B, step 1 |
+| [107](#t107) | A real Codex approval | 8 min | Part B, step 5 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
 ## Waiting
@@ -109,9 +109,9 @@ wrong.
 <a id="t107"></a>
 ### 107. Try real terminal sessions and a real Codex approval (about 10 minutes left)
 
-- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: part A done; Codex is not connected yet.
+- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: part A done, Codex is connected; its hook is not trusted yet.
 - **You do:** connect Codex, start it in a terminal and answer one approval.
-- **Next:** Part B, step 1
+- **Next:** Part B, step 5
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -126,15 +126,7 @@ Open Fleet with `Win+Alt+X` first.
 
 Connect:
 
-- [ ] 1. Click the Fleet window and press `Ctrl+,`. You see: the quick settings
-   menu.
-- [ ] 2. Click **All settings…** at its end. You see: the settings window on
-   the page **Chats** (in WinCraft: on Fleet's page).
-- [ ] 3. Scroll to the heading **Codex**. You see: the row **Codex hook**, and
-   under it "Not connected".
-- [ ] 4. Click **Connect to Codex**. You see: a balloon "Fleet connected to
-   Codex. Now type /hooks in Codex and trust the hook. Codex asks this
-   once.", and the button now says **Disconnect from Codex**.
+- [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
 
 Trust the hook:
 
