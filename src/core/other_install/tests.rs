@@ -64,10 +64,7 @@ fn run(name: &str, sums: Option<String>, code: Result<i32, String>) -> Ran {
 }
 
 fn good_sums() -> String {
-    let file = std::env::temp_dir().join(format!("wincraft-other-sum-{}", std::process::id()));
-    std::fs::write(&file, "the new fleet").unwrap();
-    let sum = sha256::of_file(&file).unwrap();
-    let _ = std::fs::remove_file(&file);
+    let sum = sha256::of_bytes(b"the new fleet").unwrap();
     format!("{sum}  fleet.exe\n")
 }
 

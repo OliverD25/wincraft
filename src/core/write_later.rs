@@ -86,7 +86,8 @@ mod tests {
 
     /// Waits until nothing is waiting for `path` and no write is under way.
     fn settle(path: &Path) {
-        for _ in 0..500 {
+        // Long, for a PC that runs many tests at once.
+        for _ in 0..10_000 {
             let waiting = PENDING.lock().unwrap().contains_key(path);
             if !waiting {
                 drop(WRITING.lock().unwrap_or_else(|p| p.into_inner()));
