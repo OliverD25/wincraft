@@ -3,17 +3,18 @@
 Updated: 2026-12-22. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 116
+Next number: 117
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [109](#t109) | Quit Fleet once, then install 0.4.0 | 5 min | Part 7, step 1 |
+| [109](#t109) | Quit Fleet once, then install 0.5.0 | 5 min | Part 7, step 1 |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 2 min | step 1, right after part 2 of 109 |
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 1, right after 113 |
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 1, after part 7 of 109 |
+| [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
 | [103](#t103) | See that the old name still finds Fleet | 1 min | Part B, right after part 7 of 109 |
 | [101](#t101) | A Fleet card closed with × stays closed | 3 min | Part A, step 1 |
 | [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
@@ -307,7 +308,7 @@ you saw.
 <a id="t109"></a>
 ### 109. Try the Fleet app next to WinCraft (about 5 minutes left)
 
-- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; WinCraft 0.30.0 is public, so part 6 is ready.
+- **State:** Ready to test: parts 7, 6 and 2. Checked 2026-12-22: parts 1, 3, 4 and 5 done; WinCraft 0.31.0 is public, so part 6 is ready.
 - **You do:** quit Fleet once, then install it so that it can update itself.
 - **Next:** Part 7, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -326,7 +327,7 @@ you saw.
    in the tray again.
 - [ ] 3. Press `Win+Alt+X`. Expect: WinCraft's list opens, with your groups as before.
 
-**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.4.0)
+**Part 2. Install Fleet** (Ready to test, after part 7; it brings version 0.5.0)
 
 Fleet runs, but it is not installed: its log says that updates need
 `fleet.exe --install` once. So it would stay on 0.1.1.
@@ -396,7 +397,7 @@ the top of the page.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, on Fleet 0.4.0. Checked 2026-12-22: not checked, only the other PC can show it.
+- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: not checked, only the other PC can show it.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -432,7 +433,7 @@ the top of the page.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.4.0. Checked 2026-12-22: 0.4.0 is public and works on a test copy; your PC still runs 0.1.1.
+- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy; your PC still runs 0.1.1.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -440,7 +441,7 @@ the top of the page.
 **Steps**
 
 - [ ] 1. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.4.0. If Fleet is installed already: right-click its tray icon, click
+   version 0.5.0. If Fleet is installed already: right-click its tray icon, click
    **Check for updates** and install the update there.
 - [ ] 2. Press `Win+Alt+X`. Expect: Fleet's window opens, and Fleet's icon is in
    the taskbar.
@@ -463,14 +464,14 @@ the top of the page.
 <a id="t114"></a>
 ### 114. Fleet full screen: the maximize button (about 2 minutes)
 
-- **State:** Ready to test, on Fleet 0.4.0. Checked 2026-12-22: 0.4.0 is public and works on a test copy.
+- **State:** Ready to test, on Fleet 0.5.0. Checked 2026-12-22: 0.5.0 is public and works on a test copy.
 - **You do:** make Fleet full screen and small again, in four ways.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. Update Fleet: right-click its tray icon and click "Update to v0.4.0". The
+- [ ] 1. Update Fleet: right-click its tray icon and click "Update to v0.5.0". The
    entry says **Check for updates** while Fleet has not seen the new version yet;
    that opens a page that finds it, and you install it there. If Fleet is not installed yet, do part 2 of task 109
    first; it brings the newest version.
@@ -499,7 +500,7 @@ the top of the page.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 3 minutes)
 
-- **State:** Ready to test, on WinCraft 0.30.0 and Fleet 0.4.0. Checked 2026-12-22: both are public, and a trial with copies of your real files kept everything.
+- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: both are public, and a trial with copies of your real files kept everything.
 - **You do:** update both apps and look at your list.
 - **Next:** step 1, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -507,11 +508,11 @@ the top of the page.
 **Steps**
 
 - [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft** and press `Enter`.
-   Expect: WinCraft starts again as 0.30.0.
+   Expect: WinCraft starts again as 0.31.0.
 - [ ] 2. While the Fleet app is quit, press `Win+Alt+X`. Expect: WinCraft's list
    opens at its old place, with the same groups, icons, notes and favorites.
 - [ ] 3. Do part 2 of task 109 (install Fleet), if it is not done yet. It brings
-   version 0.4.0.
+   version 0.5.0.
 - [ ] 4. Press `Win+Alt+X`. Expect: Fleet's window opens at its old place, with the
    same groups, icons, notes and favorites.
 - [ ] 5. Only if Fleet or its list is pinned to your taskbar: right-click the pinned
@@ -528,6 +529,46 @@ the top of the page.
   stage D9 (one name: Fleet).
 - **Agent can check:** `fleet.moved.json` in the `plugins` folder of WinCraft and
   of Fleet, and the number of groups in `fleet.list.json` (40 on 2026-12-22).
+
+</details>
+
+<a id="t116"></a>
+### 116. The two-part window: the picked chat at the right (about 5 minutes)
+
+- **State:** Ready to test, on Fleet 0.5.0 and WinCraft 0.31.0. Checked 2026-12-22: both are public, and a test copy showed your real chats right.
+- **You do:** pick a few chats and say whether the page at the right is what you want.
+- **Next:** step 1, right after task 115
+- **Kind:** test · **Added:** 2026-12-22 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Win+Alt+X`. Drag the window's edge until it is about half a screen
+   wide. Expect: your list at the left, and at the right "Pick a chat at the left
+   to see its stats here." or a chat.
+- [ ] 2. Click a chat once. Expect: the chat does not open. Its page shows at the
+   right: its last words, what the session works on, your tasks, its context, its
+   tokens with a cost, and its activity.
+- [ ] 3. Press `Down` a few times. Expect: the page follows the list at once. For a
+   very long chat some numbers say **counting…** for a few seconds.
+- [ ] 4. Double-click a chat, or press `Enter`. Expect: it opens in Claude.
+- [ ] 5. In the page, click one of your tasks. Expect: the task list opens at it.
+- [ ] 6. Press `Ctrl+E` twice. Expect: the right part goes away and comes back.
+- [ ] 7. Drag the line between the parts. Expect: the list gets wider, and it stays so
+   after you close and open Fleet.
+- [ ] 8. Look at one chat you know well. Are the numbers believable? Which of them do
+   you not need, and what do you miss?
+
+**Report:** "116 done", or the step that looked wrong, and your answer to step 8.
+
+**Done when:** steps 2 to 7 work, and you say the page is right.
+
+<details><summary>Why and history</summary>
+
+- **Why:** you chose layout C, "work first", for a Fleet that fills the screen
+  (roadmap stage D8, the two-part window). Your word closes the stage.
+- **Checked by the agent:** opening, picking with the keys, a narrow and a wide window,
+  and a chat of 1,020 MB (read in under 4 seconds). Not tried on a real window: the
+  mouse, `Ctrl+E` and dragging the line, because agents do not use your mouse.
 
 </details>
 
