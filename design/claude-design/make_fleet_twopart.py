@@ -501,7 +501,7 @@ SECTION = (
     '<li><b>Your tasks:</b> a click opens the project\'s task list at that task. Ready tasks first; all of them when there is room, else five and a line to the rest. Each task has its estimated time at the right, from the task list ("about 5 minutes"). The heading has the number of open tasks and their total time, and the line under it splits both into ready and waiting. A task without a time shows a dash, and the line says how many there are.</li>'
     '<li><b>A narrow list:</b> the tabs move closer together. When that is not enough, "Waits for you" becomes "Waits", then the count on News becomes a dot, then every count does.</li>'
     '<li><b>Mini mode</b> has no right part.</li></ul>'
-    '<h3 style="margin-top:34px">27h. Which one am I using? <span class="rec">your picks</span></h3>'
+    '<h3 style="margin-top:34px">27h. Which one am I using? (built in WinCraft 0.34.0 and Fleet 0.8.0) <span class="rec">your picks</span></h3>'
     '<p>Asked on 2026-12-22: "I must clearly see what I am using right now". The Fleet app and the list inside WinCraft run the same code and looked the same. '
     'Now "Fleet" is only the app. The list inside WinCraft is called "WinCraft Chats". The header starts with the icon and the name.</p><div class="side">'
     + big("dark", header(False, True, words=True), "The Fleet app", 560)
@@ -510,7 +510,7 @@ SECTION = (
     + big("light", header(False, True, words=True), "The Fleet app, light", 560)
     + big("light", header(False, True, app=False, words=True), "WinCraft Chats, light", 560)
     + '</div><p style="margin-top:16px">In a narrow window the name goes first, and the icon stays. The counts and the update button keep their room. '
-    'The tooltip of the icon always says the name.</p><div class="side">'
+    'The counts stand closer together then, 4 px apart. The tooltip of the icon always says the name. In mini mode only the icon shows, above the "Full list" button, so the strip at the top is 44 px high.</p><div class="side">'
     + big("dark", header(False, False), "The Fleet app, narrow")
     + big("dark", header(False, False, app=False), "WinCraft Chats, narrow")
     + '</div><p style="margin-top:16px">The menu of WinCraft Chats has one more row above "All settings…". It opens the Fleet app, or installs it when its program is missing. '

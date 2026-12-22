@@ -10,17 +10,16 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [118](#t118) | Update WinCraft, install Fleet with the new button | 2 min | step 1; it frees 107, 113, 117 and 119 |
+| [119](#t119) | Do your tasks inside Fleet, with 113 as the example | 3 min | step 1; start here, it does 113 too |
+| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1, inside task 119 |
+| [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
+| [107](#t107) | A real Codex chat and approval | 6 min | Part B, step 11 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the laptop |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
-| [119](#t119) | Do your tasks inside Fleet | task 118 |
-| [107](#t107) | A real Codex chat and approval | task 118 |
-| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | task 118 |
-| [117](#t117) | The Alt+Tab switch in Fleet | task 118 |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
@@ -108,7 +107,7 @@ wrong.
 <a id="t107"></a>
 ### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the card fix is in Fleet 0.7.1 and newer, which is public. This PC has no Fleet yet.
+- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
 - **Next:** Part B, step 11
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -134,11 +133,12 @@ Try it:
 
 - [x] 9. The Codex chat has its row, and the others say **Claude Code** (2026-12-22; your screenshot)
 - [x] 10. The answer card shows the command, **Allow once** and **Deny** (2026-12-22, 22:09; your picture)
-- [ ] 11. Start as in step 12. Press **Deny** on the card. You see: the card closes, and Codex says
-    that it was not allowed.
-- [ ] 12. Type in Codex again: `Create the file C:\Users\Public\fleet-test.txt with the
-    word hi in it. Ask me for approval.` Press `Enter`, click Fleet's window, and press **Allow once** this time. You see: Codex goes on and
-    writes the file.
+- [ ] 11. Type in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word hi in
+    it. Ask me for approval.` Press `Enter`, then click Fleet's window. You see: a card with
+    **Allow once** and **Deny**. Press **Deny**. You see: the card closes, and Codex says that
+    it was not allowed.
+- [ ] 12. Type the same in Codex again and press `Enter`. Press **Allow once** on the card this
+    time. You see: Codex goes on and writes the file.
 - [ ] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
     comes to the front. If you like, open a second terminal with Codex too. You
     see: each of the two rows opens its own terminal.
@@ -220,7 +220,7 @@ you saw.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 1 minute)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: Fleet 0.8.0 is public, but this PC has no Fleet yet.
+- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -248,7 +248,7 @@ you saw.
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the switch is in Fleet 0.7.1 and newer, which is public. This PC has no Fleet yet.
+- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
 - **You do:** try the new Alt+Tab switch, and say which button you used for the update.
 - **Next:** Part D, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -260,7 +260,7 @@ you saw.
 
 - [x] Part C: Fleet updated to 0.6.1 from its own window (2026-12-22, 21:54; the log and your screenshot)
 
-**Part D: the Alt+Tab switch.** State: Wait: task 118.
+**Part D: the Alt+Tab switch.** State: Ready to test.
 
 - [ ] 1. In Fleet press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** (under
    **Stay on top**). Expect: Fleet's window stays where it is, its taskbar button goes
@@ -289,54 +289,10 @@ you saw.
 
 </details>
 
-<a id="t118"></a>
-### 118. Update WinCraft and install Fleet with the new button (about 2 minutes)
-
-- **State:** Ready to test. Checked 2026-12-23, 01:11: WinCraft 0.34.0 and Fleet 0.8.0 are public, and Defender finds nothing in both files today. On this PC: WinCraft 0.32.0, no Fleet.
-- **You do:** update WinCraft, then install Fleet with one click.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-- **Check first:** if `%LOCALAPPDATA%\Programs\Fleet` holds `fleet.exe` 0.8.0, step 3 is done.
-
-**Steps**
-
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update WinCraft** and press `Enter`.
-   You see: WinCraft closes and starts again with version 0.34.0.
-- [ ] 2. Press `Win+Alt+X`. You see: at the top left of the window WinCraft's icon and the
-   name **WinCraft Chats**.
-- [ ] 3. In this window press `Ctrl+,` and click **Install the Fleet app** (above
-   **All settings…**). You see: a notice "Downloading Fleet. It opens by itself when it is
-   ready." Then Fleet's window opens, and the list of WinCraft goes away.
-- [ ] 4. Look at the top left of the new window. You see: Fleet's icon and the name **Fleet**,
-   and your list as before.
-- [ ] 5. Look next to the clock. You see: Fleet's icon with the three rows.
-
-**Report:** "118 done", or the step that looked wrong and the text of the notice.
-
-**Done when:** Fleet 0.8.0 runs, installed with the button, and both windows showed their name.
-
-<details><summary>Why and history</summary>
-
-- **Why:** Defender guesses with machine learning that an unsigned, new program with
-  hotkeys and an own updater is bad. It removed WinCraft three times the same way. An
-  agent does not change security settings, so the restore is yours.
-- **History:** 2026-12-22: Defender got new rules at 22:29 (1.467.125.0). Six minutes later it removed
-  Fleet, and at 22:39 also a fresh download of the same release.
-- **Agent can check:** the file is there and its version is 0.8.0 or newer.
-
-- **History:** 2026-12-22: you chose "Go back to 0.6.0" for the public download; 0.6.1 is hidden on GitHub.
-- **History:** 2026-12-22, 23:41: the restore of 0.6.1 is not needed any more, because 0.7.1 is out.
-- **History:** 2026-12-23, 01:11: 0.34.0 has the button **Install the Fleet app**, so the line for the terminal is
-  gone. You asked on 2026-12-22 to see clearly which app is open; steps 2 and 4 test that.
-- A report to Microsoft is not needed for 0.6.1 any more. If Defender hits the next version, an agent
-  prepares the report for that one.
-
-</details>
-
 <a id="t119"></a>
 ### 119. Do your next tasks inside Fleet (about 3 minutes)
 
-- **State:** Wait: task 118. Checked 2026-12-22, 23:41: the Tasks page is in Fleet 0.7.1 and newer, which is public. Checked with tests and pictures, not yet in a real window.
+- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
 - **You do:** open task 113 on Fleet's new page Tasks and tick its steps there.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
