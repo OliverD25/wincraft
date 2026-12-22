@@ -385,7 +385,7 @@ the top of the page.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 3 minutes)
 
-- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: Fleet's files moved, and its groups, icons, notes and settings are the same as before; WinCraft's files moved too, with the same content. Only your look at the list is left.
+- **State:** Ready to test, on WinCraft 0.31.0 and Fleet 0.5.0. Checked 2026-12-22: both are installed, and the saved files moved with the same content.
 - **You do:** look at your list in both apps.
 - **Next:** step 2, right after part 7 of task 109
 - **Kind:** test · **Added:** 2026-12-22 (PC)
