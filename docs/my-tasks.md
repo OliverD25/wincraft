@@ -100,32 +100,6 @@ wrong.
 
 **Done when:** all three parts work.
 
-### 102. Approve or change Fleet's constitution
-
-- **State:** Waits for your answer. Fleet's work goes on without it.
-- **Kind:** decision · **Added:** 2026-12-22 (PC)
-- **Why:** you asked for a constitution for Fleet, the separate deck app. The
-  draft is built from your answers. It counts only after you approve it.
-
-**Steps**
-
-1. Open [fleet/constitution-draft.md](fleet/constitution-draft.md) and read
-   it (about 3 minutes). It has one main goal and 8 principles.
-2. Check two things with care, because they are the agent's proposals:
-   - the order of the principles. When two of them clash, the lower number
-     wins. "Your data stays on your PC" is number 2, before "Every agent is
-     equal";
-   - Fleet starts no session by itself, but the goal does not forbid a
-     **start** button later.
-3. Open [fleet/relation.md](fleet/relation.md). It says how Fleet and WinCraft
-   relate on Windows, Linux and macOS.
-4. Write in the WinCraft chat: "102: approve", or say what to change.
-
-**Recommendation:** approve it as it is. It can be changed later with your yes.
-
-**Done when:** you approved the text. An agent then moves it to
-`docs/fleet/CONSTITUTION.md` with the status "protected".
-
 ### 103. Check that Fleet (ClaudeDeck's new name) kept everything
 
 - **State:** Ready to test, on 0.27.0 (public, checked 2026-12-22).

@@ -8,7 +8,7 @@ Decided by the creator on 2026-12-22: two products, one engine.
 | For whom | people who run coding agents | people who use Windows 11 with many windows |
 | Systems | Windows, then Linux, then macOS | Windows 11 only, always |
 | The deck | the whole app | one plugin, also called Fleet |
-| Rules | its own constitution ([draft](constitution-draft.md)) | [CONSTITUTION.md](../../CONSTITUTION.md) |
+| Rules | [its own constitution](CONSTITUTION.md) | [CONSTITUTION.md](../../CONSTITUTION.md) |
 | Page | fleet.intellekt.dev | intellekt.dev/wincraft |
 | Releases | its own version, in its own download repository | as today |
 | Code | this repository | this repository |
