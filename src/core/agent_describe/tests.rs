@@ -100,6 +100,6 @@ fn fleets_map_and_help_list_only_what_fleet_has() {
         assert!(texts[0].contains("fleet setting set"));
         assert!(help_for("plugin.on").is_none());
         assert!(details(&plugins, "pins.set").is_none());
-        assert!(texts[1].contains("claude_deck"));
+        assert!(texts[1].contains("fleet"));
     });
 }

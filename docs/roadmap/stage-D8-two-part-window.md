@@ -2,7 +2,7 @@
 
 Goal: Fleet fills the screen: the list at the left, the picked session at the
 right. The creator picked layout C, "work first". The picture is section 27 of
-[ClaudeDeck.dc.html](../../design/claude-design/ClaudeDeck.dc.html): 27c the
+[Fleet.dc.html](../../design/claude-design/Fleet.dc.html): 27c the
 layout, 27d the same in half a screen, 27e the header buttons, 27f the empty
 states, 27g the behaviour. A design is a picture to follow, not code to port.
 
@@ -36,7 +36,7 @@ The maximize button is step 0 and ships first, on its own.
 
 1. **The engine reads one session** (`crates/deck-engine` only): the shape is
    `src/agent/session.rs`; the Claude Code adapter fills it.
-2. **The window in two parts** (`src/plugins/claude_deck` only): the parts, the
+2. **The window in two parts** (`src/plugins/fleet` only): the parts, the
    line between, the header button, the keys, click and double-click.
 3. **The Stats page**: the question or the state, the session's plan, your tasks,
    and the slim column.

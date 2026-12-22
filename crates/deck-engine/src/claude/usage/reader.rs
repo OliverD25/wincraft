@@ -163,7 +163,7 @@ impl Reader {
 impl TokenCount for Reader {
     /// Someone looks at the numbers: passes go on for `WANTED_FOR`.
     fn want(&self) {
-        // ClaudeDeck calls this every second; the worker needs waking only
+        // Fleet calls this every second; the worker needs waking only
         // when it may have slept because nobody wanted the numbers. Half of
         // `WANTED_FOR` leaves room for the worker's clock to read later
         // than this one.

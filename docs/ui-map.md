@@ -399,7 +399,7 @@ Opened by: the **News** tab under Fleet's header, `Ctrl+Tab` in the window, or t
 - At the right of the **Last 24 hours** line: the switch **Only unseen** (hides the replies you have seen, and a chat left with none; the chats that wait stay) and **Mark all seen** (every reply counts as seen, without opening the chats).
 - Keyboard: `↑` `↓` move over the group lines, the block lines and the replies (not the **{n} earlier replies** line), `Home` `End` go to the first and the last, `Esc` gives the keyboard back as on the Chats tab. On a group line: `→` unfolds, `←` folds, `Enter` or `Space` does both. On a block line: `→` opens the chat one step (collapsed, then its unseen replies, then all replies), `←` collapses it, `Space` does what the arrow does, `Enter` opens the chat. Collapsing a chat closes its open reply and moves the keyboard to its block line. On a reply: `Space` or `→` opens it in place, `←` closes it, `Enter` opens the chat. The digits `1`–`9` work only on the **Chats** tab.
 - Empty: "No replies in the last 24 hours. Each reply a chat finishes shows here." The chats that wait still show.
-- Which replies were read here is kept for 7 days in `claude_deck.news.json`, next to Fleet's list file.
+- Which replies were read here is kept for 7 days in `fleet.news.json`, next to Fleet's list file.
 
 ## Fleet: the Servers tab
 Opened by: the **Servers** tab under Fleet's header (only while **Servers (ssh names)** lists servers), `Ctrl+Tab` in the window, or a click (or `Enter`) on a server line of the **Chats** tab. It only reads the servers every 30 s, while Fleet's window is open or hidden in the tray; nothing on a server is changed.

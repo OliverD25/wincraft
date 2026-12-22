@@ -12,7 +12,7 @@ use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
-pub(super) use crate::plugins::claude_deck::icons::cli::{Kind as IconKind, Plan as IconPlan};
+pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 
 mod find;
 mod hotkey;
@@ -120,7 +120,7 @@ pub(super) trait Target {
     fn chat_title(&self, _id: &str) -> Option<String> {
         None
     }
-    /// What `wincraft chats|groups icon` would change in ClaudeDeck's
+    /// What `wincraft chats|groups icon` would change in Fleet's
     /// list; Err is what is wrong and a hint.
     fn deck_icon_plan(
         &self,

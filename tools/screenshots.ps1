@@ -208,16 +208,16 @@ $scenes = @(
     @{ Name = 'settings-store';         Args = @('--open-settings=store');                 Window = 'settings'; Settle = 2500 },
     @{ Name = 'settings-layout-keeper'; Args = @('--open-settings=plugin:layout_keeper');  Window = 'settings' },
     # A plugin's page, and the same with words in its search box.
-    @{ Name = 'settings-plugin-fleet';  Args = @('--open-settings=plugin:claude_deck');    Window = 'settings' },
-    @{ Name = 'settings-plugin-search'; Args = @('--open-settings=plugin:claude_deck/token'); Window = 'settings' },
+    @{ Name = 'settings-plugin-fleet';  Args = @('--open-settings=plugin:fleet');    Window = 'settings' },
+    @{ Name = 'settings-plugin-search'; Args = @('--open-settings=plugin:fleet/token'); Window = 'settings' },
     # Fleet's window in two parts, with invented chats: a tall window, half a
     # screen, and the empty states. cargo test two_parts_pictures draws the
     # same scenes with no window, while someone uses the PC.
-    @{ Name = 'fleet-two-parts';        Args = @('--claude-deck-demo=parts');              Window = 'deck'; Settle = 2500 },
-    @{ Name = 'fleet-two-parts-half';   Args = @('--claude-deck-demo=half');               Window = 'deck'; Settle = 2500 },
-    @{ Name = 'fleet-two-parts-empty';  Args = @('--claude-deck-demo=empty');              Window = 'deck'; Settle = 2500 },
-    @{ Name = 'fleet-two-parts-counting'; Args = @('--claude-deck-demo=counting');         Window = 'deck'; Settle = 2500 },
-    @{ Name = 'fleet-two-parts-nothing'; Args = @('--claude-deck-demo=nothing');           Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts';        Args = @('--fleet-demo=parts');              Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-half';   Args = @('--fleet-demo=half');               Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-empty';  Args = @('--fleet-demo=empty');              Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-counting'; Args = @('--fleet-demo=counting');         Window = 'deck'; Settle = 2500 },
+    @{ Name = 'fleet-two-parts-nothing'; Args = @('--fleet-demo=nothing');           Window = 'deck'; Settle = 2500 },
     # The Layout page over a made-up saved layout (see Write-LayoutSeed).
     @{ Name = 'settings-layout';        Args = @('--open-settings=layout');                Window = 'settings'; Settle = 2500; Seed = 'full'; Helper = $true },
     # The same page with few windows, so Recent activity shows under them.

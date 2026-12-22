@@ -11,6 +11,7 @@
 pub mod client;
 
 use crate::core::app::app;
+use crate::core::renamed;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -81,7 +82,12 @@ pub fn decode(bytes: &[u8]) -> Result<Envelope, String> {
     if bytes.len() > MAX_BYTES {
         return Err(format!("the request is {} bytes; too long", bytes.len()));
     }
-    serde_json::from_slice(bytes).map_err(|err| format!("the request is not valid JSON: {err}"))
+    let mut envelope: Envelope = serde_json::from_slice(bytes)
+        .map_err(|err| format!("the request is not valid JSON: {err}"))?;
+    // A script may use the old name of the Fleet tool.
+    let target = renamed::id(&envelope.request.target).into_owned();
+    envelope.request.target = target;
+    Ok(envelope)
 }
 
 /// One value a change sets, as the agent conventions write it.

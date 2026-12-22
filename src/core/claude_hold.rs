@@ -1,4 +1,4 @@
-//! WinCraft's side of a question or an approval that waits on ClaudeDeck's
+//! WinCraft's side of a question or an approval that waits on Fleet's
 //! card (`deck_engine::hold` has the files and the rules): which window is
 //! in front, and the one `WM_COPYDATA` between the hook (`--claude-hook`)
 //! and the running WinCraft. The hook sends `HOLD_CODE` with the request's
@@ -68,7 +68,7 @@ pub fn refusal_words(refusal: Refusal) -> &'static str {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FrontNow {
     pub front: Front,
-    /// For a Claude app window: the chat it shows (ClaudeDeck's id), when
+    /// For a Claude app window: the chat it shows (Fleet's id), when
     /// WinCraft can tell.
     pub shows: Option<String>,
     /// The mouse pointer is over the window in front, or over another

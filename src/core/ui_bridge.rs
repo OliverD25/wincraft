@@ -794,11 +794,11 @@ pub enum HostRequest {
     /// WindowDeck shows Claude cards: send it fresh data, so their status
     /// and age stay current while it is open.
     ClaudeRefresh,
-    /// ClaudeDeck's window is open: read the chats again and write which
+    /// Fleet's window is open: read the chats again and write which
     /// have a window and which wait (`core::claude_windows`).
-    ClaudeDeckRefresh,
+    FleetRefresh,
     /// A plugin's window asks for the plugin's own page in the settings
-    /// window (ClaudeDeck's "All settings…").
+    /// window (Fleet's "All settings…").
     ShowPluginPage(String),
     Layout {
         plugin: String,

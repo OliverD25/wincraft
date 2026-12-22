@@ -1,6 +1,6 @@
-//! The link between QuickJump and ClaudeDeck, so neither plugin calls the
+//! The link between QuickJump and Fleet, so neither plugin calls the
 //! other. QuickJump writes what each Quick access place (a number or a
-//! letter) holds here every time its pins change; ClaudeDeck reads it to
+//! letter) holds here every time its pins change; Fleet reads it to
 //! show a chat's place and asks QuickJump through here to give a chat a
 //! place or take it away. The agent door (`wincraft pins`) asks the same
 //! way.
@@ -48,7 +48,7 @@ pub struct Held {
     pub window: Option<isize>,
 }
 
-/// What ClaudeDeck asks QuickJump to do.
+/// What Fleet asks QuickJump to do.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ask {
     /// Give the chat a place: `at` (a number or a letter, counted from 0),
@@ -69,7 +69,7 @@ pub enum Ask {
     Window { window: isize, to: usize },
     /// Take the pin at place `at` away.
     Clear { at: usize },
-    /// ClaudeDeck's favorites changed: favorite N holds number N (the
+    /// Fleet's favorites changed: favorite N holds number N (the
     /// first ten), and a hand-given pin on one of those numbers moves to
     /// the next free number after them. The pins of `dropped` (chats that
     /// stopped being favorites) are taken away.
@@ -79,7 +79,7 @@ pub enum Ask {
     },
 }
 
-/// One favorite chat, in the order of ClaudeDeck's Favorites group.
+/// One favorite chat, in the order of Fleet's Favorites group.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Favorite {
     pub session: String,

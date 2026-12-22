@@ -231,6 +231,6 @@ fn fleet_does_not_know_the_words_of_what_it_does_not_have() {
         }
         assert!(parse(&args(&["setting", "list"])).unwrap().is_ok());
         let missing = parse(&args(&["setting", "get"])).unwrap().err().unwrap();
-        assert!(missing.1.contains("claude_deck"), "{}", missing.1);
+        assert!(missing.1.contains("fleet"), "{}", missing.1);
     });
 }

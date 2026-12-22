@@ -1,5 +1,5 @@
 //! How a Claude Code chat's last turn ended, and the last thing Claude
-//! said in it, for ClaudeDeck's statuses and its line of text. Read from
+//! said in it, for Fleet's statuses and its line of text. Read from
 //! the same transcript as the background jobs (`jobs`), in the same
 //! pass, so nothing is read twice.
 //!
@@ -17,7 +17,7 @@
 //!
 //! Only Claude's visible text and a tool's name are kept: never a tool's
 //! input (except the question of a question card, which the chat shows,
-//! and a foreground shell command that runs ssh, for ClaudeDeck's "Waits
+//! and a foreground shell command that runs ssh, for Fleet's "Waits
 //! on <server>"), a tool's result, or a file. The text is cleaned by
 //! `words::clean`.
 
@@ -50,7 +50,7 @@ const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
 /// How much of an ssh command is kept to show.
 pub const COMMAND_CAP: usize = 120;
 
-/// What ClaudeDeck needs of the last turn.
+/// What Fleet needs of the last turn.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Turn {
     pub end: End,

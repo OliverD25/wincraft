@@ -17,7 +17,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 /// last flash the button stays orange until the window is activated.
 const FLASH_COUNT: u32 = 3;
 /// The plugin the marks are for.
-const DECK_ID: &str = "claude_deck";
+const DECK_ID: &str = "fleet";
 
 /// Takes one `WM_COPYDATA`. Returns 0 for a copy that is not ours, else
 /// `claude_waits::reply_for` the number of windows it touched.
@@ -60,7 +60,7 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
 }
 
 /// The hook asks whether WinCraft holds a question or an approval on
-/// ClaudeDeck's card. Answers `claude_hold::reply_code` of the seconds;
+/// Fleet's card. Answers `claude_hold::reply_code` of the seconds;
 /// 1 is no hold.
 fn hold(bytes: &[u8]) -> LRESULT {
     let hold_s = claude_hold::desk().hold();

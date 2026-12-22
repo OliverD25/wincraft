@@ -5,7 +5,7 @@
 //! optional link on the left and a filled button on the right. It sits
 //! above the taskbar at the right of the main monitor, takes the mouse but
 //! never the keyboard, and tells the plugin which part was clicked.
-//! ClaudeDeck uses it for a chat that needs the user; any plugin may.
+//! Fleet uses it for a chat that needs the user; any plugin may.
 
 use egui::Color32;
 use windows_sys::Win32::Foundation::{HWND, POINT};
@@ -72,7 +72,7 @@ impl Parts {
     }
 }
 
-// Sizes in logical pixels, from the design (ClaudeDeck section 20).
+// Sizes in logical pixels, from the design (Fleet section 20).
 pub const WIDTH: f32 = 360.0;
 pub const PAD_TOP: f32 = 10.0;
 pub const PAD_X: f32 = 12.0;

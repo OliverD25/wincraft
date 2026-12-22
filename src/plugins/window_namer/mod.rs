@@ -1,6 +1,6 @@
 mod guard;
 mod lookout;
-mod rules;
+pub(crate) mod rules;
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};

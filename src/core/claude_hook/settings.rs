@@ -1,4 +1,4 @@
-//! ClaudeDeck's "Connect to Claude Code" button: adds WinCraft's hook
+//! Fleet's "Connect to Claude Code" button: adds WinCraft's hook
 //! (`wincraft.exe --claude-hook`) to the user's Claude Code
 //! `settings.json`, or takes it out again. Only on the user's click
 //! (Principle 1). Every other key and hook stays exactly as it was, in its
@@ -36,7 +36,7 @@ pub const MORE_EVENTS: [&str; 2] = ["SessionStart", "SessionEnd"];
 /// Claude Code stops a hook that takes longer, in seconds: the events
 /// that only mark a chat.
 const TIMEOUT_S: u64 = 5;
-/// The events a question or an approval can wait on ClaudeDeck's card
+/// The events a question or an approval can wait on Fleet's card
 /// for: their hook may wait the hold time, plus this much room.
 const HOLD_EVENTS: [&str; 2] = ["PreToolUse", "PermissionRequest"];
 const HOLD_ROOM_S: u64 = 30;

@@ -1,4 +1,4 @@
-//! ClaudeDeck's favorites in Quick access: favorite N holds number N (the
+//! Fleet's favorites in Quick access: favorite N holds number N (the
 //! first ten). A pin the user gave one of those numbers by hand moves to
 //! the next free number after the favorites; with none free it is taken
 //! out. Either way the notice says so and Undo puts everything back. A
@@ -90,7 +90,7 @@ pub fn arrange(slots: &mut Slots, wanted: Vec<Pin>, dropped: &[String]) -> Arran
 }
 
 /// The favorites' pins: each chat's own pin when it has one, else one
-/// made like ClaudeDeck's "Give a Quick access number" makes it.
+/// made like Fleet's "Give a Quick access number" makes it.
 pub fn pins(chats: &[Favorite], live: &[Live], slots: &Slots) -> Vec<Pin> {
     chats
         .iter()
@@ -121,7 +121,7 @@ impl Engine {
         self.save();
         self.refresh();
         // Only a pin the user placed himself moving is news; the
-        // favorites' own numbers show in ClaudeDeck.
+        // favorites' own numbers show in Fleet.
         if let Some(message) = notice::made_room(&done.moved) {
             let text = message.text.clone();
             self.notify(message, Some((done.undo, text)));

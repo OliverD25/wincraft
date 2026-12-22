@@ -28,7 +28,7 @@ pub enum Icon {
     CircleHelp,
     Settings,
     Sparkles,
-    /// ClaudeDeck's own picture: a fanned deck of three amber cards.
+    /// Fleet's own picture: a fanned deck of three amber cards.
     Deck,
     Clock,
     Pin,
@@ -72,7 +72,7 @@ impl Icon {
         ("terminal", Icon::Terminal),
         ("clock", Icon::Clock),
         ("sparkles", Icon::Sparkles),
-        ("claude-deck", Icon::Deck),
+        ("fleet", Icon::Deck),
         ("lightbulb", Icon::Lightbulb),
         ("calculator", Icon::Calculator),
         ("settings", Icon::Settings),
@@ -746,7 +746,7 @@ pub fn paint_on_tile(painter: &Painter, tile: Rect, glyph: Rect, icon: Icon, rad
     paint_weighted(painter, glyph, icon, Color32::WHITE, weight);
 }
 
-/// The cards of ClaudeDeck's icon on its 32 unit grid: x, y, width,
+/// The cards of Fleet's icon on its 32 unit grid: x, y, width,
 /// height, corner, colour (design artifact v93, section 25, "Fanned deck").
 const DECK: [(f32, f32, f32, f32, f32, u32); 5] = [
     (10.0, 2.0, 20.0, 14.0, 3.0, 0xa8743a),
@@ -756,7 +756,7 @@ const DECK: [(f32, f32, f32, f32, f32, u32); 5] = [
     (6.0, 22.0, 10.0, 4.0, 2.0, 0x1c1a19),
 ];
 
-/// ClaudeDeck's icon in its own colours, filling `rect`, with no tile.
+/// Fleet's icon in its own colours, filling `rect`, with no tile.
 pub fn paint_deck(painter: &Painter, rect: Rect) {
     let unit = rect.width().min(rect.height()) / 32.0;
     let origin = rect.center() - vec2(16.0, 16.0) * unit;
@@ -816,7 +816,7 @@ fn gradient_rect(rect: Rect, radius: f32, top: Color32, bottom: Color32) -> Mesh
 /// Large icons use 1.5, because 2 looks clumsy at 40 px.
 pub fn paint_weighted(painter: &Painter, rect: Rect, icon: Icon, colour: Color32, weight: f32) {
     if icon == Icon::Deck {
-        // ClaudeDeck's picture keeps its own colours in every theme.
+        // Fleet's picture keeps its own colours in every theme.
         paint_deck(painter, rect);
         return;
     }

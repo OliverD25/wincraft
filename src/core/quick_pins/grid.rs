@@ -1,5 +1,5 @@
 //! The letter grid of "Put at letter" (QuickJump's card menu) and "Give a
-//! Quick access letter" (ClaudeDeck's chat menu): all 26 letters in six
+//! Quick access letter" (Fleet's chat menu): all 26 letters in six
 //! columns, each with what holds it now or "free", so the whole alphabet
 //! fits without a long list. The own letter has the accent frame. A click
 //! or a letter key picks; both plugins draw the same grid from here.

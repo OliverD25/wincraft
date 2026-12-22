@@ -1,5 +1,5 @@
 //! WinCraft's one copy of the deck engine: where Claude Code and Codex keep
-//! their files on this PC, and what the engine asks of Windows. ClaudeDeck,
+//! their files on this PC, and what the engine asks of Windows. Fleet,
 //! WindowDeck and QuickJump all read from it, so a file is read once.
 
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ static CODEX: LazyLock<Arc<Codex>> =
 
 static ENGINE: OnceLock<Engine> = OnceLock::new();
 
-/// The agent tools WinCraft knows, behind one door. ClaudeDeck asks here;
+/// The agent tools WinCraft knows, behind one door. Fleet asks here;
 /// what it lists must not depend on which tool a chat belongs to.
 pub fn engine() -> &'static Engine {
     ENGINE.get_or_init(|| Engine::new(vec![CLAUDE.clone(), CODEX.clone()]))

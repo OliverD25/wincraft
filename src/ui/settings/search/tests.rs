@@ -6,7 +6,7 @@ use crate::core::ui_bridge::{FieldInfo, HotkeyInfo, PluginInfo, ShortcutInfo};
 
 fn deck() -> PluginInfo {
     PluginInfo {
-        id: "claude_deck".to_string(),
+        id: "fleet".to_string(),
         name: "Fleet".to_string(),
         enabled: true,
         fields: vec![
@@ -139,7 +139,7 @@ fn enter_opens_the_plugin_page_at_the_field_and_marks_it() {
         vec![key(Key::Enter, Modifiers::NONE)],
     );
     assert_eq!(state.page, Page::Plugins);
-    assert_eq!(state.open_plugin.as_deref(), Some("claude_deck"));
+    assert_eq!(state.open_plugin.as_deref(), Some("fleet"));
     assert!(state.search.query.is_empty());
     assert_eq!(row_flash::pointed(&ctx).as_deref(), Some("sound"));
 }
@@ -195,9 +195,9 @@ fn a_host_row_opens_its_page_and_a_hotkey_opens_the_hotkeys_page() {
 fn the_palette_opens_settings_at_a_setting_on_the_next_frame() {
     let (ctx, snapshot) = (context(), snapshot());
     let mut state = SettingsState::default();
-    state.search.open_later("plugin:claude_deck/animate");
+    state.search.open_later("plugin:fleet/animate");
     frame(&ctx, &snapshot, &mut state, Vec::new());
-    assert_eq!(state.open_plugin.as_deref(), Some("claude_deck"));
+    assert_eq!(state.open_plugin.as_deref(), Some("fleet"));
     assert_eq!(row_flash::pointed(&ctx).as_deref(), Some("animate"));
 }
 

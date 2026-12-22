@@ -53,7 +53,7 @@ impl Kind {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
-    /// "claude_deck.view_mode", "wincraft.theme", "wincraft.palette".
+    /// "fleet.view_mode", "wincraft.theme", "wincraft.palette".
     pub key: String,
     pub kind: Kind,
     pub label: String,
@@ -66,7 +66,7 @@ pub struct Entry {
     /// The row's id on its page (the `id_salt` of its settings row), which
     /// the highlight looks for; empty for a whole page.
     pub anchor: String,
-    /// Where the row is, as the results list shows it: "ClaudeDeck › View".
+    /// Where the row is, as the results list shows it: "Fleet › View".
     pub at: String,
     /// The owner's old name and the label, which find the row without
     /// showing it; empty when the owner never had another name.
@@ -75,7 +75,7 @@ pub struct Entry {
 
 impl Entry {
     /// Unique across the list, and a plain string, so a palette row can
-    /// carry it: "page:General/autostart", "plugin:claude_deck/view_mode",
+    /// carry it: "page:General/autostart", "plugin:fleet/view_mode",
     /// "hotkeys/wincraft.palette".
     pub fn id(&self) -> String {
         match &self.place {

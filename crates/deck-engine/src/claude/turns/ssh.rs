@@ -1,4 +1,4 @@
-//! Which hosts a shell command runs `ssh` to, for ClaudeDeck's "Waits on
+//! Which hosts a shell command runs `ssh` to, for Fleet's "Waits on
 //! <server>". Only a word in the place of a command counts: `ssh host`,
 //! a path that ends in `ssh` or `ssh.exe`, or `ssh` behind a wrapper such
 //! as `timeout 20`, `wsl.exe -e bash -lc '...'` or `env A=b`. A word

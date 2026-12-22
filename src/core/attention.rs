@@ -64,7 +64,7 @@ pub struct Attention {
     approvals: HashSet<isize>,
     /// Chats WinCraft's own hook said wait (`session:<id>`), by Claude Code
     /// session id, with the time and the kind. Kept by chat, so a window
-    /// that shows the chat later, or ClaudeDeck's row of a chat with no
+    /// that shows the chat later, or Fleet's row of a chat with no
     /// window of its own, still shows the wait.
     sessions: HashMap<String, (u64, Ask)>,
 }

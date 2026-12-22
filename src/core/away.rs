@@ -1,4 +1,4 @@
-//! Whether the user is away from the PC. ClaudeDeck does not hold a
+//! Whether the user is away from the PC. Fleet does not hold a
 //! question while they are, and lets a held one go to the Claude app at
 //! once, so the question reaches their phone (Principle 1, Never surprise
 //! the user: a held question looked like a chat stuck for up to an hour).

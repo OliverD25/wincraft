@@ -10,7 +10,7 @@ tested, with Codex in a terminal.
 [Source code](https://github.com/OliverD25/wincraft) ·
 [Report a problem](https://github.com/OliverD25/fleet/issues)
 
-![The Fleet window: made-up chats in groups by project, each with a status mark, its model and the time since its last activity](https://raw.githubusercontent.com/OliverD25/wincraft/main/marketing/media/claudedeck/chats-dark.png)
+![The Fleet window: made-up chats in groups by project, each with a status mark, its model and the time since its last activity](https://raw.githubusercontent.com/OliverD25/wincraft/main/marketing/media/fleet/chats-dark.png)
 
 *The chats in the picture are made up. The marks "Needs approval" and "Asks
 you" in it need the connection to Claude Code, which you switch on in the

@@ -18,7 +18,7 @@ fn a_shorter_file_starts_over() {
 }
 
 #[test]
-fn windowdeck_and_claudedeck_want_their_chats_side_by_side() {
+fn windowdeck_and_fleet_want_their_chats_side_by_side() {
     let all = Transcripts::default();
     all.want(vec!["a".into(), "b".into()]);
     all.want_for_deck(vec!["b".into(), "c".into()]);

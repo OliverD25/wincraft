@@ -96,9 +96,7 @@ fn hex(digest: &[u8; LEN]) -> String {
     digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// The checksum of `bytes`, in lower-case hex. Only tests hash bytes in
-/// memory; the updater always hashes a file.
-#[cfg(test)]
+/// The checksum of `bytes`, in lower-case hex.
 pub fn of_bytes(bytes: &[u8]) -> Result<String, String> {
     let mut hasher = Hasher::new()?;
     hasher.add(bytes)?;

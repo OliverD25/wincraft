@@ -48,7 +48,7 @@ These commands read and change the running Fleet; they answer in JSON with exit 
     icon_file: include_bytes!("../assets/fleet.ico"),
     has_palette: false,
     has_store: false,
-    plugins: Some(&["claude_deck"]),
+    plugins: Some(&["fleet"]),
 };
 
 /// Every app, for what has to know the other one (`core::other_app`).

@@ -15,7 +15,7 @@ pub const AGENT: &str = "claude-code";
 
 /// The file in the folder of `Places::book` with what was read of single
 /// sessions.
-const SESSIONS_FILE: &str = "claude_deck.sessions.json";
+const SESSIONS_FILE: &str = "fleet.sessions.json";
 
 mod adapter;
 mod bell;

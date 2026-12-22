@@ -118,7 +118,7 @@ pub fn chip_text(card: &Card, now: u64) -> Option<String> {
     })
 }
 
-/// How long a server job has run, as ClaudeDeck says it: "1 h 48 m".
+/// How long a server job has run, as Fleet says it: "1 h 48 m".
 pub fn job_time(card: &Card, now: u64) -> String {
     card.since
         .map(|since| server_jobs::run_time(now.saturating_sub(since)))
@@ -303,7 +303,7 @@ pub(super) fn tick(ctx: &egui::Context, shared: &mut Shared, group: &ArrangeGrou
 /// How soon the strip paints again: a frame each 40 ms while the Working
 /// ring turns and the user touched the PC in the last minute (`idle_ms`
 /// since the last input), else once a second for the times. Same rule as
-/// ClaudeDeck's moving marks, so a strip left open costs little.
+/// Fleet's moving marks, so a strip left open costs little.
 pub(super) fn repaint_every(moving: bool, idle_ms: u64) -> Duration {
     if moving && idle_ms < crate::core::clock::WATCHED_MS {
         Duration::from_millis(40)

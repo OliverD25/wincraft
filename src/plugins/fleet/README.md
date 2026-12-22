@@ -1,0 +1,1101 @@
+# Fleet
+
+A small window that lists your Claude Code chats from the Claude desktop
+app, so you see at a glance which chat asks you something, which one works,
+and which one is idle.
+
+- Open it with `Win+Alt+X`, from the tray menu (**Fleet**), from
+  Fleet's own tray icon, or from the palette (**Open Fleet**).
+  Press the hotkey again while it is in front to hide it to the tray (or to
+  close it, with **Live in the tray (no taskbar button)** off).
+- The first time, chats are grouped by project folder. A chat in a git
+  worktree belongs to its repository's group. After that the groups are
+  yours (see "Your own order" below). A new chat goes to the end of the
+  group that already holds chats of its project folder; a fork hangs under
+  its chat; a chat of a project no group holds goes to **New** at the top,
+  which unfolds so the chat shows. Renaming **New** makes it a group of your
+  own; the next such chat starts a fresh **New**.
+- A forked chat, or a chat started by another chat, hangs under it with thin
+  tree lines. Click the small arrow to fold a chat's forks; folded, it shows
+  the most urgent status of the family. When the chat a fork came from was
+  archived, a grey stand-in keeps the tree whole.
+- Click a group's header to fold it. A thin line runs above each group but
+  the first. Chats idle for longer than **Cold after (hours)** (48 hours
+  unless you change it) go into the cold area at the end, on
+  a darker background under a **Cold chats** header with their count and
+  age ("3 chats · 2 – 4 days"). Click the header, or pick it and press
+  `Left`, `Right`, `Space` or `Enter`, to show or fold them; it is folded
+  the first time and stays as you left it.
+- Rows never move by themselves. Only your drag, `Alt+Up` or `Alt+Down`
+  changes the order.
+- Click a chat to bring its window to the front. A chat with no open window
+  does nothing.
+- The header shows how many chats need approval, ask you, work, or are done.
+  **Only open windows** lists the chats that have a window open, the kept
+  chats, the sessions that run in a terminal, and the chats that ask you
+  or need approval. The pin
+  keeps Fleet above other windows. The arrow button switches to mini
+  mode. When the four counts need the room, the switch's label goes and its
+  tooltip names it.
+- The gear in the header (tooltip **Quick settings**, or `Ctrl+,`) opens a
+  menu of Fleet's on/off settings, with the same names as on its
+  Settings page: **Fade when the mouse is away**, **Only open windows**,
+  **Stay on top**, **Mini mode**, **Fold idle chats** (here its name says
+  the cold time: "Fold chats idle for over 2 days"),
+  **Show a count on the tray icon**, then the submenu **View** with what
+  each row shows (the same items as the Settings page's **View** heading).
+  A click (or `Enter` on a row picked with the arrow keys) turns it on or
+  off and saves it at once; the menu stays open. **View** opens in a small
+  window of its own beside the menu, to the right, or to the left when
+  there is no room, as the chat menu's submenus do; it never covers the
+  menu and can go past Fleet's edge. `Enter` or `→` on **View** opens
+  it with the keyboard on its first item; `Esc` or `←` closes only it. **All settings…** opens Fleet's page
+  in WinCraft's Settings window. `Esc` closes the menu. While a menu is
+  open the window does not fade. In mini mode `Ctrl+,` opens the same menu
+  beside the column; there the **View** items open under the **View** row. The palette command **Fleet: Quick settings**
+  opens Fleet with the menu open.
+- Drag the header to move the window, and its edges to resize it. It opens
+  again at the same place and size.
+- Focus frame: while Fleet has the keyboard, the thin line around the
+  whole window is the accent colour; when another window has the keyboard
+  it is the normal grey border. Mini mode's column does the same.
+- Across monitors: `Win+Shift+←` and `Win+Shift+→` move Fleet to the
+  monitor on the left or right, going round at the ends. Windows does not
+  move a tray window on these keys, so while Fleet has the keyboard,
+  and only then, it takes these two combinations itself with a keyboard
+  hook (every other key goes on untouched, and the Start menu does not
+  open when Win goes up). When Windows does move it (with **Live in the
+  tray** off), Fleet follows the same way. It goes to the place it
+  had last on that monitor; the first time there it keeps the same distance
+  to the same edges (20 px from the right and 40 px from the bottom stays
+  so). Its size stays; it shrinks only when that monitor is too small. Mini
+  mode's column moves the same way, and the full list comes back on the new
+  monitor. A drag to another monitor is not answered: where it ends becomes
+  the place on that monitor. The places are kept per monitor (by its
+  rectangle) in `fleet.monitors.json`, so they survive a restart.
+- The window stays covered until it has drawn itself, so it never shows a
+  white flash when it opens, comes back from the tray or is restored.
+- **Live in the tray (no taskbar button)** (on by default): Fleet has
+  a tray icon of its own beside WinCraft's (an amber tile with three list
+  rows) and no taskbar button and no Alt+Tab entry, in mini mode too. A
+  left click on the icon shows Fleet at its last place and tab, or
+  hides it when it is shown and in front. Its right-click menu:
+  **Show Fleet** (or **Hide Fleet**), **Mini mode** (ticked while
+  on), a line, **Quick settings…** and **All settings…**. The window's
+  close and minimise buttons hide it to the tray; its place, tab and
+  selection stay. While it is hidden, Fleet keeps reading your chats
+  (every 3 s) and your servers (every 30 s), so the icon's count, the news
+  and the job history stay current; nothing is painted while hidden.
+- With that setting off, Fleet has a taskbar button of its own instead,
+  apart from WinCraft's other windows such as Settings (its own
+  AppUserModelID, `WinCraft.Fleet`), with the same icon, and the close
+  button closes it. Mini mode's hover panel stays out of the taskbar. Dragged to a monitor with another
+  scale, the window keeps its size to the eye, and back on the first monitor
+  it has exactly its old size.
+
+## Status marks
+
+Each status has its own colour and its own shape, so it reads without colour
+too:
+
+- **Needs approval** (triangle): Claude waits for your OK to use a tool.
+- **Asks you** (speech bubble): Claude asked you a question.
+- **Done, not seen** (tick): the chat finished while you were not looking.
+- **Working** (turning ring): Claude is busy on its turn.
+- **Waits on a server** (two stacked boxes): the chat runs an ssh command
+  to one of your servers and waits until it ends (see "Homelab servers").
+- **Server job** (the server as a thin outline): the turn is over, a job
+  the chat started still runs on one of your servers (see "Homelab
+  servers"). It pulses slowly while the job uses CPU.
+- **Background** (dashed ring): the turn is over, background jobs still run.
+- **Idle** (hollow circle): nothing happens. Grey when fresh, lighter after
+  an hour, blue once it is cold (after **Cold after (hours)**, 48 hours
+  unless you change it), a snowflake 2 days after that.
+- **Stopped** (square): you stopped the chat.
+- **Failed** (cross): its last request failed.
+- **Unknown** (dashed "?"): WinCraft cannot tell.
+
+The setting **Status mark** adds a short word after each shape, or hides
+the marks.
+
+The marks of chats that work or wait for you move: **Asks you** and
+**Needs approval** breathe (a little bigger and lighter, and back, in
+1.2 s), the **Working** ring turns once in 2 s, and the **Background** mark
+turns once in 4 s. A folded group or folded forks show their most urgent
+mark, and it moves too; mini mode moves its marks the same way. The
+header's counts, the notice card and the tray badge stay still. The
+setting **Animate status marks** decides it: **Follow Windows** (the
+default: only while Windows' animation effects are on), **Always** or
+**Never**. While a moving mark is in view, the window paints 20 times a
+second; hidden in the tray, minimized, or with every moving chat folded or
+scrolled away, it paints no extra frames. After a minute with no key or
+mouse input the marks stand still too, so a night of working chats costs no
+CPU; they move again after the next input, within a few seconds.
+
+How WinCraft tells each status:
+
+- **Needs approval** and **Asks you**: a Claude Code hook said the chat
+  waits. Click **Connect to Claude Code** under **Claude Code** on
+  Fleet's settings page, and WinCraft adds its own hook
+  (`wincraft.exe --claude-hook`) to your Claude Code settings. A permission
+  prompt shows **Needs approval**; a question card, or a reply whose last
+  paragraph ends with "?", shows **Asks you**. The row above the button says
+  "Connected to Claude Code" or "Not connected", or that the connection is
+  broken because the program it starts is gone. An older hook of your own
+  can still call `wincraft.exe --waiting` (with `--kind approval` for a
+  permission prompt).
+- **A session you run in a terminal**: the same hook writes it down (see
+  "Sessions in a terminal" below), with the time of your message and of the
+  turn's end; the rest comes from its transcript, as for any chat.
+- **A Codex session**: the same, through a hook in Codex's own settings (see
+  "Codex" below). Without the hook the row shows only what Codex's session
+  file says: working or idle.
+- **Working**, **Background**, **Idle**: the same rules as WindowDeck.
+  One addition: a chat that was active in the last hour and whose
+  transcript ends in a message or a tool shows **Working**, because the
+  Claude app marks a chat idle when you send a message in the middle of a
+  turn.
+- The marked row follows you: when a chat's window comes to the front, its
+  row becomes the marked one at once, so the list shows which chat you work
+  in. This works for QuickJump jumps too. When QuickJump or Fleet
+  opens a chat in the Claude app's main window, that chat is marked while
+  the main window is in front. A chat you pick inside the app yourself is
+  not seen: the main window's title does not change. While Fleet is
+  hidden in the tray, the mark still follows, so it is right when it shows.
+- **Done, not seen**: the chat's turn ended while Fleet was open, and
+  since then you have not had its window in front. A turn that ended while
+  Fleet was closed shows as Idle, because WinCraft cannot know whether
+  you saw it.
+- **Stopped**: the chat's last record is your stop. **Failed**: its last
+  record is a failed request. Both only for chats active in the last day.
+- **Unknown**: the session file does not say enough.
+
+## The keyboard
+
+- `Win+Alt+X` brings Fleet to the front with the keyboard in it. The
+  chat that has waited longest (Needs approval or Asks you) is selected;
+  with none waiting, the row you used last. When that chat is inside a
+  folded group or under a folded chat, the folded line is selected; it
+  does not unfold by itself.
+- `Up` and `Down` move, `Home` and `End` go to the first and the last line.
+- `0` to `9` pick the chat that holds that Quick access number: the same
+  chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
+  does nothing. Forks and chats without a number use the arrows, `Home`,
+  `End` and the search.
+- `Left` folds the picked group (or the picked chat's forks), `Right`
+  unfolds it.
+- `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
+  (or **Show in the Claude app** in the menu, or the palette command
+  "Fleet: Show the picked chat in the Claude app") makes the main
+  Claude window show the chat, also when it has a window of its own. It works
+  only for a chat of the Claude app on this PC.
+- `Esc` gives the keyboard back to the window that was in front when you
+  pressed `Win+Alt+X`. It closes nothing. While you rename a group, drag a
+  line or have a menu open, `Esc` first ends that.
+- `Ctrl+W` does what the header's minimise button does: with **Live in the
+  tray (no taskbar button)** on it hides Fleet to the tray; with it off
+  it minimises the window. It works on every tab and in mini mode. While a
+  rename, a drag or a menu is open it does nothing.
+- The hotkey command **Fleet: Token mark on or off** (`Win+Alt+Shift+T`
+  by default) turns the token mark off, and on again in the style it had.
+  **Fleet: Token mark, today or 7 days** switches it between today and
+  the last 7 days; it has no keys until you set some in Settings → Hotkeys.
+  Both work from anywhere, also while Fleet is hidden in the tray.
+- `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
+  **Stay on top (Ctrl+T)**). The palette command **Fleet: Stay on
+  top** does the same from anywhere, also while Fleet is hidden.
+- `Ctrl+M` switches mini mode. The hotkey command **Fleet mini mode**
+  does the same from anywhere; it has no keys until you set some in
+  Settings → Hotkeys.
+- The arrow keys go on from the PC chats to the server lines and server
+  chats. `Enter` on a server line opens a terminal in the server's home
+  folder; on a server chat, in its folder. `Ctrl+C` copies the name.
+- The palette command **Fleet: Open a terminal on a server** lists
+  your servers ("Fleet: Open a terminal on home2"); `Enter` opens a
+  terminal there, in the home folder.
+- `Alt+Up` and `Alt+Down` move the picked chat or group, `F2` renames the
+  picked group, `Ctrl+C` copies the picked chat's name, `F2` on a picked chat opens the rename box for its window (WindowNamer keeps the name, and Fleet shows it), and the Menu key or
+  `Shift+F10` opens its menu.
+
+## Mini mode
+
+Click the arrow button in the header (or press `Ctrl+M`) and the window
+becomes a narrow column of status marks: one per chat, in list order, with
+a thin line between groups. A folded group shows one mark, its most urgent.
+Cold and hidden chats are left out.
+
+- Click a mark to bring that chat's window to the front.
+- Rest the mouse on a mark to see the hover panel beside the column.
+- Drag the strip at the top to move the column.
+- The button at the top (**Full list**) brings the full list back, at the
+  place and size it had.
+
+When some chat has an icon (see "Icons" below), the column grows from 30
+to 52 px and shows each chat's emoji after its mark; the marks stay in one
+line, and a chat with no icon leaves that place empty. The hover panel
+shows the emoji before the name.
+
+Mini mode is remembered when WinCraft starts again. While some replies
+are unseen (see "News" below), an amber count sits under **Full list**; a
+click on it brings the full window back on the News tab.
+
+## News
+
+Under the header are two tabs: **Chats**, the list, and **News**. With many
+chats at once, a chat can go idle while its last reply matters and nobody
+read it. The News tab shows every reply a chat finished in the last 24
+hours, one block per chat, the chat with the newest reply first:
+
+- **Waits for you**, pinned at the top: the chats that need approval or ask
+  you, each with its question and its replies of the day.
+- **Last 24 hours**: the other chats' finished replies. Server chats are in
+  it too, with the server's icon and name.
+- **Older**, folded at first: each chat's latest reply from before that.
+
+A block line shows the chat once: the fold arrow, its status mark, its name,
+its project, its server and an amber count of its unseen replies. Under it,
+each reply takes one or two lines, with its time at the right. A chat shows
+all its unseen replies, or only its newest when you have seen them all; the
+others fold into one amber line, "2 earlier replies". A click on that line
+unfolds the chat. A click on the block line's arrow collapses any chat to
+its block line, read or not; the amber count stays, and nothing counts as
+seen. A second click brings the replies back. A chat stays unfolded or
+collapsed until it gets a new reply.
+
+A reply is **unseen** when the chat finished it after you last opened the
+chat in the Claude app, and you have not opened it here. An unseen reply has
+an amber dot and its text in full colour. A server chat has no "last opened" time, so
+its replies stay unseen until you open them here. The **News** tab shows how
+many replies are unseen; on **Chats**, a row with an unseen reply has an
+amber dot after its name, and the tray tooltip adds ", 4 new replies".
+
+- Click a reply to open it in place. It shows the whole reply and counts as
+  seen. A long reply is cut after 11 lines with **Show all**.
+- **Open the chat**, `Enter` or a double-click opens the chat the way the
+  Chats tab does. A click on a block line opens its chat too, and all its
+  replies count as seen.
+- **Only unseen** hides the replies you have seen. **Mark all seen** counts
+  every reply as seen, without opening the chats.
+- Keys: `Ctrl+Tab` switches tabs; `↑` `↓` move over group lines, block lines
+  and replies; `Space` or `→` opens a reply and `←` closes it; on a block or
+  group line `→` unfolds and `←` folds (on a block line `←` collapses the
+  chat, `Space` is the arrow); `Enter` opens the chat; `Home` and
+  `End` go to the ends. The digits work only on the Chats tab.
+
+The **Waits for you** tab lists only the chats that need approval, ask you,
+or have a reply you have not opened, PC and server chats, in one flat list.
+When you open or answer one, it leaves that list at once. So you do not lose
+track of it, it moves to **Recently handled** at the bottom of the same tab:
+
+- Every chat that left the waiting list, for any reason, goes there, the
+  newest first. Hidden chats never do. It keeps 10; the oldest drops off.
+- A chat that waits again goes back up to the waiting list.
+- Its rows are the normal rows, with their live mark and time, so one click
+  brings you back to the chat.
+- Take a row out with the × that shows at its right while the mouse rests
+  on it, or with `Delete` on the picked row. The chat itself is not changed.
+- The count on the tab counts only the waiting chats. The part lives in
+  memory: it starts empty when WinCraft starts.
+
+How a finished reply is found: Claude's text at the end of a turn, that is
+an answer with no tool call after it before your next message. Words Claude
+writes before it calls a tool are not a reply. Fleet reads this from
+the same part of the transcript it already reads for the statuses, so
+nothing is read twice. Which replies you read here is kept in
+`fleet.news.json` next to the list's file, for 7 days.
+
+## Your own order
+
+- Drag a group's header to move the group. Drag a chat to another place or
+  another group; a blue line shows where it lands. A chat takes its forks
+  along. A drag that starts on a fork moves the whole family: the fork stays
+  under its chat. A cold chat can be dragged into a group too: it shows there for the **Cold after (hours)** time, then goes back to the cold area if it is still idle. Hidden chats cannot be dragged. With the keyboard, pick a chat or a group with the arrow keys and
+  press `Alt+Up` or `Alt+Down`.
+- Double-click a group's header, or pick it and press `F2`, to rename it:
+  `Enter` saves, `Esc` puts the old name back. Scrolling the group out of
+  sight saves the new name too.
+- Right-click a chat (or press the Menu key or `Shift+F10`) to open it,
+  add it to favorites, hide it, copy its name, fold its forks, move it to
+  another group or start a new group with it.
+- Right-click a group to rename it, fold it (or all groups), give it a
+  colour, make a new group, move it up or down, or ungroup it.
+  **Ungroup (chats go back to their folder)** sends each chat to the group
+  that holds its project folder's chats, or makes that group again; a chat
+  with no folder goes to **New**. No chat is ever lost.
+- A hidden chat leaves the list, with its forks. The line
+  **N hidden chats** at the end lists them; right-click one and pick
+  **Show this chat** to bring it back.
+
+## Notes
+
+Pin a short note to a chat: right-click it and pick **Add a note…**, or
+pick it and press `N`. A one-line box opens on the row. `Enter` saves,
+`Esc` keeps the old note, and `Enter` on an empty box changes nothing. A
+note has at most 120 characters. It shows as a third line under the row,
+with a small note icon on an amber tint; a long note is cut with "…", and
+the hover panel shows all of it. Double-click the note, or use
+**Edit the note…**, to change it. **Remove the note** in the menu, or the
+small × at the end of the note while the mouse is on the row, removes it.
+Each chat has its own note, forks too. A note is saved with the list, so
+it stays after a restart, when the chat goes cold and when it moves. It
+changes nothing in the real chat. Mini mode, the Board, News and Stats do
+not show notes.
+
+## Icons
+
+Give a chat an emoji, as in Notion, to find it at a glance without
+reading: right-click it and pick **Set an icon…**. A small window opens
+(**Icon for "{chat name}"**) with 40 common emoji in 8 columns, a box to
+type or paste any emoji (**Type or paste any emoji**, or press `Win+.` for the Windows emoji
+panel; 👩‍💻 and flags stay whole), and **Remove the icon**, **Cancel** and **Save**. The arrows move
+in the grid, `Enter` saves, `Esc` closes; a click on an emoji saves it at
+once. **Remove the icon** is also in the chat's menu, on a chat with its
+own icon.
+
+The row shows the status mark, the emoji, then the name, in full colour
+(Windows draws it with the Segoe UI Emoji font). A group can have one too:
+**Set a group icon…** and **Remove the group icon** in the group header's
+menu, after **Colour**; it takes the colour dot's place. A chat with no
+icon of its own shows its chat's icon if it is a fork, else its group's,
+faded, until it gets its own. While no chat shows an emoji, the rows keep
+no empty place for one.
+
+The search (`Ctrl+F`) and the palette's `cc ` find a chat by its emoji. An
+icon is saved with the list, like a note: it stays when the chat goes
+cold, and goes 30 days after the chat is gone, unless the chat is kept.
+It changes nothing in the real chat. Agents set them too:
+`wincraft chats icon <chat> <emoji>` and `wincraft groups icon <group>
+<emoji>`, each with `--dry-run`; `""` as the emoji removes it, and the
+notice has Undo.
+
+## Always keep
+
+Some chats should never go away from the list. Right-click a chat and pick
+**Always keep**, or pick it and press `K`. A small grey bookmark shows
+after its name. **Stop keeping** (or `K` again) takes the mark away. In
+the palette, `Shift+Enter` on a chat of the **Fleet chats** group
+does the same (**Always keep** or **Stop keeping**); the palette stays
+open. With **Only open windows** on, a kept chat is listed even when it has
+no window.
+
+- A kept chat never goes into **Cold chats**: it stays in its group
+  however long it is idle. Its status mark and time still show the real
+  state.
+- Its note, group, pin, Quick access number and hidden state are never
+  dropped, also after 30 days out of the Claude app's list.
+- When the Claude app archives a kept chat, it stays in its group with a
+  small grey **archived** tag. A click opens it with the app's link.
+- When the app no longer has a kept chat at all, its row stays with its
+  last name and a grey **not found** tag, until you stop keeping it.
+- Server chats can be kept too: they stay on the **Servers** tab and under
+  their server, read however long ago they were written, and never fold
+  into the server's cold chats.
+- The palette always lists kept chats under **Fleet chats**, archived
+  ones too ("· archived" at the end of the second line).
+- Favorite and keep can both be on. **Hide this chat** still works on a kept
+  chat. Terminal forks and grey stand-ins cannot be kept. Mini mode shows
+  no bookmark.
+
+## Search
+
+Find a chat by typing instead of looking for it. On the **Chats** tab,
+press `Ctrl+F`, click the small magnifier at the right of the tabs, or just
+type a letter: a box opens under the tabs with that letter in it. `N` and
+the digits `0`–`9` keep their jobs (a jump), so for a word that
+starts with N press `Ctrl+F` first. The list then shows only the chats
+whose name, note, project folder or group name holds the text; case does
+not matter, and the text can be anywhere in a word. A group whose name
+matches shows whole. Groups and Cold chats keep their fold and count only
+the matches, and the matching letters are marked in amber. The box says
+how many chats match ("5 of 10"). `↑` `↓` move over the matches, `Enter`
+opens the picked chat, and `Esc` (or the ×) clears the box; the same chat
+stays picked. Hidden chats and server chats are not searched. In mini mode
+`Ctrl+F` or a letter opens the full list with the box, and `Enter` or `Esc`
+goes back to mini mode. The search is not kept after a restart.
+
+The palette (`Alt+Space` or your palette hotkey) finds the same chats under
+**Fleet chats**: `Enter` brings an open chat's window to the front, or
+opens a closed chat in the Claude app.
+
+Type `cc` and a space in the palette to search only Fleet chats. Inside
+this scope the chats on your servers are found too, with the same keys:
+`Enter` opens a terminal on the server in the chat's folder (what a click on
+it does in the window), and `Shift+Enter` keeps it or stops keeping it. An
+empty `cc ` lists every chat, newest first. The scope matches names, notes,
+projects and groups only, never the text of a chat. The match is loose,
+as elsewhere in the palette: `wcr` finds "WinCraft Rust", and the words of
+`rust win` may come in any order. Server chats are known
+only while the Fleet window has read the servers; hidden chats are not
+listed. Without `cc` the palette shows the PC chats only, as before.
+
+## Quick access numbers
+
+Fleet can give a chat a QuickJump number, so `` Win+` `` and a digit
+reach it from anywhere, without opening Fleet first. Right-click a
+chat of the Claude app on this PC and pick **Give a Quick access number**:
+**First free number**, or one of the numbers 1 to 9 and 0, each with what
+holds it now ("3 · WinCraft Rust Master", "4 · free"). Any number can be
+picked, and the chat lands at that number: at a taken one, that pin moves
+down one, as with QuickJump's Put at number. A chat that has a number shows **Quick access number
+{n}** instead (the same list, to move it) and **Remove the Quick access
+number**. QuickJump shows its usual notice with Undo.
+
+Under it, **Give a Quick access letter** gives the chat one of the letters
+A to Z instead, so `` Win+` `` and that letter reach it. Its submenu is a
+grid of the 26 letters in six columns, each with what holds it now or
+"free"; click a letter or press its key. A letter another window or chat
+holds goes to this chat, and that one is unpinned, as it had no other
+place; QuickJump's notice names both, with Undo. A chat holds one place, a
+number or a letter: a chat with a letter shows **Quick access letter {L}**
+(the grid, its own letter in an accent frame, to move it) and **Remove the
+Quick access letter**, and no number items. Letters are never filled by
+themselves: **First free number** takes a number.
+
+A chat with a number or a letter shows it in a small box with an accent outline
+after its mark (a digit key picks the chat that holds that number).
+Rest the mouse on the box to see the keys. Mini mode does not show it. The
+setting **Quick access numbers** (under **View**, on by default) hides the
+boxes; the numbers still work.
+
+QuickJump keeps the numbers, not Fleet. The two plugins never call
+each other: QuickJump writes what each number holds to `core::quick_pins`,
+and Fleet reads it there and leaves its asks there. With QuickJump off
+the menu items and the boxes are gone.
+
+## Favorites
+
+Right-click a chat and pick **Add to favorites**. It moves into
+**Favorites**, the first group, above all project groups, with its forks
+under it. The group's header has a small star. Only a chat at the top of
+its family can be a favorite: not a fork and not a server chat.
+
+The favorites also hold the first Quick access numbers: favorite 1 holds
+number 1, and so on to the tenth, which holds 0. Each shows its digit in a
+box at the very left of its row (with **Quick access numbers** on); from
+the eleventh on the place stays empty. A new favorite goes to the end, and
+**Remove from favorites** sends the chat back to its group and closes the
+gap. To reorder, drag a favorite inside the group, or pick it and press
+`Alt+Up` or `Alt+Down`; the numbers follow at once. If you gave a number
+by hand to another window and a favorite needs it, that pin moves after
+the favorites to the next free number, and QuickJump shows its notice with
+Undo. A favorite has no **Give a Quick access number** and no **Give a
+Quick access letter**: its place is its number. **Move to group** on a favorite picks the group it goes back to.
+
+The order is the setting `fleet.favorites`, so agents change it too:
+`wincraft favorites list`, `add`, `remove` and `move <chat> <place>`, each
+with `--dry-run`. The first start after this change made every pinned chat
+a favorite, in pin order, group by group. Server chats keep **Pin to the
+top**.
+
+All of this changes only Fleet's own list (the Quick access numbers
+below are QuickJump's). Hiding a chat hides its row
+in Fleet; it never archives, closes or renames the real chat, and
+nothing in the Claude app changes.
+
+The order is kept in `%LOCALAPPDATA%\WinCraft\plugins\fleet.list.json`
+(next to `fleet.place.json`, the window's place). It is written
+through a temporary file, so a crash cannot leave half a file. A file that
+cannot be read is kept as `fleet.list.json.bad` and the list starts
+again from project folders; a file from a newer WinCraft is used but never
+written. A chat that is no longer listed keeps its place for 30 days, so it
+comes back where it was; after that it is forgotten.
+
+## The context ring
+
+Each chat row has a small ring just before its time. It fills clockwise as
+the chat's context grows; full is the point where Claude Code compacts the
+chat. That point is `autoCompactWindow` from Claude Code's `settings.json`
+(read at most once a minute, never written), or else 80% of the model's
+window: 1,000,000 tokens for a model id with `[1m]` or a chat that has used
+more than 200,000, else 200,000. The colour tells the band: grey under 15%,
+green to 45%, amber to 75%, red above. Even a fresh chat shows a short arc;
+a chat whose size is not known yet shows only the faint track. The hover
+panel says it in words: "Context 318k of 777k (41%) · compacted 2 times".
+
+The size is the last request's input, cache reads and cache writes, from
+the transcript Fleet already reads for the line of text, so it is
+known for chats with an open window or activity in the last 24 hours. A
+server chat's size comes from the end of its transcript that Fleet
+fetches, and its compaction count only from that end; the server's own
+`settings.json` is not read. There is no setting, and mini mode has no
+ring.
+
+## The line of text and the hover panel
+
+With **A line of text (the question, or what it does)** on, each row has a
+second line: the question when the chat waits, what it does while it works
+("Running a command"), or the first sentence of its last reply. Rest the
+mouse on a chat to see the full question or reply, the chat's project and
+branch, and "No open window" when a click would do nothing.
+
+The text is only what Claude showed in the chat, at most 600 characters.
+Code blocks are left out, and words that look like keys or tokens show as
+"[hidden]". A tool's input, a command, a file or a tool's result is never
+shown; a tool shows only as plain words for its name. The one exception is
+a foreground ssh command to one of your servers, for **Waits on a server**:
+its first 120 characters, with the same hiding. For **Server job**,
+Fleet also keeps the ssh commands of the last 7 days (their first 120
+characters, and the names of the units and programs they start) and shows
+a job's command line as the server reports it.
+
+## Settings
+
+- **Stay on top**: keep Fleet above other windows (the pin, `Ctrl+T`
+  and the palette command **Fleet: Stay on top** do the same).
+- **Only open windows**: list the chats that have a window open, the chats
+  marked **Always keep**, and the chats that ask you or need approval (until
+  you answer them). A listed chat with no window of its own shows a small
+  grey crossed-out window after its name (tooltip "No window of its own. A
+  click opens it in the main Claude window."). The line
+  **Add a chat… (N not shown)** at the end, right before the hidden chats'
+  line, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
+  on one keeps it, so it moves up into its group (it does not open it). The
+  line folds again when the window closes. When no
+  chat window is open at all (for example after the Claude app restarted),
+  Fleet shows all chats under the blue line "No chat windows are open.
+  Showing all chats." (in mini mode, a blue info icon with that tooltip). It
+  goes back to only open windows as soon as one opens; the setting stays on.
+  A click opens a chat in the main Claude window, as with the setting off.
+- **Fade when the mouse is away**: 3 seconds after the mouse leaves,
+  Fleet turns half see-through. It is solid again when the mouse comes
+  back, when it has the keyboard, or when a chat starts to wait.
+- **Fold idle chats**: chats idle for longer than **Cold after (hours)** go
+  into the cold area at the end. Off, there is no cold area.
+- **Cold after (hours)**: a chat with no activity for this many hours goes
+  to Cold chats; 48 by default, from 1 to 720 (30 days). The same time
+  turns an idle mark blue, and 2 days later it gets the snowflake. It
+  counts on the **Servers** tab too, and a chat you drag out of the cold
+  area stays in its group for this long.
+- **Show a count on the tray icon**: Fleet's tray icon shows a red
+  badge with the number of chats that wait for you ("9+" above 9), and its
+  tooltip says it, for example "Fleet — 2 chats wait for you, 4 new
+  replies". With **Live in the tray (no taskbar button)** off, WinCraft's
+  tray icon says it in its tooltip instead ("WinCraft — 2 chats wait for
+  you"), and only while Fleet is open.
+- **Notify when a chat needs you**: a card above the taskbar when a chat
+  asks you something or waits for your approval (on by default; see
+  Notice).
+- **Answer from the card**: a question or an approval from a chat on this
+  PC waits on the card, so you answer it there or in **Waits for you**
+  (on by default; see "Answer from the card").
+- **Hold until I answer** (off by default): a question or an approval
+  stays on the card until you answer it or close the card, and the chat
+  waits all that time. WinCraft holds for at most one hour (the longest
+  its hook takes), then the question goes to the chat. WinCraft does not
+  hold while you are away from the PC (locked, or no input for 2
+  minutes), so the question shows in the Claude app. While it is on,
+  the seconds box below is greyed out. It needs **Connect to Claude Code**
+  again, so the hook's timeout fits the hour. Agents set it with
+  `wincraft setting set fleet.hold_until_answered true`.
+- **Hold a question on the card (seconds)**: how long it waits there
+  before it goes to the chat as before (10 to 600, 120 by default). A
+  longer time needs **Connect to Claude Code** again.
+- **Answer card width** (480 to 1400 pixels, 720 by default): how wide
+  the answer card is at 100% display scale. It never goes wider than the
+  work area.
+- **Answer card text size** (12 to 24, 15 by default): the text on the
+  card; the rest of the card grows with it. The small text is one size
+  smaller, never under 12. A change shows on the next card.
+- Under **View** (called "On each row" before 2026-11-18; the saved
+  settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
+  what it does)**, **Time in the status**, **Project and branch**, **Job
+  count**, **Model name**, **Quick access numbers** (the number box on a
+  chat's row), **Token mark** (**Line**, **Fill**, **Signal bars** or
+  **Off**; it was the on/off **Token bar**, and a saved Token bar on
+  reads as Line, off as Off), **Token mark counts** (**Today** or **The
+  last 7 days**).
+- **Task folders**: more folders with projects for the **Tasks** tab,
+  split by semicolons (empty by default; the folders of your chats are
+  always read).
+- **Hidden projects**, **Old projects shown**, **Hidden tasks**: what you
+  hid on the **Tasks** tab (see "Tasks"), split by `|`. Change them on the
+  tab; the boxes are for agents and for fixing a typo.
+
+## Notice
+
+When a chat gets **Asks you** or **Needs approval**, a card shows above
+the taskbar at the bottom right: "WinCraft · Fleet", the status mark,
+"{chat name} asks you" or "{chat name} needs your approval", the question
+or the command (two lines at most) and an amber **Open** button. A click
+on the card or on **Open** opens the chat as `Enter` on its row does: its
+own window, the main Claude window with that chat, or a terminal on its
+server. The × closes the card; the mark and the tray count stay.
+
+- One card at a time, for the newest wait. While other chats wait, the
+  bottom left says "1 more chat needs you" or "3 more chats need you"; a
+  click there opens Fleet with the chat that waited longest picked.
+- Each question shows once. No card when the chat's window is in front,
+  while Windows asks for quiet (a full-screen app or game, presentation
+  mode, quiet time, or notifications off in Windows settings), or for a
+  wait that began before WinCraft started.
+- The card goes when the chat no longer waits or its window comes to the
+  front. It never takes the keyboard.
+- From the keyboard: **Fleet: Open the chat that needs you** in the
+  palette, also a hotkey with no keys until you set some.
+- It needs the **Claude Code hook** (Settings → Fleet → **Claude
+  Code**) for app chats, and Fleet must be reading: living in the
+  tray (the default) or open.
+
+## Answer from the card
+
+A chat on this PC that asks a question (Claude's question card) or waits
+for a permission can be answered on the card, without opening the chat.
+WinCraft's hook keeps the chat waiting for up to **Hold a question on the
+card (seconds)**, 2 minutes by default (up to an hour with **Hold until
+I answer**); then the question goes to the chat as before. A Claude app
+window in front still lets a held question go to the app at once (see
+below), with either setting.
+
+- A question: its options as rows. One question with one choice: a click
+  sends it. Check boxes: tick, then **Send**. **Other: type your own
+  answer**: click it and type. Several questions: one after another
+  ("1 of 3", **Back**, **Next**), then **Send all** sends every answer at
+  once. Each option shows what it means under its label. The card is
+  720 px wide (the **Answer card width** setting) and grows with the question; past 70% of the screen's
+  height the question and its options scroll inside it (mouse wheel, or
+  the keys), while the buttons stay in place.
+- An approval: the command, **Allow once** and **Deny**. Never "always
+  allow", and no permission rule is written. A command that can delete or
+  overwrite things (`rm`, `del`, `Remove-Item`, `git push --force`,
+  `git reset --hard`, `git clean`, `DROP`, `TRUNCATE`, `format` and the
+  like) shows in red, and **Allow once** asks **Allow anyway?** first.
+- "Goes to the app in 1:40" counts down. **Answer in the app** lets the
+  question go to the chat now and opens it; the × lets it go too. The
+  Claude app shows the question meanwhile but greys it out until then.
+- Switch to the Claude app to the asking chat while a question waits,
+  and its question goes to the app at once; the card closes. The app
+  greys a held question out, so this lets you answer there. A Claude
+  window that shows another chat leaves the card up; one whose chat
+  WinCraft cannot tell (the main window titled "Claude") lets every held
+  question go.
+- The same controls unfold under the chat's row in **Waits for you**.
+- `Win+Alt+U` (**Fleet: Answer on the card**) gives the card the
+  keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
+  sends, a letter starts **Other**, `Esc` gives the keyboard back.
+- No hold, and the chat asks in the app at once as before: when the
+  chat's window, or a Claude app window that may show it, is in front
+  (the app greys a held question out, so it could not be answered
+  there; a Claude window that shows another chat does not count, and
+  the chat's own window, and a Claude window whose chat WinCraft cannot
+  tell, count only with the mouse pointer over them), while
+  Windows asks for quiet, when
+  **Answer from the card** or **Notify when a chat needs you** is off,
+  when WinCraft is not running, and for server chats.
+- Nothing is ever answered without your click or key. The first answer
+  wins: if you answer in the app, the card says "Answered in the app".
+- It needs the **Claude Code hook**, connected by this WinCraft or later:
+  a hook connected by an older WinCraft says "needs an update"; click
+  **Connect to Claude Code** again.
+
+## Tasks
+
+The **Tasks** tab (the third tab, after **Waits for you**) shows the tasks
+that wait for you in your projects: the tests, clicks, decisions and
+secrets each project keeps in its `docs/my-tasks.md`. It only reads; you
+close a task in the project's chat, as before ("done 3").
+
+- One line per project with open tasks: the fold arrow, the project's
+  folder name, and **3 ready · 6 waiting** at the right. The tab shows the
+  number of ready tasks of all projects. A project with nothing open is
+  not listed; with none at all the tab says **Nothing waits for you in
+  your projects.** Hidden and old tasks and projects do not count (see
+  below).
+- A click (or `Enter`) unfolds a project into its tasks: a blue dot for a
+  ready task, a grey ring for a waiting one, **12. Title**, and the kind
+  (test, click, decision, ...) at the right.
+- A click on a task shows its text (State, Kind, Why, Steps, Done when)
+  under it, with two buttons: **Open the file** opens `docs/my-tasks.md` at
+  the task's heading in VS Code (`code -g`) when `code` is on your PATH,
+  else in your app for `.md` files; **Open the project's chat** opens the
+  project's newest chat, greyed when it has none; **Hide this task** takes
+  the task off the list.
+- **Old and hidden projects (3)**: a folded group at the bottom of the tab
+  (closed until you click it). A project goes there by itself when it has
+  no open chat and its task list has not changed for 14 days or more, and
+  when you hide it. Their tasks do not count in the tab's number. Under an
+  unfolded project, **Hide project** puts it in the group; inside the group
+  the button says **Show project** and brings it back. An old project you
+  bring back stays on the main list.
+- **Hide this task** only hides it on this tab. WinCraft remembers it (the
+  settings below); your `docs/my-tasks.md` is never written. The task is
+  remembered by its project, number and title, so when its title changes
+  it shows again by itself. The project's line then reads **3 ready · 1
+  waiting · 1 hidden**; **Show hidden tasks** under the project lists them,
+  each with **Show this task**.
+- Which projects: the folders of your Claude chats (a worktree counts as
+  its repository), plus the folders of **Task folders** in Settings, each
+  looked through two folders deep. Of the main folder's and its worktrees'
+  copies of the list, the one with the highest "Next number:" is read
+  (a fresh worktree has a new file time but old content); on a tie, the
+  newest file.
+- Ready or waiting: a task waits when its State starts with "Wait:" (or
+  "Waiting"), or when it has a "Wait:" line that is not "none". Everything
+  else is ready, "Waits for your answer" and "Partly ready" too.
+- Keys: `↑` `↓` move over projects, tasks, the group's title and the
+  buttons; `→` unfolds or opens, `←` folds, closes or goes up; `Enter` or
+  `Space` does what a click does, on every button too.
+- It reads on a short background thread, only while the window shows,
+  at most every 30 s, and parses a file again only when it changed.
+  Nothing reads while Fleet is hidden.
+- Settings (text boxes; the tab is the main way to change them):
+  **Hidden projects**, **Old projects shown** (old projects you brought
+  back) and **Hidden tasks** (`folder#number#code`). Entries are split by
+  `|`, because Windows does not allow that sign in a folder name.
+- Sort: the **Sort:** button at the top picks the order of the projects:
+  **Latest chat** (default: the project whose chat was active last comes
+  first), **Most ready tasks**, **Recently changed list**, **Oldest task
+  first** (by the Added date) or **Name A-Z**. Each item in the menu says
+  what it does. The old and hidden group stays at the bottom. The choice
+  is the setting **Sort tasks by**.
+- Agents: `wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>]` gives the same as JSON,
+  with `old`, `hidden` and `hidden_tasks` per project and `hidden` per
+  task; it still lists everything. `wincraft tasks hide <project>
+  [<number>] [--dry-run]` and `wincraft tasks show <project> [<number>]
+  [--dry-run]` hide and show a project or a task through the running
+  WinCraft (`setting set`), so its notice with Undo appears.
+
+## Stats
+
+The **Stats** tab (the last tab; `Ctrl+Tab` reaches it) shows how many
+tokens your Claude Code chats used. **Today** and **7 days** pick the time
+(`Left` and `Right` do the same). Under them:
+
+- **Top chats**: the 10 chats that used most, as bars, with each chat's
+  tokens and share at the right ("41.2M tokens · 31%"). Each bar is cut
+  into its models, in the colours of **Models** (Opus in the accent colour,
+  Sonnet green, Haiku amber, other models the next free colour), and one
+  line under the list names them. So you see why a chat is big: many
+  tokens, or an expensive model. A chat's subagents count for it. Rest the mouse on a bar for the raw counts (input, output,
+  cache read, cache write), the subagents' share, the cache read share and
+  the chat's context now (its last reply's input and cache). A click opens
+  the chat, as on the **Chats** tab.
+- **Groups**: the same, summed by your Fleet groups. A fork counts for
+  its chat's group.
+- **Days** (7 days only): one column per day.
+- **Models**: one bar cut by model, with each model's share.
+- **Busiest hours**: 24 columns, one per hour of the day.
+
+Bars weigh each token by its model's public API price, each kind at its own
+rate, so an Opus token weighs more than a Haiku token. The tab shows shares,
+never money. A model WinCraft does not know is counted at the Sonnet price
+and says "Other model" in its tooltip. The rates are in
+`crates/deck-engine/src/claude/usage/prices.rs`, with their source and date.
+
+The **Token mark** setting (under **View**) shows each chat's share on its
+row, where the chat that used most fills the row:
+
+- **Line** (the default): a thin line at the bottom of the row.
+- **Fill**: the row's background fills in grey from the left.
+- **Signal bars**: four small bars at the row's left edge, before the
+  status mark; 1 is lit under 6%, 2 under 12%, 3 under 25%, 4 from 25%.
+- **Off**: no mark.
+
+**Token mark counts** picks the tokens: **The last 7 days** (the default)
+or **Today**. With Today, a chat that used no tokens today shows no mark.
+Resting the mouse on a chat says which: "12% of the last 7 days" or "12% of
+today". The hotkey commands **Fleet: Token mark on or off**
+(`Win+Alt+Shift+T`) and **Fleet: Token mark, today or 7 days** (no keys
+until you set some) turn the mark off and on again in the style it had, and
+switch between today and the last 7 days; the palette has both too. The gear's **View** submenu has the same choices.
+Mini mode shows no mark.
+
+How it counts: WinCraft reads the chats' files on this PC
+(`%USERPROFILE%\.claude\projects\<folder>\<chat>.jsonl` and their
+subagents' files) on a low-priority thread of its own. It reads only what
+was added since the last pass, and only files changed in the last 8 days.
+The first pass reads every such file (on the creator's PC: 1,654 files,
+5.9 GB, about 9 s); the tab says "Counting… N of M files" meanwhile. Later
+passes take under a second. What it read is kept in
+`%LOCALAPPDATA%\WinCraft\plugins\fleet.usage.json`, so a restart
+does not read everything again. It reads once a minute, and only while
+Fleet's window shows and the **Stats** tab is open or **Token mark** is
+on. It never changes a chat's files.
+
+Limits: chats on the homelab servers are not counted, because their files
+are not on this PC. A chat Fleet does not list shows by its project
+folder, with "(not listed)". Times are this PC's local time.
+
+## What Fleet never does
+
+- It never archives, closes or sends a message to a chat. A click only
+  brings the chat's own window to the front. The one exception is your
+  own answer on the card or in **Waits for you** (see "Answer from the
+  card"), sent only by your click or key. Three actions you pick
+  change something: **Rename the chat…** renames it in the Claude app too
+  (see "Privacy" below), **Show in the Claude app** makes the app's main
+  window show that chat, **Fork in a terminal** starts a new chat, and
+  **Give a Quick access number** changes QuickJump's pins.
+  **Connect to Claude Code** adds WinCraft's hook to your Claude Code
+  `settings.json`, and **Connect to Codex** adds it to Codex's
+  `config.toml`.
+- It never moves or closes another window, and never moves the mouse
+  pointer. `Esc` only gives the keyboard back to the window that had
+  it before the hotkey.
+- It makes no sound. The list, the tray tooltip and the fade are its only
+  signals.
+- Nothing runs while its window is closed. While it lives in the tray its
+  window is hidden, not closed, so it keeps reading (see above).
+
+## With the Fleet app on the same PC
+
+Fleet is also an app of its own, `fleet.exe`. When both are there:
+
+- **Fleet runs the deck.** While it runs, this plugin steps back: its window,
+  its tray icon and its cards go, its hotkeys are free, and its settings page
+  says "Fleet runs the chat list now. Quit Fleet to use it here." A balloon
+  says the same, at most once a day. The plugin's switch stays as it is. When
+  Fleet ends, also by a crash, the plugin comes back within about two seconds.
+  Its window stays closed until you open it.
+- **One connection serves both.** The hook in your Claude Code settings
+  belongs to the app that connected first, and the other one adds none. The
+  row says whose it is: "Connected to Claude Code by Fleet." **Disconnect from
+  Claude Code** stops it for both. When that app was deleted, the row of the
+  other says that the connection is broken, and **Connect to Claude Code**
+  repairs it.
+- **A question is held once**: by Fleet while it runs, else by WinCraft. When
+  Fleet crashes while it holds one, WinCraft's card shows it. When Fleet quits,
+  the question goes to the chat.
+- WindowDeck's cards and QuickJump's chat numbers work as before.
+- **Copy from WinCraft.** At its first start the Fleet app asks in its window
+  "Take your list over from WinCraft?". **Copy from WinCraft** takes the
+  groups, favorites, icons, notes, hidden chats, the settings of this page, the
+  hotkeys and the theme, and a balloon says how many of each. **Start empty**
+  takes nothing. The page stays until you choose. Later the same button is on
+  Fleet's **Chats** settings page; what Fleet had goes to
+  `%LOCALAPPDATA%\Fleet\before-copy`. WinCraft's files are only read, twice,
+  and only a whole copy is used: when something fails, Fleet stays as it was.
+  Agents press it with `fleet setting press fleet.copy_from_wincraft`,
+  and `fleet cmd run fleet.start-empty` is **Start empty**.
+
+## Homelab servers
+
+List your servers' ssh names in **Servers (ssh names)** (under
+**Homelab**), for example `rdehome1, rdehome2`. Empty, the default, turns
+this off: nothing is read, and no server line and no **Servers** tab show.
+
+- On the **Chats** tab each server has one short line under the PC chats:
+  a server icon, its name without a leading `rde`, a green dot when it
+  answers, and the counts of its chats that wait for you and that work
+  ("1 waits for you · 2 working"). A server that does not answer shows
+  "Offline · last seen 3 h ago". Rest the mouse on the line for details,
+  its health ("Up 12 days · Restart needed", "Disk 120 GB free of 512 GB",
+  "Busiest: dockerd 85%") and the PC chats that wait on it. Click the line
+  (or press `Enter` on it) to open the **Servers** tab at that server's
+  card. The server's chats that wait for you (approval or a question)
+  stay as rows under the line, so nothing that needs you is hidden.
+- The **Servers** tab has one folding card per server, in the setting's
+  order. The header shows CPU, RAM, free disk, uptime and **Restart
+  needed**, or "Offline · last seen ..." with the card's last data drawn
+  see-through. Under it, each section only when it has something:
+  **Chats** (all the server's chats), **Claude processes** (each running
+  `claude` with its chat, folder, CPU, RAM and run time; one with no chat
+  is marked **No chat (orphan)**), **Busiest** (the top five processes by
+  CPU) and **Services** (failed systemd services, your own services, and
+  every Docker container, each running, stopped, failed or restarting).
+  The tab shows a red count of problems: offline servers, failed or
+  restarting services and containers, and orphan `claude` processes; its
+  tooltip lists them. It only reads: a process can be copied (**Copy the
+  command line**, **Copy the PID**), nothing can be stopped from here.
+- A server's chats are the Remote Control chats (`claude-rc@<folder>`
+  units) and every other chat whose transcript changed in the last 24
+  hours. Click one to open Windows Terminal with ssh in its folder;
+  right-click for **Open a terminal there**, pin, hide, **Copy the name**
+  and **Copy the folder path**.
+- A PC chat whose running command is a foreground `ssh` to one of your
+  servers (by any name on its `Host` line in `~\.ssh\config`) shows
+  **Waits on a server**: "Waits on home2 · docker compose up", and the
+  command in the hover panel. A background ssh job stays **Background**.
+- Work started by PC chats: jobs a PC chat started on a server (a user
+  unit, `nohup`, `setsid`, `tmux`, `systemd-run`) and a chat's running
+  background ssh command. A job belongs to the chat whose ssh call of the
+  last 7 days named its unit (`systemctl --user start <unit>`,
+  `systemd-run --user --unit=<name>`) or what it runs (`nohup python -m
+  tools.archive write` gives "tools.archive write") before it started.
+  With no such call, the job's folder under `~/projects/<repo>` names the
+  PC chats of that repo ("verdict-ai chats"). A unit a timer or the boot
+  starts, with no such call, is left out: nobody started it from a chat.
+  An idle PC chat with a job of its own shows **Server job**: "Runs on
+  home2: tools.archive write · 1 h 48 m", and each job (CPU, RAM, the
+  command) in the hover panel. The server line says "1 job from 1 PC chat
+  · CPU 2%", and the server's card on the **Servers** tab gets a first
+  section **Work from the PC**: the running jobs, then the ones that
+  ended in the last 24 h, greyed ("ran 2 h 10 m · ended well", "failed
+  (exit 1)"). Click a job to go to its chat. Ended jobs are kept in
+  `fleet.server_jobs.json` next to the list's file (at most 200).
+- Server statuses come from the end of each transcript: **Asks you** for an
+  open question, **Working** for an open tool call or a write in the last
+  minute, **Idle** after that, **Stopped** when neither a Remote Control
+  unit nor a `claude` process runs in its folder. **Needs approval** cannot
+  be seen on a server (on the PC a hook says it, and nothing is installed
+  on the servers), so such a chat shows **Working**. A chat whose Remote
+  Control service failed or keeps restarting shows **Failed** (red) with
+  "Remote Control stopped". A Remote Control service that has not started
+  a chat yet (it writes nothing until you do) still shows as a row:
+  **Idle**, "Remote Control is ready", in `~/projects/<name>`.
+  A chat whose Remote Control service runs is never folded into the cold
+  line: once it would be cold it shows "Remote Control is ready",
+  with the time of its last activity.
+
+When two chats work on the same repo at the same time (told by the last
+part of the folder, a git worktree counting as its repo), on this PC or a
+server in any mix, both rows start with "Also busy on home2" (or "Also busy
+on this PC"), and the hover panel says "Two chats work on this repo at the
+same time. Their changes can conflict." Only chats that work or wait on a
+server count; idle ones do not. It shows on the line of text.
+
+How it reads: while the Fleet window is open, and only then, one
+`ssh <name> sh -s` call per server every 30 s (the first at once), with
+Windows' own ssh, `BatchMode=yes` (never a password prompt), a 6 s connect
+time, and a stop after 20 s. The script it sends only reads: the clock, CPU,
+memory and uptime from `/proc`, whether a restart is needed, the free disk
+of `/`, the five busiest processes, the running Remote Control units, the
+`claude` processes (folder, CPU, memory, run time, command line), the failed
+systemd units, your own units, the units that run as you, `docker ps -a`
+(skipped when Docker is missing or not allowed), your processes in user
+units and login sessions whose folder is under your home folder (at most 40
+lines: unit, PID, run time, CPU, memory, folder, command line), systemd's
+result of the units your PC chats started, and the last 64 KB of each
+recent transcript
+under `~/.claude/projects` (a transcript that did not change is not sent
+again). Nothing is installed, written or changed on a server.
+
+Limits: mini mode shows only the PC chats. A pinned or hidden server chat
+is forgotten after 30 days, like a PC chat that is gone.
+
+## Privacy
+
+**Fork in a terminal.** The right-click menu of a chat (on this PC or on a
+server) can start a fork of it in a new terminal:
+`claude --resume <session id> --fork-session`. The fork is a new chat with
+the whole history; the chat it came from is not changed. On this PC it uses
+Windows Terminal in the chat's folder (a console window when Windows
+Terminal is missing). On a server it uses ssh and adds `--remote-control`,
+so the fork also shows in the Claude app. A Remote Control service with no
+chat yet has nothing to fork.
+
+**Rename in the Claude app.** **Rename the chat…** (`F2`) asks for the new
+name in WinCraft's rename box, then changes it in the Claude app, so the app
+and Fleet share one name. The app has no link or command for a rename,
+so this is the one place where Fleet presses the app's controls, and it
+checks before every step (`core/claude_app/guards.rs`):
+
+1. A chat with a window of its own is renamed through the rename button of
+   that window's header. Any other chat is first shown in the main window
+   with its link, as **Open the chat** does; no link, no rename.
+2. Its button in the app's list must be the only one with its exact name,
+   or the selected one of several, and must take the keyboard focus while
+   the Claude window is in front. Otherwise nothing is pressed.
+3. The menu opens (its **More options** button, else `Shift+F10`), and it
+   must have an item named exactly Rename. Otherwise `Esc` closes it.
+4. The name is put in only when the edit box with the focus holds the
+   chat's name now, so it never goes into the message box. Otherwise `Esc`.
+
+Every stop shows one notice ("Fleet could not rename … in the Claude
+app. Rename it there.") and the log names the check that stopped it. The
+name inside WinCraft is set either way. Fleet never writes the app's
+own files, because the app does not notice that. There is no archive: the
+app offers no direct command for it, and pressing through its screens was
+judged too fragile. A WindowNamer name on the chat's window is cleared
+after a rename. A test copy only reads.
+
+**Opening a chat with no window of its own.** Such a chat lives only in the
+Claude app's main window. Fleet opens the app's own link for it,
+`claude://code/continue?session=<id>`, with the `local_` id of the chat's
+session file; the app finds the chat, shows it in the main window and leaves
+the Chat view for the Code view. Fleet then brings that window
+forward. It presses no button in the app to open a chat: pressing through
+the app's screens broke whenever the app changed (it once opened the
+account menu, the "+" menu and the model menu instead of the chat). The row
+reads "Opening in the Claude app…" until the window is in front, and a
+repeat click within two seconds is ignored. A chat the app has no link for
+(one that runs only in a terminal) is not opened: a notice says to open it
+where it runs. `claude://resume` is not used, because it imports a CLI
+session and can make a second copy of it. A test copy only reads and opens
+no link.
+
+**Forks in a terminal show as rows.** WinCraft names the new chat itself
+(`--session-id`) and opens the terminal as a new window with a fixed title.
+While a window with that title is open, the fork is listed under its chat
+with a small terminal icon, and its status is read from its own transcript
+(a server fork has no local transcript and says where it runs). Click the
+row to bring the terminal forward. The starts are kept in
+`fleet.forks.json` next to the list file: at most 20, and a fork whose
+window is gone is forgotten. A console window (used when Windows Terminal
+is missing) cannot be found again, so it gets no row. Once the hook told of
+the fork's session, the row is a full one, as below.
+
+**Sessions in a terminal.** A Claude Code session you start yourself in a
+terminal is a row too, while Fleet is connected to Claude Code. The Claude
+app keeps no file for it, so WinCraft's hook writes one:
+`%LOCALAPPDATA%\WinCraft\claude-hook\terminals\<session id>.json`, with the
+session's id, folder, transcript path and model, its Claude Code process
+(number and start time), its console window, and the times of the first and
+the last event, your last message and the last turn's end. No text of the
+chat is in it.
+
+- The hook tells such a session by the variable `CLAUDE_CODE_ENTRYPOINT`,
+  which Claude Code sets to `cli` for a session you use in a terminal.
+  `claude -p`, the Agent SDK, the desktop app and the VS Code extension have
+  other values, and a background session has `CLAUDE_CODE_SESSION_KIND` set
+  to `bg`; none of them is written down.
+- Any event of the hook registers the session, so a hook you connected
+  before works as it is. A new connection also gets `SessionStart` and
+  `SessionEnd`: then a session shows before your first message and leaves at
+  once. For an older one, disconnect and connect again. Without them it
+  leaves when its process ends. Fleet looks every few seconds, and then
+  deletes the file.
+- A session that the Claude app lists too shows once, as the app's chat.
+- `Enter` or a click asks a short `wincraft.exe --console-window=<number>`
+  process for the terminal's window, because a process can hold one console
+  at a time. In Windows Terminal it also finds the tab: it sets the tab's
+  title to a marker for a moment, switches to the tab with that name and
+  puts the title back, within one second. When that fails (a tab with a
+  fixed title), the window alone comes to the front.
+- Several sessions in tabs of one window: Fleet knows only that the window
+  is in front, not which tab. So all of them count as seen, and the marked
+  row is the first of them.
+- A terminal inside another program (VS Code) has no window of its own to
+  show, and a session in WSL runs no Windows hook.
+
+**Codex.** When Codex is on this PC, its sessions are rows in the same list.
+Fleet reads their names, times and last texts from Codex's session files
+(`%USERPROFILE%\.codex\sessions`, or the folder in `CODEX_HOME`) and never
+writes there. It never opens Codex's sign-in file.
+
+- **Connect to Codex** (Settings → Fleet, under **Codex**) adds WinCraft's
+  hook, `wincraft.exe --codex-hook | Write-Output`, at the end of Codex's `config.toml`.
+  Everything else in the file stays as it is, letter for letter, and the file
+  as it was is kept next to it as `config.toml.wincraft-backup`.
+  **Disconnect from Codex** takes out only what the button added.
+- Codex starts hooks with PowerShell, which does not wait for a program
+  without a console window. The `| Write-Output` makes it wait.
+- Codex runs a new hook only after you trust it: type `/hooks` in Codex and
+  trust the WinCraft entries. It asks again when the entry changes, for
+  example after the exe moved to another folder.
+- With the hook a session shows **Asks you** and **Needs approval** at once,
+  and an approval waits on the answer card with **Allow once** and **Deny**, as
+  for Claude Code ("Answer from the card"). Codex waits for the hook at most
+  630 seconds, so Fleet holds an approval for 10 minutes at most, also with
+  **Hold until I answer** on. Then Codex asks in the terminal.
+- `Enter` or a click brings the session's terminal forward. For a session
+  Fleet knows no terminal of, a notice gives the command to go on with it,
+  `codex resume <id>`.
+- Listed are the sessions that started in the last 14 days, and every open
+  one the hook told about. Not listed: `codex exec` runs, and older sessions
+  that Codex packed (`.jsonl.zst`).
+- While the list has chats of both Claude Code and Codex, each row shows its
+  agent's name in grey after the chat's name. Then you can type the agent's
+  name in the search (`Ctrl+F`, "codex"), or show only one agent's chats:
+  `Ctrl+,`, then **Chats of**. A line on top says "Only Codex chats"; click it
+  to show all again. The counts and **Waits for you** always include every
+  agent, and the filter is off after a restart.
+- When you also have hooks in Codex's `hooks.json`, Codex warns at its start
+  that hooks are in two places. Both work.
+
+Fleet only reads the Claude app's own session files on this PC
+(`%APPDATA%\Claude\claude-code-sessions`) and the transcripts of the chats
+it lists (those with a window, or active in the last day), in steps: only
+what was added since the last read. Nothing leaves the PC, and nothing
+runs while the window is closed (hidden in the tray, it keeps reading). With servers listed, it also reads your
+servers over ssh as described under "Homelab servers"; what it reads stays
+on this PC.

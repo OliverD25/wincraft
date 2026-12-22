@@ -19,7 +19,7 @@ use crate::core::{
     taskbar_popup, update, update_notice, update_stage, window_hint,
 };
 use crate::plugins::{
-    claude_deck, language_indicator, layout_keeper, quick_actions, quick_jump, screen_dimmer,
+    fleet, language_indicator, layout_keeper, quick_actions, quick_jump, screen_dimmer,
     shortcut_detector,
 };
 use crate::search::providers::files;
@@ -81,11 +81,11 @@ fn window_classes_of_the_plugins() {
 
 #[test]
 fn names_of_the_deck() {
-    let [answer, listen, notice, app_id] = claude_deck::outside_names();
-    same(answer, "WinCraftClaudeDeckAnswer");
-    same(listen, "WinCraftClaudeDeckNoticeListen");
-    same(notice, "WinCraftClaudeDeckNotice");
-    same(app_id, "WinCraft.ClaudeDeck");
+    let [answer, listen, notice, app_id] = fleet::outside_names();
+    same(answer, "WinCraftFleetAnswer");
+    same(listen, "WinCraftFleetNoticeListen");
+    same(notice, "WinCraftFleetNotice");
+    same(app_id, "WinCraft.Fleet");
 }
 
 #[test]

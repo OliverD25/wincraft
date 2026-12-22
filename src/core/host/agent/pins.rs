@@ -1,6 +1,6 @@
 //! The door's Quick access pins: list, put and remove. QuickJump owns the
 //! pins; the door reads what each place holds and asks QuickJump through
-//! `core::quick_pins`, the same link ClaudeDeck's menu uses, so a put
+//! `core::quick_pins`, the same link Fleet's menu uses, so a put
 //! follows the rules of Put at number and Put at letter: one place per
 //! window, and a letter another pin held unpins that pin, with QuickJump's
 //! notice that names both and has Undo.

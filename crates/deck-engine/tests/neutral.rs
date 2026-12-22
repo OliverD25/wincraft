@@ -123,11 +123,11 @@ fn every_allowed_line_is_still_there() {
 
 #[test]
 fn the_scan_finds_a_name_in_any_letters() {
-    let text = "fn a() {}\n// As ClaudeDeck does\nuse windows_sys::X;\npub mod claude;\n";
+    let text = "fn a() {}\n// As a CLAUDE hook does\nuse windows_sys::X;\npub mod claude;\n";
     assert_eq!(
         hits("a.rs", text, &AGENTS),
         [
-            "src/a.rs:2: // As ClaudeDeck does",
+            "src/a.rs:2: // As a CLAUDE hook does",
             "src/a.rs:4: pub mod claude;"
         ]
     );

@@ -11,7 +11,7 @@ use windows_sys::Win32::Storage::FileSystem::{
 
 use crate::core::app::{app, App};
 use crate::core::tips::TipsConfig;
-use crate::core::wide;
+use crate::core::{renamed, wide};
 
 pub const DEFAULT_PALETTE_HOTKEY: &str = "Win+Alt+P";
 
@@ -411,6 +411,11 @@ pub fn plugin_path(id: &str) -> PathBuf {
 }
 
 fn plugin_in(data: &Path, id: &str) -> PathBuf {
+    let id = if [renamed::OLD, renamed::NEW].contains(&id) {
+        renamed::name()
+    } else {
+        id
+    };
     data.join("plugins").join(format!("{id}.json"))
 }
 
@@ -460,21 +465,25 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, text).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
 
-    // std::fs::rename asks for POSIX rename semantics first and reports
-    // ERROR_NOT_SAME_DEVICE on filesystems that refuse them, even inside one
-    // folder. MoveFileExW is the plain Win32 replace and always works here.
-    let replaced = unsafe {
-        MoveFileExW(
-            wide(&tmp.to_string_lossy()).as_ptr(),
-            wide(&path.to_string_lossy()).as_ptr(),
-            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
-        ) != 0
-    };
-    if !replaced {
+    if !replace_file(&tmp, path) {
         let _ = fs::remove_file(&tmp);
         fs::write(path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
     }
     Ok(())
+}
+
+/// Puts `from` in the place of `to`, which may exist.
+pub fn replace_file(from: &Path, to: &Path) -> bool {
+    // std::fs::rename asks for POSIX rename semantics first and reports
+    // ERROR_NOT_SAME_DEVICE on filesystems that refuse them, even inside one
+    // folder. MoveFileExW is the plain Win32 replace and always works here.
+    unsafe {
+        MoveFileExW(
+            wide(&from.to_string_lossy()).as_ptr(),
+            wide(&to.to_string_lossy()).as_ptr(),
+            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+        ) != 0
+    }
 }
 
 impl Config {
@@ -527,7 +536,12 @@ impl Config {
             serde_json::from_str(strip_bom(text)).map_err(|e| format!("not valid JSON: {e}"))?;
         let legacy = take_legacy_plugins(&mut raw);
         move_old_theme_to_mode(&mut raw);
-        let config = serde_json::from_value(raw).map_err(|e| e.to_string())?;
+        let mut config: Self = serde_json::from_value(raw).map_err(|e| e.to_string())?;
+        let shortcuts = std::mem::take(&mut config.shortcuts);
+        config.shortcuts = shortcuts
+            .into_iter()
+            .map(|(id, keys)| (renamed::id(&id).into_owned(), keys))
+            .collect();
         Ok((config, legacy))
     }
 

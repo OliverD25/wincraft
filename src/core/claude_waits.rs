@@ -7,7 +7,7 @@
 //!
 //! `--kind approval` after the title says the session waits for a
 //! permission prompt, not a question; `--kind question` or no kind is a
-//! question, as before. Only ClaudeDeck tells the two apart.
+//! question, as before. Only Fleet tells the two apart.
 //!
 //! The command finds the running WinCraft's host window and hands it the
 //! title in one `WM_COPYDATA`, then exits. It returns fast: the hook waits

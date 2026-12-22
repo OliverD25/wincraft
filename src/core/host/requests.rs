@@ -277,7 +277,7 @@ impl Host {
                 }
                 if matches!(action, ArrangeAction::AskName(_)) && !self.plugins.is_on(NAMER_ID) {
                     // WindowDeck hides Rename when WindowNamer is off;
-                    // ClaudeDeck's menu and F2 cannot know, so say why.
+                    // Fleet's menu and F2 cannot know, so say why.
                     crate::core::host::notify(
                         app().name,
                         "WindowNamer is off. Switch it on in Settings, on the Plugins page, to rename a window.",
@@ -303,7 +303,7 @@ impl Host {
                     self.send_arrange(false);
                 }
             }
-            HostRequest::ClaudeDeckRefresh => super::claude::publish_chat_windows(),
+            HostRequest::FleetRefresh => super::claude::publish_chat_windows(),
             HostRequest::ShowPluginPage(id) => self.to_ui.send(UiCommand::ShowPluginPage(id)),
             HostRequest::Layout { plugin, action } => {
                 match self.plugins.index_of(&plugin) {

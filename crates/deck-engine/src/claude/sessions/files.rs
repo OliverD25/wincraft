@@ -50,7 +50,7 @@ impl SessionFiles {
     }
 
     /// The sessions read last, archived ones too, that `wanted` picks. Only
-    /// those are cloned: ClaudeDeck asks every second for kept chats that
+    /// those are cloned: Fleet asks every second for kept chats that
     /// may stay missing for good.
     pub fn sessions_where(&self, wanted: impl Fn(&Session) -> bool) -> Vec<Session> {
         self.cache()

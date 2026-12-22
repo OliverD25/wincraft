@@ -38,8 +38,8 @@ pub fn set_tray_tip(tip: Option<String>) {
 }
 
 /// Reads which Claude chats have a window open and which of those wait,
-/// for ClaudeDeck while its window is hidden in the tray (the window asks
-/// with `HostRequest::ClaudeDeckRefresh` while it shows). Only reads.
+/// for Fleet while its window is hidden in the tray (the window asks
+/// with `HostRequest::FleetRefresh` while it shows). Only reads.
 /// Host thread only.
 pub fn read_claude_chats() {
     super::claude::publish_chat_windows();

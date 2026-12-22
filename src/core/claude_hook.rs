@@ -1,5 +1,5 @@
 //! `wincraft.exe --claude-hook`: WinCraft's own Claude Code hook. Claude
-//! Code runs it for the events ClaudeDeck's "Connect to Claude Code" button
+//! Code runs it for the events Fleet's "Connect to Claude Code" button
 //! adds to its `settings.json`, and sends one JSON object on stdin. What the
 //! event means and what is held is decided in `deck_engine::hook`; this
 //! tells the running WinCraft, which finds the chat's windows by a

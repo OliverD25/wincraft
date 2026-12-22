@@ -56,17 +56,17 @@ const FIRST_READ_BUDGET: u64 = 64 * 1024 * 1024;
 pub struct Transcripts {
     /// What the reader thread has read so far. Only `refresh` touches it.
     read: Mutex<HashMap<String, Entry>>,
-    /// The open jobs of each chat. A read of ClaudeDeck's ~300 chats can
+    /// The open jobs of each chat. A read of Fleet's ~300 chats can
     /// take seconds, and WindowDeck's Background chip must keep its count
     /// all that time.
     open: Mutex<HashMap<String, Scan>>,
     wanted: Mutex<Vec<String>>,
     wanted_by_deck: Mutex<Vec<String>>,
-    /// The last turns of ClaudeDeck's chats.
+    /// The last turns of Fleet's chats.
     turns: Mutex<HashMap<String, Turn>>,
-    /// The finished replies of ClaudeDeck's chats, for its News tab.
+    /// The finished replies of Fleet's chats, for its News tab.
     replies: Mutex<HashMap<String, Arc<Vec<Reply>>>>,
-    /// The ssh calls of ClaudeDeck's chats.
+    /// The ssh calls of Fleet's chats.
     launches: Mutex<HashMap<String, Arc<Vec<Launch>>>>,
 }
 
@@ -94,7 +94,7 @@ impl Transcripts {
         *lock(&self.wanted) = ids;
     }
 
-    /// The same as `want`, for ClaudeDeck's list. The two lists are kept
+    /// The same as `want`, for Fleet's list. The two lists are kept
     /// apart, so neither window drops the other's chats.
     pub fn want_for_deck(&self, ids: Vec<String>) {
         *lock(&self.wanted_by_deck) = ids;
@@ -186,7 +186,7 @@ impl Transcripts {
         *lock(&self.launches) = launches;
     }
 
-    /// Shows the last turn of each of ClaudeDeck's chats not read yet, from
+    /// Shows the last turn of each of Fleet's chats not read yet, from
     /// the end of its transcript (`quick`), before the full read starts. A
     /// turn already shown is kept.
     fn first_look(&self, projects: &Path, entries: &mut HashMap<String, Entry>) {
@@ -227,19 +227,19 @@ impl Transcripts {
         *lock(&self.open) = open;
     }
 
-    /// How the last turn of ClaudeDeck's chat with this `cliSessionId`
+    /// How the last turn of Fleet's chat with this `cliSessionId`
     /// ended, as read last. None before its transcript was read.
     pub fn turn(&self, cli_session_id: &str) -> Option<Turn> {
         lock(&self.turns).get(cli_session_id).cloned()
     }
 
-    /// The finished replies of ClaudeDeck's chat with this `cliSessionId`,
+    /// The finished replies of Fleet's chat with this `cliSessionId`,
     /// oldest first, as read last. None before its transcript was read.
     pub fn replies(&self, cli_session_id: &str) -> Option<Arc<Vec<Reply>>> {
         lock(&self.replies).get(cli_session_id).cloned()
     }
 
-    /// The ssh calls of the last week of ClaudeDeck's chat with this
+    /// The ssh calls of the last week of Fleet's chat with this
     /// `cliSessionId`, oldest first, as read last.
     pub fn launches(&self, cli_session_id: &str) -> Option<Arc<Vec<Launch>>> {
         lock(&self.launches).get(cli_session_id).cloned()

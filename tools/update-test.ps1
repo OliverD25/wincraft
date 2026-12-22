@@ -241,6 +241,8 @@ $downloads = Join-Path $root 'Downloads'
 New-Item -ItemType Directory -Force $downloads, (Join-Path $data 'plugins'), (Join-Path $root 'Home\.claude'), (Join-Path $root 'Roaming') | Out-Null
 # Fleet's very first start opens its window, which would come up over the
 # user's work. This note says it ran before.
+# The old file names are on purpose: an older -OldExe reads them, and a newer
+# one moves them, so each run also tries the move.
 if ($App -eq 'fleet') { Set-Content (Join-Path $data 'plugins\claude_deck.started.json') '{}' -Encoding ascii }
 $source = Join-Path $downloads $exeName
 Copy-Item $OldExe $source
@@ -252,6 +254,8 @@ if ($App -eq 'wincraft') {
     foreach ($plugin in (Get-Content (Join-Path $repo 'plugins.json') -Raw | ConvertFrom-Json).plugins) {
         Set-Content (Join-Path $data "plugins\$($plugin.id).json") '{"enabled": false}' -Encoding ascii
     }
+    # An older exe given with -OldExe knows the Fleet tool by its old name.
+    Set-Content (Join-Path $data 'plugins\claude_deck.json') '{"enabled": false}' -Encoding ascii
 } else {
     Set-Content (Join-Path $data 'plugins\claude_deck.json') ('{"hotkeys": {"open": "Win+Ctrl+Alt+Shift+F22", ' +
         '"token_mark": "Win+Ctrl+Alt+Shift+F21", "answer_on_card": "Win+Ctrl+Alt+Shift+F20"}}') -Encoding ascii
