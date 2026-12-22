@@ -504,3 +504,11 @@ Changed in the Design artifact from here (version 1797898217-107a), copies updat
 
 Changed in the Design artifact from here (version 1797937016-51b1), copy updated:
 - `ClaudeDeck.dc.html`: new section 26, drawn after the code of 0.27.0. 26a terminal rows, 26b the agent name and the filter **Chats of**, 26c **Connect to Codex**, 26d the texts while WinCraft steps back, 26e the first-start page of the Fleet app. The other sections are unchanged.
+
+## 2026-12-22 (the two-part window)
+
+Changed from this side, in the artifact and in the copy (version `1797947591-ac51`):
+- `ClaudeDeck.dc.html` — new section 27: Fleet maximized with the list at the left
+  and a Stats page of the picked session at the right (27a to 27e). Made by
+  `make_claudedeck_twopart.py`. Decided by the user in a Q&A; the drawing is for
+  their review.

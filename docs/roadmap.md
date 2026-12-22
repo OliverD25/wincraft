@@ -208,6 +208,24 @@ Done when:
 - `Enter` on a terminal session brings its terminal to the front
 Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
 
+## Stage D8: Two-part window
+
+Status: planned
+Size: M
+Goal: Fleet fills the screen: the list at the left, the picked session at the right.
+Scope:
+- a maximize button; it ships first, on its own
+- the right part: it follows the picked row, shows in a wide window, and hides with a button
+- a row of pages at its top; the first page is Stats
+- the Stats page: now and context, the session's plan, your tasks with links, tokens and an estimated cost, the activity of the day
+- the page never waits for a chat's file (Fleet's constitution, principle 3)
+Done when:
+- Fleet maximizes and comes back to its old size and place
+- the arrow keys and a click change the session at the right, and Enter opens it
+- a chat file of 300 MB does not slow the list or the page down
+- the creator has used the Stats page and says it is right
+Links: design section 27 of [ClaudeDeck.dc.html](../design/claude-design/ClaudeDeck.dc.html), [Fleet's constitution](fleet/CONSTITUTION.md)
+
 ## Stage D4: Separate Windows app
 
 Status: planned (draft)
