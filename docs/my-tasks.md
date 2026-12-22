@@ -10,9 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [118](#t118) | Bring Fleet back: Defender removed it by mistake | 5 min | Part A, step 1; do this first |
-| [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
-| [107](#t107) | A real Codex chat and approval | 3 min | step 13, after 118; steps 11 and 12 wait |
+| [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; do this first |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
@@ -24,6 +22,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [107](#t107) | A real Codex chat and approval | the next Fleet version, with the card fix |
+| [117](#t117) | The Alt+Tab switch in Fleet | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -110,9 +110,9 @@ wrong.
 <a id="t107"></a>
 ### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
 
-- **State:** Partly ready: steps 13 to 20. Steps 11 and 12 wait for the first Fleet version after 0.6.1. Checked 2026-12-22, 22:15.
+- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:47: 0.6.0 shows no Codex row.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
-- **Next:** Part B, step 13
+- **Next:** Part B, step 11, on the next Fleet version
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -340,7 +340,7 @@ you saw.
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 
-- **State:** Ready to test. Checked 2026-12-22, 21:57: Fleet updated itself to 0.6.1 at 21:54, and the button is gone.
+- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:47: 0.6.0 has no such switch.
 - **You do:** try the new Alt+Tab switch, and say which button you used for the update.
 - **Next:** Part D, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -352,7 +352,7 @@ you saw.
 
 - [x] Part C: Fleet updated to 0.6.1 from its own window (2026-12-22, 21:54; the log and your screenshot)
 
-**Part D: the Alt+Tab switch.** State: Ready to test.
+**Part D: the Alt+Tab switch.** State: Wait: the next Fleet version.
 
 - [ ] 1. In Fleet press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** (under
    **Stay on top**). Expect: Fleet's window stays where it is, its taskbar button goes
@@ -382,48 +382,41 @@ you saw.
 </details>
 
 <a id="t118"></a>
-### 118. Bring Fleet back: Defender removed it by mistake (about 5 minutes)
+### 118. Install Fleet 0.6.0 again, Defender removed 0.6.1 (about 1 minute)
 
-- **State:** Ready. Checked 2026-12-22, 22:40: not back yet. The list you see now is WinCraft's own.
-- **You do:** restore Fleet in Windows Security, then report the false alarm to Microsoft.
-- **Next:** Part A, step 1
+- **State:** Ready. Checked 2026-12-22, 22:47: Fleet is not installed; 0.6.0 is the public version and scans clean.
+- **You do:** paste one line into Windows Terminal.
+- **Next:** Way 1, step 1
 - **Kind:** click · **Added:** 2026-12-22 (PC)
-- **Check first:** if `%LOCALAPPDATA%\Programs\Fleet` holds `fleet.exe`, Part A is done.
+- **Check first:** if `%LOCALAPPDATA%\Programs\Fleet` holds `fleet.exe`, this is done.
 
 **Steps**
 
-**Part A: restore.** State: Ready.
+**Way 1 (recommended): install 0.6.0.** No change in Windows Security. Until the next
+version you miss two things: the row of a Codex chat, and the Alt+Tab quick switch.
 
-- [ ] 1. Open the Start menu, type "Windows Security", press `Enter`.
-- [ ] 2. Click **Virus & threat protection**, then **Protection history**.
-- [ ] 3. Click the entry of 2026-12-22, 22:36. Its affected items must name
-   `AppData\Local\Programs\Fleet\fleet.exe`. Leave every entry with
-   `Temp` in its path alone: these are test copies (20:38 and 22:39).
-- [ ] 4. Click **Actions**, then **Restore** (or **Allow on device**, when only that is
-   there). Answer the Windows question with **Yes**.
-- [ ] 5. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs with your
-   list. If it is not found, tell this chat.
+- [ ] 1. Open Windows Terminal from the Start menu, paste this line and press `Enter`:
 
-**Part B: report the false alarm.** State: Ready, after Part A.
-
-- [ ] 1. Open https://www.microsoft.com/wdsi/filesubmission, choose **Home customer** and
-   sign in with your Microsoft account.
-- [ ] 2. Choose the file `%LOCALAPPDATA%\Programs\Fleet\fleet.exe`.
-- [ ] 3. Choose **Incorrectly detected as malware/malicious**, detection name
-   `Trojan:Win32/Bearfoos.B!ml`, and paste this text. Then send the form.
-
-   ```text
-   fleet.exe 0.6.1 is my own free and open source app (MIT), a window that lists coding
-   agent chats. Source: https://github.com/OliverD25/wincraft
-   Release: https://github.com/OliverD25/fleet/releases/tag/v0.6.1
-   SHA-256: 017582b4faea985d99d53874de956e446b219cd9866a617d2af8f2598a995a9f
-   Defender removed it on 2026-12-22 as Trojan:Win32/Bearfoos.B!ml. It is not signed yet.
-   It uses global hotkeys and updates itself from GitHub after a checksum check.
+   ```powershell
+   $d="$env:TEMP\fleet-060"; mkdir -Force $d | Out-Null; $u="https://github.com/OliverD25/fleet/releases/download/v0.6.0/fleet.exe"; Invoke-WebRequest $u -OutFile "$d\fleet.exe" -UseBasicParsing; if ((Get-FileHash "$d\fleet.exe").Hash -eq "ec59e706003667c3839e4b3c5bd46bbd8b6bb50c96b8b5d35456cec63bcc3a41") { & "$d\fleet.exe" --install } else { "Wrong file, not installed" }
    ```
 
-**Report:** "118 done", or the step that looked different.
+- [ ] 2. Expect: after a few seconds Fleet's window opens, or its amber icon is next to
+   the clock. Press `Win+Alt+X`. Expect: your list as before.
 
-**Done when:** Fleet runs again and the report is sent.
+**Way 2: restore 0.6.1.** Only if you need the Codex row before the next version.
+Defender may remove it again.
+
+- [ ] 1. Open the Start menu, type "Windows Security", press `Enter`. Click **Virus &
+   threat protection**, then **Protection history**.
+- [ ] 2. Click the entry of 2026-12-22, 22:36 that names
+   `AppData\Local\Programs\Fleet\fleet.exe`, not one with `Temp` in its path.
+- [ ] 3. Click **Actions**, then **Restore** (or **Allow on device**). Answer **Yes**.
+- [ ] 4. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs.
+
+**Report:** "118 done", or what the terminal says.
+
+**Done when:** Fleet runs again.
 
 <details><summary>Why and history</summary>
 
@@ -433,5 +426,9 @@ you saw.
 - **History:** 2026-12-22: Defender got new rules at 22:29 (1.467.125.0). Six minutes later it removed
   Fleet, and at 22:39 also a fresh download of the same release.
 - **Agent can check:** the file is there and its SHA-256 equals the one above.
+
+- **History:** 2026-12-22: you chose "Go back to 0.6.0" for the public download; 0.6.1 is hidden on GitHub.
+- A report to Microsoft is not needed for 0.6.1 any more. If Defender hits the next version, an agent
+  prepares the report for that one.
 
 </details>
