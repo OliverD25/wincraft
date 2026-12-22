@@ -24,3 +24,4 @@ pub mod json;
 pub mod list;
 pub mod snapshot;
 pub mod time;
+pub mod view;

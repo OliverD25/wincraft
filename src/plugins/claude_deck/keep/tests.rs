@@ -3,6 +3,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
+use deck_engine::view::search;
+
 use crate::core::agents::engine;
 use crate::core::claude_sessions::Age;
 use crate::plugins::claude_deck::arrange::arrange;
@@ -360,7 +362,7 @@ fn the_palette_lists_a_kept_archived_chat_with_archived_at_the_end() {
         ..Saved::default()
     };
     let shown = lines(&chats, &Archived::new(), &view(saved), NOW);
-    let found = palette::searched(&shown);
+    let found = search::searched(&shown);
     let archived = found
         .iter()
         .find(|chat| chat.id == "local_archived")

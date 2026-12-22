@@ -7,9 +7,10 @@ use egui::{pos2, vec2, Rect};
 use super::deck::{sample, Deck};
 use super::screen::Screen;
 use super::*;
+use deck_engine::view::search;
+
 use crate::core::config::ThemeChoice;
 use crate::plugins::claude_deck::find;
-use crate::plugins::claude_deck::find::palette;
 use crate::plugins::claude_deck::icons::{self, picker, Slot};
 use crate::plugins::claude_deck::menu::{chat_items, Item};
 use crate::plugins::claude_deck::mini;
@@ -124,13 +125,13 @@ fn the_search_finds_a_chat_by_its_emoji() {
         "without the variation selector too"
     );
     assert!(!find::chat_hits(chat_line(&got, "r"), CRAB));
-    let searched = palette::searched(&got);
+    let searched = search::searched(&got);
     let p = searched.iter().find(|chat| chat.id == "p").unwrap();
     assert_eq!(p.icon.as_deref(), Some(CRAB));
-    assert!(palette::score(p, CRAB, CRAB).is_some());
-    assert!(palette::fuzzy_score(p, CRAB).is_some());
+    assert!(search::score(p, CRAB, CRAB).is_some());
+    assert!(search::fuzzy_score(p, CRAB).is_some());
     let r = searched.iter().find(|chat| chat.id == "r").unwrap();
-    assert!(palette::score(r, CRAB, CRAB).is_none());
+    assert!(search::score(r, CRAB, CRAB).is_none());
 }
 
 fn look<'a>(tokens: &'a crate::core::theme::Tokens, settings: &'a Settings) -> Look<'a> {

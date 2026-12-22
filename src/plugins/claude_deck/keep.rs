@@ -60,12 +60,6 @@ pub fn not_found_notice(title: &str) -> String {
     format!("Fleet cannot find \"{title}\" in the Claude app.")
 }
 
-/// A chat row that can be kept: not a grey stand-in and not a fork in a
-/// terminal, which live only while their forks or their window are there.
-pub fn can_keep(line: &ChatLine) -> bool {
-    !line.stand_in && line.chat.terminal.is_none()
-}
-
 /// Opens a chat as a click on its row does. A kept chat the app archived
 /// opens through the app's link; one the app no longer has only says so.
 pub(super) fn open(chat: &Chat, to_host: &HostChannel) {

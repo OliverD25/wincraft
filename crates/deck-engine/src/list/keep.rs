@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use super::chat::{stand_in, Archived, Away, Chat};
+use super::model::ChatLine;
 use super::store::Saved;
 use crate::agent::AgentChat;
 use crate::engine::Engine;
@@ -39,6 +40,12 @@ pub fn note_names(saved: &mut Saved, chats: &[Chat]) {
             }
         }
     }
+}
+
+/// A chat row that can be kept: not a grey stand-in and not a fork in a
+/// terminal, which live only while their forks or their window are there.
+pub fn can_keep(line: &ChatLine) -> bool {
+    !line.stand_in && line.chat.terminal.is_none()
 }
 
 /// The kept chats of the agents on this machine that are not listed now.

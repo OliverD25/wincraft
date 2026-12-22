@@ -7,6 +7,7 @@ use super::cli::{self, Kind, Known};
 use super::picker::{closes_on_focus_loss, Foreground, Outcome, Picker, Target};
 use super::*;
 use crate::plugins::claude_deck::store::Group;
+use crate::plugins::claude_deck::store::Saved;
 
 const CRAB: &str = "\u{1f980}";
 const CODER: &str = "\u{1f469}\u{200d}\u{1f4bb}";
