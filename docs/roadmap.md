@@ -224,6 +224,40 @@ Done when:
 - ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
 Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
 
+## Stage D6: Fast
+
+Status: planned
+Size: M
+Goal: Fleet answers at once, and a test keeps it so.
+Scope:
+- measure Fleet first: the start, opening the window, a key press, a refresh of the list, and memory (the app used about 420 MB on the creator's PC on 2026-12-22)
+- one file with the limits; a limit may only get stricter (Fleet's constitution, principle 3)
+- the list shows what it knows and never waits for a file, the network or a server
+- bring the memory down
+Done when:
+- the limits file exists, and its numbers come from measurements
+- a test checks every limit before each release
+- Fleet stays within all limits with 200 chats
+Links: [Fleet's constitution](fleet/CONSTITUTION.md)
+
+## Stage D7: Your own plugins
+
+Status: planned
+Size: L
+Goal: a user's own coding agent writes a Fleet plugin from a short description.
+Scope:
+- a plugin is one text file; Fleet loads it when it is saved, with no build tools (principle 4)
+- walls: a plugin touches only the files, programs and sites the user allowed
+- a slow or broken plugin is stopped, and Fleet says which one and why
+- a plugin never acts on an agent by itself (principle 1)
+- a guide written for agents, a working example, and one command that checks a plugin
+- the script engine inside Fleet is a new dependency: compare the choices and ask the creator first
+Done when:
+- an agent that has only the guide writes a plugin that works
+- a plugin that hangs does not slow the list down
+- a plugin cannot read a file the user did not allow
+Links: [Fleet's constitution](fleet/CONSTITUTION.md)
+
 ## Stage D5: Linux and macOS
 
 Status: planned (draft)
