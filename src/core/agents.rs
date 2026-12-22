@@ -7,6 +7,7 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use deck_engine::claude::{Claude, Places};
+use deck_engine::engine::Engine;
 use deck_engine::host::Host;
 use deck_engine::time::Slot;
 
@@ -15,7 +16,16 @@ use crate::core::{claude_usage, write_later};
 static CLAUDE: LazyLock<Arc<Claude>> =
     LazyLock::new(|| Arc::new(Claude::new(places(), Arc::new(Pc))));
 
-/// Claude Code as WinCraft reads it. Nothing is read until someone asks.
+static ENGINE: LazyLock<Engine> = LazyLock::new(|| Engine::new(vec![CLAUDE.clone()]));
+
+/// The agent tools WinCraft knows, behind one door. ClaudeDeck asks here;
+/// what it lists must not depend on which tool a chat belongs to.
+pub fn engine() -> &'static Engine {
+    &ENGINE
+}
+
+/// Claude Code as WinCraft reads it, for what is about the Claude desktop
+/// app itself: its windows, their titles and WindowDeck's cards. Nothing is read until someone asks.
 pub fn claude() -> &'static Arc<Claude> {
     &CLAUDE
 }

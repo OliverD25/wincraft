@@ -1,0 +1,142 @@
+//! What an agent tool must tell the engine, and what it may tell. One
+//! adapter per tool implements `Agent`; the deck asks through it and never
+//! learns which tool it talks to.
+//!
+//! Only the names, the reading and the list of chats are required. All the
+//! rest has an answer for "this tool cannot tell": None, or an empty
+//! `Told`. The ids given and taken here are the tool's own (`ChatId::id`);
+//! `Engine` turns them into `ChatId`s and back.
+
+use std::sync::Arc;
+
+pub mod event;
+pub mod tokens;
+mod turn;
+
+pub use turn::{End, Last, Launch, Outcome, Reply, SshCall, Tool};
+
+use crate::chats::{Activity, ChatRecord, Fork};
+use crate::list::chat::Fill;
+use event::Event;
+use tokens::TokenCount;
+
+pub trait Agent: Send + Sync {
+    /// The short name in a `ChatId`; it never changes and has no colon.
+    fn name(&self) -> &'static str;
+
+    /// The name the user knows.
+    fn shown_name(&self) -> &'static str;
+
+    /// Starts reading what changed, on a thread of its own, unless that was
+    /// done a moment ago. Never waits. Nothing is read before the first
+    /// call.
+    fn read_soon(self: Arc<Self>);
+
+    /// Reads the chats on this thread and waits for it, for a command that
+    /// runs once.
+    fn read_now(&self);
+
+    /// Ends a read that runs now, and starts none any more.
+    fn stop(&self) {}
+
+    /// The chats as read last, without archived ones.
+    fn chats(&self, now: u64) -> Vec<AgentChat>;
+
+    /// The chats, archived ones too, whose id `wanted` picks.
+    fn find(&self, wanted: &dyn Fn(&str) -> bool, now: u64) -> Vec<AgentChat>;
+
+    /// The chats the deck shows now. A tool whose chats are costly to read
+    /// reads the last turns, replies and jobs of these only.
+    fn watch(&self, _ids: &[&str]) {}
+
+    /// Whether this is the id of a chat the tool keeps on this machine. When
+    /// it is, and `find` does not have it, the chat is gone.
+    fn is_here(&self, _id: &str) -> bool {
+        true
+    }
+
+    /// The chat with this session id. Hook events and counted tokens name a
+    /// chat by its session.
+    fn chat_of(&self, session: &str) -> Option<String>;
+
+    /// The chat's finished replies, oldest first.
+    fn replies(&self, _id: &str) -> Option<Arc<Vec<Reply>>> {
+        None
+    }
+
+    /// The ssh commands the chat ran in the last week, oldest first.
+    fn launches(&self, _id: &str) -> Option<Arc<Vec<Launch>>> {
+        None
+    }
+
+    /// Counts the tokens the chats used, weighed by price, while it is held.
+    fn tokens(&self) -> Option<Arc<dyn TokenCount>> {
+        None
+    }
+
+    /// A model's id without what all of the tool's models start with.
+    fn short_model<'a>(&self, model: &'a str) -> &'a str {
+        model
+    }
+
+    /// What the input of the tool's hook says; None for an event the deck
+    /// has no use for.
+    fn event(&self, _input: &str) -> Option<Event> {
+        None
+    }
+
+    /// How the tool's own app shows the chat.
+    fn open(&self, _id: &str) -> Option<Open> {
+        None
+    }
+
+    /// The command that starts a fork of the chat in a terminal. The fork
+    /// gets the session id `new_session` where the tool takes one.
+    fn fork(&self, _fork: &Fork, _new_session: &str) -> Option<Command> {
+        None
+    }
+}
+
+/// One chat: what its files say, and what the agent does in it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AgentChat {
+    pub record: ChatRecord,
+    pub told: Told,
+}
+
+/// What an agent tells about a chat beyond its record. The default says
+/// "not known" to all of it. Times are Unix ms.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Told {
+    pub activity: Activity,
+    /// The last turn; None when it was not read.
+    pub last: Option<Last>,
+    /// The user's last message.
+    pub asked_at: Option<u64>,
+    /// When a turn last started or ended.
+    pub turned_at: Option<u64>,
+    /// When the agent's own app last had the chat in front.
+    pub focused_at: Option<u64>,
+    pub context: Option<Fill>,
+    /// None when the chat cannot be forked in a terminal.
+    pub fork: Option<Fork>,
+}
+
+/// How a chat is shown. The engine only says it; the app does it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Open {
+    /// A link the system opens.
+    Link(String),
+    /// A command to run in a terminal.
+    Run(Command),
+}
+
+/// A command line, in parts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Command {
+    /// The program's name without a folder or an ending.
+    pub program: String,
+    pub args: Vec<String>,
+    /// The folder it runs in.
+    pub folder: Option<String>,
+}

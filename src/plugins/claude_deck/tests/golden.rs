@@ -6,13 +6,15 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
+use std::sync::Arc;
+
+use deck_engine::agent::{Agent, AgentChat};
+use deck_engine::claude::{Claude, Places};
 use serde_json::json;
 
-use crate::core::claude_jobs::Scan;
-use crate::core::claude_sessions::{self, Session};
-use crate::core::claude_turns::{Tail, Turn};
+use crate::core::agents::Pc;
 use crate::core::claude_windows::ChatWindow;
-use crate::plugins::claude_deck::data::{self, Sources};
+use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::labels::time_label;
 use crate::plugins::claude_deck::model::{lines, Archived, Line, View};
 use crate::plugins::claude_deck::servers::Aliases;
@@ -269,6 +271,24 @@ fn write(path: &Path, text: &str) {
     std::fs::write(path, text).unwrap();
 }
 
+/// What the adapter tells about the files under `root`, in the order of
+/// `made`: the reader's own order changes from run to run.
+fn read(root: &Path) -> Vec<AgentChat> {
+    let places = Places {
+        app: Some(root.to_path_buf()),
+        projects: Some(root.join("projects")),
+        ..Places::default()
+    };
+    let claude = Claude::new(places, Arc::new(Pc));
+    claude.read_now();
+    let ids: Vec<String> = made().iter().map(|m| format!("local_{}", m.id)).collect();
+    claude.watch(&ids.iter().map(String::as_str).collect::<Vec<_>>());
+    claude.read_transcripts();
+    let mut known = claude.chats(NOW);
+    known.sort_by_key(|chat| ids.iter().position(|id| chat.record.id == *id));
+    known
+}
+
 /// The made-up chats through the real readers: session files and
 /// transcripts on disk.
 fn files_scene(into: &mut String, root: &Path) {
@@ -288,31 +308,16 @@ fn files_scene(into: &mut String, root: &Path) {
             "forkedFromSessionId": chat.parent.map(|p| format!("local_{p}")),
         });
         write(
-            &root.join(format!("sessions/local_{}.json", chat.id)),
+            &root.join(format!("claude-code-sessions/a/b/local_{}.json", chat.id)),
             &file.to_string(),
         );
         let text: String = chat.transcript.iter().map(|l| format!("{l}\n")).collect();
-        write(&root.join(format!("projects/cli-{}.jsonl", chat.id)), &text);
+        write(
+            &root.join(format!("projects/made/cli-{}.jsonl", chat.id)),
+            &text,
+        );
     }
-    let sessions: Vec<Session> = made()
-        .iter()
-        .map(|chat| {
-            let path = root.join(format!("sessions/local_{}.json", chat.id));
-            claude_sessions::parse(&std::fs::read_to_string(path).unwrap()).unwrap()
-        })
-        .collect();
-    let read = |id: &str| {
-        let bytes = std::fs::read(root.join(format!("projects/{id}.jsonl"))).unwrap();
-        let mut scan = Scan::default();
-        let mut tail = Tail::default();
-        scan.feed_with(&bytes, NOW, |line| tail.line(line));
-        (scan, tail)
-    };
-    let jobs = |id: &str| read(id).0.running(NOW);
-    let turn = |id: &str| -> Option<Turn> {
-        let (_, tail) = read(id);
-        (!tail.is_empty()).then(|| tail.turn())
-    };
+    let known = read(root);
     let window = |hwnd, id: &str, waiting: Option<u64>, approval| ChatWindow {
         hwnd,
         session_id: format!("local_{id}"),
@@ -326,22 +331,9 @@ fn files_scene(into: &mut String, root: &Path) {
     ];
     let mut seen = Seen::default();
     seen.note(&windows, 0, NOW - HOUR);
-    let sources = Sources {
-        jobs: &jobs,
-        turn: &turn,
-        windowless: Vec::new(),
-        setting: None,
-    };
     let aliases = Aliases::build(&["rdehome2".to_string()], None);
     let cold_ms = View::default().cold_ms;
-    let (chats, _) = data::chats_from(
-        &sessions,
-        &windows,
-        &seen,
-        &aliases,
-        (NOW, cold_ms),
-        &sources,
-    );
+    let (chats, _) = data::chats_from(&known, (&windows, &[]), &seen, &aliases, (NOW, cold_ms));
     let saved = arrange::arrange(&store::Saved::default(), &chats, NOW, cold_ms);
     let archived = Archived::from([("local_gone".to_string(), "The lost chat".to_string())]);
     both_views(into, "files", &chats, &archived, &saved, &[]);

@@ -11,7 +11,8 @@
 
 use std::sync::{Arc, Mutex, Weak};
 
-use crate::core::claude_sessions;
+use crate::core::agents::engine;
+use crate::core::claude_sessions::now_ms;
 
 use super::super::store::{self, Saved};
 use super::super::window::{commit, DeckUi};
@@ -208,11 +209,12 @@ pub(in crate::plugins::claude_deck) fn disconnect() {
 }
 
 fn known_from_sessions() -> Vec<Known> {
-    claude_sessions::sessions_where(|_| true)
-        .iter()
-        .map(|session| Known {
-            id: session.id.clone(),
-            title: session.title.clone(),
+    engine()
+        .find(|_| true, now_ms())
+        .into_iter()
+        .map(|known| Known {
+            id: known.record.id.to_string(),
+            title: known.record.title,
         })
         .collect()
 }

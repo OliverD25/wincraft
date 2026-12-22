@@ -1,7 +1,7 @@
 //! The ssh commands a Claude Code chat ran, for ClaudeDeck's "Server job":
 //! a job on a homelab server belongs to the PC chat that started it. Read
 //! in the same pass over the transcript as the background jobs
-//! (`claude_jobs`).
+//! (`jobs`).
 //!
 //! From each shell tool call (foreground or `run_in_background`) whose
 //! command runs ssh, this keeps the hosts, the time, the command (cut at
@@ -23,6 +23,7 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
+pub use crate::agent::{Launch, Outcome};
 use crate::claude::turns::words;
 
 /// Calls older than this are dropped: seven days.
@@ -34,44 +35,6 @@ const MOST: usize = 400;
 /// A record longer than this is not read as JSON.
 const MOST_LINE: usize = 512 * 1024;
 const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
-
-/// How a background ssh command ended.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
-    Done,
-    /// It failed, with its exit code when the notice gave one.
-    Failed(Option<i32>),
-    /// The chat or the user stopped it.
-    Stopped,
-}
-
-/// One shell command that ran ssh.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Launch {
-    /// The hosts it runs ssh to, as written.
-    pub hosts: Vec<String>,
-    /// The command, cleaned, at most `COMMAND_CAP` characters.
-    pub command: String,
-    /// When Claude called it, in Unix ms.
-    pub at: Option<u64>,
-    /// Units it started, without `.service`.
-    pub units: Vec<String>,
-    /// The program words of the commands in it.
-    pub words: Vec<String>,
-    /// The program words of the first command it runs on the server.
-    pub remote: Option<String>,
-    pub background: bool,
-    /// A background call that ended: when, and how.
-    pub ended: Option<(Option<u64>, Outcome)>,
-    pub tool_id: String,
-}
-
-impl Launch {
-    /// A background call with no end notice yet.
-    pub fn is_open(&self) -> bool {
-        self.background && self.ended.is_none()
-    }
-}
 
 /// The ssh calls of one chat, kept while its transcript is read.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

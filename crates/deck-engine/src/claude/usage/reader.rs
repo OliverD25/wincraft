@@ -18,7 +18,9 @@ use std::time::{Duration, Instant};
 
 use super::files::{self, Book, BOOK_VERSION};
 use super::state::FileState;
-use super::tally::{self, Span};
+use super::tally;
+use crate::agent::tokens::TokenCount;
+pub use crate::agent::tokens::{Progress, Snapshot};
 use crate::host::Host;
 use crate::time::Slot;
 
@@ -28,24 +30,6 @@ const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 pub const EVERY: Duration = Duration::from_secs(60);
 /// A pass runs only while the numbers were asked for this recently.
 pub const WANTED_FOR: Duration = Duration::from_secs(90);
-
-/// How far the first pass has got.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Progress {
-    pub done: usize,
-    pub total: usize,
-}
-
-/// What the reader knows, for the UI.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Snapshot {
-    /// Today, as a local day number.
-    pub today: i32,
-    pub today_span: Span,
-    pub week: Span,
-    /// While the first pass reads: how far it is.
-    pub counting: Option<Progress>,
-}
 
 /// The summary of a book for today and the 7 days up to today.
 pub fn summary(book: &Book, today: i32) -> Snapshot {
@@ -211,9 +195,11 @@ impl Reader {
         }
         Reader { inner }
     }
+}
 
+impl TokenCount for Reader {
     /// Someone looks at the numbers: passes go on for `WANTED_FOR`.
-    pub fn want(&self) {
+    fn want(&self) {
         // ClaudeDeck calls this every second; the worker needs waking only
         // when it may have slept because nobody wanted the numbers. Half of
         // `WANTED_FOR` leaves room for the worker's clock to read later
@@ -226,7 +212,7 @@ impl Reader {
     }
 
     /// Asks for a pass now, not at the next minute.
-    pub fn now_please(&self) {
+    fn now_please(&self) {
         self.want();
         self.inner.asked_now.store(true, Ordering::SeqCst);
         self.inner.poke();
@@ -234,7 +220,7 @@ impl Reader {
 
     /// The newest summary, without waiting: None while the worker holds
     /// it or before the first one.
-    pub fn latest(&self) -> Option<Arc<Snapshot>> {
+    fn latest(&self) -> Option<Arc<Snapshot>> {
         self.inner.latest.try_lock().ok().and_then(|l| l.clone())
     }
 }

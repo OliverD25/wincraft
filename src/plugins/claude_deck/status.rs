@@ -4,7 +4,7 @@
 //!
 //! The rules, and why (real files read on 2026-11-12):
 //! - **Stopped**: the chat is idle and its transcript's last record is the
-//!   user's stop (`claude_turns::End::Interrupted`).
+//!   user's stop (`End::Interrupted`).
 //! - **Failed**: the chat is idle and its last record is a failed request.
 //! - Both only while the chat is under a day old (fresh or cooling): an old
 //!   stop matters less than how old the chat is, so it stays Idle.
@@ -25,19 +25,18 @@
 
 use std::collections::HashMap;
 
-use crate::core::claude_sessions::{Age, Session};
-use crate::core::claude_turns::{first_sentence, last_question, End, Turn};
+use deck_engine::agent::{AgentChat, End, Last, Told};
+
+use crate::core::claude_sessions::Age;
+use crate::core::claude_turns::{first_sentence, last_question};
 use crate::core::claude_windows::ChatWindow;
 
-use super::labels::{
-    approval_line, tool_doing, FAILED_LINE, LAST, STOPPED_LINE, THINKING, UNKNOWN_LINE,
-};
+use super::labels::{approval_line, FAILED_LINE, LAST, STOPPED_LINE, THINKING, UNKNOWN_LINE};
 use super::model::{Chat, Mark};
 
-/// What is known about a chat beyond its session file.
+/// What ClaudeDeck itself saw of a chat's window.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Evidence<'a> {
-    pub turn: Option<&'a Turn>,
+pub struct Evidence {
     /// Since when ClaudeDeck has watched which window is in front.
     pub watching_since: Option<u64>,
     /// When the chat's window was last seen in front.
@@ -63,9 +62,8 @@ impl Seen {
         }
     }
 
-    pub fn evidence<'a>(&self, session_id: &str, turn: Option<&'a Turn>) -> Evidence<'a> {
+    pub fn evidence(&self, session_id: &str) -> Evidence {
         Evidence {
-            turn,
             watching_since: self.since,
             looked_at: self.looked.get(session_id).copied(),
         }
@@ -73,21 +71,23 @@ impl Seen {
 }
 
 /// The chat with its full status and its words.
-pub fn refine(mut chat: Chat, session: &Session, evidence: &Evidence) -> Chat {
+pub fn refine(mut chat: Chat, known: &AgentChat, evidence: &Evidence) -> Chat {
+    let told = &known.told;
+    let last = told.last.as_ref();
     // The session file can say "idle" in the middle of a turn: the app
     // writes a turn edge when a message sent during the turn is handed to
     // Claude (seen on 2026-11-12). The transcript knows better: a turn whose
     // last record is a message or a tool is still open. Only while the chat
     // was active in the last hour, so a turn cut off by a crash does not
     // show Working for ever.
-    if chat.mark == Mark::Idle(Age::Fresh) && evidence.turn.is_some_and(|turn| open(turn.end)) {
+    if chat.mark == Mark::Idle(Age::Fresh) && last.is_some_and(|last| open(last.end)) {
         chat.mark = Mark::Working;
-        chat.since = session.latest_user;
+        chat.since = told.asked_at;
     }
     if let Mark::Idle(age) = chat.mark {
         let recent = matches!(age, Age::Fresh | Age::Cooling);
-        let ended = session.last_turn_edge.or(session.last_activity);
-        match evidence.turn.map(|turn| turn.end) {
+        let ended = told.turned_at.or(known.record.last_activity);
+        match last.map(|last| last.end) {
             Some(End::Interrupted) if recent => {
                 chat.mark = Mark::Stopped;
                 chat.since = ended;
@@ -96,15 +96,15 @@ pub fn refine(mut chat: Chat, session: &Session, evidence: &Evidence) -> Chat {
                 chat.mark = Mark::Failed;
                 chat.since = ended;
             }
-            Some(End::Replied) | None if not_seen(session, evidence) => {
+            Some(End::Replied) | None if not_seen(told, evidence) => {
                 chat.mark = Mark::DoneNotSeen;
-                chat.since = session.last_turn_edge;
+                chat.since = told.turned_at;
             }
             _ => {}
         }
     }
-    chat.text = line_text(chat.mark, evidence.turn);
-    chat.full = full_text(chat.mark, evidence.turn);
+    chat.text = line_text(chat.mark, last);
+    chat.full = full_text(chat.mark, last);
     chat
 }
 
@@ -115,38 +115,35 @@ fn open(end: End) -> bool {
 
 /// The turn ended while ClaudeDeck watched, and the user has not had the
 /// chat in front since.
-fn not_seen(session: &Session, evidence: &Evidence) -> bool {
-    let (Some(end), Some(watching)) = (session.last_turn_edge, evidence.watching_since) else {
+fn not_seen(told: &Told, evidence: &Evidence) -> bool {
+    let (Some(end), Some(watching)) = (told.turned_at, evidence.watching_since) else {
         return false;
     };
     end >= watching
-        && session
-            .lineage
-            .last_focused
-            .is_none_or(|focused| focused < end)
+        && told.focused_at.is_none_or(|focused| focused < end)
         && evidence.looked_at.is_none_or(|looked| looked < end)
 }
 
-fn text(turn: Option<&Turn>) -> Option<&str> {
+fn text(turn: Option<&Last>) -> Option<&str> {
     turn.and_then(|turn| turn.text.as_deref())
 }
 
-fn last(turn: Option<&Turn>) -> Option<String> {
+fn last(turn: Option<&Last>) -> Option<String> {
     text(turn)
         .map(first_sentence)
         .filter(|sentence| !sentence.is_empty())
 }
 
 /// The one line under the name.
-pub fn line_text(mark: Mark, turn: Option<&Turn>) -> Option<String> {
+pub fn line_text(mark: Mark, turn: Option<&Last>) -> Option<String> {
     match mark {
-        Mark::NeedsApproval => Some(approval_line(turn.and_then(|t| t.tool.as_deref()))),
+        Mark::NeedsApproval => Some(approval_line(turn.and_then(|t| t.tool.as_ref()))),
         Mark::AsksYou => turn
             .and_then(|t| t.question.clone())
             .or_else(|| text(turn).and_then(last_question))
             .or_else(|| last(turn)),
         Mark::Working => turn.map(|turn| match (turn.end, &turn.tool) {
-            (End::ToolCalled, Some(tool)) => tool_doing(tool),
+            (End::ToolCalled, Some(tool)) => tool.doing.clone(),
             _ => THINKING.to_string(),
         }),
         Mark::DoneNotSeen => last(turn),
@@ -162,7 +159,7 @@ pub fn line_text(mark: Mark, turn: Option<&Turn>) -> Option<String> {
 }
 
 /// The hover panel's text: the full question, else the last result.
-pub fn full_text(mark: Mark, turn: Option<&Turn>) -> Option<String> {
+pub fn full_text(mark: Mark, turn: Option<&Last>) -> Option<String> {
     match mark {
         Mark::Unknown => None,
         Mark::AsksYou | Mark::NeedsApproval => turn

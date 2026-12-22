@@ -14,12 +14,11 @@ pub mod load;
 pub mod publish;
 pub mod text;
 
-use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::core::claude_jobs;
+use deck_engine::engine::Engine;
+
 use crate::core::claude_launches::Launch;
-use crate::core::claude_sessions::Session;
 use crate::plugins::claude_deck::model::{Chat, Mark};
 
 use super::Deck;
@@ -27,23 +26,15 @@ use super::Deck;
 /// Links the servers' jobs to the PC chats, asks the readers about the
 /// units the chats started, and marks the chats. Called each time the
 /// list is built.
-pub fn refresh(deck: &mut Deck, chats: &mut [Chat], sessions: &[Session], now: u64) {
+pub fn refresh(deck: &mut Deck, chats: &mut [Chat], engine: &Engine, now: u64) {
     if !deck.is_on() {
         deck.jobs.clear();
         crate::core::server_jobs::clear();
         return;
     }
-    let cli: HashMap<&str, &str> = sessions
-        .iter()
-        .map(|session| (session.id.as_str(), session.cli_session_id.as_str()))
-        .collect();
     let launches: Vec<Arc<Vec<Launch>>> = chats
         .iter()
-        .map(|chat| {
-            cli.get(chat.id.key())
-                .and_then(|id| claude_jobs::launches(id))
-                .unwrap_or_default()
-        })
+        .map(|chat| engine.launches(&chat.id).unwrap_or_default())
         .collect();
     let pc: Vec<PcChat> = chats
         .iter()

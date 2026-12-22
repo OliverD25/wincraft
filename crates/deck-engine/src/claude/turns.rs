@@ -1,6 +1,6 @@
 //! How a Claude Code chat's last turn ended, and the last thing Claude
 //! said in it, for ClaudeDeck's statuses and its line of text. Read from
-//! the same transcript as the background jobs (`claude_jobs`), in the same
+//! the same transcript as the background jobs (`jobs`), in the same
 //! pass, so nothing is read twice.
 //!
 //! What was learned from real transcripts (2026-11-12):
@@ -29,6 +29,7 @@ pub mod context;
 mod replies;
 pub mod ssh;
 pub mod words;
+pub use crate::agent::{End, SshCall};
 pub use context::Context;
 pub use replies::{Replies, Reply};
 pub use words::{first_sentence, last_question};
@@ -45,31 +46,11 @@ const ASSISTANT_TYPE_WITHIN: usize = 3000;
 const MOST_TEXT_LINE: usize = 512 * 1024;
 
 const INTERRUPTED: &str = "[Request interrupted by user";
-const QUESTION_TOOL: &str = "AskUserQuestion";
+pub(super) const QUESTION_TOOL: &str = "AskUserQuestion";
 /// The tools that run a shell command.
 const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
 /// How much of an ssh command is kept to show.
 pub const COMMAND_CAP: usize = 120;
-
-/// How the chat's last record leaves the turn.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum End {
-    /// Nothing read yet, or no record of a known shape.
-    #[default]
-    Unknown,
-    /// The user sent a message; Claude has not answered yet.
-    UserMessage,
-    /// Claude answered with text and called no tool.
-    Replied,
-    /// Claude called a tool whose result has not come back.
-    ToolCalled,
-    /// A tool's result came back; Claude goes on.
-    ToolDone,
-    /// The user stopped the turn.
-    Interrupted,
-    /// The request failed (an API error).
-    Failed,
-}
 
 /// What ClaudeDeck needs of the last turn.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -112,17 +93,6 @@ impl Turn {
             .then_some(self.newest_at)
             .flatten()
     }
-}
-
-/// A shell command that runs ssh and that the chat waits on.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SshCall {
-    /// The hosts it runs ssh to, as written, in order.
-    pub hosts: Vec<String>,
-    /// The command, cleaned, at most `COMMAND_CAP` characters.
-    pub command: String,
-    /// When Claude called it, in Unix ms.
-    pub at: Option<u64>,
 }
 
 /// The chat's last records, kept while the transcript is read. Only the

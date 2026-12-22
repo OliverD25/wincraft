@@ -66,7 +66,7 @@ impl Drop for Scratch {
     }
 }
 
-const GO_ON: AtomicBool = AtomicBool::new(false);
+static GO_ON: AtomicBool = AtomicBool::new(false);
 
 #[test]
 fn only_wanted_chats_are_read_and_a_chat_no_longer_wanted_is_forgotten() {

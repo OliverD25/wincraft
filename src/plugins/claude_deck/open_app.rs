@@ -8,6 +8,9 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use deck_engine::agent::Open;
+
+use crate::core::agents::engine;
 use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest, Prompt};
 use crate::core::{claude_app, host, window_names};
 
@@ -51,7 +54,7 @@ pub(crate) enum OpenWay {
 pub(crate) fn open_way(window: Option<isize>, id: &str) -> OpenWay {
     match window {
         Some(window) => OpenWay::Window(window),
-        None if claude_app::chat_link(id).is_some() => OpenWay::Link,
+        None if matches!(engine().open(&id.into()), Some(Open::Link(_))) => OpenWay::Link,
         None => OpenWay::NoLink,
     }
 }

@@ -13,16 +13,23 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 /// The short name of this agent in a `ChatId`.
 pub const AGENT: &str = "claude-code";
 
+mod adapter;
+mod hook;
 pub mod jobs;
 pub mod launches;
+mod links;
 pub mod sessions;
 mod setting;
 #[cfg(test)]
 mod tests;
+mod tools;
 pub mod transcript;
 pub mod transcripts;
 pub mod turns;
 pub mod usage;
+
+pub use adapter::told;
+pub use links::chat_link;
 
 use crate::host::Host;
 use sessions::files::SessionFiles;
@@ -89,6 +96,12 @@ impl Claude {
     /// The sessions read last, archived ones too, that `wanted` picks.
     pub fn sessions_where(&self, wanted: impl Fn(&Session) -> bool) -> Vec<Session> {
         self.files.sessions_where(wanted)
+    }
+
+    /// The `cliSessionId` of the chat with this session id, which names its
+    /// transcript. None when the chat is not known or has none yet.
+    fn cli_of(&self, id: &str) -> Option<String> {
+        self.files.cli_of(id)
     }
 
     /// Starts reading the files again on a thread of its own, unless a read

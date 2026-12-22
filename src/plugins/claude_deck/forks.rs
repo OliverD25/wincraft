@@ -11,6 +11,8 @@ use windows_sys::Win32::Security::Cryptography::{
     BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
 };
 
+use deck_engine::agent::Last;
+
 use crate::core::claude_sessions::{self, Age};
 use crate::core::claude_turns::End;
 use crate::core::{config, instance, windows_list};
@@ -261,8 +263,9 @@ fn row(
         (None, Some(transcript)) => {
             chat.mark = mark_of(&transcript, cold_ms);
             chat.since = Some(now.saturating_sub(transcript.quiet_ms));
-            chat.text = line_text(chat.mark, Some(&transcript.parsed.turn));
-            chat.full = full_text(chat.mark, Some(&transcript.parsed.turn));
+            let last = Last::from(transcript.parsed.turn);
+            chat.text = line_text(chat.mark, Some(&last));
+            chat.full = full_text(chat.mark, Some(&last));
             if let Some(title) = transcript.parsed.title {
                 chat.title = title;
             }

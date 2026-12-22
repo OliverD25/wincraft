@@ -1,79 +1,51 @@
-//! The chats ClaudeDeck lists, built from what the readers read last: the
-//! session files, the open windows, the background jobs and the last turn
-//! of each transcript; and which of them wait on a listed server.
+//! The chats ClaudeDeck lists, built from what the agents tell (the
+//! engine) and the open windows; and which of them wait on a listed server.
 
 use std::collections::HashSet;
 
-use crate::core::claude_jobs;
-use crate::core::claude_sessions::{self, Session};
-use crate::core::claude_turns::{context::compact_setting, Turn};
+use deck_engine::agent::{AgentChat, Last};
+use deck_engine::time::now_ms;
+
+use crate::core::agents::engine;
 use crate::core::claude_windows::{self, ChatWindow};
 
-use super::context;
 use super::model::{self, Archived, Chat, Mark};
 use super::servers::{self, Aliases, Wait};
 use super::status::{self, Seen};
 
-/// What the chats are built from besides their sessions and windows: the
-/// readers' caches, passed in so a test can give its own.
-pub struct Sources<'a> {
-    /// The running background jobs of a `cliSessionId`.
-    pub jobs: &'a dyn Fn(&str) -> (usize, Option<u64>),
-    /// The last turn of a `cliSessionId`.
-    pub turn: &'a dyn Fn(&str) -> Option<Turn>,
-    /// Chats that wait but have no window of their own.
-    pub windowless: Vec<ChatWindow>,
-    /// The user's compaction setting.
-    pub setting: Option<u64>,
-}
-
 /// The chats, and the waits on servers among them. An idle chat's age
-/// follows the cold time `cold_ms`.
+/// follows the cold time, the second of `times`.
 pub fn chats(
-    sessions: &[Session],
+    known: &[AgentChat],
     windows: &[ChatWindow],
     seen: &Seen,
     aliases: &Aliases,
     times: (u64, u64),
 ) -> (Vec<Chat>, Vec<Wait>) {
-    let sources = Sources {
-        jobs: &|id| claude_jobs::running(id, times.0),
-        turn: &claude_jobs::turn,
-        windowless: claude_windows::waits(),
-        setting: compact_setting(),
-    };
-    chats_from(sessions, windows, seen, aliases, times, &sources)
+    let windowless = claude_windows::waits();
+    chats_from(known, (windows, &windowless), seen, aliases, times)
 }
 
-/// `chats`, from the given sources.
+/// `chats`, with the chats that wait but have no window of their own given
+/// after the open windows.
 pub fn chats_from(
-    sessions: &[Session],
-    windows: &[ChatWindow],
+    known: &[AgentChat],
+    (windows, windowless): (&[ChatWindow], &[ChatWindow]),
     seen: &Seen,
     aliases: &Aliases,
-    (now, cold_ms): (u64, u64),
-    sources: &Sources,
+    times: (u64, u64),
 ) -> (Vec<Chat>, Vec<Wait>) {
     let mut waits = Vec::new();
-    let chats = sessions
+    let chats = known
         .iter()
-        .map(|session| {
-            let window = claude_windows::of(windows, &session.id);
-            let jobs = (sources.jobs)(&session.cli_session_id);
-            let turn = (sources.turn)(&session.cli_session_id);
-            let wait = window.or_else(|| claude_windows::of(&sources.windowless, &session.id));
-            let transcript = turn.as_ref().map(Turn::transcript).unwrap_or_default();
-            let mut chat = model::chat_after(session, wait, jobs, (now, cold_ms), transcript);
+        .map(|known| {
+            let id = known.record.id.key();
+            let window = claude_windows::of(windows, id);
+            let wait = window.or_else(|| claude_windows::of(windowless, id));
+            let mut chat = model::chat_of(known, wait, times);
             chat.window = window.map(|w| w.hwnd.into());
-            chat.context = turn.as_ref().and_then(|turn| {
-                context::fill(
-                    &turn.context,
-                    sources.setting,
-                    session.lineage.model.as_deref(),
-                )
-            });
-            let chat = status::refine(chat, session, &seen.evidence(&session.id, turn.as_ref()));
-            waits_on_server(chat, turn.as_ref(), aliases, &mut waits)
+            let chat = status::refine(chat, known, &seen.evidence(id));
+            waits_on_server(chat, known.told.last.as_ref(), aliases, &mut waits)
         })
         .collect();
     (chats, waits)
@@ -84,17 +56,17 @@ pub fn chats_from(
 /// still needs approval: that is more urgent.
 pub fn waits_on_server(
     mut chat: Chat,
-    turn: Option<&Turn>,
+    last: Option<&Last>,
     aliases: &Aliases,
     waits: &mut Vec<Wait>,
 ) -> Chat {
     if chat.mark != Mark::Working {
         return chat;
     }
-    let Some(server) = servers::waits_on(turn, aliases) else {
+    let Some(server) = servers::waits_on(last, aliases) else {
         return chat;
     };
-    let Some(ssh) = turn.and_then(|turn| turn.ssh.as_ref()) else {
+    let Some(ssh) = last.and_then(|last| last.ssh.as_ref()) else {
         return chat;
     };
     chat.mark = Mark::WaitsOnServer;
@@ -122,8 +94,9 @@ pub fn archived(chats: &[Chat]) -> Archived {
     if missing.is_empty() {
         return Archived::new();
     }
-    claude_sessions::sessions_where(|session| missing.contains(session.id.as_str()))
+    engine()
+        .find(|id| missing.contains(id), now_ms())
         .into_iter()
-        .map(|session| (session.id, session.title))
+        .map(|known| (known.record.id.to_string(), known.record.title))
         .collect()
 }

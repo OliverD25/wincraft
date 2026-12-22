@@ -25,6 +25,8 @@ struct Cache {
     /// The sessions of `files` without archived ones, built once per read
     /// that changed something, so callers share it instead of cloning.
     live: Arc<Vec<Session>>,
+    /// The `cliSessionId` of each session that has one, by session id.
+    cli: HashMap<String, String>,
     popouts: Arc<Vec<Popout>>,
     /// The host's uptime at the end of the last read.
     read_at: Option<Duration>,
@@ -58,6 +60,11 @@ impl SessionFiles {
             .filter(|session| wanted(session))
             .cloned()
             .collect()
+    }
+
+    /// The `cliSessionId` of a session, archived ones too.
+    pub fn cli_of(&self, id: &str) -> Option<String> {
+        self.cache().cli.get(id).cloned()
     }
 
     /// The last read is younger than `READ_EVERY`.
@@ -117,6 +124,13 @@ impl SessionFiles {
                     .filter(|session| !session.archived)
                     .collect(),
             );
+            cache.cli = cache
+                .files
+                .values()
+                .filter_map(|(_, session)| session.as_ref())
+                .filter(|session| !session.cli_session_id.is_empty())
+                .map(|session| (session.id.clone(), session.cli_session_id.clone()))
+                .collect();
         }
         cache.popouts = Arc::new(popouts);
         cache.read_at = Some(host.uptime());

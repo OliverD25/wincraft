@@ -9,12 +9,11 @@ use std::time::Duration;
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
+pub use deck_engine::claude::chat_link;
+
 use super::{app_windows, poll, HOME_TITLE};
 use crate::core::{instance, wide, window_actions, windows_list};
 
-const PREFIX: &str = "local_";
-/// The most characters the app accepts after the prefix.
-const MOST_AFTER_PREFIX: usize = 64;
 /// How long the home window gets to show before it is brought forward.
 const FORWARD_WAIT: Duration = Duration::from_secs(3);
 const FORWARD_STEP: Duration = Duration::from_millis(150);
@@ -41,16 +40,6 @@ fn note_home(hwnd: isize, id: &str) {
         };
         *home = Some((hwnd, id.to_string()));
     }
-}
-
-/// The link for a desktop chat id, or `None` when the app would not take it
-/// (it accepts `local_` and 1 to 64 letters, digits or dashes).
-pub fn chat_link(id: &str) -> Option<String> {
-    let rest = id.strip_prefix(PREFIX)?;
-    let fine = !rest.is_empty()
-        && rest.len() <= MOST_AFTER_PREFIX
-        && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    fine.then(|| format!("claude://code/continue?session={id}"))
 }
 
 /// Makes the app's main window show this chat. Returns false when the id has
@@ -131,24 +120,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_local_id_gets_a_link() {
-        assert_eq!(
-            chat_link("local_a1b2-C3").as_deref(),
-            Some("claude://code/continue?session=local_a1b2-C3")
-        );
-    }
-
-    #[test]
-    fn other_ids_get_none() {
-        assert_eq!(chat_link(""), None);
-        assert_eq!(chat_link("local_"), None);
-        assert_eq!(chat_link("3f2a9c1e-7b64-4d0a-9e51-0c8d2b7a6f10"), None);
-        for bad in ["local_a&b", "local_a b", "local_a/b", "local_a_b"] {
-            assert_eq!(chat_link(bad), None, "{bad}");
-        }
-    }
-
-    #[test]
     fn a_new_link_keeps_the_main_window_found_before() {
         note_home(0, "local_a");
         note_home(42, "local_a");
@@ -156,11 +127,5 @@ mod tests {
         assert_eq!(home_chat(), Some((42, "local_b".to_string())));
         note_home(43, "local_c");
         assert_eq!(home_chat(), Some((43, "local_c".to_string())));
-    }
-
-    #[test]
-    fn the_length_limit_is_64_after_the_prefix() {
-        assert!(chat_link(&format!("local_{}", "a".repeat(64))).is_some());
-        assert!(chat_link(&format!("local_{}", "a".repeat(65))).is_none());
     }
 }

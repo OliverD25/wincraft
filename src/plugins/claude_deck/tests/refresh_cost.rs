@@ -5,14 +5,18 @@
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
 use serde_json::json;
 
+use deck_engine::chats::ChatId;
 use deck_engine::claude::usage::{files::Book, reader::pass};
+use deck_engine::claude::{Claude, Places};
+use deck_engine::engine::Engine;
 
-use crate::core::claude_usage;
-use crate::core::{agents::claude, claude_jobs, claude_sessions};
+use crate::core::agents::Pc;
+use crate::core::{claude_sessions, claude_usage};
 use crate::plugins::claude_deck::data;
 use crate::plugins::claude_deck::servers::Aliases;
 use crate::plugins::claude_deck::status::Seen;
@@ -95,27 +99,39 @@ fn refresh_cost() {
         std::env::temp_dir().join(format!("wincraft-refresh-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     make(&root);
-    std::env::set_var("APPDATA", &root);
-    std::env::set_var("USERPROFILE", &root);
-    std::env::remove_var("CLAUDE_CONFIG_DIR");
-    let wanted: Vec<String> = (0..CHATS).map(|chat| format!("cli-{chat}")).collect();
+    let projects = root.join(".claude/projects");
+    let claude = Arc::new(Claude::new(
+        Places {
+            app: Some(root.join("Claude")),
+            projects: Some(projects.clone()),
+            settings: Some(root.join(".claude/settings.json")),
+            book: None,
+        },
+        Arc::new(Pc),
+    ));
+    let engine = Engine::new(vec![claude.clone()]);
+    let shown: Vec<ChatId> = (0..CHATS)
+        .map(|chat| format!("local_{chat}").into())
+        .collect();
     let aliases = Aliases::build(&["rdehome2".to_string()], None);
     let seen = Seen::default();
     let build = || {
-        let (sessions, _) = claude_sessions::sessions();
         let times = (claude_sessions::now_ms(), COLD_MS);
-        data::chats(&sessions, &[], &seen, &aliases, times).0.len()
+        let known = engine.chats(times.0);
+        data::chats(&known, &[], &seen, &aliases, times).0.len()
     };
     let read = || {
-        claude_sessions::read_now();
-        claude().read_transcripts();
+        engine.read_now();
+        claude.read_transcripts();
     };
-    claude_jobs::want_for_deck(wanted);
+    // Which transcripts are read follows from the session files.
     let began = Instant::now();
+    engine.read_now();
+    engine.watch(&shown);
     read();
     assert_eq!(build(), CHATS);
     let first = millis(began);
-    assert!(claude_jobs::turn("cli-0").is_some());
+    assert!(engine.replies(&shown[0]).is_some());
     let quiet = middle(41, || {
         read();
         build();
@@ -123,8 +139,6 @@ fn refresh_cost() {
     let built = middle(201, || {
         build();
     });
-    claude_jobs::want_for_deck(Vec::new());
-    let projects = root.join(".claude/projects");
     let count = middle(5, || {
         let mut book = Book::default();
         pass(

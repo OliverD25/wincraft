@@ -3,6 +3,9 @@
 
 use std::collections::BTreeSet;
 
+use deck_engine::agent::AgentChat;
+use deck_engine::claude::told;
+
 use crate::plugins::claude_deck::arrange::*;
 use crate::plugins::claude_deck::store::*;
 
@@ -97,6 +100,21 @@ fn session(id: &str) -> Session {
         },
         ..Session::default()
     }
+}
+
+/// The chat a session of the Claude app gives, with its window (if open)
+/// and its running jobs, before its transcript is read.
+fn chat_of(
+    session: &Session,
+    window: Option<&ChatWindow>,
+    jobs: (usize, Option<u64>),
+    times: (u64, u64),
+) -> Chat {
+    let known = AgentChat {
+        record: session.record(),
+        told: told(session, None, jobs, None, times.0),
+    };
+    crate::plugins::claude_deck::model::chat_of(&known, window, times)
 }
 
 /// A saved arrangement with only this chat's forks folded.

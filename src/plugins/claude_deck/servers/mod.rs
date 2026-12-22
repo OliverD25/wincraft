@@ -22,7 +22,8 @@ pub mod view;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use crate::core::claude_turns::Turn;
+use deck_engine::agent::Last;
+
 use crate::plugins::claude_deck::window::Pick;
 
 pub use aliases::{group_name, parse_servers, Aliases};
@@ -41,8 +42,8 @@ pub struct Wait {
 }
 
 /// The listed server a chat's open foreground ssh command runs to.
-pub fn waits_on<'a>(turn: Option<&Turn>, aliases: &'a Aliases) -> Option<&'a str> {
-    let ssh = turn?.ssh.as_ref()?;
+pub fn waits_on<'a>(last: Option<&Last>, aliases: &'a Aliases) -> Option<&'a str> {
+    let ssh = last?.ssh.as_ref()?;
     ssh.hosts.iter().find_map(|host| aliases.server_of(host))
 }
 

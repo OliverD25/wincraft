@@ -10,8 +10,10 @@
 #![forbid(unsafe_code)]
 
 pub mod age;
+pub mod agent;
 pub mod chats;
 pub mod claude;
+pub mod engine;
 pub mod files;
 pub mod fuzzy;
 pub mod host;

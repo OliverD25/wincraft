@@ -1,11 +1,14 @@
-//! Reading the chats into the window's state: the session files, the open
+//! Reading the chats into the window's state: what the agents tell, the open
 //! chat windows, the servers' jobs, the forks and the news. The window
 //! does it while it shows; while ClaudeDeck is hidden in the tray, the
 //! plugin's timer does it on the host thread (`tray_home`).
 
 use std::time::Instant;
 
-use crate::core::{animations, claude_sessions, claude_windows};
+use deck_engine::time::now_ms;
+
+use crate::core::agents::engine;
+use crate::core::{animations, claude_windows};
 
 use super::arrange::arrange;
 use super::data;
@@ -26,12 +29,12 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     state.built = Some(Instant::now());
     state.started.get_or_insert_with(Instant::now);
     state.animate = animations::on();
-    let (sessions, _) = claude_sessions::sessions();
+    let now = now_ms();
+    let known = engine().chats(now);
     let windows = claude_windows::latest();
-    let now = claude_sessions::now_ms();
     state.seen.note(&windows, claude_windows::foreground(), now);
     let (chats, waits) = data::chats(
-        &sessions,
+        &known,
         &windows,
         &state.seen,
         state.servers.aliases(),
@@ -39,7 +42,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     );
     state.chats = chats;
     state.servers.waits = waits;
-    servers::jobs::refresh(&mut state.servers, &mut state.chats, &sessions, now);
+    servers::jobs::refresh(&mut state.servers, &mut state.chats, engine(), now);
     forks::add_rows(&mut state.chats, now, cold_ms);
     servers::busy::warn_pc(&mut state.chats, &state.servers.views());
     if state.written.is_none() {
@@ -49,13 +52,13 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
         state.writable = writable;
     }
     // Before the first read every kept chat would look deleted.
-    if !sessions.is_empty() {
+    if !known.is_empty() {
         add_kept(state, &windows, (now, cold_ms));
     }
     state.archived = data::archived(&state.chats);
-    news::refresh(state, &sessions, now);
+    news::refresh(state, &known, engine(), now);
     let stats_open = state.news.tab == news::Tab::Stats;
-    state.stats.tick(&sessions, stats_open);
+    state.stats.tick(engine(), stats_open);
     // Before the first read there are no chats yet; arranging then would
     // count every saved chat as gone.
     if !state.chats.is_empty() {
@@ -66,7 +69,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
 }
 
 /// The rows of the kept chats the Claude app archived or no longer has.
-/// The archived sessions are read only when a kept chat is missing.
+/// The archived chats are read only when a kept chat is missing.
 fn add_kept(
     state: &mut DeckUi,
     windows: &[claude_windows::ChatWindow],
@@ -76,7 +79,7 @@ fn add_kept(
     if missing.is_empty() {
         return;
     }
-    let archived = keep::archived_sessions(&missing);
+    let archived = keep::archived_chats(&missing, now);
     let (rows, _) = data::chats(
         &archived,
         windows,

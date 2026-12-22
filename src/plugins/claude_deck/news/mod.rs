@@ -34,8 +34,9 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::claude_jobs;
-use crate::core::claude_sessions::Session;
+use deck_engine::agent::AgentChat;
+use deck_engine::engine::Engine;
+
 use crate::core::config;
 
 use super::window::{listed, DeckUi};
@@ -349,21 +350,21 @@ impl Folds for NewsUi {
 
 /// Builds the News items again from what was read last, and marks the
 /// chats that have an unseen reply. Called with each build of the chats.
-pub fn refresh(state: &mut DeckUi, sessions: &[Session], now: u64) {
+pub fn refresh(state: &mut DeckUi, known: &[AgentChat], engine: &Engine, now: u64) {
     if state.news.marks.is_none() {
         state.news.marks = Some(load(&state.news.file(), now));
     }
     let chats = listed(state);
     let views = state.servers.views();
-    let by_id: HashMap<&str, &Session> = sessions.iter().map(|s| (s.id.as_str(), s)).collect();
+    let by_id: HashMap<&str, &AgentChat> = known.iter().map(|k| (k.record.id.key(), k)).collect();
     let mut kept = Vec::new();
     for chat in &chats {
-        let Some(session) = by_id.get(chat.id.key()) else {
+        let Some(known) = by_id.get(chat.id.key()) else {
             continue;
         };
-        let replies = claude_jobs::replies(&session.cli_session_id).unwrap_or_default();
-        let looked = state.seen.evidence(&chat.id, None).looked_at;
-        let focused = session.lineage.last_focused.max(looked);
+        let replies = engine.replies(&chat.id).unwrap_or_default();
+        let looked = state.seen.evidence(&chat.id).looked_at;
+        let focused = known.told.focused_at.max(looked);
         kept.push((chat, replies, focused));
     }
     let mut sources: Vec<Source> = kept

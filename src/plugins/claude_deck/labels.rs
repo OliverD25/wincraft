@@ -1,5 +1,7 @@
 //! The short texts of a row and the header, in plain words.
 
+use deck_engine::agent::Tool;
+
 use crate::core::claude_sessions;
 
 use super::model::Mark;
@@ -59,11 +61,6 @@ pub fn time_label(since: Option<u64>, now: u64) -> String {
     }
 }
 
-/// The model name without the "claude-" every model starts with.
-pub fn model_label(model: &str) -> &str {
-    model.strip_prefix("claude-").unwrap_or(model)
-}
-
 /// The status in words for the hover panel: "asks you", "done, not seen".
 pub fn status_words(mark: Mark) -> &'static str {
     match mark {
@@ -81,41 +78,10 @@ pub fn status_words(mark: Mark) -> &'static str {
     }
 }
 
-/// What a tool does, in plain words: as the chat does it ("Running a
-/// command") and as a thing to allow ("run a command"). Only the tool's
-/// name is used, never its input.
-fn tool_words(name: &str) -> (String, String) {
-    let pair = |doing: &str, to: &str| (doing.to_string(), to.to_string());
-    match name {
-        "Bash" | "PowerShell" => pair("Running a command", "run a command"),
-        "Read" | "NotebookRead" => pair("Reading a file", "read a file"),
-        "Edit" | "MultiEdit" | "Write" | "NotebookEdit" => pair("Editing a file", "edit a file"),
-        "Grep" | "Glob" => pair("Searching the files", "search the files"),
-        "Agent" | "Task" => pair("Running a subagent", "start a subagent"),
-        "WebFetch" | "WebSearch" => pair("Looking on the web", "look on the web"),
-        "TodoWrite" => pair("Updating its plan", "update its plan"),
-        "Skill" => pair("Using a skill", "use a skill"),
-        "AskUserQuestion" => pair("Asking you", "ask you"),
-        _ if name.starts_with("mcp__") => pair("Using a connector", "use a connector"),
-        _ if !name.is_empty()
-            && name.len() <= 32
-            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
-        {
-            (format!("Using {name}"), format!("use {name}"))
-        }
-        _ => pair("Using a tool", "use a tool"),
-    }
-}
-
-/// "Running a command".
-pub fn tool_doing(name: &str) -> String {
-    tool_words(name).0
-}
-
 /// "Waits for your OK to run a command".
-pub fn approval_line(tool: Option<&str>) -> String {
+pub fn approval_line(tool: Option<&Tool>) -> String {
     match tool {
-        Some(name) => format!("Waits for your OK to {}", tool_words(name).1),
+        Some(tool) => format!("Waits for your OK to {}", tool.to),
         None => "Waits for your OK".to_string(),
     }
 }

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-use crate::core::claude_jobs;
+use crate::core::agents::engine;
 use crate::core::claude_windows;
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
@@ -87,7 +87,7 @@ pub(in crate::plugins::claude_deck) fn forget(state: &mut DeckUi) {
         taskbar::release(state.window);
     }
     claude_windows::set_wanted(false);
-    claude_jobs::want_for_deck(Vec::new());
+    engine().watch(&[]);
     claude_windows::publish(Vec::new());
     commit(state);
     *state = DeckUi {
