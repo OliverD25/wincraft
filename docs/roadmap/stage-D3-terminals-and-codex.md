@@ -19,7 +19,7 @@
 # Plan
 
 Plan level: draft
-Planned: 2026-12-22 · Based on: b0459bd · Refreshed: not yet
+Planned: 2026-12-22 · Based on: b0459bd · Refreshed: 2026-12-22, after D2's adapter (its steps 1 to 5)
 Roadmap: docs/roadmap.md, stage D3. Rules: the `projects-roadmap` skill.
 
 **Before the first task: adjust this plan** (the creator's rule, 2026-12-22:
@@ -47,23 +47,27 @@ One list shows Claude Code and Codex chats, in apps and in terminals.
 
 ## Steps
 
-1. A test on this PC: which processes stand above the hook in Windows Terminal, in the VS Code terminal and in WSL, and whether they lead to the right window and tab. Do this first: the third done-when point depends on it · S
-2. Terminal sessions of Claude Code as rows: found through the hook and the transcript folder, with title, folder and status, and they leave the list when the session ends · M
-3. The hook records the processes above it; `Enter` brings that terminal window to the front, and says so when it cannot find it · M
-4. The Codex adapter: a **Connect to Codex** button (its own backup and undo, as for Claude Code), the events, and the sessions as rows · M
-5. A Codex approval on the answer card, with Allow and Deny · M
-6. A small mark for the agent on each row and a filter. The agent picks one of 2-3 options and saves pictures for the creator, who can change it (decided 2026-12-22) · S
-7. Docs, a user story, and a test task for the creator · S
+Facts for every step: [facts-terminals-and-codex.md](../fleet/facts-terminals-and-codex.md).
+
+1. ✅ The measurements (2026-12-22): a hook can find its Windows Terminal window, a Codex approval can be allowed or denied from outside, and a killed session sends no end · S
+2. The Codex adapter in the engine (`crates/deck-engine/src/codex`): its session files, its hook events, its links and its fork. It can start before D2 ends, because it needs only the adapter trait · M
+3. Terminal sessions of Claude Code as rows. The hook sends the id of the agent's process; a row leaves the list when the session ends or that process is gone · M
+4. `Enter` brings the terminal's window to the front: from the agent's process to its console window, then to the window that owns it. The right tab is a best effort. When no window is found, Fleet says so · M
+5. **Connect to Codex** on the settings page, with its own backup and undo. The command in Codex's file must not start with a quote. The page says that Codex asks once to trust the hook (`/hooks`) · M
+6. A Codex approval on the answer card, with Allow and Deny · M
+7. The agent's name in grey on a row, only when the list has more than one agent, and a filter by agent (options: design/fleet/agent-mark-options.png, my-task 104) · S
+8. Docs, a user story draft, and a test task for the creator · S
 
 ## Open questions
 
-- Can one exact tab of Windows Terminal be brought to the front, or only its window? (default: the window is enough for this stage)
+- Can one exact tab of Windows Terminal be brought to the front, or only its window? (Measured: yes, but only with a trick: a short marker in the tab's title. So the window is promised and the tab is a best effort.)
 - The Codex app's folder is on this PC, but no Codex command and no saved Codex sessions were found. Decided 2026-12-22: install the official Codex command for this user and run a few tiny test sessions in an empty folder, with the sign-in that is there. The terminal comes first.
-- Does the Codex app run the same hooks as the command? To check in step 4.
+- Does the Codex app run the same hooks as the command? Not measured; to check in step 5.
 
 <details>
 <summary>History (click to open)</summary>
 
 - 2026-12-22 · planned as draft
+- 2026-12-22 · adjusted: the measured facts, the Codex adapter first, the end of a session by its process
 
 </details>
