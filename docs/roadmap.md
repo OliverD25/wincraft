@@ -210,7 +210,7 @@ Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals
 
 ## Stage D9: One name: Fleet
 
-Status: planned (planned 2026-12-22; runs after D8's maximize button and before D8's two-part window)
+Status: planned (planned 2026-12-22; released the same day in WinCraft 0.30.0 and Fleet 0.4.0; my-task 115 and one picture link are left)
 Size: M
 Goal: the old name ClaudeDeck is gone from everything in use, and nobody loses a group, a note, an icon or a hotkey.
 Scope:
@@ -221,10 +221,10 @@ Scope:
 - old records stay as they are; typing "claudedeck" still finds Fleet
 Done when:
 - the creator's groups, icons, notes, favorites, hotkeys and window place are the same after the update, in WinCraft and in Fleet
-- a failed update followed by a good one loses nothing
-- an old agent command such as `claude_deck.open` still works
-- the check passes and runs before each release
-- the website, both GitHub pages and the design no longer show the old name
+- ✅ a failed update followed by a good one loses nothing (met 2026-12-22: src/core/renamed/tests.rs, and a trial with copies of real files)
+- ✅ an old agent command such as `claude_deck.open` still works (met 2026-12-22: src/core/renamed/tests.rs)
+- ✅ the check passes and runs before each release (met 2026-12-22: tests/one_name.rs)
+- the website, both GitHub pages and the design no longer show the old name (website and design done 2026-12-22; the README of OliverD25/fleet still loads its picture from the old folder)
 Links: plan [roadmap/stage-D9-one-name.md](roadmap/stage-D9-one-name.md)
 
 ## Stage D8: Two-part window
