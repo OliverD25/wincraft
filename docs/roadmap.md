@@ -187,9 +187,9 @@ Scope:
 - a mark that shows which agent a chat belongs to
 - only these two agents until stage D4 is released
 Done when:
-- a terminal session shows working, needs you or done
+- ✅ a terminal session shows working, needs you or done (met 2026-12-22: a real session showed working and done, my-task 107 part A; "needs you" passes with made-up sessions)
 - a Codex approval request shows as "needs approval"
-- `Enter` on a terminal session brings its terminal to the front
+- ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
 Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
 
 ## Stage D9: One name: Fleet

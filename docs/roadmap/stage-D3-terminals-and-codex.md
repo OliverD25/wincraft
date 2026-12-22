@@ -1,7 +1,7 @@
 # Stage D3 'Terminal sessions and Codex'
 
-> **Running** · **0 of 3 points met** · `░░░░░░░░░░` 0%
-> **Now:** all 8 steps are built; the three points wait for a try with real sessions (my-task 107).
+> **Running** · **2 of 3 points met** · `▓▓▓▓▓▓░░░░` 67%
+> **Now:** all 8 steps are built; only a real Codex approval is left (my-task 107, part B).
 > **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
@@ -10,9 +10,9 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| 🟡 | a terminal session shows working, needs you or done | built, passes with made-up sessions; a real one is my-task 107, part A |
+| ✅ | a terminal session shows working, needs you or done | a real session showed working and done (my-task 107 part A, 2026-12-22); "needs you" passes with made-up sessions |
 | 🟡 | a Codex approval request shows as "needs approval" | built, passes with made-up events; a real one is my-task 107, part B |
-| 🟡 | `Enter` on a terminal session brings its terminal to the front | built, the right window and tab were found in tests; a real press is my-task 107 |
+| ✅ | `Enter` on a terminal session brings its terminal to the front | my-task 107 part A, the creator's word (2026-12-22) |
 
 ---
 

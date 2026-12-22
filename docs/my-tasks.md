@@ -15,7 +15,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
-| [107](#t107) | Real terminal sessions and a Codex approval | 15 min | Part A, step 1 |
+| [107](#t107) | A real Codex approval | 10 min | Part B, step 1 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
 ## Waiting
@@ -107,11 +107,11 @@ wrong.
 </details>
 
 <a id="t107"></a>
-### 107. Try real terminal sessions and a real Codex approval (about 15 minutes)
+### 107. Try real terminal sessions and a real Codex approval (about 10 minutes left)
 
-- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: still open, Codex is not connected yet.
-- **You do:** start Claude Code and Codex in a terminal and look at their rows in Fleet.
-- **Next:** Part A, step 1
+- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: part A done; Codex is not connected yet.
+- **You do:** connect Codex, start it in a terminal and answer one approval.
+- **Next:** Part B, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -120,25 +120,7 @@ wrong.
 
 Open Fleet with `Win+Alt+X` first.
 
-**Part A. Claude Code in a terminal** (Ready to test)
-
-- [ ] 1. Press the Windows key, type `Terminal` and press `Enter`. You see: a
-   Windows Terminal window.
-- [ ] 2. Type `claude auth login` and press `Enter`. You see: a sign-in page in
-   your browser.
-- [ ] 3. Finish the sign-in in the browser. You see: the terminal says that you
-   are signed in.
-- [ ] 4. Type `mkdir $env:TEMP\fleet-test; cd $env:TEMP\fleet-test` and press
-   `Enter`. You see: the prompt ends with `fleet-test`.
-- [ ] 5. Type `claude` and press `Enter`. If it asks whether you trust the folder,
-   say yes. You see: Claude Code waits for your text.
-- [ ] 6. Type `Say hello in one line` and press `Enter`. You see: a new row in
-   Fleet with a small terminal icon. It turns while Claude works, then it
-   shows that it is done.
-- [ ] 7. Click the Fleet window, pick that row with `↓` and press `Enter`. You
-   see: the terminal comes to the front.
-- [ ] 8. In the terminal type `/exit` and press `Enter`. You see: the row leaves
-   Fleet within a few seconds.
+- [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
 **Part B. Codex** (Ready to test)
 
@@ -156,7 +138,8 @@ Connect:
 
 Trust the hook:
 
-- [ ] 5. In the terminal of Part A (still in the folder `fleet-test`) type `codex`
+- [ ] 5. In Windows Terminal type
+   `mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex`
    and press `Enter`. You see: Codex starts. It may ask whether you trust the
    folder: say yes. It may also show the new hooks by itself.
 - [ ] 6. Type `/hooks` and press `Enter`. You see: a list with the Fleet or
