@@ -46,7 +46,7 @@ People install Fleet without WinCraft.
 
 ## Steps
 
-1. One "app identity" value (name, exe, mutex, window classes, data folder, update address, version, icon) that the host gets at start. WinCraft uses it first, with no visible change, and is released with it · M
+1. (Started 2026-12-22, before stage D3 ended: it needs nothing from D3, and WinCraft does not change.) One "app identity" value (name, exe, mutex, window classes, data folder, update address, version, icon) that the host gets at start. WinCraft uses it first, with no visible change, and is released with it · M
 2. Move the host, the look and the deck into shared crates. Move the two pieces that other plugins own but the deck needs (the hotkey dialog's check, the notice bar) · M
 3. The Fleet exe: its own crate and icon; only the deck; Settings shows General, Themes, Hotkeys, About and the deck's own page; no palette and no store; one tray icon · M
 4. Both apps on one PC: a marker that says "the deck runs here", and one shared owner of the hook. Fleet wins, and WinCraft's plugin steps back and says so · M
