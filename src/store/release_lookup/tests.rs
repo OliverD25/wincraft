@@ -163,3 +163,12 @@ fn a_releases_page_that_does_not_redirect_is_an_error() {
     server.join().unwrap();
     assert!(matches!(tag, Err(CheckError::Other(_))), "{tag:?}");
 }
+
+#[test]
+fn an_app_with_no_releases_page_yet_has_no_release_and_no_error() {
+    let (base, server) =
+        serve_once("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    let tag = latest_tag_by_redirect(&format!("{base}/releases/latest"));
+    server.join().unwrap();
+    assert_eq!(tag, Ok(None));
+}
