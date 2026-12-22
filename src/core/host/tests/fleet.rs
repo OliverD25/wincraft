@@ -4,6 +4,8 @@
 use super::*;
 use crate::core::app::tests::as_app;
 use crate::plugins::load_active_plugins;
+use crate::search::providers::commands::Commands;
+use crate::search::{Query, SearchProvider};
 use crate::ui::settings::{texts_of, texts_of_plugin};
 
 /// Runs `work` on the host of Fleet, with the real deck marked as on.
@@ -317,20 +319,24 @@ fn wincrafts_list_is_still_found_by_the_names_it_had() {
     let (mut host, _ui) = test_host(Vec::new(), &keyboard, &data);
     host.plugins = boxed_set(load_active_plugins(), &keyboard, &data);
     let snapshot = host.snapshot();
-    let mut router = host.search_router();
     for name in ["fleet", "claudedeck", "deck", "wincraft chats"] {
         let context = crate::search::Context {
             commands: &snapshot.commands,
             ..crate::search::test_context()
         };
-        let found = router.search(Some("!"), name, &context);
+        let query = Query {
+            text: name.to_string(),
+            prefix: Some("!".to_string()),
+            limit: 100,
+        };
+        let titles: Vec<String> = Commands
+            .query(&query, &context)
+            .into_iter()
+            .map(|row| row.title)
+            .collect();
         assert!(
-            found
-                .items
-                .iter()
-                .any(|row| row.title == "Open WinCraft Chats"),
-            "{name}: {:?}",
-            found.items.iter().map(|row| &row.title).collect::<Vec<_>>()
+            titles.iter().any(|title| title == "Open WinCraft Chats"),
+            "{name}: {titles:?}"
         );
         let texts = texts_of(Page::General, name, &snapshot);
         assert!(
