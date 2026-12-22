@@ -17,17 +17,17 @@ const PROJECTS: [(&str, &[Task]); 3] = [
         "acme-shop",
         &[
             (
-                "Paste the Stripe test key",
+                "Paste the Stripe test key (about 2 minutes)",
                 "Ready",
                 "Open the Stripe dashboard, copy the test key and set it for the shop.",
             ),
             (
-                "Try the checkout with a test card",
+                "Try the checkout with a test card (about 5 minutes)",
                 "Wait: the Stripe test key",
                 "Pay for one order with the test card and look at the receipt mail.",
             ),
             (
-                "Choose the shipping partner",
+                "Choose the shipping partner (about 10 minutes)",
                 "Ready",
                 "Two partners fit. Pick the one that delivers on Saturdays.",
             ),
@@ -37,12 +37,12 @@ const PROJECTS: [(&str, &[Task]); 3] = [
         "weather-api",
         &[
             (
-                "Approve the new rate limit",
+                "Approve the new rate limit (about 2 minutes)",
                 "Ready",
                 "Sixty requests a minute for each key. Say yes or give another number.",
             ),
             (
-                "Test the forecast on the phone",
+                "Test the forecast on the phone (about 5 minutes)",
                 "Ready",
                 "Open the demo page on a phone and check that the map loads in two seconds.",
             ),
@@ -51,7 +51,7 @@ const PROJECTS: [(&str, &[Task]); 3] = [
     (
         "invoice-bot",
         &[(
-            "Send ten real invoices to the sample folder",
+            "Send ten real invoices to the sample folder (about 10 minutes)",
             "Ready",
             "The reader needs ten more samples to learn the layout of the new supplier.",
         )],
@@ -62,12 +62,12 @@ const PROJECTS: [(&str, &[Task]); 3] = [
 /// parts: tasks of every kind, and two that wait.
 const MORE: [Task; 6] = [
     (
-        "Look at the new map colours",
+        "Look at the new map colours (about 3 minutes)",
         "Ready",
         "Say which of the two maps reads better.",
     ),
     (
-        "Try the alerts with the sound off",
+        "Try the alerts with the sound off (about 10 minutes)",
         "Ready",
         "Turn the sound off and wait for one alert.",
     ),
@@ -77,17 +77,17 @@ const MORE: [Task; 6] = [
         "The old one runs until the end of the month.",
     ),
     (
-        "Read the two pages about the storage",
+        "Read the two pages about the storage (about 15 minutes)",
         "Ready",
         "They end with one question.",
     ),
     (
-        "Test the forecast in the car",
+        "Test the forecast in the car (about 20 minutes)",
         "Wait: the next release",
         "Open the page in the car's browser.",
     ),
     (
-        "Answer the mail of the map provider",
+        "Answer the mail of the map provider (about 5 minutes)",
         "Ready",
         "They ask how many maps we load a day.",
     ),
@@ -99,7 +99,7 @@ fn root() -> PathBuf {
 
 /// The projects read as the tab reads them, with no file.
 #[cfg(test)]
-pub fn parsed() -> Vec<super::super::tasks::read::Project> {
+pub fn parsed(more: bool) -> Vec<super::super::tasks::read::Project> {
     use super::super::tasks::{parse, read::Project};
     let project = |(name, tasks): (&str, Vec<Task>)| {
         let path = PathBuf::from(format!("C:\\code\\{name}"));
@@ -113,7 +113,7 @@ pub fn parsed() -> Vec<super::super::tasks::read::Project> {
             chat_at: 0,
         }
     };
-    lists(true).into_iter().map(project).collect()
+    lists(more).into_iter().map(project).collect()
 }
 
 fn lists(more: bool) -> Vec<(&'static str, Vec<Task>)> {

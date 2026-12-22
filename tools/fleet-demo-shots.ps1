@@ -1,55 +1,37 @@
 <#
 .SYNOPSIS
-The pictures of Fleet for the product page: invented chats and
-projects, each scene in a light and a dark picture, in marketing\media\fleet.
+The pictures of Fleet for the product page: invented chats and projects, each
+scene in a light and a dark picture, in marketing\media\fleet.
 
 .DESCRIPTION
-Runs tools\scene-shot.ps1 once per scene and mode, in the Fleet app, with the flag
-`--fleet-demo=<scene>` (src\plugins\fleet\demo.rs). The test
-instance reads nothing from the real Claude app, windows or files. Each
-run shows a window for a few seconds and may take the keyboard: run it
-when you are not typing.
+Two tests draw the scenes (demo_page_pictures_light and _dark in
+src\plugins\fleet\tests\pictures.rs), as the Fleet app at 150 %. No window
+opens and nothing is copied from the screen, so you can go on working, and
+nothing of yours can get into a picture. Look at each picture before you
+commit it.
 
-The pictures have the pixel scale of this PC's display (150 % here).
-Exit code: 0 all saved, 1 at least one scene failed.
+Exit code: 0 all saved, 1 the tests failed.
 
 .EXAMPLE
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\fleet-demo-shots.ps1 -Scene answer
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\fleet-demo-shots.ps1
 #>
 [CmdletBinding()]
-param(
-    # parts, half, chats, answer, menu, mini, tasks; none means all.
-    [string[]]$Scene = @('parts', 'half', 'chats', 'answer', 'menu', 'mini', 'tasks'),
-    [string]$Exe
-)
+param()
 
-$ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+$from = Join-Path $repo 'target\shots\page'
 $out = Join-Path $repo 'marketing\media\fleet'
+Push-Location $repo
+try { cargo test --lib demo_page_pictures -- --ignored } finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
 New-Item -ItemType Directory -Force $out | Out-Null
-# The row shows the model name, as the product page says.
-$settings = '{"fleet":{"show_model":true}}'
-$failed = 0
-foreach ($name in ($Scene | ForEach-Object { $_ -split ',' })) {
-    foreach ($mode in 'light', 'dark') {
-        $file = Join-Path $out "$name-$mode.png"
-        $args = @{
-            Scene          = "--fleet-demo=$name"
-            App            = 'fleet'
-            Mode           = $mode
-            Demo           = $true
-            PluginSettings = $settings
-            Out            = $file
-        }
-        if ($Exe) { $args.Exe = $Exe }
-        # Mini mode is a column of marks, 30 px wide before scaling.
-        if ($name -eq 'mini') { $args.MinWidth = 20 }
-        # scene-shot.ps1 points these at its scratch folder and leaves them.
-        $savedData = $env:LOCALAPPDATA
-        $savedInstance = $env:FLEET_INSTANCE
-        try { & (Join-Path $PSScriptRoot 'scene-shot.ps1') @args }
-        finally { $env:LOCALAPPDATA = $savedData; $env:FLEET_INSTANCE = $savedInstance }
-        if ($LASTEXITCODE -ne 0) { Write-Output "FAIL $name $mode (exit $LASTEXITCODE)"; $failed++ }
-    }
+Add-Type -AssemblyName System.Drawing
+# The tests write pictures that are not packed; saving them again packs them.
+Get-ChildItem $from -Filter *.png | ForEach-Object {
+    $picture = [Drawing.Image]::FromFile($_.FullName)
+    $picture.Save((Join-Path $out $_.Name), [Drawing.Imaging.ImageFormat]::Png)
+    "saved $($_.Name) ($($picture.Width)x$($picture.Height))"
+    $picture.Dispose()
 }
-exit $(if ($failed) { 1 } else { 0 })
+exit 0

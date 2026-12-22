@@ -95,7 +95,13 @@ impl Screen {
 
     pub fn frame(&mut self, events: Vec<Event>, mut draw: impl FnMut(&mut Ui)) -> Painted {
         self.time += 0.1;
+        let scale = self.canvas.as_ref().map_or(1.0, |canvas| canvas.scale);
+        let viewport = egui::ViewportInfo {
+            native_pixels_per_point: Some(scale),
+            ..Default::default()
+        };
         let input = egui::RawInput {
+            viewports: std::iter::once((egui::ViewportId::ROOT, viewport)).collect(),
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)),
             time: Some(self.time),
             events,
