@@ -1,8 +1,8 @@
 # Stage D3 'Terminal sessions and Codex'
 
 > **Running** · **2 of 3 points met** · `▓▓▓▓▓▓░░░░` 67%
-> **Now:** all 8 steps are built; only a real Codex approval is left (my-task 107, part B).
-> **Blocked by:** nothing
+> **Now:** all 8 steps are built; a real Codex chat shows no row yet: a bug, found by the creator on 2026-12-22.
+> **Blocked by:** the fix for Codex 0.179 (its chats run in a background service)
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 

@@ -15,7 +15,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [114](#t114) | Fleet full screen: the maximize button | 2 min | step 2, right after 113 |
 | [115](#t115) | Nothing of yours is lost after the rename | 3 min | step 2, after part 7 of 109 |
 | [116](#t116) | The two-part window: the picked chat at the right | 5 min | step 1, right after 115 |
-| [107](#t107) | A real Codex approval | 8 min | Part B, step 5 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1 |
 
 ## Waiting
@@ -23,6 +22,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [107](#t107) | A real Codex approval | the fix: a Codex chat in a terminal shows no row |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -109,9 +109,9 @@ wrong.
 <a id="t107"></a>
 ### 107. Try real terminal sessions and a real Codex approval (about 10 minutes left)
 
-- **State:** Ready to test, on any version from Fleet 0.1.1 on. Checked 2026-12-22: part A done, Codex is connected; its hook is not trusted yet.
+- **State:** Wait: deploy of the fix for Codex rows. Checked 2026-12-22: Codex is connected and trusted, but its chat shows no row.
 - **You do:** connect Codex, start it in a terminal and answer one approval.
-- **Next:** Part B, step 5
+- **Next:** Part B, step 9, after the fix
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -122,7 +122,7 @@ Open Fleet with `Win+Alt+X` first.
 
 - [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
-**Part B. Codex** (Ready to test)
+**Part B. Codex** (Wait: deploy of the fix)
 
 Connect:
 
@@ -130,15 +130,11 @@ Connect:
 
 Trust the hook:
 
-- [ ] 5. In Windows Terminal type
-   `mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex`
-   and press `Enter`. You see: Codex starts. It may ask whether you trust the
-   folder: say yes. It may also show the new hooks by itself.
-- [ ] 6. Type `/hooks` and press `Enter`. You see: a list with the Fleet or
-   WinCraft entries.
-- [ ] 7. Trust each entry whose command ends with `--codex-hook | Write-Output`.
-   You see: they no longer say that they need a review.
-- [ ] 8. Press `Esc` until you are back at Codex's text box.
+- [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
+
+To start Codex again, type in Windows Terminal
+`mkdir -Force $env:TEMPleet-test; cd $env:TEMPleet-test; codex`
+and press `Enter`.
 
 Try it:
 
@@ -185,6 +181,7 @@ you saw.
   need you: the `claude` command in the terminal is signed out, and Codex asks
   a person once to trust a new hook. These are the three open points of the
   roadmap stage "Terminal sessions and Codex" (D3).
+- **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Sent to WinCraft-Fleet.
 - **History:** 2026-12-22: the texts are for the Fleet app. When it is quit, the same steps work in WinCraft, and the balloon says WinCraft.
 
 </details>
