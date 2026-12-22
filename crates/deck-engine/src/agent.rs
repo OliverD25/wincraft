@@ -9,6 +9,8 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
+
 pub mod event;
 pub mod hook;
 pub mod tokens;
@@ -16,6 +18,8 @@ mod turn;
 
 pub use turn::{End, Last, Launch, Outcome, Reply, SshCall, Tool};
 
+use crate::card::approval::Wants;
+use crate::card::form::Question;
 use crate::chats::{Activity, ChatRecord, Fork};
 use crate::hold::Reply as Answer;
 use crate::list::chat::Fill;
@@ -104,6 +108,20 @@ pub trait Agent: Send + Sync {
     /// reads when the user denied it.
     fn answer(&self, _asks: &Asks, _answer: &Answer, _denied: &str) -> Option<String> {
         None
+    }
+
+    /// The questions in the input of a question tool, for the card.
+    fn questions(&self, _input: &Value) -> Vec<Question> {
+        Vec::new()
+    }
+
+    /// What this tool call wants to do, for the card.
+    fn wants(&self, tool: &str, input: &Value) -> Wants {
+        let text = match input {
+            Value::Null => tool.to_string(),
+            input => input.to_string(),
+        };
+        Wants { text, shell: false }
     }
 
     /// How the tool's own app shows the chat.

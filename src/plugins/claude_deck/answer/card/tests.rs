@@ -1,6 +1,7 @@
 //! The answer card's picture: its parts, in every theme, for questions,
 //! several questions, ticks and approvals.
 
+use super::super::held::held;
 use super::super::held::tests_support::{approval_held, question_held};
 use super::*;
 use crate::core::claude_hold::Request;
@@ -171,7 +172,7 @@ fn long_held(count: usize) -> Held {
         }]}),
         ..Request::default()
     };
-    Held::new(&request, ("Long".into(), None), 1000, 120, true).expect("a question")
+    held(&request, ("Long".into(), None), 1000, 120, true).expect("a question")
 }
 
 #[test]

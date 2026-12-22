@@ -17,7 +17,7 @@ use crate::core::{claude_sessions, clock, host, instance};
 
 use super::super::answer::card::{Hit, View};
 use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
-use super::super::answer::held::{End, Held, Press};
+use super::super::answer::held::{held, End, Held, Press};
 use super::super::answer::window::AnswerWindow;
 use super::super::answer::IN_APP_BUTTON;
 use super::super::ClaudeDeck;
@@ -71,7 +71,7 @@ impl ClaudeDeck {
     /// The card and the Waits for you tab use one board.
     pub(in crate::plugins::claude_deck) fn share_answers(&mut self) {
         if let Ok(state) = self.home.state.lock() {
-            self.notice.answers = std::sync::Arc::clone(&state.answers);
+            self.notice.answers = state.answers.clone();
         }
     }
 
@@ -118,8 +118,7 @@ impl ClaudeDeck {
                 let Some(request) = claude_hold::read_request(&dir, &id) else {
                     continue;
                 };
-                let held = Held::new(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON);
-                match held {
+                match held(&request, chat_of(&request), now, hold_s, IN_APP_BUTTON) {
                     Some(held) => {
                         log::info!("Fleet: holds \"{}\" ({id})", held.headline());
                         board.add(held);

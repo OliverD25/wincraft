@@ -1,23 +1,74 @@
 //! Held questions on a scratch folder: answers, first answer wins, the
 //! countdown, and how a hold ends.
 
+use std::sync::Arc;
+
+use serde_json::{json, Value};
+
 use super::*;
-use serde_json::json;
+use crate::agent::AgentChat;
+use crate::card::form::{Opt, Question};
+use crate::host::fake::Fake;
+
+/// A tool whose question input is a list of texts, each with Yes and No.
+struct Plain;
+
+impl Agent for Plain {
+    fn name(&self) -> &'static str {
+        "plain"
+    }
+    fn shown_name(&self) -> &'static str {
+        "Plain"
+    }
+    fn read_soon(self: Arc<Self>) {}
+    fn read_now(&self) {}
+    fn chats(&self, _now: u64) -> Vec<AgentChat> {
+        Vec::new()
+    }
+    fn find(&self, _wanted: &dyn Fn(&str) -> bool, _now: u64) -> Vec<AgentChat> {
+        Vec::new()
+    }
+    fn chat_of(&self, _session: &str) -> Option<String> {
+        None
+    }
+    fn questions(&self, input: &Value) -> Vec<Question> {
+        let option = |label: &str| Opt {
+            label: label.into(),
+            ..Opt::default()
+        };
+        input
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(|text| Question {
+                text: text.into(),
+                options: vec![option("Yes"), option("No")],
+                ..Question::default()
+            })
+            .collect()
+    }
+}
+
+fn hold(request: &Request, chat: (String, Option<String>), now: u64, hold_s: u64) -> Option<Held> {
+    let asked = Asked::of(&Plain, request, true)?;
+    Some(Held::new(request, asked, chat, now, hold_s))
+}
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("wincraft-held-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("deck-engine-held-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-pub fn question_request(id: &str) -> Request {
+fn question_request(id: &str) -> Request {
     Request {
         id: id.to_string(),
         session: "cli-1".to_string(),
         approval: false,
-        tool_name: "AskUserQuestion".to_string(),
-        tool_input: json!({"questions": [{"question": "Go?", "options": [{"label": "Yes"}, {"label": "No"}]}]}),
+        tool_name: "Ask".to_string(),
+        tool_input: json!(["Go?"]),
         cwd: String::new(),
         pid: 1,
         at: 0,
@@ -25,14 +76,13 @@ pub fn question_request(id: &str) -> Request {
 }
 
 fn board_with(dir: &std::path::Path, request: &Request) -> Board {
-    claude_hold::write_request(dir, request).unwrap();
-    let mut board = Board::with_dir(dir.to_path_buf());
-    let held = Held::new(
+    hold::write_request(&Fake::default(), dir, request).unwrap();
+    let mut board = Board::new(dir.to_path_buf());
+    let held = hold(
         request,
         ("Fix the build".into(), Some("app-1".into())),
         1000,
         120,
-        true,
     )
     .unwrap();
     board.add(held);
@@ -41,12 +91,11 @@ fn board_with(dir: &std::path::Path, request: &Request) -> Board {
 
 #[test]
 fn a_held_question_names_its_chat_and_counts_down() {
-    let held = Held::new(
+    let held = hold(
         &question_request("t"),
         ("Fix the build".into(), None),
         1000,
         120,
-        true,
     )
     .unwrap();
     assert_eq!(held.headline(), "Fix the build asks you");
@@ -58,13 +107,13 @@ fn a_held_question_names_its_chat_and_counts_down() {
     let mut approval = question_request("a");
     approval.approval = true;
     approval.tool_name = "Bash".into();
-    approval.tool_input = json!({"command": "ls"});
-    let held = Held::new(&approval, (String::new(), Some("app".into())), 0, 60, true).unwrap();
+    approval.tool_input = json!("ls");
+    let held = hold(&approval, (String::new(), Some("app".into())), 0, 60).unwrap();
     assert_eq!(held.headline(), "A chat needs your approval");
     assert!(held.shows("app"));
     let mut empty = question_request("e");
-    empty.tool_input = json!({"questions": []});
-    assert!(Held::new(&empty, (String::new(), None), 0, 60, true).is_none());
+    empty.tool_input = json!([]);
+    assert!(hold(&empty, (String::new(), None), 0, 60).is_none());
 }
 
 #[test]
@@ -74,7 +123,7 @@ fn the_first_answer_wins_and_the_card_and_tab_agree() {
     let done = board.get_mut("t1").unwrap().press(Press::Option(0));
     assert_eq!(board.finish("t1", done, 2000), Some(End::Sent));
     assert_eq!(
-        claude_hold::take_reply(&dir, "t1"),
+        hold::take_reply(&dir, "t1"),
         Some(Reply::Answers {
             answers: vec![("Go?".into(), "Yes".into())]
         })
@@ -95,10 +144,10 @@ fn answer_in_the_app_passes_and_a_late_answer_says_so() {
     let mut board = board_with(&dir, &question_request("t2"));
     let done = board.get_mut("t2").unwrap().press(Press::InApp);
     assert_eq!(board.finish("t2", done, 2000), Some(End::InApp));
-    assert_eq!(claude_hold::take_reply(&dir, "t2"), Some(Reply::Pass));
+    assert_eq!(hold::take_reply(&dir, "t2"), Some(Reply::Pass));
 
     let mut board = board_with(&dir, &question_request("t3"));
-    claude_hold::finish(&dir, "t3");
+    hold::finish(&dir, "t3");
     let done = board.get_mut("t3").unwrap().press(Press::Option(1));
     assert_eq!(board.finish("t3", done, 2000), Some(End::TooLate));
     assert_eq!(
@@ -140,7 +189,7 @@ fn a_hold_ends_by_time_by_the_app_or_with_the_hook() {
     );
 
     let mut board = board_with(&dir, &question_request("t7"));
-    claude_hold::finish(&dir, "t7");
+    hold::finish(&dir, "t7");
     board.tick(5000, |_| true, |_, _| false);
     assert_eq!(
         board.get("t7").unwrap().end.map(|e| e.0),
@@ -151,24 +200,23 @@ fn a_hold_ends_by_time_by_the_app_or_with_the_hook() {
 }
 
 #[test]
-fn a_claude_window_lets_go_only_the_questions_of_the_chat_it_shows() {
-    let mut board = Board::with_dir(scratch("release"));
-    let held = Held::new(
+fn an_agents_window_lets_go_only_the_questions_of_the_chat_it_shows() {
+    let mut board = Board::new(scratch("release"));
+    let held = hold(
         &question_request("toolu_a"),
         ("Chat A".into(), Some("app-a".into())),
         1000,
         120,
-        true,
     )
     .unwrap();
     board.add(held);
-    // 2026-12-16: chat A asked while chat B was in front in the Claude app.
+    // 2026-12-16: chat A asked while chat B was in front in the agent's app.
     assert!(board.released(&Release::Chat("app-b".into())).is_empty());
     assert_eq!(board.released(&Release::Chat("app-a".into())), ["toolu_a"]);
     assert_eq!(
         board.released(&Release::Chat("cli-1".into())),
         ["toolu_a"],
-        "a chat named by its Claude Code session id"
+        "a chat named by its session id"
     );
     assert_eq!(board.released(&Release::All), ["toolu_a"]);
     assert!(board.released(&Release::Nothing).is_empty());

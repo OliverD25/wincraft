@@ -3,10 +3,8 @@
 //! A command that can delete or overwrite things is shown in red, and
 //! Allow asks "Allow anyway?" once more.
 
-use serde_json::Value;
-
 use super::form::{Done, Focus, Key};
-use crate::core::claude_hold::Reply;
+use crate::hold::Reply;
 
 /// The words of the first Allow click and of the second one.
 pub const ALLOW: &str = "Allow once";
@@ -14,6 +12,15 @@ pub const ALLOW_ANYWAY: &str = "Allow anyway?";
 pub const DENY: &str = "Deny";
 /// The line under a risky command.
 pub const RISKY_LINE: &str = "This command can delete or overwrite things.";
+
+/// What a tool call wants to do, in words the user can judge.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Wants {
+    /// The command, the file, or the input in short.
+    pub text: String,
+    /// The text is a shell command.
+    pub shell: bool,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Approval {
@@ -27,37 +34,12 @@ pub struct Approval {
     pub in_app: bool,
 }
 
-/// The most characters of an input shown when it is not a command.
-const MOST_INPUT_CHARS: usize = 400;
-
-/// What a tool's input means to the user: a shell command, a file, or the
-/// input itself.
-pub fn command_of(tool: &str, input: &Value) -> String {
-    for key in ["command", "file_path", "notebook_path", "path", "url"] {
-        if let Some(text) = input.get(key).and_then(Value::as_str) {
-            return text.trim().to_string();
-        }
-    }
-    if input.is_null() {
-        return tool.to_string();
-    }
-    let text = input.to_string();
-    if text.chars().count() > MOST_INPUT_CHARS {
-        let cut: String = text.chars().take(MOST_INPUT_CHARS).collect();
-        format!("{cut}\u{2026}")
-    } else {
-        text
-    }
-}
-
 impl Approval {
-    pub fn new(tool: &str, input: &Value, in_app: bool) -> Self {
-        let command = command_of(tool, input);
-        let shell = matches!(tool, "Bash" | "PowerShell") || input.get("command").is_some();
+    pub fn new(tool: &str, wants: Wants, in_app: bool) -> Self {
         Self {
             tool: tool.to_string(),
-            risky: shell && super::risky::risky(&command),
-            command,
+            risky: wants.shell && super::risky::risky(&wants.text),
+            command: wants.text,
             confirming: false,
             focus: Focus::None,
             in_app,

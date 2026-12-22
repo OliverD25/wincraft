@@ -62,10 +62,8 @@ pub(super) fn copy_data(lparam: LPARAM) -> LRESULT {
 /// 1 is no hold.
 fn hold(bytes: &[u8]) -> LRESULT {
     let hold_s = claude_hold::desk().hold();
-    let request = claude_waits::decode_text(bytes).and_then(|id| {
-        let dir = claude_hold::dir_in(&crate::core::claude_hook::state_dir());
-        claude_hold::read_request(&dir, &id)
-    });
+    let request = claude_waits::decode_text(bytes)
+        .and_then(|id| claude_hold::read_request(&claude_hold::folder(), &id));
     let Some(request) = request.filter(|_| hold_s > 0) else {
         return claude_hold::reply_code(0);
     };

@@ -1,28 +1,30 @@
 use super::*;
 
-fn input(questions: Value) -> Value {
-    serde_json::json!({ "questions": questions })
+fn question(text: &str, multi: bool, options: &[&str]) -> Question {
+    Question {
+        text: text.into(),
+        header: String::new(),
+        multi,
+        options: options
+            .iter()
+            .map(|label| Opt {
+                label: label.to_string(),
+                ..Opt::default()
+            })
+            .collect(),
+    }
 }
 
 fn one(multi: bool) -> Vec<Question> {
-    questions(&input(serde_json::json!([{
-        "question": "Which colour?",
-        "header": "Colour",
-        "multiSelect": multi,
-        "options": [
-            {"label": "Blue", "description": "Calm"},
-            {"label": "Red", "description": "Loud", "preview": "## Red"},
-            {"label": "Green", "description": ""}
-        ]
-    }])))
+    vec![question("Which colour?", multi, &["Blue", "Red", "Green"])]
 }
 
 fn three() -> Vec<Question> {
-    questions(&input(serde_json::json!([
-        {"question": "First?", "options": [{"label": "A"}, {"label": "B"}]},
-        {"question": "Second?", "multiSelect": true, "options": [{"label": "X"}, {"label": "Y"}]},
-        {"question": "Third?", "options": [{"label": "P"}, {"label": "Q"}]}
-    ])))
+    vec![
+        question("First?", false, &["A", "B"]),
+        question("Second?", true, &["X", "Y"]),
+        question("Third?", false, &["P", "Q"]),
+    ]
 }
 
 fn sent(done: Done) -> Vec<(String, String)> {
@@ -30,24 +32,6 @@ fn sent(done: Done) -> Vec<(String, String)> {
         Done::Reply(Reply::Answers { answers }) => answers,
         other => panic!("not sent: {other:?}"),
     }
-}
-
-#[test]
-fn the_questions_are_read_with_their_options_and_previews() {
-    let read = one(true);
-    assert_eq!(read.len(), 1);
-    assert_eq!(read[0].text, "Which colour?");
-    assert!(read[0].multi);
-    assert_eq!(read[0].options.len(), 3);
-    assert_eq!(read[0].options[0].more(), Some("Calm"));
-    assert_eq!(
-        read[0].options[1].more(),
-        Some("## Red"),
-        "the preview first"
-    );
-    assert_eq!(read[0].options[2].more(), None);
-    assert!(questions(&serde_json::json!({})).is_empty());
-    assert!(questions(&input(serde_json::json!([{"question": " "}]))).is_empty());
 }
 
 #[test]
@@ -74,7 +58,7 @@ fn ticks_join_their_labels_and_need_send() {
     );
     assert_eq!(form.click_option(1), Done::Nothing);
     assert_eq!(
-        sent(form.next()),
+        sent(form.go_on()),
         vec![("Which colour?".into(), "Blue, Red".into())]
     );
 }
@@ -93,7 +77,7 @@ fn other_words_are_the_answer_or_join_the_ticks() {
     form.backspace();
     form.type_char('e');
     assert_eq!(
-        sent(form.next()),
+        sent(form.go_on()),
         vec![("Which colour?".into(), "Purple".into())]
     );
 
@@ -104,7 +88,7 @@ fn other_words_are_the_answer_or_join_the_ticks() {
         multi.type_char(c);
     }
     assert_eq!(
-        sent(multi.next()),
+        sent(multi.go_on()),
         vec![("Which colour?".into(), "Blue, Teal".into())]
     );
 }
@@ -119,19 +103,19 @@ fn several_questions_go_in_steps_and_are_sent_all_at_once() {
     assert!(!form.can_next());
     form.click_option(0);
     form.click_option(1);
-    assert_eq!(form.next(), Done::Nothing);
+    assert_eq!(form.go_on(), Done::Nothing);
     assert_eq!(form.step_label().as_deref(), Some("3 of 3"));
     assert_eq!(form.next_label(), Some("Send all"));
     form.back();
     assert_eq!(form.step, 1);
-    assert_eq!(form.next(), Done::Nothing);
+    assert_eq!(form.go_on(), Done::Nothing);
     assert_eq!(
         form.click_option(0),
         Done::Nothing,
         "the last pick waits for Send all"
     );
     assert_eq!(
-        sent(form.next()),
+        sent(form.go_on()),
         vec![
             ("First?".into(), "B".into()),
             ("Second?".into(), "X, Y".into()),
@@ -194,17 +178,13 @@ fn the_keyboard_picks_ticks_types_and_sends() {
 }
 
 #[test]
-fn window_keys_turn_into_card_keys_once() {
-    assert_eq!(from_vk(0x31, false), Some(Key::Digit(1)));
-    assert_eq!(from_vk(0x31, true), None, "Shift+1 comes as '!'");
-    assert_eq!(from_vk(0x63, false), Some(Key::Digit(3)), "the number pad");
-    assert_eq!(from_vk(0x09, true), Some(Key::BackTab));
-    assert_eq!(from_vk(0x0D, false), Some(Key::Enter));
-    assert_eq!(from_vk(0x41, false), None, "letters come as characters");
-    assert_eq!(from_vk(VK_ESCAPE, false), None);
-    assert_eq!(from_char('a'), Some(Key::Char('a')));
-    assert_eq!(from_char('!'), Some(Key::Char('!')));
-    assert_eq!(from_char('1'), None, "the digit came as a key");
-    assert_eq!(from_char(' '), None);
-    assert_eq!(from_char('\r'), None);
+fn an_option_shows_its_preview_first_and_no_blank_words() {
+    let option = |description: &str, preview: Option<&str>| Opt {
+        label: "Red".into(),
+        description: description.into(),
+        preview: preview.map(str::to_string),
+    };
+    assert_eq!(option("Loud", Some("## Red")).more(), Some("## Red"));
+    assert_eq!(option("Calm", Some(" ")).more(), Some("Calm"));
+    assert_eq!(option("", None).more(), None);
 }

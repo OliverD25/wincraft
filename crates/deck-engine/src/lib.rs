@@ -11,6 +11,7 @@
 
 pub mod age;
 pub mod agent;
+pub mod card;
 pub mod chats;
 pub mod claude;
 pub mod engine;

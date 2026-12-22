@@ -16,7 +16,7 @@ use std::sync::OnceLock;
 
 use crate::core::{claude_hold, clock, instance, quick_pins};
 
-use super::answer::held::Held;
+use super::answer::held::held;
 use super::news::Tab;
 use super::stats::RowShares;
 use super::store;
@@ -175,7 +175,7 @@ impl ClaudeDeck {
         let now = clock::now_ms();
         let request = chats::question();
         let title = chats::question_chat();
-        let Some(held) = Held::new(
+        let Some(asked) = held(
             &request,
             (title.0.to_string(), Some(title.1.to_string())),
             now,
@@ -189,7 +189,7 @@ impl ClaudeDeck {
             if claude_hold::write_request(&board.dir(), &request).is_err() {
                 return;
             }
-            board.add(held);
+            board.add(asked);
         }
         self.answer_look();
     }

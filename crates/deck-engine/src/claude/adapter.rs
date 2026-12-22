@@ -4,13 +4,17 @@
 
 use std::sync::Arc;
 
+use serde_json::Value;
+
 use super::sessions::{activity, Session};
 use super::turns::{context, Turn};
-use super::{hook, links, tools, Claude, AGENT};
+use super::{card, hook, links, tools, Claude, AGENT};
 use crate::agent::event::Event;
 use crate::agent::hook::{Asks, HookCall};
 use crate::agent::tokens::TokenCount;
 use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, Told};
+use crate::card::approval::Wants;
+use crate::card::form::Question;
 use crate::chats::Fork;
 use crate::hold::Reply as Answer;
 
@@ -155,6 +159,14 @@ impl Agent for Claude {
 
     fn answer(&self, asks: &Asks, answer: &Answer, denied: &str) -> Option<String> {
         hook::output(asks, answer, denied)
+    }
+
+    fn questions(&self, input: &Value) -> Vec<Question> {
+        card::questions(input)
+    }
+
+    fn wants(&self, tool: &str, input: &Value) -> Wants {
+        card::wants(tool, input)
     }
 
     fn open(&self, id: &str) -> Option<Open> {

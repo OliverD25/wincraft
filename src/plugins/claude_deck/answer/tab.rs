@@ -3,8 +3,6 @@
 //! it. A held chat ClaudeDeck does not list gets its panel at the top,
 //! under its name. The rows are the list's own (`list::rows_of`).
 
-use std::sync::Arc;
-
 use egui::{RichText, Ui};
 
 use super::held::{Handle, Held};
@@ -26,7 +24,7 @@ pub fn show(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) -> bool {
-    let board = Arc::clone(&state.answers);
+    let board = state.answers.clone();
     let open: Vec<Held> = board
         .lock()
         .map(|board| board.open().cloned().collect())

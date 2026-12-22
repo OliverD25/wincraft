@@ -1,6 +1,6 @@
 use super::*;
 use crate::core::claude_sessions::Age;
-use crate::plugins::claude_deck::answer::held::Asked;
+use crate::plugins::claude_deck::answer::held::{held, Asked};
 use crate::plugins::claude_deck::model::Mark;
 
 fn args(list: &[&str]) -> Vec<String> {
@@ -54,7 +54,7 @@ fn the_favorites_and_the_letter_hold_quick_access_places() {
 #[test]
 fn the_question_has_three_options() {
     let (title, chat) = chats::question_chat();
-    let held = Held::new(
+    let shown = held(
         &chats::question(),
         (title.to_string(), Some(chat.to_string())),
         0,
@@ -62,7 +62,7 @@ fn the_question_has_three_options() {
         true,
     )
     .expect("a question the card can show");
-    let Asked::Question(form) = held.asked else {
+    let Asked::Question(form) = shown.asked else {
         panic!("a question, not an approval");
     };
     assert_eq!(form.questions[0].options.len(), 3);

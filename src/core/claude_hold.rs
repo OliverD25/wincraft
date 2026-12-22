@@ -8,11 +8,14 @@
 //! The desk (what is held, who was answered) is a static, because the
 //! `WM_COPYDATA` runs outside the plugins.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+use deck_engine::card::held::Asked;
 
 pub use deck_engine::hold::*;
 
-use crate::core::agents::Pc;
+use crate::core::agents::{self, Pc};
+use crate::core::claude_hook;
 use crate::core::claude_waits::{self, is_claude_app};
 
 /// The `dwData` of the hook's "will you hold this?" copy.
@@ -25,6 +28,17 @@ static DESK: Desk = Desk::new();
 /// What the running WinCraft holds.
 pub fn desk() -> &'static Desk {
     &DESK
+}
+
+/// The folder of the held questions.
+pub fn folder() -> PathBuf {
+    dir_in(&claude_hook::state_dir())
+}
+
+/// What a held request asks. Every request is from Claude Code: its hook
+/// is the only one WinCraft adds.
+pub fn asked(request: &Request, in_app: bool) -> Option<Asked> {
+    Asked::of(&**agents::claude(), request, in_app)
 }
 
 pub fn write_request(dir: &Path, request: &Request) -> Result<(), String> {
