@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::release_cache::Answer;
+use crate::core::app::tests::as_app;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 
@@ -169,6 +169,73 @@ fn an_app_with_no_releases_page_yet_has_no_release_and_no_error() {
     let (base, server) =
         serve_once("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     let tag = latest_tag_by_redirect(&format!("{base}/releases/latest"));
+    server.join().unwrap();
+    assert_eq!(tag, Ok(None));
+}
+
+#[test]
+fn an_app_with_pre_releases_asks_other_addresses_and_wincraft_does_not() {
+    assert!(github::RELEASES_LATEST.ends_with("/OliverD25/wincraft/releases/latest"));
+    assert!(RELEASES_PAGE_LATEST.ends_with("/OliverD25/wincraft/releases/latest"));
+    as_app(&crate::FLEET, || {
+        assert_eq!(
+            &*github::RELEASES_LATEST,
+            "https://api.github.com/repos/OliverD25/fleet/releases?per_page=10"
+        );
+        assert_eq!(
+            &*RELEASES_PAGE_LATEST,
+            "https://github.com/OliverD25/fleet/releases.atom"
+        );
+        let release = release_from_tag("v0.2.0", &RELEASES_PAGE_LATEST, None);
+        let urls: Vec<&str> = release.assets.iter().map(|a| a.url.as_str()).collect();
+        assert_eq!(
+            urls,
+            [
+                "https://github.com/OliverD25/fleet/releases/download/v0.2.0/fleet.exe",
+                "https://github.com/OliverD25/fleet/releases/download/v0.2.0/SHA256SUMS.txt",
+            ]
+        );
+        for url in urls {
+            assert!(crate::core::update::allowed_asset(url, false), "{url}");
+        }
+    });
+}
+
+/// GitHub's feed as it answered on 2026-12-22, shortened: the first two
+/// links are not releases, and the notes hold escaped links.
+const FEED: &str = r#"<feed xml:lang="en-US">
+  <link type="text/html" rel="alternate" href="https://github.com/OliverD25/fleet/releases"/>
+  <link type="application/atom+xml" rel="self" href="https://github.com/OliverD25/fleet/releases.atom"/>
+  <entry>
+    <link rel="alternate" type="text/html" href="https://github.com/OliverD25/fleet/releases/tag/v0.9.1"/>
+    <content type="html">&lt;a href=&quot;https://github.com/OliverD25/fleet/releases/tag/v7.0.0&quot;&gt;</content>
+  </entry>
+  <entry>
+    <link rel="alternate" type="text/html" href="https://github.com/OliverD25/fleet/releases/tag/v0.10.0"/>
+  </entry>
+</feed>"#;
+
+#[test]
+fn the_feed_names_the_highest_version() {
+    assert_eq!(newest_tag_in_feed(FEED), Some("v0.10.0".to_string()));
+    assert_eq!(newest_tag_in_feed("<feed></feed>"), None);
+}
+
+#[test]
+fn the_feed_is_read_from_the_page_and_a_missing_one_is_no_release() {
+    let answer = format!(
+        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{FEED}",
+        FEED.len()
+    );
+    let (base, server) = serve_once(answer.leak());
+    let tag = latest_tag_by_feed(&format!("{base}/releases.atom"));
+    let request = server.join().unwrap();
+    assert_eq!(tag, Ok(Some("v0.10.0".to_string())));
+    assert!(request.starts_with("GET /releases.atom"), "{request}");
+
+    let (base, server) =
+        serve_once("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    let tag = latest_tag_by_feed(&format!("{base}/releases.atom"));
     server.join().unwrap();
     assert_eq!(tag, Ok(None));
 }

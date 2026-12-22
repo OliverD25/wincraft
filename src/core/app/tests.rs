@@ -21,6 +21,8 @@ pub(crate) static OTHER: App = App {
     icon_file: &[],
     has_palette: false,
     has_store: false,
+    pre_releases: false,
+    shortcut_note: "Something else",
     plugins: Some(&["claude_deck"]),
 };
 
