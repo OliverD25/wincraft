@@ -107,3 +107,75 @@ fn missing_fields_take_their_defaults() {
     let text = serde_json::to_string(&Colour::Yellow).expect("written");
     assert_eq!(text, "\"yellow\"");
 }
+
+/// The file as 0.24 writes it, with every field and every kind of key.
+const TODAY: &str = r#"{
+  "version": 1,
+  "groups": [
+    {
+      "id": "new",
+      "name": "New",
+      "colour": null,
+      "folded": false,
+      "folder": null,
+      "keep": false,
+      "icon": null,
+      "chats": []
+    },
+    {
+      "id": "g1",
+      "name": "Work",
+      "colour": "green",
+      "folded": true,
+      "folder": "e:\\code\\wincraft",
+      "keep": true,
+      "icon": "🛠️",
+      "chats": [
+        "local_0f3a9c1e-1b2d-4c5e-8f60-123456789abc",
+        "local_b"
+      ]
+    }
+  ],
+  "folded_chats": [
+    "local_b"
+  ],
+  "hidden": [
+    "home2/-home-x-app/11111111-2222-4333-8444-555555555555",
+    "local_c"
+  ],
+  "pinned": [
+    "home2/-home-x-app/99999999-2222-4333-8444-555555555555"
+  ],
+  "favorites_ready": true,
+  "favorites_folded": true,
+  "cold_open": true,
+  "gone": {
+    "local_c": 1800000000000
+  },
+  "warm": {
+    "fork/0f3a9c1e": 1800000000001
+  },
+  "notes": {
+    "local_b": "Ask \"why\" first"
+  },
+  "kept": {
+    "home2/-home-x-app/11111111-2222-4333-8444-555555555555": "On the server",
+    "local_b": "A chat – kept"
+  },
+  "icons": {
+    "local_b": "👩‍💻"
+  }
+}"#;
+
+#[test]
+fn todays_file_is_written_back_byte_for_byte() {
+    let folder = scratch("bytes");
+    let path = folder.join("claude_deck.list.json");
+    std::fs::write(&path, TODAY).expect("written");
+    let Loaded::Read(saved) = load(&path) else {
+        panic!("read");
+    };
+    save(&path, &saved);
+    assert_eq!(std::fs::read_to_string(&path).expect("kept"), TODAY);
+    let _ = std::fs::remove_dir_all(&folder);
+}
