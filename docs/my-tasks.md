@@ -11,7 +11,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Time | Next |
 |---|---|---|---|
 | [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
-| [107](#t107) | A real Codex chat and approval | 5 min | step 11 |
+| [107](#t107) | A real Codex chat and approval | 3 min | step 13; steps 11 and 12 wait |
 | [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
 | [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
 | [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
@@ -109,9 +109,9 @@ wrong.
 <a id="t107"></a>
 ### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
 
-- **State:** Ready to test. Checked 2026-12-22, 21:57: Fleet 0.6.1 runs here, and the Codex row shows.
+- **State:** Partly ready: steps 13 to 20. Steps 11 and 12 wait for the first Fleet version after 0.6.1. Checked 2026-12-22, 22:15.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
-- **Next:** Part B, step 11
+- **Next:** Part B, step 13
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
@@ -135,9 +135,9 @@ Try it:
 
 - [x] 9. The Codex chat has its row, and the others say **Claude Code** (2026-12-22; your screenshot)
 - [x] 10. The answer card shows the command, **Allow once** and **Deny** (2026-12-22, 22:09; your picture)
-- [ ] 11. Press **Deny** on the card. You see: the card closes, and Codex says
+- [ ] 11. (Wait: the next Fleet version) Start as in step 12. Press **Deny** on the card. You see: the card closes, and Codex says
     that it was not allowed.
-- [ ] 12. Type in Codex again: `Create the file C:\Users\Public\fleet-test.txt with the
+- [ ] 12. (Wait: the next Fleet version) Type in Codex again: `Create the file C:\Users\Public\fleet-test.txt with the
     word hi in it. Ask me for approval.` Press `Enter`, click Fleet's window, and press **Allow once** this time. You see: Codex goes on and
     writes the file.
 - [ ] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
@@ -173,6 +173,8 @@ you saw.
 - **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Fixed in Fleet 0.6.1 (54dfde3a).
 - **History:** 2026-12-22: step 10 showed no card, because Codex did not ask: without
   `-a on-request` its chat had approval requests for blocked actions switched off. Not a fault of Fleet.
+- **History:** 2026-12-22: on 0.6.1 the card went away after about 40 seconds, when Codex ended its turn, and
+  nobody could answer any more. The fix is written, not released. Not known: whether Codex still runs the command after that.
 
 </details>
 
