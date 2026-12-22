@@ -224,19 +224,19 @@ fn step_of<'a>(body: &'a Body, wanted: &str) -> Result<(String, &'a Step), (Stri
     };
     let wanted_simple = simple(wanted);
     let begins = wanted.trim().to_lowercase();
-    let ways: [&dyn Fn(&str, &Step) -> bool; 3] = [
-        &|_, step| !step.label.is_empty() && step.label == wanted_simple,
-        &|name, _| simple(name) == wanted_simple,
-        &|_, step| step.key.to_lowercase().starts_with(&begins),
-    ];
+    let fits = |way: usize, name: &str, step: &Step| match way {
+        0 => !step.label.is_empty() && step.label == wanted_simple,
+        1 => simple(name) == wanted_simple,
+        _ => step.key.to_lowercase().starts_with(&begins),
+    };
     let names = |found: &[(String, &Step)]| {
         let names: Vec<&str> = found.iter().map(|(name, _)| name.as_str()).collect();
         names.join("; ")
     };
-    for way in ways {
+    for way in 0..3 {
         let found: Vec<(String, &Step)> = named
             .iter()
-            .filter(|(name, step)| !wanted_simple.is_empty() && way(name, step))
+            .filter(|(name, step)| !wanted_simple.is_empty() && fits(way, name, step))
             .cloned()
             .collect();
         match &found[..] {

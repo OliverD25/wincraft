@@ -388,9 +388,7 @@ fn dated_end(text: &str) -> Option<(&str, &str)> {
 }
 
 fn has_date(text: &str) -> bool {
-    text.as_bytes()
-        .windows(10)
-        .any(|w| super::parse::is_date(w))
+    text.as_bytes().windows(10).any(super::parse::is_date)
 }
 
 /// Cuts the pieces at the last lead that has something to do before it.
