@@ -852,6 +852,16 @@ Fleet is also an app of its own, `fleet.exe`. When both are there:
   Fleet crashes while it holds one, WinCraft's card shows it. When Fleet quits,
   the question goes to the chat.
 - WindowDeck's cards and QuickJump's chat numbers work as before.
+- **Copy from WinCraft.** At its first start the Fleet app asks in its window
+  "Take your list over from WinCraft?". **Copy from WinCraft** takes the
+  groups, favorites, icons, notes, hidden chats, the settings of this page, the
+  hotkeys and the theme, and a balloon says how many of each. **Start empty**
+  takes nothing. The page stays until you choose. Later the same button is on
+  Fleet's **Chats** settings page; what Fleet had goes to
+  `%LOCALAPPDATA%\Fleet\before-copy`. WinCraft's files are only read, twice,
+  and only a whole copy is used: when something fails, Fleet stays as it was.
+  Agents press it with `fleet setting press claude_deck.copy_from_wincraft`,
+  and `fleet cmd run claude_deck.start-empty` is **Start empty**.
 
 ## Homelab servers
 

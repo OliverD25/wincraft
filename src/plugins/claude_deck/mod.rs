@@ -9,6 +9,7 @@
 
 mod answer;
 mod context;
+mod copy;
 mod data;
 mod demo;
 mod drop;
@@ -330,6 +331,8 @@ pub struct Shared {
     pub picked: Option<(String, String)>,
     /// The next `open` picks this chat (the card's "more" words).
     pub pick_wanted: Option<String>,
+    /// The window asks whether to copy from WinCraft (`copy`).
+    pub copy_asks: bool,
 }
 
 pub type Handle = Arc<Mutex<Shared>>;
@@ -339,6 +342,8 @@ pub struct ClaudeDeck {
     shared: Handle,
     home: tray_home::PluginSide,
     notice: notice::NoticeSide,
+    /// Its settings files were replaced; the host reads them again.
+    replaced: bool,
 }
 
 /// With the flag of a demo scene, the made-up chats take the place of the
@@ -513,13 +518,22 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn dynamic_fields(&self) -> Vec<DynamicField> {
-        vec![hook_link::field(self.hold_s())]
+        let mut fields = vec![hook_link::field(self.hold_s())];
+        fields.extend(copy::field());
+        fields
     }
 
     fn on_button(&mut self, key: &str) {
         if key == hook_link::KEY {
             hook_link::press(self.hold_s());
         }
+        if key == copy::KEY {
+            self.copy_now();
+        }
+    }
+
+    fn settings_replaced(&mut self) -> bool {
+        std::mem::take(&mut self.replaced)
     }
 
     fn on_settings_changed(&mut self, settings: &Value) -> bool {
@@ -536,6 +550,7 @@ impl WinCraftPlugin for ClaudeDeck {
             self.notice_settings_changed();
             return Ok(());
         }
+        self.copy_look();
         let scene = |flag: &str| std::env::args().skip(1).any(|arg| arg == flag);
         if instance::is_test() && scene(SCENE_MINI_FLAG) {
             if let Ok(mut shared) = self.shared.lock() {
@@ -667,7 +682,7 @@ impl WinCraftPlugin for ClaudeDeck {
     }
 
     fn palette_commands(&self) -> Vec<PaletteCommand> {
-        vec![
+        let mut commands = vec![
             PaletteCommand {
                 id: COMMAND_TERMINAL,
                 name: "open-terminal",
@@ -716,7 +731,11 @@ impl WinCraftPlugin for ClaudeDeck {
             token_mark::command(token_mark::Asked::Counts),
             notice::command(),
             answer::command(),
-        ]
+        ];
+        if is_the_app() {
+            commands.push(copy::empty_command());
+        }
+        commands
     }
 
     fn on_palette_command(&mut self, id: u32) {
@@ -730,6 +749,12 @@ impl WinCraftPlugin for ClaudeDeck {
         }
         if id == answer::COMMAND_ID {
             self.answer_on_card();
+            return;
+        }
+        if id == copy::COMMAND_EMPTY {
+            if let Ok(mut shared) = self.shared.lock() {
+                copy::start_empty(&mut shared);
+            }
             return;
         }
         if id == COMMAND_PIN {

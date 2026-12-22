@@ -314,7 +314,14 @@ impl PluginSet {
                 .push(format!("{} failed to start: {err}", meta.name));
             return;
         }
+        self.register_hotkeys(index);
+        self.slots[index].enabled = true;
+        self.save_switch(meta.id, true);
+        log::info!("{} enabled", meta.id);
+    }
 
+    fn register_hotkeys(&mut self, index: usize) {
+        let meta = self.slots[index].plugin.metadata();
         let actions: Vec<(u32, &'static str, &'static str, Hotkey)> = self.slots[index]
             .plugin
             .hotkey_actions()
@@ -372,10 +379,6 @@ impl PluginSet {
             .map(|entry| (entry.action_id, entry.keys.clone()))
             .collect();
         self.slots[index].plugin.on_hotkeys_bound(&bound);
-
-        self.slots[index].enabled = true;
-        self.save_switch(meta.id, true);
-        log::info!("{} enabled", meta.id);
     }
 
     fn save_switch(&mut self, id: &str, on: bool) {
@@ -463,11 +466,7 @@ impl PluginSet {
         if !self.slots[index].enabled {
             return false;
         }
-        for entry in self.slots[index].registered.drain(..) {
-            if entry.active && entry.ok {
-                self.keys.unregister(entry.global_id);
-            }
-        }
+        self.free_hotkeys(index);
         if self.slots[index].plugin.strip_look().is_some() {
             ARRANGE_FREE.with(|cell| cell.set(true));
         }
@@ -483,6 +482,14 @@ impl PluginSet {
         WINDOWS_WANTED.with(|queue| queue.borrow_mut().push((id, None, false)));
         plugin_changed();
         true
+    }
+
+    fn free_hotkeys(&mut self, index: usize) {
+        for entry in self.slots[index].registered.drain(..) {
+            if entry.active && entry.ok {
+                self.keys.unregister(entry.global_id);
+            }
+        }
     }
 
     /// Quitting stops every plugin but must not save it as disabled, or
@@ -556,15 +563,16 @@ impl PluginSet {
         }
     }
 
-    /// A `Button` field of a plugin that is on was clicked.
-    pub(super) fn press_button(&mut self, plugin_id: &str, key: &str) {
+    /// A `Button` field of a plugin that is on was clicked. True when it
+    /// replaced its settings files.
+    pub(super) fn press_button(&mut self, plugin_id: &str, key: &str) -> bool {
         let Some(index) = self.index_of(plugin_id) else {
-            return;
+            return false;
         };
         // The connection to Claude Code serves the other app too, so its
         // button also works in a plugin that stepped back.
         if !self.is_switched_on(index) {
-            return;
+            return false;
         }
         detailed_log::plugin_call(
             self.slots[index].plugin.as_mut(),
@@ -572,6 +580,31 @@ impl PluginSet {
             0.0,
             |plugin| plugin.on_button(key),
         );
+        self.slots[index].plugin.settings_replaced()
+    }
+
+    /// Reads the plugin's settings file again and gives a running plugin
+    /// its settings and hotkeys, without a stop, which would close its
+    /// window.
+    pub(super) fn take_replaced_file(&mut self, plugin_id: &str) {
+        let Some(index) = self.index_of(plugin_id) else {
+            return;
+        };
+        let on = self.is_switched_on(index);
+        self.configs.remove(plugin_id);
+        self.load_config(index);
+        self.save_switch(plugin_id, on);
+        if !self.slots[index].enabled {
+            return;
+        }
+        let settings = self.settings_of(plugin_id);
+        if !self.slots[index].plugin.on_settings_changed(&settings) {
+            self.restart(index);
+            return;
+        }
+        self.free_hotkeys(index);
+        self.register_hotkeys(index);
+        self.save(plugin_id);
     }
 
     /// Deletes the plugin's settings file and starts it again from its

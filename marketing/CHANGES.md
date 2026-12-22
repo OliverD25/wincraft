@@ -104,3 +104,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | fleet-app | Fleet can be built as an app of its own (fleet.exe): only the chats, one tray icon, its own settings; not released yet, WinCraft looks and works the same | 2e2bdff | open
 - 2026-12-22 | terminal-sessions | Fleet now also lists the Claude Code sessions you run in a terminal, with what each one is doing; Enter or a click brings its terminal to the front, in Windows Terminal with the right tab | 47fc97e | open
 - 2026-12-22 | fleet-app | WinCraft and the Fleet app side by side: Fleet runs the chat list, WinCraft's plugin steps back and comes back when Fleet ends; one connection to Claude Code serves both, and a question is held once | pending | open
+- 2026-12-22 | fleet-app | the Fleet app can connect to Claude Code, and at its first start it offers to copy groups, favorites, icons, notes, settings, hotkeys and the theme from WinCraft | pending | open

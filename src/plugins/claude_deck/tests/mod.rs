@@ -164,6 +164,7 @@ mod agents;
 mod answer_tab;
 mod around;
 mod chats;
+mod copy_page;
 mod deck;
 mod draw_keys;
 mod draw_list;

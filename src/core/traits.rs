@@ -424,6 +424,13 @@ pub trait WinCraftPlugin {
         let _ = key;
     }
 
+    /// Whether the plugin just put other files in place of its settings
+    /// file and the host's (a copy from another app). Asked after a button;
+    /// the host then reads both files again.
+    fn settings_replaced(&mut self) -> bool {
+        false
+    }
+
     /// Called with the whole settings object after the user changes one value.
     /// Return true if the change was applied live; returning false tells the
     /// host to stop and start the plugin instead.

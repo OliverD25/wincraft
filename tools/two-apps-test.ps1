@@ -8,13 +8,15 @@ The steps, in order:
 1. only WinCraft   it holds a question and the hook gets the answer.
 2. Fleet second    WinCraft steps back, Fleet takes the hotkeys without a
                    "taken" notice, a question is held once, by Fleet.
-3. Fleet killed    while it holds a question: WinCraft's deck comes back and
+3. copy            Fleet takes WinCraft's groups, favorites, settings and
+                   theme over, and WinCraft's files stay as they are.
+4. Fleet killed    while it holds a question: WinCraft's deck comes back and
                    holds the same question.
-4. Fleet quits     while it holds a question: Claude Code asks it itself, and
+5. Fleet quits     while it holds a question: Claude Code asks it itself, and
                    WinCraft's deck comes back.
-5. only Fleet      it holds a question of its own hook.
-6. WinCraft second it starts with its deck stepped back; Fleet still holds.
-7. real PC         your own logon tasks, Run values, PATH, Start menu
+6. only Fleet      it holds a question of its own hook.
+7. WinCraft second it starts with its deck stepped back; Fleet still holds.
+8. real PC         your own logon tasks, Run values, PATH, Start menu
                    shortcuts, Claude Code settings and running apps are as
                    they were.
 
@@ -235,6 +237,13 @@ foreach ($plugin in (Get-Content (Join-Path $repo 'plugins.json') -Raw | Convert
     }
 }
 Set-Owner 'wincraft'
+# What WinCraft's deck has that Fleet can copy.
+Set-Content (Join-Path $root 'WinCraft\plugins\claude_deck.list.json') ('{"version": 1, "favorites_ready": true, "groups": ' +
+    '[{"id": "g1", "name": "My group", "keep": true, "chats": ["made-up-chat"]}], "notes": {"made-up-chat": "a note"}}') -Encoding ascii
+$path = Join-Path $root 'WinCraft\plugins\claude_deck.json'
+Set-Content $path ((Get-Content $path -Raw) -replace '^\{', '{"settings": {"favorites": "made-up-chat"}, ') -Encoding ascii
+$path = Join-Path $root 'WinCraft\config.json'
+Set-Content $path ((Get-Content $path -Raw) -replace '^\{', '{"theme": "paper", ') -Encoding ascii
 
 $before = Get-RealPc
 $failed = $false
@@ -259,6 +268,25 @@ try {
         Assert-HeldBy 'fleet' 'toolu_2'
         Complete-Question $asked 'wincraft' 'toolu_2'
         "WinCraft stepped back, Fleet has the hotkeys and held the question of WinCraft's hook"
+    }
+    Invoke-Step 'copy' {
+        $files = 'plugins\claude_deck.list.json', 'plugins\claude_deck.json', 'config.json'
+        $hashes = { ($files | ForEach-Object { Get-Hash (Join-Path $root "WinCraft\$_") }) -join ' ' }
+        $choice = Join-Path $root 'Fleet\plugins\claude_deck.copy.json'
+        Assert ((Get-Content $choice -Raw) -match '"asked"') 'Fleet does not offer to copy'
+        $theirs = & $hashes
+        $reply = Get-Output (Start-Copy 'fleet' 'setting press claude_deck.copy_from_wincraft') | ConvertFrom-Json
+        Assert $reply.ok "the button said: $($reply | ConvertTo-Json -Compress)"
+        Wait-Log 'fleet' 'copied from WinCraft: 1 group, 1 favorite, 1 note,'
+        Assert ((Get-Content $choice -Raw) -match '"copied"') 'Fleet still offers to copy'
+        $list = Get-Content (Join-Path $root 'Fleet\plugins\claude_deck.list.json') -Raw | ConvertFrom-Json
+        Assert ($list.groups[0].name -eq 'My group') 'the group is not there'
+        $theme = Get-Output (Start-Copy 'fleet' 'setting get fleet.theme') | ConvertFrom-Json
+        Assert ($theme.data.value -match 'paper') "the theme is $($theme.data.value)"
+        $favorites = Get-Output (Start-Copy 'fleet' 'setting get claude_deck.favorites') | ConvertFrom-Json
+        Assert ($favorites.data.value -eq 'made-up-chat') "the favorites are $($favorites.data.value)"
+        Assert ((& $hashes) -eq $theirs) "WinCraft's files changed"
+        "group, favorite, note and theme are there, WinCraft's files did not change"
     }
     Invoke-Step 'Fleet killed' {
         $asked = Start-Question 'wincraft' 'toolu_3'
