@@ -7,3 +7,7 @@
 //! (`tools/engine-linux.ps1`).
 
 #![forbid(unsafe_code)]
+
+pub mod claude;
+pub mod files;
+pub mod time;

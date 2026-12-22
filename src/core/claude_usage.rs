@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 
 use crate::core::clock::{self, now_ms};
 use crate::core::{config, write_later};
+pub use deck_engine::time::{day_number, weekday};
 
 use files::{Book, FileState, Slot, BOOK_VERSION};
 pub use parse::Tokens;
@@ -52,24 +53,6 @@ pub struct Snapshot {
     pub week: Span,
     /// While the first pass reads: how far it is.
     pub counting: Option<Progress>,
-}
-
-/// The local day number of a local date: days since 1970-01-01.
-pub fn day_number(year: i32, month: u32, day: u32) -> i32 {
-    let y = if month <= 2 { year - 1 } else { year };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let m = month as i32;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + day as i32 - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
-
-/// The weekday of a day number, 0 for Monday.
-pub fn weekday(day: i32) -> u32 {
-    // 1970-01-01 was a Thursday.
-    (day + 3).rem_euclid(7) as u32
 }
 
 /// The local day and hour of a moment in Unix ms.
