@@ -177,50 +177,6 @@ fn a_waiting_mark_wins_over_working_and_idle() {
     assert_eq!(card(None, None, (0, None)), Card::default());
 }
 
-#[test]
-fn age_steps_change_at_their_borders() {
-    assert_eq!(Age::of(59 * MIN), Age::Fresh);
-    assert_eq!(Age::of(HOUR_MS), Age::Cooling);
-    assert_eq!(Age::of(23 * HOUR_MS + 59 * MIN), Age::Cooling);
-    assert_eq!(Age::of(DAY_MS), Age::Cold);
-    assert_eq!(Age::of(3 * DAY_MS - 1), Age::Cold);
-    assert_eq!(Age::of(3 * DAY_MS), Age::Frozen);
-    assert!(!Age::Cooling.is_cold());
-    assert!(Age::Cold.is_cold() && Age::Frozen.is_cold());
-    assert_eq!(Age::Fresh.picture_opacity(), 1.0);
-    assert_eq!(Age::Frozen.picture_opacity(), 0.4);
-}
-
-#[test]
-fn age_with_a_cold_time_moves_cold_and_frozen_with_it() {
-    for cold in [DAY_MS, 2 * DAY_MS] {
-        assert_eq!(Age::of_with(59 * MIN, cold), Age::Fresh);
-        assert_eq!(Age::of_with(HOUR_MS, cold), Age::Cooling);
-        assert_eq!(Age::of_with(cold - 1, cold), Age::Cooling);
-        assert_eq!(Age::of_with(cold, cold), Age::Cold);
-        assert_eq!(Age::of_with(cold + 2 * DAY_MS - 1, cold), Age::Cold);
-        assert_eq!(Age::of_with(cold + 2 * DAY_MS, cold), Age::Frozen);
-    }
-    assert_eq!(Age::of_with(30 * HOUR_MS, 2 * DAY_MS), Age::Cooling);
-    assert_eq!(Age::of_with(30 * HOUR_MS, DAY_MS), Age::Cold);
-    for elapsed in [0, HOUR_MS, DAY_MS, 3 * DAY_MS - 1, 3 * DAY_MS, 9 * DAY_MS] {
-        assert_eq!(Age::of(elapsed), Age::of_with(elapsed, DAY_MS));
-    }
-}
-
-#[test]
-fn age_and_duration_texts_are_short_and_plain() {
-    assert_eq!(age_text(30_000), "now");
-    assert_eq!(age_text(12 * MIN), "12 min");
-    assert_eq!(age_text(59 * MIN + 59_000), "59 min");
-    assert_eq!(age_text(5 * HOUR_MS + 10 * MIN), "5 h");
-    assert_eq!(age_text(DAY_MS), "1 day");
-    assert_eq!(age_text(2 * DAY_MS + HOUR_MS), "2 days");
-    assert_eq!(duration_text(40_000), "40 s");
-    assert_eq!(duration_text(4 * MIN), "4 min");
-    assert_eq!(duration_text(0), "0 s");
-}
-
 fn popout(id: &str, title: &str, width: i32, height: i32) -> Popout {
     Popout {
         session_id: id.to_string(),
@@ -386,19 +342,4 @@ fn a_compact_is_working_until_its_records_are_written() {
     // Once its records are written, nothing is taken any more: Idle.
     let got = card_after(Some(&s), None, (0, None), ended(1_797_265_265_184));
     assert_eq!(got.status, Some(Status::Idle));
-}
-
-#[test]
-fn an_instant_has_one_unix_time() {
-    let at = std::time::Instant::now();
-    let first = instant_ms(at);
-    assert!(first.abs_diff(now_ms()) < 5_000);
-    for _ in 0..100 {
-        std::thread::sleep(std::time::Duration::from_micros(700));
-        assert_eq!(instant_ms(at), first);
-    }
-    let hour = std::time::Duration::from_secs(3600);
-    if let Some(before) = at.checked_sub(hour) {
-        assert!(first.abs_diff(instant_ms(before) + 3_600_000) <= 1);
-    }
 }

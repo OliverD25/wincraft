@@ -14,7 +14,6 @@ use crate::core::claude_waits::Ask;
 use crate::core::claude_windows::{self, session_for, shown_window, ChatWindow};
 use crate::core::ui_bridge::ArrangeWindow;
 use crate::core::{claude_waits, server_jobs, windows_list};
-use std::time::Instant;
 
 /// ClaudeDeck reads the background jobs only of chats active this recently,
 /// so a long list of old chats never has its transcripts read.
@@ -44,13 +43,10 @@ pub(super) fn fill_claude_cards(groups: &mut [ArrangeGroup]) {
         let attention = attention.borrow();
         for (window, seen) in windows.iter_mut().zip(&shown) {
             let session = session_for(&sessions, &popouts, &by_size, seen);
-            let waiting = attention
-                .waiting_since(window.hwnd)
-                .or_else(|| {
-                    let cli = &session?.cli_session_id;
-                    attention.session_waiting(cli).map(|(since, _)| since)
-                })
-                .map(claude_sessions::instant_ms);
+            let waiting = attention.waiting_since(window.hwnd).or_else(|| {
+                let cli = &session?.cli_session_id;
+                attention.session_waiting(cli).map(|(since, _)| since)
+            });
             let jobs = session.map_or((0, None), |s| {
                 if !s.cli_session_id.is_empty() && !wanted.contains(&s.cli_session_id) {
                     wanted.push(s.cli_session_id.clone());
@@ -97,7 +93,7 @@ pub(super) fn publish_chat_windows() {
                 Some(ChatWindow {
                     hwnd: seen.hwnd,
                     session_id: session.id.clone(),
-                    waiting_since: waiting_since.map(claude_sessions::instant_ms),
+                    waiting_since,
                     approval,
                 })
             })
@@ -146,7 +142,7 @@ fn claude_windows_now() -> Vec<ShownWindow> {
 fn windowless_waits(
     sessions: &[Session],
     windows: &[ChatWindow],
-    waiting: impl Fn(&str) -> Option<(Instant, Ask)>,
+    waiting: impl Fn(&str) -> Option<(u64, Ask)>,
 ) -> Vec<ChatWindow> {
     sessions
         .iter()
@@ -156,7 +152,7 @@ fn windowless_waits(
             Some(ChatWindow {
                 hwnd: 0,
                 session_id: s.id.clone(),
-                waiting_since: Some(claude_sessions::instant_ms(since)),
+                waiting_since: Some(since),
                 approval: ask == Ask::Approval,
             })
         })

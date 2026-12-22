@@ -6,12 +6,10 @@
 
 use serde::Deserialize;
 
-mod age;
 mod lineage;
 #[cfg(test)]
 mod tests;
 
-pub use age::*;
 pub use lineage::Lineage;
 
 use lineage::SpawnedFrom;

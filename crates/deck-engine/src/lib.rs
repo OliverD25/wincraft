@@ -8,6 +8,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod age;
 pub mod claude;
 pub mod files;
 pub mod fuzzy;

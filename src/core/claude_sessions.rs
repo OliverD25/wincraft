@@ -18,7 +18,9 @@ mod read;
 #[cfg(test)]
 mod tests;
 
+pub use deck_engine::age::*;
 pub use deck_engine::claude::sessions::*;
+pub use deck_engine::time::now_ms;
 pub use matching::*;
 pub use read::{read_now, read_soon, sessions, sessions_where};
 

@@ -21,6 +21,26 @@ fn a_chat_waits_until_it_is_answered() {
 }
 
 #[test]
+fn a_waits_time_is_unix_ms_and_the_same_at_every_look() {
+    let mut attention = Attention::default();
+    let before = now_ms();
+    attention.session_wait("abc", Ask::Question);
+    attention.wait(&[10], "Chat");
+    let looks = |attention: &Attention| {
+        let (by_chat, _) = attention.session_waiting("abc").expect("waits");
+        (by_chat, attention.waiting_since(10).expect("marked"))
+    };
+    let first = looks(&attention);
+    assert!(before <= first.0 && first.1 <= now_ms());
+    for _ in 0..100 {
+        std::thread::sleep(Duration::from_micros(700));
+        attention.session_wait("abc", Ask::Question);
+        attention.wait(&[10], "Chat");
+        assert_eq!(looks(&attention), first);
+    }
+}
+
+#[test]
 fn mark_all_as_seen_forgets_the_chats_too() {
     let mut attention = Attention::default();
     attention.session_wait("abc", Ask::Question);
