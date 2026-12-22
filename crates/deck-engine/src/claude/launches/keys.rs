@@ -1,7 +1,7 @@
 //! The job keys of a shell command (pure): the hosts it runs ssh to, the
 //! units it starts, and the program words of each command in it.
 
-use crate::core::claude_turns::ssh::{commands, host_of, program};
+use crate::claude::turns::ssh::{commands, host_of, program};
 
 /// At most this many keys per call.
 const MOST_KEYS: usize = 12;
