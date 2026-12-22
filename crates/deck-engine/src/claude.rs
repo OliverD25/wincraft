@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 pub const AGENT: &str = "claude-code";
 
 mod adapter;
+mod bell;
 mod card;
 mod hook;
 pub mod jobs;
