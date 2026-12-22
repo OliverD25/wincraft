@@ -88,7 +88,7 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
 ## Settings window
 Opened by: Tray menu → **Settings…**, or the palette command **Open settings**, or `Ctrl+,` in the palette.
 The left list has these pages, in this order: **General**, **Themes**, **Plugins**, **Hotkeys**, **Layout**, **Bookmarks**, **Plugin Store**, **About**.
-- Search box at the top of the left list, above **General**: grey text **Search settings** (only "Search" when the window is under 960 px wide). `Ctrl+F` puts the keyboard in it from any page, except on **Plugins** (the tile list), **Plugin Store** (the tile list) and **Hotkeys**, where `Ctrl+F` stays with the page's own search box; there click the box.
+- Search box at the top of the left list, above **General**: grey text **Search settings** (only "Search" when the window is under 960 px wide). `Ctrl+F` puts the keyboard in it from any page, except on **Plugins** (the tile list and each plugin's page; in the Fleet app the page **Chats**), **Plugin Store** (the tile list) and **Hotkeys**, where `Ctrl+F` stays with the page's own search box; there click the box.
   - While it has text, the right side shows **Search results** instead of the page: every setting of every page and plugin whose name, help text, plugin name or section heading matches (letters in order, words in any order; a match in the name comes first). Each row: the setting's name, where it is at the right ("Fleet › View", "General › Palette search", "Hotkeys"), and its help text in grey on one line, cut with "…". The rows of the Hotkeys page and of each plugin's **Hotkeys** section are in it too. Nothing matches: **No setting matches**.
   - `↑` `↓` pick a row, `Enter` or a click opens it, `Esc` empties the box and shows the page you were on.
   - Opening a row: Settings shows its page (a plugin's setting: Settings → Plugins → that plugin's page), scrolls to the row, puts the keyboard on its switch, box, list or button, and marks the row with an accent tint and frame that fade out in about 1.5 s (steady, then gone at once, when Windows "Animation effects" is off). A row of the Hotkeys page opens **Hotkeys** with its list filtered to that command and the row picked. Two rows of General show only in some cases (**Custom command** with **Terminal shell** Custom, **Custom AI address** with **Ask AI site** Custom); otherwise the page opens without a mark.
@@ -126,7 +126,10 @@ Opened by: Settings window → **Plugins** in the left list.
 
 ### Settings → Plugins → a plugin's page
 Opened by: Settings → **Plugins** → click the plugin's tile.
-- **‹ All plugins**: link back to the list.
+- The line at the top stays while the page scrolls:
+  - **‹ All plugins** at the left: link back to the list (not in the Fleet app).
+  - The page's search box: grey text **Search {plugin} settings** (for example **Search Fleet settings**) with the chip "Ctrl+F". Typing leaves only the settings and hotkeys of this plugin that match, by name, heading or help text, under their headings and still working, with "{n} of {total} settings and hotkeys" over them. `Enter` puts the keyboard on the first match, `Esc` shows the whole page again. Nothing found: **No setting matches**, "Try other words, or press Esc to see all."
+  - Under it, only while the Fleet app runs the chat list, a tinted box with an accent line at the left: "Fleet runs the chat list now. Quit Fleet to use it here."
 - **Enabled**: toggle next to the title.
 - A page button for plugins that have one (for example **WindowDeck: Open**).
 - **Settings** (section): the plugin's own fields, listed per plugin below.
@@ -414,7 +417,7 @@ An app of its own that is only Fleet. Everything in the Fleet parts above is the
 - A chat's menu has no Quick access number or letter: they belong to QuickJump.
 - The first window on a PC with WinCraft's list shows a page in place of the tabs: "Take your list over from WinCraft?" with the buttons **Copy from WinCraft** and **Start empty**. `Tab` or an arrow key goes between them, `Enter` or `Space` presses. A balloon then says "Copied from WinCraft: 5 groups, 3 favorites, ... and the theme." or "Nothing was copied from WinCraft: {reason}." The page stays until one is chosen. Not in mini mode.
 - **Chats** has the row **Copy from WinCraft** with the button **Copy from WinCraft**, at the end under **Claude Code**, only while WinCraft's list has files on the PC. It puts WinCraft's list, settings, hotkeys and theme in place of Fleet's.
-- While Fleet runs, WinCraft's plugin Fleet has no window, no tray icon, no cards and no hotkeys. Settings → Plugins → Fleet says "Fleet runs the chat list now. Quit Fleet to use it here.", its switch stays on, and a balloon says the same at most once a day. It comes back about two seconds after Fleet ends.
+- While Fleet runs, WinCraft's plugin Fleet has no window, no tray icon, no cards and no hotkeys. Settings → Plugins → Fleet says "Fleet runs the chat list now. Quit Fleet to use it here." in a tinted box at the top that stays while the page scrolls, its switch stays on, and a balloon says the same at most once a day. It comes back about two seconds after Fleet ends.
 
 ## Bitwarden: the unlock box
 Opened by: `Enter` on **Unlock Bitwarden** in the palette (behind `bw `). A small window titled **WinCraft · Unlock Bitwarden**, on top of other windows.

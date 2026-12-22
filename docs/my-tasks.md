@@ -339,7 +339,8 @@ you saw.
 ### 109. Try the Fleet app next to WinCraft
 
 - **State:** Partly done: parts 1-5 passed on 2026-12-22 (WinCraft 0.27.0,
-  Fleet 0.1.1). Parts 6 and 7 are ready to test; part 8 only to remove Fleet.
+  Fleet 0.1.1). Part 6: Wait: WinCraft 0.28.0. Part 7 is ready to test;
+  part 8 is only to remove Fleet.
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 - **Why:** on a PC with both apps, Fleet runs the chat list and WinCraft's
   plugin steps back. Scripts tested it with made-up questions; this tests it
@@ -408,9 +409,16 @@ you saw.
 
 **6. WinCraft says who runs the list**
 
-1. Go to WinCraft's settings window from step 1 (Settings → **Plugins** →
-   **Fleet**) and scroll up. Expect: under the title "Fleet runs the chat list
-   now. Quit Fleet to use it here." The switch is on.
+1. Update WinCraft to 0.28.0: press `Alt+Space`, type "update", pick **Update
+   WinCraft**, press `Enter`. Before 0.28.0 the sentence of step 3 was a small
+   grey line that is easy to miss.
+2. Press `Alt+Space`, type "open settings", press `Enter`. Click **Plugins**,
+   then the tile **Fleet**.
+3. Look at the top of the page. Expect: a tinted box says "Fleet runs the chat
+   list now. Quit Fleet to use it here." It stays there while you scroll. The
+   switch is on.
+4. Press `Ctrl+F` and type "token". Expect: only the settings about tokens are
+   left. Press `Esc`. Expect: the whole page is back.
 
 **7. Quit Fleet**
 

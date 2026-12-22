@@ -120,44 +120,7 @@ pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
         .map(HostRow::entry)
         .collect();
     for plugin in plugins {
-        let also = |label: &str| {
-            if plugin.former_name.is_empty() {
-                String::new()
-            } else {
-                format!("{} {label}", plugin.former_name)
-            }
-        };
-        for field in &plugin.fields {
-            let section = field.group.clone().unwrap_or_default();
-            all.push(Entry {
-                key: format!("{}.{}", plugin.id, field.key),
-                kind: Kind::Setting,
-                label: field.label.clone(),
-                help: field.help.clone(),
-                at: joined(&plugin.name, &section),
-                owner: plugin.name.clone(),
-                section,
-                place: Place::Plugin(plugin.id.clone()),
-                anchor: field.key.clone(),
-                also: also(&field.label),
-            });
-        }
-        for hotkey in &plugin.hotkeys {
-            // The row's id on the plugin page, as `plugins::hotkey_row` draws it.
-            let anchor = format!("{}.{}", plugin.id, hotkey.action);
-            all.push(Entry {
-                key: anchor.clone(),
-                kind: Kind::Hotkey,
-                label: hotkey.label.clone(),
-                help: String::new(),
-                at: joined(&plugin.name, HOTKEYS),
-                owner: plugin.name.clone(),
-                section: HOTKEYS.to_string(),
-                place: Place::Plugin(plugin.id.clone()),
-                anchor,
-                also: also(&hotkey.label),
-            });
-        }
+        all.extend(of_plugin(plugin));
     }
     for shortcut in shortcuts {
         all.push(Entry {
@@ -171,6 +134,50 @@ pub fn build(plugins: &[PluginInfo], shortcuts: &[ShortcutInfo]) -> Vec<Entry> {
             anchor: shortcut.id.clone(),
             at: HOTKEYS.to_string(),
             also: String::new(),
+        });
+    }
+    all
+}
+
+/// The rows of one plugin's page, in the order the page shows them.
+pub fn of_plugin(plugin: &PluginInfo) -> Vec<Entry> {
+    let mut all = Vec::new();
+    let also = |label: &str| {
+        if plugin.former_name.is_empty() {
+            String::new()
+        } else {
+            format!("{} {label}", plugin.former_name)
+        }
+    };
+    for field in &plugin.fields {
+        let section = field.group.clone().unwrap_or_default();
+        all.push(Entry {
+            key: format!("{}.{}", plugin.id, field.key),
+            kind: Kind::Setting,
+            label: field.label.clone(),
+            help: field.help.clone(),
+            at: joined(&plugin.name, &section),
+            owner: plugin.name.clone(),
+            section,
+            place: Place::Plugin(plugin.id.clone()),
+            anchor: field.key.clone(),
+            also: also(&field.label),
+        });
+    }
+    for hotkey in &plugin.hotkeys {
+        // The row's id on the plugin page, as `plugins::hotkey_row` draws it.
+        let anchor = format!("{}.{}", plugin.id, hotkey.action);
+        all.push(Entry {
+            key: anchor.clone(),
+            kind: Kind::Hotkey,
+            label: hotkey.label.clone(),
+            help: String::new(),
+            at: joined(&plugin.name, HOTKEYS),
+            owner: plugin.name.clone(),
+            section: HOTKEYS.to_string(),
+            place: Place::Plugin(plugin.id.clone()),
+            anchor,
+            also: also(&hotkey.label),
         });
     }
     all

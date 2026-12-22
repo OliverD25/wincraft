@@ -11,6 +11,8 @@ pub enum Face {
 }
 
 const HEIGHT: f32 = 32.0;
+/// Between the frame and the text.
+const SIDE: f32 = 10.0;
 
 /// 32 high, 1 px border, radius 4. Focus is shown by the border turning
 /// accent; inputs get no extra ring, because the caret already says where
@@ -27,10 +29,12 @@ pub fn text(ui: &mut Ui, id_salt: &str, value: &mut String, face: Face, width: f
         .font(font)
         .text_color(colour)
         .frame(egui::Frame::NONE)
-        .margin(Margin::symmetric(10, 0))
+        .margin(Margin::ZERO)
         .vertical_align(Align::Center)
-        .desired_width(width - 20.0);
-    let response = ui.put(rect, edit);
+        .desired_width(width - 2.0 * SIDE);
+    // The box is smaller than its frame, so a long text is cut inside it:
+    // with a margin, egui draws the text over the margin too.
+    let response = ui.put(rect.shrink2(vec2(SIDE, 0.0)), edit);
 
     let border = if response.has_focus() {
         tokens.accent

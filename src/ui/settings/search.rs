@@ -9,7 +9,6 @@ use std::sync::Arc;
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Galley, Id, Key, Modifiers, Sense, Ui};
 
-use crate::core::app::app;
 use crate::core::settings_index::{self, Entry, Place};
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{Page, UiSnapshot};
@@ -58,7 +57,7 @@ fn entries(snapshot: &UiSnapshot) -> Vec<Entry> {
 /// there says; everywhere else Ctrl+F goes to the Settings search.
 fn page_has_own_search(state: &SettingsState) -> bool {
     match state.page {
-        Page::Plugins => state.open_plugin.is_none() && app().only_plugin().is_none(),
+        Page::Plugins => true,
         Page::Store => state.store.browsing(),
         Page::Shortcuts => true,
         _ => false,
@@ -254,6 +253,8 @@ fn one_line(
 pub fn go_to(ctx: &egui::Context, state: &mut SettingsState, entry: &Entry) {
     state.search.query.clear();
     state.search.selected = 0;
+    // The row must be on its page, whatever that page was searched for.
+    state.plugin_search = Default::default();
     state.close_hotkey();
     ctx.memory_mut(|memory| memory.surrender_focus(box_id()));
     match &entry.place {

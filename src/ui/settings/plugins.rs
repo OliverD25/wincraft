@@ -5,7 +5,8 @@ use crate::core::theme::Tokens;
 use crate::core::traits::FieldKind;
 use crate::core::ui_bridge::{HostChannel, HostRequest, HotkeyInfo, PluginInfo, UiSnapshot};
 use crate::ui::settings::catalog::{self, count_in_words, Activation, Card};
-use crate::ui::settings::{self as page, SettingsState};
+use crate::ui::settings::search::NO_MATCH;
+use crate::ui::settings::{self as page, plugin_search, SettingsState};
 use crate::ui::widgets::button::{self, Kind};
 use crate::ui::widgets::empty_state::empty_state;
 use crate::ui::widgets::hotkey_dialog::{self, Target};
@@ -22,15 +23,55 @@ pub fn show(
         Some(id) => Some(id.to_string()),
         None => state.open_plugin.clone(),
     };
+    let Some(id) = open else {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| list(ui, snapshot, state, to_host));
+        return;
+    };
+    let Some(plugin) = snapshot.plugins.iter().find(|plugin| plugin.id == id) else {
+        state.open_plugin = None;
+        return;
+    };
+    let back = app().only_plugin().is_none();
+    let keyboard = state.hotkey_dialog.is_none();
+    if plugin_search::bar(ui, plugin, &mut state.plugin_search, back, keyboard) {
+        state.open_plugin = None;
+        state.close_hotkey();
+        return;
+    }
+    let found = plugin_search::matches(plugin, &state.plugin_search.query);
+    // A scroll place of its own for the matches, so clearing the box comes
+    // back to where the page was.
     egui::ScrollArea::vertical()
+        .id_salt(("plugin-page", found.is_some()))
         .auto_shrink([false, false])
-        .show(ui, |ui| match open {
-            Some(id) => match snapshot.plugins.iter().find(|plugin| plugin.id == id) {
-                Some(plugin) => detail(ui, plugin, snapshot, state, to_host),
-                None => state.open_plugin = None,
-            },
-            None => list(ui, snapshot, state, to_host),
+        .show(ui, |ui| match found {
+            Some(found) => matching(ui, plugin, &found, snapshot, state, to_host),
+            None => detail(ui, plugin, snapshot, state, to_host),
         });
+}
+
+/// The page while its search box has text: only the rows that match.
+fn matching(
+    ui: &mut egui::Ui,
+    plugin: &PluginInfo,
+    found: &[String],
+    snapshot: &UiSnapshot,
+    state: &mut SettingsState,
+    to_host: &Arc<HostChannel>,
+) {
+    let tokens = Tokens::get(ui.ctx());
+    let total = plugin.fields.len() + plugin.hotkeys.len();
+    if found.is_empty() {
+        empty_state(ui, NO_MATCH, "Try other words, or press Esc to see all.");
+        return;
+    }
+    let count = format!("{} of {total} settings and hotkeys", found.len());
+    text::secondary(ui, &count, tokens.text_secondary);
+    let shown = |anchor: &str| found.iter().any(|one| one == anchor);
+    fields(ui, plugin, to_host, shown);
+    hotkeys(ui, plugin, snapshot, state, to_host, shown);
 }
 
 fn meta(version: &str, author: &str) -> String {
@@ -112,13 +153,6 @@ fn detail(
     if alone {
         page::page_header(ui, &plugin.name, None, &plugin.description, |_| {});
     } else {
-        if text::link(ui, "\u{2039} All plugins").clicked() {
-            state.open_plugin = None;
-            state.close_hotkey();
-            return;
-        }
-        ui.add_space(8.0);
-
         let meta = meta(&plugin.version, &plugin.author);
         page::page_header(ui, &plugin.name, Some(&meta), &plugin.description, |ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
@@ -132,7 +166,8 @@ fn detail(
             text::secondary(ui, "Enabled", tokens.text_secondary);
         });
     }
-    if let Some(status) = &plugin.status {
+    // Stepped back, the line over the page says it.
+    if let Some(status) = plugin.status.as_ref().filter(|_| !plugin.stepped_back) {
         text::secondary(ui, status, tokens.text_secondary);
         ui.add_space(8.0);
     }
@@ -143,39 +178,8 @@ fn detail(
         ui.add_space(8.0);
     }
 
-    if !plugin.fields.is_empty() {
-        page::section_header(ui, "Settings");
-        ui.spacing_mut().item_spacing.y = 0.0;
-        let mut group = None;
-        for info in &plugin.fields {
-            if info.group.is_some() && info.group != group {
-                group = info.group.clone();
-                page::section_header(ui, group.as_deref().unwrap_or_default());
-                ui.spacing_mut().item_spacing.y = 0.0;
-            }
-            if let Some(value) = field::show(ui, info) {
-                to_host.send(match info.kind {
-                    FieldKind::Button(_) => HostRequest::PressButton {
-                        plugin: plugin.id.clone(),
-                        key: info.key.clone(),
-                    },
-                    _ => HostRequest::SetSetting {
-                        plugin: plugin.id.clone(),
-                        key: info.key.clone(),
-                        value,
-                    },
-                });
-            }
-        }
-    }
-
-    if !plugin.hotkeys.is_empty() {
-        page::section_header(ui, "Hotkeys");
-        ui.spacing_mut().item_spacing.y = 0.0;
-        for info in &plugin.hotkeys {
-            hotkey_row(ui, plugin, info, snapshot, state, to_host);
-        }
-    }
+    fields(ui, plugin, to_host, |_| true);
+    hotkeys(ui, plugin, snapshot, state, to_host, |_| true);
 
     page::section_header(ui, "Files");
     ui.spacing_mut().item_spacing.y = 0.0;
@@ -204,6 +208,73 @@ fn detail(
     state.readme.boxed(ui, &plugin.readme);
 }
 
+/// The declared settings that `shown` keeps, each under its heading.
+fn fields(
+    ui: &mut egui::Ui,
+    plugin: &PluginInfo,
+    to_host: &Arc<HostChannel>,
+    shown: impl Fn(&str) -> bool,
+) {
+    let mut group = None;
+    let mut drawn = None;
+    for info in &plugin.fields {
+        // A field without a group stays under the heading before it.
+        group = info.group.as_deref().or(group);
+        if !shown(&info.key) {
+            continue;
+        }
+        if drawn.is_none() {
+            page::section_header(ui, "Settings");
+        }
+        if drawn != Some(group) {
+            if let Some(group) = group {
+                page::section_header(ui, group);
+            }
+            drawn = Some(group);
+            ui.spacing_mut().item_spacing.y = 0.0;
+        }
+        if let Some(value) = field::show(ui, info) {
+            to_host.send(match info.kind {
+                FieldKind::Button(_) => HostRequest::PressButton {
+                    plugin: plugin.id.clone(),
+                    key: info.key.clone(),
+                },
+                _ => HostRequest::SetSetting {
+                    plugin: plugin.id.clone(),
+                    key: info.key.clone(),
+                    value,
+                },
+            });
+        }
+    }
+}
+
+fn hotkeys(
+    ui: &mut egui::Ui,
+    plugin: &PluginInfo,
+    snapshot: &UiSnapshot,
+    state: &mut SettingsState,
+    to_host: &Arc<HostChannel>,
+    shown: impl Fn(&str) -> bool,
+) {
+    let mut first = true;
+    for info in &plugin.hotkeys {
+        if !shown(&hotkey_id(plugin, info)) {
+            continue;
+        }
+        if std::mem::take(&mut first) {
+            page::section_header(ui, "Hotkeys");
+            ui.spacing_mut().item_spacing.y = 0.0;
+        }
+        hotkey_row(ui, plugin, info, snapshot, state, to_host);
+    }
+}
+
+/// The id the host gives this action on the Hotkeys page.
+fn hotkey_id(plugin: &PluginInfo, info: &HotkeyInfo) -> String {
+    format!("{}.{}", plugin.id, info.action)
+}
+
 fn hotkey_row(
     ui: &mut egui::Ui,
     plugin: &PluginInfo,
@@ -213,9 +284,10 @@ fn hotkey_row(
     to_host: &Arc<HostChannel>,
 ) {
     let tokens = Tokens::get(ui.ctx());
-    // The id the host gives this action on the Hotkeys page.
-    let id = format!("{}.{}", plugin.id, info.action);
-    let (status, colour) = if plugin.stepped_back {
+    let id = hotkey_id(plugin, info);
+    let (status, colour) = if info.binding.trim().is_empty() {
+        ("", tokens.text_secondary)
+    } else if plugin.stepped_back {
         ("not used now", tokens.text_secondary)
     } else if info.registered {
         ("registered", tokens.success)
@@ -226,7 +298,9 @@ fn hotkey_row(
     let mut change = false;
     settings_row(ui, &id, RowText::new(&info.label), false, |ui| {
         change = hotkey_dialog::trigger(ui, &info.binding).clicked();
-        text::secondary(ui, status, colour);
+        if !status.is_empty() {
+            text::secondary(ui, status, colour);
+        }
         let is_default = info.binding == info.default_binding;
         let reset = ui.add_enabled_ui(!is_default, |ui| {
             button::button(ui, "Reset", Kind::Secondary)

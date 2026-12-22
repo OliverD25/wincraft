@@ -322,7 +322,8 @@ A bare key without modifiers is accepted in the file too, such as `F13` or `Paus
 To find a setting, type a few letters of it in **Search settings** at the top
 of the Settings window (`Ctrl+F`). Every setting of every page and plugin is
 listed with where it is; `Enter` opens its page and marks it. The palette finds
-settings by name too.
+settings by name too. On a plugin's page, `Ctrl+F` searches only that plugin's
+settings and hotkeys.
 
 Everything lives in human-readable JSON under `%LOCALAPPDATA%\WinCraft` (`C:\Users\<you>\AppData\Local\WinCraft`):
 

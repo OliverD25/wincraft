@@ -5,6 +5,7 @@ mod general;
 mod hotkey_status;
 mod layout;
 mod path_row;
+mod plugin_search;
 mod plugins;
 mod search;
 mod shortcuts;
@@ -256,6 +257,8 @@ pub struct SettingsState {
     pub theme_preview: theme_tile::HoverPreview,
     /// The Hotkeys page's search, filter and recording.
     pub shortcuts: shortcuts::View,
+    /// The search box on a plugin's page.
+    pub plugin_search: plugin_search::PluginSearch,
     /// The search box over the side menu, and its results.
     pub search: search::Search,
 }
@@ -476,7 +479,10 @@ impl Settings {
     pub fn open_plugin(&self, id: &str) {
         if let Ok(mut shared) = self.shared.lock() {
             shared.state.page = Page::Plugins;
+            // A picture scene adds words for the page's search box: "id/words".
+            let (id, words) = id.split_once('/').unwrap_or((id, ""));
             shared.state.open_plugin = Some(id.to_string());
+            shared.state.plugin_search.preset(id, words);
             shared.closed = false;
             shared.raise = true;
         }
