@@ -36,7 +36,7 @@ pub fn show(
                 ui,
                 "About",
                 None,
-                "WinCraft is open source under the MIT licence.",
+                &app().words("WinCraft is open source under the MIT licence."),
                 |_| {},
             );
             ui.add_space(16.0);
@@ -194,13 +194,20 @@ fn status_line(update: &UpdateView, checked: &str) -> (String, Tone) {
         }
         UpdateStatus::Downloading(_) => (
             match tag {
-                Some(tag) => format!("Downloading {tag} \u{00B7} WinCraft restarts when done"),
-                None => "Downloading\u{2026} WinCraft restarts when done".to_string(),
+                Some(tag) => format!(
+                    "Downloading {tag} \u{00B7} {app} restarts when done",
+                    app = app().name
+                ),
+                None => app()
+                    .words("Downloading\u{2026} WinCraft restarts when done")
+                    .into_owned(),
             },
             Tone::Secondary,
         ),
         UpdateStatus::Installing => (
-            "Installing \u{2014} WinCraft restarts".to_string(),
+            app()
+                .words("Installing \u{2014} WinCraft restarts")
+                .into_owned(),
             Tone::Secondary,
         ),
         UpdateStatus::Error(_) => ("Update failed".to_string(), Tone::Warning),
@@ -325,13 +332,13 @@ fn updates_block(
 fn notes_box(ui: &mut egui::Ui, release: &NewRelease, view: &UpdateView, update: &mut Update) {
     let tokens = Tokens::get(ui.ctx());
     let version = release.tag.trim_start_matches(['v', 'V']);
+    let what = app().words(
+        "Downloads the new version, checks it and restarts WinCraft. \
+         If it does not start properly, this version comes back.",
+    );
     let (hint, colour) = match &view.blocked {
         Some(reason) => (reason.as_str(), tokens.warning),
-        None => (
-            "Downloads the new version, checks it and restarts WinCraft. \
-             If it does not start properly, this version comes back.",
-            tokens.text_disabled,
-        ),
+        None => (&*what, tokens.text_disabled),
     };
     egui::Frame::NONE
         .stroke(theme::line(ui.ctx(), tokens.border))
@@ -368,7 +375,9 @@ fn progress_step(status: &UpdateStatus) -> Option<(String, Option<f32>)> {
             Some(("Step 1 of 2 \u{00B7} Downloading\u{2026}".to_string(), None))
         }
         UpdateStatus::Installing => Some((
-            "Step 2 of 2 \u{00B7} Installing \u{2014} WinCraft restarts in a moment".to_string(),
+            app()
+                .words("Step 2 of 2 \u{00B7} Installing \u{2014} WinCraft restarts in a moment")
+                .into_owned(),
             Some(1.0),
         )),
         _ => None,

@@ -431,7 +431,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         CreateWindowExW(
             0,
             class_name.as_ptr(),
-            wide("WinCraft").as_ptr(),
+            wide(app().name).as_ptr(),
             WS_OVERLAPPED,
             0,
             0,
@@ -531,7 +531,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     );
 
     host.tray.add();
-    log::info!("WinCraft {} is running", app().version);
+    log::info!("{app} {} is running", app().version, app = app().name);
     if update::automatic_checks_allowed() {
         unsafe { SetTimer(hwnd, UPDATE_TIMER, FIRST_CHECK_MS, None) };
     }
@@ -610,7 +610,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     if let Some(thread) = ui_thread {
         wait_for_ui(thread);
     }
-    log::info!("WinCraft stopped");
+    log::info!("{app} stopped", app = app().name);
     crate::core::detailed::flush();
 }
 

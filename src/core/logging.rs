@@ -8,7 +8,7 @@ use log::{Level, Metadata, Record};
 use windows_sys::Win32::Foundation::SYSTEMTIME;
 use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::config;
 
 /// Outside the logger, so the file can be opened again in append mode.
@@ -37,7 +37,7 @@ impl log::Log for FileLogger {
         if !self.enabled(record.metadata()) {
             return;
         }
-        let target = record.target().rsplit("::").next().unwrap_or("wincraft");
+        let target = record.target().rsplit("::").next().unwrap_or(app().id);
         crate::detailed!("log {} {target}: {}", record.level(), record.args());
         if record.level() > self.level {
             return;

@@ -24,7 +24,7 @@ use windows_sys::Win32::System::Threading::{
     CreateEventW, OpenEventW, SetEvent, WaitForMultipleObjects, EVENT_MODIFY_STATE,
 };
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::install::{self, EXE_NAME};
 use crate::core::{config, instance, logging, package, release_notes, sha256, wide};
 use crate::store::github::{self, Release};
@@ -176,14 +176,16 @@ pub fn keep_notes_if_installed(release: &Release, current: &str) {
 pub fn blocked(exe: &Path, package: Option<&str>) -> Option<String> {
     if let Some(package) = package {
         return Some(format!(
-            "WinCraft runs inside {package}, so it cannot update itself. \
-             Start it from the Start menu."
+            "{app} runs inside {package}, so it cannot update itself. \
+             Start it from the Start menu.",
+            app = app().name
         ));
     }
     if !install::is_installed_copy(exe) {
         return Some(format!(
-            "Updates install into {}. Run wincraft.exe --install once first.",
-            short_path(&install::dir())
+            "Updates install into {}. Run {} --install once first.",
+            short_path(&install::dir()),
+            app().exe
         ));
     }
     None
@@ -317,8 +319,9 @@ pub fn download_as(
     for asset in [exe, sums] {
         if !allowed_asset(&asset.url, local_fake) {
             return Err(format!(
-                "refused to download {}: it is not a WinCraft release download on GitHub",
-                asset.url
+                "refused to download {}: it is not a {app} release download on GitHub",
+                asset.url,
+                app = app().name
             ));
         }
     }

@@ -4,6 +4,7 @@
 
 use egui::{pos2, vec2, Align2, Rect, Sense, StrokeKind};
 
+use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::CommandDetails;
 use crate::core::window_info::{self, WindowDetails};
@@ -534,7 +535,7 @@ fn update_block(ui: &egui::Ui, inner: Rect, y: f32, update: &PinnedUpdate, token
         painter.layout_job(job)
     };
     let title = wrapped(
-        "Update WinCraft",
+        &app().words("Update WinCraft"),
         theme::semibold(20.0),
         tokens.text_primary,
         26.0,

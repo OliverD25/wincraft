@@ -7,7 +7,7 @@ impl Host {
     pub(super) fn show_warnings(&mut self) {
         for text in std::mem::take(&mut self.plugins.warnings) {
             self.balloon_click = BalloonClick::Detector;
-            self.tray.balloon("WinCraft", &text);
+            self.tray.balloon(app().name, &text);
         }
     }
 
@@ -67,7 +67,7 @@ impl Host {
             label: "Detailed log".to_string(),
             checked: crate::core::detailed::on(),
         });
-        items.push(entry(MENU_QUIT, "Quit WinCraft"));
+        items.push(entry(MENU_QUIT, &app().words("Quit WinCraft")));
         items
     }
 
@@ -287,7 +287,7 @@ pub(super) fn announce_update(entries: &mut [PaletteEntry], update: &UpdateView)
     for entry in entries {
         if entry.id == CommandId::Host(HostCommand::UpdateWinCraft) {
             entry.badge = Some(format!("{version} available"));
-            entry.subtitle = Some(format!("Installs WinCraft {version} now"));
+            entry.subtitle = Some(format!("Installs {app} {version} now", app = app().name));
         }
     }
 }

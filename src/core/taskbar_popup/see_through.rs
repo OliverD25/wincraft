@@ -192,7 +192,7 @@ pub fn apply(hwnd: HWND) -> Result<bool, String> {
     // The marker goes first, so a crash after the style change can be
     // repaired at the next start.
     let ok = unsafe { SetPropW(hwnd, name.as_ptr(), saved.encode(me()) as _) } != 0;
-    call("SetPropW WinCraft.SeeThrough", hwnd, i64::from(ok), !ok);
+    call(&format!("SetPropW {MARKER}"), hwnd, i64::from(ok), !ok);
     if !ok {
         return Err(format!("SetPropW failed ({})", unsafe { GetLastError() }));
     }

@@ -5,6 +5,7 @@
 //! added to a page without a line here fails the tests.
 
 use super::{Entry, Kind, Place};
+use crate::core::app::app;
 use crate::core::ui_bridge::Page;
 
 pub struct HostRow {
@@ -31,8 +32,8 @@ impl HostRow {
         Entry {
             key,
             kind: self.kind,
-            label: self.label.to_string(),
-            help: self.help.to_string(),
+            label: app().words(self.label).into_owned(),
+            help: app().words(self.help).into_owned(),
             owner: String::new(),
             section: self.section.to_string(),
             place: Place::Page(self.page),

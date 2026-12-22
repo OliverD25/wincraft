@@ -93,10 +93,10 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             kind: BarKind::Plain,
         })
     };
-    let updating = |version: &str| format!("WinCraft \u{b7} Updating to {version}");
+    let updating = |version: &str| format!("{app} \u{b7} Updating to {version}", app = app().name);
     let (title, line, bar) = match stage {
         Stage::Checking => (
-            "WinCraft \u{b7} Updating".to_string(),
+            app().words("WinCraft \u{b7} Updating").into_owned(),
             "Checking for the new version\u{2026}".to_string(),
             moving,
         ),
@@ -105,7 +105,10 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             percent: Some(percent),
         } => (
             updating(version),
-            format!("Downloading WinCraft {version} \u{b7} {percent} %"),
+            format!(
+                "Downloading {app} {version} \u{b7} {percent} %",
+                app = app().name
+            ),
             share(*percent),
         ),
         Stage::Downloading {
@@ -113,7 +116,7 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             percent: None,
         } => (
             updating(version),
-            format!("Downloading WinCraft {version}\u{2026}"),
+            format!("Downloading {app} {version}\u{2026}", app = app().name),
             moving,
         ),
         Stage::UsingStaged { version } => (
@@ -128,13 +131,16 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
         ),
         Stage::Restarting { version } => (
             updating(version),
-            "Restarting WinCraft\u{2026}".to_string(),
+            app().words("Restarting WinCraft\u{2026}").into_owned(),
             share(100),
         ),
         Stage::Failed { reason, kept } => {
             return Content {
-                title: "WinCraft \u{b7} Update failed".to_string(),
-                lines: vec![reason.clone(), format!("WinCraft {kept} stays")],
+                title: app().words("WinCraft \u{b7} Update failed").into_owned(),
+                lines: vec![
+                    reason.clone(),
+                    format!("{app} {kept} stays", app = app().name),
+                ],
                 footer: Some("Click for details in Settings \u{2192} About".to_string()),
                 bar: None,
             }
@@ -157,7 +163,9 @@ pub fn plain_reason(err: &str) -> String {
     } else if lower.contains("put the new version in place") || lower.contains("cannot write") {
         "The new version could not be saved next to the old one.".to_string()
     } else if lower.contains("has no ") || lower.contains("refused to download") {
-        "This release has no WinCraft download.".to_string()
+        app()
+            .words("This release has no WinCraft download.")
+            .into_owned()
     } else if lower.contains("http status") {
         "GitHub did not give the download. Try again later.".to_string()
     } else {
@@ -191,7 +199,7 @@ pub fn sweep_phase(elapsed_ms: u64) -> u16 {
 
 pub fn content(version: &str) -> Content {
     Content {
-        title: format!("WinCraft \u{b7} Updated to {version}"),
+        title: format!("{app} \u{b7} Updated to {version}", app = app().name),
         lines: vec!["See what's new in Settings \u{2192} About".to_string()],
         footer: None,
         bar: None,

@@ -192,7 +192,11 @@ impl Updates {
                 self.status = UpdateStatus::NoRelease;
                 self.newer = None;
                 if report {
-                    after.notice = Some("No WinCraft release is published yet".to_string());
+                    after.notice = Some(
+                        app()
+                            .words("No WinCraft release is published yet")
+                            .into_owned(),
+                    );
                 }
             }
             Checked::UpToDate(tag) => {
@@ -203,7 +207,11 @@ impl Updates {
                 after.reload_notes = true;
                 config.latest = tag;
                 if report {
-                    after.notice = Some(format!("WinCraft is up to date ({})", app().version));
+                    after.notice = Some(format!(
+                        "{app} is up to date ({})",
+                        app().version,
+                        app = app().name
+                    ));
                 }
             }
             Checked::Newer(release) => {
@@ -211,15 +219,17 @@ impl Updates {
                 self.status = UpdateStatus::Idle;
                 if config.latest != release.tag {
                     after.notice = Some(format!(
-                        "WinCraft {} is available \u{2014} open About to update",
-                        release.tag.trim_start_matches(['v', 'V'])
+                        "{app} {} is available \u{2014} open About to update",
+                        release.tag.trim_start_matches(['v', 'V']),
+                        app = app().name
                     ));
                     config.latest = release.tag.clone();
                 }
                 if report && auto_update {
                     after.notice = Some(format!(
-                        "Updating WinCraft to {}. It restarts when the new version is in place.",
-                        release.tag.trim_start_matches(['v', 'V'])
+                        "Updating {app} to {}. It restarts when the new version is in place.",
+                        release.tag.trim_start_matches(['v', 'V']),
+                        app = app().name
                     ));
                 }
                 self.newer = Some(release);
@@ -234,14 +244,18 @@ impl Updates {
     pub(super) fn failure_text(&self, err: &CheckError, now: u64) -> String {
         match err {
             CheckError::Limited { .. } => format!(
-                "GitHub is limiting update checks for now. WinCraft tries again in {} minutes.",
-                release_lookup::minutes(Some(self.checks_paused_until.saturating_sub(now)))
+                "GitHub is limiting update checks for now. {app} tries again in {} minutes.",
+                release_lookup::minutes(Some(self.checks_paused_until.saturating_sub(now))),
+                app = app().name
             ),
-            CheckError::Offline(_) => {
-                "WinCraft could not reach GitHub. Is the PC online?".to_string()
-            }
+            CheckError::Offline(_) => app()
+                .words("WinCraft could not reach GitHub. Is the PC online?")
+                .into_owned(),
             CheckError::Other(reason) => {
-                format!("WinCraft could not check for updates: {reason}")
+                format!(
+                    "{app} could not check for updates: {reason}",
+                    app = app().name
+                )
             }
         }
     }
@@ -253,8 +267,9 @@ impl Updates {
             let until = now + wait.unwrap_or(60 * 60);
             self.api_paused_until = self.api_paused_until.max(until);
             log::info!(
-                "GitHub's API is paused for WinCraft for {} minutes; checks ask the releases page",
-                release_lookup::minutes(Some(until - now))
+                "GitHub's API is paused for {app} for {} minutes; checks ask the releases page",
+                release_lookup::minutes(Some(until - now)),
+                app = app().name
             );
         }
     }
@@ -427,7 +442,10 @@ Nothing is downloaded."
         if update::report_healthy() {
             log::info!("told {from} that this version is healthy");
         } else {
-            log::info!("no WinCraft {from} was waiting to hear that this version is healthy");
+            log::info!(
+                "no {app} {from} was waiting to hear that this version is healthy",
+                app = app().name
+            );
         }
         if tidy {
             update::remove_leftovers_soon(install::dir());
@@ -439,11 +457,17 @@ Nothing is downloaded."
     /// About's Update now; any other answer is said in a notice.
     pub(super) fn update_from_palette(&mut self) {
         if self.updates.busy {
-            log::info!("update WinCraft: an update is already running");
+            log::info!(
+                "update {app}: an update is already running",
+                app = app().name
+            );
             return;
         }
         if let Some(reason) = self.updates.blocked.clone() {
-            self.update_notice(&format!("This WinCraft cannot update itself: {reason}"));
+            self.update_notice(&format!(
+                "This {app} cannot update itself: {reason}",
+                app = app().name
+            ));
             return;
         }
         self.updates.reopen = Some(update::Reopen::Palette);
@@ -623,7 +647,10 @@ Nothing is downloaded."
         if let Some(stage) = &self.updates.stage_dir {
             update_stage::remove(stage);
         }
-        log::info!("{tag} is in place; WinCraft closes and starts it");
+        log::info!(
+            "{tag} is in place; {app} closes and starts it",
+            app = app().name
+        );
         update::hand_over_at_exit(Handover {
             dir,
             from: app().version.to_string(),
@@ -847,7 +874,7 @@ Nothing is downloaded."
         log::info!("update notice: {text}");
         if !instance::is_test() {
             self.balloon_click = BalloonClick::About;
-            self.tray.balloon("WinCraft", text);
+            self.tray.balloon(app().name, text);
         }
     }
 

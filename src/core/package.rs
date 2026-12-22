@@ -4,6 +4,7 @@
 //! redirection: its settings, log and autostart value land in the package's
 //! private copy, where Explorer and the next sign-in never look.
 
+use crate::core::app::app;
 use std::fs::File;
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
@@ -76,8 +77,9 @@ fn package_in_path(path: &str) -> Option<String> {
 /// The balloon text for the user.
 pub fn warning(package: &str) -> String {
     format!(
-        "WinCraft runs inside {package}. Its settings and autostart are hidden from Windows. \
-         Start it from the Start menu or Task Scheduler instead."
+        "{app} runs inside {package}. Its settings and autostart are hidden from Windows. \
+         Start it from the Start menu or Task Scheduler instead.",
+        app = app().name
     )
 }
 

@@ -60,7 +60,7 @@ pub fn write_later(plugins: Vec<String>) {
 
 fn lines(plugins: &[String]) -> Vec<String> {
     let mut lines = vec![
-        format!("WinCraft {}", app().version),
+        format!("{app} {}", app().version, app = app().name),
         format!(
             "Windows build {}",
             virtual_desktops::os_build().map_or("unknown".to_string(), |build| build.to_string())

@@ -51,3 +51,11 @@ fn a_name_is_made_once_and_kept() {
     let again: &str = &HOST;
     assert_eq!(first.as_ptr(), again.as_ptr());
 }
+
+#[test]
+fn our_texts_name_the_app_they_are_in() {
+    let text = "Run wincraft.exe to start WinCraft";
+    assert_eq!(OTHER.words(text), "Run other.exe to start Other");
+    let own = crate::WINCRAFT.words(text);
+    assert!(matches!(own, Cow::Borrowed(same) if same == text));
+}

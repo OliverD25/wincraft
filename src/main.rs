@@ -15,6 +15,7 @@ use windows_sys::Win32::UI::HiDpi::{
     SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
 };
 
+use crate::core::app::app;
 use crate::core::app::{App, Name};
 use crate::core::config::{Config, ThemeChoice};
 use crate::core::host::SceneFlags;
@@ -151,7 +152,8 @@ fn main() {
         } else {
             let _ = writeln!(
                 std::io::stdout(),
-                "--ddc-test= ignored: only a test instance (WINCRAFT_INSTANCE) takes it"
+                "--ddc-test= ignored: only a test instance ({}) takes it",
+                instance::ENV
             );
             2
         };
@@ -193,7 +195,7 @@ fn main() {
         let text = package::warning(&name);
         log::warn!("{text}");
         if !instance::is_test() {
-            host::notify("WinCraft", &text);
+            host::notify(app().name, &text);
         }
     }
     if has_flag(&args, autostart::RESTARTED_FLAG) {
@@ -234,7 +236,8 @@ fn main() {
         }
         if !instance::is_test() {
             notes.push(format!(
-                "{flag} ignored: only a test instance (WINCRAFT_INSTANCE) takes it"
+                "{flag} ignored: only a test instance ({}) takes it",
+                instance::ENV
             ));
         } else if flag == "--update-now" {
             scene.update_now = true;
@@ -346,7 +349,8 @@ fn scene_flags(
         }
         if !test_instance {
             notes.push(format!(
-                "{flag}= ignored: only a test instance (WINCRAFT_INSTANCE) takes it"
+                "{flag}= ignored: only a test instance ({}) takes it",
+                instance::ENV
             ));
             continue;
         }
@@ -411,8 +415,11 @@ fn scene_tip(args: &[String], test_instance: bool) -> (Option<String>, Option<St
         return (None, None);
     };
     if !test_instance {
-        let note = "--show-tip= ignored: only a test instance (WINCRAFT_INSTANCE) takes it";
-        return (None, Some(note.to_string()));
+        let note = format!(
+            "--show-tip= ignored: only a test instance ({}) takes it",
+            instance::ENV
+        );
+        return (None, Some(note));
     }
     let id = value.trim();
     if id.is_empty() {

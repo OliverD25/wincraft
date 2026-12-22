@@ -273,12 +273,12 @@ fn install_with(
     }
 
     match system.quit_running() {
-        quit::Outcome::Closed => say("closed the running WinCraft"),
-        quit::Outcome::NotRunning => say("no WinCraft was running"),
+        quit::Outcome::Closed => say(&app().words("closed the running WinCraft")),
+        quit::Outcome::NotRunning => say(&app().words("no WinCraft was running")),
         quit::Outcome::StillRunning => {
             let _ = fs::remove_file(&staged);
             return Err(Failure::Failed(
-                "the running WinCraft did not close within 10 seconds, so nothing was changed"
+                app().words("the running WinCraft did not close within 10 seconds, so nothing was changed")
                     .to_string(),
             ));
         }
@@ -288,8 +288,9 @@ fn install_with(
         replace_file(&staged, &target).map_err(|err| {
             let _ = fs::remove_file(&staged);
             Failure::Failed(format!(
-                "{err}; WinCraft is closed, start it again from {}",
-                source.display()
+                "{err}; {app} is closed, start it again from {}",
+                source.display(),
+                app = app().name
             ))
         })?;
         say(&format!(
@@ -331,7 +332,11 @@ fn install_with(
         .start(&target, by_task)
         .map_err(|err| Failure::Failed(format!("installed, but it did not start: {err}")))?;
     say(&how);
-    say(&format!("done: WinCraft is installed in {}", dir.display()));
+    say(&format!(
+        "done: {app} is installed in {}",
+        dir.display(),
+        app = app().name
+    ));
     Ok(())
 }
 
@@ -380,7 +385,9 @@ impl System for Windows {
         // test instance would come up as the user's own WinCraft.
         if by_task && !instance::is_test() {
             autostart::run_task()?;
-            return Ok("started WinCraft through the logon task".to_string());
+            return Ok(app()
+                .words("started WinCraft through the logon task")
+                .into_owned());
         }
         start_detached(exe, &[]).map_err(|e| format!("cannot start {}: {e}", exe.display()))?;
         Ok(format!("started {}", exe.display()))
@@ -406,7 +413,7 @@ fn reporter() -> impl FnMut(&str) {
 fn refused_inside_package(flag: &str) -> bool {
     match Windows::package_probe() {
         Some(package) => {
-            print(&format!("WinCraft {} {flag}", app().version));
+            print(&format!("{app} {} {flag}", app().version, app = app().name));
             print(&refusal(&package).replace("--install", flag));
             true
         }
@@ -452,7 +459,11 @@ pub fn run() -> i32 {
         return REFUSED;
     }
     let mut say = reporter();
-    say(&format!("WinCraft {} --install", app().version));
+    say(&format!(
+        "{app} {} --install",
+        app().version,
+        app = app().name
+    ));
     let source = match std::env::current_exe() {
         Ok(path) => path,
         Err(err) => {
@@ -472,10 +483,15 @@ pub fn uninstall() -> i32 {
         return REFUSED;
     }
     let mut say = reporter();
-    say(&format!("WinCraft {} --uninstall", app().version));
+    say(&format!(
+        "{app} {} --uninstall",
+        app().version,
+        app = app().name
+    ));
     match quit::run(quit::TIMEOUT) {
         quit::Outcome::StillRunning => {
-            say("--uninstall failed: the running WinCraft did not close within 10 seconds");
+            say(&app()
+                .words("--uninstall failed: the running WinCraft did not close within 10 seconds"));
             return FAILED;
         }
         outcome => say(&outcome.message()),

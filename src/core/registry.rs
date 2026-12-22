@@ -6,6 +6,7 @@
 //! Public names: "wincraft.<name>" for the host, "<plugin id>.<name>" for a
 //! plugin command and "<plugin id>.<key>" for a setting.
 
+use crate::core::app::app;
 use crate::core::traits::{FieldKind, Risk, WinCraftPlugin};
 use crate::core::ui_bridge::{ActionKind, CommandId, HostCommand};
 
@@ -99,8 +100,8 @@ pub fn host_settings() -> Vec<SettingEntry> {
         .iter()
         .map(|(key, label, help, kind)| SettingEntry {
             full_name: format!("wincraft.{key}"),
-            label: label.to_string(),
-            help: help.to_string(),
+            label: app().words(label).into_owned(),
+            help: app().words(help).into_owned(),
             kind: *kind,
         })
         .collect()
@@ -147,7 +148,7 @@ pub fn commands_of<'a>(
         .iter()
         .map(|&(command, label)| CommandEntry {
             full_name: format!("wincraft.{}", command.name()),
-            label: label.to_string(),
+            label: app().words(label).into_owned(),
             hint: String::new(),
             risk: command.risk(),
             kind: Kind::Host,

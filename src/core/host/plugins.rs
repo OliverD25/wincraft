@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 
 /// An action's default keys as config text; empty for an action that
 /// starts without keys.
@@ -177,7 +178,7 @@ impl PluginSet {
     pub(super) fn taken_message(&self, hotkey: Hotkey) -> String {
         let keys = hotkeys::format(hotkey);
         match self.holder(hotkey) {
-            Some(holder) => format!("{keys} is used by {holder} in WinCraft"),
+            Some(holder) => format!("{keys} is used by {holder} in {app}", app = app().name),
             None => format!("{keys} is used by another app"),
         }
     }
@@ -598,7 +599,7 @@ impl PluginSet {
 
     pub(super) fn palette_entries(&self, plugins: &[PluginInfo]) -> Vec<PaletteEntry> {
         let mut entries = Vec::new();
-        let host_group = "WinCraft".to_string();
+        let host_group = app().name.to_string();
         for (command, label) in registry::HOST_COMMANDS {
             entries.push(PaletteEntry {
                 id: CommandId::Host(command),

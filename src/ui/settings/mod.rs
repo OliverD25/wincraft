@@ -24,6 +24,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumThreadWindows, GetWindowTextW, IsIconic, ShowWindow, SW_RESTORE,
 };
 
+use crate::core::app::app;
 use crate::core::hotkeys;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest, LayoutSnapshot, Page, UiSnapshot};
@@ -585,7 +586,7 @@ impl Settings {
                         text::single(
                             ui,
                             text::job(
-                                "WinCraft",
+                                app().name,
                                 theme::semibold(20.0),
                                 tokens.text_primary,
                                 Some(26.0),

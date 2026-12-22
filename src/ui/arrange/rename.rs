@@ -4,6 +4,7 @@
 
 use egui::{Align, Rect, Ui};
 
+use crate::core::app::Name;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{ArrangeAction, ArrangeGroup};
 
@@ -11,7 +12,10 @@ use crate::core::ui_bridge::{ArrangeAction, ArrangeGroup};
 const MAX_CHARS: usize = 200;
 
 /// The line shown when F2 is pressed while no plugin keeps window names.
-pub const NEEDS_NAMER: &str = "WinCraft: switch WindowNamer on in Plugins to rename windows.";
+pub static NEEDS_NAMER: Name = Name::new(|app| {
+    app.words("WinCraft: switch WindowNamer on in Plugins to rename windows.")
+        .into_owned()
+});
 
 /// How a finished edit ended.
 #[derive(Clone, Debug, PartialEq, Eq)]

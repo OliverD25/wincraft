@@ -5,6 +5,7 @@
 //! never does it by itself (Principle 1).
 
 use super::*;
+use crate::core::app::app;
 use crate::core::attention;
 use windows_sys::Win32::UI::WindowsAndMessaging::IsWindow;
 
@@ -49,7 +50,7 @@ impl Host {
         } else {
             let line = attention::marked_line(seen.marked.len(), stopped);
             self.tray
-                .balloon("WinCraft", &format!("{}.", line.trim_end_matches('.')));
+                .balloon(app().name, &format!("{}.", line.trim_end_matches('.')));
         }
     }
 

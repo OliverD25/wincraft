@@ -546,9 +546,9 @@ fn is_open(view: &View, groups: &[(String, Vec<usize>)], name: &str) -> bool {
     }
     let first_plugin = groups
         .iter()
-        .find(|(group, _)| group != HOST_GROUP)
+        .find(|(group, _)| group != &*HOST_GROUP)
         .map(|(group, _)| group.as_str());
-    name == HOST_GROUP || Some(name) == first_plugin
+    name == &*HOST_GROUP || Some(name) == first_plugin
 }
 
 fn list(
@@ -788,7 +788,7 @@ fn group_header(
         Icon::ChevronRight
     };
     icons::paint(painter, chevron, shape, tokens.text_secondary);
-    let icon = if name == HOST_GROUP {
+    let icon = if name == &*HOST_GROUP {
         Icon::Keyboard
     } else {
         let first = rows.first();
@@ -1435,7 +1435,7 @@ mod tests {
             ("LayoutKeeper".to_string(), vec![]),
             ("ScreenDimmer".to_string(), vec![]),
         ];
-        assert!(is_open(&view, &groups, HOST_GROUP));
+        assert!(is_open(&view, &groups, &HOST_GROUP));
         assert!(is_open(&view, &groups, "LayoutKeeper"));
         assert!(!is_open(&view, &groups, "ScreenDimmer"));
         let searching = View {

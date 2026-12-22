@@ -3,6 +3,7 @@
 //! keyboard: Enter does what its main button says, Esc cancels.
 
 use super::*;
+use crate::core::app::app;
 use crate::ui::widgets::button::{self, Kind as ButtonKind};
 
 const WIDTH: f32 = 360.0;
@@ -23,8 +24,9 @@ pub fn close_words(app_label: &str, windows: &[(isize, String)]) -> (String, Str
     (
         format!("Close {} windows in {app_label}?", windows.len()),
         format!(
-            "WinCraft will close {}. The group stays, and the windows join it again when they open.",
-            and_list(&names)
+            "{app} will close {}. The group stays, and the windows join it again when they open.",
+            and_list(&names),
+            app = app().name
         ),
     )
 }

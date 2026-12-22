@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::app::app;
 
 /// The rule under the search field: the plain border, or an accent line
 /// in themes that draw one.
@@ -277,7 +278,7 @@ pub(super) fn paint_footer(
     let version_galley =
         painter.layout_no_wrap(version_text, theme::mono(12.0), tokens.text_disabled);
     let name_galley = painter.layout_no_wrap(
-        "WinCraft".to_string(),
+        app().name.to_string(),
         theme::semibold(13.0),
         tokens.text_disabled,
     );

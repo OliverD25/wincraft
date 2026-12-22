@@ -8,6 +8,7 @@
 //! `core::outside_names` holds WinCraft's names by hand and fails when one
 //! changes.
 
+use std::borrow::Cow;
 use std::ops::Deref;
 use std::sync::OnceLock;
 
@@ -63,11 +64,29 @@ impl App {
         format!("https://github.com/{}/{part}", self.update_repo)
     }
 
+    /// A text of our own written for WinCraft, with this app's name in it:
+    /// "WinCraft" and "wincraft" are swapped for `name` and `id`. A text
+    /// that also holds something of the user's (a file, a window) is put
+    /// together with `name` instead, so their words are never changed.
+    pub fn words<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        if self.name == WORDS_NAME && self.id == WORDS_ID {
+            return Cow::Borrowed(text);
+        }
+        Cow::Owned(
+            text.replace(WORDS_NAME, self.name)
+                .replace(WORDS_ID, self.id),
+        )
+    }
+
     /// What the app calls itself in a web request.
     pub fn user_agent(&self) -> String {
         format!("{}/{}", self.name, self.version)
     }
 }
+
+/// The names our own texts are written with.
+const WORDS_NAME: &str = "WinCraft";
+const WORDS_ID: &str = "wincraft";
 
 static APP: OnceLock<&'static App> = OnceLock::new();
 

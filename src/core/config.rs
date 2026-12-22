@@ -438,8 +438,9 @@ fn save_readable(path: &Path, text: &str) -> Result<(), String> {
     if is_unreadable(path) {
         return Err(format!(
             "{} could not be read at start, so it is kept as it is; \
-             fix or delete it and restart WinCraft to save changes",
-            path.display()
+             fix or delete it and restart {app} to save changes",
+            path.display(),
+            app = app().name
         ));
     }
     write_atomic(path, text)

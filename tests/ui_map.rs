@@ -50,6 +50,8 @@ fn normalize(text: &str) -> String {
     out.replace("...", "\u{2026}")
 }
 
+/// A text with the app's name in it is written `"Update {app}"` in the code
+/// (`core::app`); the map says what the user sees, with the word WinCraft.
 fn rust_files(dir: &Path, into: &mut Vec<String>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -60,7 +62,7 @@ fn rust_files(dir: &Path, into: &mut Vec<String>) {
             rust_files(&path, into);
         } else if path.extension().is_some_and(|ext| ext == "rs") {
             if let Ok(text) = fs::read_to_string(&path) {
-                into.push(normalize(&text));
+                into.push(normalize(&text.replace("{app}", "WinCraft")));
             }
         }
     }

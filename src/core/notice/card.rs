@@ -12,6 +12,7 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY};
 use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWLP_USERDATA};
 
+use crate::core::app;
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::layered::{Layered, Run};
 use crate::core::panel_look as look;
@@ -157,7 +158,7 @@ pub fn header(
         px(1.6),
         ON_ACCENT,
     );
-    let name = format!("WinCraft \u{b7} {app}");
+    let name = format!("{} \u{b7} {app}", app::app().name);
     runs.push(fonts.run(
         &name,
         SMALL,
