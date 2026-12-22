@@ -132,6 +132,7 @@ mod no_windows;
 mod note;
 mod plugin;
 mod quick_menu;
+mod refresh_cost;
 mod screen;
 mod servers_keys;
 mod servers_tab;
