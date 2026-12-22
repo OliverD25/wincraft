@@ -326,6 +326,7 @@ pub(super) fn hide(shared: &mut Shared, state: &mut DeckUi) {
     unsafe { ShowWindow(state.window as HWND, SW_HIDE) };
     front::stop();
     shared.home.hidden = true;
+    state.page.let_go();
     log::info!("Fleet: hidden in the tray");
 }
 

@@ -483,6 +483,7 @@ impl PluginWindow for DeckWindow {
                 }
                 Some(Click::Minimize) if tray_home::minimise_hides(&mut shared, &mut state) => {}
                 Some(Click::Minimize) => {
+                    state.page.let_go();
                     ui.ctx()
                         .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                 }

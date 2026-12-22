@@ -2,8 +2,43 @@
 //! hand with `cargo test --release frame_cost -- --ignored --nocapture`.
 
 use super::deck::Deck;
+use super::screen::Screen;
 use super::*;
-use crate::plugins::claude_deck::Settings;
+use crate::core::config::ThemeChoice;
+use crate::plugins::claude_deck::{demo, Settings};
+
+/// The same list of 130 chats alone and beside the page of a picked chat.
+#[test]
+#[ignore]
+fn frame_cost_in_two_parts() {
+    let now = crate::core::clock::now_ms();
+    for right_part in [false, true] {
+        let (state, engine, _) = demo::picture("parts", now);
+        let mut deck = Deck::new(Vec::new(), Settings::default());
+        deck.now = now;
+        deck.state = state;
+        let some = deck.state.chats.clone();
+        for copy in 1..11 {
+            let more = some.iter().cloned().map(|mut chat| {
+                chat.id = format!("{}{copy}", chat.id.key()).into();
+                chat
+            });
+            deck.state.chats.extend(more);
+        }
+        deck.state.page.engine = Some(engine);
+        deck.settings.right_part = right_part;
+        deck.screen = Screen::sized(ThemeChoice::Dark, egui::vec2(1463.0, 1598.0));
+        deck.settle();
+        let n = 300;
+        let began = std::time::Instant::now();
+        for _ in 0..n {
+            deck.frame(Vec::new());
+        }
+        let ms = began.elapsed().as_secs_f64() * 1000.0 / f64::from(n);
+        let chats = deck.state.chats.len();
+        println!("FRAME COST: {ms:.3} ms, {chats} chats, right part: {right_part}");
+    }
+}
 
 #[test]
 #[ignore]

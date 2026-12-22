@@ -158,8 +158,12 @@ pub fn roots(more: bool) -> Vec<String> {
 fn text(tasks: &[Task]) -> String {
     let mut out = format!("# Tasks on me\n\nNext number: {}\n\n", tasks.len() + 1);
     for (at, (title, state, body)) in tasks.iter().enumerate() {
+        let test = ["Test", "Try", "Look"]
+            .iter()
+            .any(|word| title.starts_with(word));
+        let kind = if test { "test" } else { "decision" };
         out.push_str(&format!(
-            "### {}. {title}\n\n**State:** {state}\n**Kind:** decision \u{b7} **Added:** 2026-12-15\n\n{body}\n\n",
+            "### {}. {title}\n\n**State:** {state}\n**Kind:** {kind} \u{b7} **Added:** 2026-12-15\n\n{body}\n\n",
             at + 1
         ));
     }

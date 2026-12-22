@@ -101,6 +101,16 @@ fn the_right_part_shows_from_800_points_while_the_setting_is_on() {
 }
 
 #[test]
+fn the_token_reader_runs_for_the_page_with_the_mark_off() {
+    for (width, runs) in [(1000.0, true), (700.0, false)] {
+        let mut deck = wide(sample(), width);
+        deck.settings.token_mark = crate::plugins::claude_deck::token_mark::Style::Off;
+        deck.settle();
+        assert_eq!(deck.state.stats.bar_on, runs, "{width}");
+    }
+}
+
+#[test]
 fn the_list_alone_is_drawn_as_it_was() {
     let texts = |on: bool| {
         let mut deck = wide(sample(), 799.0);
@@ -332,4 +342,20 @@ fn the_hover_panel_stays_over_the_list() {
         .find(|(text, _)| text == "No open window" || text.contains("then the tests"));
     let (_, rect) = words.expect("the panel");
     assert!(rect.right() <= 360.0, "{rect:?}");
+}
+
+#[test]
+fn a_menu_opened_near_the_line_lies_over_the_page_and_takes_its_clicks() {
+    let mut deck = scene("half");
+    let painted = deck.settle();
+    let at = row(&painted, "Choose the forecast storage");
+    deck.right_click(pos2(350.0, at.y));
+    let painted = deck.settle();
+    let item = painted.at(crate::plugins::claude_deck::menu::HIDE);
+    assert!(item.x > 361.0, "over the right part: {item:?}");
+    deck.click(item);
+    assert_eq!(deck.state.saved.hidden.len(), 1);
+    assert!(deck.state.page.opened.is_empty() && !opened(&deck));
+    let painted = deck.settle();
+    assert!(!painted.has(crate::plugins::claude_deck::menu::HIDE));
 }

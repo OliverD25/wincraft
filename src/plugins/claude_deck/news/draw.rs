@@ -91,7 +91,9 @@ pub(in crate::plugins::claude_deck) fn body(
     if state.news.tab == Tab::Servers && !state.servers.is_on() {
         state.news.tab = Tab::Chats;
     }
-    state.stats.bar_on = look.settings.token_mark != super::super::token_mark::Style::Off;
+    // The picked chat's page shows the same numbers as the mark.
+    let mark = look.settings.token_mark != super::super::token_mark::Style::Off;
+    state.stats.bar_on = mark || state.page.shown;
     match state.news.tab {
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
