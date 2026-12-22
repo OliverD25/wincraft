@@ -10,11 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; do this first |
-| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | 1 min | step 1 |
-| [114](#t114) | Fleet full screen: the maximize button | 1 min | step 2 |
-| [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2 |
-| [116](#t116) | The two-part window: the picked chat at the right | 3 min | step 3 |
+| [115](#t115) | Nothing of yours is lost after the rename | 1 min | step 2; do this first, WinCraft's own list is open now |
+| [118](#t118) | Install Fleet 0.6.0 again, Defender removed 0.6.1 | 1 min | Way 1, step 1; it frees 113, 114 and 116 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the other PC |
 
 ## Waiting
@@ -24,6 +21,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [107](#t107) | A real Codex chat and approval | the next Fleet version, with the card fix |
 | [117](#t117) | The Alt+Tab switch in Fleet | the next Fleet version |
+| [113](#t113) | See Fleet in the taskbar and in Alt+Tab | task 118 |
+| [114](#t114) | Fleet full screen: the maximize button | task 118 |
+| [116](#t116) | The two-part window: the picked chat at the right | task 118 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -31,7 +31,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t100"></a>
 ### 100. Clear the red Chrome icons with Ctrl+M (about 5 minutes)
 
-- **State:** Wait: the next red Chrome icon. Checked 2026-12-22, 21:23: Chrome still runs since 2026-12-21, so no new red icon came.
+- **State:** Wait: the next red Chrome icon. Checked 2026-12-22, 22:52: Chrome still runs since 2026-12-21, so no new red icon came.
 - **You do:** after a Chrome restart, press `Ctrl+M` in WindowDeck and see that the red goes away.
 - **Next:** Part B, step 1
 - **Kind:** test · **Added:** 2026-12-21 (PC)
@@ -110,7 +110,7 @@ wrong.
 <a id="t107"></a>
 ### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
 
-- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:47: 0.6.0 shows no Codex row.
+- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:52: not public yet; 0.6.0 shows no Codex row.
 - **You do:** start Codex in a terminal and answer one approval on Fleet's card.
 - **Next:** Part B, step 11, on the next Fleet version
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -119,7 +119,7 @@ wrong.
 
 - [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
 
-**Part B. Codex** (Ready to test, on Fleet 0.6.1)
+**Part B. Codex** (Wait: the next Fleet version)
 
 - [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
 - [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
@@ -182,7 +182,7 @@ you saw.
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
-- **State:** Ready to test, with the newest Fleet version. Checked 2026-12-22: 0.6.1 is public; only the other PC can show the result.
+- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22, 22:52: 0.6.0 is the newest public version; only the other PC can show the result.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -218,7 +218,7 @@ you saw.
 <a id="t113"></a>
 ### 113. See Fleet in the taskbar and in Alt+Tab (about 1 minute)
 
-- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22: 0.6.0 runs here, and its switch **Show in the taskbar and Alt+Tab** is on.
+- **State:** Wait: task 118. Checked 2026-12-22, 22:52: Fleet is not installed on this PC, and this test needs it.
 - **You do:** open and minimise Fleet's window once.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -246,7 +246,7 @@ you saw.
 <a id="t114"></a>
 ### 114. Fleet full screen: the maximize button (about 1 minute left)
 
-- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22: 0.6.0 runs here, and its window is maximized now.
+- **State:** Wait: task 118. Checked 2026-12-22, 22:52: Fleet is not installed on this PC, and this test needs it.
 - **You do:** make Fleet full screen and small again, in four ways.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -277,18 +277,18 @@ you saw.
 <a id="t115"></a>
 ### 115. Nothing of yours is lost after the rename (about 1 minute left)
 
-- **State:** Ready to test. Checked 2026-12-22: WinCraft's saved list has 40 groups, 5 icons, 1 note and 7 favorites; you have not opened it since the rename.
-- **You do:** quit Fleet once more and look at WinCraft's own list.
+- **State:** Ready to test now, before task 118. Checked 2026-12-22, 22:52: Fleet is not installed, so the list on your screen is WinCraft's own; its file has 40 groups, 5 icons and 1 note.
+- **You do:** look at WinCraft's own list.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
 - [x] 1. Fleet has your list as before (2026-12-22; your word, task 117 part A)
-- [ ] 2. Right-click Fleet's tray icon and click **Quit Fleet**. Then press
-   `Win+Alt+X`. Expect: WinCraft's list opens at its old place, with your groups,
-   icons, notes and favorites. Icons you added only in Fleet are not in it.
-- [ ] 3. Open the Start menu, type "Fleet", press `Enter`. Expect: Fleet runs again.
+- [ ] 2. Press `Win+Alt+X`. If Fleet is installed again already, first right-click its
+   tray icon and click **Quit Fleet**. Expect: WinCraft's list opens with your groups,
+   icons, notes and favorites. Icons you added only in Fleet are not in it (Fleet has 7,
+   WinCraft has 5).
 
 **Report:** "115 done", or what is missing. Nothing is deleted: the old files stay.
 
@@ -307,7 +307,7 @@ you saw.
 <a id="t116"></a>
 ### 116. The two-part window: the picked chat at the right (about 3 minutes left)
 
-- **State:** Ready to test, on Fleet 0.6.0. Checked 2026-12-22: your screenshot of 20:16 shows both parts with your real chats.
+- **State:** Wait: task 118. Checked 2026-12-22, 22:52: Fleet is not installed on this PC, and this test needs it.
 - **You do:** try three things, and say whether the page at the right is what you want.
 - **Next:** step 3
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -340,7 +340,7 @@ you saw.
 <a id="t117"></a>
 ### 117. Update Fleet from its own window (about 1 minute left)
 
-- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:47: 0.6.0 has no such switch.
+- **State:** Wait: deploy of the first Fleet version after 0.6.1. Checked 2026-12-22, 22:52: not public yet; 0.6.0 has no such switch.
 - **You do:** try the new Alt+Tab switch, and say which button you used for the update.
 - **Next:** Part D, step 1
 - **Kind:** test · **Added:** 2026-12-22 (PC)
@@ -384,7 +384,7 @@ you saw.
 <a id="t118"></a>
 ### 118. Install Fleet 0.6.0 again, Defender removed 0.6.1 (about 1 minute)
 
-- **State:** Ready. Checked 2026-12-22, 22:47: Fleet is not installed; 0.6.0 is the public version and scans clean.
+- **State:** Ready. Checked 2026-12-22, 22:52: Fleet is not installed; 0.6.0 is the public version and scans clean.
 - **You do:** paste one line into Windows Terminal.
 - **Next:** Way 1, step 1
 - **Kind:** click · **Added:** 2026-12-22 (PC)
