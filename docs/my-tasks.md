@@ -182,19 +182,20 @@ you saw.
 
 - **State:** Ready to test, on Fleet 0.7.1. Checked 2026-12-22, 23:41: 0.7.1 is public and found a chat in a made-up copy of the laptop's new Claude folder.
 - **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
-- **Next:** step 1, with the file of https://fleet.intellekt.dev/download
+- **Next:** step 1, on the laptop
 - **Kind:** test · **Added:** 2026-12-22 (PC)
 
 **Steps**
 
-- [ ] 1. On that PC open https://github.com/OliverD25/fleet/releases
-- [ ] 2. Click `fleet.exe` under the newest release, the one at the top of the page. Expect: it is in your Downloads
-   folder.
+- [ ] 1. On the laptop close the old Fleet 0.1.1: right-click its icon next to the clock and
+   click **Quit Fleet**. Then delete the old `fleet.exe` in the Downloads folder.
+   (Else the new file only shows the window of the old one.)
+- [ ] 2. In a browser there open https://fleet.intellekt.dev/download. Expect: `fleet.exe`,
+   version 0.7.1, comes into your Downloads folder.
 - [ ] 3. Double-click it. If Windows shows a blue warning, click **More info**, then
    **Run anyway**. Expect: Fleet's window opens by itself, and its amber icon is
    next to the clock (maybe behind the small arrow).
-- [ ] 4. Look at the window. Expect: it lists the Claude chats of that PC, or is empty
-   when there are none.
+- [ ] 4. Look at the window. Expect: it lists the Claude chats of that PC, for example "Test session".
 - [ ] 5. Right-click the tray icon and click **Settings…**. Expect: the Settings
    window opens and the texts are readable.
 - [ ] 6. Right-click the tray icon and click **Quit Fleet**. You can delete `fleet.exe` then.
