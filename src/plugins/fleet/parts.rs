@@ -3,9 +3,9 @@
 //! right (`page`). The right part shows while the setting is on and the
 //! window is at least 800 points wide, never in mini mode. Its header
 //! button and Ctrl+E switch it; in a narrow window they also make the
-//! window wide enough, and hiding gives the old width back. With two parts
-//! a click on a chat only picks it. F6 takes the keyboard to the other
-//! part, Esc back to the list.
+//! window wide enough, and hiding gives the old width back. The picked chat
+//! is at the right, also when a click opened it. F6 takes the keyboard to
+//! the other part, Esc back to the list.
 
 use egui::{pos2, CursorIcon, Key, Rect, Response, Sense, Ui, UiBuilder};
 use serde_json::Value;

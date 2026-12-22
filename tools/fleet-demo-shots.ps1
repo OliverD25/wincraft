@@ -4,7 +4,7 @@ The pictures of Fleet for the product page: invented chats and
 projects, each scene in a light and a dark picture, in marketing\media\fleet.
 
 .DESCRIPTION
-Runs tools\scene-shot.ps1 once per scene and mode with the demo flag
+Runs tools\scene-shot.ps1 once per scene and mode, in the Fleet app, with the flag
 `--fleet-demo=<scene>` (src\plugins\fleet\demo.rs). The test
 instance reads nothing from the real Claude app, windows or files. Each
 run shows a window for a few seconds and may take the keyboard: run it
@@ -18,8 +18,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\fleet-demo-shots.ps1 -
 #>
 [CmdletBinding()]
 param(
-    # chats, answer, menu, mini, tasks; none means all.
-    [string[]]$Scene = @('chats', 'answer', 'menu', 'mini', 'tasks'),
+    # parts, half, chats, answer, menu, mini, tasks; none means all.
+    [string[]]$Scene = @('parts', 'half', 'chats', 'answer', 'menu', 'mini', 'tasks'),
     [string]$Exe
 )
 
@@ -35,7 +35,7 @@ foreach ($name in ($Scene | ForEach-Object { $_ -split ',' })) {
         $file = Join-Path $out "$name-$mode.png"
         $args = @{
             Scene          = "--fleet-demo=$name"
-            Plugins        = @('fleet')
+            App            = 'fleet'
             Mode           = $mode
             Demo           = $true
             PluginSettings = $settings
@@ -46,9 +46,9 @@ foreach ($name in ($Scene | ForEach-Object { $_ -split ',' })) {
         if ($name -eq 'mini') { $args.MinWidth = 20 }
         # scene-shot.ps1 points these at its scratch folder and leaves them.
         $savedData = $env:LOCALAPPDATA
-        $savedInstance = $env:WINCRAFT_INSTANCE
+        $savedInstance = $env:FLEET_INSTANCE
         try { & (Join-Path $PSScriptRoot 'scene-shot.ps1') @args }
-        finally { $env:LOCALAPPDATA = $savedData; $env:WINCRAFT_INSTANCE = $savedInstance }
+        finally { $env:LOCALAPPDATA = $savedData; $env:FLEET_INSTANCE = $savedInstance }
         if ($LASTEXITCODE -ne 0) { Write-Output "FAIL $name $mode (exit $LASTEXITCODE)"; $failed++ }
     }
 }
