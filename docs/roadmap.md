@@ -213,6 +213,23 @@ Done when:
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
+## Stage D12: Claude Projects in the list
+
+Status: next (planned 2026-12-23 on the creator's word, after a Q&A)
+Size: M
+Goal: the creator sees and opens the threads of their Claude Projects in Fleet, as they do with sessions.
+Scope:
+- first a short test of the weak points, then the design, then the build
+- a project is a row in the chat list, with its threads under it, like forks
+- threads that work, wait or changed in the last day show; the others are behind "N older"
+- the source is the Claude app's own copy on this PC: read only, no sign-in, no network
+- Fleet shows how old that copy is, and says so when it cannot read it
+Done when:
+- a new thread of a project shows in Fleet with the right state, and a thread that waits rises like a waiting chat
+- a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it
+- with the Claude app closed, or its copy changed, the row says how old it is, and all other chats work as before
+Links: plan [roadmap/stage-D12-claude-projects.md](roadmap/stage-D12-claude-projects.md), [Fleet's constitution](fleet/CONSTITUTION.md)
+
 ## Stage D6: Fast
 
 Status: planned
