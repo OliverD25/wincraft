@@ -133,7 +133,7 @@ UPDATE = ('<div class="dark deck" style="width:560px;padding:10px"><div class="r
           'You have 0.8.0 · Fleet restarts after it</span></span><span class="sbtn">Update now</span></div></div>')
 
 SECTION = (
-    '<section data-part="v090"><h2>29. What came with Fleet 0.9.0 to 0.11.0 and WinCraft 0.35.0 (built 2026-12-23)</h2>'
+    '<section data-part="v090"><h2>29. What came with Fleet 0.9.0 to 0.11.1 and WinCraft 0.35.0 (built 2026-12-23)</h2>'
     '<p>Drawn after the code, so this page and the apps say the same. The chats here are invented.</p>'
     '<h3 style="margin-top:26px">29a. Larger text, for each part alone <span class="rec">your picks</span></h3>'
     '<p>Ctrl and the mouse wheel change the part under the mouse. Ctrl+Plus and Ctrl+Minus change the part that has the keyboard, and Ctrl+0 brings its first size back. '
@@ -167,7 +167,7 @@ SECTION = (
     '<p>The git branch is gone from the rows, in all sections from 27 on. The switch "Git branch" in the menu of the gear, under View, brings it back; it is off at first. '
     'The model stays in the row while its switch is on. With "Shapes and words" the status word has no column of its own: it starts the second line in its colour, and the names start further left.</p>'
     '<div class="side">' + cap("Shapes and words", rows_110("dark")) + cap("The same, light", rows_110("light")) + '</div>'
-    '<p style="margin-top:18px">The branch stands on Stats, under the state, with the model. A click copies it: a green tick and "Copied" show for 1.5 seconds. '
+    '<p style="margin-top:18px">The branch stands on Stats, under the state, with the model. A click copies it: a green tick and "Copied" show for 1.5 seconds. The branch symbol before the name came with Fleet 0.11.1. '
     'In About, the branch has a row of its own after Project.</p>'
     '<div class="side">' + cap("The branch on Stats", branch_states("dark")) + cap("The same, light", branch_states("light")) + '</div></section>')
 

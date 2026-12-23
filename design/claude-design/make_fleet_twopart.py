@@ -396,12 +396,15 @@ def option_b():
 
 COPY = ('<svg width="12" height="12" viewBox="0 0 12 12" style="flex:none" aria-hidden="true">'
         '<path d="M4 4h6v6.5H4zM2 8V1.5h6" fill="none" stroke="currentColor" stroke-width="1"/></svg>')
+BRANCH = ('<svg width="14" height="14" viewBox="0 0 24 24" style="flex:none" aria-hidden="true">'
+          '<path d="M6.5 7.7v8.6M17.5 7.7v1.8q0 3-3 3h-8" fill="none" stroke="currentColor" stroke-width="2"/>'
+          '<g fill="none" stroke="currentColor" stroke-width="2"><circle cx="6.5" cy="5" r="2.7"/><circle cx="6.5" cy="19" r="2.7"/><circle cx="17.5" cy="5" r="2.7"/></g></svg>')
 
 
 def branch_line(words="main", mark=COPY, style=""):
-    """The branch and the model under the state (Fleet 0.11.0); a click copies the branch."""
+    """The branch and the model under the state (Fleet 0.11.0, the symbol since 0.11.1); a click copies the branch."""
     return ('<div style="display:flex;align-items:center;height:20px;font-size:13px;color:var(--text2);margin:2px 0 6px">'
-            f'<span style="display:inline-flex;align-items:center;gap:5px;border-radius:4px;{style}">{words}{mark}</span>'
+            f'<span style="display:inline-flex;align-items:center;gap:5px;border-radius:4px;{style}">{BRANCH}{words}{mark}</span>'
             '<span style="white-space:pre"> · Opus 5.6</span></div>')
 
 
