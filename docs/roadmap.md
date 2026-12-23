@@ -220,7 +220,7 @@ Size: M
 Goal: the creator sees and opens the threads of their Claude Projects in Fleet, as they do with sessions.
 Scope:
 - first a short test of the weak points, then the design, then the build
-- a project is a row in the chat list, with its threads under it, like forks
+- a project is a row in the chat list with an icon of its own, and its threads under it, like forks
 - threads that work, wait or changed in the last day show; the others are behind "N older"
 - the source is the Claude app's own copy on this PC: read only, no sign-in, no network
 - Fleet shows how old that copy is, and says so when it cannot read it
