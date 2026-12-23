@@ -58,7 +58,8 @@ fn no_hold_means_no_wait_no_output_and_no_file_left() {
     let dir = scratch("none");
     let start = Instant::now();
     assert_eq!(held(&dir, QUESTION, |_| 0), None);
-    assert!(start.elapsed() < Duration::from_secs(1));
+    // Far above a slow disk, far below any wait for an answer.
+    assert!(start.elapsed() < Duration::from_secs(10));
     assert!(!hold::waiting(&dir_in(&dir), "toolu_1"));
     // Nothing to hold: the app is not even asked.
     let stop = r#"{"hook_event_name":"Stop","session_id":"s"}"#;

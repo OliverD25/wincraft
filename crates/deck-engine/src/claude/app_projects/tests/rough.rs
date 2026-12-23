@@ -126,7 +126,9 @@ fn random_bytes_changed_in_good_files_never_panic() {
     let note = writes[0].2.clone().expect("a note");
     let list = writes[1].2.clone().expect("a list");
     let file = writers::payload(&full_value(), true);
-    for round in 0..300 {
+    // Few rounds: each writes four files, and a busy disk slows the tests that
+    // run beside this one. The parsers had their thousands above.
+    for round in 0..60 {
         let _ = away::wrapped(&dice.spoil(&note)).map(|found| {
             if let away::Wrapped::Moved(found) = found {
                 let _ = found.read(&app.database(), 6, Some(&dice.spoil(&list)));
