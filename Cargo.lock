@@ -2794,7 +2794,7 @@ dependencies = [
 
 [[package]]
 name = "wincraft"
-version = "0.34.0"
+version = "0.35.0"
 dependencies = [
  "deck-engine",
  "eframe",

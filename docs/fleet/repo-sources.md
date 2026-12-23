@@ -17,6 +17,8 @@ change the text in the same commit. "Deck readme" is
 | no questions from chats on servers | deck readme, "Answer from the card" ("and for server chats") |
 | the chats of the Claude desktop app and the sessions in a terminal | deck readme, "Sessions in a terminal"; src/core/agents.rs, `places` |
 | with WinCraft: who runs the list, one connection | deck readme, "With the Fleet app on the same PC"; tools/two-apps-test.ps1 |
+| WinCraft's list is off from 0.35.0 and `Win+Alt+X` there opens Fleet | src/core/host/list_off.rs and its tests |
+| a chat in Fleet gets a number or a letter while WinCraft runs | src/core/quick_pins/link.rs; tools/two-apps-test.ps1, step numbers |
 | **Copy from WinCraft**, and that WinCraft's files are only read | src/plugins/fleet/copy.rs and its tests |
 | starts in the tray, `Win+Alt+X` | docs/ui-map.md, "The Fleet app" |
 | what `--install` and `--uninstall` do | src/core/install.rs; tools/update-test.ps1 -App fleet |
