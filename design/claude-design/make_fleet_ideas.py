@@ -1,5 +1,5 @@
-"""Writes sections 31 to 33 (ideas of 2026-12-23, not built) into "Fleet.dc.html":
-more rows in the left part, sub-sessions that are not in Fleet, the Roadmap tab.
+"""Writes sections 31 to 34 (drawn 2026-12-23, not built yet) into "Fleet.dc.html":
+more rows in the left part, sub-sessions that are not in Fleet, the Roadmap page, the Notion link.
 
 Run from the repo root, after make_fleet_projects.py and before make_fleet_nav.py:
 python -I -X utf8 design/claude-design/make_fleet_ideas.py
@@ -44,19 +44,26 @@ CSS = """
 .fmr .w{width:74px;flex:none;text-align:right;font-size:13px;color:var(--text2)}
 .fmr.pick{background:var(--sel);box-shadow:inset 0 0 0 1px var(--accent);border-radius:4px;padding:0 8px;margin:0 -8px}
 .rmp{padding:4px 24px 28px}
-.rmn{border:1px solid var(--accent);border-radius:8px;padding:14px 16px;margin-top:14px;background:var(--sel)}
-.rmn .h{font-size:12px;color:var(--accent);font-weight:600}
-.rmn .n{font-size:18px;font-weight:600;margin:2px 0 4px;color:var(--text)}
-.rmn p{margin:0;font-size:14px;line-height:20px;color:var(--text2);max-width:none}
-.rmt{list-style:none;padding:0;margin:10px 0 0;font-size:14px}.rmt li{min-height:26px;display:flex;gap:9px;align-items:center;color:var(--text)}
+.rmt{list-style:none;padding:0;margin:8px 0 0;font-size:14px}.rmt li{min-height:26px;display:flex;gap:9px;align-items:center;color:var(--text)}
 .rmt i{width:14px;height:14px;border:1px solid var(--text2);border-radius:3px;font-style:normal;font-size:12px;line-height:12px;text-align:center;flex:none}
-.rmt .y{color:var(--text2)}.rmt .y i{border-color:var(--ok);color:var(--ok)}
-.rml{display:flex;gap:8px;align-items:stretch;margin-top:8px}
-.rms{flex:1;min-width:0;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:13px;line-height:18px;color:var(--text)}
-.rms small{display:block;font-size:12px;color:var(--text2)}
-.rms.dn{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}.rms.dn small{color:var(--ok)}
-.rms.nw{border:2px solid var(--accent);padding:7px 9px}.rms.nw small{color:var(--accent)}
-.rmb{height:5px;border-radius:3px;background:color-mix(in srgb,var(--text2) 22%,transparent);margin-top:7px;overflow:hidden}.rmb i{display:block;height:100%;background:var(--accent)}
+.rmt .y{color:var(--text2)}.rmt .y i{border-color:var(--ok);color:var(--ok)}.rmt .yo{font-size:12px;color:var(--warn);margin-left:4px}
+.rmp p{margin:0;font-size:13px;line-height:18px;color:var(--text2);max-width:none}
+.rmg{display:flex;align-items:center;gap:18px;margin-top:14px;padding:16px 20px;border-radius:10px;background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 20%,var(--win)),var(--raised) 70%)}
+.rmg .d{flex:none;display:flex}.rmg .g{flex:1;min-width:0}.rmg .h{font-size:12px;font-weight:600;color:var(--accent)}.rmg .n{font-size:19px;font-weight:600;color:var(--text);margin:1px 0 3px}
+.rmg .s{flex:none;text-align:center;font-size:12px;color:var(--text2);padding-left:18px;border-left:1px solid var(--border)}.rmg .s b{display:block;font-size:19px;color:var(--text)}
+.rmk{display:flex;align-items:center;gap:5px;margin-top:16px;min-height:158px}
+.rmc{position:relative;flex:1 1 0;min-width:0;border-radius:10px;padding:10px 12px;font-size:13px;line-height:17px;color:var(--text)}
+.rmc .k{font-size:12px;color:var(--text2)}.rmc .n{font-weight:600}.rmc p{margin:4px 0 0;font-size:12px;line-height:16px}.rmc .f{font-size:12px;color:var(--text2);margin-top:7px}
+.rmc.done{background:color-mix(in srgb,var(--ok) 13%,var(--win))}
+.rmc.now{flex-grow:2;padding:18px 16px 16px;background:color-mix(in srgb,var(--accent) 22%,var(--win));box-shadow:0 0 0 2px var(--accent),0 6px 22px color-mix(in srgb,var(--accent) 26%,transparent)}
+.rmc.now .n{font-size:16px;line-height:21px}.rmc.now p{font-size:13px;line-height:18px;color:var(--text)}.rmc.now .f{color:var(--text)}
+.rmc.next{flex-grow:1.35;border:1px solid var(--text2)}.rmc.later{border:1px dashed var(--border)}.rmc.later .n{font-weight:400;color:var(--text2)}
+.rmh{position:absolute;top:-10px;left:14px;height:20px;line-height:20px;padding:0 9px;border-radius:10px;background:var(--accent);color:var(--win);font-size:12px;font-weight:600;white-space:nowrap}
+.rmp2{display:flex;gap:4px;margin-top:6px}.rmp2 i{flex:1;height:5px;border-radius:3px;background:color-mix(in srgb,var(--text2) 28%,transparent)}.rmp2 i.y{background:var(--ok)}.now .rmp2 i.y{background:var(--accent)}
+.rmo{margin-top:16px;padding:14px 18px;border-radius:10px;background:var(--raised)}.rmo .h{font-size:15px;font-weight:600;color:var(--text)}.rmo .h span{font-size:12px;font-weight:400;color:var(--text2);margin-left:8px}
+.rmw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
+.rmq{border-top:3px solid var(--c);border-radius:4px;padding-top:8px}.rmq .h{font-size:13px;font-weight:600;color:var(--text);display:flex}.rmq .h i{display:none}.rmq .h span{margin-left:auto;color:var(--text2);font-weight:400}
+.rmq .t{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--raised);font-size:13px;line-height:17px;color:var(--text)}.rmq .t b{color:var(--c);margin-right:6px}.rmq .t small{display:block;font-size:12px;color:var(--text2);margin-top:3px}
 .ixt{border-collapse:collapse;font-size:14px;margin:12px 0 4px;color:#f3f2f2}.ixt td,.ixt th{border-top:1px solid #444141;padding:8px 18px 8px 0;text-align:left;vertical-align:top;font-weight:400}.ixt th{color:#bab6b6;font-size:13px}
 """
 
@@ -129,8 +136,17 @@ def pane(theme, kind, free):
             f'<div class="list" style="padding:4px 0 0">{rows(kind)}</div>{end}</div>')
 
 
+def viewmenu(theme):
+    item = lambda text, on, key="", new=False: (f'<div class="mi{" kon" if new else ""}" style="{"" if new else "background:none"}"><span><span style="display:inline-block;width:20px;color:var(--accent)">{"✓" if on else ""}</span>{text}</span>'
+                                                f'<span class="mk2">{key}</span></div>')
+    return (f'<div class="{theme}" style="background:none"><div class="menu" style="width:400px">'
+            + item("A line of text (the question, or what it does)", True) + item("One line for each chat", True, "", True)
+            + item("Time in the status", True) + item("Git branch", False) + item("Job count", True) + item("Model name", True)
+            + item("Quick access numbers", True) + "</div></div>")
+
+
 SPACE = (
-    '<section data-part="idea-space"><h2>31. More rows in the left part (idea, for your pick)</h2>'
+    '<section data-part="idea-space"><h2>31. More rows in the left part (approved 2026-12-23)</h2>'
     '<p>Your screenshot has 24 chats in 4 groups and 3 servers. The same list is drawn here three times, with invented names, in the real row sizes.</p>'
     '<h3 style="margin-top:26px">31a. The same 24 chats, three ways</h3><div class="side" style="gap:24px;flex-wrap:nowrap">'
     + cap("Now: @two0@ px high", pane("dark", "two", False))
@@ -145,7 +161,11 @@ SPACE = (
     'That is why I would take step 2 and not this one.</p>'
     '<div class="side"><div class="dark deck ix tight" style="width:420px"><div class="list">' + rows("quiet", 1) + '</div></div>'
     '<div class="light deck ix tight" style="width:420px"><div class="list">' + rows("one", 1) + '</div></div></div>'
-    '<p>Left: this other way. Right: step 2, in light.</p></section>')
+    '<p>Left: this other way. Right: step 2, in light.</p>'
+    '<h3 style="margin-top:34px">31c. The switch for one line (your wish)</h3>'
+    '<p>Step 1 is always there. Step 2 is a switch: the gear, then View, then "One line for each chat". It is also in the settings, on the page Chats, and can get a hotkey. '
+    'It is off for a new user. Off, a chat has two lines as today. With "A line of text" off, a row has only the name, so this switch is grey.</p>'
+    '<div class="side">' + cap("The menu View under the gear", viewmenu("dark")) + cap("The same, light", viewmenu("light")) + "</div></section>")
 
 
 def chat(mark, name, time, text, fork=False, picked=False):
@@ -203,7 +223,7 @@ REST = (two["group"]("Other", 3, True) + chat(IDLE, "Law library", "8 h", "Idle 
         + chat(IDLE, "News desk", "6 h", "Idle · The agents wait for the morning.") + chat(IDLE, "Power alerts", "5 d", "Idle · The night run is done."))
 
 FAMILY = (
-    '<section data-part="idea-family"><h2>32. Sub-sessions that are not in Fleet (idea, for your pick)</h2>'
+    '<section data-part="idea-family"><h2>32. Sub-sessions that are not in Fleet (approved 2026-12-23)</h2>'
     '<p>A sub-session is a chat that was forked from another chat or started by it. Fleet can already read who started whom, so it needs no guess. '
     'On 2026-12-23 this PC had 24 open sub-sessions, and your Fleet showed 7 of them.</p>'
     '<h3 style="margin-top:26px">32a. One line under the main chat, and a page "Sessions"</h3>'
@@ -228,42 +248,97 @@ FAMILY = (
           + f'<div class="fl" style="margin-top:6px">{SHUT}Add a chat… (118 not shown)</div></div></div>') + "</div></section>")
 
 
-def stage(name, note, kind="", share=None):
-    bar = f'<div class="rmb"><i style="width:{share}%"></i></div>' if share is not None else ""
-    return f'<div class="rms {kind}">{name}<small>{note}</small>{bar}</div>'
+ARROW = ('<svg width="22" height="12" viewBox="0 0 22 12" style="flex:none;align-self:center" aria-hidden="true"><path d="M1 6h18M14.5 2 19.5 6l-5 4" fill="none" '
+         'stroke="{c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"{d}/></svg>')
+SOLID = ARROW.format(c="var(--ok)", d="")
+AHEAD = ARROW.format(c="var(--dis)", d=' stroke-dasharray="3 3"')
+
+
+def stage(kind, code, name, goal="", points=""):
+    """One card of the map. done: small and green; now: large and filled; next: an outline; later: a pale outline."""
+    done, total = (int(x) for x in points.split("/")) if "/" in points else (0, 0)
+    foot = {"done": f'<span style="color:var(--ok)">✓ Done {points}</span>', "now": f"<b>{done} of {total} points</b>",
+            "next": f"Next · {points} points", "later": "Later"}[kind]
+    bar = "".join(f'<i class="{"y" if n < done else ""}"></i>' for n in range(total))
+    here = '<span class="rmh">You are here</span>' if kind == "now" else ""
+    return (f'<div class="rmc {kind}">{here}<div class="k">{code}</div><div class="n">{name}</div>{f"<p>{goal}</p>" if goal else ""}'
+            f'<div class="f">{foot}</div>{f"<div class=rmp2>{bar}</div>" if total else ""}</div>')
+
+
+def track(name, note, *cards):
+    line = ""
+    for at, (kind, card) in enumerate(cards):
+        line += (("" if not at else SOLID if kind in ("done", "now") else AHEAD) + card)
+    return f'<h4>{name}<span>{note}</span></h4><div class="rmk">{line}</div>'
+
+
+def step(kind, *more):
+    return kind, stage(kind, *more)
+
+
+def lane(name, count, colour, *tasks):
+    return (f'<div class="rmq" style="--c:{colour}"><div class="h"><i></i>{name}<span>{count}</span></div>'
+            + "".join(f'<div class="t"><b>{code}</b>{text}<small>{note}</small></div>' for code, text, note in tasks) + "</div>")
 
 
 ROADMAP = (top("Garden shop", "Roadmap") + '<div class="rmp">'
-           '<div class="p2r" style="margin-top:12px"><span style="width:auto">From docs/roadmap.md, changed today at 14:20</span>'
+           '<div class="p2r" style="margin:12px 0 0;align-items:center"><span style="width:auto">Version 4 · changed today at 14:20</span>'
            '<span class="p2b"><span class="ad">Open the board</span><span class="ad q">Open the file</span></span></div>'
-           '<div class="rmn"><div class="h">YOU ARE HERE</div><div class="n">Stage 4: Orders from the site</div>'
-           '<p>A buyer can order without a phone call, and the shop sees the order at once.</p>'
+           '<div class="rmg"><div class="d"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--text2)" stroke-opacity=".25" stroke-width="7"/>'
+           '<circle cx="32" cy="32" r="27" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(-90 32 32)"/>'
+           '<text x="32" y="37" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text)">75%</text></svg></div>'
+           '<div class="g"><div class="h">Goal now</div><div class="n">The shop takes real orders</div>'
+           '<p>A real buyer orders, the order reaches the shop, and the parcel leaves.</p></div>'
+           '<div class="s"><b>9 of 12</b>tasks done</div><div class="s"><b style="color:var(--warn)">1</b>waits for you</div></div>'
+           + track("The shop", "3 of 6 stages done",
+                   step("done", "1", "First pages", "", "4/4"), step("done", "2", "Catalog", "", "5/5"), step("done", "3", "Photos", "", "3/3"),
+                   step("now", "4", "Orders from the site", "A buyer orders without a phone call.", "2/4"),
+                   step("next", "5", "Reviews", "Buyers rate what they bought.", "3"), step("later", "6", "English site"))
+           + track("Agents do the daily work", "1 of 4 stages done",
+                   step("done", "A1", "Reads", "", "3/3"), step("now", "A2", "Changes", "An agent changes a price, with a check.", "1/3"),
+                   step("next", "A3", "Risky steps ask you", "They wait for your yes.", "4"), step("later", "A4", "Night runs"))
+           + '<div class="rmo"><div class="h">Stage 4: Orders from the site<span>the stage you picked</span></div>'
            '<ul class="rmt"><li class="y"><i>✓</i>An order from the site is in the list within 10 seconds</li>'
            '<li class="y"><i>✓</i>The buyer gets an e-mail with the order</li><li><i></i>The delivery price is right for 20 test addresses</li>'
-           '<li><i></i>One real order is sent and paid</li></ul></div>'
-           '<h4>Track 1: The shop<span>3 of 6 stages done</span></h4><div class="rml">'
-           + stage("1 First pages", "Done", "dn") + stage("2 Catalog", "Done", "dn") + stage("3 Photos", "Done", "dn")
-           + stage("4 Orders", "Now · 2 of 4", "nw", 50) + stage("5 Reviews", "Planned") + stage("6 English site", "Later")
-           + '</div><h4>Track 2: Agents do the daily work<span>1 of 4 stages done</span></h4><div class="rml">'
-           + stage("A1 Reads", "Done", "dn") + stage("A2 Changes", "Now · 1 of 3", "nw", 33) + stage("A3 Risky steps ask you", "Planned")
-           + stage("A4 Night runs", "Later")
-           + '</div><div class="p2g" style="padding:0"><div><h4>Next for the agents<span>10 ready</span></h4><ul class="rmt">'
-           '<li>Q14 Delivery prices for villages</li><li>Q15 The e-mail for a cancelled order</li><li>Q16 Test the payment page</li></ul></div>'
-           '<div><h4>The stage waits for you<span>1 task</span></h4><ul class="rmt"><li style="color:var(--accent)">12. Place one real order</li></ul></div></div></div>')
+           '<li><i></i>One real order is sent and paid<span class="yo">waits for you: task 12</span></li></ul></div>'
+           '<h4>Work now</h4><div class="rmw">'
+           + lane("Ready", 10, "var(--text2)", ("Q14", "Delivery prices for villages", "Stage 4 · small"), ("Q15", "E-mail for a cancelled order", "Stage 4 · small"))
+           + lane("In work", 2, "var(--info)", ("Q12", "The payment page", "Garden shop · 40 min"), ("Q13", "Price check for agents", "Garden shop · 12 min"))
+           + lane("Waits for you", 1, "var(--warn)", ("12", "Place one real order", "about 10 min"))
+           + lane("Done this week", 6, "var(--ok)", ("Q11", "Order list with filters", "today"), ("Q10", "Order e-mail", "yesterday"))
+           + '</div></div>')
 
 ROAD = (
     '<section data-part="idea-roadmap"><h2>33. A Roadmap page at the right (idea, for your pick)</h2>'
-    '<p>Fleet draws the roadmap by itself from the file docs/roadmap.md of the project. The page is new each time the file changes, works without the internet, '
-    'and also works for projects that have no board. "Open the board" opens the real board in your browser.</p>'
-    '<h3 style="margin-top:26px">33a. The Roadmap page of the picked chat</h3>'
+    '<p>Drawn again after a look at your real boards. Fleet draws this map by itself from the project\'s own files: the roadmap, the goal plan, the agents\' queue and your tasks. '
+    'It is new each time a file changes and works without the internet. "Open the board" opens the real board in your browser.</p>'
+    '<h3 style="margin-top:26px">33a. The map of the picked chat\'s project</h3>'
+    '<p>Done stages are small and green, the stage of now is large and filled, later stages are only an outline. A click on a stage shows its points under the map. '
+    'A task number opens the task. A long track goes on in the next row.</p>'
     + window("dark", two["group"]("Favorites", 2) + family(False, True) + REST, ROADMAP)
-    + '<h3 style="margin-top:34px">33b. Why not the board itself inside Fleet</h3>'
-    '<table class="ixt"><tr><th></th><th>Fleet draws it (my pick)</th><th>The board\'s own page inside Fleet</th></tr>'
-    '<tr><td>What you see</td><td>Stages, points, next tasks, your tasks</td><td>Exactly the board</td></tr>'
-    '<tr><td>Sign-in</td><td>None</td><td>You sign in to claude.ai inside Fleet</td></tr>'
-    '<tr><td>Internet</td><td>Not needed</td><td>Needed. Principle 2 of Fleet\'s constitution would have to change</td></tr>'
-    '<tr><td>Speed and memory</td><td>As fast as the page Tasks</td><td>Loads a whole web browser part</td></tr>'
-    '<tr><td>Projects</td><td>All that have docs/roadmap.md</td><td>Only those that have a board</td></tr></table></section>')
+    + '<h3 style="margin-top:34px">33b. The same in light</h3>'
+    + window("light", two["group"]("Favorites", 2) + family(False, True) + REST, ROADMAP)
+    + '<h3 style="margin-top:34px">33c. What your board has and this page has not</h3>'
+    '<table class="ixt"><tr><th></th><th>The board in the Claude artifact</th><th>The Roadmap page in Fleet</th></tr>'
+    '<tr><td>Look</td><td>A large whiteboard. You zoom in to read it</td><td>One page that you can read at once, in Fleet\'s colours</td></tr>'
+    '<tr><td>Up to date</td><td>After an agent refreshes it</td><td>By itself, when a file changes</td></tr>'
+    '<tr><td>Move, draw, add notes</td><td>Yes</td><td>No. You only read, and open things</td></tr>'
+    '<tr><td>Old versions of the roadmap</td><td>In the strip History</td><td>In the board and in the file</td></tr>'
+    '<tr><td>Projects</td><td>Only those that have a board</td><td>All that have docs/roadmap.md</td></tr></table></section>')
+
+
+def about(theme):
+    line = lambda a, b: f'<div class="p2r"><span>{a}</span><span>{b}</span></div>'
+    return (f'<div class="{theme} deck" style="width:420px;padding:16px 20px"><div class="p2s f" style="padding:0"><b>About</b>'
+            + line("Project", "garden_shop") + line("Branch", "main") + line("Agent", "Claude Code · Opus 5.6") + line("Started", "7 Nov") + line("Messages", "16 today")
+            + line("Notion", '<span style="color:var(--accent)">Open the desk ↗</span>') + "</div></div>")
+
+
+NOTION = (
+    '<section data-part="idea-notion"><h2>34. A Notion link on the page Stats (approved 2026-12-23)</h2>'
+    '<p>The last line of "About" opens the project\'s Notion desk (its task board) in your browser. The line is there only when the project has a desk. '
+    'Fleet reads the address from the project\'s file .claude/notion-desk.json and never talks to Notion itself. The mouse on the link shows the full address.</p>'
+    '<div class="side">' + cap("Stats, the part About", about("dark")) + cap("The same, light", about("light")) + "</div></section>")
 
 SIZES = {"@two0@": "", "@two1@": "", "@one1@": ""}
 
@@ -273,7 +348,7 @@ def sections():
     text = SPACE
     for key, value in zip(SIZES, MEASURED):
         text = text.replace(key, value)
-    return text + FAMILY + ROAD
+    return text + FAMILY + ROAD + NOTION
 
 
 MEASURED = ("1186", "1020", "732")

@@ -8,8 +8,8 @@ import re
 from pathlib import Path
 
 PAGE = Path(__file__).parent / "Fleet.dc.html"
-PARTS = [("The list of chats", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 17, 18, 19, 21, 22, 23]),
-         ("Tabs, pages and the right part", [11, 13, 14, 16, 24, 27, 28]),
+PARTS = [("The list of chats", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 17, 18, 19, 21, 22, 23, 31, 32]),
+         ("Tabs, pages and the right part", [11, 13, 14, 16, 24, 27, 28, 34]),
          ("The app, its icon and notices", [12, 20, 25, 26, 29, 30])]
 CSS = """
 main{padding:12px 12px 40px}
