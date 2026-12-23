@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [120](#t120) | Update both apps, then try the new Fleet | test | about 7 min |
+| [120](#t120) | Update Fleet, then try the new things | test | about 7 min |
 
 ## Waiting
 
@@ -22,16 +22,16 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 ## Open
 
 <a id="t120"></a>
-### 120. Update both apps, then try the new Fleet (about 7 minutes)
+### 120. Update Fleet, then try the new things (about 7 minutes)
 
 - **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.0 and Fleet 0.11.0 are public, and both files passed the update tests. This PC has WinCraft 0.35.0 and Fleet 0.10.0, so step 2 is done.
-- **You do:** update Fleet and WinCraft, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats** and the chat numbers.
+- **You do:** update Fleet (WinCraft needs nothing), then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats** and the chat numbers.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
 **Steps**
 
-**Part A. Update both**
+**Part A. Update Fleet**
 
 - [ ] 1. In Fleet click **Update to 0.11.0** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
