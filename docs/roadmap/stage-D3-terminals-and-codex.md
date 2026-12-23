@@ -1,8 +1,8 @@
 # Stage D3 'Terminal sessions and Codex'
 
-> **Running** · **2 of 3 points met** · `▓▓▓▓▓▓░░░░` 67%
-> **Now:** all 8 steps are built; a real Codex chat shows no row yet: a bug, found by the creator on 2026-12-22.
-> **Blocked by:** the fix for Codex 0.179 (its chats run in a background service)
+> **Done 2026-12-23** · **3 of 3 points met**
+> **Now:** nothing left.
+> **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -11,7 +11,7 @@
 | | Point | Proof or what is missing |
 |---|---|---|
 | ✅ | a terminal session shows working, needs you or done | a real session showed working and done (my-task 107 part A, 2026-12-22); "needs you" passes with made-up sessions |
-| 🟡 | a Codex approval request shows as "needs approval" | built, passes with made-up events; a real one is my-task 107, part B |
+| ✅ | a Codex approval request shows as "needs approval" | my-task 107, part B, on Fleet 0.8.0: Deny and Allow once worked (2026-12-23) |
 | ✅ | `Enter` on a terminal session brings its terminal to the front | my-task 107 part A, the creator's word (2026-12-22) |
 
 ---
