@@ -2,11 +2,13 @@
 //! are on screen, and where Alt+Up and Alt+Down move a chat. No drawing
 //! here, so every rule is tested. The Favorites group is apart: a favorite
 //! lands only among the favorites (`favorite_spot`), and nothing else lands
-//! in it or above it.
+//! in it or above it. A chat never lands in the group of the Claude app's
+//! projects either, but that group itself moves among the others.
 
 use super::edit::{GroupSpot, Spot};
 use super::favorites::GROUP_ID as FAVORITES;
 use super::model::Line;
+use super::projects::GROUP_ID as PROJECTS;
 
 /// What a line on screen is, for dragging.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,6 +95,13 @@ fn project_spans(lines: &[Placed]) -> Vec<GroupSpan> {
         .collect()
 }
 
+/// The groups a chat can go to.
+fn chat_spans(lines: &[Placed]) -> Vec<GroupSpan> {
+    let mut groups = project_spans(lines);
+    groups.retain(|group| group.id != PROJECTS);
+    groups
+}
+
 /// Where a favorite dropped at height `y` lands: before this favorite
 /// (None: after the last), and the height of the line that shows it. Over
 /// the rest of the list it lands at the nearest end of the group, since a
@@ -112,7 +121,7 @@ pub fn favorite_spot(lines: &[Placed], y: f32) -> Option<(Option<String>, f32)> 
 /// Where a chat dropped at height `y` lands, and the height of the line
 /// that shows it. None over the cold or hidden lines.
 pub fn chat_spot(lines: &[Placed], y: f32) -> Option<(Spot, f32)> {
-    let groups = project_spans(lines);
+    let groups = chat_spans(lines);
     for group in &groups {
         if y < group.header.0 {
             break;
@@ -176,7 +185,7 @@ pub fn group_spot(lines: &[Placed], y: f32) -> Option<(GroupSpot, f32)> {
 /// Where Alt+Up (`up`) or Alt+Down moves the chat `key`: past the chat
 /// above or below it, and from the edge of a group into the next group.
 pub fn step_chat(lines: &[Placed], key: &str, up: bool) -> Option<Spot> {
-    let groups = project_spans(lines);
+    let groups = chat_spans(lines);
     let (g, at) = groups.iter().enumerate().find_map(|(g, group)| {
         group
             .families
@@ -221,6 +230,8 @@ pub fn kinds(lines: &[Line]) -> Vec<Kind> {
             Line::Chat(chat) if in_group && !chat.hidden => Kind::Chat {
                 key: (chat.depth == 0).then(|| chat.chat.id.to_string()),
             },
+            // Like a fork: a part of its group that nothing can grab.
+            Line::Space(_) => Kind::Chat { key: None },
             Line::Chat(_) => Kind::Other,
             Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => {
                 in_group = false;

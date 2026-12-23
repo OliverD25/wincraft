@@ -97,6 +97,9 @@ impl Fleet {
     pub(super) fn stop_tray(&mut self) {
         self.home.running = false;
         super::icons::cli::disconnect();
+        if let Ok(mut state) = self.home.state.lock() {
+            state.projects = super::projects::Projects::default();
+        }
         self.set_timer(false);
         if let Ok(mut shared) = self.shared.lock() {
             shared.home.counts = None;
@@ -151,6 +154,7 @@ impl Fleet {
     fn rest(&mut self) {
         if let Ok(mut state) = self.home.state.lock() {
             state.servers = Deck::default();
+            state.projects = super::projects::Projects::default();
         }
         claude_windows::set_wanted(false);
         engine().watch(&[]);
@@ -282,6 +286,7 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
         },
         |state, settings| {
             state.servers.tick(&settings.servers, Arc::new(|| {}));
+            state.projects.tick(settings.projects, Arc::new(|| {}));
             state.servers.cold.set(settings.cold_ms());
             let now = claude_sessions::now_ms();
             reading::read(state, settings.cold_ms());

@@ -18,6 +18,7 @@ use super::super::model::{self, Chat, Line, View};
 use super::super::no_windows;
 use super::super::open_app;
 use super::super::place;
+use super::super::projects;
 use super::super::reading;
 use super::super::select;
 use super::super::store;
@@ -47,10 +48,15 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         state.add_open,
         settings.cold_ms(),
     );
+    let projects = projects::shown(state, settings);
+    if projects.is_some() {
+        projects::place(&mut state.saved, projects::NAME);
+    }
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
-    if same && same_agent && cache.saved == state.saved && cache.favorites == state.favorites.list {
+    let same_own = cache.favorites == state.favorites.list && cache.projects == projects;
+    if same && same_agent && same_own && cache.saved == state.saved {
         return;
     }
     let view = View {
@@ -71,14 +77,18 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
             .iter()
             .filter(|chat| listed::listed(chat, only_open, kept.contains_key(chat.id.key()))),
     );
-    let lines = super::super::find::of_agent(state, settings, now)
+    let mut lines = super::super::find::of_agent(state, settings, now)
         .unwrap_or_else(|| model::lines(&state.chats, &state.archived, &view, now));
+    if let Some(found) = &projects {
+        projects::rows::add(&mut lines, &view.saved, found, None);
+    }
     state.cache = Cache {
         built: state.built,
         saved: view.saved,
         view: view_now,
         agent: state.agents.only(settings.mini).map(str::to_string),
         favorites: view.favorites.clone(),
+        projects,
         lines: Arc::new(lines),
         counts: listed::counts(&chats, only_open, &state.saved.kept),
         waiting: select::waiting(&chats, only_open, &state.saved.kept),

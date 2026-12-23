@@ -63,6 +63,7 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
+            Line::Space(s) => format!("P {}", s.name()),
         })
         .collect()
 }
@@ -90,4 +91,5 @@ mod favorites;
 mod icons;
 mod lines;
 mod listed;
+mod spaces;
 mod store;

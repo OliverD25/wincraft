@@ -393,7 +393,7 @@ pub mod guards;
 mod keys;
 mod link;
 mod menu;
-pub use link::{chat_link, home_chat, open_link, show_chat, show_chat_then};
+pub use link::{chat_link, home_chat, open_link, show_chat, show_chat_then, show_page_then};
 pub use menu::rename_chat;
 
 #[cfg(test)]

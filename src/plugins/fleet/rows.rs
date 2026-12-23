@@ -19,6 +19,7 @@ use super::find;
 use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_label};
 use super::marks;
 use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line};
+use super::projects;
 use super::sections::{COLD_GAP, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
 use super::store::Colour;
@@ -89,6 +90,8 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
             let base = if two { ROW_TWO } else { ROW };
             base + if c.note.is_some() { NOTE } else { 0.0 }
         }
+        Line::Space(_) if two => ROW_TWO,
+        Line::Space(_) => ROW,
         Line::Group(_) | Line::Cold(_) if first => HEADER,
         Line::Group(_) => HEADER + GROUP_GAP,
         Line::Cold(_) => HEADER + COLD_GAP,
@@ -99,7 +102,7 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
 /// The part of a line's rect that is drawn, without its gap above.
 pub fn body(line: &Line, rect: Rect) -> Rect {
     match line {
-        Line::Chat(_) => rect,
+        Line::Chat(_) | Line::Space(_) => rect,
         Line::Group(_) | Line::Cold(_) => {
             Rect::from_min_max(pos2(rect.left(), rect.bottom() - HEADER), rect.max)
         }
@@ -562,7 +565,12 @@ pub fn group(
         tokens.text_secondary,
     );
     let mut right = rect.right() - GROUP_PAD;
-    let count = if line.folded {
+    let no_projects = projects::rows::is_empty(line);
+    let count = if no_projects {
+        String::new()
+    } else if line.key == projects::GROUP_ID && line.folded {
+        projects::projects_label(line.chats)
+    } else if line.folded {
         chats_label(line.chats)
     } else {
         line.chats.to_string()
@@ -570,7 +578,7 @@ pub fn group(
     let count = galley(painter, &count, SMALL, tokens.text_secondary);
     right -= count.size().x;
     put(painter, right, middle, count);
-    if line.folded && look.settings.mark != MarkStyle::Off {
+    if line.folded && !no_projects && look.settings.mark != MarkStyle::Off {
         right -= PART_GAP + marks::SIZE;
         marks::shape(
             painter,
@@ -616,12 +624,11 @@ pub fn group(
         look.find,
         tokens,
     );
-    put(
-        painter,
-        name_left,
-        middle,
-        cut(painter, job, right - PART_GAP - name_left),
-    );
+    let name = cut(painter, job, right - PART_GAP - name_left);
+    let wide = put(painter, name_left, middle, name);
+    if no_projects {
+        projects::draw::beta(painter, (name_left + wide + PART_GAP, middle), tokens);
+    }
     room
 }
 

@@ -75,7 +75,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
                     lines.push(flat(c));
                 }
             }
-            Line::Chat(_) => {}
+            Line::Chat(_) | Line::Space(_) => {}
         }
     }
     lines.sort_by_key(|line| order(&line.chat));

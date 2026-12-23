@@ -9,6 +9,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::model::{group_name, Chat, NEW_GROUP};
+use super::spaces::GROUP_ID as SPACES;
 use super::store::{Group, Saved, KEEP_GONE_MS, VERSION};
 use super::tree::{families, Tree};
 
@@ -60,7 +61,7 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64, cold_ms: u64) -> Saved {
     forget_gone(&mut out, &live, now);
     out.warm
         .retain(|_, since| now.saturating_sub(*since) < cold_ms);
-    let first = out.groups.is_empty();
+    let first = out.groups.iter().all(|group| group.id == SPACES);
     let folders: HashMap<&str, String> = found
         .iter()
         .filter_map(|family| Some((family.key.as_str(), lower(&family.folder)?)))
@@ -95,12 +96,15 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64, cold_ms: u64) -> Saved {
     }
     if first {
         out.groups.sort_by(|a, b| {
-            let rank = |g: &Group| (g.id != NEW_ID, g.name.to_lowercase(), g.folder.clone());
+            let rank = |g: &Group| {
+                let name = g.name.to_lowercase();
+                (g.id == SPACES, g.id != NEW_ID, name, g.folder.clone())
+            };
             rank(a).cmp(&rank(b))
         });
     }
     out.groups
-        .retain(|group| group.keep || !group.chats.is_empty());
+        .retain(|group| group.keep || !group.chats.is_empty() || group.id == SPACES);
     out
 }
 

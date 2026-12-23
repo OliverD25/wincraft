@@ -12,6 +12,7 @@ pub mod keep;
 pub mod listed;
 pub mod mark;
 pub mod model;
+pub mod spaces;
 pub mod status;
 pub mod store;
 mod tree;

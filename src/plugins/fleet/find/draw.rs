@@ -15,6 +15,7 @@ use crate::ui::widgets::text;
 
 use super::super::model::Line;
 use super::super::open_app::open_chat;
+use super::super::projects;
 use super::super::scale::Tips;
 use super::super::window::{DeckUi, Pick};
 use super::{count_text, matches, no_match_line, ranges, CLEAR_TIP, ESC_CLEARS, KEEP_KEYS};
@@ -154,7 +155,15 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
     if !enter {
         return;
     }
-    let Some(Pick::Chat(id)) = state.selected.clone().filter(|pick| picks.contains(pick)) else {
+    let picked = state.selected.clone().filter(|pick| picks.contains(pick));
+    if let Some(Pick::Space(key)) = &picked {
+        projects::pressed(state, key, (true, false));
+        if state.find.from_mini {
+            close(state);
+        }
+        return;
+    }
+    let Some(Pick::Chat(id)) = picked else {
         return;
     };
     let line = lines.iter().find_map(|line| match line {

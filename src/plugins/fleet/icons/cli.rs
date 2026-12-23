@@ -15,7 +15,8 @@ use crate::core::agents::engine;
 use crate::core::app::app;
 use crate::core::claude_sessions::now_ms;
 
-use super::super::store::{self, Saved};
+use super::super::projects;
+use super::super::store::{self, Group, Saved};
 use super::super::window::{commit, DeckUi};
 use super::{clean, set_chat, set_group};
 
@@ -151,16 +152,20 @@ pub fn plan(
             })
         }
         Kind::Group => {
-            let group = match saved.groups.iter().find(|group| group.id == who) {
+            // The projects of the Claude app are no group of the user's.
+            let mut groups = saved.groups.iter();
+            let is = |group: &&Group| group.id == who && group.id != projects::GROUP_ID;
+            let group = match groups.find(is) {
                 Some(group) => group,
                 None => one(
                     saved
                         .groups
                         .iter()
+                        .filter(|group| group.id != projects::GROUP_ID)
                         .filter(|group| group.name.trim().eq_ignore_ascii_case(who))
                         .collect(),
                     &format!("group in {} is called \"{who}\"", app().list_name),
-                    |group: &super::super::store::Group| group.id.as_str(),
+                    |group: &Group| group.id.as_str(),
                 )?,
             };
             Ok(Plan {

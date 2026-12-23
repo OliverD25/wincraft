@@ -209,6 +209,11 @@ pub(in crate::plugins::fleet) fn over(state: &DeckUi) -> bool {
         && open.is_some_and(|path| walk.open.contains_key(path))
 }
 
+/// Whether the right part is about a project opened on the Tasks tab.
+pub(in crate::plugins::fleet) fn is_from_tab(state: &DeckUi) -> bool {
+    state.page.walk.is_from_tab()
+}
+
 /// Opens a task of the Tasks tab: at the right, or over the list.
 pub(in crate::plugins::fleet) fn open_from_tab(state: &mut DeckUi, path: &Path, number: u32) {
     state.page.walk.from_tab = Some(path.to_path_buf());

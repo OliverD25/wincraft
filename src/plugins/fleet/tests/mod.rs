@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use deck_engine::agent::{AgentChat, Last};
 use deck_engine::claude::told;
 use deck_engine::engine::Engine;
+use deck_engine::list::spaces::SpaceLine;
 use deck_engine::snapshot::{with_window, Adds, Given, Snapshot};
 
 use crate::plugins::fleet::arrange::*;
@@ -74,6 +75,11 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
+            Line::Space(s) => match s {
+                SpaceLine::Space(space) => format!("P {}", space.name),
+                SpaceLine::Thread(line) => format!("T {}", line.thread.name),
+                SpaceLine::Says(words) => format!("W {words}"),
+            },
         })
         .collect()
 }
@@ -193,6 +199,7 @@ mod note;
 mod page_numbers;
 mod pictures;
 mod plugin;
+mod projects;
 mod quick_menu;
 mod refresh_cost;
 mod remark;

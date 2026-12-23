@@ -495,6 +495,31 @@ each other: QuickJump writes what each number holds to `core::quick_pins`,
 and WinCraft Chats reads it there and leaves its asks there. With QuickJump off
 the menu items and the boxes are gone.
 
+## Claude Projects (beta)
+
+A Claude Project is a workspace in the Claude app: one main chat, and threads,
+the separate jobs it starts. The switch **Claude Projects (beta)** in the
+settings, under **Claude Code**, adds the group **Claude Projects** to the
+**Chats** tab. It is off until you turn it on; while it is off, nothing of your
+projects is read.
+
+- Each project has a row with a box before its name. Under it stand only the
+  threads that work or wait for you.
+- "as of 8 minutes ago" says how old the data is. The Claude app keeps a copy
+  of your projects on this PC and writes it seldom while a project is quiet, so
+  an old time is normal. The copy is only read, about every 10 seconds, and only
+  when it changed.
+- A click or `Enter` opens the project or the thread in the Claude app. The
+  answer to a question is given there: the copy does not hold the question.
+- The group folds and moves like the others and keeps its place. Projects are
+  no favorites, have no notes and no Quick access numbers, and cannot be hidden
+  one by one.
+- Nothing pops up for a project and it is in no count, because its state can be
+  some minutes old.
+- The copy is the Claude app's own and can change with any update of it. Then
+  one grey row says that the projects cannot be read now, and all chats go on as
+  before.
+
 ## Favorites
 
 Right-click a chat and pick **Add to favorites**. It moves into

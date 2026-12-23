@@ -57,12 +57,27 @@ pub fn show_chat_then(id: &str, finished: impl FnOnce() + Send + 'static) -> boo
         finished();
         return false;
     };
+    show_link_then(&link, id, finished)
+}
+
+/// The same for a page of the app that is no chat, by its own link. The
+/// main window then shows none of the chats a link showed there before.
+pub fn show_page_then(link: &str, finished: impl FnOnce() + Send + 'static) -> bool {
+    if !link.starts_with("claude://") {
+        log::warn!("Fleet: a link that is not the Claude app's was not opened");
+        finished();
+        return false;
+    }
+    show_link_then(link, "", finished)
+}
+
+fn show_link_then(link: &str, id: &str, finished: impl FnOnce() + Send + 'static) -> bool {
     if cfg!(test) || instance::is_test() {
-        open_link(&link);
+        open_link(link);
         finished();
         return true;
     }
-    if !open_link(&link) {
+    if !open_link(link) {
         finished();
         return false;
     }
@@ -132,6 +147,23 @@ fn bring_home_forward(id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_link_of_the_claude_app_is_opened_and_the_wait_always_ends() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        let ended = Arc::new(AtomicUsize::new(0));
+        let opens = |link: &str| {
+            let ended = Arc::clone(&ended);
+            show_page_then(link, move || {
+                ended.fetch_add(1, Ordering::SeqCst);
+            })
+        };
+        assert!(opens("claude://code/project/garden"));
+        assert!(!opens("file:///c:/windows/notepad.exe"));
+        assert!(!opens(""));
+        assert_eq!(ended.load(Ordering::SeqCst), 3);
+    }
 
     #[test]
     fn a_new_link_keeps_the_main_window_found_before() {

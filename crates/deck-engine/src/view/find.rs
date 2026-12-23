@@ -98,6 +98,7 @@ pub fn parts(lines: &[Line]) -> Vec<(Head<'_>, Vec<&ChatLine>)> {
                 parts.push((Head::Cold, Vec::new()));
             }
             Line::Hidden(_) | Line::Add(_) => hidden = true,
+            Line::Space(_) => {}
             Line::Chat(_) if hidden => {}
             Line::Chat(chat) if chat.hidden => {}
             Line::Chat(chat) => {

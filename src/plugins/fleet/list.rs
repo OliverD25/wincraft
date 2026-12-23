@@ -21,6 +21,7 @@ use super::keep;
 use super::menu::{self, Context};
 use super::model::{Chat, ChatLine, Fold, GroupLine, Line};
 use super::note;
+use super::projects;
 use super::quick_number;
 use super::rows::{self, GroupState, Look};
 use super::sections;
@@ -94,6 +95,7 @@ pub(super) fn rows_of(
         .saved
         .groups
         .iter()
+        .filter(|group| group.id != projects::GROUP_ID)
         .map(|group| (group.id.clone(), group.name.clone()))
         .collect();
     let width = ui.available_width();
@@ -142,11 +144,12 @@ pub(super) fn rows_of(
                 cold = matches!(line, Line::Cold(_));
             }
             Line::Chat(c) if c.depth == 0 => family = Some(&c.chat.id),
-            Line::Chat(_) => {}
+            Line::Chat(_) | Line::Space(_) => {}
         }
         let pick = match line {
             Line::Group(g) => Some(Pick::Group(g.key.clone())),
             Line::Chat(c) => Some(Pick::Chat(c.chat.id.to_string())),
+            Line::Space(space) => projects::pick_of(space),
             _ => None,
         };
         menu_found |= pick.is_some() && pick == state.menu_for;
@@ -185,6 +188,20 @@ pub(super) fn rows_of(
                 }
             }
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
+            Line::Space(space) => {
+                let response = projects::draw::row(ui, &painter, rect, space, look, state);
+                let menu = Context {
+                    groups: &[],
+                    can_open: true,
+                    colour: &|colour| rows::colour_of(colour, look.tokens),
+                };
+                if let Some((response, pick)) = response.zip(pick) {
+                    let choice = popup(&response, state, &pick, &projects::ITEMS, &menu);
+                    choice
+                        .iter()
+                        .for_each(|choice| projects::chosen(state, space, choice));
+                }
+            }
             Line::Chat(c) => {
                 let home = waits_tab
                     .then(|| state.waits.groups.get(c.chat.id.key()).cloned())
@@ -277,7 +294,8 @@ fn group_line(
     }
     // The Favorites group keeps its name and its place at the top.
     let fixed = line.key == favorites::GROUP_ID;
-    if response.double_clicked() && !fixed {
+    let own_name = !fixed && line.key != projects::GROUP_ID;
+    if response.double_clicked() && own_name {
         start_rename(state, &line.key, &line.name);
     }
     if response.drag_started_by(egui::PointerButton::Primary) && !fixed {
@@ -285,6 +303,8 @@ fn group_line(
     }
     let items = if line.key == favorites::GROUP_ID {
         menu::favorites_items(line.folded)
+    } else if line.key == projects::GROUP_ID {
+        projects::group_items(line.folded)
     } else {
         menu::group_items(line.folded, line.icon.is_some())
     };

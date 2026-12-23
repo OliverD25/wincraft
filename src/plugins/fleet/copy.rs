@@ -22,7 +22,7 @@ use crate::core::traits::{DynamicField, FieldKind, PaletteCommand, Risk};
 use crate::core::{config, host, other_app, renamed};
 
 use super::store::{self, Saved, VERSION};
-use super::{favorites, is_the_app, Fleet, Shared, ID};
+use super::{favorites, is_the_app, projects, Fleet, Shared, ID};
 
 pub const KEY: &str = "copy_from_wincraft";
 pub const LABEL: &str = "Copy from WinCraft";
@@ -175,8 +175,9 @@ impl Taken {
         };
         let settings = Value::Object(self.settings.clone());
         let icons = list.icons.len() + list.groups.iter().filter(|g| g.icon.is_some()).count();
+        let groups = list.groups.iter().filter(|g| g.id != projects::GROUP_ID);
         let mut parts: Vec<String> = [
-            count(list.groups.len(), "group", "groups"),
+            count(groups.count(), "group", "groups"),
             count(favorites::read(&settings).len(), "favorite", "favorites"),
             count(icons, "icon", "icons"),
             count(list.notes.len(), "note", "notes"),
