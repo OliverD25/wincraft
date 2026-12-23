@@ -24,6 +24,7 @@ use super::super::servers;
 use super::super::sizes;
 use super::super::stats;
 use super::super::window::{empty, DeckUi};
+use super::super::Settings;
 use super::collect::Item;
 use super::groups::{self, BlockParts, Shown};
 pub(in crate::plugins::fleet) use super::head::chevron;
@@ -109,7 +110,18 @@ pub(in crate::plugins::fleet) fn body(
     match state.news.tab {
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
-        Tab::Waits => super::super::waits::show(&mut list_ui, look, state, to_host, waiting),
+        Tab::Waits => {
+            // The question is the point there, so it keeps its own line.
+            let settings = Settings {
+                one_line: false,
+                ..look.settings.clone()
+            };
+            let look = Look {
+                settings: &settings,
+                ..*look
+            };
+            super::super::waits::show(&mut list_ui, &look, state, to_host, waiting);
+        }
         Tab::Tasks if walk::over(state) => walk::show(&mut list_ui, below, look, state, to_host),
         Tab::Tasks => super::super::tasks::show(&mut list_ui, look, state, to_host),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),

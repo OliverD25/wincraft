@@ -119,7 +119,7 @@ pub fn draw_rows(
     lines: &[ServerLine],
     gap: f32,
 ) -> Vec<Rect> {
-    let two = look.settings.text;
+    let two = look.settings.two_lines();
     let width = ui.available_width();
     let total: f32 = lines.iter().map(|line| height(line, two)).sum::<f32>() + gap;
     let (area, _) = ui.allocate_exact_size(vec2(width, total), Sense::hover());

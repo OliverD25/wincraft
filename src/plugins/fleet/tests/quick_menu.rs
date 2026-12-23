@@ -11,7 +11,7 @@ use crate::core::other_install;
 use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest};
 use crate::plugins::fleet::header::Click;
 use crate::plugins::fleet::quick::{self, Pick, ALL};
-use crate::plugins::fleet::quick_view::VIEW;
+use crate::plugins::fleet::quick_view::{self, VIEW};
 use crate::plugins::fleet::side_menu;
 use crate::plugins::fleet::window::DeckUi;
 use crate::plugins::fleet::Settings;
@@ -183,6 +183,32 @@ fn the_keys_open_the_view_submenu_and_left_closes_only_it() {
     let closed = key(&mut screen, &mut state, Key::ArrowLeft);
     assert!(!closed.has(ITEM), "Left closes the submenu");
     assert!(closed.has(ALL), "the menu stays open");
+}
+
+/// What a click on "One line for each chat" picks, with the line of text on
+/// or off.
+fn picks_one_line(text: bool) -> Option<Pick> {
+    let mut screen = Screen::sized(ThemeChoice::Dark, vec2(500.0, 700.0));
+    let settings = Settings {
+        text,
+        ..Settings::default()
+    };
+    let mut picked = None;
+    let mut draw = |ui: &mut egui::Ui| {
+        picked = quick_view::items(ui, &settings).or(picked);
+    };
+    let menu = screen.settle(&mut draw);
+    let row = rect_of(&menu, "One line for each chat");
+    let above = rect_of(&menu, "A line of text (the question, or what it does)");
+    assert!(row.top() > above.top(), "under the line of text");
+    screen.click(row.center(), &mut draw);
+    picked
+}
+
+#[test]
+fn one_line_for_each_chat_is_grey_with_no_line_of_text() {
+    assert!(matches!(picks_one_line(true), Some(Pick::View(_))));
+    assert_eq!(picks_one_line(false), None);
 }
 
 /// Every text of the menu from top to bottom, in the full window or in mini

@@ -1,6 +1,7 @@
 //! One line of the list, painted: a group's header, a chat's row with its
 //! tree lines, or the line of hidden chats. Sizes are the design page's: a
-//! 22 px row (34 px with its line of text, 22 px more with a note), a
+//! 22 px row (34 px with a line of text under the name, 22 px more with a
+//! note), a
 //! 24 px group header (`sections`), a 24 px hidden line, 14 px per tree
 //! level. The line of cold chats and the line above a group are in
 //! `sections`.
@@ -19,7 +20,7 @@ use super::favorites;
 use super::find;
 use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_label};
 use super::marks;
-use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line};
+use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line, Mark};
 use super::projects;
 use super::sections::{END_GAP, END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
@@ -141,7 +142,7 @@ pub fn note_room(row: Rect, line: &ChatLine, settings: &Settings) -> Rect {
         left += mark + GAP;
     }
     left += super::icons::draw::row_width(&line.icon);
-    let top = row.top() + if settings.text { ROW_TWO } else { ROW };
+    let top = row.top() + if settings.two_lines() { ROW_TWO } else { ROW };
     Rect::from_min_max(pos2(left, top), pos2(row.right() - PAD_RIGHT, top + NOTE))
 }
 
@@ -163,6 +164,18 @@ fn line_two(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<Lay
         return Some(marks::before(line.chat.mark, words, tokens));
     }
     words.map(|words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None))
+}
+
+/// The text after the name, where a row has one line. The round mark says
+/// "Idle" already.
+fn beside_name(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<LayoutJob> {
+    let job = if matches!(line.chat.mark, Mark::Idle(_)) {
+        let plain = |words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None);
+        line.chat.text.as_deref().map(plain)
+    } else {
+        line_two(line, settings, tokens)
+    };
+    job.filter(|_| settings.text_beside())
 }
 
 fn indent(depth: usize) -> f32 {
@@ -312,7 +325,7 @@ pub fn chat(
         });
     let name_x = quick.map_or(x, |rect| x + rect.width() + GAP);
     parts(&painter, row, name_x, line, look);
-    if settings.text {
+    if settings.two_lines() {
         if let Some(job) = line_two(line, settings, tokens) {
             let room = row.right() - PAD_RIGHT - x;
             put(
@@ -379,6 +392,12 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             tokens,
         );
     }
+    let beside = settings.text_beside();
+    if let Some(jobs) = jobs.take_if(|_| beside) {
+        right -= jobs.size().x;
+        put(painter, right, middle, jobs);
+        right -= PART_GAP;
+    }
     let room = (right - left).max(0.0);
     let mut fixed: Vec<Arc<Galley>> = Vec::new();
     let agent = look.agents.name_of(chat).filter(|_| !line.stand_in);
@@ -411,9 +430,24 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     let mut tags: Vec<String> = Vec::new();
     let project = find::project_tag(line, look.find);
     if project.is_some() {
-        tags.extend(project);
+        tags.extend(project.clone());
     } else {
         tags.extend(chat.server.clone());
+    }
+    if beside {
+        // It says where the chat is, so it does not wait for free room.
+        fixed.extend(tags.drain(..).map(|place| {
+            let font = theme::regular(SMALL);
+            painter.layout_job(find::marked(
+                &place,
+                font,
+                tokens.text_disabled,
+                look.find,
+                tokens,
+            ))
+        }));
+    }
+    if project.is_none() {
         tags.extend(chat.branch.clone().filter(|_| settings.branch));
     }
     if settings.model {
@@ -449,11 +483,10 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         look.find,
         tokens,
     );
-    let tag_natural = if tag.is_empty() {
-        0.0
-    } else {
-        painter.layout_job(tag_job.clone()).size().x + PART_GAP
-    };
+    let whole_tag = (!tag.is_empty()).then(|| painter.layout_job(tag_job.clone()));
+    let tag_natural = whole_tag
+        .as_ref()
+        .map_or(0.0, |tag| tag.size().x + PART_GAP);
     let icon = if chat.terminal.is_some() {
         TERMINAL_W + GAP
     } else {
@@ -466,7 +499,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     let room = room - fixed_width - icon - dot - kept.width - sign;
     // The name is whole before the tag gets anything.
     let tag_room = (room - name_width).min(tag_natural);
-    let tag_room = if tag_room < SMALLEST_TAG {
+    let tag_room = if beside || tag_room < SMALLEST_TAG {
         0.0
     } else {
         tag_room
@@ -495,7 +528,22 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         ) + PART_GAP;
     }
     if let Some(roll) = roll {
-        put(painter, x, middle, roll);
+        x += put(painter, x, middle, roll) + PART_GAP;
+    }
+    if !beside {
+        return;
+    }
+    let mut whole = true;
+    if let Some(job) = beside_name(line, settings, tokens) {
+        let text = cut(painter, job, right - x);
+        whole = !text.elided;
+        if whole || right - x >= SMALLEST_TAG {
+            x += put(painter, x, middle, text) + PART_GAP;
+        }
+    }
+    // The branch and the model are the first to go.
+    if let Some(tag) = whole_tag.filter(|tag| whole && x + tag.size().x <= right) {
+        put(painter, x, middle, tag);
     }
 }
 

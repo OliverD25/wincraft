@@ -104,6 +104,8 @@ const ACTION_OPEN: u32 = 1;
 const ACTION_MINI: u32 = 2;
 const ACTION_TOKEN_MARK: u32 = 3;
 const ACTION_TOKEN_COUNTS: u32 = 4;
+// 5 and 6 are the card's (`notice`, `answer`).
+const ACTION_ONE_LINE: u32 = 7;
 /// The palette command that lists the servers to open a terminal on.
 const COMMAND_TERMINAL: u32 = 1;
 /// The palette command that opens the window with its quick settings.
@@ -130,6 +132,7 @@ const JOBS_KEY: &str = "show_jobs";
 const MODEL_KEY: &str = "show_model";
 const QUICK_NUMBERS_KEY: &str = "show_quick_numbers";
 const TEXT_KEY: &str = "show_text";
+const ONE_LINE_KEY: &str = "one_line";
 const FADE_KEY: &str = "fade_when_away";
 const TRAY_KEY: &str = "tray_count";
 const LIVE_KEY: &str = "live_in_tray";
@@ -206,6 +209,9 @@ pub struct Settings {
     pub quick_numbers: bool,
     /// The line of text under the name.
     pub text: bool,
+    /// The text stands after the name, so a chat takes one line. It means
+    /// nothing while `text` is off.
+    pub one_line: bool,
     pub fade: bool,
     pub tray_count: bool,
     /// A card when a chat starts to need the user.
@@ -264,6 +270,7 @@ impl Default for Settings {
             token_counts: token_mark::Counts::Week,
             quick_numbers: true,
             text: true,
+            one_line: false,
             fade: true,
             tray_count: true,
             notify: true,
@@ -289,6 +296,16 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Whether a row has its text in a second line.
+    pub fn two_lines(&self) -> bool {
+        self.text && !self.one_line
+    }
+
+    /// Whether a row has its text after the name.
+    pub fn text_beside(&self) -> bool {
+        self.text && self.one_line
+    }
+
     /// The cold time in ms.
     pub fn cold_ms(&self) -> u64 {
         cold::ms(self.cold_hours)
@@ -330,6 +347,7 @@ impl Settings {
             token_counts,
             quick_numbers: flag(QUICK_NUMBERS_KEY, defaults.quick_numbers),
             text: flag(TEXT_KEY, defaults.text),
+            one_line: flag(ONE_LINE_KEY, defaults.one_line),
             fade: flag(FADE_KEY, defaults.fade),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
             notify: flag(NOTIFY_KEY, defaults.notify),
@@ -428,6 +446,19 @@ impl Fleet {
             shared.open = true;
         }
         host::show_window(ID, window::WINDOW_ID);
+    }
+
+    /// The hotkey of "One line for each chat". With no line of text the
+    /// switch is grey, and the keys do nothing either.
+    fn flip_one_line(&self) {
+        let one_line = self.shared.lock().ok().and_then(|mut shared| {
+            let settings = &mut shared.settings;
+            settings.one_line ^= settings.text;
+            settings.text.then_some(settings.one_line)
+        });
+        if let Some(on) = one_line {
+            host::save_setting(ID, ONE_LINE_KEY, Value::Bool(on));
+        }
     }
 
     /// "Hold a question on the card", in seconds.
@@ -582,6 +613,7 @@ impl WinCraftPlugin for Fleet {
         // The macro above has no room for one more.
         defaults[RIGHT_KEY] = Value::Bool(true);
         defaults[projects::KEY] = Value::Bool(false);
+        defaults[ONE_LINE_KEY] = Value::Bool(false);
         defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
         defaults[sizes::LIST_KEY] = Value::from(sizes::LIST_START);
         defaults[sizes::PAGE_KEY] = Value::from(sizes::PAGE_START);
@@ -609,7 +641,8 @@ impl WinCraftPlugin for Fleet {
     }
 
     fn field_greyed(&self, key: &str, settings: &Value) -> bool {
-        key == HOLD_KEY && settings.get(answer::UNTIL_KEY).and_then(Value::as_bool) == Some(true)
+        let is = |key: &str, on: bool| settings.get(key).and_then(Value::as_bool) == Some(on);
+        key == HOLD_KEY && is(answer::UNTIL_KEY, true) || key == ONE_LINE_KEY && is(TEXT_KEY, false)
     }
 
     fn dynamic_fields(&self) -> Vec<DynamicField> {
@@ -702,6 +735,12 @@ impl WinCraftPlugin for Fleet {
             },
             notice::hotkey(),
             answer::hotkey(),
+            HotkeyAction {
+                id: ACTION_ONE_LINE,
+                name: "one_line",
+                label: "Fleet: one line for each chat",
+                default: Hotkey::NONE,
+            },
         ];
         for action in &mut actions {
             action.label = app().list_label(action.label);
@@ -735,6 +774,7 @@ impl WinCraftPlugin for Fleet {
             }
             ACTION_TOKEN_MARK => token_mark::run(&self.shared, token_mark::Asked::Flip),
             ACTION_TOKEN_COUNTS => token_mark::run(&self.shared, token_mark::Asked::Counts),
+            ACTION_ONE_LINE => self.flip_one_line(),
             notice::ACTION => self.open_waiting(),
             answer::ACTION => self.answer_on_card(),
             _ => {}

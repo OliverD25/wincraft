@@ -103,7 +103,8 @@ pub(super) fn rows_of(
         if rows::beside_cold(lines, at, width) {
             return 0.0;
         }
-        rows::height(line, at == 0, look.settings.text) + note::extra(line, noting.as_deref())
+        rows::height(line, at == 0, look.settings.two_lines())
+            + note::extra(line, noting.as_deref())
     };
     let total: f32 = lines
         .iter()

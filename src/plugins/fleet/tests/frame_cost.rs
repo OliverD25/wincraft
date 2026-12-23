@@ -113,6 +113,13 @@ fn frame_cost_of_200_chats() {
     for (rows, settings) in [
         ("two lines", Settings::default()),
         (
+            "one line",
+            Settings {
+                one_line: true,
+                ..Settings::default()
+            },
+        ),
+        (
             "only names",
             Settings {
                 text: false,

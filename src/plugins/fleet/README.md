@@ -583,6 +583,13 @@ ring.
 
 ## The line of text and the hover panel
 
+**One line for each chat** (the gear, **View**; off by default) puts the text
+after the name, so about half as many chats again fit into the window. A long
+text is cut sooner, and the word "Idle" is left out, because the round mark
+says it. The **Waits for you** tab keeps two lines. The hotkey command
+**WinCraft Chats: one line for each chat** switches it from anywhere; it has no
+keys until you set some.
+
 With **A line of text (the question, or what it does)** on, each row has a
 second line: the question when the chat waits, what it does while it works
 ("Running a command"), or the first sentence of its last reply. Rest the
@@ -659,7 +666,8 @@ a job's command line as the server reports it.
   smaller, never under 12. A change shows on the next card.
 - Under **View** (called "On each row" before 2026-11-18; the saved
   settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
-  what it does)**, **Time in the status**, **Git branch**
+  what it does)**, **One line for each chat** (off by default, and grey while
+  the line of text is off), **Time in the status**, **Git branch**
   (off by default: the page Stats shows it), **Job
   count**, **Model name**, **Quick access numbers** (the number box on a
   chat's row), **Token mark** (**Line**, **Fill**, **Signal bars** or

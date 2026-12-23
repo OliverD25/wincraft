@@ -12,7 +12,7 @@ use super::draw_rows::line_of;
 use super::screen::{Painted, Screen};
 use super::*;
 use crate::core::config::ThemeChoice;
-use crate::plugins::fleet::rows::{self, ROW_TWO};
+use crate::plugins::fleet::rows::{self, ROW, ROW_TWO};
 use crate::plugins::fleet::servers::{self, jobs::Job, server_pick, Runner};
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::{sections, Settings};
@@ -193,9 +193,10 @@ fn jobs(server: &str, count: usize) -> impl Iterator<Item = Job> + '_ {
 }
 
 /// The drawing's list in a window of `width`, with the servers `names`.
-fn drawn(names: &[&str], _one_line: bool, width: f32) -> Deck {
+fn drawn(names: &[&str], one_line: bool, width: f32) -> Deck {
     let settings = Settings {
         only_open: true,
+        one_line,
         ..Settings::default()
     };
     let mut deck = Deck::new(chats(), settings);
@@ -230,7 +231,7 @@ fn end(painted: &Painted) -> f32 {
 
 #[test]
 fn the_drawings_list_is_as_high_as_the_drawing_says() {
-    for (one_line, wanted) in [(false, 1020.0)] {
+    for (one_line, wanted) in [(false, 1020.0), (true, 732.0)] {
         let mut deck = drawn(&THREE, one_line, 820.0);
         let painted = deck.settle();
         assert!(deck.state.parts.one_bar);
@@ -260,14 +261,17 @@ fn every_status_gives_a_row_the_same_height() {
         Mark::DoneNotSeen,
         Mark::Idle(Age::Fresh),
     ];
-    for (_, wanted) in [(false, ROW_TWO)] {
-        let settings = Settings::default();
+    for (one_line, wanted) in [(false, ROW_TWO), (true, ROW)] {
+        let settings = Settings {
+            one_line,
+            ..Settings::default()
+        };
         for mark in marks {
             for text in [None, Some("Reading the files".to_string())] {
                 let mut line = line_of(chat("a", None, 1));
                 (line.chat.mark, line.chat.text) = (mark, text);
                 let line = Line::Chat(Box::new(line));
-                assert_eq!(rows::height(&line, false, settings.text), wanted);
+                assert_eq!(rows::height(&line, false, settings.two_lines()), wanted);
             }
         }
     }

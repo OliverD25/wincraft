@@ -197,6 +197,7 @@ mod more_rows;
 mod news;
 mod no_windows;
 mod note;
+mod one_line;
 mod page_numbers;
 mod pictures;
 mod plugin;
