@@ -131,4 +131,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-22 | claude-deck | the chat list works with a newer Claude app that keeps its files in another folder; before, it was empty | a17b1374 | open
 - 2026-12-22 | claude-deck | the window says which one you use, Fleet or WinCraft Chats, with its icon and name at the top; a button in WinCraft Chats opens or installs the Fleet app | 1f4038c7 | open
 - 2026-12-23 | claude-deck | the Fleet app shows the Quick access number or letter of a chat and gives or takes one, while WinCraft runs with QuickJump on; starting WinCraft or Fleet no longer moves a pin you placed | 90161ff1 | open
-- 2026-12-23 | claude-deck | Ctrl and the mouse wheel make the text larger, in the list and in the page at the right each on its own, up to twice the size; the page at the right starts 15% larger | HASH | open
+- 2026-12-23 | claude-deck | Ctrl and the mouse wheel make the text larger, in the list and in the page at the right each on its own, up to twice the size; the page at the right starts 15% larger | b54748dc | open
