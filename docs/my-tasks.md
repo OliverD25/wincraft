@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [120](#t120) | Update both apps, then try the new Fleet | test | about 7 min |
+| [120](#t120) | Update both apps, then try the new Fleet | test | about 10 min |
 
 ## Waiting
 
@@ -22,10 +22,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 ## Open
 
 <a id="t120"></a>
-### 120. Update both apps, then try the new Fleet (about 7 minutes)
+### 120. Update both apps, then try the new Fleet (about 10 minutes)
 
-- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.1 and Fleet 0.11.1 are public and passed the update tests.
-- **You do:** update both apps, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats** and the chat numbers.
+- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.1 and Fleet 0.12.0 are public and passed the update tests; this PC still has 0.35.0 and 0.11.0.
+- **You do:** update both apps, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats**, the chat numbers and your Claude Projects in the list.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
@@ -33,7 +33,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part A. Update both apps**
 
-- [ ] 1. In Fleet click **Update to 0.11.1** at the top, left of the gear. If it is not there yet,
+- [ ] 1. In Fleet click **Update to 0.12.0** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
 - [ ] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
    starts again. Fleet stays open.
@@ -60,16 +60,27 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [ ] 11. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
    starts, and WinCraft shows no list of its own.
 
+**Part D. Claude Projects in the list (beta)**
+
+- [ ] 12. Right-click Fleet's tray icon and click **Settings…**. Click **Chats** at the left, and under
+   **Claude Code** turn on **Claude Projects (beta)**. You see: within about 10 seconds a new group
+   **Claude Projects** near the end of Fleet's list, with your project and a box before its name.
+- [ ] 13. Click the project's row. You see: the Claude app comes to the front and shows this project.
+- [ ] 14. Click a thread under the project. You see: the Claude app opens this thread, not only its project.
+   If no thread stands there, none works or waits now: tell me "14 no thread", and try it another day.
+
 **Report:** "120 done", or the step that looked wrong and what you saw. Also tell me if a second card ever
 comes up after you answered a question on the card.
 
-**Done when:** steps 3 to 11 work.
+**Done when:** steps 3 to 14 work.
 
 <details><summary>Why and history</summary>
 
 - **Why:** you asked for larger text, a button for remarks, text you can mark and copy, keys for **Stats** and **Tasks**, and for Fleet as the
   only app with the chat list. Tests with made-up chats pass; a real wheel and your real chats need you.
 - Both apps need the update: the fix for the second card after an answered question is in both.
+- Step 14 is the one thing only a click can show. If only the project opens, the words on Fleet's button change.
+- Project threads are in no count and have no card, because the Claude app's copy can be some minutes old.
 - To have the list in WinCraft again: Settings → Plugins → WinCraft Chats → **Show the chat list in WinCraft**.
 - In 14 days or later the list goes from WinCraft for good, if nothing removed Fleet from this PC until then
   (the second step of stage D11 'One chat app').
