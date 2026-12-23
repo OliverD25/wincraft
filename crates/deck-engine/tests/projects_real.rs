@@ -7,13 +7,18 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use deck_engine::claude::app_projects::Reader;
+use deck_engine::claude::app_projects::{moved_values, Reader};
 use deck_engine::spaces::Spaces;
 
 #[test]
 #[ignore = "reads the folder named by APP_FOLDER"]
 fn the_real_folder_reads() {
     let folder = std::env::var_os("APP_FOLDER").expect("APP_FOLDER");
+    let moved = moved_values(PathBuf::from(&folder)).expect("the folder reads");
+    println!(
+        "moved values: {}, files found: {}, unpacked: {}",
+        moved.values, moved.files, moved.unpacked
+    );
     let mut reader = Reader::new(PathBuf::from(folder));
     let started = Instant::now();
     let spaces = reader.read();

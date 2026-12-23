@@ -7,17 +7,26 @@ use std::io::{self, Read};
 use std::path::Path;
 use std::time::SystemTime;
 
-use super::cursor::{little_endian, Bad, Cursor};
+use super::cursor::{little_endian, Bad};
 use super::keys::{self, Key};
 use super::leveldb::{self, Entry};
+use super::moved::{self, Wrapped};
 use super::tree::{self, Problem, Project};
-use super::{snappy, v8};
-use crate::spaces::Spaces;
+use super::v8;
+use crate::spaces::Space;
 
-const FILE_LIMIT: u64 = 64 << 20;
-const VALUE_LIMIT: usize = 32 << 20;
-/// Before the engine's bytes: the browser says that they are packed.
-const PACKED: [u8; 3] = [0xff, 0x11, 0x02];
+pub(super) const FILE_LIMIT: u64 = 64 << 20;
+
+/// What one look at the files gave.
+pub(super) enum Look {
+    Found {
+        /// By name.
+        spaces: Vec<Space>,
+        /// The ids of projects that are there but cannot be decoded now.
+        failed: Vec<String>,
+    },
+    Unreadable(String),
+}
 
 /// A database file and what tells that it changed.
 #[derive(PartialEq, Eq)]
@@ -67,6 +76,7 @@ struct Newest {
     databases: HashMap<Vec<u8>, Write<u64>>,
     /// The database's number and the project's id, to the value's bytes.
     projects: HashMap<(u64, String), Write<Vec<u8>>>,
+    files: HashMap<(u64, String), Write<Vec<u8>>>,
 }
 
 impl Newest {
@@ -83,12 +93,17 @@ impl Newest {
                     entry.value.map(<[u8]>::to_vec)
                 });
             }
+            Some(Key::Files(database, id)) => {
+                keep(&mut self.files, (database, id), entry.seq, || {
+                    entry.value.map(<[u8]>::to_vec)
+                });
+            }
             None => {}
         }
     }
 }
 
-fn keep<K: std::hash::Hash + Eq, V>(
+pub(super) fn keep<K: std::hash::Hash + Eq, V>(
     map: &mut HashMap<K, (u64, V)>,
     key: K,
     seq: u64,
@@ -106,36 +121,48 @@ fn keep<K: std::hash::Hash + Eq, V>(
     }
 }
 
-/// Reads the files of `stamps`. An error says that one could not be read;
-/// one that is gone is `NotFound`.
-pub(super) fn scan(folder: &Path, stamps: &[Stamp]) -> io::Result<Spaces> {
-    let mut newest = Newest::default();
+/// Up to `FILE_LIMIT` bytes of a file; `None` when it is longer.
+pub(super) fn contents(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let mut data = Vec::new();
+    File::open(path)?
+        .take(FILE_LIMIT + 1)
+        .read_to_end(&mut data)?;
+    Ok((data.len() as u64 <= FILE_LIMIT).then_some(data))
+}
+
+/// Gives every entry of the files of `stamps` to `each`, and says whether one
+/// of the files could not be parsed. A file that is gone is `NotFound`.
+pub(super) fn entries(
+    folder: &Path,
+    stamps: &[Stamp],
+    each: &mut dyn FnMut(Entry<'_>),
+) -> io::Result<bool> {
     let mut broken = false;
     for stamp in stamps {
         let path = folder.join(&stamp.name);
-        let mut data = Vec::new();
-        File::open(&path)?
-            .take(FILE_LIMIT + 1)
-            .read_to_end(&mut data)?;
-        if data.len() as u64 > FILE_LIMIT {
+        let Some(data) = contents(&path)? else {
             broken = true;
             continue;
-        }
-        let mut each = |entry: Entry<'_>| newest.take(entry);
+        };
         let parsed = if path.extension().is_some_and(|end| end == "log") {
-            leveldb::log(&data, &mut each)
+            leveldb::log(&data, each)
         } else {
-            leveldb::table(&data, &mut each)
+            leveldb::table(&data, each)
         };
         // A table that is still being written is broken too; the files it is
         // made from are still there, so the others are read all the same.
         broken |= parsed.is_err();
     }
-    Ok(spaces(newest, broken))
+    Ok(broken)
 }
 
-fn spaces(newest: Newest, broken: bool) -> Spaces {
-    let unreadable = |why: &str| Spaces::Unreadable(why.to_string());
+/// Reads the files of `stamps`. An error says that one could not be read.
+/// With `again`, a moved value whose file cannot be read is such an error
+/// too; without it, that project cannot be decoded.
+pub(super) fn scan(folder: &Path, stamps: &[Stamp], again: bool) -> io::Result<Look> {
+    let mut newest = Newest::default();
+    let broken = entries(folder, stamps, &mut |entry| newest.take(entry))?;
+    let unreadable = |why: &str| Ok(Look::Unreadable(why.to_string()));
     let databases: Vec<u64> = newest
         .databases
         .values()
@@ -143,15 +170,26 @@ fn spaces(newest: Newest, broken: bool) -> Spaces {
         .collect();
     let mut entries = 0;
     let mut projects: HashMap<String, Project> = HashMap::new();
-    let mut decoded = 0;
+    let mut failed = Vec::new();
     for ((database, id), (_, value)) in newest.projects {
         let Some(value) = value.filter(|_| databases.contains(&database)) else {
             continue;
         };
         entries += 1;
-        match decode(&id, &value) {
+        let key = (database, id);
+        let files = newest.files.get(&key).and_then(|found| found.1.as_deref());
+        let id = key.1;
+        let decoded = match moved::wrapped(&value) {
+            Ok(Wrapped::Here(bytes)) => decode(&id, bytes),
+            Ok(Wrapped::Moved(moved)) => match moved.read(folder, database, files) {
+                Ok(bytes) => decode(&id, &bytes),
+                Err(_) if again => return Err(io::ErrorKind::NotFound.into()),
+                Err(_) => Err(Problem::Entry),
+            },
+            Err(Bad) => Err(Problem::Entry),
+        };
+        match decoded {
             Ok(project) => {
-                decoded += 1;
                 // The same project under another account: the later one.
                 if projects
                     .get(&id)
@@ -161,38 +199,34 @@ fn spaces(newest: Newest, broken: bool) -> Spaces {
                 }
             }
             Err(Problem::Shape) => return unreadable("the projects have another shape now"),
-            Err(Problem::Entry) => {}
+            Err(Problem::Entry) => failed.push(id),
         }
     }
-    if entries > 0 && decoded == 0 {
+    if entries > 0 && projects.is_empty() {
         return unreadable("no project entry can be decoded");
     }
     if entries == 0 && broken {
         return unreadable("a database file cannot be parsed");
     }
-    let mut spaces: Vec<_> = projects
+    failed.retain(|id| !projects.contains_key(id));
+    // Two accounts may both fail on one project: it gets one row.
+    failed.sort();
+    failed.dedup();
+    let mut spaces: Vec<Space> = projects
         .into_values()
         .filter_map(|project| project.space)
         .collect();
-    spaces.sort_by_cached_key(|space| (space.name.to_lowercase(), space.id.clone()));
-    Spaces::Found(spaces)
+    sort(&mut spaces);
+    Ok(Look::Found { spaces, failed })
 }
 
-/// A value: the database's version number, then the engine's bytes, packed or
-/// not. A value the browser moved into a file of its own is not read.
-fn decode(id: &str, value: &[u8]) -> Result<Project, Problem> {
-    let mut input = Cursor::new(value);
-    input.varint()?;
-    let rest = input.take(input.left())?;
-    let unpacked;
-    let bytes = match rest.strip_prefix(&PACKED) {
-        Some(packed) => {
-            unpacked = snappy::decompress(packed, VALUE_LIMIT)?;
-            &unpacked[..]
-        }
-        None if rest.len() <= VALUE_LIMIT => rest,
-        None => return Err(Bad.into()),
-    };
-    let doc = v8::read(bytes)?;
+pub(super) fn sort(spaces: &mut [Space]) {
+    spaces.sort_by_cached_key(|space| (space.name.to_lowercase(), space.id.clone()));
+}
+
+/// The engine's bytes, packed or not.
+fn decode(id: &str, bytes: &[u8]) -> Result<Project, Problem> {
+    let bytes = moved::unpacked(bytes)?;
+    let doc = v8::read(&bytes)?;
     tree::project(id, doc.root())
 }

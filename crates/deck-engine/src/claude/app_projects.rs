@@ -4,6 +4,7 @@
 mod cursor;
 mod keys;
 mod leveldb;
+mod moved;
 mod scan;
 mod snappy;
 #[cfg(test)]
@@ -11,12 +12,14 @@ mod tests;
 mod tree;
 mod v8;
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
 
-use crate::spaces::Spaces;
-use scan::Stamp;
+use crate::spaces::{Space, Spaces};
+pub use moved::{moved_values, MovedValues};
+use scan::{Look, Stamp};
 
 /// For how many reads in a row the last good result stands in for a copy that
 /// cannot be read: the app may be in the middle of writing it.
@@ -28,9 +31,12 @@ pub struct Reader {
     folder: PathBuf,
     /// What the files looked like when `last` was read from them.
     stamps: Option<Vec<Stamp>>,
-    last: Spaces,
+    last: Look,
     good: Option<Spaces>,
     bad: u32,
+    /// Each project's last good row, and how often in a row it could not be
+    /// decoded since.
+    kept: HashMap<String, (Option<Space>, u32)>,
 }
 
 impl Reader {
@@ -41,9 +47,10 @@ impl Reader {
                 .join("IndexedDB")
                 .join("https_claude.ai_0.indexeddb.leveldb"),
             stamps: None,
-            last: Spaces::Found(Vec::new()),
+            last: nothing(),
             good: None,
             bad: 0,
+            kept: HashMap::new(),
         }
     }
 
@@ -51,26 +58,29 @@ impl Reader {
     /// call it on the window's thread.
     pub fn read(&mut self) -> Spaces {
         self.look();
-        if let Spaces::Found(_) = self.last {
-            self.bad = 0;
-            self.good = Some(self.last.clone());
-        } else {
-            self.bad = self.bad.saturating_add(1);
-            if self.bad <= PATIENCE {
-                if let Some(good) = &self.good {
-                    return good.clone();
+        match &self.last {
+            Look::Found { spaces, failed } => {
+                let found = Spaces::Found(rows(&mut self.kept, spaces, failed));
+                self.bad = 0;
+                self.good = Some(found.clone());
+                found
+            }
+            Look::Unreadable(why) => {
+                self.bad = self.bad.saturating_add(1);
+                match &self.good {
+                    Some(good) if self.bad <= PATIENCE => good.clone(),
+                    _ => Spaces::Unreadable(why.clone()),
                 }
             }
         }
-        self.last.clone()
     }
 
     /// Brings `last` up to date with the files.
     fn look(&mut self) {
-        for _ in 0..TRIES {
+        for attempt in 1..=TRIES {
             let read = scan::stamps(&self.folder).and_then(|stamps| {
                 if self.stamps.as_ref() != Some(&stamps) {
-                    self.last = scan::scan(&self.folder, &stamps)?;
+                    self.last = scan::scan(&self.folder, &stamps, attempt < TRIES)?;
                     self.stamps = Some(stamps);
                 }
                 Ok(())
@@ -81,7 +91,7 @@ impl Reader {
                 Err(error) if error.kind() == ErrorKind::NotFound => {
                     if fs::metadata(&self.folder).is_err() {
                         self.stamps = None;
-                        self.last = Spaces::Found(Vec::new());
+                        self.last = nothing();
                         return;
                     }
                 }
@@ -92,6 +102,38 @@ impl Reader {
             }
         }
         self.stamps = None;
-        self.last = Spaces::Unreadable("a database file cannot be opened".to_string());
+        self.last = Look::Unreadable("a database file cannot be opened".to_string());
     }
+}
+
+fn nothing() -> Look {
+    Look::Found {
+        spaces: Vec::new(),
+        failed: Vec::new(),
+    }
+}
+
+/// The rows to show: those that were decoded, and for a while the last good
+/// row of a project that cannot be, so that it does not vanish among the rest.
+fn rows(
+    kept: &mut HashMap<String, (Option<Space>, u32)>,
+    spaces: &[Space],
+    failed: &[String],
+) -> Vec<Space> {
+    kept.retain(|id, _| failed.contains(id));
+    let mut rows = spaces.to_vec();
+    for id in failed {
+        let (good, misses) = kept.entry(id.clone()).or_default();
+        *misses = misses.saturating_add(1);
+        if *misses <= PATIENCE {
+            rows.extend(good.clone());
+        } else if *misses == PATIENCE + 1 {
+            log::debug!("one project cannot be decoded and is left out");
+        }
+    }
+    for space in spaces {
+        kept.insert(space.id.clone(), (Some(space.clone()), 0));
+    }
+    scan::sort(&mut rows);
+    rows
 }

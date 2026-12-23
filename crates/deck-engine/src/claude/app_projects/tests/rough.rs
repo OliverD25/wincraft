@@ -1,6 +1,6 @@
 //! Broken, cut and random bytes: an error at worst, never a panic.
 
-use super::super::{leveldb, snappy, v8};
+use super::super::{leveldb, moved as away, snappy, v8};
 use super::made_up::*;
 use super::writers::{self, log, serialized, table, text, J};
 use crate::spaces::Spaces;
@@ -121,9 +121,29 @@ fn random_bytes_changed_in_good_files_never_panic() {
         });
     }
     let app = App::new();
-    for _ in 0..300 {
+    let writes = moved(&app, 2, BAKERY, &full_value(), 0x23884, true);
+    let logged_moved = log(&[database(), writes[0].clone(), writes[1].clone()]);
+    let note = writes[0].2.clone().expect("a note");
+    let list = writes[1].2.clone().expect("a list");
+    let file = writers::payload(&full_value(), true);
+    for round in 0..300 {
+        let _ = away::wrapped(&dice.spoil(&note)).map(|found| {
+            if let away::Wrapped::Moved(found) = found {
+                let _ = found.read(&app.database(), 6, Some(&dice.spoil(&list)));
+            }
+        });
         app.put("000001.log", &dice.spoil(&logged));
         app.put("000002.ldb", &dice.spoil(&tabled));
+        app.put("000003.log", &dice.spoil(&logged_moved));
+        let whole = round % 3 == 0;
+        app.put_moved(
+            0x23884,
+            &if whole {
+                file.clone()
+            } else {
+                dice.spoil(&file)
+            },
+        );
         let _ = app.reader().read();
     }
 }

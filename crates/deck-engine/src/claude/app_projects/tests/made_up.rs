@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::super::Reader;
-use super::writers::{database_key, entry_key, stored, text, Write, J};
+use super::writers::{database_key, entry_key, note, objects, payload, stored, text, Write, J};
 use crate::spaces::Spaces;
 
 pub(super) const GARDEN: &str = "chan_01GardenShop";
@@ -38,6 +38,16 @@ impl App {
         fs::write(self.database().join(name), bytes).expect("a database file");
     }
 
+    pub(super) fn moved_file(&self, number: u64) -> PathBuf {
+        super::super::moved::file(&self.database(), 6, number)
+    }
+
+    pub(super) fn put_moved(&self, number: u64, bytes: &[u8]) {
+        let path = self.moved_file(number);
+        fs::create_dir_all(path.parent().expect("a folder")).expect("the blob folder");
+        fs::write(path, bytes).expect("a moved value");
+    }
+
     pub(super) fn reader(&self) -> Reader {
         Reader::new(self.0.clone())
     }
@@ -67,6 +77,38 @@ pub(super) fn entry(seq: u64, id: &str, value: &J) -> Write {
         entry_key(6, &format!("project:{id}")),
         Some(stored(value)),
     )
+}
+
+pub(super) fn files_key(id: &str) -> Vec<u8> {
+    let mut key = entry_key(6, &format!("project:{id}"));
+    key[3] = 3;
+    key
+}
+
+/// A project whose value was moved into the file of `number`: the two writes,
+/// and the file in the folder beside the database.
+pub(super) fn moved(
+    app: &App,
+    seq: u64,
+    id: &str,
+    value: &J,
+    number: u64,
+    packed: bool,
+) -> [Write; 2] {
+    let bytes = payload(value, packed);
+    app.put_moved(number, &bytes);
+    [
+        (
+            seq,
+            entry_key(6, &format!("project:{id}")),
+            Some(note(bytes.len(), 0)),
+        ),
+        (
+            seq + 1,
+            files_key(id),
+            Some(objects(&[(number, bytes.len())])),
+        ),
+    ]
 }
 
 pub(super) fn coordinator(name: &str, worker: &str, bucket: &str, category: &str) -> J {

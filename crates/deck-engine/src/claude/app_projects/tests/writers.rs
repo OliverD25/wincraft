@@ -272,6 +272,37 @@ pub(super) fn serialized(value: &J) -> Vec<u8> {
     out
 }
 
+/// The engine's bytes as a file or an entry holds them, packed or not.
+pub(super) fn payload(value: &J, packed: bool) -> Vec<u8> {
+    if packed {
+        [vec![0xff, 0x11, 0x02], snappy(&serialized(value))].concat()
+    } else {
+        serialized(value)
+    }
+}
+
+/// The note that stands where a moved value was.
+pub(super) fn note(size: usize, index: u64) -> Vec<u8> {
+    let mut out = Vec::new();
+    varint(&mut out, 1234);
+    out.extend_from_slice(&[0xff, 0x11, 0x01]);
+    varint(&mut out, size as u64);
+    varint(&mut out, index);
+    out
+}
+
+/// The list of the objects moved out of an entry: number and size of each.
+pub(super) fn objects(of: &[(u64, usize)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for &(number, size) in of {
+        out.push(0);
+        varint(&mut out, number);
+        utf16be(&mut out, "application/x-made-up");
+        varint(&mut out, size as u64);
+    }
+    out
+}
+
 /// A stored value: the database's version, the packing mark and the bytes.
 pub(super) fn stored(value: &J) -> Vec<u8> {
     let mut out = Vec::new();
