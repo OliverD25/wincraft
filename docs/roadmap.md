@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 gets a text size and waits for one task done with the keyboard alone and one with the mouse alone
+Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
 Updated: 2026-12-23
@@ -179,7 +179,7 @@ constitution, adopted 2026-12-22: [fleet/CONSTITUTION.md](fleet/CONSTITUTION.md)
 
 ## Stage D10: Work through your tasks in Fleet
 
-Status: built, gets a text size, waits for its last point (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1)
+Status: built, waits for its last point (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1; text size, remark button and Ctrl+1/Ctrl+2 in 0.35.0 and 0.9.0)
 Size: M
 Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
 Scope:
@@ -209,7 +209,7 @@ Scope:
 Done when:
 - a chat gets and loses its number in Fleet, and `` Win+` `` with that number opens it
 - after the update WinCraft shows no list of its own, says so once, and `Win+Alt+X` opens Fleet
-- the switch brings WinCraft's list back with everything that was in it
+- ✅ the switch brings WinCraft's list back with everything that was in it (met 2026-12-23: tools/two-apps-test.ps1, steps "list on" and "killed, list on", with the real programs; src/core/host/tests/list_off.rs)
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
