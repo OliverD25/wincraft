@@ -17,6 +17,9 @@ separate jobs it starts.
   project on its own. It is on at first, because the threads above were chosen
   (default, not the creator's word). With it off, the project's row still says
   when a thread waits for the user.
+- **Question blocks:** Claude Projects ask their questions in a newer, richer
+  block. Fleet's notification card must take it into account (the creator's wish
+  of 2026-12-23, with a picture). See "Question blocks" below.
 - **Source:** the Claude app's own undocumented copy is accepted. Fleet shows
   how old it is. When it breaks, Fleet says so and all other chats go on.
 - **When:** now, before stage D6 'Fast'. First the test, then the design, then
@@ -44,6 +47,39 @@ separate jobs it starts.
 - The copy got new entries within 45 s while the app was open. It is a browser
   database (LevelDB with V8 values). A repeat of a title or a state in it is an
   older copy; the newest one counts.
+
+## Question blocks (seen on 2026-12-23)
+
+What a question of a Claude Project shows, from the creator's picture:
+
+- the thread's name on top, then the question as a bold title, then a text that
+  can hold a link to a document, cut with "Show more";
+- options with the letters A, B, C, each with a name and one line about it;
+- a "Recommended" mark next to the name of one option;
+- under each option, points for it (green plus) and against it (red minus);
+- a last row, D: "Ask or answer in your own words", with a microphone, and "Skip".
+
+What Fleet has today: a question, its short header, options with a name, a
+description and an optional preview (`crates/deck-engine/src/card/form.rs`).
+"(Recommended)" is only a part of the option's name.
+
+What the test found: **the Claude app's copy does not hold the question.** For
+the waiting thread the copy had only its state and a short line about what the
+session needs (`post_turn_summary.needs_action`); the fields `cards` and
+`open_decisions` were empty. No thread was kept in the copy as opened, so an
+opened thread may hold more. The hook does not help for a thread in the cloud.
+
+So there are two parts:
+
+1. **Fleet's own cards** (Claude Code and Codex on this PC) can take over what
+   fits: "Recommended" as a mark instead of a part of the name, and a place for
+   points for and against. Those points show only when the agent sends them as
+   data; Claude Code's question tool has no such field today. Fleet never makes
+   them up from the description.
+2. **A project's thread** gets a card that says which project and thread waits
+   and what it needs, with one button that opens the thread. The answer is given
+   in the Claude app, as step 3 says: Fleet never answers in a thread. If the
+   whole question can be read later, the card shows it.
 
 ## Step 1: the test (before any design or build)
 
