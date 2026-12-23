@@ -41,7 +41,8 @@ pub struct Thread {
 /// What one look at an agent's spaces found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Spaces {
-    /// The newest written down first. Empty: none was opened on this PC.
+    /// By name, ignoring case, so that rows do not jump. Empty: none was
+    /// opened on this PC.
     Found(Vec<Space>),
     /// They cannot be read now: why, for the log. It never holds a name or
     /// a text of the user's.
