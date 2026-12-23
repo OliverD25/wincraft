@@ -141,3 +141,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-23 | claude-deck | after you answer a question on the card, no second card for the same question comes up | 6e628520 | open
 - 2026-12-23 | window-deck | a click on the File Explorer button on the taskbar opens WindowDeck with its windows, as for other apps | 4bfeefd5 | open
 - 2026-12-23 | claude-deck | beta, off by default: a group Claude Projects in the list shows the projects of the Claude app and their threads that work or wait for you; a click or Enter opens them there (setting Claude Projects (beta)) | 47a31d87 | open
+- 2026-12-24 | claude-deck | the speech bubble at a task puts the cursor into the chat's text box, so Ctrl+V pastes the line at once | 97d02dd6 | open
+- 2026-12-24 | claude-deck | your ticks stay in the task list of a folder with an open chat, never in a helper's temporary work folder | eead51b4 | open
