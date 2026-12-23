@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
+Current stage: A1: Agent door (Agent-first); D11: One chat app and D13: More in one view (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
 Updated: 2026-12-23
@@ -229,6 +229,25 @@ Done when:
 - a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it
 - ✅ with the switch off, Fleet does not read the copy; with a copy it cannot read, the row says so and all other chats work as before (met 2026-12-23: tests in `src/plugins/fleet/projects/tests.rs` and `src/plugins/fleet/tests/projects.rs`)
 Links: plan [roadmap/stage-D12-claude-projects.md](roadmap/stage-D12-claude-projects.md), [Fleet's constitution](fleet/CONSTITUTION.md)
+
+## Stage D13: More in one view
+
+Status: current (added 2026-12-23 on the creator's click; the design pages 31 to 34 are approved)
+Size: L
+Goal: the creator sees more of their work in Fleet at once: more chats, the sub-sessions they forgot, and the project's roadmap.
+Scope:
+- more rows in the left part: the tabs in the title bar, lower group names, one line for the servers, one line for "Cold chats" and "Add a chat"
+- a switch "One line for each chat", off for a new user
+- a Notion link in "About" on the page Stats, for a project that has a desk
+- sub-sessions that are not in Fleet: a line under the main chat, a page Sessions at the right, one line for the forgotten ones
+- a page Roadmap at the right, drawn from the project's own files: stages, goal, points, work now
+Done when:
+- the creator's 24 chats, 4 groups and 3 servers fit in about 1020 px, and in about 730 px with one line for each chat
+- a click on the Notion link opens the desk, and a project without a desk has no such line
+- the creator finds a sub-session that was not in Fleet, adds it with one click, and nothing joined the list by itself
+- the page Roadmap shows the same stages, points and tasks as the files of three of the creator's projects
+- Fleet still meets its limits for time and memory
+Links: design artifact, page Fleet, sections 31 to 34 (copy: `design/claude-design/Fleet.dc.html`), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D6: Fast
 

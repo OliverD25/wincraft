@@ -309,7 +309,7 @@ ROADMAP = (top("Garden shop", "Roadmap") + '<div class="rmp">'
            + '</div></div>')
 
 ROAD = (
-    '<section data-part="idea-roadmap"><h2>33. A Roadmap page at the right (idea, for your pick)</h2>'
+    '<section data-part="idea-roadmap"><h2>33. A Roadmap page at the right (approved 2026-12-23)</h2>'
     '<p>Drawn again after a look at your real boards. Fleet draws this map by itself from the project\'s own files: the roadmap, the goal plan, the agents\' queue and your tasks. '
     'It is new each time a file changes and works without the internet. "Open the board" opens the real board in your browser.</p>'
     '<h3 style="margin-top:26px">33a. The map of the picked chat\'s project</h3>'
