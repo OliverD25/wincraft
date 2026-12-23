@@ -340,9 +340,13 @@ pub fn take(sender: WPARAM, data: &COPYDATASTRUCT) -> LRESULT {
         read_word(data.dwData, bytes).map(hear)
     } else {
         read_list(data.dwData, bytes).map(|list| {
+            // The first list of an app whose QuickJump is off is empty.
+            let come = list.held.is_some() && super::held().is_none();
             if hold(&FROM, process, || super::store(list)) {
-                log::info!("{}'s Quick access places are here", partner.name);
                 wait_for_end(process, window as isize);
+            }
+            if come {
+                log::info!("{}'s Quick access places are here", partner.name);
             }
             host::post_plugin_changed();
         })
