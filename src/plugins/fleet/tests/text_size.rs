@@ -425,8 +425,9 @@ fn every_text_is_large_enough_and_inside_its_part_at_every_size() {
                 .cut
                 .retain(|text| !text.starts_with("Only five days"));
             let scene = (size, name, deck.state.news.tab, deck.state.page.focused);
-            if !painted.cut.is_empty() || !painted.clash.is_empty() {
-                wrong.push(format!("{scene:?} {:?} {:?}", painted.cut, painted.clash));
+            let clashes = painted.clashes();
+            if !painted.cut.is_empty() || !clashes.is_empty() {
+                wrong.push(format!("{scene:?} {:?} {:?}", painted.cut, clashes));
             }
             // The tabs may grow less than the rest, never under 12 px.
             let smallest = painted.smallest * size as f32 / 100.0;

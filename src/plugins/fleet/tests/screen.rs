@@ -29,8 +29,7 @@ pub struct Painted {
     pub images: Vec<Rect>,
     /// The texts cut at the left or the right by the part they are in.
     pub cut: Vec<String>,
-    /// Texts drawn over one another.
-    pub clash: Vec<(String, String)>,
+    seen: Seen,
     /// The smallest letters, in the points of their part.
     pub smallest: f32,
     /// When the frame asks for the next one; `MAX` when it does not.
@@ -38,6 +37,23 @@ pub struct Painted {
 }
 
 impl Painted {
+    /// Texts drawn over one another.
+    pub fn clashes(&self) -> Vec<(String, String)> {
+        let over = |a: &Rect, b: &Rect| {
+            let both = a.intersect(*b);
+            both.width() > 1.5 && both.height() > 1.5
+        };
+        let mut all = Vec::new();
+        for (at, (one, lines)) in self.seen.iter().enumerate() {
+            for (other, more) in &self.seen[at + 1..] {
+                if lines.iter().any(|a| more.iter().any(|b| over(a, b))) {
+                    all.push((one.clone(), other.clone()));
+                }
+            }
+        }
+        all
+    }
+
     pub fn has(&self, words: &str) -> bool {
         self.texts.iter().any(|text| text.contains(words))
     }
@@ -111,22 +127,6 @@ fn collect(shape: &Shape, clip: Rect, pixels: f32, seen: &mut Seen, out: &mut Pa
     }
 }
 
-fn clashes(seen: &Seen) -> Vec<(String, String)> {
-    let mut all = Vec::new();
-    for (at, (one, lines)) in seen.iter().enumerate() {
-        for (other, more) in &seen[at + 1..] {
-            let over = |a: &Rect, b: &Rect| {
-                let both = a.intersect(*b);
-                both.width() > 1.5 && both.height() > 1.5
-            };
-            if lines.iter().any(|a| more.iter().any(|b| over(a, b))) {
-                all.push((one.clone(), other.clone()));
-            }
-        }
-    }
-    all
-}
-
 impl Screen {
     pub fn new(mode: ThemeChoice) -> Self {
         let ctx = egui::Context::default();
@@ -178,7 +178,7 @@ impl Screen {
             rects: Vec::new(),
             images: Vec::new(),
             cut: Vec::new(),
-            clash: Vec::new(),
+            seen: Seen::new(),
             smallest: f32::INFINITY,
             next: output.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
         };
@@ -192,7 +192,7 @@ impl Screen {
                 &mut painted,
             );
         }
-        painted.clash = clashes(&seen);
+        painted.seen = seen;
         if let Some(canvas) = &mut self.canvas {
             let primitives = self.ctx.tessellate(output.shapes, output.pixels_per_point);
             canvas.draw(&primitives, self.size);
