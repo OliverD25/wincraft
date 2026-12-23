@@ -1,4 +1,4 @@
-"""Writes section 29 (what came with Fleet 0.9.0) into "Fleet.dc.html".
+"""Writes section 29 (what came with Fleet 0.9.0 and 0.10.0) into "Fleet.dc.html".
 
 Run from the repo root, after make_fleet_twopart.py and make_fleet_tasks.py:
 python -I -X utf8 design/claude-design/make_fleet_090.py
@@ -23,6 +23,9 @@ CSS = """
 .n9r>span:first-child{flex:1}
 .n9r small{display:block;font-size:12px;line-height:16px;color:var(--text2)}
 .n9k{padding:1px 7px;border:1px solid var(--border);border-radius:4px;font-size:12px;background:var(--raised)}
+.n9m{background:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--text)!important}
+.n9st{display:flex;gap:12px;font-size:17px;line-height:25px;margin-top:14px}
+.n9bx{width:18px;height:18px;box-sizing:border-box;border:1px solid var(--text2);border-radius:4px;flex:none;margin-top:4px}
 .n9hd{font-size:13px;font-weight:600;color:var(--text2);margin:18px 0 6px}
 """
 
@@ -84,6 +87,19 @@ def tip(names, on, words):
             f'<div style="padding:8px 14px"><span class="n9tip">{words}</span></div></div>')
 
 
+def marked(theme):
+    """Two steps of a task with a mark from the first one's middle to the second one's hint."""
+    m = lambda words, look="": f'<span class="n9m" style="{look}">{words}</span>'
+    see = "font-size:15px;line-height:22px;color:var(--text2)"
+    return (f'<div class="{theme} deck" style="width:560px;padding:16px 20px 20px;box-sizing:border-box">'
+            '<div style="font-size:20px;line-height:28px;font-weight:600">2. Test the forecast on the phone</div>'
+            f'<div class="n9st"><span class="n9bx"></span><div>4. Open the app and {m("wait for the map.")}<br>'
+            f'<span style="{see}">{m("You see: the map of your town.")}</span></div></div>'
+            f'<div class="n9st"><span class="n9bx"></span><div>{m("5. Search for this town: ")}{m("Kyiv", "font-family:Consolas,monospace")}<br>'
+            f'<span style="{see}">{m("You see: the forecast")} with seven days.</span></div></div>'
+            '<div class="menu" style="width:150px;margin:6px 0 0 190px"><div class="mi"><span>Copy</span><span class="mk2">Ctrl+C</span></div></div></div>')
+
+
 def cap(name, body):
     return f'<div><div class="cap">{name}</div>{body}</div>'
 
@@ -94,7 +110,7 @@ UPDATE = ('<div class="dark deck" style="width:560px;padding:10px"><div class="r
           'You have 0.8.0 · Fleet restarts after it</span></span><span class="sbtn">Update now</span></div></div>')
 
 SECTION = (
-    '<section data-part="v090"><h2>29. What came with Fleet 0.9.0 and WinCraft 0.35.0 (built 2026-12-23)</h2>'
+    '<section data-part="v090"><h2>29. What came with Fleet 0.9.0, Fleet 0.10.0 and WinCraft 0.35.0 (built 2026-12-23)</h2>'
     '<p>Drawn after the code, so this page and the apps say the same. The chats here are invented.</p>'
     '<h3 style="margin-top:26px">29a. Larger text, for each part alone <span class="rec">your picks</span></h3>'
     '<p>Ctrl and the mouse wheel change the part under the mouse. Ctrl+Plus and Ctrl+Minus change the part that has the keyboard, and Ctrl+0 brings its first size back. '
@@ -118,7 +134,12 @@ SECTION = (
     '<div class="side">' + cap("The mouse over Stats", tip(("Stats", "Tasks"), "Stats", "Stats (Ctrl+1)"))
     + cap("The mouse over Tasks", tip(("Stats", "Tasks"), "Tasks", "Tasks (Ctrl+2)")) + '</div>'
     '<h3 style="margin-top:34px">29e. A newer Fleet, in WinCraft\'s palette</h3>'
-    '<p>When WinCraft itself has no update, the row at the top of the palette offers the one of Fleet.</p>' + UPDATE + "</section>")
+    '<p>When WinCraft itself has no update, the row at the top of the palette offers the one of Fleet.</p>' + UPDATE
+    + '<h3 style="margin-top:34px">29f. Text you can mark and copy (Fleet 0.10.0) <span class="rec">your wish</span></h3>'
+    '<p>Drag the mouse over the text of Tasks or Stats, also over several steps. Marked text has the accent at 40% behind it, and all its letters get the main text colour, grey words and code too. '
+    'Marking ticks nothing: the boxes, buttons, icons and key hints stay unmarked. Ctrl+C copies, and so does the one entry of the right-click menu. '
+    'The mouse is a text cursor over text and a hand over things to click. Marking with Shift and the arrows is not built.</p>'
+    '<div class="side">' + cap("Two steps marked, with the right-click menu", marked("dark")) + cap("The same, light", marked("light")) + '</div></section>')
 
 if __name__ == "__main__":
     page = PAGE.read_text(encoding="utf8")
