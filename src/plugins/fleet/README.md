@@ -203,6 +203,9 @@ How WinCraft tells each status:
   chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
   does nothing. Forks and chats without a number use the arrows, `Home`,
   `End` and the search.
+- `Ctrl+2` opens the page **Tasks** at the right and gives it the keyboard;
+  again, and it goes back to **Stats** and to the list. `Ctrl+1` opens
+  **Stats**. See "The picked chat at the right".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -222,6 +225,9 @@ How WinCraft tells each status:
   **WinCraft Chats: Token mark, today or 7 days** switches it between today and
   the last 7 days; it has no keys until you set some in Settings → Hotkeys.
   Both work from anywhere, also while WinCraft Chats is hidden in the tray.
+- `Ctrl+Plus` and `Ctrl+Minus` make the text of the part that has the
+  keyboard larger and smaller, and `Ctrl+0` gives it its first size back.
+  See "Text size".
 - `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
   **Stay on top (Ctrl+T)**). The palette command **WinCraft Chats: Stay on
   top** does the same from anywhere, also while WinCraft Chats is hidden.
@@ -848,6 +854,26 @@ Limits: chats on the homelab servers are not counted, because their files
 are not on this PC. A chat WinCraft Chats does not list shows by its project
 folder, with "(not listed)". Times are this PC's local time.
 
+## Text size
+
+`Ctrl` and the mouse wheel make the part under the mouse larger or smaller:
+the list at the left, or the page at the right. Each keeps its own size, from
+100% to 200%. The list starts at 100% and the page at 115%. Icons, buttons,
+rows and menus grow with the text; the header stays as it is. The new size
+shows for a second. Mini mode has the list's size, and its window grows with
+it.
+
+`Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` do the same from the keyboard. The
+sizes are kept as **Text size of the list** and **Text size of the page at the
+right** in the settings (`fleet.list_text_size` and `fleet.page_text_size`),
+so an agent can set them with `setting set`.
+
+For contributors: a part is drawn in its own points on its own layer
+(`scale/`), and that layer is made larger on the way to the screen. The code
+that draws a part knows nothing of the size. Three things to keep in mind:
+use `.tip(` in place of `.on_hover_text(`, `scale::menu` in place of a plain
+popup, and `scale::from_window` for a mouse place taken from `ui.input`.
+
 ## The picked chat at the right
 
 A window at least 800 px wide has two parts: the list at the left and the
@@ -859,7 +885,9 @@ click only shows the chat, everywhere. `Ctrl+E` or the header button hides
 the right part, `F6` goes to the other part, and the line between them can be
 dragged.
 
-It has two pages, **Stats** and **Tasks**; `←` and `→` change them. The page
+It has two pages, **Stats** (`Ctrl+1`) and **Tasks** (`Ctrl+2`). The keys work
+from anywhere in the window; with the keyboard in the page `←` and `→` change
+them too. The page
 you pick stays while you pick other chats.
 
 The page **Stats** shows the chat's question or last words, the steps the
@@ -900,6 +928,9 @@ so you never lose the step you are on.
 - In a task the step you are on has a frame. `Space` ticks it and goes on,
   `W` says it looks wrong and takes a note, `C` copies the command or the
   text to type. A click on a box takes a tick back.
+- The speech bubble at a task or a step (`R`) copies a line that names it and
+  opens the project's chat. Paste it there with `Ctrl+V` and write your
+  remark after it. Nothing is sent, and the task does not change.
 - A tick changes the letter in that step's box in the file, and nothing
   else. When the list has no boxes, or an agent changed the step meanwhile,
   WinCraft Chats keeps the tick in its own memory only and says so.

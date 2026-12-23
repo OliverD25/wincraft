@@ -27,11 +27,33 @@ pub struct Painted {
     /// Where each picture (a mesh with a texture of its own, such as an
     /// emoji) was painted.
     pub images: Vec<Rect>,
+    /// The texts cut at the left or the right by the part they are in.
+    pub cut: Vec<String>,
+    seen: Seen,
+    /// The smallest letters, in the points of their part.
+    pub smallest: f32,
     /// When the frame asks for the next one; `MAX` when it does not.
     pub next: std::time::Duration,
 }
 
 impl Painted {
+    /// Texts drawn over one another.
+    pub fn clashes(&self) -> Vec<(String, String)> {
+        let over = |a: &Rect, b: &Rect| {
+            let both = a.intersect(*b);
+            both.width() > 1.5 && both.height() > 1.5
+        };
+        let mut all = Vec::new();
+        for (at, (one, lines)) in self.seen.iter().enumerate() {
+            for (other, more) in &self.seen[at + 1..] {
+                if lines.iter().any(|a| more.iter().any(|b| over(a, b))) {
+                    all.push((one.clone(), other.clone()));
+                }
+            }
+        }
+        all
+    }
+
     pub fn has(&self, words: &str) -> bool {
         self.texts.iter().any(|text| text.contains(words))
     }
@@ -49,13 +71,48 @@ impl Painted {
     }
 }
 
-fn collect(shape: &Shape, out: &mut Painted) {
+/// The texts that can be seen, with the place of each line of letters.
+type Seen = Vec<(String, Vec<Rect>)>;
+
+fn collect(shape: &Shape, clip: Rect, pixels: f32, seen: &mut Seen, out: &mut Painted) {
     match shape {
-        Shape::Vec(inner) => inner.iter().for_each(|shape| collect(shape, out)),
+        Shape::Vec(inner) => {
+            for shape in inner {
+                collect(shape, clip, pixels, seen, out);
+            }
+        }
         Shape::Text(text) => {
             out.shapes += 1;
             out.texts.push(text.galley.text().to_string());
             let rect = text.galley.rect.translate(text.pos.to_vec2());
+            assert_eq!(
+                text.galley.pixels_per_point,
+                pixels,
+                "{:?} is not laid out for the window's pixels",
+                text.galley.text()
+            );
+            for section in &text.galley.job.sections {
+                out.smallest = out.smallest.min(section.format.font_id.size);
+            }
+            // The letters alone, without the space around a line.
+            let lines = text.galley.rows.iter().map(|row| {
+                let letters = row.visuals.mesh_bounds;
+                letters.translate(text.pos.to_vec2() + row.pos.to_vec2())
+            });
+            let lines: Vec<Rect> = lines
+                .filter(|line| {
+                    line.is_positive() && line.top() < clip.bottom() && line.bottom() > clip.top()
+                })
+                .collect();
+            let leaves =
+                |line: &Rect| line.left() < clip.left() - 1.5 || line.right() > clip.right() + 1.5;
+            if lines.iter().any(leaves) {
+                out.cut.push(text.galley.text().to_string());
+            }
+            seen.push((
+                text.galley.text().to_string(),
+                lines.iter().map(|line| line.intersect(clip)).collect(),
+            ));
             out.rects.push((text.galley.text().to_string(), rect));
         }
         Shape::Mesh(mesh) if mesh.texture_id != egui::TextureId::default() => {
@@ -120,11 +177,22 @@ impl Screen {
             texts: Vec::new(),
             rects: Vec::new(),
             images: Vec::new(),
+            cut: Vec::new(),
+            seen: Seen::new(),
+            smallest: f32::INFINITY,
             next: output.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
         };
+        let mut seen = Seen::new();
         for clipped in &output.shapes {
-            collect(&clipped.shape, &mut painted);
+            collect(
+                &clipped.shape,
+                clipped.clip_rect,
+                output.pixels_per_point,
+                &mut seen,
+                &mut painted,
+            );
         }
+        painted.seen = seen;
         if let Some(canvas) = &mut self.canvas {
             let primitives = self.ctx.tessellate(output.shapes, output.pixels_per_point);
             canvas.draw(&primitives, self.size);

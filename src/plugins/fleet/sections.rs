@@ -13,6 +13,7 @@ use super::labels::{chats_label, days_label};
 use super::marks;
 use super::model::{ColdLine, Line, Mark};
 use super::rows::{chevron, cut, put, Look, CHEVRON};
+use super::sizes;
 use super::window::{DeckUi, Pick};
 
 /// A group's header and the cold header.
@@ -155,9 +156,7 @@ pub(super) fn cold_line(
     let response = ui.interact(rect, ui.id().with("cd-cold"), Sense::click());
     let selected = state.selected == Some(Pick::Cold);
     cold(painter, rect, line, look, response.hovered(), selected);
-    if selected && std::mem::take(&mut state.scroll_to_selected) {
-        ui.scroll_to_rect(rect, None);
-    }
+    sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
     if response.clicked() {
         state.saved.cold_open = !state.saved.cold_open;
         state.selected = Some(Pick::Cold);
@@ -179,9 +178,7 @@ pub(super) fn add_line(
     let label = line.label();
     let lit = response.hovered() || selected;
     super::rows::fold_line(painter, rect, (&label, line.open), look, lit);
-    if selected && std::mem::take(&mut state.scroll_to_selected) {
-        ui.scroll_to_rect(rect, None);
-    }
+    sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
     if response.clicked() {
         state.add_open = !state.add_open;
         state.selected = Some(Pick::Add);

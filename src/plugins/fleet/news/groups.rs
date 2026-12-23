@@ -14,6 +14,7 @@ use crate::ui::widgets::text;
 use super::super::labels::time_label;
 use super::super::marks;
 use super::super::rows::Look;
+use super::super::scale::Tips;
 use super::super::servers;
 use super::super::MarkStyle;
 use super::collect::Item;
@@ -293,7 +294,7 @@ pub fn reply(
             asks.select = Some(item.key.clone());
         }
         if item.unseen && is_reply {
-            response.on_hover_text(view::NOT_SEEN);
+            response.tip(view::NOT_SEEN);
         }
         return;
     }

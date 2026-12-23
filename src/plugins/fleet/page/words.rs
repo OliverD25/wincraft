@@ -8,6 +8,8 @@ use super::view::Task;
 
 pub const STATS: &str = "Stats";
 pub const TASKS: &str = "Tasks";
+pub const STATS_TIP: &str = "Stats (Ctrl+1)";
+pub const TASKS_TIP: &str = "Tasks (Ctrl+2)";
 pub const READ_TIP: &str = "Read the task lists again (F5)";
 pub const PICK: &str = "Pick a chat at the left\nto see its stats here.";
 pub const OPEN: &str = "Open the chat";

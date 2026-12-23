@@ -108,11 +108,12 @@ pub fn ring_rect(right: f32, column: f32, middle: f32) -> Rect {
 }
 
 /// Paints a row's ring before its time and returns the room left on its
-/// left. `right` is what the time left free; `edge` the row's right edge
-/// inside its padding.
+/// left, which is never less than up to `least`: with less, the ring is
+/// left out. `right` is what the time left free; `edge` the row's right
+/// edge inside its padding.
 pub fn in_row(
     painter: &Painter,
-    right: f32,
+    (right, least): (f32, f32),
     edge: f32,
     time_shown: bool,
     middle: f32,
@@ -131,6 +132,9 @@ pub fn in_row(
         edge
     };
     let rect = ring_rect(right, column, middle);
+    if rect.left() - GAP < least {
+        return right;
+    }
     paint(painter, rect, fill, tokens);
     rect.left() - GAP
 }

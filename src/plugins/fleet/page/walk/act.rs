@@ -13,7 +13,7 @@ use super::super::super::tasks::walks::Say;
 use super::super::super::tasks::{hide_task, open};
 use super::super::super::window::DeckUi;
 use super::super::shown_chat;
-use super::{Note, Shown, Stop};
+use super::{remark, Note, Shown, Stop};
 
 pub(super) enum Act {
     /// Opens a task of the list.
@@ -42,6 +42,8 @@ pub(super) enum Act {
     Copy(usize, String),
     /// Copies a text that belongs to no step.
     CopyText(String),
+    /// Copies a line that names a task or a step, and opens the chat.
+    Remark(remark::Of),
     Choose(String),
     /// "Mark as done" of a task with no steps.
     Mark,
@@ -113,6 +115,14 @@ pub(super) fn perform(
             if copy(state, &words) {
                 state.page.walk.copied = Some((place, at));
                 state.page.walk.next_copy = place + 1;
+            }
+            return;
+        }
+        Act::Remark(of) => {
+            let words = remark::words_of(state, shown, &of);
+            if words.is_some_and(|words| copy(state, &words)) {
+                state.page.walk.remarked = Some((of, at));
+                chat(state, shown, to_host);
             }
             return;
         }

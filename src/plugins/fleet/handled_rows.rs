@@ -18,6 +18,7 @@ use super::handled::{self, REMOVE, TITLE};
 use super::list;
 use super::model::{Chat, ChatLine, Line};
 use super::rows::{put, Look, ROW};
+use super::scale::Tips;
 use super::sections::{group_rule, GROUP_GAP, GROUP_NAME, HEADER};
 use super::servers::draw::{draw_lines, draw_rows, lines_of, short_lines};
 use super::servers::view::ServerLine;
@@ -306,7 +307,7 @@ fn cross(ui: &mut Ui, row: Rect, id: &str, tokens: &Tokens, selected: bool) -> b
         ],
         stroke,
     );
-    response.on_hover_text(REMOVE).clicked()
+    response.tip(REMOVE).clicked()
 }
 
 /// The Delete key on a picked row of the part takes it out and picks the

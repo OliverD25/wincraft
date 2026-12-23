@@ -23,7 +23,7 @@ use crate::plugins::fleet::window::{DeckUi, Pick};
 use crate::plugins::fleet::Settings;
 use crate::plugins::fleet::{demo, mini};
 
-fn deck(scene: &str, mode: ThemeChoice, size: Option<[f32; 2]>) -> Deck {
+pub(super) fn deck(scene: &str, mode: ThemeChoice, size: Option<[f32; 2]>) -> Deck {
     let now = now_ms();
     let (state, engine, own) = demo::picture(scene, now);
     let mut deck = Deck::new(Vec::new(), Settings::default());
@@ -185,7 +185,7 @@ fn menu(scene: &str, mode: ThemeChoice) {
 }
 
 /// Mini mode, as wide as its window is.
-fn as_mini(deck: &mut Deck) {
+pub(super) fn as_mini(deck: &mut Deck) {
     deck.settings.mini = true;
     deck.build();
     let lines = deck.lines();
@@ -194,7 +194,7 @@ fn as_mini(deck: &mut Deck) {
 }
 
 /// What the user did on the Tasks page before the picture.
-fn walked(deck: &mut Deck, scene: &str) {
+pub(super) fn walked(deck: &mut Deck, scene: &str) {
     use egui::{Event, Key};
     let weather = Path::new("C:\\code\\weather-api");
     let canvas = &mut deck.screen.canvas;
@@ -348,7 +348,7 @@ fn word(mode: ThemeChoice) -> &'static str {
 }
 
 /// Saves the scene under `target/shots/<folder>`.
-fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
+pub(super) fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
     let [width, height] = [deck.screen.size.x, deck.screen.size.y];
     let name = format!(
         "target/shots/{folder}/{scene}-{width}x{height}-{}.png",
@@ -357,7 +357,7 @@ fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
     paint(&Path::new(env!("CARGO_MANIFEST_DIR")).join(name), 1.0, deck);
 }
 
-fn paint(file: &Path, scale: f32, mut deck: Deck) {
+pub(super) fn paint(file: &Path, scale: f32, mut deck: Deck) {
     // The letters are uploaded once, so the canvas is there from the start.
     let canvas = &mut deck.screen.canvas;
     canvas.get_or_insert_with(|| Canvas::new(scale));

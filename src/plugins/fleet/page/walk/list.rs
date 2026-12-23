@@ -5,12 +5,13 @@ use egui::{pos2, vec2, Color32, Rect, Sense, StrokeKind, Ui};
 
 use crate::core::theme;
 
+use super::super::super::scale::Tips;
 use super::super::super::tasks::progress;
 use super::super::super::tasks::steps::Body;
 use super::super::buttons::{self, Button, Kind};
 use super::super::{lines, rows, words as page_words};
 use super::act::Act;
-use super::{mark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
+use super::{mark, remark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
 
 const GAP: f32 = 8.0;
 /// The least room between the heading and what stands at its right.
@@ -18,6 +19,8 @@ const APART: f32 = 16.0;
 const CARD_PAD: egui::Vec2 = vec2(14.0, 10.0);
 const CARD_TITLE: f32 = 20.0;
 const CARD_LINE: f32 = 17.0;
+/// With less room beside its button the words of the card go over it.
+const CARD_WORDS: f32 = 150.0;
 
 /// The task to continue, as its card says it.
 struct Continue {
@@ -40,7 +43,9 @@ pub(super) fn show(ui: &mut Ui, shown: &Shown, face: &Face, state: &mut DeckUi) 
         let first = walk.stops.iter().find(|stop| **stop != Stop::Check);
         walk.at = first.cloned();
     }
-    let mut act = head(ui, shown, face, walk);
+    // In a scope: it takes one line or more, and the ids of what follows
+    // must not change with that.
+    let mut act = ui.scope(|ui| head(ui, shown, face, walk)).inner;
     if shown.rows.is_empty() {
         small(ui, page_words::NO_TASKS, face.tokens);
         return act;
@@ -55,7 +60,17 @@ pub(super) fn show(ui: &mut Ui, shown: &Shown, face: &Face, state: &mut DeckUi) 
     ui.add_space(10.0);
     let column = rows::time_column(ui.painter(), &shown.rows);
     for task in &shown.rows {
-        let response = rows::task(ui, task, column, face.tokens);
+        let size = vec2(ui.available_width(), rows::ROW);
+        let row = Rect::from_min_size(ui.cursor().min, size);
+        let picked = walk.at == Some(Stop::Row(task.number));
+        let remarks = picked || ui.rect_contains_pointer(row);
+        let free = if remarks { remark::ROOM } else { 0.0 };
+        let (response, side) = rows::task(ui, task, column, free, face.tokens);
+        if remarks {
+            let at = (side - 8.0, response.rect.center().y);
+            let of = (task.number, None);
+            act = remark::icon(ui, at, of, walk, face.tokens).or(act);
+        }
         mark(ui, response.rect, &Stop::Row(task.number), face, walk);
         if response.clicked() {
             act = Some(Act::Open(task.number));
@@ -170,7 +185,7 @@ fn head(ui: &mut Ui, shown: &Shown, face: &Face, walk: &mut WalkUi) -> Option<Ac
         act = Some(Act::Check);
     }
     response
-        .on_hover_text(words::CHECK_TIP)
+        .tip(words::CHECK_TIP)
         .on_disabled_hover_text(words::NO_CHAT_TIP);
     act
 }
@@ -178,7 +193,14 @@ fn head(ui: &mut Ui, shown: &Shown, face: &Face, walk: &mut WalkUi) -> Option<Ac
 /// The card with the task to continue; whether it was clicked.
 fn card(ui: &mut Ui, next: &Continue, face: &Face, walk: &mut WalkUi) -> bool {
     let tokens = face.tokens;
-    let height = 2.0 * CARD_PAD.y + CARD_TITLE + CARD_LINE;
+    let button = Button::new(words::CONTINUE, words::ENTER, Kind::Main);
+    let wide = button.size(ui.painter()).x;
+    let width = ui.available_width() - 2.0 * CARD_PAD.x;
+    let over = width - wide - 12.0 < CARD_WORDS;
+    let mut height = 2.0 * CARD_PAD.y + CARD_TITLE + CARD_LINE;
+    if over {
+        height += CARD_PAD.y + buttons::HEIGHT;
+    }
     let size = vec2(ui.available_width(), height);
     let (rect, whole) = ui.allocate_exact_size(size, Sense::click());
     let painter = ui.painter().clone();
@@ -186,15 +208,20 @@ fn card(ui: &mut Ui, next: &Continue, face: &Face, walk: &mut WalkUi) -> bool {
     painter.rect_filled(rect, radius, tokens.accent_tint);
     let line = theme::line(ui.ctx(), tokens.accent);
     painter.rect_stroke(rect, radius, line, StrokeKind::Inside);
-    let button = Button::new(words::CONTINUE, words::ENTER, Kind::Main);
-    let wide = button.size(&painter).x;
-    let at = pos2(
-        rect.right() - CARD_PAD.x - wide,
-        rect.center().y - buttons::HEIGHT / 2.0,
-    );
+    let at = if over {
+        pos2(
+            rect.left() + CARD_PAD.x,
+            rect.bottom() - CARD_PAD.y - buttons::HEIGHT,
+        )
+    } else {
+        pos2(
+            rect.right() - CARD_PAD.x - wide,
+            rect.center().y - buttons::HEIGHT / 2.0,
+        )
+    };
     let pressed = button.put(ui, at, ui.id().with("fleet-continue"), tokens);
     let left = rect.min + CARD_PAD;
-    let room = at.x - 12.0 - left.x;
+    let room = if over { width } else { width - wide - 12.0 };
     let put = |words: &str, font, colour, top: f32, height: f32| {
         let words = lines::cut(&painter, words, font, colour, room);
         let y = left.y + top + (height - words.size().y) / 2.0;

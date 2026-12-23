@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use egui::epaint::Shadow;
-use egui::{pos2, vec2, Color32, Context, Galley, Id, LayerId, Order, Painter, Rect, Stroke};
+use egui::{pos2, vec2, Color32, Galley, Painter, Rect, Stroke, Ui};
 
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
@@ -198,8 +198,8 @@ pub fn layout(
 }
 
 /// Paints the panel for `chat`, hovered in `row`, inside `area` (the list).
-pub fn show(ctx: &Context, row: Rect, area: Rect, chat: &Chat, look: &Look, note: Option<&str>) {
-    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("fleet-hover")));
+pub fn show(ui: &Ui, row: Rect, area: Rect, chat: &Chat, look: &Look, note: Option<&str>) {
+    let painter = super::scale::over(ui, "fleet-hover");
     let width = WIDTH.min(area.width() - 2.0 * MARGIN).max(80.0);
     let panel = layout(&painter, chat, look, width, note);
     let height = panel.size.y;

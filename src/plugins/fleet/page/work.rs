@@ -10,6 +10,8 @@ use crate::core::theme::{self, Tokens};
 use super::super::marks;
 use super::super::model::Mark;
 use super::super::rows::Look;
+use super::super::scale::Tips;
+use super::super::sizes;
 use super::super::tasks;
 use super::buttons::{self, Button, Kind};
 use super::lines::{self, section};
@@ -91,9 +93,7 @@ fn ring(ui: &Ui, rect: Rect, control: &Control, tokens: &Tokens, page: &mut Page
     if page.control.as_ref() != Some(control) {
         return;
     }
-    if std::mem::take(&mut page.scroll_to_control) {
-        ui.scroll_to_rect(rect.expand(8.0), None);
-    }
+    sizes::picked(ui, rect.expand(8.0), true, &mut page.scroll_to_control);
     if page.focused {
         buttons::ring(ui, rect, tokens);
     }
@@ -123,8 +123,8 @@ fn plan(ui: &mut Ui, plan: &Plan, tokens: &Tokens) {
             StepState::Next => (Sign::Hollow, tokens.text_primary, ""),
         };
         let text = (step.text.as_str(), None, side);
-        if rows::row(ui, rect, (mark, colour), text, tokens) {
-            response.on_hover_text(&step.text);
+        if rows::row(ui, rect, (mark, colour), text, 0.0, tokens).0 {
+            response.tip(&step.text);
         }
     }
 }
@@ -183,7 +183,7 @@ fn your_tasks(
     let shown = fits(tasks.rows.len(), room, ui.cursor().top() - top);
     for task in &tasks.rows[..shown] {
         let control = Control::Task(task.number);
-        let response = rows::task(ui, task, column, tokens);
+        let (response, _) = rows::task(ui, task, column, 0.0, tokens);
         ring(ui, response.rect, &control, tokens, page);
         controls.push(control);
         if response.clicked() {

@@ -10,13 +10,15 @@ use egui::{
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::super::super::scale::Tips;
+use super::super::super::sizes;
 use super::super::super::tasks::progress::Stand;
 use super::super::super::tasks::steps::{Piece, Step};
 use super::super::buttons::{Button, Kind};
 use super::super::lines;
 use super::act::Act;
 use super::pieces::{self, lay};
-use super::{note, words, Face, Stop, WalkUi};
+use super::{note, remark, words, Face, Stop, WalkUi};
 
 /// The room at both sides of a step, as the frame has it.
 pub(super) const SIDE: f32 = 12.0;
@@ -139,9 +141,20 @@ pub(super) fn through(
     step: &Step,
     stand: &Stand,
     (tokens, now): (&Tokens, u64),
+    (number, walk): (u32, &WalkUi),
 ) -> Option<Act> {
     let painter = ui.painter().clone();
     let width = ui.available_width();
+    // The remark icon shows under the mouse. A title on one line makes room
+    // for it only then; one that may wrap always has the room.
+    let line = vec2(width, LINE + 2.0 * DONE_PAD);
+    let line = Rect::from_min_size(ui.cursor().min, line);
+    let wraps = matches!(stand, Stand::Wrong(_, wrote) if !wrote.is_empty());
+    let spare = if wraps || ui.rect_contains_pointer(line) {
+        remark::ROOM
+    } else {
+        0.0
+    };
     let when = match stand {
         Stand::Yours(at) => format!("you, {}", words::moment(*at, now)),
         Stand::Wrong(at, _) => format!("looks wrong, {}", words::moment(*at, now)),
@@ -150,7 +163,7 @@ pub(super) fn through(
     let grey = tokens.text_secondary;
     let font = theme::regular(lines::SMALL);
     let when = lines::cut(&painter, &when, font, grey, width * 0.4);
-    let room = width - INDENT - SIDE - when.size().x - 12.0;
+    let room = width - INDENT - SIDE - when.size().x - 12.0 - spare;
     let title = format!("{}{}", lead(step), pieces::plain(&step.words));
     let font = theme::regular(SIZE);
     let title = match stand {
@@ -185,30 +198,55 @@ pub(super) fn through(
         first - when.size().y / 2.0,
     );
     painter.galley(at, when, Color32::PLACEHOLDER);
+    let asked = remark_over(ui, rect, (at.x - 8.0, first), step, (number, walk), tokens);
     let clicked = response.clicked();
     match &step.proof {
+        // On the box or the icon, which say what they do themselves.
+        _ if !response.hovered() => {}
         Some(proof) if *stand == Stand::Agent => {
-            response.on_hover_text(proof);
+            response.tip(proof);
         }
         _ if elided => {
-            response.on_hover_text(pieces::plain(&step.words));
+            response.tip(pieces::plain(&step.words));
         }
         _ => {}
     }
     if ticked.clicked() {
         return Some(box_act(step, stand));
     }
+    if asked.is_some() {
+        return asked;
+    }
     clicked.then(|| Act::On(Stop::Step(step.key.clone())))
 }
 
+/// The remark icon of a step that is not in the frame: only under the mouse.
+fn remark_over(
+    ui: &Ui,
+    rect: Rect,
+    at: (f32, f32),
+    step: &Step,
+    (number, walk): (u32, &WalkUi),
+    tokens: &Tokens,
+) -> Option<Act> {
+    let of = (number, Some(step.key.clone()));
+    let over = ui.rect_contains_pointer(rect);
+    over.then(|| remark::icon(ui, at, of, walk, tokens))?
+}
+
 fn hover(ui: &Ui, rect: Rect, response: &Response, tokens: &Tokens) {
-    if response.hovered() {
+    if response.contains_pointer() {
         ui.painter().rect_filled(rect, 4.0, tokens.hover_bg);
     }
 }
 
 /// A step still to do that the user is not on yet.
-pub(super) fn open(ui: &mut Ui, step: &Step, tokens: &Tokens) -> Option<Act> {
+pub(super) fn open(
+    ui: &mut Ui,
+    step: &Step,
+    tokens: &Tokens,
+    remark: (u32, &WalkUi),
+) -> Option<Act> {
     let painter = ui.painter().clone();
     let width = ui.available_width();
     let room = width - INDENT - SIDE;
@@ -219,7 +257,7 @@ pub(super) fn open(ui: &mut Ui, step: &Step, tokens: &Tokens) -> Option<Act> {
         &step.words,
         face,
         tokens,
-        room,
+        room - remark::ROOM,
     );
     let boxes: Vec<Code> = pieces::fences(&step.words)
         .map(|words| Code::lay(ui, words, room, 0.0, tokens))
@@ -244,6 +282,8 @@ pub(super) fn open(ui: &mut Ui, step: &Step, tokens: &Tokens) -> Option<Act> {
     let left = rect.left() + INDENT;
     let at = pos2(rect.left() + SIDE, y + (LINE - BOX) / 2.0);
     let ticked = tick_box(ui, at, &Stand::Open, id(ui, step, "box"), tokens);
+    let at = (rect.right() - SIDE, y + LINE / 2.0);
+    let asked = remark_over(ui, rect, at, step, remark, tokens);
     let after = title.galley.size().y;
     let mut link = title.paint(ui, pos2(left, y), id(ui, step, "words"));
     y += after;
@@ -260,6 +300,9 @@ pub(super) fn open(ui: &mut Ui, step: &Step, tokens: &Tokens) -> Option<Act> {
     }
     if ticked.clicked() {
         return Some(box_act(step, &Stand::Open));
+    }
+    if asked.is_some() {
+        return asked;
     }
     if let Some(url) = link {
         return Some(Act::Link(url));
@@ -292,7 +335,7 @@ pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens, walk: &WalkU
 }
 
 /// Whether "Copied" still shows; it asks for the frame that takes it away.
-fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
+pub(super) fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
     let left = since.map_or(0.0, |since| since + COPIED_S - at);
     if left > 0.0 {
         let left = std::time::Duration::from_secs_f64(left);
@@ -379,11 +422,12 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
 }
 
 /// The step the user is on. `chat`: there is a chat for the report.
+/// `number`: its task's.
 pub(super) fn framed(
     ui: &mut Ui,
     step: &Step,
     stand: &Stand,
-    (face, chat): (&Face, bool),
+    (face, chat, number): (&Face, bool, u32),
     walk: &mut WalkUi,
 ) -> Option<Act> {
     let tokens = face.tokens;
@@ -417,7 +461,17 @@ pub(super) fn framed(
         };
         let title = pieces::before_box(step);
         let part = (tokens, id(ui, step, "words"));
-        act = paragraph(ui, (&lead(step), false), title, big, part);
+        let (width, top) = (ui.available_width(), ui.cursor().top());
+        act = ui
+            .scope(|ui| {
+                ui.set_max_width(width - remark::ROOM);
+                paragraph(ui, (&lead(step), false), title, big, part)
+            })
+            .inner;
+        if ui.cursor().top() <= top {
+            // Only a command, in a box: the remark icon has its own line.
+            ui.add_space(BIG_LINE);
+        }
         act = copies(ui, step, tokens, walk).or(act.take());
         if !step.see.is_empty() {
             ui.add_space(4.0);
@@ -452,6 +506,10 @@ pub(super) fn framed(
     if tick_box(ui, at, boxed, id(ui, step, "box"), tokens).clicked() && !noting {
         act = Some(box_act(step, stand));
     }
+    let at = (rect.right() - SIDE, rect.top() + 12.0 + BIG_LINE / 2.0);
+    let of = (number, Some(step.key.clone()));
+    act = remark::icon(ui, at, of, walk, tokens).or(act);
+    sizes::framed(ui, rect);
     if walk.arrives(&Stop::Step(step.key.clone())) {
         ui.scroll_to_rect(rect.expand(8.0), None);
     }

@@ -36,6 +36,8 @@ use crate::core::app::app;
 use crate::core::window_place;
 use crate::ui::reveal::Immediate;
 
+use super::scale;
+
 const OPEN_RIGHT: &str = "\u{23f5}";
 const OPEN_LEFT: &str = "\u{23f4}";
 const OPEN_DOWN: &str = "\u{23f7}";
@@ -110,7 +112,7 @@ impl Screen {
         let origin = ctx
             .input(|i| i.viewport().inner_rect)
             .map_or(Pos2::ZERO, |inner| inner.min);
-        let scale = ctx.pixels_per_point();
+        let scale = scale::natural(ctx);
         let centre = (menu.center() + origin.to_vec2()) * scale;
         let point = POINT {
             x: centre.x.round() as i32,
@@ -173,10 +175,15 @@ pub fn show<R>(
     let memory: Memory = ui.ctx().data(|data| data.get_temp(id)).unwrap_or_default();
     let mut memory = for_pass(memory, ui.ctx().cumulative_pass_nr());
     let margin = window_frame(ui.style()).total_margin().sum();
-    let size = (measure(ui, &mut add) + margin).ceil();
+    // The menu is drawn `factor` times its design size, and so is the
+    // submenu. `size` and the places are in the window's points.
+    let factor = scale::factor(ui);
+    let size = ((measure(ui, &mut add) + margin) * factor).ceil();
     // The items fill the whole window, rounded up to whole points.
-    let content = size - margin;
-    let menu = menu_rect(ui);
+    let content = size / factor - margin;
+    let whole = menu_rect(ui);
+    let inner = scale::in_window(ui, whole - Frame::menu(ui.style()).total_margin());
+    let menu = scale::in_window(ui, whole);
     let screen = Screen::of(ui.ctx(), menu);
     let menu_x = menu.translate(screen.origin.to_vec2()).x_range();
     let at_side = side(menu_x, screen.work.x_range(), size.x);
@@ -196,10 +203,12 @@ pub fn show<R>(
         let flyout = Flyout {
             side: at_side,
             menu,
+            inner,
             screen,
             content,
             size,
-            margin_top: window_frame(ui.style()).total_margin().top,
+            factor,
+            margin_top: window_frame(ui.style()).total_margin().top * factor,
         };
         flyout.show(ui, title, &mut add)
     };
@@ -271,9 +280,13 @@ fn another_app_in_front() -> bool {
 struct Flyout {
     side: Side,
     menu: Rect,
+    /// The menu without its frame.
+    inner: Rect,
     screen: Screen,
+    /// The room of the items, in the menu's own points.
     content: Vec2,
     size: Vec2,
+    factor: f32,
     /// The frame's margin above the first item.
     margin_top: f32,
 }
@@ -307,20 +320,20 @@ impl Flyout {
         ui.style_mut().visuals.widgets.inactive = inactive;
         debug_assert_eq!(SubMenu::id_from_widget_id(row.id), sub_id);
 
-        let frame = Frame::menu(ui.style());
         let hover_pos = ui.ctx().pointer_hover_pos();
         let menu_layer = ui.ctx().read_response(menu_id).map(|menu| menu.layer_id);
-        let inner_menu = self.menu - frame.total_margin();
         let is_hovering_menu = hover_pos.is_some_and(|pos| {
             menu_layer.is_some()
                 && ui.ctx().layer_id_at(pos) == menu_layer
-                && inner_menu.contains(pos)
+                && self.inner.contains(pos)
         });
 
         let was_open = open;
         let mut is_open = open;
         let mut set_open = None;
         let row_rect = row.rect.expand2(ui.style().spacing.item_spacing / 2.0);
+        let row_rect = scale::in_window(ui, row_rect);
+        let row_at = scale::in_window(ui, row.rect);
         let is_hovered = hover_pos.is_some_and(|pos| row_rect.contains(pos));
 
         let clicked = row.clicked();
@@ -360,7 +373,7 @@ impl Flyout {
                         "Fleet: submenu window opens by {how}: {:?} of the menu, at {:?}, \
                          size {:?}, work area {:?}",
                         self.side,
-                        self.place(row.rect),
+                        self.place(row_at),
                         self.size,
                         self.screen.work
                     );
@@ -371,7 +384,7 @@ impl Flyout {
                     ui.ctx()
                         .send_viewport_cmd_to(viewport, ViewportCommand::Focus);
                 }
-                self.window(ui, row.rect, sub_id, viewport, window, add)
+                self.window(ui, row_at, sub_id, viewport, window, add)
             })
         } else {
             if WINDOWS
@@ -466,25 +479,32 @@ impl Flyout {
             .with_inner_size(self.size);
         let style = ui.style().clone();
         let focus_first = std::mem::take(&mut window.focus_first);
-        let content = self.content;
-        let (picked, close) = ctx.show_viewport_immediate(viewport, builder, |ui, _class| {
-            ui.set_style(style.clone());
-            let shown = window_frame(&style).show(ui, |ui| {
-                ui.set_width(content.x);
-                ui.set_min_height(content.y);
-                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
-                    // The first item is the first widget `add` makes.
-                    let first = ui.next_auto_id();
-                    let picked = add(ui);
-                    if focus_first {
-                        ui.memory_mut(|memory| memory.request_focus(first));
-                    }
-                    picked
-                })
-                .inner
-            });
-            let close = ui.input(|i| i.key_pressed(Key::Escape) || i.key_pressed(Key::ArrowLeft));
-            (shown.inner, close)
+        let (content, factor) = (self.content, self.factor);
+        let name = title.clone();
+        let (picked, close) = scale::with_pixels(ctx, scale::natural(ctx), || {
+            ctx.show_viewport_immediate(viewport, builder, |ui, _class| {
+                let picked = scale::window(ui, &name, factor, |ui| {
+                    ui.set_style(style.clone());
+                    let shown = window_frame(&style).show(ui, |ui| {
+                        ui.set_width(content.x);
+                        ui.set_min_height(content.y);
+                        ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
+                            // The first item is the first widget `add` makes.
+                            let first = ui.next_auto_id();
+                            let picked = add(ui);
+                            if focus_first {
+                                ui.memory_mut(|memory| memory.request_focus(first));
+                            }
+                            picked
+                        })
+                        .inner
+                    });
+                    shown.inner
+                });
+                let close =
+                    ui.input(|i| i.key_pressed(Key::Escape) || i.key_pressed(Key::ArrowLeft));
+                (picked, close)
+            })
         });
         let how = if window.by_key { SW_SHOW } else { SW_SHOWNA };
         window.reveal.after_call(ctx, viewport, &title, how);

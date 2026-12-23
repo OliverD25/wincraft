@@ -18,6 +18,7 @@ use super::brand::Brand;
 use super::marks;
 use super::model::Mark;
 use super::quick::{self, Quick};
+use super::scale::Tips;
 use super::{MarkStyle, Settings};
 
 pub const HEIGHT: f32 = 26.0;
@@ -187,7 +188,7 @@ pub fn show(
     quick.gear = Some(gear);
     let gear_response = ui
         .interact(gear, ui.id().with("fleet-quick"), Sense::click())
-        .on_hover_text(format!("{} ({})", quick::TIP, quick::KEY));
+        .tip(format!("{} ({})", quick::TIP, quick::KEY));
     if quick.is_open(ui.ctx()) {
         painter.rect_filled(gear, 4.0, tokens.selection_bg);
     } else if gear_response.hovered() {
@@ -201,7 +202,7 @@ pub fn show(
     let pinned = settings.stay_on_top;
     let pin_response = ui
         .interact(pin, ui.id().with("fleet-pin"), Sense::click())
-        .on_hover_text(format!("{PIN_TIP} ({PIN_KEY})"));
+        .tip(format!("{PIN_TIP} ({PIN_KEY})"));
     if pinned {
         painter.rect_filled(pin, 4.0, tokens.selection_bg);
     } else if pin_response.hovered() {
@@ -214,7 +215,7 @@ pub fn show(
 
     let mini_response = ui
         .interact(mini, ui.id().with("fleet-mini"), Sense::click())
-        .on_hover_text(MINI_TIP);
+        .tip(MINI_TIP);
     if mini_response.hovered() {
         painter.rect_filled(mini, 4.0, tokens.hover_bg);
     }
@@ -235,7 +236,7 @@ pub fn show(
     };
     let right_response = ui
         .interact(right_part, ui.id().with("fleet-right-part"), Sense::click())
-        .on_hover_text(format!("{tip} ({RIGHT_KEYS})"));
+        .tip(format!("{tip} ({RIGHT_KEYS})"));
     if two_parts {
         painter.rect_filled(right_part, 4.0, tokens.selection_bg);
     } else if right_response.hovered() {
@@ -248,7 +249,7 @@ pub fn show(
 
     let minimize_response = ui
         .interact(minimize, ui.id().with("fleet-minimize"), Sense::click())
-        .on_hover_text(MINIMIZE_TIP);
+        .tip(MINIMIZE_TIP);
     if minimize_response.hovered() {
         painter.rect_filled(minimize, 4.0, tokens.hover_bg);
     }
@@ -264,7 +265,7 @@ pub fn show(
     let tip = if maximized { RESTORE_TIP } else { MAXIMIZE_TIP };
     let maximize_response = ui
         .interact(maximize, ui.id().with("fleet-maximize"), Sense::click())
-        .on_hover_text(tip);
+        .tip(tip);
     if maximize_response.hovered() {
         painter.rect_filled(maximize, 4.0, tokens.hover_bg);
     }
@@ -275,7 +276,7 @@ pub fn show(
 
     let close_response = ui
         .interact(close, ui.id().with("fleet-close"), Sense::click())
-        .on_hover_text(CLOSE_TIP);
+        .tip(CLOSE_TIP);
     if close_response.hovered() {
         painter.rect_filled(close, 4.0, tokens.hover_bg);
     }
@@ -335,7 +336,7 @@ impl UpdateButton {
     fn show(self, ui: &Ui, painter: &Painter, tokens: &Tokens) -> bool {
         let response = ui
             .interact(self.rect, ui.id().with("fleet-update"), Sense::click())
-            .on_hover_text(self.tip);
+            .tip(self.tip);
         let fill = if response.hovered() {
             tokens.accent_tint
         } else {

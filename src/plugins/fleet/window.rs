@@ -42,6 +42,7 @@ use super::reveal;
 use super::rows::Look;
 use super::select;
 use super::servers::Deck;
+use super::sizes;
 use super::status::Seen;
 use super::store::Saved;
 use super::taskbar;
@@ -180,8 +181,8 @@ pub(super) struct DeckUi {
     /// The mini mode's hover panel shows once it has drawn.
     pub(super) mini_hover: crate::ui::reveal::Immediate,
     pub(super) quick: quick::Quick,
-    /// The mode and scale the smallest size was last sent for.
-    pub(super) min_for: Option<(bool, f32)>,
+    /// The mode, scale and text size the smallest size was last sent for.
+    pub(super) min_for: Option<(bool, f32, f32)>,
     pub(super) fade: Fade,
     pub(super) waiting_before: Vec<String>,
     pub(super) cache: Cache,
@@ -203,6 +204,8 @@ pub(super) struct DeckUi {
     /// The two parts of the window, and the page in the right one.
     pub(super) parts: parts::PartsUi,
     pub(super) page: super::page::PageUi,
+    /// The text sizes of the two parts.
+    pub(super) sizes: super::sizes::Sizes,
     /// The Tasks tab: the projects' task lists.
     pub(super) tasks: super::tasks::TasksUi,
     /// How the window was at its last frame, to see the user turn to it.
@@ -317,7 +320,7 @@ impl PluginWindow for DeckWindow {
             .with_decorations(false)
             .with_resizable(true)
             .with_inner_size(super::demo::size().unwrap_or(SIZE))
-            .with_min_inner_size(min_size(mini))
+            .with_min_inner_size(min_size(mini, 1.0))
             // Shown by `reveal` once it is in its place.
             .with_visible(false);
         builder = builder.with_icon(taskbar::window_icon());
@@ -367,6 +370,7 @@ impl PluginWindow for DeckWindow {
             }
             front::listen(ui.ctx());
             front::follow(&mut state, &lines);
+            state.sizes.agree(&settings);
             keep_min_size(ui.ctx(), &mut state, settings.mini);
             switch_mode(ui.ctx(), &mut state, settings.mini, &lines);
             super::monitors::frame(ui.ctx(), &mut state);
@@ -519,6 +523,9 @@ impl PluginWindow for DeckWindow {
             }
             if ui.ctx().input(|i| i.viewport().close_requested()) {
                 state.closed = true;
+            }
+            if state.closed {
+                sizes::closing(&mut state, &to_host);
             }
             if state.closed && tray_home::hides_instead(&mut shared, &mut state) {
                 return;

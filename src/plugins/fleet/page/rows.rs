@@ -6,6 +6,7 @@ use egui::{pos2, vec2, Color32, CursorIcon, Painter, Rect, Response, Sense, Shap
 
 use crate::core::theme::{self, Tokens};
 
+use super::super::scale::Tips;
 use super::super::tasks::progress::Counts;
 use super::lines;
 use super::view::Task;
@@ -49,14 +50,16 @@ fn sign(painter: &Painter, rect: Rect, sign: Sign, tokens: &Tokens) {
 }
 
 /// A sign, words cut at what the side words leave free, the way through
-/// it, and the side words. Whether the words were cut.
+/// it, and the side words with `free` room before them. Whether the words
+/// were cut, and where the side words start.
 pub fn row(
     ui: &Ui,
     rect: Rect,
     (mark, colour): (Sign, Color32),
     (words, begun, side): (&str, Option<Counts>, &str),
+    free: f32,
     tokens: &Tokens,
-) -> bool {
+) -> (bool, f32) {
     let painter = ui.painter();
     sign(painter, rect, mark, tokens);
     let small = |words: &str, width: f32| {
@@ -66,7 +69,7 @@ pub fn row(
     let side = small(side, rect.width() * 0.4);
     let x = rect.left() + MARK + MARK_GAP;
     let side_x = rect.right() - side.size().x;
-    let mut room = side_x - 12.0 - x;
+    let mut room = side_x - 12.0 - free - x;
     let way = begun.map(|counts| small(&words::of(counts), 80.0));
     let way = way.filter(|way| room - way.size().x - MARK_GAP >= TITLE);
     let mut bar = false;
@@ -93,7 +96,7 @@ pub fn row(
     }
     let at = pos2(side_x, top(side.size().y));
     painter.galley(at, side, Color32::PLACEHOLDER);
-    elided
+    (elided, side_x)
 }
 
 /// The bar of a task: done in green, then what looks wrong.
@@ -128,12 +131,19 @@ pub fn time_column(painter: &Painter, tasks: &[Task]) -> Option<f32> {
     Some(tasks.iter().map(wide).fold(TIME, f32::max))
 }
 
-/// A task's row, to be clicked.
-pub fn task(ui: &mut Ui, task: &Task, column: Option<f32>, tokens: &Tokens) -> Response {
+/// A task's row, to be clicked, with `free` room before the words at its
+/// right. Also where these words start.
+pub fn task(
+    ui: &mut Ui,
+    task: &Task,
+    column: Option<f32>,
+    free: f32,
+    tokens: &Tokens,
+) -> (Response, f32) {
     let size = vec2(ui.available_width(), ROW);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
-    if response.hovered() {
+    if response.contains_pointer() {
         let back = rect.expand2(vec2(6.0, 0.0));
         ui.painter().rect_filled(back, 4.0, tokens.hover_bg);
     }
@@ -156,8 +166,9 @@ pub fn task(ui: &mut Ui, task: &Task, column: Option<f32>, tokens: &Tokens) -> R
         room.max.x -= column + MARK_GAP;
     }
     let words = (task.words.as_str(), task.begun, task.side.as_str());
-    if row(ui, room, look, words, tokens) {
-        response.clone().on_hover_text(&task.words);
+    let (elided, side) = row(ui, room, look, words, free, tokens);
+    if elided && response.hovered() {
+        response.clone().tip(&task.words);
     }
-    response
+    (response, side)
 }

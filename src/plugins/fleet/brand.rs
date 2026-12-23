@@ -11,6 +11,7 @@ use egui::{
     TextureHandle, TextureOptions, Ui,
 };
 
+use super::scale::Tips;
 use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::core::{ico, plugin_tray};
@@ -112,7 +113,7 @@ impl Brand {
             painter.galley(at, name, Color32::PLACEHOLDER);
         }
         ui.interact(whole, ui.id().with("fleet-brand"), Sense::hover())
-            .on_hover_text(app().list_name);
+            .tip(app().list_name);
     }
 }
 

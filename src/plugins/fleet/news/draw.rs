@@ -18,7 +18,9 @@ use super::super::model::Line as ChatLine;
 use super::super::open_app::open_chat;
 use super::super::page::walk;
 use super::super::rows::Look;
+use super::super::scale::{self, Tips};
 use super::super::servers;
+use super::super::sizes;
 use super::super::stats;
 use super::super::window::{empty, DeckUi};
 use super::collect::Item;
@@ -156,6 +158,9 @@ struct TabWords {
     count: Option<Badge>,
     /// Its count is only a dot.
     dot: bool,
+    /// Its size beside the design's: less than 1 in a list drawn so much
+    /// larger that the tabs have no room at full size.
+    size: f32,
     colour: Color32,
 }
 
@@ -194,7 +199,7 @@ enum Less {
 impl TabWords {
     fn badge(&self) -> f32 {
         let wide = |badge: &Badge| PART_GAP + if self.dot { DOT } else { badge.width };
-        self.count.as_ref().map_or(0.0, wide)
+        self.count.as_ref().map_or(0.0, wide) * self.size
     }
 
     fn width(&self, pad: f32) -> f32 {
@@ -211,6 +216,15 @@ pub(in crate::plugins::fleet) fn tab_pad(words: f32, count: usize, room: f32) ->
     (pad >= TAB_PAD_LEAST).then_some(pad)
 }
 
+/// The part of their size with which the tabs fit in `room`. On the screen
+/// the names are never under 12 px.
+fn tab_size(tabs: &[TabWords], room: f32, factor: f32) -> f32 {
+    let wide = tabs.iter().map(|tab| tab.width(TAB_PAD_LEAST) + TAB_GAP);
+    // A little less, for letters end on whole pixels.
+    let size = (room - tabs.len() as f32) / wide.sum::<f32>();
+    size.clamp((SMALL / TAB_SIZE / factor).min(1.0), 1.0)
+}
+
 fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: usize) {
     let painter = ui.painter_at(strip);
     painter.rect_filled(strip, 0.0, tokens.window_bg);
@@ -224,7 +238,7 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
     } else {
         Vec::new()
     };
-    let lay = |tab: Tab, less: Less| {
+    let lay = |tab: Tab, less: Less, size: f32| {
         let (name, number, colour) = match tab {
             Tab::Chats => (view::CHATS, 0, tokens.accent),
             Tab::Waits => (
@@ -243,9 +257,9 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             name
         };
         let (font, words) = if state.news.tab == tab {
-            (theme::semibold(TAB_SIZE), tokens.text_primary)
+            (theme::semibold(TAB_SIZE * size), tokens.text_primary)
         } else {
-            (theme::regular(TAB_SIZE), tokens.text_secondary)
+            (theme::regular(TAB_SIZE * size), tokens.text_secondary)
         };
         let count = (number > 0).then(|| Badge::lay(&painter, &number.to_string(), tokens));
         let dot = less == Less::Dots || less == Less::NewsDot && tab == Tab::News;
@@ -253,29 +267,35 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             tab,
             name,
             dot,
+            size,
             words: galley(&painter, shown, font, words),
             count,
             colour,
         }
     };
-    let all = |less| -> Vec<TabWords> {
+    let all = |less, size| -> Vec<TabWords> {
         let tabs = super::keys::tabs(state.servers.is_on());
-        tabs.iter().map(|&tab| lay(tab, less)).collect()
+        tabs.iter().map(|&tab| lay(tab, less, size)).collect()
     };
     let room = strip.width() - STRIP_PAD - find::ICON_ROOM;
     let fit = |tabs: &[TabWords]| {
         let words = tabs.iter().map(|tab| tab.width(0.0)).sum();
         tab_pad(words, tabs.len(), room)
     };
-    let mut shown = all(Less::No);
+    let mut shown = all(Less::No, 1.0);
     let mut pad = fit(&shown);
     for less in [Less::ShortName, Less::NewsDot, Less::Dots] {
         if pad.is_none() {
-            shown = all(less);
+            shown = all(less, 1.0);
             pad = fit(&shown);
         }
     }
-    let pad = pad.unwrap_or(TAB_PAD_LEAST);
+    let mut size = 1.0;
+    if pad.is_none() {
+        size = tab_size(&shown, room, scale::factor(ui));
+        shown = all(Less::Dots, size);
+    }
+    let pad = pad.unwrap_or(TAB_PAD_LEAST * size);
 
     let mut x = strip.left() + STRIP_PAD;
     for one in shown {
@@ -290,10 +310,10 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
         }
         let middle = rect.center().y;
         let mut at = rect.left() + pad;
-        at += put(&painter, at, middle, one.words) + PART_GAP;
+        at += put(&painter, at, middle, one.words) + PART_GAP * size;
         if one.dot && one.count.is_some() {
-            let dot = pos2(at + DOT / 2.0, middle);
-            painter.circle_filled(dot, DOT / 2.0, one.colour);
+            let radius = DOT * size / 2.0;
+            painter.circle_filled(pos2(at + radius, middle), radius, one.colour);
         } else if let Some(count) = one.count {
             count.paint(&painter, pos2(at, middle), one.colour);
         }
@@ -305,9 +325,9 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
             state.news.tab = tab;
         }
         if tab == Tab::Servers && !problems.is_empty() {
-            response.on_hover_text(servers::tab::view::problems_text(&problems));
+            response.tip(servers::tab::view::problems_text(&problems));
         }
-        x += width + TAB_GAP;
+        x += width + TAB_GAP * size;
     }
 }
 
@@ -396,7 +416,7 @@ fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
         return;
     }
     let mut asks = Asks::default();
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             let width = ui.available_width();
@@ -447,9 +467,7 @@ fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
                     Line::Earlier { .. } | Line::Empty => None,
                 };
                 let selected = key.is_some() && state.news.selected == key;
-                if selected && std::mem::take(&mut state.news.scroll_to_selected) {
-                    ui.scroll_to_rect(rect, None);
-                }
+                sizes::picked(ui, rect, selected, &mut state.news.scroll_to_selected);
                 if !ui.is_rect_visible(whole) {
                     continue;
                 }
@@ -512,6 +530,7 @@ fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
                 }
             }
         });
+    sizes::scrolled(ui, shown);
     apply(asks, state, to_host, look.now);
 }
 
@@ -607,7 +626,7 @@ pub fn mini_count(ui: &mut Ui, rect: Rect, count: usize, tokens: &Tokens) -> boo
     let response = ui
         .interact(badge, ui.id().with("cd-mini-news"), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text(view::mini_tip(count));
+        .tip(view::mini_tip(count));
     painter.rect_filled(badge, BADGE_H / 2.0, tokens.accent);
     let size = words.size();
     painter.galley(badge.center() - size / 2.0, words, Color32::PLACEHOLDER);

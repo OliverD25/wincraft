@@ -3,7 +3,7 @@
 //! the rows already show the numbers they would get.
 
 use egui::epaint::Shadow;
-use egui::{pos2, vec2, Id, Key, LayerId, Order, Painter, Pos2, Rect, Ui};
+use egui::{pos2, vec2, Key, Painter, Pos2, Rect, Ui};
 
 use super::super::drop::{self, Placed};
 use super::super::edit;
@@ -11,6 +11,7 @@ use super::super::favorites;
 use super::super::has_quick_numbers;
 use super::super::model::{ChatLine, Line};
 use super::super::rows::{self, GroupState, Look};
+use super::super::scale;
 use super::super::window::{DeckUi, Pick};
 
 /// A dragged row sits this far right of its place, as on the design page.
@@ -40,6 +41,7 @@ pub(super) fn dragging(
             i.key_pressed(Key::Escape),
         )
     });
+    let at = at.map(|at| scale::from_window(ui, at));
     let Some(at) = at.filter(|_| !esc) else {
         if esc || !down {
             state.drag = None;
@@ -76,8 +78,7 @@ pub(super) fn dragging(
         }
         return;
     }
-    let layer = LayerId::new(Order::Tooltip, Id::new("cd-drag"));
-    let painter = ui.ctx().layer_painter(layer).with_clip_rect(ui.clip_rect());
+    let painter = scale::over(ui, "cd-drag").with_clip_rect(ui.clip_rect());
     if let Some((_, _, y)) = spot {
         rows::drop_line(&painter, area, y, look.tokens);
     }
@@ -114,8 +115,7 @@ fn favorite_drag(
         }
         return;
     }
-    let layer = LayerId::new(Order::Tooltip, Id::new("cd-drag"));
-    let painter = ui.ctx().layer_painter(layer).with_clip_rect(ui.clip_rect());
+    let painter = scale::over(ui, "cd-drag").with_clip_rect(ui.clip_rect());
     let mut order = state.favorites.list.clone();
     if let Some((before, y)) = &spot {
         rows::drop_line(&painter, area, *y, look.tokens);

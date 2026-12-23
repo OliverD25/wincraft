@@ -10,6 +10,7 @@ use egui::{pos2, vec2, Id, Painter, Rect, Response, Stroke, StrokeKind};
 use crate::core::theme::Tokens;
 
 use super::model::ChatLine;
+use super::scale::Tips;
 
 pub const TIP: &str = "No window of its own. A click opens it in the main Claude window.";
 
@@ -74,6 +75,6 @@ pub fn tip(response: &Response, line: &ChatLine) {
         .zip(response.hover_pos())
         .is_some_and(|(rect, at)| rect.contains(at));
     if on {
-        response.clone().on_hover_text(TIP);
+        response.clone().tip(TIP);
     }
 }

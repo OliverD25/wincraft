@@ -10,6 +10,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::marks;
+use super::scale::Tips;
 
 const TEXT: f32 = 12.0;
 
@@ -30,7 +31,7 @@ pub fn tip(response: &Response, quick_box: Option<Rect>, session: &str) {
         .zip(response.hover_pos())
         .is_some_and(|(rect, at)| rect.contains(at));
     if let Some(slot) = on_box.then(|| slot_of(session)).flatten() {
-        response.clone().on_hover_text(quick_pins::tip(slot));
+        response.clone().tip(quick_pins::tip(slot));
     }
 }
 

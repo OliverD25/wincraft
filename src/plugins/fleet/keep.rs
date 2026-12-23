@@ -19,6 +19,7 @@ use crate::ui::widgets::text;
 
 use super::model::{Chat, ChatLine};
 use super::open_app;
+use super::scale::Tips;
 
 pub use super::model::Away;
 pub use deck_engine::list::keep::*;
@@ -219,6 +220,6 @@ pub fn tip(response: &Response, line: &ChatLine) {
         .zip(response.hover_pos())
         .is_some_and(|(rect, at)| rect.contains(at));
     if on {
-        response.clone().on_hover_text(KEPT_TIP);
+        response.clone().tip(KEPT_TIP);
     }
 }

@@ -22,6 +22,8 @@ use super::news;
 use super::page;
 use super::place::{self, Place};
 use super::rows::Look;
+use super::scale;
+use super::sizes::{self, Part};
 use super::window::{keep_place, DeckUi};
 use super::{Settings, ID, LIST_WIDTH_KEY};
 
@@ -44,6 +46,15 @@ pub struct PartsUi {
     dragged: Option<f32>,
     /// The window as it was before the button made it wide, and after.
     made_wide: Option<(Place, Place)>,
+    /// Where the list is, under its tabs.
+    rows: Option<Rect>,
+}
+
+impl PartsUi {
+    /// Where the list beside the page is in the window, under its tabs.
+    pub fn rows(&self) -> Rect {
+        self.rows.unwrap_or(Rect::NOTHING)
+    }
 }
 
 pub(super) fn read_width(value: Option<&Value>) -> u32 {
@@ -97,12 +108,17 @@ pub(super) fn body(
         // The header drew its button before this was known.
         ui.ctx().request_repaint();
     }
+    state.sizes.agree(look.settings);
     let Some(list) = list else {
         state.page.let_go();
-        news::draw::body(ui, rest, lines, look, state, to_host);
+        let parts = [(Part::List, rest)];
+        sizes::input(ui, state, &parts);
+        list_part(ui, rest, lines, look, state, to_host);
+        sizes::after(ui, state, &parts, look.tokens, to_host);
         return;
     };
     state.page.shown = true;
+    page::keys::arrived(ui, state);
     let left = Rect::from_min_max(rest.min, pos2(rest.left() + list, rest.bottom()));
     let right = Rect::from_min_max(pos2(left.right() + LINE, rest.top()), rest.max);
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
@@ -113,21 +129,46 @@ pub(super) fn body(
             page::keys::pressed(ui, state);
         }
     }
-    let mut list_ui = ui.new_child(UiBuilder::new().id_salt("fleet-left").max_rect(left));
-    list_ui.set_clip_rect(left.intersect(ui.clip_rect()));
-    news::draw::body(&mut list_ui, left, lines, look, state, to_host);
-    let mut page_ui = ui.new_child(UiBuilder::new().id_salt("fleet-right").max_rect(right));
-    page_ui.set_clip_rect(right.intersect(ui.clip_rect()));
-    page::show(&mut page_ui, look, state, to_host);
+    let parts = [(Part::List, left), (Part::Page, right)];
+    sizes::input(ui, state, &parts);
+    list_part(ui, left, lines, look, state, to_host);
+    let tabs = news::draw::TABS * state.sizes.factor(Part::List);
+    state.parts.rows = Some(left.with_min_y(left.top() + tabs));
+    let factor = state.sizes.factor(Part::Page);
+    scale::show(ui, Part::Page.name(), right, factor, |ui| {
+        page::show(ui, look, state, to_host);
+    });
     line(ui, rest, left.right(), look, state, to_host);
+    sizes::after(ui, state, &parts, look.tokens, to_host);
+}
+
+/// The list with its tabs, at its text size.
+fn list_part(
+    ui: &mut Ui,
+    rect: Rect,
+    lines: &[Line],
+    look: &Look,
+    state: &mut DeckUi,
+    to_host: &HostChannel,
+) {
+    let factor = state.sizes.factor(Part::List);
+    scale::show(ui, Part::List.name(), rect, factor, |ui| {
+        let whole = ui.max_rect();
+        news::draw::body(ui, whole, lines, look, state, to_host);
+    });
 }
 
 /// The line between the parts, and its drag.
-fn line(ui: &Ui, rest: Rect, x: f32, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
+fn line(ui: &mut Ui, rest: Rect, x: f32, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
     let grab = Rect::from_min_max(
         pos2(x - GRAB.0, rest.top()),
         pos2(x + GRAB.1, rest.bottom()),
     );
+    // Over both parts, which are layers of their own.
+    let layer = scale::layer(ui, "fleet-line");
+    ui.ctx().set_sublayer(ui.layer_id(), layer);
+    ui.ctx().move_to_top(layer);
+    let ui = ui.new_child(UiBuilder::new().id_salt("fleet-line").layer_id(layer));
     let response = ui
         .interact(grab, ui.id().with("fleet-parts"), Sense::drag())
         .on_hover_cursor(CursorIcon::ResizeHorizontal);
@@ -223,6 +264,11 @@ pub(super) fn keys(
     (now, mini): (u64, bool),
 ) -> Asked {
     if !mini && state.page.walk.typing() {
+        return Asked::default();
+    }
+    let page = keys::page_asked(ui, state, menu_was_open);
+    if let Some(page) = page.filter(|_| !mini) {
+        page::keys::turn_by_number(ui, state, page);
         return Asked::default();
     }
     if state.page.shown && !mini && !keys::busy(ui, state, menu_was_open) {

@@ -54,6 +54,8 @@ pub const MARK: &str = "Mark as done";
 pub const NO_BOX: &str = "This list has no boxes, so the tick is kept in Fleet only.";
 pub const MOVED: &str = "An agent changed this step, so the tick is kept in Fleet only.";
 pub const FAILED: &str = "The file could not be changed, so the tick is kept in Fleet only.";
+pub const REMARK_STEP: &str = "Copy this step and open the chat for a remark (R)";
+pub const REMARK_TASK: &str = "Copy this task and open the chat for a remark (R)";
 /// What an agent takes as "check the user's tasks".
 pub const COMMAND: &str = "/my-tasks";
 

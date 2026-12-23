@@ -26,7 +26,7 @@ impl Runner for Fake {
     }
 }
 
-fn with_server(name: &str) -> Deck {
+pub(super) fn with_server(name: &str) -> Deck {
     let mut deck = Deck::new(sample(), Settings::default());
     deck.state.servers = servers::Deck::with_runner(Arc::new(Fake));
     deck.state

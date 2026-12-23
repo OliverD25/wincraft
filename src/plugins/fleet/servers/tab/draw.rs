@@ -14,6 +14,8 @@ use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::DeckUi;
 use crate::ui::widgets::text;
 
+use super::super::super::scale::Tips;
+use super::super::super::sizes;
 use super::super::draw::{
     colours, copy, height as chat_height, rest_hover, row, server_hover, server_icon,
     OFFLINE_OPACITY, OPEN_TERMINAL,
@@ -122,7 +124,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
         })
         .collect();
     let two = look.settings.text;
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             let width = ui.available_width();
@@ -158,9 +160,12 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
                     }
                     _ => whole,
                 };
-                if selected && std::mem::take(&mut state.servers.tab.scroll_to_selected) {
-                    ui.scroll_to_rect(rect, None);
-                }
+                sizes::picked(
+                    ui,
+                    rect,
+                    selected,
+                    &mut state.servers.tab.scroll_to_selected,
+                );
                 if !ui.is_rect_visible(whole) {
                     continue;
                 }
@@ -199,7 +204,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
                             &super::super::jobs::text::on_server(server, &state.servers.jobs),
                             look.now,
                         );
-                        response.on_hover_ui(|ui| server_hover(ui, host, &words));
+                        response.tip_ui(|ui| server_hover(ui, host, &words));
                     }
                     Line::Section(title) => section(&faded, whole, title, look.tokens),
                     Line::Chat(chat) => {
@@ -228,7 +233,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
                         }
                         proc_menu(&response, state.window, proc);
                         let words = view::proc_hover(proc);
-                        response.on_hover_text(words);
+                        response.tip(words);
                     }
                     Line::Work { .. } | Line::Ended { .. } => {
                         let response = ui.interact(rect, id, Sense::click());
@@ -259,7 +264,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
                             state.servers.tab.selected = pick.clone();
                         }
                         let window = state.window;
-                        egui::Popup::context_menu(&response).show(|ui| {
+                        super::super::super::scale::context_menu(&response, |ui| {
                             if ui
                                 .add(egui::Button::new(COPY).shortcut_text("Ctrl+C"))
                                 .clicked()
@@ -273,6 +278,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
             }
             rest_hover(ui, look, resting);
         });
+    sizes::scrolled(ui, shown);
 }
 
 /// The back of a selected or hovered line.
@@ -505,7 +511,7 @@ fn service_row(
 
 /// The menu of a card's header.
 fn card_menu(response: &Response, window: isize, server: &str) {
-    egui::Popup::context_menu(response).show(|ui| {
+    super::super::super::scale::context_menu(response, |ui| {
         if ui
             .add(egui::Button::new(OPEN_TERMINAL).shortcut_text("Enter"))
             .clicked()
@@ -525,7 +531,7 @@ fn card_menu(response: &Response, window: isize, server: &str) {
 
 /// The menu of a process row.
 fn proc_menu(response: &Response, window: isize, proc: &Proc) {
-    egui::Popup::context_menu(response).show(|ui| {
+    super::super::super::scale::context_menu(response, |ui| {
         if ui
             .add(egui::Button::new(view::COPY_COMMAND).shortcut_text("Ctrl+C"))
             .clicked()
