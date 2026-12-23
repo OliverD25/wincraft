@@ -277,8 +277,9 @@ mod tests {
         assert!(found.is_some());
     }
 
-    /// `PROMPT_WINDOW=<hwnd>`, a window that is in front: moves the focus to
-    /// a button (which is not pressed), then to the box, and reads it back.
+    /// `PROMPT_WINDOW=<hwnd>`: brings the window to the front, moves the
+    /// focus to a button (which is not pressed), then to the box, reads it
+    /// back, and brings the window that was in front before back.
     #[test]
     #[ignore = "moves the focus in a real window of the Claude app"]
     fn focuses_the_box_of_a_real_window() {
@@ -289,6 +290,16 @@ mod tests {
                 windows_sys::Win32::System::Com::COINIT_MULTITHREADED as u32,
             )
         };
+        struct Back(isize);
+        impl Drop for Back {
+            fn drop(&mut self) {
+                crate::core::window_actions::activate(self.0 as _);
+            }
+        }
+        let _back = Back(unsafe { GetForegroundWindow() } as isize);
+        crate::core::window_actions::activate(window as _);
+        std::thread::sleep(3 * STEP);
+        assert_eq!(unsafe { GetForegroundWindow() } as isize, window);
         let automation = Automation::new().unwrap();
         let root = automation.element_from_handle(window as _).unwrap();
         let away = automation
