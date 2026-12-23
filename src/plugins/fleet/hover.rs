@@ -56,7 +56,7 @@ pub fn head_line(chat: &Chat, now: u64) -> String {
     )
 }
 
-/// The project and the branch, as far as they are known.
+/// The project, the server and the branch, as far as they are known.
 pub fn place_line(chat: &Chat) -> String {
     if let Some(place) = &chat.terminal {
         let line = if chat.only_a_window() || chat.parent.is_some() {
@@ -73,10 +73,9 @@ pub fn place_line(chat: &Chat) -> String {
         .folder
         .as_deref()
         .map_or_else(|| NEW_GROUP.to_string(), group_name);
-    match &chat.branch {
-        Some(branch) => format!("{project} \u{b7} {branch}"),
-        None => project,
-    }
+    let parts = [Some(&project), chat.server.as_ref(), chat.branch.as_ref()];
+    let parts: Vec<&str> = parts.into_iter().flatten().map(String::as_str).collect();
+    parts.join(" \u{b7} ")
 }
 
 /// The project line, with "Always kept · archived in the Claude app"

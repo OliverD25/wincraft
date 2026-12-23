@@ -15,6 +15,7 @@ const NOW: u64 = 1_000 * 24 * 60 * MIN;
 fn chat(mark: Mark) -> Chat {
     Chat {
         away: None,
+        server: None,
         id: "local_a".into(),
         title: "A chat".into(),
         folder: None,
@@ -306,6 +307,8 @@ fn the_hover_panel_names_the_chat_its_place_and_status() {
     asks.folder = Some(r"E:\code\WinCraft".into());
     asks.branch = Some("design".into());
     assert_eq!(place_line(&asks), "WinCraft \u{b7} design");
+    asks.server = Some("home2".into());
+    assert_eq!(place_line(&asks), "WinCraft \u{b7} home2 \u{b7} design");
 }
 
 #[test]

@@ -218,6 +218,26 @@ fn f6_goes_to_the_page_and_esc_comes_back() {
 }
 
 #[test]
+fn the_branch_at_the_top_is_copied_with_a_click_and_with_enter() {
+    let mut deck = scene("half");
+    let painted = deck.settle();
+    let mut texts = painted.rects.iter();
+    let branch = texts.find(|(text, rect)| text == "main" && rect.left() > 360.0);
+    let at = branch.expect("the branch").1.center();
+    deck.frame(press(at, true));
+    deck.frame(press(at, false));
+    assert_eq!(deck.state.page.walk.clip, ["main"]);
+    assert!(deck.frame(Vec::new()).has("Copied"));
+    assert!(!opened(&deck), "it opens no chat");
+    deck.key(Key::F6);
+    assert_eq!(deck.state.page.control, Some(Control::Open));
+    deck.key(Key::ArrowUp);
+    assert_eq!(deck.state.page.control, Some(Control::Branch));
+    deck.key(Key::Enter);
+    assert_eq!(deck.state.page.walk.clip, ["main", "main"]);
+}
+
+#[test]
 fn show_all_goes_to_the_project_on_the_tasks_tab() {
     let mut deck = scene("half");
     let painted = deck.settle();

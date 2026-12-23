@@ -136,8 +136,9 @@ too:
 - **Failed** (cross): its last request failed.
 - **Unknown** (dashed "?"): WinCraft cannot tell.
 
-The setting **Status mark** adds a short word after each shape, or hides
-the marks.
+The setting **Status mark** adds a short word for the status at the start
+of the line of text (after the shape when that line is off), or hides the
+marks.
 
 The marks of chats that work or wait for you move: **Asks you** and
 **Needs approval** breathe (a little bigger and lighter, and back, in
@@ -632,7 +633,8 @@ a job's command line as the server reports it.
   smaller, never under 12. A change shows on the next card.
 - Under **View** (called "On each row" before 2026-11-18; the saved
   settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
-  what it does)**, **Time in the status**, **Project and branch**, **Job
+  what it does)**, **Time in the status**, **Git branch**
+  (off by default: the page Stats shows it), **Job
   count**, **Model name**, **Quick access numbers** (the number box on a
   chat's row), **Token mark** (**Line**, **Fill**, **Signal bars** or
   **Off**; it was the on/off **Token bar**, and a saved Token bar on
@@ -890,7 +892,8 @@ from anywhere in the window; with the keyboard in the page `←` and `→` chang
 them too. The page
 you pick stays while you pick other chats.
 
-The page **Stats** shows the chat's question or last words, the steps the
+The page **Stats** shows the chat's git branch (a click copies it) and its
+model, its question or last words, the steps the
 session keeps for itself, your open tasks in its project, the context, the
 tokens with their cost, and when the session worked and when it waited for
 you.

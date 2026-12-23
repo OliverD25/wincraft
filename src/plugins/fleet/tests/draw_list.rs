@@ -492,7 +492,7 @@ fn every_setting_combination_paints_without_a_problem() {
             let settings = Settings {
                 mark,
                 time: flag,
-                project: flag,
+                branch: flag,
                 jobs: flag,
                 model: flag,
                 text: flag,

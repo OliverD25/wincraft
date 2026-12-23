@@ -112,6 +112,7 @@ pub fn ready_chats(
         let mark = if failed { Mark::Failed } else { rc_idle(quiet) };
         rows.push(Chat {
             away: None,
+            server: None,
             id: format!("{server}/{dir}").into(),
             title: name.clone(),
             folder,
@@ -202,6 +203,7 @@ pub fn chat(
         .unwrap_or_else(|| raw.dir.clone());
     Chat {
         away: None,
+        server: None,
         id: format!("{server}/{}", raw.dir).into(),
         title,
         folder,

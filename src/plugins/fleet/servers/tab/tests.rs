@@ -18,6 +18,7 @@ const NOW: u64 = 1_794_490_000_000;
 fn chat(id: &str, folder: &str, mark: Mark) -> Chat {
     Chat {
         away: None,
+        server: None,
         id: id.into(),
         title: format!("Chat {id}"),
         folder: Some(folder.to_string()),

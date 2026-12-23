@@ -2,10 +2,13 @@
 //! a triangle for approval, a speech bubble for a question, a tick, a
 //! turning ring, a dashed ring, a hollow circle, a square, a cross and a
 //! dashed "?". Each status has its own colour and its own shape, so it
-//! reads without colour too. "Shapes and words" adds a short word.
+//! reads without colour too. "Shapes and words" adds a short word: at the
+//! start of a row's line of text, or after the shape where a row has none.
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 
+use deck_engine::list::status::LAST;
+use egui::text::LayoutJob;
 use egui::{pos2, vec2, Color32, Painter, Pos2, Rect, Shape, Stroke};
 
 use crate::core::claude_sessions::Age;
@@ -72,22 +75,51 @@ pub fn paint(
     if style == MarkStyle::Shapes {
         return SIZE;
     }
-    let font = if mark.bold() {
-        theme::semibold(WORD_SIZE)
-    } else {
-        theme::regular(WORD_SIZE)
-    };
-    let galley = painter.layout_job(text::job(
-        mark.word(),
-        font,
-        word_colour(mark, tokens),
-        None,
-    ));
+    let galley = painter.layout_job(word(mark, mark.word(), tokens));
     let left = at.x + SIZE + WORD_GAP;
     let width = galley.size().x;
     let top = at.y + SIZE / 2.0 - galley.size().y / 2.0;
     painter.galley(pos2(left, top), galley, word_colour(mark, tokens));
     (SIZE + WORD_GAP + width).max(WORD_WIDTH)
+}
+
+/// A status in words, in its colour, bold when it wants the user.
+fn word(mark: Mark, words: &str, tokens: &Tokens) -> LayoutJob {
+    let font = if mark.bold() {
+        theme::semibold(WORD_SIZE)
+    } else {
+        theme::regular(WORD_SIZE)
+    };
+    text::job(words, font, word_colour(mark, tokens), None)
+}
+
+/// "Idle \u{b7} The tests pass.": the status starts a row's line of text. A
+/// text that says the status itself stands alone.
+pub fn before(mark: Mark, line: Option<&str>, tokens: &Tokens) -> LayoutJob {
+    let words = match mark {
+        Mark::AsksYou => "Asks you",
+        Mark::Background => "Background",
+        mark => mark.word(),
+    };
+    let grey = |line: &str| {
+        let font = theme::regular(WORD_SIZE);
+        text::job(line, font, tokens.text_secondary, None)
+    };
+    let Some(line) = line else {
+        return word(mark, words, tokens);
+    };
+    if line.starts_with(words) || (mark == Mark::Stopped && line.contains("stopped")) {
+        return grey(line);
+    }
+    let mut job = word(mark, words, tokens);
+    let rest = grey(&format!(
+        " \u{b7} {}",
+        line.strip_prefix(LAST).unwrap_or(line)
+    ));
+    for section in rest.sections {
+        job.append(&rest.text, 0.0, section.format);
+    }
+    job
 }
 
 /// The room a mark takes in this style.

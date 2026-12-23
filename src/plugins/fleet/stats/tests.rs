@@ -71,6 +71,7 @@ fn week() -> Span {
 fn chat(id: &str, title: &str, parent: Option<&str>) -> Chat {
     Chat {
         away: None,
+        server: None,
         id: id.into(),
         title: title.to_string(),
         folder: None,

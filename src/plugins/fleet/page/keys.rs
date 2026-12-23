@@ -1,5 +1,5 @@
 //! The keyboard while the right part has it (F6). Up and Down go through
-//! its controls: Open the chat, the tasks, Show all; past the last one Down
+//! its controls: the branch, Open the chat (where F6 starts), the tasks, Show all; past the last one Down
 //! scrolls on to the numbers. Home and End go to the first and the last,
 //! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
 //! to the list. Left and Right go to the page beside it, and F5 reads the
@@ -13,7 +13,7 @@ use crate::core::ui_bridge::HostChannel;
 
 use super::super::keys::{hide_pressed, step, Asked};
 use super::super::window::DeckUi;
-use super::{walk, Page, PAGES};
+use super::{walk, Control, Page, PAGES};
 
 /// How far a key scrolls, in points.
 pub(super) const LINE: f32 = 80.0;
@@ -41,7 +41,8 @@ pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
         .as_ref()
         .is_some_and(|c| page.controls.contains(c))
     {
-        page.control = page.controls.first().cloned();
+        let open = page.controls.iter().find(|c| **c == Control::Open);
+        page.control = open.or(page.controls.first()).cloned();
     }
     page.scroll_to_control = true;
 }

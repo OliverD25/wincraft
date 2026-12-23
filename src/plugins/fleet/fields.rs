@@ -173,7 +173,7 @@ fn all() -> Vec<SettingField> {
         SettingField {
             key: MARK_KEY,
             label: "Status mark",
-            help: "A shape for each status, a shape and a short word, or no mark.",
+            help: "A shape for each status, a shape and a short word, or no mark. The word starts the line of text under the name.",
             kind: FieldKind::Choice(&[MARK_SHAPES, MARK_WORDS, MARK_OFF]),
         },
         SettingField {
@@ -195,9 +195,9 @@ fn all() -> Vec<SettingField> {
             kind: FieldKind::Toggle,
         },
         SettingField {
-            key: PROJECT_KEY,
-            label: "Project and branch",
-            help: "The chat's git branch after its name.",
+            key: BRANCH_KEY,
+            label: "Git branch",
+            help: "The chat's git branch after its name. The page Stats at the right always shows it.",
             kind: FieldKind::Toggle,
         },
         SettingField {
@@ -292,7 +292,7 @@ pub(super) fn group(key: &str) -> Option<&'static str> {
         | motion::KEY
         | TEXT_KEY
         | TIME_KEY
-        | PROJECT_KEY
+        | BRANCH_KEY
         | JOBS_KEY
         | MODEL_KEY
         | QUICK_NUMBERS_KEY

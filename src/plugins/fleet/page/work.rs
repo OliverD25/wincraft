@@ -3,9 +3,10 @@
 //! Nothing is answered from here: it opens the chat.
 
 use deck_engine::agent::session::StepState;
-use egui::{pos2, vec2, Color32, CursorIcon, Rect, Sense, Ui};
+use egui::{pos2, vec2, Color32, CursorIcon, Galley, Rect, Sense, Ui};
 
 use crate::core::theme::{self, Tokens};
+use crate::ui::widgets::icons::{self, Icon};
 
 use super::super::marks;
 use super::super::model::Mark;
@@ -18,8 +19,14 @@ use super::lines::{self, section};
 use super::rows::{self, Sign, ROW};
 use super::select;
 use super::view::{done, Plan, Tasks, View};
-use super::{words, Act, Control, PageUi};
+use super::{walk, words, Act, Control, PageUi};
 
+/// The line with the branch, its copy icon, and the least room of the
+/// branch before the model is left out.
+const PLACE: f32 = 20.0;
+const COPY: f32 = 12.0;
+const COPY_GAP: f32 = 6.0;
+const LEAST_BRANCH: f32 = 90.0;
 const BIG: f32 = 18.0;
 const TEXT: f32 = 14.0;
 /// The tasks shown where there is no room for all.
@@ -63,6 +70,7 @@ fn state(
         mark => marks::colour(mark, tokens),
     };
     section(ui, true, &view.state, colour, tokens);
+    let act = place(ui, view, tokens, page, controls);
     if let Some(text) = &view.text {
         let (size, line, rows) = if view.asks {
             (BIG, 26.0, ASKS_ROWS)
@@ -74,7 +82,83 @@ fn state(
         ui.add_space(12.0);
     }
     controls.push(Control::Open);
-    open_button(ui, view.asks, tokens, page).then_some(Act::Open)
+    let open = open_button(ui, view.asks, tokens, page);
+    open.then_some(Act::Open).or(act)
+}
+
+/// "feat/stripe \u{b7} Opus 5.6" under the state. A click on the branch copies
+/// it.
+fn place(
+    ui: &mut Ui,
+    view: &View,
+    tokens: &Tokens,
+    page: &mut PageUi,
+    controls: &mut Vec<Control>,
+) -> Option<Act> {
+    if view.branch.is_none() && view.model.is_none() {
+        return None;
+    }
+    let size = vec2(ui.available_width(), PLACE);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    ui.add_space(8.0);
+    let middle = rect.center().y;
+    let lay = |words: &str, colour: Color32, width: f32| {
+        let font = theme::regular(lines::SIZE);
+        lines::cut(ui.painter(), words, font, colour, width)
+    };
+    let grey = tokens.text_secondary;
+    let mut x = rect.left();
+    let mut act = None;
+    let mut model = view.model.as_ref().map(|model| {
+        let dot = view.branch.as_ref().map_or("", |_| " \u{b7} ");
+        lay(&format!("{dot}{model}"), grey, rect.width())
+    });
+    if let Some(branch) = &view.branch {
+        controls.push(Control::Branch);
+        let copied = page.copied.as_ref().filter(|(copied, _)| copied == branch);
+        let copied = walk::still_copied(ui, copied.map(|(_, at)| *at), page.at);
+        let said = copied.then(|| lay(walk::words::COPIED, tokens.success, rect.width()));
+        let after = COPY_GAP + COPY + said.as_ref().map_or(0.0, |said| 4.0 + said.size().x);
+        let beside = |model: &Galley| rect.width() - after - model.size().x;
+        model = model.filter(|model| beside(model) >= LEAST_BRANCH);
+        let room = model.as_ref().map_or(rect.width() - after, |m| beside(m));
+        let wide = lay(branch, grey, room).size().x + after;
+        let whole = Rect::from_min_size(rect.min, vec2(wide, PLACE));
+        let id = ui.id().with("fleet-page-branch");
+        let response = ui
+            .interact(whole.expand2(vec2(6.0, 0.0)), id, Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand);
+        select::control(&response);
+        let colour = if response.hovered() {
+            ui.painter()
+                .rect_filled(response.rect, 4.0, tokens.hover_bg);
+            tokens.text_primary
+        } else {
+            grey
+        };
+        let name = lay(branch, colour, room);
+        let at = pos2(x, middle - name.size().y / 2.0);
+        x += name.size().x + COPY_GAP;
+        ui.painter().galley(at, name, Color32::PLACEHOLDER);
+        let icon = Rect::from_min_size(pos2(x, middle - COPY / 2.0), vec2(COPY, COPY));
+        x += COPY;
+        if let Some(said) = said {
+            icons::paint(ui.painter(), icon, Icon::Check, tokens.success);
+            let at = pos2(x + 4.0, middle - said.size().y / 2.0);
+            x = at.x + said.size().x;
+            ui.painter().galley(at, said, Color32::PLACEHOLDER);
+        } else {
+            icons::paint(ui.painter(), icon, Icon::Copy, colour);
+        }
+        ring(ui, response.rect, &Control::Branch, tokens, page);
+        act = response.clicked().then_some(Act::CopyBranch);
+        response.tip(words::branch_tip(branch));
+    }
+    if let Some(model) = model {
+        let at = pos2(x, middle - model.size().y / 2.0);
+        select::text(ui.painter(), at, model);
+    }
+    act
 }
 
 /// "Open the chat  Enter", filled while the chat waits for the user.

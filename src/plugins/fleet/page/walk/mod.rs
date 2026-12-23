@@ -27,6 +27,8 @@ mod step;
 mod task;
 pub(super) mod words;
 
+pub(super) use step::still_copied;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

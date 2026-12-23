@@ -64,13 +64,13 @@ fn a_settings_file_from_before_the_view_heading_reads_unchanged() {
         "status_mark": "Off",
         "show_text": false,
         "show_time": false,
-        "show_project": false,
+        "show_project": true,
         "show_jobs": false,
         "show_model": true,
         "show_token_bar": false,
     }));
     assert_eq!(old.mark, MarkStyle::Off);
-    assert!(!old.text && !old.time && !old.project && !old.jobs && old.model);
+    assert!(!old.text && !old.time && !old.branch && !old.jobs && old.model);
     assert_eq!(
         old.token_mark,
         TokenStyle::Off,
@@ -110,7 +110,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Animate status marks",
             "A line of text (the question, or what it does)",
             "Time in the status",
-            "Project and branch",
+            "Git branch",
             "Job count",
             "Model name",
             "Quick access numbers",
@@ -142,7 +142,7 @@ fn the_row_fields_sit_under_view() {
                 | "animate_marks"
                 | "show_text"
                 | "show_time"
-                | "show_project"
+                | "show_branch"
                 | "show_jobs"
                 | "show_model"
                 | "show_quick_numbers"

@@ -120,13 +120,33 @@ pub fn chevron_rect(row: Rect, depth: usize) -> Rect {
 pub fn note_room(row: Rect, line: &ChatLine, settings: &Settings) -> Rect {
     let row = super::favorites::draw::shifted(row, line);
     let mut left = row.left() + PAD_LEFT + indent(line.depth) + CHEVRON + GAP;
-    let mark = marks::width(settings.mark);
+    let mark = marks::width(style(settings));
     if mark > 0.0 {
         left += mark + GAP;
     }
     left += super::icons::draw::row_width(&line.icon);
     let top = row.top() + if settings.text { ROW_TWO } else { ROW };
     Rect::from_min_max(pos2(left, top), pos2(row.right() - PAD_RIGHT, top + NOTE))
+}
+
+/// How a row draws its mark. The word goes to the line of text, when rows
+/// have one.
+pub(super) fn style(settings: &Settings) -> MarkStyle {
+    match settings.mark {
+        MarkStyle::ShapesAndWords if settings.text => MarkStyle::Shapes,
+        style => style,
+    }
+}
+
+/// The line of text under the name, with the status in words before it when
+/// the setting asks. A stand-in has no status of its own.
+fn line_two(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<LayoutJob> {
+    let words = line.chat.text.as_deref();
+    let own = !line.stand_in || matches!(line.fold, Fold::Folded(_));
+    if settings.mark == MarkStyle::ShapesAndWords && own {
+        return Some(marks::before(line.chat.mark, words, tokens));
+    }
+    words.map(|words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None))
 }
 
 fn indent(depth: usize) -> f32 {
@@ -249,14 +269,14 @@ pub fn chat(
                 Rect::from_min_size(mark_at, vec2(marks::SIZE, marks::SIZE)),
                 tokens,
             );
-            x += marks::width(settings.mark) + GAP;
+            x += marks::width(style(settings)) + GAP;
         }
     } else {
         let used = marks::paint(
             &painter,
             mark_at,
             line.chat.mark,
-            settings.mark,
+            style(settings),
             tokens,
             look.clock,
         );
@@ -277,8 +297,7 @@ pub fn chat(
     let name_x = quick.map_or(x, |rect| x + rect.width() + GAP);
     parts(&painter, row, name_x, line, look);
     if settings.text {
-        if let Some(words) = &line.chat.text {
-            let job = text::job(words, theme::regular(SMALL), tokens.text_secondary, None);
+        if let Some(job) = line_two(line, settings, tokens) {
             let room = row.right() - PAD_RIGHT - x;
             put(
                 &painter,
@@ -377,8 +396,9 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     let project = find::project_tag(line, look.find);
     if project.is_some() {
         tags.extend(project);
-    } else if settings.project {
-        tags.extend(chat.branch.clone());
+    } else {
+        tags.extend(chat.server.clone());
+        tags.extend(chat.branch.clone().filter(|_| settings.branch));
     }
     if settings.model {
         let model = chat.model.as_deref();
@@ -418,12 +438,6 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     } else {
         painter.layout_job(tag_job.clone()).size().x + PART_GAP
     };
-    let tag_room = (room - name_width - fixed_width).min(tag_natural);
-    let tag_room = if tag_room < SMALLEST_TAG {
-        0.0
-    } else {
-        tag_room
-    };
     let icon = if chat.terminal.is_some() {
         TERMINAL_W + GAP
     } else {
@@ -433,7 +447,15 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     let dot = if chat.news { DOT + PART_GAP } else { 0.0 };
     let kept = super::keep::marks(painter, line, tokens);
     let sign = super::window_sign::width(line);
-    let name_room = (room - fixed_width - tag_room - icon - dot - kept.width - sign).max(0.0);
+    let room = room - fixed_width - icon - dot - kept.width - sign;
+    // The name is whole before the tag gets anything.
+    let tag_room = (room - name_width).min(tag_natural);
+    let tag_room = if tag_room < SMALLEST_TAG {
+        0.0
+    } else {
+        tag_room
+    };
+    let name_room = (room - tag_room).max(0.0);
     let mut x = left;
     if chat.terminal.is_some() {
         x += terminal_icon(painter, x, middle, tokens.text_secondary) + GAP;

@@ -31,7 +31,8 @@ use crate::snapshot::Shown;
 const THINKING: &str = "Thinking";
 const STOPPED_LINE: &str = "You stopped it";
 const FAILED_LINE: &str = "The last request failed";
-const LAST: &str = "Last: ";
+/// Before the last sentence of a chat that rests.
+pub const LAST: &str = "Last: ";
 
 /// "Waits for your OK to run a command".
 fn approval_line(tool: Option<&Tool>) -> String {

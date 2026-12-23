@@ -15,6 +15,9 @@ pub struct Chat {
     /// The project folder; None puts the chat in "New".
     pub folder: Option<String>,
     pub branch: Option<String>,
+    /// The short name of the server it runs on, for a row with no server
+    /// line above it.
+    pub server: Option<String>,
     pub model: Option<String>,
     /// The chat it was forked from or started by.
     pub parent: Option<ChatId>,
@@ -127,6 +130,7 @@ impl Chat {
             job_on: None,
             context: None,
             away: None,
+            server: None,
         }
     }
 }
@@ -164,5 +168,6 @@ pub fn stand_in(archived: &Archived, id: &str, folder: Option<String>, created: 
         job_on: None,
         context: None,
         away: None,
+        server: None,
     }
 }

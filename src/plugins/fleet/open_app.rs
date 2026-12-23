@@ -405,6 +405,7 @@ mod tests {
         use crate::plugins::fleet::model::{Chat, Mark};
         Chat {
             away: None,
+            server: None,
             id: title.into(),
             title: title.to_string(),
             folder: None,

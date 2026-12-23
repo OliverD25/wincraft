@@ -17,6 +17,7 @@ const NOW: u64 = 100 * DAY_MS;
 fn chat(id: &str) -> Chat {
     Chat {
         away: None,
+        server: None,
         id: id.into(),
         title: format!("Chat {id}"),
         folder: Some(format!(r"E:\code\{id}-project")),

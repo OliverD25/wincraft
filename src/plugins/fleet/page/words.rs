@@ -37,10 +37,16 @@ pub const NO_ACTIVITY: &str = "Nothing yet today.";
 pub const YOU_ANSWER: &str = "You answer";
 pub const ABOUT: &str = "About";
 pub const PROJECT: &str = "Project";
+pub const BRANCH: &str = "Branch";
 pub const AGENT: &str = "Agent";
 pub const STARTED: &str = "Started";
 pub const MESSAGES: &str = "Messages";
 pub const NOT_KNOWN: &str = "Not known for this chat.";
+
+/// The tooltip of the branch at the top, which can be cut there.
+pub fn branch_tip(branch: &str) -> String {
+    format!("{branch}\nClick to copy the branch")
+}
 
 /// A chat on a server: its files are there, so no page can be made of it.
 pub fn elsewhere(server: &str) -> String {

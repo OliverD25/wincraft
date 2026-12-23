@@ -163,7 +163,7 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
     };
     let plain = paint(&full, false, false);
     assert!(plain.has("Chat a"));
-    assert!(plain.has("main"), "the branch");
+    assert!(!plain.has("main"), "the branch is on the page at the right");
     assert!(plain.has("Run the tests?"), "the text line");
     let hovered = paint(&full, false, true);
     let selected = paint(&full, true, false);
@@ -173,7 +173,7 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
     let bare = Settings {
         text: false,
         time: false,
-        project: false,
+        branch: false,
         jobs: false,
         mark: MarkStyle::Off,
         ..Settings::default()
@@ -183,6 +183,120 @@ fn a_chat_row_shows_its_name_branch_time_jobs_and_text_line() {
     assert!(!painted.has("Run the tests?"));
     assert!(!painted.has("main"));
     assert!(painted.shapes < plain.shapes);
+}
+
+/// The texts of one row, 500 points wide.
+fn texts(chat: Chat, settings: &Settings) -> Vec<String> {
+    let mut screen = Screen::sized(ThemeChoice::Dark, vec2(500.0, 200.0));
+    let tokens = screen.tokens();
+    let line = line_of(chat);
+    let look = Look {
+        tokens: &tokens,
+        settings,
+        now: NOW,
+        clock: None,
+        shares: &Default::default(),
+        find: "",
+        agents: &Default::default(),
+    };
+    let row = Rect::from_min_size(pos2(0.0, 40.0), vec2(500.0, 34.0));
+    let painted = screen.frame(Vec::new(), |ui| {
+        rows::chat(ui.painter(), row, &line, &look, false, false);
+    });
+    painted.texts
+}
+
+#[test]
+fn the_branch_shows_when_asked_and_the_server_always() {
+    let mut one = chat("a", Some(r"E:\code\WinCraft"), 1);
+    one.server = Some("home2".into());
+    let row = texts(one.clone(), &Settings::default());
+    assert!(row.contains(&"home2".to_string()), "{row:?}");
+    let on = Settings {
+        branch: true,
+        ..Settings::default()
+    };
+    let row = texts(one, &on);
+    assert!(row.contains(&"home2 \u{b7} main".to_string()), "{row:?}");
+}
+
+#[test]
+fn the_status_word_starts_the_line_of_text() {
+    let words = Settings {
+        mark: MarkStyle::ShapesAndWords,
+        ..Settings::default()
+    };
+    let line = |mark: Mark, text: Option<&str>| {
+        let mut one = chat("a", None, 1);
+        one.mark = mark;
+        one.text = text.map(String::from);
+        texts(one, &words)
+    };
+    let idle = Mark::Idle(Age::Fresh);
+    for (mark, text, shown) in [
+        (idle, Some("Last: All done."), "Idle \u{b7} All done."),
+        (idle, None, "Idle"),
+        (
+            Mark::AsksYou,
+            Some("Which one?"),
+            "Asks you \u{b7} Which one?",
+        ),
+        (Mark::Stopped, Some("You stopped it"), "You stopped it"),
+        (
+            Mark::WaitsOnServer,
+            Some("Waits on home2"),
+            "Waits on home2",
+        ),
+    ] {
+        let row = line(mark, text);
+        assert!(row.contains(&shown.to_string()), "{shown}: {row:?}");
+    }
+    let one_line = Settings {
+        text: false,
+        ..words.clone()
+    };
+    let row = texts(chat("a", None, 1), &one_line);
+    assert!(
+        row.contains(&"Idle".to_string()),
+        "after the shape: {row:?}"
+    );
+}
+
+/// The amber dot took its room from the name while the tag kept its own.
+#[test]
+fn the_name_is_whole_before_the_tag_gets_room() {
+    let mut one = chat("a", None, 1);
+    one.title = "Tag photos by place".into();
+    one.news = true;
+    one.model = Some("claude-sonnet-5-6".into());
+    let settings = Settings {
+        model: true,
+        ..Settings::default()
+    };
+    let mut screen = Screen::new(ThemeChoice::Dark);
+    let tokens = screen.tokens();
+    let line = line_of(one);
+    for width in 230..330 {
+        let look = Look {
+            tokens: &tokens,
+            settings: &settings,
+            now: NOW,
+            clock: None,
+            shares: &Default::default(),
+            find: "",
+            agents: &Default::default(),
+        };
+        let row = Rect::from_min_size(pos2(0.0, 40.0), vec2(width as f32, 34.0));
+        let painted = screen.frame(Vec::new(), |ui| {
+            rows::chat(ui.painter(), row, &line, &look, false, false);
+        });
+        let whole = painted
+            .texts
+            .iter()
+            .any(|text| text == "Tag photos by place");
+        let tag = painted.texts.iter().any(|text| text.starts_with("sonnet"));
+        assert!(whole || !tag, "{width}: {:?}", painted.texts);
+    }
 }
 
 #[test]

@@ -45,10 +45,10 @@ pub const TOGGLES: [Toggle; 6] = [
         set: |s, on| s.time = on,
     },
     Toggle {
-        label: "Project and branch",
-        key: super::PROJECT_KEY,
-        get: |s| s.project,
-        set: |s, on| s.project = on,
+        label: "Git branch",
+        key: super::BRANCH_KEY,
+        get: |s| s.branch,
+        set: |s, on| s.branch = on,
     },
     Toggle {
         label: "Job count",

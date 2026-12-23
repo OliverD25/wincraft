@@ -121,7 +121,9 @@ pub(crate) const ONLY_OPEN_KEY: &str = "only_open_windows";
 const FOLD_COLD_KEY: &str = "fold_cold_chats";
 const MARK_KEY: &str = "status_mark";
 const TIME_KEY: &str = "show_time";
-const PROJECT_KEY: &str = "show_project";
+/// Off from 0.11.0. The switch before it, "show_project", was on for
+/// everybody and is not read any more.
+const BRANCH_KEY: &str = "show_branch";
 const JOBS_KEY: &str = "show_jobs";
 const MODEL_KEY: &str = "show_model";
 const QUICK_NUMBERS_KEY: &str = "show_quick_numbers";
@@ -188,7 +190,8 @@ pub struct Settings {
     /// Whether the marks of chats that work or wait move.
     pub animate: motion::Animate,
     pub time: bool,
-    pub project: bool,
+    /// The git branch after the name.
+    pub branch: bool,
     pub jobs: bool,
     pub model: bool,
     /// How a chat row shows its share of the tokens.
@@ -249,7 +252,7 @@ impl Default for Settings {
             mark: MarkStyle::Shapes,
             animate: motion::Animate::Follow,
             time: true,
-            project: true,
+            branch: false,
             jobs: true,
             model: false,
             token_mark: token_mark::Style::Line,
@@ -314,7 +317,7 @@ impl Settings {
             mark,
             animate: motion::read(settings),
             time: flag(TIME_KEY, defaults.time),
-            project: flag(PROJECT_KEY, defaults.project),
+            branch: flag(BRANCH_KEY, defaults.branch),
             jobs: flag(JOBS_KEY, defaults.jobs),
             model: flag(MODEL_KEY, defaults.model),
             token_mark,
@@ -546,7 +549,7 @@ impl WinCraftPlugin for Fleet {
             MARK_KEY: MARK_SHAPES,
             motion::KEY: motion::FOLLOW,
             TIME_KEY: true,
-            PROJECT_KEY: true,
+            BRANCH_KEY: false,
             JOBS_KEY: true,
             MODEL_KEY: false,
             token_mark::KEY: token_mark::LINE,

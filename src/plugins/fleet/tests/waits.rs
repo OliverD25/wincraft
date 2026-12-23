@@ -168,7 +168,7 @@ fn server_chats_come_without_server_lines_in_the_same_order() {
 }
 
 #[test]
-fn a_server_chat_names_its_server_in_its_tag() {
+fn a_server_chat_names_its_server_beside_its_branch() {
     let mut chat = waiting("asks", "/home/rde/x", Mark::AsksYou, MIN);
     chat.branch = Some("main".into());
     let line = |chat: Chat, server: &str| ServerLine::Chat {
@@ -181,19 +181,19 @@ fn a_server_chat_names_its_server_in_its_tag() {
     };
     let mut bare = waiting("bare", "/home/rde/y", Mark::AsksYou, 2 * MIN);
     bare.branch = None;
-    let tags: Vec<Option<String>> =
+    let tags: Vec<[Option<String>; 2]> =
         server_chats(vec![line(chat, "rdehome2"), line(bare, "office1")])
             .iter()
             .map(|line| match line {
-                ServerLine::Chat { chat, .. } => chat.branch.clone(),
-                _ => None,
+                ServerLine::Chat { chat, .. } => [chat.server.clone(), chat.branch.clone()],
+                _ => [None, None],
             })
             .collect();
     assert_eq!(
         tags,
         [
-            Some("office1".to_string()),
-            Some("home2 \u{b7} main".to_string())
+            [Some("office1".to_string()), None],
+            [Some("home2".to_string()), Some("main".to_string())]
         ]
     );
 }

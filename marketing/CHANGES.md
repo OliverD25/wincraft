@@ -136,3 +136,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-23 | claude-deck | a speech bubble (or R) at a task and at each step copies a line that names it and opens the project's chat, so you only paste it and write your remark; Fleet sends nothing | a04dd726 | open
 - 2026-12-23 | claude-deck | Ctrl+2 goes to your tasks and Ctrl+1 to the stats of the chat, from anywhere in the window; Ctrl+2 again goes back to the chats | 34eb995a | open
 - 2026-12-23 | claude-deck | drag over the text of a task to mark it, over several steps too, and copy it with Ctrl+C; a double-click marks a word, and a click still does what it did | 9d536741 | open
+- 2026-12-23 | claude-deck | the names of your chats have more room: the git branch is on the page at the right, where a click copies it, and the status word starts the second line | HASH | open

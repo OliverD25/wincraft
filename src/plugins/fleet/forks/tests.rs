@@ -25,6 +25,7 @@ fn record(id: &str, server: Option<&str>, started: u64) -> Record {
 fn parent() -> Chat {
     Chat {
         away: None,
+        server: None,
         id: "local_a".into(),
         title: "Parent".into(),
         folder: Some("E:/code/app".into()),

@@ -31,6 +31,7 @@ fn now() -> u64 {
 fn chat(folder: &str) -> Chat {
     Chat {
         away: None,
+        server: None,
         id: "agent:demo:one".into(),
         title: "One".into(),
         folder: Some(folder.into()),
@@ -133,10 +134,9 @@ fn the_state_the_question_and_the_context_come_from_the_list() {
         panic!("the list knows the context");
     };
     assert_eq!(left, "182k left before it compacts \u{b7} compacted 1 time");
-    assert_eq!(
-        about(&view, words::PROJECT).as_deref(),
-        Some("shop \u{b7} main")
-    );
+    assert_eq!(about(&view, words::PROJECT).as_deref(), Some("shop"));
+    assert_eq!(about(&view, words::BRANCH).as_deref(), Some("main"));
+    assert_eq!(view.branch.as_deref(), Some("main"));
     assert_eq!(about(&view, words::MESSAGES).as_deref(), Some("0 today"));
 }
 

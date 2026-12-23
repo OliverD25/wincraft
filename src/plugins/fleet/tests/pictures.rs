@@ -20,8 +20,8 @@ use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::walk;
 use crate::plugins::fleet::quick;
 use crate::plugins::fleet::window::{DeckUi, Pick};
-use crate::plugins::fleet::Settings;
 use crate::plugins::fleet::{demo, mini};
+use crate::plugins::fleet::{MarkStyle, Settings};
 
 pub(super) fn deck(scene: &str, mode: ThemeChoice, size: Option<[f32; 2]>) -> Deck {
     let now = now_ms();
@@ -93,6 +93,25 @@ fn which_app_pictures() {
                     menu(&format!("{}-menu-{scene}", app.id), mode);
                 }
             }
+        });
+    }
+}
+
+/// The rows with the status in words, and the branch at the top of the page.
+#[test]
+#[ignore]
+fn row_words_pictures() {
+    for (scene, mode, text) in [
+        ("words", ThemeChoice::Dark, true),
+        ("words", ThemeChoice::Light, true),
+        ("words-one-line", ThemeChoice::Dark, false),
+    ] {
+        as_app(&crate::FLEET, || {
+            let mut deck = deck("half", mode, None);
+            deck.settings.mark = MarkStyle::ShapesAndWords;
+            deck.settings.model = true;
+            deck.settings.text = text;
+            save("row-words", scene, mode, deck);
         });
     }
 }

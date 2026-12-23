@@ -65,7 +65,7 @@ impl From<waits::Waits> for Waits {
 
 /// The server chats of the Chats tab's server lines, without the server
 /// lines, in the tab's order. With no server line above it, a row names its
-/// server first in its project tag: "home2 · main".
+/// server first in its grey tag: "home2".
 pub fn server_chats(lines: Vec<ServerLine>) -> Vec<ServerLine> {
     let mut chats: Vec<ServerLine> = lines.into_iter().filter_map(tagged).collect();
     chats.sort_by_key(|line| match line {
@@ -75,7 +75,7 @@ pub fn server_chats(lines: Vec<ServerLine>) -> Vec<ServerLine> {
     chats
 }
 
-/// A server chat with its server named first in its project tag; None
+/// A server chat with its server named in its grey tag; None
 /// for any other line.
 pub fn tagged(line: ServerLine) -> Option<ServerLine> {
     let ServerLine::Chat {
@@ -89,11 +89,7 @@ pub fn tagged(line: ServerLine) -> Option<ServerLine> {
     else {
         return None;
     };
-    let name = group_name(&server);
-    chat.branch = Some(match chat.branch.take() {
-        Some(branch) => format!("{name} \u{b7} {branch}"),
-        None => name,
-    });
+    chat.server = Some(group_name(&server));
     Some(ServerLine::Chat {
         chat,
         server,

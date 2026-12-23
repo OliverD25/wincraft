@@ -336,7 +336,7 @@ pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens, walk: &WalkU
 }
 
 /// Whether "Copied" still shows; it asks for the frame that takes it away.
-pub(super) fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
+pub fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
     let left = since.map_or(0.0, |since| since + COPIED_S - at);
     if left > 0.0 {
         let left = std::time::Duration::from_secs_f64(left);

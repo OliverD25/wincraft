@@ -255,6 +255,7 @@ fn a_cut_first_line_is_skipped() {
 fn working(id: &str) -> Chat {
     Chat {
         away: None,
+        server: None,
         id: id.into(),
         title: "Verdict deploy check".to_string(),
         folder: None,

@@ -95,6 +95,8 @@ const PAGES: [(Page, &str, &str); 2] = [
 /// What the keyboard stops on in the right part.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Control {
+    /// The branch, to copy it.
+    Branch,
     Open,
     Task(u32),
     ShowAll,
@@ -135,6 +137,10 @@ pub struct PageUi {
     /// What Enter presses, and all that is there, as drawn last.
     pub(super) control: Option<Control>,
     pub(super) controls: Vec<Control>,
+    /// The branch that was copied, and when, in the window's own time.
+    copied: Option<(String, f64)>,
+    /// The time of this frame, in the window's own time.
+    at: f64,
     scroll_to_control: bool,
     /// How far the keys ask the page to scroll down, in points.
     scroll: f32,
@@ -212,6 +218,7 @@ impl PageUi {
 /// What the page asks for, done after drawing.
 enum Act {
     Open,
+    CopyBranch,
     /// Opens a task on the Tasks page.
     Task(u32),
     /// Reads the task lists again.
@@ -224,6 +231,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     let full = ui.max_rect();
     ui.painter().rect_filled(full, 0.0, look.tokens.window_bg);
     let at = ui.input(|i| i.time);
+    state.page.at = at;
     let target = state.selected.as_ref();
     let target = target.and_then(|pick| state.servers.target(pick));
     let before = state.page.chat.clone();
@@ -518,6 +526,12 @@ fn padded<R>(ui: &mut Ui, sides: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
 fn perform(act: Act, chat: &Chat, view: &View, state: &mut DeckUi, to_host: &HostChannel) {
     match act {
         Act::Open => keep::open(chat, to_host),
+        Act::CopyBranch => {
+            let branch = view.branch.clone().unwrap_or_default();
+            if walk::copy(state, &branch) {
+                state.page.copied = Some((branch, state.page.at));
+            }
+        }
         Act::Task(number) => {
             if let Some(path) = &view.tasks.path {
                 walk::open(state, path, number);
@@ -545,6 +559,7 @@ fn press(control: &Control, state: &mut DeckUi, to_host: &HostChannel) {
     let view = Arc::clone(view);
     let act = match control {
         Control::Open => Some(Act::Open),
+        Control::Branch => Some(Act::CopyBranch),
         Control::ShowAll => Some(Act::ShowAll),
         Control::Task(number) => {
             let mut rows = view.tasks.rows.iter();

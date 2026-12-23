@@ -92,6 +92,9 @@ pub struct View {
     /// "Asks you · 4 min".
     pub state: String,
     pub asks: bool,
+    pub branch: Option<String>,
+    /// The model's name, "Opus 5.6".
+    pub model: Option<String>,
     /// The question, or the last thing the chat said.
     pub text: Option<String>,
     pub plan: Plan,
@@ -206,6 +209,8 @@ pub fn build(given: &Given, tasks: &mut TasksUi, engine: &Engine) -> View {
         mark: chat.mark,
         state: state_line(chat, now),
         asks: chat.mark.asks_user(),
+        branch: chat.branch.clone(),
+        model: model(chat, engine),
         text: chat.full.clone().or_else(|| chat.text.clone()),
         plan: plan(knows, stats),
         tasks: tasks_of(chat, tasks, now),
@@ -216,6 +221,12 @@ pub fn build(given: &Given, tasks: &mut TasksUi, engine: &Engine) -> View {
         about: about(chat, stats, read.is_some(), now, engine),
         _held: (given.stats.clone(), given.usage.clone()),
     }
+}
+
+fn model(chat: &Chat, engine: &Engine) -> Option<String> {
+    let model = chat.model.as_deref()?;
+    engine.agent(&chat.id)?;
+    Some(engine.model_name(model))
 }
 
 /// "Asks you · 4 min", as the hover panel names the status.
@@ -520,10 +531,11 @@ fn about(
     };
     let folder = chat.folder.as_deref();
     let project = folder.map_or_else(|| NEW_GROUP.to_string(), group_name);
-    let mut rows = vec![(words::PROJECT, joined(project, chat.branch.clone()))];
+    let mut rows = vec![(words::PROJECT, project)];
+    rows.extend(chat.branch.clone().map(|branch| (words::BRANCH, branch)));
     if let Some(agent) = engine.agent(&chat.id) {
-        let model = chat.model.as_deref().map(|model| engine.model_name(model));
-        rows.push((words::AGENT, joined(agent.shown_name().to_string(), model)));
+        let name = agent.shown_name().to_string();
+        rows.push((words::AGENT, joined(name, model(chat, engine))));
     }
     let started = stats.and_then(|stats| stats.started_ms);
     let started = started.unwrap_or(chat.created);

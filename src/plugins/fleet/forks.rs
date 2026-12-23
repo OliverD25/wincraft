@@ -222,6 +222,7 @@ fn row(
         .map(|chat| chat.id.clone());
     let mut chat = Chat {
         away: None,
+        server: None,
         id: format!("{ID_PREFIX}{}", record.id).into(),
         title: record.title.clone(),
         folder: record
