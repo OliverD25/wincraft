@@ -67,19 +67,27 @@ than none. Then the creator decides again.
 
 ### Results so far (2026-12-23, read only)
 
-1. **Fresh? Open for a closed project.** While the project was open in a window
-   of its own, the app wrote its entry about once a minute, also when nothing
-   changed. The state in it was up to about 1 minute old. There was one gap
-   from 16:36:04 to 16:40:18: a session that began to wait at 16:35:48 showed as
-   waiting 4.5 minutes later. The app's log does not say what the window did
-   then. What happens with no project window open is not measured yet; a
-   watcher compares the copy with the list of open windows
-   (`session-popouts.json`). The creator keeps the project open for now
-   (2026-12-23), so this answer comes when they close it themselves.
+1. **Fresh? Yes while something happens in an open project. Open for a closed
+   project.** Watched on 2026-12-23 from 16:51 to 19:51, with the project open
+   in windows of its own the whole time.
+   - While the threads worked, the app wrote its entry about once a minute, so
+     the state in it was up to about 1 minute old. There was one gap from
+     16:36:04 to 16:40:18: a session that began to wait at 16:35:48 showed as
+     waiting 4.5 minutes later. The cause is not known.
+   - After 17:26 nothing happened in the project. The app then wrote only every
+     8 to 26 minutes. Each of those entries showed the same states, so no change
+     was seen late. How fast a change shows after such a quiet time was not seen.
+   - So an old entry does not mean a wrong one. "As of 20 minutes ago" is normal
+     for a quiet project, and Fleet must not show it as a fault.
+   - With no project window open: **not measured.** The creator did not close the
+     windows. `session-popouts.json` is a saved list, so a test must count the
+     real windows too.
+   - Neither session of the project is in the list of sessions that run on this
+     PC. Fleet's own Claude Code hook therefore cannot fill the gap here.
 2. **All threads? Probably.** The entry `project:<chan>` holds the full thread
    list with `thread_status`, `last_reply_at` and a `truncated` flag, and the
    sessions with title, `worker_status`, `status_bucket` and the thread they
-   belong to. Seen with 2 threads only; both were there. A project appears in
+   belong to. Seen with 3 threads; all were there. A project appears in
    the copy only after it was opened on this PC. No other local file that
    was searched holds a list of all projects with their states.
 3. **Reading while the app runs: yes.** No lock stops it, and nothing is
