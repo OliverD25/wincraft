@@ -24,8 +24,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t120"></a>
 ### 120. Update both apps, then try the new Fleet (about 7 minutes)
 
-- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.0 and Fleet 0.10.0 are public, and both files passed the update tests.
-- **You do:** update Fleet and WinCraft, then try the larger text, the two new keys, the remark button, copying text and the chat numbers.
+- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.0 and Fleet 0.11.0 are public, and both files passed the update tests. This PC has WinCraft 0.35.0 and Fleet 0.10.0, so step 2 is done.
+- **You do:** update Fleet and WinCraft, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats** and the chat numbers.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
@@ -33,9 +33,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part A. Update both**
 
-- [ ] 1. In Fleet click **Update to 0.10.0** at the top, left of the gear. If it is not there yet,
+- [ ] 1. In Fleet click **Update to 0.11.0** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
-- [ ] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
+- [x] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
    starts again. Fleet stays open.
 
 **Part B. The new things in Fleet**
@@ -49,18 +49,20 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
    step. Write a remark behind it, or delete the line.
 - [ ] 7. Back in this task, drag the mouse over the text of two steps. You see: the text is marked, and
    nothing is ticked. Press `Ctrl+C`, then `Ctrl+V` in a chat. You see: the text. Delete it there.
+- [ ] 8. Look at the chat list. You see: no branch names, and "Idle" or "Asks you" starts the second line of a row.
+   Press `Ctrl+1` and click the branch under the status at the right. You see: a green tick and "Copied".
 
 **Part C. Fleet is the only chat list**
 
-- [ ] 8. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
+- [ ] 9. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
    You see: the number at the chat.
-- [ ] 9. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
-- [ ] 10. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
+- [ ] 10. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
+- [ ] 11. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
    starts, and WinCraft shows no list of its own.
 
 **Report:** "120 done", or the step that looked wrong and what you saw.
 
-**Done when:** steps 3 to 10 work.
+**Done when:** steps 3 to 11 work.
 
 <details><summary>Why and history</summary>
 
