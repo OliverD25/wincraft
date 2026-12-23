@@ -16,6 +16,7 @@ mod agent;
 mod chats;
 mod numbers;
 mod projects;
+mod roadmap;
 mod spaces;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -181,6 +182,10 @@ pub(super) fn picture(name: &str, now: u64) -> (DeckUi, Arc<Engine>, [f32; 2]) {
     state.favorites.set(favorites);
     start(&mut state, view);
     state.tasks.set_projects(projects::parsed(two.is_some()));
+    if two.is_some() {
+        let (folder, loaded) = roadmap::loaded(now);
+        state.page.roadmap.set(&folder, Some(loaded));
+    }
     if view == View::Tasks {
         unfold_tasks(&mut state);
     }

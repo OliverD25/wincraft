@@ -31,6 +31,8 @@ pub enum Kind {
     /// Filled with the accent: what Enter or Space does.
     Main,
     Plain,
+    /// The accent as a line and as letters.
+    Accent,
     /// In the colour of what looks wrong.
     Wrong,
 }
@@ -68,6 +70,7 @@ impl<'a> Button<'a> {
         match self.kind {
             Kind::Main => tokens.window_bg,
             Kind::Plain => tokens.text_primary,
+            Kind::Accent => tokens.accent,
             Kind::Wrong => tokens.warning,
         }
     }
@@ -128,10 +131,10 @@ impl<'a> Button<'a> {
             if hovered {
                 painter.rect_filled(rect, radius, tokens.hover_bg);
             }
-            let line = if self.kind == Kind::Wrong {
-                tokens.warning
-            } else {
-                tokens.border
+            let line = match self.kind {
+                Kind::Wrong => tokens.warning,
+                Kind::Accent => tokens.accent,
+                _ => tokens.border,
             };
             let line = theme::line(ui.ctx(), line);
             painter.rect_stroke(rect, radius, line, StrokeKind::Inside);

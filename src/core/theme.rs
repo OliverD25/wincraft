@@ -277,7 +277,7 @@ pub fn with_alpha(colour: Color32, alpha: f32) -> Color32 {
 
 /// `amount` of the way from `from` to `to`, for the hover and pressed
 /// shades of an accent the design gives no value for.
-fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
+pub fn mix(from: Color32, to: Color32, amount: f32) -> Color32 {
     let channel =
         |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * amount).round() as u8;
     Color32::from_rgb(

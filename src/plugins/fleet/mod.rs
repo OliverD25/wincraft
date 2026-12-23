@@ -60,6 +60,7 @@ mod quick_number;
 mod quick_view;
 mod reading;
 mod reveal;
+mod roadmap;
 mod rows;
 mod scale;
 mod sections;

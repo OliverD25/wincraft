@@ -88,7 +88,7 @@ pub struct WalkUi {
     from_tab: Option<PathBuf>,
     /// The task that is open, by its project; a project not here shows its
     /// list.
-    pub(super) open: BTreeMap<PathBuf, u32>,
+    pub(in crate::plugins::fleet) open: BTreeMap<PathBuf, u32>,
     /// The task lies over the list of the Tasks tab.
     over: bool,
     /// Where the keys are; None for the place that is next.
@@ -232,9 +232,21 @@ pub(in crate::plugins::fleet) fn open(state: &mut DeckUi, path: &Path, number: u
     }
 }
 
+/// Opens the page at the list of a project's tasks.
+pub(in crate::plugins::fleet) fn open_list(state: &mut DeckUi, path: &Path) {
+    state.page.page = Page::Tasks;
+    state.page.focused = state.page.shown;
+    state.page.walk.open.remove(path);
+}
+
+/// The folder of the project that was opened on the Tasks tab.
+pub(in crate::plugins::fleet) fn tab_project(state: &DeckUi) -> Option<&Path> {
+    state.page.walk.from_tab.as_deref()
+}
+
 /// The project the page is about: opened on the tab, else the picked
 /// chat's.
-fn project(state: &DeckUi) -> Option<Project> {
+pub(in crate::plugins::fleet) fn project(state: &DeckUi) -> Option<Project> {
     if let Some(path) = &state.page.walk.from_tab {
         let mut all = state.tasks.projects.iter().flat_map(|all| all.iter());
         return all.find(|project| project.path == *path).cloned();

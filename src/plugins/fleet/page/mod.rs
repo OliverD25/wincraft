@@ -1,8 +1,9 @@
 //! The right part of Fleet's window: the page of the picked chat (design
 //! section 27, layout C, "work first"). A title, a row of page names, and
-//! under it the page: Stats about the chat, or Tasks with the tasks of its
-//! project. It follows the chat picked last, also while a group
-//! or another tab is picked, and never the mouse.
+//! under it the page: Stats about the chat, Tasks with the tasks of its
+//! project, or Roadmap with the map of the project (`roadmap`), which only
+//! a project with a roadmap has. It follows the chat picked last, also while
+//! a group or another tab is picked, and never the mouse.
 //!
 //! What the list knows shows at once. The rest is read from the chat's
 //! file by its agent (`deck_engine::agent::session`), in the background and
@@ -50,6 +51,7 @@ use super::model::{Chat, Mark};
 use super::news::draw::Badge;
 use super::news::Tab;
 use super::projects;
+use super::roadmap;
 use super::rows::Look;
 use super::scale::Tips;
 use super::window::{DeckUi, Pick};
@@ -79,7 +81,7 @@ const NUMBERS_PAD: f32 = 20.0;
 
 /// "4 of 9" and "Reported 21:52" at a task, also on the Tasks tab.
 pub(super) use walk::words::reported;
-pub(super) use words::of as through;
+pub(super) use words::{minutes as time, of as through};
 
 /// The pages of the right part, in the order of their names.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -87,13 +89,35 @@ pub(super) enum Page {
     #[default]
     Stats,
     Tasks,
+    Roadmap,
 }
 
 /// The pages with their names and tooltips.
-const PAGES: [(Page, &str, &str); 2] = [
+const PAGES: [(Page, &str, &str); 3] = [
     (Page::Stats, words::STATS, words::STATS_TIP),
     (Page::Tasks, words::TASKS, words::TASKS_TIP),
+    (
+        Page::Roadmap,
+        roadmap::words::ROADMAP,
+        roadmap::words::ROADMAP_TIP,
+    ),
 ];
+
+/// The pages the shown project has.
+fn pages(state: &DeckUi) -> impl Iterator<Item = (Page, &'static str, &'static str)> {
+    let has = roadmap::has(state) == Some(true);
+    let mut pages = PAGES.into_iter();
+    std::iter::from_fn(move || pages.find(|(page, ..)| has || *page != Page::Roadmap))
+}
+
+/// The page that shows: Stats in place of the picked Roadmap while the
+/// project has none.
+pub(super) fn on(state: &DeckUi) -> Page {
+    match state.page.page {
+        Page::Roadmap if roadmap::has(state) == Some(false) => Page::Stats,
+        page => page,
+    }
+}
 
 /// What the keyboard stops on in the right part.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -126,11 +150,12 @@ pub struct PageUi {
     pub shown: bool,
     /// The right part has the keyboard.
     pub focused: bool,
-    /// Ctrl+2 asked for the Tasks page while the right part did not show:
-    /// when, in the window's own time.
+    /// Ctrl+2 or Ctrl+4 asked for its page while the right part did not
+    /// show: when, in the window's own time.
     pub(super) coming: Option<f64>,
     pub(super) page: Page,
     pub(super) walk: walk::WalkUi,
+    pub(super) roadmap: roadmap::RoadmapUi,
     /// The chat picked last, and when, in the window's own time.
     pub(super) chat: Option<String>,
     picked_at: f64,
@@ -164,6 +189,7 @@ impl PageUi {
         self.shown = false;
         self.focused = false;
         self.walk.stop_typing();
+        self.roadmap.let_go();
         self.book = None;
         self.looked = false;
     }
@@ -259,11 +285,18 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         vec2(full.width(), NAMES),
     );
     let below = Rect::from_min_max(pos2(full.left(), names.bottom()), full.max);
-    let on_tasks = state.page.page == Page::Tasks;
-    if let Some(project) = walk::title(state).filter(|_| on_tasks) {
+    let rested = at - state.page.picked_at >= RESTS;
+    if !rested {
+        ui.ctx()
+            .request_repaint_after(Duration::from_secs_f64(RESTS));
+    }
+    let full_map = state.page.page == Page::Roadmap;
+    roadmap::follow(ui, state, full_map, rested);
+    let page = on(state);
+    if let Some(project) = walk::title(state).filter(|_| page != Page::Stats) {
         title(ui, full, &project, None, look);
         names_of_pages(ui, names, state, look.tokens);
-        return walk::show(ui, below, look, state, to_host);
+        return of_project(ui, below, page, look, state, to_host);
     }
     let Some(chat) = shown_chat(state) else {
         state.page.controls.clear();
@@ -277,10 +310,10 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         }
         return;
     };
-    if on_tasks {
+    if page != Page::Stats {
         title(ui, full, &chat.title, Some(chat.mark), look);
         names_of_pages(ui, names, state, look.tokens);
-        return walk::show(ui, below, look, state, to_host);
+        return of_project(ui, below, page, look, state, to_host);
     }
     let view = view_of(ui, &chat, look, state, at);
     title(ui, full, &view.title, Some(view.mark), look);
@@ -290,6 +323,22 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     if let Some(act) = act {
         perform(act, &chat, &view, state, to_host);
         ui.ctx().request_repaint();
+    }
+}
+
+/// A page that is about the project, not about the chat.
+fn of_project(
+    ui: &mut Ui,
+    below: Rect,
+    page: Page,
+    look: &Look,
+    state: &mut DeckUi,
+    to_host: &HostChannel,
+) {
+    if page == Page::Roadmap {
+        roadmap::show(ui, below, look, state);
+    } else {
+        walk::show(ui, below, look, state, to_host);
     }
 }
 
@@ -314,7 +363,7 @@ fn turn_to(state: &mut DeckUi, page: Page) {
 }
 
 /// The chat the page is about; None when none was picked, or it is gone.
-fn shown_chat(state: &DeckUi) -> Option<Chat> {
+pub(super) fn shown_chat(state: &DeckUi) -> Option<Chat> {
     let id = state.page.chat.as_ref()?;
     state.chats.iter().find(|chat| &chat.id == id).cloned()
 }
@@ -400,8 +449,9 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     );
     let ready = walk::ready(state);
     let mut x = strip.left() + NAMES_PAD;
-    for (at, name, tip) in PAGES {
-        let on = state.page.page == at;
+    let (shown, pages) = (on(state), pages(state).collect::<Vec<_>>());
+    for (at, name, tip) in pages {
+        let on = shown == at;
         let (font, colour) = if on {
             (theme::semibold(NAME), tokens.text_primary)
         } else {
@@ -420,8 +470,9 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
             .tip(tip);
         if response.clicked() {
             turn_to(state, at);
-            // A click on Tasks gives it the keyboard, as one in the page.
-            state.page.focused = at == Page::Tasks;
+            // A click on Tasks or Roadmap gives it the keyboard, as one in
+            // the page.
+            state.page.focused = at != Page::Stats;
             ui.ctx().request_repaint();
         }
         if on {
@@ -444,7 +495,7 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
 }
 
 /// Words in the middle of an empty page.
-fn middle(ui: &Ui, full: Rect, words: &str, tokens: &Tokens) {
+pub(super) fn middle(ui: &Ui, full: Rect, words: &str, tokens: &Tokens) {
     let mut job = text::job(
         words,
         theme::regular(NAME),

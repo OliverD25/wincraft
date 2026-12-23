@@ -129,7 +129,7 @@ pub fn right_part_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
         || !state.page.shown && page_asked(ui, state, menu_was_open).is_some()
 }
 
-/// Ctrl+1 or Ctrl+2 this frame: a page of the right part. Not while a field
+/// Ctrl+1, Ctrl+2 or Ctrl+4 this frame: a page of the right part. Not while a field
 /// has the keyboard, and a key held down counts once.
 pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> {
     if busy(ui, state, menu_was_open) || ui.ctx().text_edit_focused() {
@@ -142,7 +142,11 @@ pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> 
         };
         ui.ctx().input(|i| i.events.iter().any(is))
     };
-    let pages = [(Key::Num1, Page::Stats), (Key::Num2, Page::Tasks)];
+    let pages = [
+        (Key::Num1, Page::Stats),
+        (Key::Num2, Page::Tasks),
+        (Key::Num4, Page::Roadmap),
+    ];
     pages
         .into_iter()
         .find(|(key, _)| pressed(*key))

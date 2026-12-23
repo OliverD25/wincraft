@@ -601,3 +601,17 @@ fn the_mouse_says_what_it_can_do() {
     let title = at_right(&deck.settle(), COLOURS).center();
     assert_eq!(deck.rest(title, 1).cursor, CursorIcon::PointingHand);
 }
+
+#[test]
+fn the_words_of_the_page_roadmap_are_marked_and_no_stage_is_picked() {
+    let mut deck = scene("task", 100);
+    deck.state.page.page = Page::Roadmap;
+    let (from, to) = ("Risky steps ask you", "They wait for your yes.");
+    mark(&mut deck, from, to);
+    assert_eq!(copied(&mut deck), format!("{from}\n{to}"));
+    let painted = deck.settle();
+    assert!(painted.has("the stage you are at"), "a drag is no click");
+    let at = at_right(&painted, from).center();
+    deck.click(at);
+    assert!(deck.settle().has("the stage you picked"));
+}

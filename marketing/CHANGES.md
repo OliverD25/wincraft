@@ -144,6 +144,7 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-24 | claude-deck | the speech bubble at a task puts the cursor into the chat's text box, so Ctrl+V pastes the line at once | 97d02dd6 | open
 - 2026-12-24 | claude-deck | your ticks stay in the task list of a folder with an open chat, never in a helper's temporary work folder | eead51b4 | open
 - 2026-12-24 | claude-deck | in a window wide enough the tabs stand in the title bar, so the list starts higher; a narrow window keeps two rows | 38d87ca1 | open
-- 2026-12-24 | claude-deck | more chats fit in the list: lower group names, Cold chats and Add a chat share a line, and all servers share a line ("home1 · 9 jobs   home2 · 3"); the details are in the hover text | d11ad87c | open
+- 2026-12-24 | claude-deck | more chats fit in the list: lower group names, Cold chats and Add a chat share a line, and all servers share a line ("home1 Â· 9 jobs   home2 Â· 3"); the details are in the hover text | d11ad87c | open
 - 2026-12-24 | claude-deck | new switch One line for each chat (the gear, View; off by default): the text stands after the name, so a list of 24 chats is 730 px high instead of 1018; it can get a hotkey | e44b75b5 | open
 - 2026-12-24 | claude-deck | the page Stats has a link Open the desk for a project with a Notion board (.claude/notion-desk.json); it opens in the browser, and Fleet itself never contacts Notion | 49d06363 | open
+- 2026-12-24 | claude-deck | a page Roadmap at the right (Ctrl+4) for a project with docs/roadmap.md: its goal, its stages as a map with You are here, the points of a stage, and what the agents and you have to do now; drawn from the project's own files, which are only read | 239f63e6 | open

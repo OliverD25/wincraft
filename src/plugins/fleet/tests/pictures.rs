@@ -23,7 +23,11 @@ use crate::plugins::fleet::{demo, mini};
 use crate::plugins::fleet::{quick, quick_view};
 use crate::plugins::fleet::{MarkStyle, Settings};
 
-pub(super) fn deck(scene: &str, mode: ThemeChoice, size: Option<[f32; 2]>) -> Deck {
+pub(in crate::plugins::fleet) fn deck(
+    scene: &str,
+    mode: ThemeChoice,
+    size: Option<[f32; 2]>,
+) -> Deck {
     let now = now_ms();
     let (state, engine, own) = demo::picture(scene, now);
     let mut deck = Deck::new(Vec::new(), Settings::default());
@@ -420,7 +424,7 @@ fn word(mode: ThemeChoice) -> &'static str {
 }
 
 /// Saves the scene under `target/shots/<folder>`.
-pub(super) fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
+pub(in crate::plugins::fleet) fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
     let [width, height] = [deck.screen.size.x, deck.screen.size.y];
     let name = format!(
         "target/shots/{folder}/{scene}-{width}x{height}-{}.png",

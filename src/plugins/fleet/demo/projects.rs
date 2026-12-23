@@ -189,6 +189,9 @@ pub fn roots(more: bool) -> Vec<String> {
             let _ = std::fs::write(&file, text(&tasks));
         }
     }
+    if more {
+        super::roadmap::write(&root.join(super::roadmap::PROJECT));
+    }
     vec![root.to_string_lossy().into_owned()]
 }
 

@@ -205,8 +205,8 @@ How WinCraft tells each status:
   does nothing. Forks and chats without a number use the arrows, `Home`,
   `End` and the search.
 - `Ctrl+2` opens the page **Tasks** at the right and gives it the keyboard;
-  again, and it goes back to **Stats** and to the list. `Ctrl+1` opens
-  **Stats**. See "The picked chat at the right".
+  again, and it goes back to **Stats** and to the list. `Ctrl+4` does the
+  same with **Roadmap**. `Ctrl+1` opens **Stats**. See "The picked chat at the right".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -921,7 +921,8 @@ click only shows the chat, everywhere. `Ctrl+E` or the header button hides
 the right part, `F6` goes to the other part, and the line between them can be
 dragged.
 
-It has two pages, **Stats** (`Ctrl+1`) and **Tasks** (`Ctrl+2`). The keys work
+It has the pages **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`) and, for a project
+that has a `docs/roadmap.md`, **Roadmap** (`Ctrl+4`). The keys work
 from anywhere in the window; with the keyboard in the page `←` and `→` change
 them too. The page
 you pick stays while you pick other chats.
@@ -988,6 +989,34 @@ so you never lose the step you are on.
 - A decision shows its options; a task without steps has **Mark as done**.
 - `N` and `P` go to the next task and the one before, `Esc` goes one step
   back.
+
+### The Roadmap page
+
+The page **Roadmap** shows where the picked chat's project stands. WinCraft
+Chats draws it from the project's own files and never writes to them:
+
+- `docs/roadmap.md`: the stages, as cards in a row for each track, with
+  "You are here" on the one of now. A click on a card shows its points under
+  the map. A stage is a heading such as `## Stage 4: Orders`, with a
+  `Status:` line (done, current, planned, draft or dropped) and a list under
+  `Done when:`. The version is the last one in `docs/roadmap-history.md`.
+- `docs/goal-plans/`: the active goal plan, as a ring with the part of its
+  tasks that is done.
+- `docs/agents-tasks-queue.md` and `docs/agents-tasks-log/`: what the agents
+  can take, what they hold, and what they finished in the last seven days.
+  A click opens the file at the task.
+- `docs/my-tasks.md`: your own tasks. A click opens one on the page
+  **Tasks**.
+
+**Open the board** opens the roadmap's whiteboard in your browser, when the
+roadmap has a `Board:` line with a link to claude.ai. No other link is
+opened.
+
+The files are looked at every three seconds, and only while the page shows.
+A file that is not there leaves its part out. A part that cannot be read
+says so and has a button to open its file; the page never guesses a number.
+When the repository has worktrees, the copy with the latest `Updated:` date
+is shown.
 
 ## Updating the Fleet app
 
