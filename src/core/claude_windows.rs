@@ -3,6 +3,7 @@
 //! the host writes this list there (on `HostRequest::FleetRefresh`)
 //! and Fleet's window reads it on the UI thread.
 
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -55,6 +56,23 @@ pub fn shown(windows: &[ChatWindow], windowless: &[ChatWindow]) -> Vec<Shown> {
         .map(|chat| of(chat, Some(chat.hwnd.into())))
         .chain(windowless.iter().map(|chat| of(chat, None)))
         .collect()
+}
+
+/// Chats with no window whose last words Fleet shows now, by key.
+static ROWS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+/// Has the last words of these chats read, like those of the chats with a
+/// window.
+pub fn set_rows(ids: BTreeSet<String>) {
+    if let Ok(mut rows) = ROWS.lock() {
+        if *rows != ids {
+            *rows = ids;
+        }
+    }
+}
+
+pub fn is_row(id: &str) -> bool {
+    ROWS.lock().is_ok_and(|rows| rows.contains(id))
 }
 
 static LATEST: Mutex<Vec<ChatWindow>> = Mutex::new(Vec::new());

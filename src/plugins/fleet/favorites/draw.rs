@@ -27,7 +27,12 @@ pub const STAR: f32 = 11.0;
 /// The room a row's badge takes at its left, gap included; 0 for a row
 /// with no badge.
 pub fn lead(line: &ChatLine) -> f32 {
-    if line.badge.is_some() {
+    room(line.badge.is_some())
+}
+
+/// The same, for a line that is no chat's row.
+pub fn room(badge: bool) -> f32 {
+    if badge {
         BADGE + GAP
     } else {
         0.0

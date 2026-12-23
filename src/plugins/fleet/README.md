@@ -205,8 +205,9 @@ How WinCraft tells each status:
   does nothing. Forks and chats without a number use the arrows, `Home`,
   `End` and the search.
 - `Ctrl+2` opens the page **Tasks** at the right and gives it the keyboard;
-  again, and it goes back to **Stats** and to the list. `Ctrl+4` does the
-  same with **Roadmap**. `Ctrl+1` opens **Stats**. See "The picked chat at the right".
+  again, and it goes back to **Stats** and to the list. `Ctrl+3` does the
+  same with **Sessions**, and `Ctrl+4` with **Roadmap**. `Ctrl+1` opens
+  **Stats**. See "The picked chat at the right".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -429,6 +430,31 @@ no window.
 - Favorite and keep can both be on. **Hide this chat** still works on a kept
   chat. Terminal forks and grey stand-ins cannot be kept. Mini mode shows
   no bookmark.
+
+## Sub-sessions that are not in the list
+
+A sub-session is a chat that another chat started, or that was forked from
+one. With **Only open windows** on, one with no window is not in the list. So
+that you do not lose it, a thin line under its main chat says
+**3 more, not in WinCraft Chats**, and at the right "1 quiet for 6 days" when
+one is quiet for 3 days or more. A click opens the line: each session has a
+dashed row with its state, its text and the button **Add**, which does what
+**Always keep** does (so do `Enter` and `K` on a picked row).
+
+- They are in no count, in no news and on no card until you add them. One that
+  asks you or needs approval comes into the list by itself, as before.
+- A session stands under the nearest chat above it that is in the list.
+- **2 forgotten sub-sessions**, at the end of the list, has all that are quiet
+  for 3 days or more, also those whose main chat is not in the list. Each says
+  "From" and its main chat.
+- The page **Sessions** at the right shows the whole family of the picked
+  chat: those not in the list, those in it, the chats of the same project
+  folder with no link to it (the last 30 days, at most 20), the archived ones
+  and those you marked. `↑` `↓` pick one, `A` adds it, `Enter` opens it and
+  `N` marks it **Not needed**.
+- **Not needed** takes a session off these lines and into a folded part of the
+  page. Only WinCraft Chats remembers it: nothing is closed, archived or
+  deleted. **Take back** or `N` again undoes it, and so does adding the chat.
 
 ## Search
 
@@ -921,8 +947,10 @@ click only shows the chat, everywhere. `Ctrl+E` or the header button hides
 the right part, `F6` goes to the other part, and the line between them can be
 dragged.
 
-It has the pages **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`) and, for a project
-that has a `docs/roadmap.md`, **Roadmap** (`Ctrl+4`). The keys work
+Its pages are **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`), for a chat with
+sub-sessions or with other chats in its project folder **Sessions**
+(`Ctrl+3`; see "Sub-sessions that are not in the list"), and for a project
+that has a `docs/roadmap.md` **Roadmap** (`Ctrl+4`). The keys work
 from anywhere in the window; with the keyboard in the page `←` and `→` change
 them too. The page
 you pick stays while you pick other chats.

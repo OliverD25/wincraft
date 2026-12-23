@@ -19,6 +19,7 @@ mod drop;
 mod edges;
 mod edit;
 mod fade;
+mod family;
 pub mod favorites;
 mod fields;
 mod find;

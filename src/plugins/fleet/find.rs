@@ -123,6 +123,8 @@ fn view(state: &DeckUi, settings: &Settings) -> View {
         fold_cold: settings.fold_cold,
         hidden_open: false,
         add_open: false,
+        subs_open: true,
+        attic: Arc::clone(&state.family.attic),
         saved: unfolded(&state.saved),
         cold_ms: settings.cold_ms(),
         favorites: state.favorites.list.clone(),
@@ -196,7 +198,7 @@ pub fn matches(lines: &[Line]) -> Vec<Pick> {
                 Some(Pick::Chat(chat.chat.id.to_string()))
             }
             Line::Space(space) => projects::pick_of(space),
-            _ => None,
+            line => super::family::pick_of(line),
         })
         .collect()
 }

@@ -4,20 +4,21 @@
 //! scrolls on. Home and End go to the first and the last,
 //! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
 //! to the list. Left and Right go to the page beside it, and F5 reads the
-//! task lists again. Ctrl+1, Ctrl+2 and Ctrl+4 pick a page from anywhere in
-//! the window. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
-//! The Tasks page has keys of its own (`walk::keys`), and so has the page
-//! Roadmap (`roadmap::keys`).
+//! task lists again. Ctrl+1 to Ctrl+4 pick a page from anywhere in the
+//! window. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list. The
+//! pages Tasks, Sessions and Roadmap have keys of their own (`walk::keys`,
+//! `family::keys`, `roadmap::keys`).
 
 use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::family;
 use super::super::keys::{hide_pressed, step, Asked};
 use super::super::projects;
 use super::super::roadmap;
 use super::super::window::DeckUi;
-use super::{on, pages, walk, Control, Page};
+use super::{is_missing, on, pages, walk, Control, Page};
 
 /// How far a key scrolls, in points.
 pub(in crate::plugins::fleet) const LINE: f32 = 80.0;
@@ -51,8 +52,8 @@ pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
     page.scroll_to_control = true;
 }
 
-/// The mouse went down in the right part: the pages Tasks and Roadmap take
-/// the keyboard then, so their keys work right after a click.
+/// The mouse went down in the right part: a page with keys of its own
+/// takes the keyboard then, so its keys work right after a click.
 pub fn pressed(ui: &Ui, state: &mut DeckUi) {
     if on(state) != Page::Stats && !state.page.focused {
         go(ui, state, true);
@@ -60,10 +61,10 @@ pub fn pressed(ui: &Ui, state: &mut DeckUi) {
 }
 
 /// Ctrl+1: the Stats page, and the keyboard goes to the list. Ctrl+2 and
-/// Ctrl+4: the page Tasks or Roadmap gets the keyboard, and gives both back
-/// when it had it. A project with no roadmap has nothing at Ctrl+4.
+/// the other digits: that page gets the keyboard, and gives both back when
+/// it had it. A page that is not there for the chat does nothing.
 pub fn turn_by_number(ui: &Ui, state: &mut DeckUi, page: Page) {
-    if page == Page::Roadmap && state.page.shown && roadmap::has(state) == Some(false) {
+    if state.page.shown && is_missing(state, page) {
         return;
     }
     let has = state.page.shown && state.page.focused && on(state) == page;
@@ -77,8 +78,8 @@ pub fn turn_by_number(ui: &Ui, state: &mut DeckUi, page: Page) {
     ui.ctx().request_repaint();
 }
 
-/// The right part shows. It takes the keyboard when Ctrl+2 or Ctrl+4 asked
-/// for it a moment ago.
+/// The right part shows. It takes the keyboard when Ctrl and a digit asked for it a
+/// moment ago.
 pub fn arrived(ui: &Ui, state: &mut DeckUi) {
     let now = ui.input(|i| i.time);
     let asked = state.page.coming.take();
@@ -136,6 +137,10 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
     }
     if page == Page::Roadmap {
         roadmap::keys::keys(ui, state);
+        return asked;
+    }
+    if page == Page::Sessions {
+        family::keys::keys(ui, state, to_host);
         return asked;
     }
     if pressed(Key::F5) {

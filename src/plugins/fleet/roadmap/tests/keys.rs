@@ -58,11 +58,8 @@ fn ctrl_4_opens_the_page_and_again_goes_back() {
     assert_eq!(number(&mut deck, Key::Num2), (Page::Tasks, true));
     assert_eq!(number(&mut deck, Key::Num4), (Page::Roadmap, true));
     assert_eq!(number(&mut deck, Key::Num1), (Page::Stats, false));
-    assert_eq!(
-        number(&mut deck, Key::Num3),
-        (Page::Stats, false),
-        "kept free"
-    );
+    assert_eq!(number(&mut deck, Key::Num3), (Page::Sessions, true));
+    assert_eq!(number(&mut deck, Key::Num4), (Page::Roadmap, true));
 }
 
 #[test]
@@ -84,7 +81,7 @@ fn left_and_right_go_to_the_page_beside_it_and_esc_to_the_list() {
     deck.key(Key::ArrowRight);
     assert_eq!(on(&deck.state), Page::Roadmap, "the last one");
     deck.key(Key::ArrowLeft);
-    assert_eq!(on(&deck.state), Page::Tasks);
+    assert_eq!(on(&deck.state), Page::Sessions);
     deck.key(Key::ArrowRight);
     assert_eq!(on(&deck.state), Page::Roadmap);
     deck.settle();

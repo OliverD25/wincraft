@@ -50,6 +50,9 @@ fn words(lines: &[Line]) -> Vec<String> {
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Space(s) => format!("P {}", s.name()),
+            Line::Outside(o) => format!("> {}", o.chats),
+            Line::Forgotten(f) => format!("? {}", f.chats),
+            Line::Sub(s) => format!("- {}", s.line.chat.id),
         })
         .collect()
 }

@@ -4,9 +4,11 @@
 //! "Add a chat…" line at the end, where a click keeps one, so it moves up
 //! into its group. The header's counts follow the same rule.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
-use super::model::{Chat, ChatLine, Fold, Line, Mark};
+use super::arrange::hidden_chats;
+use super::model::{Chat, ChatLine, Fold, Line, Mark, View};
+use super::outside::newest;
 use super::tree::Tree;
 
 /// The line at the end of the list over the chats "Only open windows"
@@ -64,6 +66,40 @@ pub fn counts(
         .collect()
 }
 
+/// How the chats that are not hidden hang together in this view. `kept` are
+/// the chats marked "Always keep".
+pub(super) fn tree<'a>(
+    shown: &'a [Chat],
+    view: &View,
+    kept: &BTreeMap<String, String>,
+) -> Tree<'a> {
+    Tree::new(shown, |chat| {
+        let favorite = view.favorites.iter().any(|id| chat.id == *id);
+        let kept = favorite || kept.contains_key(chat.id.key());
+        listed(chat, view.only_open, kept)
+    })
+}
+
+/// The chats that are not hidden by the user.
+pub(super) fn not_hidden(chats: &[Chat], view: &View) -> Vec<Chat> {
+    let hidden = hidden_chats(chats, &view.saved.hidden);
+    let chats = chats.iter().enumerate();
+    chats
+        .filter(|(at, _)| !hidden.contains(at))
+        .map(|(_, chat)| chat.clone())
+        .collect()
+}
+
+/// The ids of the chats that have a row in the list, folded away or not.
+pub fn in_list(chats: &[Chat], view: &View) -> HashSet<String> {
+    let shown = not_hidden(chats, view);
+    let tree = tree(&shown, view, &view.saved.kept);
+    let kept = shown.iter().zip(&tree.kept);
+    kept.filter(|(_, kept)| **kept)
+        .map(|(chat, _)| chat.id.to_string())
+        .collect()
+}
+
 /// The chats of `tree` that are not shown, newest activity first. Forks in
 /// a terminal are left out: they cannot be kept.
 pub(super) fn not_shown<'a>(tree: &Tree<'a>) -> Vec<&'a Chat> {
@@ -74,10 +110,7 @@ pub(super) fn not_shown<'a>(tree: &Tree<'a>) -> Vec<&'a Chat> {
         .filter(|(at, chat)| !tree.kept[*at] && chat.terminal.is_none())
         .map(|(_, chat)| chat)
         .collect();
-    chats.sort_by(|a, b| {
-        let newest = |chat: &Chat| chat.since.unwrap_or(chat.created);
-        newest(b).cmp(&newest(a)).then_with(|| a.id.cmp(&b.id))
-    });
+    chats.sort_by(|a, b| newest(b).cmp(&newest(a)).then_with(|| a.id.cmp(&b.id)));
     chats
 }
 

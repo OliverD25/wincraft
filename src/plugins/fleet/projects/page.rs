@@ -37,7 +37,7 @@ const WIDEST: f32 = 640.0;
 fn key(state: &DeckUi) -> Option<String> {
     match &state.selected {
         Some(Pick::Space(key)) => Some(key.clone()),
-        Some(Pick::Chat(_)) => None,
+        Some(Pick::Chat(_) | Pick::Sub { .. }) => None,
         _ => state.projects.page.clone(),
     }
 }

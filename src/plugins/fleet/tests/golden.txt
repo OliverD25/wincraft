@@ -37,6 +37,7 @@ cold 1 | (5, 5) | open false
 == demo, open windows
 group Favorites | chats 3 | NeedsApproval | 3 min
   chat Add Stripe checkout to the cart | NeedsApproval | Waits for your OK to run a command | 3 min
+outside 1 | open false
   chat Choose the forecast storage | AsksYou | Which database should the weather-api use? | 1 min
   chat Fix the flaky forecast cache test | Working | Editing a file | 42 s
 add 9 | open false
@@ -79,5 +80,6 @@ cold 1 | (8, 8) | open false
 group shop | chats 3 | NeedsApproval | 3 min
   chat Deploy the site | NeedsApproval | Waits for your OK to run a command | 3 min
   chat Ask about the schema | AsksYou | Which database should it use? | 2 min
+outside 1 | open false
   chat Write the tests | Working | Editing a file | 4 min
 add 9 | open false

@@ -15,6 +15,7 @@ use crate::core::ui_bridge::HostChannel;
 
 use super::drop::{kinds, Placed};
 use super::edit;
+use super::family;
 use super::favorites;
 use super::hover;
 use super::keep;
@@ -152,18 +153,19 @@ pub(super) fn rows_of(
                 family = None;
                 cold = false;
             }
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => {
+            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => {
                 group = None;
                 family = None;
                 cold = matches!(line, Line::Cold(_));
             }
             Line::Chat(c) if c.depth == 0 => family = Some(&c.chat.id),
-            Line::Chat(_) | Line::Space(_) => {}
+            Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
         }
         let pick = match line {
             Line::Group(g) => Some(Pick::Group(g.key.clone())),
             Line::Chat(c) => Some(Pick::Chat(c.chat.id.to_string())),
             Line::Space(space) => projects::pick_of(space),
+            Line::Sub(_) => family::pick_of(line),
             _ => None,
         };
         menu_found |= pick.is_some() && pick == state.menu_for;
@@ -175,6 +177,9 @@ pub(super) fn rows_of(
             if at > 0 {
                 sections::group_rule(&painter, own, look.tokens);
             }
+        }
+        if matches!(line, Line::Forgotten(_)) && at > 0 {
+            sections::group_rule(&painter, own, look.tokens);
         }
         if !ui.is_rect_visible(rect) {
             end_hidden_rename(line, state);
@@ -208,6 +213,25 @@ pub(super) fn rows_of(
             }
             Line::Add(add) if beside => sections::add_beside(ui, &painter, rect, add, look, state),
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
+            Line::Outside(line) => family::outside(ui, &painter, rect, line, look, state),
+            Line::Forgotten(line) => family::forgotten(ui, &painter, rect, line, look, state),
+            Line::Sub(sub) => {
+                let (response, rests) = family::sub(ui, &painter, rect, sub, look, state);
+                let menu = Context {
+                    groups: &[],
+                    can_open: true,
+                    colour: &|colour| rows::colour_of(colour, look.tokens),
+                };
+                if let Some(pick) = pick {
+                    let choice = popup(&response, state, &pick, &family::ITEMS, &menu);
+                    choice
+                        .iter()
+                        .for_each(|choice| family::chosen(state, sub, choice, to_host));
+                }
+                if rests {
+                    resting = Some((rect, &sub.line.chat, None));
+                }
+            }
             Line::Space(space) => {
                 let response = projects::draw::row(ui, &painter, rect, space, look, state);
                 let menu = Context {

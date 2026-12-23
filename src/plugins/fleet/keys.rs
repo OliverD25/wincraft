@@ -15,7 +15,9 @@
 //! shows or hides the right part (`parts`), and
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
-//! Enter on one opens a terminal there.
+//! Enter on one opens a terminal there. On the line of the sub-sessions that
+//! are not in Fleet, Enter and Space open and fold it, and on one of them
+//! Enter or K adds it (`family`).
 
 use egui::{Key, Ui};
 use windows_sys::Win32::Foundation::HWND;
@@ -26,6 +28,7 @@ use crate::core::ui_bridge::HostChannel;
 
 use super::drop::{self, kinds, Placed};
 use super::edit;
+use super::family;
 use super::keep;
 use super::list::start_rename;
 use super::menu;
@@ -129,7 +132,7 @@ pub fn right_part_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
         || !state.page.shown && page_asked(ui, state, menu_was_open).is_some()
 }
 
-/// Ctrl+1, Ctrl+2 or Ctrl+4 this frame: a page of the right part. Not while a field
+/// Ctrl and a digit from 1 to 4 this frame: a page of the right part. Not while a field
 /// has the keyboard, and a key held down counts once.
 pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> {
     if busy(ui, state, menu_was_open) || ui.ctx().text_edit_focused() {
@@ -145,6 +148,7 @@ pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> 
     let pages = [
         (Key::Num1, Page::Stats),
         (Key::Num2, Page::Tasks),
+        (Key::Num3, Page::Sessions),
         (Key::Num4, Page::Roadmap),
     ];
     pages
@@ -168,6 +172,7 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
             Line::Cold(_) => Some(Pick::Cold),
             Line::Add(_) => Some(Pick::Add),
             Line::Space(space) => projects::pick_of(space),
+            Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::pick_of(line),
             Line::Hidden(_) => None,
         })
         .collect()
@@ -330,7 +335,17 @@ pub fn keys(
         }
         return asked;
     }
+    let own = family::Pressed {
+        enter: pressed.enter,
+        space: pressed.space,
+        keep: pressed.keep,
+        copy: pressed.copy,
+    };
+    if family::pressed(lines, state, &picked, &own, to_host) {
+        return asked;
+    }
     match picked {
+        Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => {}
         Pick::Cold => {
             if pressed.enter || pressed.space {
                 state.saved.cold_open = !state.saved.cold_open;
@@ -404,6 +419,9 @@ pub fn keys(
 /// Left folds the picked group or chat's forks, Right unfolds them; a line
 /// already that way stays.
 fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
+    if family::fold(state, picked, open) {
+        return;
+    }
     for line in lines {
         match (line, picked) {
             (Line::Group(g), Pick::Group(id)) if &g.key == id && g.folded == open => {
@@ -443,6 +461,7 @@ fn move_picked(lines: &[Line], state: &mut DeckUi, up: bool) {
         }
         Some(Pick::Group(id)) => projects::step_group(state, &id, up),
         Some(Pick::Cold | Pick::Add | Pick::Space(_)) | None => {}
+        Some(Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. }) => {}
     }
     state.scroll_to_selected = true;
 }

@@ -143,3 +143,59 @@ fn frame_cost_of_200_chats() {
         }
     }
 }
+
+/// 200 chats of the list with 60 sub-sessions that are not in it, three
+/// under every tenth chat: a frame, and building the lines. The middle one
+/// of 600.
+#[test]
+#[ignore]
+fn frame_cost_with_sub_sessions() {
+    let middle = |mut times: Vec<f64>| {
+        times.sort_by(f64::total_cmp);
+        times[times.len() / 2]
+    };
+    let folders = [r"E:\a\Alpha", r"E:\b\Beta", r"E:\c\Gamma", r"E:\d\Delta"];
+    let mut chats: Vec<Chat> = (0..200)
+        .map(|i| {
+            let mut c = chat(&format!("c{i}"), Some(folders[i % 4]), i as u64 + 1);
+            c.mark = [Mark::Working, Mark::DoneNotSeen, Mark::Idle(Age::Fresh)][i % 3];
+            c.window = Some((1000 + i as isize).into());
+            c.text = Some(format!("Reading the files of part {i}, then the tests"));
+            c
+        })
+        .collect();
+    chats.extend((0..60).map(|i| {
+        let mut c = fork(&format!("s{i}"), &format!("c{}", i / 3 * 10), 300);
+        c.since = Some(NOW - i as u64 * DAY_MS / 8);
+        c.text = Some(format!("Last: The answer of part {i}"));
+        c
+    }));
+    let settings = Settings {
+        only_open: true,
+        ..Settings::default()
+    };
+    for height in [1598.0, 7600.0] {
+        let mut deck = Deck::new(chats.clone(), settings.clone());
+        deck.screen = Screen::sized(ThemeChoice::Dark, egui::vec2(456.0, height));
+        deck.settle();
+        let frames = (0..600).map(|_| {
+            let began = std::time::Instant::now();
+            deck.frame(Vec::new());
+            began.elapsed().as_secs_f64() * 1000.0
+        });
+        let ms = middle(frames.collect());
+        println!("FRAME COST: {ms:.3} ms, 60 sub-sessions, {height} high");
+    }
+    let view = View {
+        only_open: true,
+        saved: arrange(&Saved::default(), &chats, NOW, DAY_MS),
+        ..View::default()
+    };
+    let built = (0..600).map(|_| {
+        let began = std::time::Instant::now();
+        let lines = lines(&chats, &Archived::new(), &view, NOW);
+        assert!(lines.len() > 200);
+        began.elapsed().as_secs_f64() * 1_000_000.0
+    });
+    println!("LINES: {:.0} us", middle(built.collect()));
+}

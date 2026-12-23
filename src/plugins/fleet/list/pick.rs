@@ -59,8 +59,10 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
     let saved = &mut state.saved;
     let id = match &act.pick {
         Pick::Chat(id) | Pick::Group(id) => id.clone(),
-        // A project's row has a menu of its own (`projects::chosen`).
+        // The row of a project or a sub-session has a menu of its own
+        // (`projects::chosen`, `family::chosen`).
         Pick::Cold | Pick::Add | Pick::Space(_) => return,
+        Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => return,
     };
     match act.choice {
         Choice::Open => keep::open_by(act.away, act.window, &id, &act.title, to_host),
@@ -76,6 +78,8 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Choice::QuickAt(at) => quick_number::put(&id, &act.title, act.window, at),
         Choice::RemoveQuick => quick_number::remove(&id),
         Choice::Hide(on) => edit::hide(saved, &id, on),
+        // Only a sub-session's menu has it.
+        Choice::NotNeeded => {}
         Choice::Copy => {
             if !clipboard::put_text(state.window as HWND, &act.title) {
                 log::warn!("Fleet: could not open the clipboard");

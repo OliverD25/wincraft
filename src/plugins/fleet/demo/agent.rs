@@ -49,6 +49,7 @@ impl Row {
                 branch: Some(self.branch.to_string()),
                 model: Some(self.model.to_string()),
                 parent: self.parent.map(ChatId::from),
+                started: false,
                 created: Some(now.saturating_sub(100 * HOUR) + at as u64 * HOUR),
                 archived: false,
                 last_activity: Some(since),

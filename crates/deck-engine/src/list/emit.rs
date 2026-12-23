@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use super::favorites::Badge;
 use super::model::{stand_in, Archived, Chat, ChatLine, Fold, Line, Mark};
+use super::outside::Outside;
 use super::tree::{Family, Tree};
 
 pub fn is_cold(chat: &Chat) -> bool {
@@ -66,6 +67,12 @@ pub(super) struct Emit<'a> {
     /// "Only open windows" is on: a chat without a window shows the
     /// "no window" sign.
     pub only_open: bool,
+    /// The sub-sessions that are not in the list, the chats whose line of
+    /// them is open, and whether every such line is.
+    pub outside: &'a Outside<'a>,
+    pub outside_open: &'a BTreeSet<String>,
+    pub subs_open: bool,
+    pub now: u64,
     pub lines: Vec<Line>,
     /// Chats already drawn, so a loop of forks cannot draw forever.
     pub drawn: HashSet<usize>,
@@ -117,6 +124,7 @@ impl Emit<'_> {
         })));
         if !folded {
             self.kids(&kids, 1, Vec::new());
+            self.outside_lines(&family.missing, 1, &[]);
         }
     }
 
@@ -131,7 +139,8 @@ impl Emit<'_> {
         if !self.drawn.insert(at) {
             return;
         }
-        let chat = &self.tree.chats[at];
+        let tree = self.tree;
+        let chat = &tree.chats[at];
         let kids: Vec<usize> = self
             .tree
             .kids(&chat.id)
@@ -177,12 +186,15 @@ impl Emit<'_> {
             last,
             fold,
         })));
-        if !kids.is_empty() && !folded {
-            let mut deeper = rails;
-            if depth > 0 {
-                deeper.push(!last);
-            }
-            self.kids(&kids, depth + 1, deeper);
+        // Folded forks take the line of the other sub-sessions with them.
+        if !kids.is_empty() && folded {
+            return;
         }
+        let mut deeper = rails;
+        if depth > 0 {
+            deeper.push(!last);
+        }
+        self.kids(&kids, depth + 1, deeper.clone());
+        self.outside_lines(chat.id.key(), depth + 1, &deeper);
     }
 }

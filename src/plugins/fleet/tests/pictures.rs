@@ -17,7 +17,7 @@ use crate::core::theme::Tokens;
 use crate::plugins::fleet::answer::card::{render, Look, View};
 use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
 use crate::plugins::fleet::news::Tab;
-use crate::plugins::fleet::page::walk;
+use crate::plugins::fleet::page::{walk, Page};
 use crate::plugins::fleet::window::{DeckUi, Pick};
 use crate::plugins::fleet::{demo, mini};
 use crate::plugins::fleet::{quick, quick_view};
@@ -584,4 +584,71 @@ fn more_rows_pictures() {
         let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
         screen.canvas.as_ref().expect("a canvas").save(&file);
     }
+}
+
+/// The design's section 32 as built: the sub-sessions that are not in Fleet,
+/// in the list and on the page Sessions.
+#[test]
+#[ignore]
+fn family_pictures() {
+    use super::family::drawn;
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let opened = ["shop".to_string()];
+    let deck = |mode, size: [f32; 2], right_part: bool, open: bool| {
+        let mut deck = drawn(size, right_part);
+        deck.screen = Screen::sized(mode, size.into());
+        if open {
+            deck.state.saved.outside_open = opened.clone().into();
+        }
+        if right_part {
+            let page = &mut deck.state.page;
+            (page.page, page.focused) = (Page::Sessions, true);
+            let (_, roadmap) = demo::roadmap::loaded(super::NOW);
+            page.roadmap.set(r"E:\code\Garden", Some(roadmap));
+        }
+        deck
+    };
+    let save = |scene, mode, deck| save("family", scene, mode, deck);
+    as_app(&crate::FLEET, || {
+        save("page", dark, deck(dark, [1463.0, 1598.0], true, true));
+        let mut folds = deck(light, [1463.0, 1598.0], true, false);
+        folds.state.selected = Some(Pick::Sub {
+            id: "search".into(),
+            forgotten: false,
+        });
+        folds.state.saved.outside_open = opened.clone().into();
+        folds.screen.canvas = Some(Canvas::new(1.0));
+        folds.settle();
+        folds.key(egui::Key::End);
+        folds.key(egui::Key::Enter);
+        folds.key(egui::Key::ArrowUp);
+        save("page-of-a-sub-session", light, folds);
+        save(
+            "narrow-page",
+            dark,
+            deck(dark, [900.0, 1000.0], true, false),
+        );
+        save("list", dark, deck(dark, [420.0, 560.0], false, false));
+        let mut open = deck(light, [420.0, 760.0], false, true);
+        open.state.saved.forgotten_open = true;
+        save("list-open", light, open);
+        let mut one_line = deck(dark, [456.0, 560.0], false, true);
+        one_line.settings.one_line = true;
+        one_line.state.saved.forgotten_open = true;
+        one_line.state.selected = Some(Pick::Sub {
+            id: "feed".into(),
+            forgotten: false,
+        });
+        save("one-line", dark, one_line);
+        let mut large = deck(dark, [680.0, 1060.0], false, true);
+        large.settings.list_text = 150;
+        large.state.saved.forgotten_open = true;
+        save("text-150", dark, large);
+        let mut large = deck(light, [1463.0, 1598.0], true, true);
+        large.settings.page_text = 150;
+        save("page-150", light, large);
+        let mut largest = deck(dark, [800.0, 700.0], true, false);
+        largest.settings.page_text = 200;
+        save("page-200-narrow", dark, largest);
+    });
 }

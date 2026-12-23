@@ -31,8 +31,8 @@ pub const END_GAP: f32 = 6.0;
 pub const GROUP_NAME: f32 = 14.0;
 const COLD_NAME: f32 = 13.0;
 const COUNT: f32 = 12.0;
-const PAD: f32 = 10.0;
-const PART_GAP: f32 = 7.0;
+pub(super) const PAD: f32 = 10.0;
+pub(super) const PART_GAP: f32 = 7.0;
 
 pub const COLD_TITLE: &str = "Cold chats";
 
@@ -69,7 +69,12 @@ pub fn shelf(painter: &Painter, top: Rect, bottom: f32, tokens: &Tokens) {
 }
 
 /// What a line stands on that can be picked and clicked.
-fn ground(painter: &Painter, rect: Rect, (hovered, selected): (bool, bool), tokens: &Tokens) {
+pub(super) fn ground(
+    painter: &Painter,
+    rect: Rect,
+    (hovered, selected): (bool, bool),
+    tokens: &Tokens,
+) {
     if selected {
         painter.rect_filled(rect, 0.0, tokens.selection_bg);
         painter.rect_stroke(
@@ -145,7 +150,7 @@ pub(super) fn cold_bottom(
         .iter()
         .enumerate()
         .skip(at + 1)
-        .take_while(|(_, line)| matches!(line, Line::Chat(_)))
+        .take_while(|(_, line)| matches!(line, Line::Chat(_) | Line::Outside(_) | Line::Sub(_)))
         .map(|(index, line)| height_of(index, line))
         .sum::<f32>()
 }

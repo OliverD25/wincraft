@@ -11,6 +11,7 @@ use crate::engine::Engine;
 use crate::list::arrange::arrange;
 use crate::list::chat::{Archived, Chat};
 use crate::list::keep;
+use crate::list::outside::Attic;
 use crate::list::status::{refine, Seen};
 use crate::list::store::Saved;
 
@@ -59,6 +60,8 @@ pub struct Snapshot {
     pub chats: Vec<Chat>,
     /// The titles of archived chats that forks hang under.
     pub archived: Archived,
+    /// The archived chats that came from another chat.
+    pub attic: Attic,
     pub saved: Saved,
 }
 
@@ -115,6 +118,7 @@ impl Engine {
             known,
             chats,
             archived,
+            attic: self.attic(),
             saved,
         }
     }

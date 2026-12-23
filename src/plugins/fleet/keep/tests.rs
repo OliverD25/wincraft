@@ -66,9 +66,9 @@ fn split(lines: &[Line]) -> (Vec<String>, Vec<String>) {
     for line in lines {
         match line {
             Line::Cold(_) => in_cold = true,
-            Line::Group(_) | Line::Hidden(_) | Line::Add(_) | Line::Space(_) => in_cold = false,
             Line::Chat(chat) if in_cold => cold.push(chat.chat.id.to_string()),
             Line::Chat(chat) => warm.push(chat.chat.id.to_string()),
+            _ => in_cold = false,
         }
     }
     (warm, cold)

@@ -149,6 +149,7 @@ pub fn refresh(state: &mut DeckUi, known: &[AgentChat], engine: &Engine, now: u6
             known,
             chats: &state.chats,
             hidden,
+            left_out: &state.family.left_out,
             seen: &state.seen,
             more: on_servers.collect(),
             marks: state.news.marks.as_ref().unwrap_or(&Marks::default()),

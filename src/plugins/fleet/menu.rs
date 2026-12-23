@@ -83,6 +83,8 @@ pub enum Item {
     RemoveQuickLetter,
     Hide,
     Show,
+    /// Takes a sub-session off the lines of those not in Fleet (`family`).
+    NotNeeded,
     Copy,
     RenameChat,
     Fork,
@@ -130,6 +132,7 @@ pub enum Choice {
     QuickAt(Option<usize>),
     RemoveQuick,
     Hide(bool),
+    NotNeeded,
     Copy,
     /// The chat's name, changed in the Claude app too.
     RenameChat,
@@ -458,6 +461,10 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::RemoveQuickLetter => Some(plain(ui, REMOVE_LETTER, "", Choice::RemoveQuick)),
             Item::Hide => Some(plain(ui, HIDE, "", Choice::Hide(true))),
             Item::Show => Some(plain(ui, SHOW, "", Choice::Hide(false))),
+            Item::NotNeeded => {
+                let label = super::family::words::NOT_NEEDED;
+                Some(plain(ui, label, "", Choice::NotNeeded))
+            }
             Item::Copy => Some(plain(ui, COPY, "Ctrl+C", Choice::Copy)),
             Item::RenameChat => Some(plain(ui, RENAME_CHAT, "F2", Choice::RenameChat)),
             Item::Fork => Some(plain(ui, FORK, "", Choice::Fork)),

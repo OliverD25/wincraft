@@ -18,6 +18,7 @@ use crate::ui::widgets::text;
 
 use super::by_agent::Names;
 use super::context;
+use super::family;
 use super::favorites;
 use super::find;
 use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_label};
@@ -104,15 +105,16 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
         Line::Cold(_) if first => END_LINE,
         Line::Cold(_) => END_LINE + END_GAP,
         Line::Hidden(_) | Line::Add(_) => FOLD_LINE + FOLD_GAP,
+        Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::height(line, first, two),
     }
 }
 
 /// The part of a line's rect that is drawn, without its gap above.
 pub fn body(line: &Line, rect: Rect) -> Rect {
     let high = match line {
-        Line::Chat(_) | Line::Space(_) => return rect,
+        Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => return rect,
         Line::Group(_) => HEADER,
-        Line::Cold(_) => END_LINE,
+        Line::Cold(_) | Line::Forgotten(_) => END_LINE,
         Line::Hidden(_) | Line::Add(_) => FOLD_LINE,
     };
     rect.with_min_y(rect.bottom() - high)
@@ -183,6 +185,11 @@ fn beside_name(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<
     job.filter(|_| settings.text_beside())
 }
 
+/// How far from a row's left end the mark of a chat at this depth stands.
+pub(super) fn mark_left(depth: usize) -> f32 {
+    PAD_LEFT + indent(depth) + CHEVRON + GAP
+}
+
 fn indent(depth: usize) -> f32 {
     if depth == 0 {
         0.0
@@ -230,19 +237,29 @@ pub(super) fn put(painter: &Painter, left: f32, middle: f32, galley: Arc<Galley>
     size.x
 }
 
+/// Where the tree line of a level is.
+fn rail(row: Rect, level: usize) -> f32 {
+    (row.left() + PAD_LEFT + LEVEL * level as f32 + 6.0).round() + 0.5
+}
+
+/// The tree lines that go on past a row.
+pub(super) fn rails(painter: &Painter, row: Rect, rails: &[bool], colour: Color32) {
+    let stroke = Stroke::new(1.0, colour);
+    for (level, goes_on) in rails.iter().enumerate() {
+        if *goes_on {
+            painter.vline(rail(row, level), row.y_range(), stroke);
+        }
+    }
+}
+
 /// The tree lines in front of a fork, as in a file tree.
 fn tree_lines(painter: &Painter, row: Rect, line: &ChatLine, colour: Color32) {
     if line.depth == 0 {
         return;
     }
     let stroke = Stroke::new(1.0, colour);
-    let left = row.left() + PAD_LEFT;
-    let x = |level: usize| (left + LEVEL * level as f32 + 6.0).round() + 0.5;
-    for (level, goes_on) in line.rails.iter().enumerate() {
-        if *goes_on {
-            painter.vline(x(level), row.y_range(), stroke);
-        }
-    }
+    rails(painter, row, &line.rails, colour);
+    let x = |level: usize| rail(row, level);
     let own = line.depth - 1;
     let elbow = row.top() + ELBOW;
     let bottom = if line.last { elbow } else { row.bottom() };

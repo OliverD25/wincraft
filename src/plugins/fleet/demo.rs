@@ -16,7 +16,7 @@ mod agent;
 mod chats;
 mod numbers;
 mod projects;
-mod roadmap;
+pub mod roadmap;
 mod spaces;
 
 use std::sync::atomic::{AtomicBool, Ordering};

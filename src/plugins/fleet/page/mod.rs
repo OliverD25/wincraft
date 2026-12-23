@@ -37,7 +37,9 @@ use std::time::Duration;
 use deck_engine::agent::session::{SessionBook, SessionStats};
 use deck_engine::chats::ChatId;
 use deck_engine::engine::Engine;
-use egui::{pos2, vec2, Color32, CursorIcon, Margin, Rect, ScrollArea, Sense, Ui, UiBuilder};
+use egui::{
+    pos2, vec2, Color32, CursorIcon, Galley, Margin, Rect, ScrollArea, Sense, Ui, UiBuilder,
+};
 
 use crate::core::agents;
 use crate::core::claude_app;
@@ -45,6 +47,7 @@ use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
+use super::family;
 use super::keep;
 use super::marks;
 use super::model::{Chat, Mark};
@@ -75,6 +78,8 @@ const NAMES: f32 = 30.0;
 const NAMES_PAD: f32 = 14.0;
 const NAME_PAD: f32 = 10.0;
 const NAME: f32 = 13.0;
+const NAME_PAD_LEAST: f32 = 2.0;
+const NAME_GAP: f32 = 2.0;
 const BADGE_GAP: f32 = 6.0;
 const PAD: f32 = 24.0;
 const NUMBERS_PAD: f32 = 20.0;
@@ -89,13 +94,15 @@ pub(super) enum Page {
     #[default]
     Stats,
     Tasks,
+    Sessions,
     Roadmap,
 }
 
 /// The pages with their names and tooltips.
-const PAGES: [(Page, &str, &str); 3] = [
+const PAGES: [(Page, &str, &str); 4] = [
     (Page::Stats, words::STATS, words::STATS_TIP),
     (Page::Tasks, words::TASKS, words::TASKS_TIP),
+    (Page::Sessions, family::words::PAGE, family::words::PAGE_TIP),
     (
         Page::Roadmap,
         roadmap::words::ROADMAP,
@@ -103,19 +110,34 @@ const PAGES: [(Page, &str, &str); 3] = [
     ),
 ];
 
-/// The pages the shown project has.
-fn pages(state: &DeckUi) -> impl Iterator<Item = (Page, &'static str, &'static str)> {
-    let has = roadmap::has(state) == Some(true);
-    let mut pages = PAGES.into_iter();
-    std::iter::from_fn(move || pages.find(|(page, ..)| has || *page != Page::Roadmap))
+/// Whether it is known that the shown chat has no such page.
+fn is_missing(state: &DeckUi, page: Page) -> bool {
+    match page {
+        Page::Stats | Page::Tasks => false,
+        Page::Sessions => !family::has_page(state),
+        Page::Roadmap => roadmap::has(state) == Some(false),
+    }
 }
 
-/// The page that shows: Stats in place of the picked Roadmap while the
-/// project has none.
+/// The pages the shown chat has, in the order of their names. The Roadmap
+/// comes when its file was found.
+fn pages(state: &DeckUi) -> impl Iterator<Item = (Page, &'static str, &'static str)> {
+    let sessions = family::has_page(state);
+    let roadmap = roadmap::has(state) == Some(true);
+    PAGES.into_iter().filter(move |(page, ..)| match page {
+        Page::Stats | Page::Tasks => true,
+        Page::Sessions => sessions,
+        Page::Roadmap => roadmap,
+    })
+}
+
+/// The page that shows: Stats in place of a picked page that is not there.
 pub(super) fn on(state: &DeckUi) -> Page {
-    match state.page.page {
-        Page::Roadmap if roadmap::has(state) == Some(false) => Page::Stats,
-        page => page,
+    let picked = state.page.page;
+    if is_missing(state, picked) {
+        Page::Stats
+    } else {
+        picked
     }
 }
 
@@ -196,7 +218,7 @@ impl PageUi {
 
     /// Takes the pick of the list, and what a server chat is called.
     fn follow(&mut self, picked: Option<&Pick>, server: Option<&super::servers::Target>, at: f64) {
-        let Some(Pick::Chat(id)) = picked else {
+        let Some(Pick::Chat(id) | Pick::Sub { id, .. }) = picked else {
             return;
         };
         if let Some(target) = server {
@@ -292,13 +314,19 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     }
     let full_map = state.page.page == Page::Roadmap;
     roadmap::follow(ui, state, full_map, rested);
+    let chat = shown_chat(state);
+    family::follow(state, chat.as_ref(), look);
     let page = on(state);
-    if let Some(project) = walk::title(state).filter(|_| page != Page::Stats) {
+    if page != Page::Sessions {
+        family::page_gone(state);
+    }
+    let of_a_project = matches!(page, Page::Tasks | Page::Roadmap);
+    if let Some(project) = walk::title(state).filter(|_| of_a_project) {
         title(ui, full, &project, None, look);
         names_of_pages(ui, names, state, look.tokens);
         return of_project(ui, below, page, look, state, to_host);
     }
-    let Some(chat) = shown_chat(state) else {
+    let Some(chat) = chat else {
         state.page.controls.clear();
         let id = state.page.chat.as_ref();
         match state.page.away.as_ref().filter(|away| Some(&away.id) == id) {
@@ -335,10 +363,10 @@ fn of_project(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
-    if page == Page::Roadmap {
-        roadmap::show(ui, below, look, state);
-    } else {
-        walk::show(ui, below, look, state, to_host);
+    match page {
+        Page::Roadmap => roadmap::show(ui, below, look, state),
+        Page::Sessions => family::page::show(ui, below, look, state, to_host),
+        Page::Stats | Page::Tasks => walk::show(ui, below, look, state, to_host),
     }
 }
 
@@ -347,17 +375,18 @@ fn clicked_chat(ui: &Ui, state: &DeckUi) -> bool {
     let chats = matches!(state.news.tab, Tab::Chats | Tab::Waits);
     let rows = state.parts.rows();
     chats
-        && matches!(state.selected, Some(Pick::Chat(_)))
+        && matches!(state.selected, Some(Pick::Chat(_) | Pick::Sub { .. }))
         && ui.input(|i| {
             i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|at| rows.contains(at))
         })
 }
 
-/// Turns to a page. The Stats page is about the picked chat, so a project
-/// opened on the Tasks tab is left then.
+/// Turns to a page. Stats and Sessions are about the picked chat, so a
+/// project opened on the Tasks tab is left then.
 fn turn_to(state: &mut DeckUi, page: Page) {
     state.page.page = page;
-    if page == Page::Stats && shown_chat(state).is_some() {
+    let of_a_chat = matches!(page, Page::Stats | Page::Sessions);
+    if of_a_chat && shown_chat(state).is_some() {
         state.page.walk.follow_chat();
     }
 }
@@ -439,7 +468,8 @@ fn title(ui: &Ui, full: Rect, name: &str, mark: Option<Mark>, look: &Look) {
 }
 
 /// The strip with the names of the pages, as the tabs at the left. Tasks
-/// has the count of the project's ready tasks.
+/// has the count of the project's ready tasks, Sessions that of the
+/// sub-sessions that are not in Fleet.
 fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     let painter = ui.painter();
     painter.hline(
@@ -448,9 +478,9 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
         theme::line(ui.ctx(), tokens.border),
     );
     let ready = walk::ready(state);
-    let mut x = strip.left() + NAMES_PAD;
-    let (shown, pages) = (on(state), pages(state).collect::<Vec<_>>());
-    for (at, name, tip) in pages {
+    let missing = family::missing(state);
+    let shown = on(state);
+    let laid = |(at, name, tip): (Page, &'static str, &'static str)| {
         let on = shown == at;
         let (font, colour) = if on {
             (theme::semibold(NAME), tokens.text_primary)
@@ -458,11 +488,34 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
             (theme::regular(NAME), tokens.text_secondary)
         };
         let words = painter.layout_job(text::job(name, font, colour, None));
-        let count = (at == Page::Tasks && ready > 0).then(|| ready.to_string());
+        let count = match at {
+            Page::Stats | Page::Roadmap => 0,
+            Page::Tasks => ready,
+            Page::Sessions => missing,
+        };
+        let count = (count > 0).then(|| count.to_string());
         let badge = count.map(|count| Badge::lay(painter, &count, tokens));
-        let more = badge.as_ref().map_or(0.0, |badge| BADGE_GAP + badge.width);
-        let wide = words.size().x + more;
-        let size = vec2(wide + 2.0 * NAME_PAD, NAMES - 1.0);
+        (at, name, tip, words, badge)
+    };
+    let mut names: Vec<_> = pages(state).map(laid).collect();
+    let wide = |words: &Galley, badge: &Option<Badge>| {
+        words.size().x + badge.as_ref().map_or(0.0, |badge| BADGE_GAP + badge.width)
+    };
+    let sum = |names: &[(_, _, _, Arc<Galley>, Option<Badge>)]| {
+        let all = names.iter().map(|(.., words, badge)| wide(words, badge));
+        all.sum::<f32>()
+    };
+    let mut pad = name_pad(sum(&names), names.len(), strip.width());
+    if pad.is_none() {
+        // The names go before the counts.
+        names.iter_mut().for_each(|(.., badge)| *badge = None);
+        pad = name_pad(sum(&names), names.len(), strip.width());
+    }
+    let pad = pad.unwrap_or(NAME_PAD_LEAST);
+    let mut x = strip.left() + NAMES_PAD + NAME_PAD - pad;
+    for (at, name, tip, words, badge) in names {
+        let on = shown == at;
+        let size = vec2(wide(&words, &badge) + 2.0 * pad, NAMES - 1.0);
         let rect = Rect::from_min_size(pos2(x, strip.top()), size);
         let response = ui
             .interact(rect, ui.id().with(("fleet-page", name)), Sense::click())
@@ -470,8 +523,8 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
             .tip(tip);
         if response.clicked() {
             turn_to(state, at);
-            // A click on Tasks or Roadmap gives it the keyboard, as one in
-            // the page.
+            // A click on a page with keys of its own gives it the keyboard,
+            // as one in the page.
             state.page.focused = at != Page::Stats;
             ui.ctx().request_repaint();
         }
@@ -481,17 +534,24 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
         } else if response.hovered() {
             painter.rect_filled(rect, 4.0, tokens.hover_bg);
         }
-        let place = pos2(
-            rect.left() + NAME_PAD,
-            rect.center().y - words.size().y / 2.0,
-        );
+        let place = pos2(rect.left() + pad, rect.center().y - words.size().y / 2.0);
         let after = place.x + words.size().x + BADGE_GAP;
         painter.galley(place, words, Color32::PLACEHOLDER);
         if let Some(badge) = badge {
             badge.paint(painter, pos2(after, rect.center().y), tokens.accent);
         }
-        x = rect.right() + 2.0;
+        x = rect.right() + NAME_GAP;
     }
+}
+
+/// The space at both sides of each page's name, so that all fit into `room`:
+/// the usual one, or less in a narrow page. None when even the least is too
+/// much.
+fn name_pad(words: f32, count: usize, room: f32) -> Option<f32> {
+    let gaps = count.saturating_sub(1) as f32;
+    let spare = room - 2.0 * NAMES_PAD - NAME_PAD - words - NAME_GAP * gaps;
+    let pad = (spare / (2.0 * gaps.max(1.0))).min(NAME_PAD);
+    (pad >= NAME_PAD_LEAST).then_some(pad)
 }
 
 /// Words in the middle of an empty page.
