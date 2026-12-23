@@ -18,6 +18,11 @@ pub enum Spot {
     Holds,
     /// On a taskbar, at a point whose button is not known yet.
     Waiting(Point),
+    /// The same, and a left click came there.
+    Clicked(Point),
+    /// The answer for a point on a taskbar takes too long: Windows' popup
+    /// may not stay hidden for it.
+    Late,
     /// Anything else: off the taskbar, a one-window button, done.
     Other,
 }
@@ -29,10 +34,12 @@ pub struct Carry {
     active: bool,
     /// A lookup at this point said: no app button here.
     refused: Option<Point>,
-    /// The point whose answer the active carry waits for.
-    waiting: Option<Point>,
-    /// The carry just ended on an answer that leaves the popup to Windows.
-    undo: bool,
+    /// The point whose answer the active carry waits for, and whether a
+    /// left click came there.
+    waiting: Option<(Point, bool)>,
+    /// The carry just ended in a way that leaves the popup to Windows, and
+    /// whether a left click came before.
+    undo: Option<bool>,
     /// The taskbar the known buttons are on.
     taskbar: Option<Rect>,
     changes: u64,
@@ -44,7 +51,14 @@ impl Carry {
     /// this step.
     pub fn step(&mut self, held: bool, spot: Spot, look: &Look) {
         let waited = self.waiting.take().filter(|_| self.active);
-        self.undo = waited.is_some_and(|at| leaves_it_to_windows(look, at));
+        self.undo = waited
+            .filter(|(at, clicked)| match spot {
+                Spot::Late => !self.on_known(look.cursor),
+                // The click's popup stays open while the mouse goes to it.
+                Spot::Other if !look.on_taskbar => *clicked,
+                _ => look.on_taskbar && leaves_it_to_windows(look, *at),
+            })
+            .map(|(_, clicked)| clicked);
         if look.taskbar != self.taskbar || look.button_changes != self.changes {
             self.known.clear();
             self.taskbar = look.taskbar;
@@ -53,15 +67,16 @@ impl Carry {
         if let Some(button) = look.answer.as_ref().and_then(|a| a.button.as_ref()) {
             self.remember(button);
         }
-        let at = match spot {
+        let (at, clicked) = match spot {
             Spot::Holds => {
                 self.home = look.taskbar;
                 self.active = false;
                 self.refused = None;
                 return;
             }
-            Spot::Waiting(at) => at,
-            Spot::Other => {
+            Spot::Waiting(at) => (at, false),
+            Spot::Clicked(at) => (at, true),
+            Spot::Other | Spot::Late => {
                 self.active = false;
                 return;
             }
@@ -78,7 +93,7 @@ impl Carry {
         }
         self.active =
             held && look.taskbar.is_some() && look.taskbar == self.home && self.refused != Some(at);
-        self.waiting = self.active.then_some(at);
+        self.waiting = self.active.then_some((at, clicked));
     }
 
     pub fn active(&self) -> bool {
@@ -90,11 +105,17 @@ impl Carry {
         self.refused == Some(at)
     }
 
-    /// True once, right after the step in which the answer for the carried
-    /// point said one window or no app button: a popup the carry hid
-    /// belongs to Windows again.
-    pub fn take_undo(&mut self) -> bool {
-        std::mem::take(&mut self.undo)
+    /// Once, right after a step in which a popup the carry hid became
+    /// Windows' again: the answer for the carried point said one window or no
+    /// app button, or took too long, or the mouse left after a click there.
+    /// The value says whether a left click came there.
+    pub fn take_undo(&mut self) -> Option<bool> {
+        self.undo.take()
+    }
+
+    /// Whether a button known to have two or more windows is here.
+    fn on_known(&self, cursor: Point) -> bool {
+        self.known(true).iter().any(|rect| contains(*rect, cursor))
     }
 
     /// The taskbar on which any popup may be hidden now.
@@ -136,10 +157,10 @@ fn leaves_it_to_windows(look: &Look, at: Point) -> bool {
 }
 
 /// Whether the popups the carry hid are shown again: only when the carry
-/// ended on such an answer, it hid something, the mouse is still on the
-/// taskbar, and this WinCraft may hide (and so undo) at all.
-pub fn reshow(undo: bool, hid: bool, on_taskbar: bool, may_hide: bool) -> bool {
-    undo && hid && on_taskbar && may_hide
+/// ended that way, it hid something, and this WinCraft may hide (and so
+/// undo) at all.
+pub fn reshow(undo: bool, hid: bool, may_hide: bool) -> bool {
+    undo && hid && may_hide
 }
 
 fn overlap(a: Rect, b: Rect) -> bool {
@@ -213,7 +234,30 @@ mod tests {
         carry.step(true, Spot::Holds, &look((10, 2050), None));
         carry.step(true, Spot::Waiting(at), &look(at, None));
         assert!(carry.active());
-        assert!(!carry.take_undo());
+        assert_eq!(carry.take_undo(), None);
+    }
+
+    #[test]
+    fn a_late_answer_gives_the_popup_back() {
+        let at = (200, 2050);
+        let mut carry = Carry::default();
+        carried_to(&mut carry, at);
+        carry.step(true, Spot::Late, &look(at, None));
+        assert!(!carry.active(), "nothing is hidden for it any more");
+        assert_eq!(carry.take_undo(), Some(false));
+        carry.step(false, Spot::Late, &look(at, None));
+        assert_eq!(carry.take_undo(), None, "only once");
+    }
+
+    #[test]
+    fn a_popup_that_was_clicked_comes_back_when_the_mouse_leaves_for_it() {
+        let at = (200, 2050);
+        let mut carry = Carry::default();
+        carry.step(true, Spot::Holds, &look((10, 2050), None));
+        carry.step(true, Spot::Clicked(at), &look(at, None));
+        assert!(carry.active());
+        carry.step(true, Spot::Other, &Look::default());
+        assert_eq!(carry.take_undo(), Some(true));
     }
 
     #[test]
@@ -230,8 +274,8 @@ mod tests {
             };
             carry.step(true, spot, &look(at, Some(answer)));
             assert!(!carry.active());
-            assert!(carry.take_undo());
-            assert!(!carry.take_undo(), "only once");
+            assert_eq!(carry.take_undo(), Some(false));
+            assert_eq!(carry.take_undo(), None, "only once");
         }
     }
 
@@ -245,12 +289,12 @@ mod tests {
             button: Some(button(190, 2)),
         };
         carry.step(true, Spot::Holds, &look(at, Some(answer)));
-        assert!(!carry.take_undo());
+        assert_eq!(carry.take_undo(), None);
 
         let mut left = Carry::default();
         carried_to(&mut left, at);
         left.step(true, Spot::Other, &Look::default());
-        assert!(!left.take_undo());
+        assert_eq!(left.take_undo(), None);
 
         let mut never = Carry::default();
         let answer = Answer {
@@ -258,16 +302,15 @@ mod tests {
             button: Some(button(190, 1)),
         };
         never.step(false, Spot::Other, &look(at, Some(answer)));
-        assert!(!never.take_undo(), "no carry, nothing to undo");
+        assert_eq!(never.take_undo(), None, "no carry, nothing to undo");
     }
 
     #[test]
     fn hidden_popups_are_shown_again_only_when_all_holds() {
-        assert!(reshow(true, true, true, true));
-        assert!(!reshow(false, true, true, true), "eligible, or no answer");
-        assert!(!reshow(true, false, true, true), "nothing was hidden");
-        assert!(!reshow(true, true, false, true), "left the taskbar");
-        assert!(!reshow(true, true, true, false), "read-only test instance");
+        assert!(reshow(true, true, true));
+        assert!(!reshow(false, true, true), "eligible, or no answer");
+        assert!(!reshow(true, false, true), "nothing was hidden");
+        assert!(!reshow(true, true, false), "read-only test instance");
     }
 
     #[test]

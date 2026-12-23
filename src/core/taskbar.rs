@@ -235,6 +235,10 @@ pub fn same_app(taskbar_id: &str, group_key: &str) -> bool {
     same_app_with(taskbar_id, group_key, &known_folder)
 }
 
+/// File Explorer's taskbar ID, and the known folder its program is in.
+const EXPLORER_ID: &str = "Microsoft.Windows.Explorer";
+const WINDOWS_FOLDER: &str = "{F38BF404-1D43-42F2-9305-67DE0B28FC23}";
+
 /// Apps without an explicit ID show their path on the taskbar, sometimes
 /// with a known folder written as its GUID: `{6D809377-...}\Surfshark\...`.
 fn same_app_with(
@@ -246,6 +250,12 @@ fn same_app_with(
     let expanded = expand_with(id, folder);
     if expanded.to_lowercase() == group_key.to_lowercase() {
         return true;
+    }
+    // File Explorer's button has an ID of its own, while its windows name
+    // none and are grouped by program path.
+    if id.eq_ignore_ascii_case(EXPLORER_ID) {
+        return folder(WINDOWS_FOLDER)
+            .is_some_and(|at| format!(r"{at}\explorer.exe").eq_ignore_ascii_case(group_key));
     }
     // A Store app's button carries its package's ID, `<family>!<app>`,
     // while its windows often name no ID and are grouped by program path.
@@ -360,6 +370,41 @@ mod tests {
             SURFSHARK_ID,
             r"c:\program files\surfshark\surfshark.exe",
             &no_folders
+        ));
+    }
+
+    #[test]
+    fn file_explorers_button_matches_its_program() {
+        let windows = |guid: &str| (guid == WINDOWS_FOLDER).then(|| r"C:\WINDOWS".to_string());
+        let same = |id, group| same_app_with(id, group, &windows);
+        assert!(same(
+            "Microsoft.Windows.Explorer",
+            r"c:\windows\explorer.exe"
+        ));
+        assert!(same(
+            "Appid: microsoft.windows.explorer",
+            r"c:\windows\explorer.exe"
+        ));
+        assert!(same(
+            "Microsoft.Windows.Explorer",
+            "Microsoft.Windows.Explorer"
+        ));
+        for other in [
+            r"c:\tools\explorer.exe",
+            r"c:\windows\regedit.exe",
+            "Microsoft.Windows.ControlPanel",
+        ] {
+            assert!(!same("Microsoft.Windows.Explorer", other), "{other}");
+        }
+        assert!(!same_app_with(
+            "Microsoft.Windows.Explorer",
+            r"c:\windows\explorer.exe",
+            &no_folders
+        ));
+        let real = known_folder(WINDOWS_FOLDER).expect("the Windows folder");
+        assert!(same_app(
+            "Microsoft.Windows.Explorer",
+            &format!(r"{real}\explorer.exe").to_lowercase()
         ));
     }
 

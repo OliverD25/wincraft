@@ -477,7 +477,10 @@ With it on:
   app with one window, or on a place that is not an app button (Start, the
   tray), does what Windows does and closes the strip. Each click the strip
   takes is written to the log ("hover_preview: a click on ... opens
-  WindowDeck").
+  WindowDeck"), and so is a click on an app button that is left to
+  Windows, with the number of windows counted. Between two buttons Windows'
+  own preview is hidden for at most 0.4 seconds; when the button is not
+  known by then, or you clicked and moved the mouse up, it shows again.
 - **Esc**, a click anywhere outside the strip and the taskbar, or a right
   or middle click on another button closes it. A right click on its own
   button closes it too and opens the app's jump list as always.

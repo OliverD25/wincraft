@@ -223,7 +223,7 @@ impl HoverPreview {
         let wanted = routes_keys(self.machine.is_open(), &look) || digits_only;
         self.keys.update(wanted, digits_only, now);
 
-        self.undo_carry(look.on_taskbar);
+        self.undo_carry();
 
         let gate = self.machine.gate(strip);
         if gate.is_some() && !self.may_hide && !self.refusal_noted {
@@ -252,21 +252,26 @@ impl HoverPreview {
         out
     }
 
-    /// Once the carry is over, forgets what it hid; when its answer left
-    /// the popup to Windows, shows again what WinCraft itself hid, so the
-    /// one-window app keeps its preview (Principle 1).
-    fn undo_carry(&mut self, on_taskbar: bool) {
+    /// Once the carry is over, forgets what it hid; when it left the popup
+    /// to Windows, shows again what WinCraft itself hid, so the one-window
+    /// app keeps its preview (Principle 1).
+    fn undo_carry(&mut self) {
         let undo = self.machine.take_undo();
         if self.machine.carrying() {
             return;
         }
         let hidden = CARRY_HIDDEN.with(|cell| std::mem::take(&mut *cell.borrow_mut()));
-        if !carry::reshow(undo, !hidden.is_empty(), on_taskbar, self.may_hide) {
+        if !carry::reshow(undo.is_some(), !hidden.is_empty(), self.may_hide) {
             return;
         }
         for hwnd in hidden {
             if popup::is_popup_window(hwnd) && !popup::visible_and_cloak(hwnd).0 {
                 popup::show_again(hwnd);
+                if undo == Some(true) {
+                    log::info!(
+                        "Windows' preview, hidden for a moment, is shown again for the click"
+                    );
+                }
             }
         }
     }

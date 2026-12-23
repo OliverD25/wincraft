@@ -13,6 +13,11 @@ pub type Point = (i32, i32);
 /// The mouse must be still this long before UI Automation is asked which
 /// button it is on, so moving along the taskbar asks nothing.
 pub const LOOKUP_MS: u64 = 60;
+/// Windows' popup stays hidden or see-through no longer than this over a
+/// button that is not known yet. The answer comes within a few ms of the
+/// lookup, but it can take seconds on a PC short of memory, and then a click
+/// seemed to open nothing (2026-12-23).
+pub const HIDE_UNKNOWN_MS: u64 = 400;
 /// Moving less than this still counts as resting.
 pub const MOVE_PX: i32 = 4;
 /// The strip closes this long after the mouse left both the button and
@@ -286,11 +291,11 @@ impl Machine {
             return true;
         }
         let waiting = match &self.state {
-            State::Resting { at, .. } => !self.carry.refused(*at),
-            State::Open {
-                other: Some((at, _, _)),
+            State::Resting { at, since, .. }
+            | State::Open {
+                other: Some((at, since, _)),
                 ..
-            } => !self.carry.refused(*at),
+            } => !self.carry.refused(*at) && !late(*since, now),
             _ => false,
         };
         let single = self
@@ -316,7 +321,7 @@ impl Machine {
     }
 
     /// See `Carry::take_undo`.
-    pub fn take_undo(&mut self) -> bool {
+    pub fn take_undo(&mut self) -> Option<bool> {
         self.carry.take_undo()
     }
 
@@ -330,18 +335,33 @@ impl Machine {
     }
 
     fn spot(&self, look: &Look) -> Spot {
+        let waiting = |at: Point, since: u64, clicked: bool| match clicked {
+            _ if late(since, look.now) => Spot::Late,
+            true => Spot::Clicked(at),
+            false => Spot::Waiting(at),
+        };
         match &self.state {
             State::OnButton { button, .. } if button.eligible() => Spot::Holds,
-            State::Open { button, other, .. } => {
+            State::Open {
+                button,
+                other,
+                click_other,
+                ..
+            } => {
                 let on_button = look.on_taskbar && contains(button.rect, look.cursor);
                 let in_strip = look.strip.is_some_and(|strip| contains(strip, look.cursor));
                 match other {
                     _ if on_button || in_strip => Spot::Holds,
-                    Some((at, _, _)) => Spot::Waiting(*at),
+                    Some((at, since, _)) => {
+                        let clicked = click_other.is_some_and(|point| !moved(point, *at));
+                        waiting(*at, *since, clicked)
+                    }
                     None => Spot::Other,
                 }
             }
-            State::Resting { at, .. } => Spot::Waiting(*at),
+            State::Resting {
+                at, since, clicked, ..
+            } => waiting(*at, *since, *clicked),
             _ => Spot::Other,
         }
     }
@@ -516,10 +536,16 @@ impl Machine {
         }
         let clicked = clicked || click;
         if !button.eligible() {
+            if clicked {
+                self.click_note = Some(format!(
+                    "a click on {} is left to Windows: {} of its windows counted",
+                    button.app, button.windows
+                ));
+            }
             return State::OnButton {
                 button,
                 since,
-                clicked,
+                clicked: false,
             };
         }
         // The keyboard, or a mouse button other than a plain left click,
@@ -735,7 +761,8 @@ impl Machine {
             return Some(State::OnButton {
                 button: button.clone(),
                 since,
-                clicked: false,
+                // Only for the log: such a button never opens the strip.
+                clicked: clicked && !button.eligible(),
             });
         }
         if clicked {
@@ -813,6 +840,12 @@ fn click_is_ours(keys: KeyState) -> KeyState {
     } else {
         keys
     }
+}
+
+/// Whether the button at a point the mouse came to at `since` should have
+/// been known by now.
+fn late(since: u64, now: u64) -> bool {
+    now.saturating_sub(since) > HIDE_UNKNOWN_MS
 }
 
 fn moved(from: Point, to: Point) -> bool {
@@ -1371,7 +1404,10 @@ mod tests {
                 ..answered(now + 40, ON_NEXT, answer.clone())
             };
             assert_eq!(machine.step(&answered), [Command::Close], "{answer:?}");
-            assert_eq!(machine.take_click_note(), None);
+            machine.step(&look(now + 56, ON_NEXT));
+            let note =
+                answer.map(|_| "a click on Code is left to Windows: 1 of its windows counted");
+            assert_eq!(machine.take_click_note().as_deref(), note);
         }
     }
 
@@ -1403,10 +1439,16 @@ mod tests {
         rest_on(&mut machine, 1);
         assert!(machine.step(&left_down(110, ON_BUTTON)).is_empty());
         assert_eq!(machine.gate(None), None);
+        assert_eq!(
+            machine.take_click_note().as_deref(),
+            Some(
+                "a click on Chrome.UserData.Profile3 is left to Windows: 1 of its windows counted"
+            )
+        );
         for t in (126..2000).step_by(16) {
             assert!(machine.step(&look(t, ON_BUTTON)).is_empty());
         }
-        assert_eq!(machine.take_click_note(), None);
+        assert_eq!(machine.take_click_note(), None, "said once");
     }
 
     #[test]
@@ -1826,6 +1868,64 @@ mod tests {
         machine.step(&answered(200, NEXT_POINT, Some(next(3))));
         assert_eq!(machine.app(), Some("Telegram.TelegramDesktop"));
         assert!(hides(&machine, NEXT_POINT, 200), "on the known button now");
+    }
+
+    /// Windows' popup is hidden or cannot be seen here.
+    fn concealed(machine: &Machine, now: u64) -> bool {
+        hides(machine, NEXT_POINT, now)
+            || machine.see_through(Some(STRIP), NEXT_POINT, KeyState::default(), now)
+    }
+
+    /// Seen on 2026-12-23: a click on File Explorer's button showed nothing.
+    /// The mouse came from another app's button, and the lookup hung.
+    #[test]
+    fn a_click_on_a_button_that_is_never_known_shows_windows_popup() {
+        let mut machine = on();
+        machine.delay_ms = 1000;
+        rest_on(&mut machine, 2);
+        assert_eq!(
+            machine.step(&left_down(120, NEXT_POINT)),
+            [Command::Lookup(NEXT_POINT)]
+        );
+        machine.step(&look(136, NEXT_POINT));
+        assert!(concealed(&machine, 136), "for a moment");
+        assert_eq!(machine.take_undo(), None);
+        let after = 120 + HIDE_UNKNOWN_MS + 1;
+        machine.step(&look(after, NEXT_POINT));
+        assert!(!concealed(&machine, after));
+        assert_eq!(machine.take_undo(), Some(true), "it is shown again");
+        for now in (after + 16..after + 3000).step_by(16) {
+            machine.step(&look(now, NEXT_POINT));
+            assert!(!concealed(&machine, now), "{now}");
+            assert_eq!(machine.take_undo(), None);
+        }
+        // The answer comes at last.
+        machine.step(&answered(after + 3000, NEXT_POINT, Some(next(1))));
+        assert!(!concealed(&machine, after + 3000));
+    }
+
+    #[test]
+    fn from_the_open_strip_a_lookup_that_hangs_gives_the_popup_back() {
+        let mut machine = on();
+        let now = open_strip(&mut machine);
+        let asked = move_to_next(&mut machine, now);
+        let after = now + 16 + HIDE_UNKNOWN_MS + 1;
+        assert!(after > asked);
+        machine.step(&with_strip(after, NEXT_POINT));
+        assert!(!concealed(&machine, after));
+        assert_eq!(machine.take_undo(), Some(false));
+    }
+
+    #[test]
+    fn leaving_for_the_popup_right_after_a_click_shows_it_again() {
+        let mut machine = on();
+        machine.delay_ms = 1000;
+        rest_on(&mut machine, 2);
+        machine.step(&left_down(120, NEXT_POINT));
+        machine.step(&look(136, NEXT_POINT));
+        machine.step(&look(200, DESKTOP));
+        assert_eq!(machine.take_undo(), Some(true));
+        assert_eq!(machine.gate(None), None);
     }
 
     #[test]
