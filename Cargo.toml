@@ -72,15 +72,26 @@ features = [
     "Win32_System_Ioctl",
 ]
 
+[dev-dependencies]
+test-canvas = { path = "crates/test-canvas" }
+
 [build-dependencies]
 winresource = "=0.1.31"
 
 [workspace]
-members = ["crates/deck-engine"]
+members = ["crates/deck-engine", "crates/test-canvas"]
 
 # Panics keep file and line; a rebuild for the tests is about a third faster.
 [profile.dev]
 debug = "line-tables-only"
+
+# egui and the crate that paints the test pictures do heavy work; optimised,
+# 19 pictures take 5 seconds, not 41. They are built once in a worktree.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.test-canvas]
+opt-level = 2
 
 [profile.release]
 opt-level = "z"

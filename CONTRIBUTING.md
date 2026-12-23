@@ -477,6 +477,8 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   `theme::line(ctx, colour)` for a border, so High contrast can make it
   2 px. A new theme is one more token set in `src/core/theme.rs` and one more
   `ThemeName`.
+- **The test pictures are painted by a small crate**, `crates/test-canvas`. Only
+  the tests use it; it is apart so that a debug build can optimise it.
 - **The deck engine is its own crate**, `crates/deck-engine`: it reads what
   an agent tool writes about its chats and tells what it adds up to. Its
   rules: no Windows code, no environment variable, and no agent tool's name
