@@ -211,5 +211,6 @@ mod store;
 mod task_walk;
 mod tasks_tab;
 mod text_size;
+mod title_bar;
 mod two_parts;
 mod waits;

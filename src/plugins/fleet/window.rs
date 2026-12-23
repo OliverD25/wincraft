@@ -13,7 +13,7 @@ mod upkeep;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use egui::{pos2, vec2, Color32, Rect, Ui};
+use egui::{pos2, Color32, Ui};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::IsIconic;
 
@@ -411,24 +411,22 @@ impl PluginWindow for DeckWindow {
                         }
                         return;
                     }
-                    let top = Rect::from_min_size(full.min, vec2(full.width(), header::HEIGHT));
-                    clicked = header::show(
-                        ui,
-                        top,
-                        &counts,
-                        &settings,
-                        &tokens,
-                        &mut state.quick,
-                        header::Window {
-                            maximized,
-                            two_parts,
-                        },
-                    );
-                    let rest = Rect::from_min_max(pos2(full.left(), top.bottom()), full.max);
+                    let window = header::Window {
+                        maximized,
+                        two_parts,
+                        tabs: None,
+                    };
                     if copy_asks {
-                        chosen = super::copy::page::show(ui, rest, &tokens);
+                        let below = full.top() + header::HEIGHT;
+                        let top = full.with_max_y(below);
+                        let quick = &mut state.quick;
+                        clicked = header::show(ui, top, &counts, &settings, &tokens, quick, window);
+                        chosen = super::copy::page::show(ui, full.with_min_y(below), &tokens);
                         return;
                     }
+                    let (hit, rest) =
+                        super::title_bar::show(ui, full, &counts, &look, &mut state, window);
+                    clicked = hit;
                     parts::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
             if !settings.mini && !maximized {

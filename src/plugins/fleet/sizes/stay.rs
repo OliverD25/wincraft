@@ -128,6 +128,7 @@ fn far(rect: Rect, place: Pos2) -> f32 {
 }
 
 pub struct Stay {
+    /// The part at its new size.
     part: Rect,
     to: f32,
     layer: LayerId,
@@ -143,16 +144,17 @@ pub struct Stay {
 impl Stay {
     /// Before the part is drawn at its new size. With no `pointer` the
     /// place is the framed step's or the picked row's, else the middle.
+    /// `was` and `part` are where the part is before and after the change.
     pub fn new(
         ui: &Ui,
         name: &str,
-        part: Rect,
+        (was, part): (Rect, Rect),
         (from, to): (f32, f32),
         pointer: Option<Pos2>,
     ) -> Option<Self> {
         let ctx = ui.ctx();
         let layer = scale::layer(ui, name);
-        let old = scale::to_window(ctx, part, from);
+        let old = scale::to_window(ctx, was, from);
         let new = scale::to_window(ctx, part, to);
         let kept = noted::<Kept>(ctx).into_iter().find(|kept| {
             kept.layer == layer && kept.in_view && kept.pass + 1 >= ctx.cumulative_pass_nr()
@@ -183,7 +185,7 @@ impl Stay {
         });
         // As long as nothing wraps elsewhere this is all. It also brings
         // the widget into the rows that are drawn.
-        let above = area.inner.top() - (old.inverse() * part.min).y;
+        let above = area.inner.top() - (old.inverse() * was.min).y;
         let top = (new.inverse() * part.min).y + above;
         let shift = (place.y - area.inner.top()) - ((new.inverse() * at).y - top);
         if let Some(mut state) = State::load(ctx, area.id) {

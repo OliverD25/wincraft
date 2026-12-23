@@ -20,8 +20,8 @@ at once, because no card is there to hold it.
 It is called **WinCraft Chats** inside WinCraft. **Fleet** is the same list as
 an app of its own (see "With the Fleet app on the same PC"). The header starts
 with the icon and the name of the one you use: WinCraft's "W" and "WinCraft
-Chats", or Fleet's three rows and "Fleet". In a narrow window the name goes and
-the icon stays, and mini mode shows the icon at its top. Pointing at the icon
+Chats", or Fleet's three rows and "Fleet". In a narrow window, and in one wide
+enough to have the tabs in the header, the name goes and the icon stays, and mini mode shows the icon at its top. Pointing at the icon
 says the name. WinCraft Chats' own icon, next to the clock and on its taskbar
 button, is the three rows on WinCraft's dark tile with the gold line.
 
@@ -274,7 +274,8 @@ click on it brings the full window back on the News tab.
 
 ## News
 
-Under the header are two tabs: **Chats**, the list, and **News**. With many
+In the header are the tabs, or under it in a narrow window: **Chats**, the list,
+**News** and some more. With many
 chats at once, a chat can go idle while its last reply matters and nobody
 read it. The News tab shows every reply a chat finished in the last 24
 hours, one block per chat, the chat with the newest reply first:
@@ -432,7 +433,7 @@ no window.
 ## Search
 
 Find a chat by typing instead of looking for it. On the **Chats** tab,
-press `Ctrl+F`, click the small magnifier at the right of the tabs, or just
+press `Ctrl+F`, click the small magnifier after the tabs, or just
 type a letter: a box opens under the tabs with that letter in it. `N` and
 the digits `0`–`9` keep their jobs (a jump), so for a word that
 starts with N press `Ctrl+F` first. The list then shows only the chats
@@ -886,7 +887,7 @@ folder, with "(not listed)". Times are this PC's local time.
 `Ctrl` and the mouse wheel make the part under the mouse larger or smaller:
 the list at the left, or the page at the right. Each keeps its own size, from
 100% to 200%. The list starts at 100% and the page at 115%. Icons, buttons,
-rows and menus grow with the text; the header stays as it is. The new size
+rows and menus grow with the text, and the tabs too. The new size
 shows for a second. Mini mode has the list's size, and its window grows with
 it.
 

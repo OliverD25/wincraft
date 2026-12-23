@@ -174,7 +174,7 @@ pub(super) fn show(
 ) -> bool {
     let parts = [(Part::List, ui.max_rect())];
     state.sizes.agree(look.settings);
-    sizes::input(ui, state, &parts);
+    sizes::input(ui, state, &parts, &|_| parts[0].1.top());
     let factor = state.sizes.factor(Part::List);
     let full = scale::show(ui, Part::List.name(), parts[0].1, factor, |ui| {
         column(ui, lines, look, state, to_host)

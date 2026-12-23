@@ -72,6 +72,7 @@ mod status;
 mod store;
 mod taskbar;
 pub mod tasks;
+mod title_bar;
 mod token_mark;
 mod tray_home;
 mod waits;
