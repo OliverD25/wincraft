@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 107. Try a real Codex chat and approval in Fleet (added 2026-12-22, done 2026-12-23): works on 0.8.0: Deny and Allow once on the card, the terminal comes to the front, the filter; an agent deleted the test file.
 - 119. Do your next tasks inside Fleet (added 2026-12-22, done 2026-12-23): works, all steps ticked in Fleet; the text is too small, so Ctrl and the wheel will change its size.
 - 113. See Fleet in the taskbar and in Alt+Tab (added 2026-12-22, done 2026-12-23): works, ticked step by step in Fleet.
 - 118. Update WinCraft, install Fleet with the new button (added 2026-12-22, done 2026-12-23): works; WinCraft 0.34.0 and Fleet 0.8.0 run, the file has the public checksum.

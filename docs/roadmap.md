@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D10: Work through your tasks in Fleet (Deck app); D3 waits only for the creator's test 107
+Current stage: A1: Agent door (Agent-first); D10: Work through your tasks in Fleet (Deck app)
 Notion card: none
 Board: none
 Updated: 2026-12-22
@@ -176,22 +176,6 @@ first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
 [fleet/relation.md](fleet/relation.md). Fleet has its own
 constitution, adopted 2026-12-22: [fleet/CONSTITUTION.md](fleet/CONSTITUTION.md).
 
-## Stage D3: Terminal sessions and Codex
-
-Status: current (planned 2026-12-22; its plan was adjusted to measured facts on 2026-12-22)
-Size: M
-Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
-Scope:
-- terminal sessions of Claude Code on this PC
-- a Codex adapter on Codex's own hooks
-- a mark that shows which agent a chat belongs to
-- only these two agents until stage D4 is released
-Done when:
-- ✅ a terminal session shows working, needs you or done (met 2026-12-22: a real session showed working and done, my-task 107 part A; "needs you" passes with made-up sessions)
-- a Codex approval request shows as "needs approval"
-- ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
-Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
-
 ## Stage D10: Work through your tasks in Fleet
 
 Status: current (planned 2026-12-22 on the creator's word, after a Q&A)
@@ -207,7 +191,7 @@ Done when:
 - a task is done from the first step to the report with the keyboard alone, and with the mouse alone
 - after a restart of Fleet, Continue opens the same step
 - ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
-- the creator did three real tasks in Fleet without opening VS Code (2 of 3 on 2026-12-23: my-tasks 113 and 119)
+- ✅ the creator did three real tasks in Fleet without opening VS Code (met 2026-12-23: my-tasks 113, 119 and 107)
 Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D4: Separate Windows app
@@ -274,6 +258,23 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D3: Terminal sessions and Codex
+
+Status: done, 2026-12-23 (planned 2026-12-22; released in Fleet 0.6.1 to 0.8.0; all 3 points ticked)
+Size: M
+Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
+Scope:
+- terminal sessions of Claude Code on this PC
+- a Codex adapter on Codex's own hooks
+- a mark that shows which agent a chat belongs to
+- only these two agents until stage D4 is released
+Done when:
+- ✅ a terminal session shows working, needs you or done (met 2026-12-22: a real session showed working and done, my-task 107 part A; "needs you" passes with made-up sessions)
+- ✅ a Codex approval request shows as "needs approval" (met 2026-12-23: my-task 107 on Fleet 0.8.0; the log shows both cards, and Codex wrote the file after Allow once)
+- ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
+Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
+Delivered: Fleet shows Claude Code and Codex chats, in apps and in terminals, and answers their approvals.
 
 ### Stage D8: Two-part window
 

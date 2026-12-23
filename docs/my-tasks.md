@@ -11,7 +11,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Time | Next |
 |---|---|---|---|
 | [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
-| [107](#t107) | A real Codex chat and approval | 6 min | Part B, step 11 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the laptop |
 
 ## Waiting
@@ -102,79 +101,6 @@ wrong.
 
 </details>
 
-<a id="t107"></a>
-### 107. Try a real Codex chat and approval in Fleet (about 6 minutes left)
-
-- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
-- **You do:** start Codex in a terminal and answer one approval on Fleet's card.
-- **Next:** Part B, step 11
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] Part A: Claude Code in a terminal (2026-12-22; you said it is done: the row shows, `Enter` brings the terminal to the front, and the row leaves after `/exit`)
-
-**Part B. Codex** (needs Fleet 0.7.1 or newer)
-
-- [x] 1-4. Codex is connected (2026-12-22, 20:11; checked in the log. The balloon did not show, because Windows' **Do not disturb** was on)
-- [x] 5-8. The 7 hooks are trusted (2026-12-22; checked in Codex's settings file)
-
-Start: if Codex is open, type `/quit` in it first, because only a new start with
-`-a on-request` makes Codex ask you. Then open Windows Terminal, paste this line and press `Enter`. Open Fleet with
-`Win+Alt+X`.
-
-```powershell
-mkdir -Force $env:TEMP\fleet-test; cd $env:TEMP\fleet-test; codex -a on-request
-```
-
-Try it:
-
-- [x] 9. The Codex chat has its row, and the others say **Claude Code** (2026-12-22; your screenshot)
-- [x] 10. The answer card shows the command, **Allow once** and **Deny** (2026-12-22, 22:09; your picture)
-- [ ] 11. Type in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word hi in
-    it. Ask me for approval.` Press `Enter`, then click Fleet's window. You see: a card with
-    **Allow once** and **Deny**. Press **Deny**. You see: the card closes, and Codex says that
-    it was not allowed.
-- [ ] 12. Type the same in Codex again and press `Enter`. Press **Allow once** on the card this
-    time. You see: Codex goes on and writes the file.
-- [ ] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
-    comes to the front. If you like, open a second terminal with Codex too. You
-    see: each of the two rows opens its own terminal.
-
-The name and the filter:
-
-- [ ] 14. In Fleet press `Ctrl+F` and type `codex`. You see: only Codex chats.
-- [ ] 15. Press `Esc`. You see: all chats.
-- [ ] 16. Press `Ctrl+,`. You see: the quick settings menu, with the heading
-    **Chats of** and under it **All agents**, **Claude Code** and **Codex**.
-- [ ] 17. Pick **Codex** with `↓` and `Enter`, then press `Esc`. You see: only
-    Codex chats, and a line on top "Only Codex chats" with **Show all**.
-- [ ] 18. Click that line. You see: all chats.
-
-Clean up:
-
-- [ ] 19. In Codex type `/quit` and press `Enter`. You see: the row loses its
-    terminal icon.
-- [ ] 20. Delete the file `C:\Users\Public\fleet-test.txt` in File Explorer.
-
-**Report:** "107 done", or the number of the step that looked wrong and what
-you saw.
-
-**Done when:** steps 9, 11, 12 and 13 work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** Fleet shows Codex chats that run in a terminal. Tests with made-up
-  events pass, but a real approval needs you. It is the last open point of the
-  roadmap stage "Terminal sessions and Codex" (D3).
-- **History:** 2026-12-22: step 9 failed on Fleet 0.5.0. Codex 0.179 runs its chats in a background service and writes "vscode" where Fleet looks for "cli", so Fleet does not see that the chat is in a terminal. Fixed in Fleet 0.6.1 (54dfde3a).
-- **History:** 2026-12-22: step 10 showed no card, because Codex did not ask: without
-  `-a on-request` its chat had approval requests for blocked actions switched off. Not a fault of Fleet.
-- **History:** 2026-12-22: on 0.6.1 the card went away after about 40 seconds, when Codex ended its turn, and
-  nobody could answer any more. The fix is written, not released. Not known: whether Codex still runs the command after that.
-
-</details>
-
 <a id="t111"></a>
 ### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
 
@@ -185,22 +111,25 @@ you saw.
 
 **Steps**
 
-- [ ] 1. On the laptop close the old Fleet 0.1.1: right-click its icon next to the clock and
-   click **Quit Fleet**. Then delete the old `fleet.exe` in the Downloads folder.
-   (Else the new file only shows the window of the old one.)
-- [ ] 2. In a browser there open https://fleet.intellekt.dev/download. Expect: `fleet.exe`,
-   version 0.8.0, comes into your Downloads folder.
-- [ ] 3. Double-click it. If Windows shows a blue warning, click **More info**, then
-   **Run anyway**. Expect: Fleet's window opens by itself, and its amber icon is
-   next to the clock (maybe behind the small arrow).
+- [ ] 1. On the laptop open Windows Terminal from the Start menu, paste this line and press
+   `Enter`. It stops the old Fleet, deletes its file from Downloads, then gets the newest
+   Fleet and starts it.
+
+   ```powershell
+   Get-Process fleet -ErrorAction Ignore | Stop-Process; Start-Sleep 2; Remove-Item "$HOME\Downloads\fleet*.exe" -ErrorAction Ignore; $d="$env:TEMP\fleet-111"; mkdir -Force $d | Out-Null; Invoke-WebRequest https://fleet.intellekt.dev/download -OutFile "$d\fleet.exe" -UseBasicParsing; & "$d\fleet.exe" --open
+   ```
+
+- [ ] 2. Expect: Fleet's window opens by itself. At the top left it says **Fleet**.
+- [ ] 3. Look next to the clock. Expect: Fleet's icon (maybe behind the small arrow).
 - [ ] 4. Look at the window. Expect: it lists the Claude chats of that PC, for example "Test session".
 - [ ] 5. Right-click the tray icon and click **Settings…**. Expect: the Settings
    window opens and the texts are readable.
-- [ ] 6. Right-click the tray icon and click **Quit Fleet**. You can delete `fleet.exe` then.
+- [ ] 6. Right-click the tray icon and click **Quit Fleet**. Nothing to delete: the file is
+   only in the Temp folder.
 
 **Report:** "111 done", or the step that looked wrong.
 
-**Done when:** steps 3 to 5 work.
+**Done when:** steps 2 to 5 work.
 
 <details><summary>Why and history</summary>
 
