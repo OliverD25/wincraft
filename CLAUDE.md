@@ -70,6 +70,11 @@ big files read into the context and long runs of turns were most of it.
     the changed part. No test is left out.
   - Never start two cargo commands at once in one worktree: they share the build
     folder, and one waits for the other. While one runs, write the next change.
+  - Test pictures are slow too: 110 of them took 7 minutes on 2026-12-23, and the
+    job waited. Let tests check every size and page; paint only what a person must
+    look at, about 12 pictures a round, and later only what changed.
+  - Start no build while a picture run goes: it holds the test exe, and the link
+    fails (`link.exe` error 1104). Use that time to write the next change.
   - A coder agent gets these rules in its brief.
 - **Filter command output.** For example
   `cargo test 2>&1 | grep -E "^test result|FAILED|panicked|^error"`, or

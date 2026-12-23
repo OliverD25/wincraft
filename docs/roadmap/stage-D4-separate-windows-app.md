@@ -1,8 +1,8 @@
 # Stage D4 'Separate Windows app'
 
-> **Running** · **2 of 3 points met** · `███████░░░` 67%
-> **Now:** Fleet 0.6.0 is public with its page; one try by the creator is left (my-task 111).
-> **Blocked by:** my-task 111
+> **Done 2026-12-23** · **3 of 3 points met**
+> **Now:** the public launch is still to come; it waits until Defender leaves new versions alone.
+> **Blocked by:** nothing
 > **Goal plans:** none
 > Updated 2026-12-22 · board: none
 
@@ -10,7 +10,7 @@
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| 🟡 | the deck app installs, runs and updates on a PC with no WinCraft | on GitHub's clean Windows the published exe installs, runs, updates, rolls back and uninstalls ([run](https://github.com/OliverD25/wincraft/actions/runs/51042827337), 2026-12-22); its windows could not be drawn there, so they are my-task 111 |
+| ✅ | the deck app installs, runs and updates on a PC with no WinCraft | on GitHub's clean Windows the published exe installs, runs, updates, rolls back and uninstalls ([run](https://github.com/OliverD25/wincraft/actions/runs/51042827337), 2026-12-22); its windows could not be drawn there, so the creator looked at them on the laptop (my-task 111, 2026-12-23) |
 | ✅ | with both apps installed, only one runs the deck | tools/two-apps-test.ps1 passes; my-task 109, the creator's word (2026-12-22) |
 | ✅ | the page and the download repository are live | https://fleet.intellekt.dev/ with its download button, https://github.com/OliverD25/fleet with Fleet 0.1.1 (2026-12-22) |
 
