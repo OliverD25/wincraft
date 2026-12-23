@@ -57,6 +57,12 @@ pub trait Agent: Send + Sync {
     /// The chats, archived ones too, whose id `wanted` picks.
     fn find(&self, wanted: &dyn Fn(&str) -> bool, now: u64) -> Vec<AgentChat>;
 
+    /// The archived chats that came from another chat, as read last. It
+    /// must not have more read.
+    fn archived_subs(&self) -> Vec<ChatRecord> {
+        Vec::new()
+    }
+
     /// The chats the deck shows now. A tool whose chats are costly to read
     /// reads the last turns, replies and jobs of these only.
     fn watch(&self, _ids: &[&str]) {}

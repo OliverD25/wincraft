@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 
 use crate::list::model::{self, Archived, Chat, ChatLine, Fold, Line, Mark, View};
+use crate::list::outside::{is_sub, left_out};
 
 use super::find::everything;
 
@@ -36,10 +37,18 @@ pub fn order(chat: &Chat) -> (u8, u64) {
 
 /// The tab's PC chats from the chats as the Chats tab lists them, with
 /// every group, fork and the cold chats unfolded. It ignores **Only open
-/// windows**: a chat whose window is closed still waits for the user.
+/// windows**: a chat whose window is closed still waits for the user. But a
+/// sub-session that is not in the list does not: nothing counts it.
 pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Waits {
     let all = model::lines(chats, archived, &everything(view), now);
     let mut waits = of_lines(&all);
+    let sub = |line: &Line| matches!(line, Line::Chat(c) if is_sub(&c.chat));
+    if waits.lines.iter().any(sub) {
+        let out = left_out(chats, view);
+        waits
+            .lines
+            .retain(|line| !matches!(line, Line::Chat(c) if out.contains(c.chat.id.key())));
+    }
     waits.open = all;
     waits
 }
@@ -65,7 +74,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
     for line in all {
         match line {
             Line::Group(g) => group = Some(&g.key),
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => group = None,
+            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => group = None,
             Line::Chat(c) if !c.hidden && !c.stand_in => {
                 // Every chat's group, for the rows of "Recently handled" too.
                 if let (0, Some(group)) = (c.depth, group) {
@@ -75,7 +84,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
                     lines.push(flat(c));
                 }
             }
-            Line::Chat(_) | Line::Space(_) => {}
+            Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
         }
     }
     lines.sort_by_key(|line| order(&line.chat));

@@ -4,11 +4,12 @@
 //! line of hidden chats. Rows never move by themselves: the groups and the
 //! chats in them keep the user's saved order (`arrange`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use super::arrange::{arrange, hidden_chats, hidden_roots};
 use super::emit::{is_cold, most_urgent, Emit};
-use super::listed::listed;
+use super::outside::{Attic, ForgottenLine, Outside, OutsideLine, SubLine};
 use super::store::{Colour, Saved};
 use super::tree::{families, Family, Tree};
 
@@ -40,6 +41,11 @@ pub struct View {
     /// The chats "Only open windows" does not show are listed under the
     /// "Add a chat…" line.
     pub add_open: bool,
+    /// Every line of sub-sessions that are not in the list is open
+    /// (`outside`), for the search.
+    pub subs_open: bool,
+    /// The archived chats that came from another chat.
+    pub attic: Arc<Attic>,
     pub saved: Saved,
     /// The cold time ("Cold after"): a chat dragged out of the cold area
     /// stays in its group this long.
@@ -55,6 +61,8 @@ impl Default for View {
             fold_cold: false,
             hidden_open: false,
             add_open: false,
+            subs_open: false,
+            attic: Arc::default(),
             saved: Saved::default(),
             cold_ms: super::cold::ms(super::cold::DEFAULT_HOURS),
             favorites: Vec::new(),
@@ -80,6 +88,11 @@ pub enum Line {
     Cold(ColdLine),
     Hidden(HiddenLine),
     Add(super::listed::AddLine),
+    /// The sub-sessions of a chat that are not in the list, and a row for
+    /// each while the line is open (`outside`).
+    Outside(OutsideLine),
+    Forgotten(ForgottenLine),
+    Sub(Box<SubLine>),
     /// A row of the group of spaces. `lines` makes none: the app adds them.
     Space(super::spaces::SpaceLine),
 }
@@ -169,17 +182,17 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         .filter(|(at, _)| !hidden.contains(at))
         .map(|(_, chat)| chat.clone())
         .collect();
-    let tree = Tree::new(&shown, |chat| {
-        let favorite = view.favorites.iter().any(|id| chat.id == *id);
-        listed(
-            chat,
-            view.only_open,
-            favorite || saved.kept.contains_key(chat.id.key()),
-        )
-    });
+    let tree = super::listed::tree(&shown, view, &saved.kept);
     let mut by_key: HashMap<String, Family> = HashMap::new();
     let mut cold: Vec<Family> = Vec::new();
-    for family in families(&tree) {
+    let families = families(&tree);
+    let stand_ins: HashSet<String> = families
+        .iter()
+        .filter(|family| family.top.is_none())
+        .map(|family| family.missing.clone())
+        .collect();
+    let outside = Outside::new(&tree, &stand_ins, (view, &saved), archived, now);
+    for family in families {
         let all_cold = family.members.iter().all(|at| is_cold(&shown[*at]));
         let warm = saved.warm.contains_key(&key_of(&tree, &family));
         let kept = family
@@ -203,6 +216,10 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         notes: &saved.notes,
         archived,
         only_open: view.only_open,
+        outside: &outside,
+        outside_open: &saved.outside_open,
+        subs_open: view.subs_open,
+        now,
         lines: Vec::new(),
         drawn: Default::default(),
     };
@@ -245,6 +262,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
     for family in &left {
         emit.family(family);
     }
+    outside.forgotten_lines(&mut emit.lines, &saved);
     if !cold.is_empty() {
         cold.sort_by_key(|family| family.created);
         let days: Vec<u64> = cold

@@ -179,6 +179,8 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
         .chain(saved.folded_chats.iter().cloned())
         .chain(saved.notes.keys().cloned())
         .chain(saved.icons.keys().cloned())
+        .chain(saved.outside_open.iter().cloned())
+        .chain(saved.not_needed.iter().cloned())
         .collect();
     saved.gone.retain(|id, _| tracked.contains(id));
     for id in &tracked {
@@ -207,6 +209,8 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
     saved.folded_chats.retain(|id| !expired.contains(id));
     saved.notes.retain(|id, _| !expired.contains(id));
     saved.icons.retain(|id, _| !expired.contains(id));
+    saved.outside_open.retain(|id| !expired.contains(id));
+    saved.not_needed.retain(|id| !expired.contains(id));
     saved.gone.retain(|id, _| !expired.contains(id));
 }
 

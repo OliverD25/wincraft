@@ -12,10 +12,11 @@ use crate::agent::AgentChat;
 use crate::engine::Engine;
 
 /// Keeps a chat (saving its name, for when the app no longer has it) or
-/// stops keeping it.
+/// stops keeping it. A chat that is kept is needed.
 pub fn set(saved: &mut Saved, id: &str, title: &str, on: bool) {
     if on {
         saved.kept.insert(id.to_string(), title.to_string());
+        saved.not_needed.remove(id);
     } else {
         saved.kept.remove(id);
     }

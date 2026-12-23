@@ -135,6 +135,8 @@ pub struct ChatRecord {
     pub model: Option<String>,
     /// The chat it was forked from or started by.
     pub parent: Option<ChatId>,
+    /// `parent` started it as a side chat; else it is a fork.
+    pub started: bool,
     /// Unix ms, like every time here.
     pub created: Option<u64>,
     pub archived: bool,

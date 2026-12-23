@@ -52,6 +52,31 @@ fn no_file_is_the_first_run_and_a_saved_list_reads_back() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The marks of the sub-sessions are read back; a file without them loads,
+/// and so does one with a field this version does not know, as an older
+/// version meets it.
+#[test]
+fn the_marks_of_sub_sessions_read_back_and_their_absence_is_fine() {
+    let marked = Saved {
+        outside_open: BTreeSet::from(["a".to_string()]),
+        forgotten_open: true,
+        not_needed: BTreeSet::from(["b".to_string()]),
+        version: VERSION,
+        ..Saved::default()
+    };
+    let folder = scratch("marks");
+    let path = folder.join("list.json");
+    let written = text(&marked).expect("text");
+    std::fs::write(&path, &written).expect("written");
+    assert_eq!(load(&path), Loaded::Read(marked));
+    std::fs::write(&path, written.replace("not_needed", "of_a_newer_version")).expect("written");
+    let Loaded::Read(read) = load(&path) else {
+        panic!("read, not put aside");
+    };
+    assert!(read.not_needed.is_empty() && read.forgotten_open);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 #[test]
 fn a_broken_file_is_kept_aside_and_never_overwritten() {
     let folder = scratch("broken");

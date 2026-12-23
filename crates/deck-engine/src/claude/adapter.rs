@@ -17,7 +17,7 @@ use crate::agent::tokens::TokenCount;
 use crate::agent::{Agent, AgentChat, Command, Last, Launch, Open, Reply, SessionEnd, Told};
 use crate::card::approval::Wants;
 use crate::card::form::Question;
-use crate::chats::Fork;
+use crate::chats::{ChatRecord, Fork};
 use crate::hold::Reply as Answer;
 use crate::terminal::{Program, Running, PREFIX as TERMINAL};
 
@@ -133,6 +133,13 @@ impl Agent for Claude {
                     .filter(|listed| wanted(&listed.session.id))
                     .map(|listed| self.terminal_chat(listed, setting, now)),
             )
+            .collect()
+    }
+
+    fn archived_subs(&self) -> Vec<ChatRecord> {
+        self.sessions_where(|session| session.archived && session.lineage.parent().is_some())
+            .iter()
+            .map(Session::record)
             .collect()
     }
 

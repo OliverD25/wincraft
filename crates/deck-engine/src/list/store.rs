@@ -88,6 +88,17 @@ pub struct Saved {
     /// setting `favorites`, not this file.
     pub favorites_folded: bool,
     pub cold_open: bool,
+    /// The chats whose line of sub-sessions that are not in the list is
+    /// open (`outside`). Older versions ignore this and the next two.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub outside_open: BTreeSet<String>,
+    /// The line of the forgotten sub-sessions is open.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub forgotten_open: bool,
+    /// Sub-sessions the user marked "Not needed": they show under neither
+    /// line. The mark is only ours; nothing happens to the chat.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub not_needed: BTreeSet<String>,
     /// Saved chats that are not listed now, with when they were first
     /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.
     pub gone: BTreeMap<String, u64>,

@@ -173,7 +173,13 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
     let got = lines(&chats, &Archived::new(), &view, NOW);
     assert_eq!(
         shape(&got),
-        ["G WinCraft 2", "C rust 0", "C design 1", "+ 2"]
+        [
+            "G WinCraft 2",
+            "C rust 0",
+            "C design 1",
+            "> rust 1 1",
+            "+ 2"
+        ]
     );
     assert!(chat_line(&got, "design").last);
     assert_eq!(counts(&chats, true, &Default::default()), vec![]);

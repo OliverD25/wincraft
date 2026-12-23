@@ -1,6 +1,6 @@
 //! The news items, from the chats and their finished replies.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::{Marks, KEEP_MARKS_MS};
 use crate::agent::{AgentChat, Reply};
@@ -169,6 +169,8 @@ pub struct Given<'a> {
     /// The chats of the list; the hidden ones give no news.
     pub chats: &'a [Chat],
     pub hidden: &'a BTreeSet<String>,
+    /// Chats that are in no count, and so in no news either.
+    pub left_out: &'a HashSet<String>,
     pub seen: &'a Seen,
     /// The chats the app adds, such as those on servers.
     pub more: Vec<Source<'a>>,
@@ -186,7 +188,8 @@ impl Engine {
         let hidden = hidden_chats(given.chats, given.hidden);
         let mut kept = Vec::new();
         for (at, chat) in given.chats.iter().enumerate() {
-            let Some(known) = by_id.get(chat.id.key()).filter(|_| !hidden.contains(&at)) else {
+            let out = hidden.contains(&at) || given.left_out.contains(chat.id.key());
+            let Some(known) = by_id.get(chat.id.key()).filter(|_| !out) else {
                 continue;
             };
             let replies = self.replies(&chat.id).unwrap_or_default();

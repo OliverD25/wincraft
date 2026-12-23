@@ -7,6 +7,7 @@ use std::sync::Arc;
 use crate::agent::words;
 use crate::agent::{Agent, AgentChat, Command, Launch, Open, Reply, SessionEnd};
 use crate::chats::{ChatId, Fork};
+use crate::list::outside::Attic;
 use crate::terminal::Running;
 
 pub struct Engine {
@@ -72,6 +73,15 @@ impl Engine {
                 let name = agent.name();
                 agent.find(&|id| wanted(ChatId::new(name, id).key()), now)
             })
+            .collect()
+    }
+
+    /// The archived chats that came from another chat, by id.
+    pub fn attic(&self) -> Attic {
+        self.agents
+            .iter()
+            .flat_map(|agent| agent.archived_subs())
+            .map(|record| (record.id.to_string(), record))
             .collect()
     }
 

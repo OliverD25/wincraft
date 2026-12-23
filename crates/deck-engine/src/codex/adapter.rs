@@ -47,6 +47,7 @@ fn record(id: &str, chat: &Chat) -> ChatRecord {
             .forked_from
             .as_deref()
             .map(|parent| ChatId::new(AGENT, parent)),
+        started: false,
         created: rollout.created,
         archived: chat.archived,
         last_activity: Some(chat.last_activity()),
@@ -176,6 +177,16 @@ impl Agent for Codex {
                 let known = published.chats.get(id)?;
                 (!known.rollout.subagent).then(|| self.chat(id, known, now))
             })
+            .collect()
+    }
+
+    fn archived_subs(&self) -> Vec<ChatRecord> {
+        let published = self.store.published();
+        let chats = published.chats.iter();
+        chats
+            .filter(|(_, chat)| chat.archived && !chat.rollout.subagent)
+            .filter(|(_, chat)| chat.rollout.forked_from.is_some())
+            .map(|(id, chat)| record(id, chat))
             .collect()
     }
 
