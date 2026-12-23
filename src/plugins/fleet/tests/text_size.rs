@@ -8,6 +8,7 @@ use super::canvas::Canvas;
 use super::deck::Deck;
 use super::pictures::{as_mini, deck, paint, save, walked};
 use super::screen::{Painted, Screen};
+use super::servers_tab::with_server;
 use crate::core::config::ThemeChoice;
 use crate::core::theme;
 use crate::core::ui_bridge::HostRequest;
@@ -383,7 +384,7 @@ fn letters_are_made_for_the_pixels_they_cover() {
 }
 
 /// The scenes every size is looked at in.
-fn scenes() -> Vec<(&'static str, Deck)> {
+fn scenes(percent: u32) -> Vec<(&'static str, Deck)> {
     let dark = ThemeChoice::Dark;
     let mut all = Vec::new();
     for (name, size) in [
@@ -401,6 +402,12 @@ fn scenes() -> Vec<(&'static str, Deck)> {
         all.push((name, tab(Tab::Waits)));
         all.push((name, tab(Tab::Stats)));
         all.push((name, tab(Tab::Tasks)));
+        // Its name is its own: the tests run side by side.
+        let mut servers = with_server(&format!("rdesize{percent}{name}"));
+        let wide = size.unwrap_or([1463.0, 1598.0]);
+        servers.screen = Screen::sized(dark, vec2(wide[0], wide[1]));
+        servers.state.news.tab = Tab::Servers;
+        all.push((name, servers));
         for scene in ["list", "task", "note", "end", "decision"] {
             if size.is_none_or(|size| size[0] >= 800.0) {
                 let mut deck = deck("parts", dark, size);
@@ -436,7 +443,7 @@ fn every_text_fits_at_200() {
 /// Every text is large enough and inside its part, and covers no other.
 fn every_text_fits(size: u32) {
     let mut wrong = Vec::new();
-    for (name, mut deck) in scenes() {
+    for (name, mut deck) in scenes(size) {
         at(size, size, &mut deck);
         let mut painted = deck.settle();
         // The field of the note scrolls what is typed in it.
@@ -453,6 +460,31 @@ fn every_text_fits(size: u32) {
         assert!(smallest >= 11.99, "{scene:?}: {smallest}");
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn the_mini_column_grows_with_the_list_and_stays_inside_its_window() {
+    let mut first: Vec<Rect> = Vec::new();
+    for size in [100, 115, 150, 200] {
+        let factor = size as f32 / 100.0;
+        let mut deck = deck("mini", ThemeChoice::Dark, None);
+        as_mini(&mut deck);
+        at(size, 100, &mut deck);
+        deck.screen.size = crate::plugins::fleet::mini::window(deck.screen.size, factor);
+        let painted = deck.settle();
+        assert!(painted.cut.is_empty() && painted.clashes().is_empty());
+        let window = Rect::from_min_size(Pos2::ZERO, deck.screen.size).expand(0.5);
+        assert!(painted.images.iter().all(|one| window.contains_rect(*one)));
+        if first.is_empty() {
+            first = painted.images.clone();
+            assert!(first.len() > 5, "the chats' own icons");
+        }
+        for (one, start) in painted.images.iter().zip(&first).skip(1) {
+            // An icon covers whole pixels.
+            let off = one.width() - start.width() * factor;
+            assert!(off.abs() <= 1.5, "{off} at {size} %");
+        }
+    }
 }
 
 /// The page at 150 % beside the same page in a window with 150 % scaling,
