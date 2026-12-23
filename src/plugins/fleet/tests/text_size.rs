@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 
 use super::canvas::Canvas;
 use super::deck::Deck;
-use super::pictures::{as_mini, deck, save, walked};
+use super::pictures::{as_mini, deck, paint, save, walked};
 use super::screen::{Painted, Screen};
 use crate::core::config::ThemeChoice;
 use crate::core::theme;
@@ -414,27 +414,67 @@ fn scenes() -> Vec<(&'static str, Deck)> {
 }
 
 #[test]
-fn every_text_is_large_enough_and_inside_its_part_at_every_size() {
+fn every_text_fits_at_100() {
+    every_text_fits(100);
+}
+
+#[test]
+fn every_text_fits_at_115() {
+    every_text_fits(115);
+}
+
+#[test]
+fn every_text_fits_at_150() {
+    every_text_fits(150);
+}
+
+#[test]
+fn every_text_fits_at_200() {
+    every_text_fits(200);
+}
+
+/// Every text is large enough and inside its part, and covers no other.
+fn every_text_fits(size: u32) {
     let mut wrong = Vec::new();
-    for size in [100, 115, 150, 200] {
-        for (name, mut deck) in scenes() {
-            at(size, size, &mut deck);
-            let mut painted = deck.settle();
-            // The field of the note scrolls what is typed in it.
-            painted
-                .cut
-                .retain(|text| !text.starts_with("Only five days"));
-            let scene = (size, name, deck.state.news.tab, deck.state.page.focused);
-            let clashes = painted.clashes();
-            if !painted.cut.is_empty() || !clashes.is_empty() {
-                wrong.push(format!("{scene:?} {:?} {:?}", painted.cut, clashes));
-            }
-            // The tabs may grow less than the rest, never under 12 px.
-            let smallest = painted.smallest * size as f32 / 100.0;
-            assert!(smallest >= 11.99, "{scene:?}: {smallest}");
+    for (name, mut deck) in scenes() {
+        at(size, size, &mut deck);
+        let mut painted = deck.settle();
+        // The field of the note scrolls what is typed in it.
+        painted
+            .cut
+            .retain(|text| !text.starts_with("Only five days"));
+        let scene = (size, name, deck.state.news.tab, deck.state.page.focused);
+        let clashes = painted.clashes();
+        if !painted.cut.is_empty() || !clashes.is_empty() {
+            wrong.push(format!("{scene:?} {:?} {:?}", painted.cut, clashes));
         }
+        // The tabs may grow less than the rest, never under 12 px.
+        let smallest = painted.smallest * size as f32 / 100.0;
+        assert!(smallest >= 11.99, "{scene:?}: {smallest}");
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The page at 150 % beside the same page in a window with 150 % scaling,
+/// to compare their letters: `sharp-150` and `sharp-native`.
+#[test]
+#[ignore]
+fn text_size_sharp_pictures() {
+    let dark = ThemeChoice::Dark;
+    for (name, size, scale) in [
+        ("sharp-150", [1461.0, 900.0], 1.0),
+        ("sharp-native", [1094.0, 700.0], 1.5),
+    ] {
+        let mut deck = deck("parts", dark, Some(size));
+        walked(&mut deck, "task");
+        // Pictures of `walked` have a canvas of one pixel for a point.
+        deck.screen.canvas = Some(Canvas::new(scale));
+        deck.screen.ctx = Screen::new(dark).ctx;
+        at(100, if scale == 1.0 { 150 } else { 100 }, &mut deck);
+        let file = format!("target/shots/text-size/{name}.png");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        paint(&root.join(file), scale, deck);
+    }
 }
 
 #[test]

@@ -332,7 +332,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     if right < least(&jobs) {
         jobs = None;
     }
-    if !line.stand_in {
+    if !line.stand_in && timed == settings.time {
         let edge = row.right() - PAD_RIGHT;
         right = context::in_row(
             painter,

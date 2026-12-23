@@ -357,7 +357,7 @@ pub(super) fn save(folder: &str, scene: &str, mode: ThemeChoice, deck: Deck) {
     paint(&Path::new(env!("CARGO_MANIFEST_DIR")).join(name), 1.0, deck);
 }
 
-fn paint(file: &Path, scale: f32, mut deck: Deck) {
+pub(super) fn paint(file: &Path, scale: f32, mut deck: Deck) {
     // The letters are uploaded once, so the canvas is there from the start.
     let canvas = &mut deck.screen.canvas;
     canvas.get_or_insert_with(|| Canvas::new(scale));
