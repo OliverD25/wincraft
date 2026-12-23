@@ -230,7 +230,7 @@ fn rows(
     picked = quick_view::entry(ui, settings, below).or(picked);
     if let Some(offer) = fleet_app {
         ui.separator();
-        if ui.button(offer.label()).tip(offer.hint()).clicked() {
+        if ui.button(offer.label()).tip(offer.hint(true)).clicked() {
             picked = Some(Pick::FleetApp);
         }
     }

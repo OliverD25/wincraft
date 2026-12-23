@@ -129,9 +129,11 @@ makes the app show that chat, and **Fork in a terminal** starts a new chat.
 
 ## With WinCraft on the same PC
 
-WinCraft, a tray app by the same maker, has the same list as one of its tools.
-When both run, Fleet runs the list and WinCraft's tool steps back. It comes back
-when you quit Fleet. At its first start Fleet offers **Copy from WinCraft**:
+WinCraft, a tray app by the same maker, had the same list as one of its tools.
+From WinCraft 0.35.0 the list there is off, and `Win+Alt+X` in WinCraft opens
+Fleet. While both run, a chat in Fleet can get a number or a letter, and
+`` Win+` `` with that key opens it. At its first start Fleet offers
+**Copy from WinCraft**:
 your groups, favorites, icons, notes, hidden chats, settings, hotkeys and theme.
 WinCraft's files are only read. One connection to Claude Code serves both apps,
 so **Disconnect from Claude Code** stops it for both.
@@ -140,7 +142,7 @@ so **Disconnect from Claude Code** stops it for both.
 
 This repository holds the downloads and the reported problems. The code is in
 [OliverD25/wincraft](https://github.com/OliverD25/wincraft), together with
-WinCraft, a tray app that has the same window as one of its tools. Each release
+WinCraft, a tray app with tools for Windows 11. Each release
 here is built from the tag `fleet-v<version>` there.
 
 Free and open source under the [MIT licence](LICENSE).

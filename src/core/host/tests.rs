@@ -1,6 +1,7 @@
 use super::*;
 
 mod fleet;
+pub(crate) mod list_off;
 mod step_back;
 
 use crate::core::app::app;
@@ -150,6 +151,11 @@ impl WinCraftPlugin for FakePlugin {
                 default: keys(default),
             })
             .collect()
+    }
+
+    /// The made-up deck has a window to open, as the real one.
+    fn page_action(&self) -> Option<u32> {
+        (self.id == "fleet").then_some(1)
     }
 
     fn on_hotkey(&mut self, action_id: u32) {
@@ -826,6 +832,7 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
             icon: None,
             enabled: set.slots[0].enabled,
             stepped_back: false,
+            list_off: false,
             config_path: PathBuf::new(),
             hotkeys: set.hotkey_infos(0),
             fields: Vec::new(),

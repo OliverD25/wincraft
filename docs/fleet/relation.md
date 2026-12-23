@@ -3,8 +3,9 @@
 Decided by the creator on 2026-12-22: two products, one engine. Changed by the
 creator on 2026-12-23: Fleet becomes the only app with the chat list, and WinCraft
 only links to it. The way there is stage D11,
-[../roadmap/stage-D11-one-chat-app.md](../roadmap/stage-D11-one-chat-app.md). The
-tables below say how it is until that stage is released.
+[../roadmap/stage-D11-one-chat-app.md](../roadmap/stage-D11-one-chat-app.md). Its
+first step is built: WinCraft's list is off, and the switch **Show the chat list in
+WinCraft** (Settings → Plugins → WinCraft Chats) brings it back.
 
 | | Fleet | WinCraft |
 |---|---|---|
@@ -35,9 +36,9 @@ abilities.
 
 | Installed | What happens |
 |---|---|
-| only WinCraft | the Fleet plugin shows the deck, as today |
+| only WinCraft | no list. `Win+Alt+X` says that Fleet is not installed, and a click on that installs it. With the switch on, WinCraft shows the list |
 | only Fleet | Fleet shows the deck; nothing speaks of WinCraft except one line in About |
-| both | Fleet runs the deck. WinCraft's plugin steps back and says so on its settings page |
+| both | Fleet runs the deck. While Fleet does not run, `Win+Alt+X` in WinCraft starts it. With the switch on, WinCraft shows the list whenever Fleet does not run |
 
 When both run:
 
@@ -45,8 +46,10 @@ When both run:
   once.
 - WinCraft's window tools (the status on WindowDeck's cards, QuickJump's chat
   numbers) go on working from the same data.
-- When Fleet closes or crashes, WinCraft's plugin takes the deck back within
-  about two seconds. It does so only if the plugin is on.
+- When Fleet closes or crashes, WinCraft takes the open key back within about two
+  seconds. With the switch on, its plugin takes the whole deck back.
+- With the list off and Fleet not running, no card holds a question: it goes to its
+  chat at once.
 - Fleet's first start offers to copy groups, favorites, icons and settings from
   WinCraft. It copies and never deletes.
 

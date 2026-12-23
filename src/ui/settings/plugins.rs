@@ -344,6 +344,7 @@ mod tests {
             icon: None,
             enabled,
             stepped_back: false,
+            list_off: false,
             config_path: Default::default(),
             hotkeys: Vec::new(),
             fields: Vec::new(),

@@ -1,0 +1,9 @@
+[package]
+name = "test-canvas"
+version = "0.1.0"
+edition = "2021"
+description = "Paints WinCraft's test pictures; only the tests use it"
+publish = false
+
+[dependencies]
+egui = "=0.36.1"

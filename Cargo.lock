@@ -2277,6 +2277,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "test-canvas"
+version = "0.1.0"
+dependencies = [
+ "egui",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2794,7 +2801,7 @@ dependencies = [
 
 [[package]]
 name = "wincraft"
-version = "0.34.0"
+version = "0.35.0"
 dependencies = [
  "deck-engine",
  "eframe",
@@ -2804,6 +2811,7 @@ dependencies = [
  "raw-window-handle",
  "serde",
  "serde_json",
+ "test-canvas",
  "ureq",
  "windows-sys 0.61.2",
  "winit",

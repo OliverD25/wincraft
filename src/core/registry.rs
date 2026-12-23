@@ -73,7 +73,7 @@ const MODES: [&str; 3] = ["system", "light", "dark"];
 
 /// WinCraft's own settings an agent reaches, as "wincraft.<key>". The
 /// door reads and sets them in `host::agent::target`.
-const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 7] = [
+const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 8] = [
     (
         "start_with_windows",
         "Start with Windows",
@@ -116,7 +116,23 @@ const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 7] = [
         "Only the user changes this switch.",
         FieldKind::Toggle,
     ),
+    (
+        CHAT_LIST_KEY,
+        CHAT_LIST_LABEL,
+        CHAT_LIST_HELP,
+        FieldKind::Toggle,
+    ),
 ];
+
+/// Only in an app where the chat list is one tool of many. Its row is on
+/// that tool's page.
+pub const CHAT_LIST_KEY: &str = "chat_list_in_wincraft";
+pub const CHAT_LIST_LABEL: &str = "Show the chat list in WinCraft";
+pub const CHAT_LIST_HELP: &str = "Fleet is the app for your chats now. Turn this on to have the list in WinCraft too, for example while Fleet is not installed. While Fleet runs, only Fleet shows the list.";
+
+fn has_host_setting(key: &str) -> bool {
+    key != CHAT_LIST_KEY || app().only_plugin().is_none()
+}
 
 /// The key of a setting the app itself owns, out of its full name. In Fleet
 /// the app and its one tool share the id `fleet`, so the id does not tell.
@@ -124,7 +140,7 @@ pub fn host_setting(name: &str) -> Option<&str> {
     let key = name.strip_prefix(app().id)?.strip_prefix('.')?;
     HOST_SETTINGS
         .iter()
-        .any(|(own, ..)| *own == key)
+        .any(|(own, ..)| *own == key && has_host_setting(key))
         .then_some(key)
 }
 
@@ -132,6 +148,7 @@ pub fn host_setting(name: &str) -> Option<&str> {
 pub fn host_settings() -> Vec<SettingEntry> {
     HOST_SETTINGS
         .iter()
+        .filter(|(key, ..)| has_host_setting(key))
         .map(|(key, label, help, kind)| SettingEntry {
             full_name: app().key(key),
             label: app().words(label).into_owned(),

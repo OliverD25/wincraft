@@ -17,8 +17,8 @@ fn a_plugin_steps_back_frees_its_keys_and_keeps_its_switch() {
     set.enable(1);
     read(&log);
 
-    assert!(set.step_back(0));
-    assert!(!set.step_back(0), "once");
+    assert!(set.set_stepped_back(0, SteppedBack::OtherRuns));
+    assert!(!set.set_stepped_back(0, SteppedBack::OtherRuns), "once");
     assert_eq!(read(&log), ["teardown fleet"]);
     assert_eq!(keyboard.held(), ["Win+Alt+F2"], "only its own keys go");
     assert!(!set.is_on("fleet"));
@@ -31,8 +31,8 @@ fn a_plugin_steps_back_frees_its_keys_and_keeps_its_switch() {
     assert!(read(&log).is_empty());
     assert_eq!(keyboard.held(), ["Win+Alt+F2"]);
 
-    assert!(set.come_back(0));
-    assert!(!set.come_back(0), "once");
+    assert!(set.set_stepped_back(0, SteppedBack::No));
+    assert!(!set.set_stepped_back(0, SteppedBack::No), "once");
     assert_eq!(read(&log), ["init fleet level 1"]);
     assert!(keyboard.held().contains(&"Win+Alt+F3".to_string()));
 }
@@ -43,7 +43,7 @@ fn the_switch_of_a_plugin_that_stepped_back_works_and_counts_later() {
     let (log, keyboard) = (diary(), FakeKeys::default());
     let mut set = plugin_set(vec![deck(&log)], &keyboard, &data);
     // Fleet ran before WinCraft: the plugin never starts.
-    assert!(set.step_back(0));
+    assert!(set.set_stepped_back(0, SteppedBack::OtherRuns));
     for index in set.wanted() {
         set.enable(index);
     }
@@ -52,15 +52,15 @@ fn the_switch_of_a_plugin_that_stepped_back_works_and_counts_later() {
     set.disable(0);
     assert!(!set.is_switched_on(0));
     assert!(!data.saved("fleet").enabled);
-    assert!(set.come_back(0));
+    assert!(set.set_stepped_back(0, SteppedBack::No));
     assert!(read(&log).is_empty(), "it is off, so it stays off");
 
-    set.step_back(0);
+    set.set_stepped_back(0, SteppedBack::OtherRuns);
     set.enable(0);
     assert!(data.saved("fleet").enabled);
     assert!(set.reset("fleet"));
     assert!(set.is_switched_on(0), "a reset leaves the switch");
-    set.come_back(0);
+    set.set_stepped_back(0, SteppedBack::No);
     assert_eq!(read(&log), ["init fleet level 1"]);
 }
 
@@ -69,7 +69,8 @@ fn its_page_says_who_runs_it_and_the_switch_shows_on() {
     let data = Scratch::new("step-back-page");
     let (log, keyboard) = (diary(), FakeKeys::default());
     let (mut host, _ui) = test_host(vec![deck(&log)], &keyboard, &data);
-    host.plugins.step_back(0);
+    host.config.chat_list_in_wincraft = true;
+    host.plugins.set_stepped_back(0, SteppedBack::OtherRuns);
     let info = host.snapshot().plugins.remove(0);
     assert!(info.switched_on() && !info.enabled);
     assert_eq!(

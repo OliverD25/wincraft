@@ -8,6 +8,13 @@ use super::*;
 
 pub(super) fn icon(target: &mut dyn Target, request: &Request, kind: IconKind) -> Outcome {
     let action = kind.action();
+    // The change would go into the list that nobody sees here.
+    let mut plugins = target.plugins().into_iter();
+    if let Some(plugin) = plugins.find(|plugin| plugin.on && plugin.list_off.is_some()) {
+        if let Some((message, hint)) = plugin.stopped("run it again") {
+            return Outcome::reply(agent_door::failed(action, &message, &hint));
+        }
+    }
     let emoji = request.value.as_ref().and_then(Value::as_str).unwrap_or("");
     let plan = match target.deck_icon_plan(kind, &request.target, emoji) {
         Ok(plan) => plan,

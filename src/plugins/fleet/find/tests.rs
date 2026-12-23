@@ -306,11 +306,19 @@ fn router() -> Router {
 }
 
 fn titles_in(router: &mut Router, on: bool) -> Vec<(String, String)> {
-    let plugins = [PluginInfo {
+    let fleet = PluginInfo {
         id: "fleet".into(),
         enabled: on,
         ..Default::default()
-    }];
+    };
+    found_in(router, fleet)
+        .into_iter()
+        .map(|item| (item.group, item.title))
+        .collect()
+}
+
+fn found_in(router: &mut Router, fleet: PluginInfo) -> Vec<ResultItem> {
+    let plugins = [fleet];
     let search = SearchConfig {
         rank_by_use: false,
         ..SearchConfig::default()
@@ -322,12 +330,29 @@ fn titles_in(router: &mut Router, on: bool) -> Vec<(String, String)> {
         folder: None,
     };
     router.opened();
-    router
-        .search(None, "verd", &context)
-        .items
-        .into_iter()
-        .map(|item| (item.group, item.title))
-        .collect()
+    router.search(None, "verd", &context).items
+}
+
+#[test]
+fn the_palette_finds_chats_with_the_list_off_but_keeps_none() {
+    let mut router = router();
+    let mut chats = |list_off: bool| -> Vec<ResultItem> {
+        let fleet = PluginInfo {
+            id: "fleet".into(),
+            enabled: !list_off,
+            list_off,
+            ..Default::default()
+        };
+        let mut found = found_in(&mut router, fleet);
+        found.retain(|item| item.group == palette::group());
+        found
+    };
+    let (on, off) = (chats(false), chats(true));
+    assert!(!on.is_empty() && on.len() == off.len());
+    assert!(on.iter().any(|item| item.shift_enter.is_some()));
+    assert!(off.iter().all(|item| item.shift_enter.is_none()));
+    let ways = |rows: &[ResultItem]| -> Vec<_> { rows.iter().map(|r| r.enter.clone()).collect() };
+    assert_eq!(ways(&on), ways(&off), "a chat opens the same way");
 }
 
 #[test]

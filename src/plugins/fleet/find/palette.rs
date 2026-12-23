@@ -3,7 +3,8 @@
 //! brings an open chat's window to the front, or opens a closed chat in
 //! the Claude app. The row of an open chat stands for its window, so the
 //! palette leaves that window out of "Windows" (`ResultItem::stands_for`).
-//! The palette asks this provider only while Fleet is on. Kept chats
+//! The palette asks this provider while Fleet is on, and also while the list
+//! is off in WinCraft: it needs no window. Kept chats
 //! are listed also after the app archived them: "· archived" ends their
 //! second line. Shift+Enter keeps a chat always listed, or stops keeping
 //! it, as K does in the list; the palette stays open.
@@ -269,16 +270,23 @@ impl SearchProvider for Chats {
         self.take();
     }
 
-    fn query(&mut self, query: &Query, _context: &Context) -> Vec<ResultItem> {
+    fn query(&mut self, query: &Query, context: &Context) -> Vec<ResultItem> {
         if self.chats.is_empty() {
             self.take();
         }
         let now = claude_sessions::now_ms();
-        if query.prefix.is_some() {
+        let mut found = if query.prefix.is_some() {
             let all: Vec<&Searched> = self.chats.iter().chain(&self.servers).collect();
-            return scoped_rows(&all, &query.text, query.limit, now);
+            scoped_rows(&all, &query.text, query.limit, now)
+        } else {
+            rows(&self.chats, &query.text, query.limit, now)
+        };
+        let mut plugins = context.plugins.iter();
+        if plugins.any(|info| info.id == ID && info.list_off) {
+            // "Always keep" is about the list, and there is none here.
+            found.iter_mut().for_each(|row| row.shift_enter = None);
         }
-        rows(&self.chats, &query.text, query.limit, now)
+        found
     }
 
     fn act(&mut self, command: &str, _context: &Context) -> crate::search::Reply {

@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 waits only for the creator's tests 119, 117 and 107; D3 waits only for the creator's test 107
+Current stage: A1: Agent door (Agent-first); D11: One chat app (Deck app); D10 gets a text size and waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
 Updated: 2026-12-23
@@ -177,25 +177,9 @@ first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
 [fleet/relation.md](fleet/relation.md). Fleet has its own
 constitution, adopted 2026-12-22: [fleet/CONSTITUTION.md](fleet/CONSTITUTION.md).
 
-## Stage D3: Terminal sessions and Codex
-
-Status: current (planned 2026-12-22; its plan was adjusted to measured facts on 2026-12-22)
-Size: M
-Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
-Scope:
-- terminal sessions of Claude Code on this PC
-- a Codex adapter on Codex's own hooks
-- a mark that shows which agent a chat belongs to
-- only these two agents until stage D4 is released
-Done when:
-- ✅ a terminal session shows working, needs you or done (met 2026-12-22: a real session showed working and done, my-task 107 part A; "needs you" passes with made-up sessions)
-- a Codex approval request shows as "needs approval"
-- ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
-Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
-
 ## Stage D10: Work through your tasks in Fleet
 
-Status: built, waits for the creator's tests 119, 117 and 107 (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1)
+Status: built, gets a text size, waits for its last point (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1)
 Size: M
 Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
 Scope:
@@ -206,9 +190,9 @@ Scope:
 - the same for agents, by command
 Done when:
 - a task is done from the first step to the report with the keyboard alone, and with the mouse alone
-- after a restart of Fleet, Continue opens the same step
+- ✅ after a restart of Fleet, Continue opens the same step (met 2026-12-23: the creator's test 119, step 4; Fleet was restarted at 01:56 between the ticks)
 - ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
-- the creator did three real tasks in Fleet without opening VS Code
+- ✅ the creator did three real tasks in Fleet without opening VS Code (met 2026-12-23: my-tasks 113, 119 and 107)
 Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D11: One chat app
@@ -228,22 +212,6 @@ Done when:
 - the switch brings WinCraft's list back with everything that was in it
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
-
-## Stage D4: Separate Windows app
-
-Status: planned (draft)
-Size: L
-Goal: people install the deck without WinCraft.
-Scope:
-- its own exe, icon, settings folder, updates and release
-- a rule for a PC that has both apps
-- its own page, and a small public GitHub repository with only a README and downloads
-- the public launch, posted by the creator
-Done when:
-- the deck app installs, runs and updates on a PC with no WinCraft
-- ✅ with both apps installed, only one runs the deck (met 2026-12-22: my-task 109, the creator's word; WinCraft's log shows it stepping back and coming back)
-- ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
-Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
 
 ## Stage D6: Fast
 
@@ -293,6 +261,40 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D4: Separate Windows app
+
+Status: done, 2026-12-23 (planned 2026-12-22; Fleet 0.1.1 to 0.8.0; all 3 points ticked; the public launch of the scope is still to come)
+Size: L
+Goal: people install the deck without WinCraft.
+Scope:
+- its own exe, icon, settings folder, updates and release
+- a rule for a PC that has both apps
+- its own page, and a small public GitHub repository with only a README and downloads
+- the public launch, posted by the creator
+Done when:
+- ✅ the deck app installs, runs and updates on a PC with no WinCraft (met 2026-12-23: install, update and removal on GitHub's clean Windows; my-task 111 on the creator's laptop)
+- ✅ with both apps installed, only one runs the deck (met 2026-12-22: my-task 109, the creator's word; WinCraft's log shows it stepping back and coming back)
+- ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
+Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
+Delivered: people can install Fleet without WinCraft, from https://fleet.intellekt.dev/. Not done: the public launch; it waits until Windows Defender leaves new versions alone, and the creator posts it.
+
+### Stage D3: Terminal sessions and Codex
+
+Status: done, 2026-12-23 (planned 2026-12-22; released in Fleet 0.6.1 to 0.8.0; all 3 points ticked)
+Size: M
+Goal: one list shows Claude Code and Codex chats, in apps and in terminals.
+Scope:
+- terminal sessions of Claude Code on this PC
+- a Codex adapter on Codex's own hooks
+- a mark that shows which agent a chat belongs to
+- only these two agents until stage D4 is released
+Done when:
+- ✅ a terminal session shows working, needs you or done (met 2026-12-22: a real session showed working and done, my-task 107 part A; "needs you" passes with made-up sessions)
+- ✅ a Codex approval request shows as "needs approval" (met 2026-12-23: my-task 107 on Fleet 0.8.0; the log shows both cards, and Codex wrote the file after Allow once)
+- ✅ `Enter` on a terminal session brings its terminal to the front (met 2026-12-22: my-task 107 part A, the creator's word)
+Links: plan [roadmap/stage-D3-terminals-and-codex.md](roadmap/stage-D3-terminals-and-codex.md), [Codex hooks](https://developers.openai.com/codex/hooks)
+Delivered: Fleet shows Claude Code and Codex chats, in apps and in terminals, and answers their approvals.
 
 ### Stage D8: Two-part window
 

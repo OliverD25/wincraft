@@ -74,7 +74,9 @@ pub fn show<R>(
                 shown
             })
     });
-    say_window_pixels(&ctx);
+    if factor != 1.0 {
+        say_window_pixels(&ctx);
+    }
     shown.inner
 }
 
@@ -134,7 +136,10 @@ pub fn over(ui: &Ui, name: &str) -> Painter {
 /// the letters do fit the window's pixels.
 fn say_window_pixels(ctx: &Context) {
     let pixels = natural(ctx);
-    let layers: Vec<LayerId> = ctx.memory(|memory| memory.to_global.keys().copied().collect());
+    let layers: Vec<LayerId> = ctx.memory(|memory| {
+        let larger = memory.to_global.iter().filter(|(_, to)| to.scaling != 1.0);
+        larger.map(|(layer, _)| *layer).collect()
+    });
     ctx.graphics_mut(|graphics| {
         for layer in layers {
             let Some(list) = graphics.get_mut(layer) else {

@@ -1,6 +1,6 @@
 [package]
 name = "wincraft"
-version = "0.34.0"
+version = "0.35.0"
 edition = "2021"
 description = "Modular Windows 11 tray utility"
 authors = ["WinCraft contributors"]
@@ -9,7 +9,7 @@ default-run = "wincraft"
 # Fleet's own version: build.rs stamps it into fleet.exe, and Fleet's releases
 # are tagged with it. `version` above is WinCraft's.
 [package.metadata.fleet]
-version = "0.8.0"
+version = "0.9.0"
 
 [dependencies]
 deck-engine = { path = "crates/deck-engine" }
@@ -72,15 +72,26 @@ features = [
     "Win32_System_Ioctl",
 ]
 
+[dev-dependencies]
+test-canvas = { path = "crates/test-canvas" }
+
 [build-dependencies]
 winresource = "=0.1.31"
 
 [workspace]
-members = ["crates/deck-engine"]
+members = ["crates/deck-engine", "crates/test-canvas"]
 
 # Panics keep file and line; a rebuild for the tests is about a third faster.
 [profile.dev]
 debug = "line-tables-only"
+
+# egui and the crate that paints the test pictures do heavy work; optimised,
+# 19 pictures take 5 seconds, not 41. They are built once in a worktree.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.test-canvas]
+opt-level = 2
 
 [profile.release]
 opt-level = "z"
