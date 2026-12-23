@@ -3,10 +3,12 @@
 use std::path::{Component, Path, PathBuf};
 
 use crate::core::claude_app;
+use crate::core::claude_app::prompt::{self, Place};
 use crate::core::clipboard;
 use crate::core::ui_bridge::HostChannel;
 
 use super::super::super::keep;
+use super::super::super::open_app::{self, OpenWay};
 use super::super::super::tasks::progress::{self, Stand};
 use super::super::super::tasks::steps::Body;
 use super::super::super::tasks::walks::Say;
@@ -122,7 +124,9 @@ pub(super) fn perform(
             let words = remark::words_of(state, shown, &of);
             if words.is_some_and(|words| copy(state, &words)) {
                 state.page.walk.remarked = Some((of, at));
-                chat(state, shown, to_host);
+                if let Some(place) = chat(state, shown, to_host) {
+                    prompt::focus(place);
+                }
             }
             return;
         }
@@ -158,7 +162,9 @@ pub(super) fn perform(
             state.page.opened.push((project.file.clone(), line));
             open::file(&project.file, line);
         }
-        Act::Chat => chat(state, shown, to_host),
+        Act::Chat => {
+            chat(state, shown, to_host);
+        }
         Act::Hide => hide_task(state, project, number, to_host),
         Act::Done(step) => say(state, shown, number, step, Say::Done, now),
         Act::Undo(step) => {
@@ -232,14 +238,29 @@ fn report(state: &mut DeckUi, shown: &Shown, number: u32, now: u64, to_host: &Ho
 
 /// Opens the picked chat when the page is about it, else the project's
 /// newest chat.
-fn chat(state: &DeckUi, shown: &Shown, to_host: &HostChannel) {
+fn chat(state: &DeckUi, shown: &Shown, to_host: &HostChannel) -> Option<Place> {
     if !state.page.walk.is_from_tab() {
         if let Some(chat) = shown_chat(state) {
-            return keep::open(&chat, to_host);
+            keep::open(&chat, to_host);
+            return place_of(chat.window.map(isize::from), &chat.id);
         }
     }
-    if let Some(chat) = &shown.project.chat {
-        open::chat(state, chat, to_host);
+    let chat = shown.project.chat.as_ref()?;
+    open::chat(state, chat, to_host);
+    let listed = state.chats.iter().find(|listed| listed.id == chat.0);
+    place_of(
+        listed.and_then(|listed| listed.window).map(isize::from),
+        &chat.0,
+    )
+}
+
+/// Where the opened chat has its text box. A terminal takes the keys as
+/// soon as it is in front.
+fn place_of(window: Option<isize>, id: &str) -> Option<Place> {
+    match open_app::open_way(window, id) {
+        OpenWay::Window(window) => Some(Place::Window(window)),
+        OpenWay::Link => Some(Place::Main(id.to_string())),
+        OpenWay::Terminal | OpenWay::NoLink => None,
     }
 }
 
