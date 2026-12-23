@@ -19,6 +19,7 @@
 //! - `keys`: the keyboard while the right part has it.
 
 pub(super) mod buttons;
+mod desk;
 pub(super) mod keys;
 pub(super) mod lines;
 mod numbers;
@@ -38,6 +39,7 @@ use deck_engine::engine::Engine;
 use egui::{pos2, vec2, Color32, CursorIcon, Margin, Rect, ScrollArea, Sense, Ui, UiBuilder};
 
 use crate::core::agents;
+use crate::core::claude_app;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
@@ -101,6 +103,8 @@ pub enum Control {
     Open,
     Task(u32),
     ShowAll,
+    /// The project's Notion desk.
+    Desk,
 }
 
 /// The sessions of one agent, read while the page looks at one of them.
@@ -134,6 +138,7 @@ pub struct PageUi {
     book: Option<Book>,
     looked: bool,
     stats: Option<Arc<SessionStats>>,
+    pub(super) desk: desk::Desk,
     view: Option<(Key, Arc<View>)>,
     /// What Enter presses, and all that is there, as drawn last.
     pub(super) control: Option<Control>,
@@ -225,6 +230,8 @@ enum Act {
     /// Reads the task lists again.
     Read,
     ShowAll,
+    /// Opens the project's Notion desk in the browser.
+    Desk,
 }
 
 /// One frame of the right part, in the whole of `ui`.
@@ -323,6 +330,9 @@ fn view_of(ui: &Ui, chat: &Chat, look: &Look, state: &mut DeckUi, at: f64) -> Ar
     if let Some(again) = again {
         ui.ctx().request_repaint_after(again);
     }
+    let (window, id) = (ui.ctx().clone(), ui.ctx().viewport_id());
+    let desk = &mut state.page.desk;
+    let desk = desk.of(chat, move || window.request_repaint_of(id));
     let given = Given {
         chat,
         knows,
@@ -330,6 +340,7 @@ fn view_of(ui: &Ui, chat: &Chat, look: &Look, state: &mut DeckUi, at: f64) -> Ar
         usage: state.stats.latest.clone(),
         chat_of: &state.stats.chat_of,
         now: look.now,
+        desk,
     };
     let key = given.key(&state.tasks);
     if let Some((built, view)) = &state.page.view {
@@ -495,7 +506,8 @@ fn stats(
             });
         });
         scroll(ui, right, "fleet-numbers", &mut |ui| {
-            padded(ui, NUMBERS_PAD, |ui| numbers::show(ui, view, tokens));
+            let desk = padded(ui, NUMBERS_PAD, |ui| numbers::show(ui, view, tokens, page));
+            act = act.take().or(desk);
         });
         return act;
     }
@@ -505,7 +517,8 @@ fn stats(
         });
         let top = ui.cursor().top();
         let back = ui.painter().add(egui::Shape::Noop);
-        padded(ui, PAD, |ui| numbers::show(ui, view, tokens));
+        let desk = padded(ui, PAD, |ui| numbers::show(ui, view, tokens, page));
+        act = act.take().or(desk);
         let bottom = ui.cursor().top().max(ui.clip_rect().bottom());
         let whole = Rect::from_min_max(pos2(below.left(), top), pos2(below.right(), bottom));
         let fill = egui::Shape::rect_filled(whole, 0.0, tokens.panel_bg);
@@ -552,6 +565,13 @@ fn perform(act: Act, chat: &Chat, view: &View, state: &mut DeckUi, to_host: &Hos
             state.news.tab = Tab::Tasks;
             state.page.focused = false;
         }
+        Act::Desk => {
+            if let Some(address) = &view.desk {
+                #[cfg(test)]
+                state.page.walk.links.push(address.clone());
+                claude_app::open_link(address);
+            }
+        }
     }
 }
 
@@ -568,6 +588,7 @@ fn press(control: &Control, state: &mut DeckUi, to_host: &HostChannel) {
         Control::Open => Some(Act::Open),
         Control::Branch => Some(Act::CopyBranch),
         Control::ShowAll => Some(Act::ShowAll),
+        Control::Desk => Some(Act::Desk),
         Control::Task(number) => {
             let mut rows = view.tasks.rows.iter();
             let listed = rows.any(|task| task.number == *number);

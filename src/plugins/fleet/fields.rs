@@ -189,6 +189,12 @@ fn all() -> Vec<SettingField> {
             kind: FieldKind::Toggle,
         },
         SettingField {
+            key: ONE_LINE_KEY,
+            label: "One line for each chat",
+            help: "The text stands after the name and not under it, so more chats fit. A long text is cut sooner. The tab Waits for you keeps two lines. It needs the line of text above.",
+            kind: FieldKind::Toggle,
+        },
+        SettingField {
             key: TIME_KEY,
             label: "Time in the status",
             help: "How long the chat has been in its status, at the right edge.",
@@ -298,6 +304,7 @@ pub(super) fn group(key: &str) -> Option<&'static str> {
         MARK_KEY
         | motion::KEY
         | TEXT_KEY
+        | ONE_LINE_KEY
         | TIME_KEY
         | BRANCH_KEY
         | JOBS_KEY

@@ -1,7 +1,8 @@
-//! Drawing the tabs strip under the header, the News tab, and the unseen
-//! count in mini mode. Sizes are the design page's (sections 13 and 14):
-//! a 30 px strip, 24 px group lines, and one block per chat drawn by
-//! `groups`, with a thin line between the blocks.
+//! Drawing the tabs (a strip at the top of the list, or in the window's
+//! title bar, `title_bar`), the News tab, and the unseen count in mini mode.
+//! Sizes are the design page's (sections 13 and 14): a 30 px strip, 24 px
+//! group lines, and one block per chat drawn by `groups`, with a thin line
+//! between the blocks.
 
 use std::sync::Arc;
 
@@ -23,6 +24,7 @@ use super::super::servers;
 use super::super::sizes;
 use super::super::stats;
 use super::super::window::{empty, DeckUi};
+use super::super::Settings;
 use super::collect::Item;
 use super::groups::{self, BlockParts, Shown};
 pub(in crate::plugins::fleet) use super::head::chevron;
@@ -52,7 +54,8 @@ const LIST_BOTTOM: f32 = 6.0;
 /// The count's height in mini mode.
 pub const MINI_COUNT: f32 = 20.0;
 
-/// Draws the tabs strip and, under it, the tab that is on.
+/// Draws the tabs strip, unless the title bar has the tabs, and under it
+/// the tab that is on.
 pub(in crate::plugins::fleet) fn body(
     ui: &mut Ui,
     rest: Rect,
@@ -61,7 +64,9 @@ pub(in crate::plugins::fleet) fn body(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
-    let strip = Rect::from_min_size(rest.min, vec2(rest.width(), TABS));
+    let one_bar = state.parts.one_bar;
+    let high = if one_bar { 0.0 } else { TABS };
+    let strip = Rect::from_min_size(rest.min, vec2(rest.width(), high));
     let waiting = super::super::waits::count(state);
     let ctx = ui.ctx().clone();
     let roots = if super::super::demo::on() {
@@ -77,9 +82,11 @@ pub(in crate::plugins::fleet) fn body(
             ctx.request_repaint_of(super::super::window::viewport_id());
         },
     );
-    tabs(ui, strip, state, look.tokens, waiting);
+    if !one_bar {
+        tabs(ui, strip, state, look.tokens, waiting);
+    }
     let mut below = Rect::from_min_max(pos2(rest.left(), strip.bottom()), rest.max);
-    if state.news.tab == Tab::Chats {
+    if state.news.tab == Tab::Chats && !one_bar {
         find::icon(ui, strip, state, look.tokens);
     }
     if state.news.tab == Tab::Chats && state.find.open {
@@ -103,7 +110,18 @@ pub(in crate::plugins::fleet) fn body(
     match state.news.tab {
         Tab::News => show(&mut list_ui, look, state, to_host),
         Tab::Stats => stats::draw::show(&mut list_ui, look, state, to_host),
-        Tab::Waits => super::super::waits::show(&mut list_ui, look, state, to_host, waiting),
+        Tab::Waits => {
+            // The question is the point there, so it keeps its own line.
+            let settings = Settings {
+                one_line: false,
+                ..look.settings.clone()
+            };
+            let look = Look {
+                settings: &settings,
+                ..*look
+            };
+            super::super::waits::show(&mut list_ui, &look, state, to_host, waiting);
+        }
         Tab::Tasks if walk::over(state) => walk::show(&mut list_ui, below, look, state, to_host),
         Tab::Tasks => super::super::tasks::show(&mut list_ui, look, state, to_host),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),
@@ -146,10 +164,6 @@ pub(super) fn put(painter: &Painter, left: f32, middle: f32, galley: Arc<Galley>
     size.x
 }
 
-/// The strip: "Chats", "Waits for you" with the count of chats that wait,
-/// "Tasks" with the count of ready tasks in the projects' task lists,
-/// "News" with its amber count of unseen replies, and "Servers" with its
-/// red count of problems while a server is listed.
 /// One tab of the strip with its texts laid out.
 struct TabWords {
     tab: Tab,
@@ -225,7 +239,185 @@ fn tab_size(tabs: &[TabWords], room: f32, factor: f32) -> f32 {
     size.clamp((SMALL / TAB_SIZE / factor).min(1.0), 1.0)
 }
 
-fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: usize) {
+/// What a tab is called where there is room.
+fn name_of(tab: Tab) -> &'static str {
+    match tab {
+        Tab::Chats => view::CHATS,
+        Tab::Waits => super::super::waits::TAB,
+        Tab::Tasks => super::super::tasks::TAB,
+        Tab::News => view::NEWS,
+        Tab::Servers => servers::tab::view::TAB,
+        Tab::Stats => stats::view::TAB,
+    }
+}
+
+fn font_of(on: bool, size: f32) -> egui::FontId {
+    if on {
+        theme::semibold(TAB_SIZE * size)
+    } else {
+        theme::regular(TAB_SIZE * size)
+    }
+}
+
+/// The tabs, laid out: "Chats", "Waits for you" with the count of chats that
+/// wait, "Tasks" with the count of ready tasks in the projects' task lists,
+/// "News" with its amber count of unseen replies, "Servers" with its red
+/// count of problems while a server is listed, and "Stats".
+pub(in crate::plugins::fleet) struct Strip {
+    tabs: Vec<TabWords>,
+    /// The space at both sides of each tab's words.
+    pad: f32,
+    /// The part of the design's size the tabs have.
+    size: f32,
+    problems: Vec<String>,
+}
+
+impl Strip {
+    /// `room` is what the tabs may take, and `most` the space at both sides
+    /// of a tab's words where there is enough. `factor` is the text size the
+    /// tabs are drawn at.
+    pub fn lay(
+        painter: &Painter,
+        state: &DeckUi,
+        tokens: &Tokens,
+        waiting: usize,
+        (room, most): (f32, f32),
+        factor: f32,
+    ) -> Self {
+        let problems = if state.servers.is_on() {
+            servers::tab::view::problems(&state.servers.views())
+        } else {
+            Vec::new()
+        };
+        let lay = |tab: Tab, less: Less, size: f32| {
+            let asks = super::super::model::Mark::AsksYou;
+            let (number, colour) = match tab {
+                Tab::Chats | Tab::Stats => (0, tokens.accent),
+                Tab::Waits => (waiting, super::super::marks::colour(asks, tokens)),
+                Tab::Tasks => (state.tasks.ready(), tokens.accent),
+                Tab::News => (state.news.count, tokens.accent),
+                Tab::Servers => (problems.len(), tokens.danger),
+            };
+            let name = name_of(tab);
+            let shown = if less >= Less::ShortName && tab == Tab::Waits {
+                super::super::waits::TAB_SHORT
+            } else {
+                name
+            };
+            let on = state.news.tab == tab;
+            let words = if on {
+                tokens.text_primary
+            } else {
+                tokens.text_secondary
+            };
+            let count = (number > 0).then(|| Badge::lay(painter, &number.to_string(), tokens));
+            let dot = less == Less::Dots || less == Less::NewsDot && tab == Tab::News;
+            TabWords {
+                tab,
+                name,
+                dot,
+                size,
+                words: galley(painter, shown, font_of(on, size), words),
+                count,
+                colour,
+            }
+        };
+        let all = |less, size| -> Vec<TabWords> {
+            let tabs = super::keys::tabs(state.servers.is_on());
+            tabs.iter().map(|&tab| lay(tab, less, size)).collect()
+        };
+        let fit = |tabs: &[TabWords]| {
+            let words = tabs.iter().map(|tab| tab.width(0.0)).sum();
+            tab_pad(words, tabs.len(), room).map(|pad| pad.min(most))
+        };
+        let mut shown = all(Less::No, 1.0);
+        let mut pad = fit(&shown);
+        for less in [Less::ShortName, Less::NewsDot, Less::Dots] {
+            if pad.is_none() {
+                shown = all(less, 1.0);
+                pad = fit(&shown);
+            }
+        }
+        let mut size = 1.0;
+        if pad.is_none() {
+            size = tab_size(&shown, room, factor);
+            shown = all(Less::Dots, size);
+        }
+        Self {
+            tabs: shown,
+            pad: pad.unwrap_or(TAB_PAD_LEAST * size),
+            size,
+            problems,
+        }
+    }
+
+    /// The most the tabs take, whichever is on, with `pad` at both sides of
+    /// their words and a number of two digits on each that can have one.
+    pub fn widest(painter: &Painter, servers: bool, pad: f32, tokens: &Tokens) -> f32 {
+        let count = PART_GAP + Badge::lay(painter, "99", tokens).width;
+        let tabs = super::keys::tabs(servers).iter();
+        tabs.map(|&tab| {
+            let wide = |on: bool| {
+                let words = galley(painter, name_of(tab), font_of(on, 1.0), tokens.text_primary);
+                words.size().x
+            };
+            let count = if matches!(tab, Tab::Chats | Tab::Stats) {
+                0.0
+            } else {
+                count
+            };
+            wide(true).max(wide(false)) + count + 2.0 * pad + TAB_GAP
+        })
+        .sum()
+    }
+
+    pub fn width(&self) -> f32 {
+        let wide = |tab: &TabWords| tab.width(self.pad) + TAB_GAP * self.size;
+        self.tabs.iter().map(wide).sum()
+    }
+
+    /// Draws the tabs from `left` on, as high as `strip`.
+    pub fn show(self, ui: &Ui, strip: Rect, left: f32, state: &mut DeckUi, tokens: &Tokens) {
+        let painter = ui.painter_at(strip);
+        let (pad, size) = (self.pad, self.size);
+        let high = strip.height() - 1.0;
+        let mut x = left;
+        for one in self.tabs {
+            let (tab, width) = (one.tab, one.width(pad));
+            let on = state.news.tab == tab;
+            let rect = Rect::from_min_size(pos2(x, strip.bottom() - high), vec2(width, high));
+            let response = ui
+                .interact(rect, ui.id().with(("cd-tab", one.name)), Sense::click())
+                .on_hover_cursor(CursorIcon::PointingHand);
+            if response.hovered() && !on {
+                painter.rect_filled(rect, 4.0, tokens.hover_bg);
+            }
+            let middle = rect.center().y;
+            let mut at = rect.left() + pad;
+            at += put(&painter, at, middle, one.words) + PART_GAP * size;
+            if one.dot && one.count.is_some() {
+                let radius = DOT * size / 2.0;
+                painter.circle_filled(pos2(at + radius, middle), radius, one.colour);
+            } else if let Some(count) = one.count {
+                count.paint(&painter, pos2(at, middle), one.colour);
+            }
+            if on {
+                let line = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 2.0), rect.max);
+                painter.rect_filled(line, 0.0, tokens.accent);
+            }
+            if response.clicked() {
+                state.news.tab = tab;
+            }
+            if tab == Tab::Servers && !self.problems.is_empty() {
+                response.tip(servers::tab::view::problems_text(&self.problems));
+            }
+            x += width + TAB_GAP * size;
+        }
+    }
+}
+
+/// The tabs in a row of their own.
+fn tabs(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: usize) {
     let painter = ui.painter_at(strip);
     painter.rect_filled(strip, 0.0, tokens.window_bg);
     painter.hline(
@@ -233,102 +425,9 @@ fn tabs(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens, waiting: 
         strip.bottom() - 0.5,
         Stroke::new(1.0, tokens.border),
     );
-    let problems = if state.servers.is_on() {
-        servers::tab::view::problems(&state.servers.views())
-    } else {
-        Vec::new()
-    };
-    let lay = |tab: Tab, less: Less, size: f32| {
-        let (name, number, colour) = match tab {
-            Tab::Chats => (view::CHATS, 0, tokens.accent),
-            Tab::Waits => (
-                super::super::waits::TAB,
-                waiting,
-                super::super::marks::colour(super::super::model::Mark::AsksYou, tokens),
-            ),
-            Tab::Tasks => (super::super::tasks::TAB, state.tasks.ready(), tokens.accent),
-            Tab::News => (view::NEWS, state.news.count, tokens.accent),
-            Tab::Servers => (servers::tab::view::TAB, problems.len(), tokens.danger),
-            Tab::Stats => (stats::view::TAB, 0, tokens.accent),
-        };
-        let shown = if less >= Less::ShortName && tab == Tab::Waits {
-            super::super::waits::TAB_SHORT
-        } else {
-            name
-        };
-        let (font, words) = if state.news.tab == tab {
-            (theme::semibold(TAB_SIZE * size), tokens.text_primary)
-        } else {
-            (theme::regular(TAB_SIZE * size), tokens.text_secondary)
-        };
-        let count = (number > 0).then(|| Badge::lay(&painter, &number.to_string(), tokens));
-        let dot = less == Less::Dots || less == Less::NewsDot && tab == Tab::News;
-        TabWords {
-            tab,
-            name,
-            dot,
-            size,
-            words: galley(&painter, shown, font, words),
-            count,
-            colour,
-        }
-    };
-    let all = |less, size| -> Vec<TabWords> {
-        let tabs = super::keys::tabs(state.servers.is_on());
-        tabs.iter().map(|&tab| lay(tab, less, size)).collect()
-    };
-    let room = strip.width() - STRIP_PAD - find::ICON_ROOM;
-    let fit = |tabs: &[TabWords]| {
-        let words = tabs.iter().map(|tab| tab.width(0.0)).sum();
-        tab_pad(words, tabs.len(), room)
-    };
-    let mut shown = all(Less::No, 1.0);
-    let mut pad = fit(&shown);
-    for less in [Less::ShortName, Less::NewsDot, Less::Dots] {
-        if pad.is_none() {
-            shown = all(less, 1.0);
-            pad = fit(&shown);
-        }
-    }
-    let mut size = 1.0;
-    if pad.is_none() {
-        size = tab_size(&shown, room, scale::factor(ui));
-        shown = all(Less::Dots, size);
-    }
-    let pad = pad.unwrap_or(TAB_PAD_LEAST * size);
-
-    let mut x = strip.left() + STRIP_PAD;
-    for one in shown {
-        let (tab, width) = (one.tab, one.width(pad));
-        let on = state.news.tab == tab;
-        let rect = Rect::from_min_size(pos2(x, strip.bottom() - 29.0), vec2(width, 29.0));
-        let response = ui
-            .interact(rect, ui.id().with(("cd-tab", one.name)), Sense::click())
-            .on_hover_cursor(CursorIcon::PointingHand);
-        if response.hovered() && !on {
-            painter.rect_filled(rect, 4.0, tokens.hover_bg);
-        }
-        let middle = rect.center().y;
-        let mut at = rect.left() + pad;
-        at += put(&painter, at, middle, one.words) + PART_GAP * size;
-        if one.dot && one.count.is_some() {
-            let radius = DOT * size / 2.0;
-            painter.circle_filled(pos2(at + radius, middle), radius, one.colour);
-        } else if let Some(count) = one.count {
-            count.paint(&painter, pos2(at, middle), one.colour);
-        }
-        if on {
-            let line = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 2.0), rect.max);
-            painter.rect_filled(line, 0.0, tokens.accent);
-        }
-        if response.clicked() {
-            state.news.tab = tab;
-        }
-        if tab == Tab::Servers && !problems.is_empty() {
-            response.tip(servers::tab::view::problems_text(&problems));
-        }
-        x += width + TAB_GAP * size;
-    }
+    let room = (strip.width() - STRIP_PAD - find::ICON_ROOM, TAB_PAD);
+    let laid = Strip::lay(&painter, state, tokens, waiting, room, scale::factor(ui));
+    laid.show(ui, strip, strip.left() + STRIP_PAD, state, tokens);
 }
 
 /// The text of an item, laid out: its first lines when closed, its whole

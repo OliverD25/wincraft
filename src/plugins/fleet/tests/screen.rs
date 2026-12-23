@@ -38,6 +38,8 @@ pub struct Painted {
     pub next: std::time::Duration,
     /// How the mouse looks.
     pub cursor: egui::CursorIcon,
+    /// What the frame asks of the window.
+    pub commands: Vec<egui::ViewportCommand>,
 }
 
 impl Painted {
@@ -190,6 +192,9 @@ impl Screen {
             smallest: f32::INFINITY,
             next: output.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
             cursor: output.platform_output.cursor_icon,
+            commands: output.viewport_output[&egui::ViewportId::ROOT]
+                .commands
+                .clone(),
         };
         let mut seen = Seen::new();
         for clipped in &output.shapes {

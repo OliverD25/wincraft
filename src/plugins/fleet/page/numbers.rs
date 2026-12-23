@@ -6,11 +6,13 @@ use egui::{pos2, vec2, Color32, Rect, Sense, Ui};
 use crate::core::theme::{self, Tokens};
 
 use super::super::context;
+use super::super::scale::Tips;
 use super::super::stats::draw::colour;
 use super::lines::{self, bar, faint, legend, pair, section, small};
 use super::select;
 use super::view::{Activity, Context, Piece, Used, View, Week};
 use super::words;
+use super::{work, Act, Control, PageUi};
 
 const BAR: f32 = 8.0;
 const DAY: f32 = 16.0;
@@ -23,7 +25,7 @@ const TRACK: f32 = 0.22;
 const DAY_TRACK: f32 = 0.16;
 const IDLE: f32 = 0.3;
 
-pub fn show(ui: &mut Ui, view: &View, tokens: &Tokens) {
+pub(super) fn show(ui: &mut Ui, view: &View, tokens: &Tokens, page: &mut PageUi) -> Option<Act> {
     let heading = |ui: &mut Ui, first: bool, words: &str| {
         section(ui, first, words, tokens.text_primary, tokens);
     };
@@ -41,6 +43,11 @@ pub fn show(ui: &mut Ui, view: &View, tokens: &Tokens) {
     for (label, value) in &view.about {
         pair(ui, label, value, tokens);
     }
+    let address = view.desk.as_deref()?;
+    page.controls.push(Control::Desk);
+    let response = lines::pair_link(ui, words::NOTION, words::OPEN_DESK, tokens);
+    work::ring(ui, response.rect, &Control::Desk, tokens, page);
+    response.tip(address).clicked().then_some(Act::Desk)
 }
 
 fn plain(ui: &mut Ui, words: &str, tokens: &Tokens) {

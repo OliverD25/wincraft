@@ -20,7 +20,7 @@ use super::model::{Chat, ChatLine, Line};
 use super::rows::{put, Look, ROW};
 use super::scale::Tips;
 use super::sections::{group_rule, GROUP_GAP, GROUP_NAME, HEADER};
-use super::servers::draw::{draw_lines, draw_rows, lines_of, short_lines};
+use super::servers::draw::{draw_rows, lines_of, short_lines, GAP};
 use super::servers::view::ServerLine;
 use super::servers::HostView;
 use super::waits::{flat, server_chats, tagged};
@@ -147,7 +147,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     };
     let waiting = server_chats(lines);
     if !waiting.is_empty() {
-        draw_lines(ui, look, state, &views, &waiting);
+        draw_rows(ui, look, state, &waiting, GAP);
     }
     if state.waits.order.is_empty() {
         return false;
@@ -184,7 +184,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
                 placed.extend(rects.into_iter().zip(lines.iter().filter_map(id_of)));
             }
             Run::Server(lines) => {
-                let rects = draw_rows(ui, look, state, (&views, &lines), 0.0);
+                let rects = draw_rows(ui, look, state, &lines, 0.0);
                 let ids = lines.iter().filter_map(|line| match line {
                     ServerLine::Chat { chat, .. } => Some(chat.id.to_string()),
                     _ => None,

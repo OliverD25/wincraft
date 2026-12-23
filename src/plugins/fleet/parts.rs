@@ -49,6 +49,8 @@ pub struct PartsUi {
     made_wide: Option<(Place, Place)>,
     /// Where the list is, under its tabs.
     rows: Option<Rect>,
+    /// The title bar holds the tabs (`title_bar`).
+    pub one_bar: bool,
 }
 
 impl PartsUi {
@@ -88,7 +90,40 @@ pub(super) fn click_opens(ui: &Ui, response: &Response, settings: &Settings) -> 
         }
 }
 
-/// Draws what is under the header: the list, and the page beside it.
+/// How wide the list is beside the page in `rest`, None while there is only
+/// the list.
+fn list_beside(rest: Rect, look: &Look, state: &DeckUi) -> Option<f32> {
+    let kept = look.settings.list_width as f32;
+    let wanted = state.parts.dragged.unwrap_or(kept);
+    let shows = look.settings.right_part;
+    shows.then(|| list_width(rest.width(), wanted)).flatten()
+}
+
+/// The two parts of `rest`, or the list alone.
+fn split(rest: Rect, list: Option<f32>) -> Vec<(Part, Rect)> {
+    let Some(list) = list else {
+        return vec![(Part::List, rest)];
+    };
+    let left = Rect::from_min_max(rest.min, pos2(rest.left() + list, rest.bottom()));
+    let right = Rect::from_min_max(pos2(left.right() + LINE, rest.top()), rest.max);
+    vec![(Part::List, left), (Part::Page, right)]
+}
+
+/// What the wheel and the keys ask of the text sizes, before anything is
+/// drawn. `rest` is what is under the title bar now, and `top` where that
+/// starts at another size.
+pub(super) fn input(
+    ui: &Ui,
+    rest: Rect,
+    look: &Look,
+    state: &mut DeckUi,
+    top: &dyn Fn(&DeckUi) -> f32,
+) {
+    let parts = split(rest, list_beside(rest, look, state));
+    sizes::input(ui, state, &parts, top);
+}
+
+/// Draws what is under the title bar: the list, and the page beside it.
 pub(super) fn body(
     ui: &mut Ui,
     rest: Rect,
@@ -99,30 +134,20 @@ pub(super) fn body(
 ) {
     page::select::keys(ui, state);
     state.page.walk.stop_typing();
-    let kept = look.settings.list_width as f32;
-    let wanted = state.parts.dragged.unwrap_or(kept);
-    let list = look
-        .settings
-        .right_part
-        .then(|| list_width(rest.width(), wanted))
-        .flatten();
+    let list = list_beside(rest, look, state);
     if state.page.shown != list.is_some() {
         // The header drew its button before this was known.
         ui.ctx().request_repaint();
     }
-    state.sizes.agree(look.settings);
-    let Some(list) = list else {
+    let parts = split(rest, list);
+    let [(_, left), (_, right)] = parts[..] else {
         state.page.let_go();
-        let parts = [(Part::List, rest)];
-        sizes::input(ui, state, &parts);
         list_part(ui, rest, lines, look, state, to_host);
         sizes::after(ui, state, &parts, look.tokens, to_host);
         return;
     };
     state.page.shown = true;
     page::keys::arrived(ui, state);
-    let left = Rect::from_min_max(rest.min, pos2(rest.left() + list, rest.bottom()));
-    let right = Rect::from_min_max(pos2(left.right() + LINE, rest.top()), rest.max);
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
     if let Some(at) = pressed {
         if left.contains(at) {
@@ -131,10 +156,12 @@ pub(super) fn body(
             page::keys::pressed(ui, state);
         }
     }
-    let parts = [(Part::List, left), (Part::Page, right)];
-    sizes::input(ui, state, &parts);
     list_part(ui, left, lines, look, state, to_host);
-    let tabs = news::draw::TABS * state.sizes.factor(Part::List);
+    let tabs = if state.parts.one_bar {
+        0.0
+    } else {
+        news::draw::TABS * state.sizes.factor(Part::List)
+    };
     state.parts.rows = Some(left.with_min_y(left.top() + tabs));
     let factor = state.sizes.factor(Part::Page);
     scale::show(ui, Part::Page.name(), right, factor, |ui| {

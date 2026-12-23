@@ -213,7 +213,7 @@ fn the_wheel_alone_scrolls_at_every_size() {
 fn what_is_under_the_mouse_stays_there() {
     // The list, scrolled down, over a row.
     let mut deck = parts();
-    deck.screen.size.y = 700.0;
+    deck.screen.size.y = 500.0;
     deck.settle();
     wheel(&mut deck, LIST, -2.0, Modifiers::NONE);
     for _ in 0..5 {

@@ -13,7 +13,7 @@ use crate::core::ui_bridge::{self, Bridge, HostRequest};
 use crate::plugins::fleet::header::{self, Click};
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{self, DeckUi};
-use crate::plugins::fleet::{keys, mini, parts, Settings};
+use crate::plugins::fleet::{keys, mini, parts, title_bar, Settings};
 
 pub struct Deck {
     pub screen: Screen,
@@ -205,20 +205,12 @@ fn window_frame(
                 }
                 return;
             }
-            let top = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), header::HEIGHT));
-            hit = header::show(
-                ui,
-                top,
-                &counts,
-                settings,
-                &tokens,
-                &mut state.quick,
-                header::Window {
-                    maximized: false,
-                    two_parts: state.page.shown,
-                },
-            );
-            let rest = egui::Rect::from_min_max(egui::pos2(full.left(), top.bottom()), full.max);
+            let window = header::Window {
+                two_parts: state.page.shown,
+                ..Default::default()
+            };
+            let rest;
+            (hit, rest) = title_bar::show(ui, full, &counts, &look, state, window);
             parts::body(ui, rest, &lines, &look, state, &bridge.to_host);
         });
     if ui.ctx().input(|i| i.pointer.any_click() || !i.focused) {

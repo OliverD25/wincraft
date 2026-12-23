@@ -20,8 +20,8 @@ at once, because no card is there to hold it.
 It is called **WinCraft Chats** inside WinCraft. **Fleet** is the same list as
 an app of its own (see "With the Fleet app on the same PC"). The header starts
 with the icon and the name of the one you use: WinCraft's "W" and "WinCraft
-Chats", or Fleet's three rows and "Fleet". In a narrow window the name goes and
-the icon stays, and mini mode shows the icon at its top. Pointing at the icon
+Chats", or Fleet's three rows and "Fleet". In a narrow window, and in one wide
+enough to have the tabs in the header, the name goes and the icon stays, and mini mode shows the icon at its top. Pointing at the icon
 says the name. WinCraft Chats' own icon, next to the clock and on its taskbar
 button, is the three rows on WinCraft's dark tile with the gold line.
 
@@ -42,9 +42,9 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   archived, a grey stand-in keeps the tree whole.
 - Click a group's header to fold it. A thin line runs above each group but
   the first. Chats idle for longer than **Cold after (hours)** (48 hours
-  unless you change it) go into the cold area at the end, on
-  a darker background under a **Cold chats** header with their count and
-  age ("3 chats · 2 – 4 days"). Click the header, or pick it and press
+  unless you change it) go into **Cold chats** at the end. Rest the mouse on
+  it to see how long they have been idle ("3 chats · 2 – 4 days"). Click it,
+  or pick it and press
   `Left`, `Right`, `Space` or `Enter`, to show or fold them; it is folded
   the first time and stays as you left it.
 - Rows never move by themselves. Only your drag, `Alt+Up` or `Alt+Down`
@@ -240,9 +240,9 @@ How WinCraft tells each status:
 - `Ctrl+M` switches mini mode. The hotkey command **WinCraft Chats mini mode**
   does the same from anywhere; it has no keys until you set some in
   Settings → Hotkeys.
-- The arrow keys go on from the PC chats to the server lines and server
-  chats. `Enter` on a server line opens a terminal in the server's home
-  folder; on a server chat, in its folder. `Ctrl+C` copies the name.
+- The arrow keys go on from the PC chats to each server and the server
+  chats. `Enter` on a server opens its card on the **Servers** tab; on a
+  server chat, a terminal in its folder. `Ctrl+C` copies the name.
 - The palette command **WinCraft Chats: Open a terminal on a server** lists
   your servers ("WinCraft Chats: Open a terminal on home2"); `Enter` opens a
   terminal there, in the home folder.
@@ -274,7 +274,8 @@ click on it brings the full window back on the News tab.
 
 ## News
 
-Under the header are two tabs: **Chats**, the list, and **News**. With many
+In the header are the tabs, or under it in a narrow window: **Chats**, the list,
+**News** and some more. With many
 chats at once, a chat can go idle while its last reply matters and nobody
 read it. The News tab shows every reply a chat finished in the last 24
 hours, one block per chat, the chat with the newest reply first:
@@ -432,7 +433,7 @@ no window.
 ## Search
 
 Find a chat by typing instead of looking for it. On the **Chats** tab,
-press `Ctrl+F`, click the small magnifier at the right of the tabs, or just
+press `Ctrl+F`, click the small magnifier after the tabs, or just
 type a letter: a box opens under the tabs with that letter in it. `N` and
 the digits `0`–`9` keep their jobs (a jump), so for a word that
 starts with N press `Ctrl+F` first. The list then shows only the chats
@@ -582,6 +583,13 @@ ring.
 
 ## The line of text and the hover panel
 
+**One line for each chat** (the gear, **View**; off by default) puts the text
+after the name, so about half as many chats again fit into the window. A long
+text is cut sooner, and the words "Idle" and "Last:" are left out, because the
+round mark says it. The **Waits for you** tab keeps two lines. The hotkey command
+**WinCraft Chats: one line for each chat** switches it from anywhere; it has no
+keys until you set some.
+
 With **A line of text (the question, or what it does)** on, each row has a
 second line: the question when the chat waits, what it does while it works
 ("Running a command"), or the first sentence of its last reply. Rest the
@@ -607,8 +615,8 @@ a job's command line as the server reports it.
   you answer them). A listed chat with no window of its own shows a small
   grey crossed-out window after its name (tooltip "No window of its own. A
   click opens it in the main Claude window."). The line
-  **Add a chat… (N not shown)** at the end, right before the hidden chats'
-  line, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
+  **Add a chat… (N not shown)** at the end, or **Add a chat… N** at the right
+  of the folded cold chats, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
   on one keeps it, so it moves up into its group (it does not open it). The
   line folds again when the window closes. When no
   chat window is open at all (for example after the Claude app restarted),
@@ -658,7 +666,8 @@ a job's command line as the server reports it.
   smaller, never under 12. A change shows on the next card.
 - Under **View** (called "On each row" before 2026-11-18; the saved
   settings stayed): **Status mark**, **Animate status marks**, **A line of text (the question, or
-  what it does)**, **Time in the status**, **Git branch**
+  what it does)**, **One line for each chat** (off by default, and grey while
+  the line of text is off), **Time in the status**, **Git branch**
   (off by default: the page Stats shows it), **Job
   count**, **Model name**, **Quick access numbers** (the number box on a
   chat's row), **Token mark** (**Line**, **Fill**, **Signal bars** or
@@ -886,7 +895,7 @@ folder, with "(not listed)". Times are this PC's local time.
 `Ctrl` and the mouse wheel make the part under the mouse larger or smaller:
 the list at the left, or the page at the right. Each keeps its own size, from
 100% to 200%. The list starts at 100% and the page at 115%. Icons, buttons,
-rows and menus grow with the text; the header stays as it is. The new size
+rows and menus grow with the text, and the tabs too. The new size
 shows for a second. Mini mode has the list's size, and its window grows with
 it.
 
@@ -928,6 +937,12 @@ you.
   example "(about 5 minutes)". A task without one shows a dash and is not in
   the total.
 
+- **Open the desk**, the last line under **About**, opens the project's Notion
+  desk (its task board) in the browser; resting the mouse on it shows the
+  whole address. It is there when the project's `.claude/notion-desk.json` has
+  the address as `board`. A chat in a worktree uses the worktree's own file,
+  else the one of the main folder. Only an `https` address of notion.so or
+  notion.com is taken, and WinCraft never contacts Notion itself.
 - **Cost** is an estimate at the public API prices, also when you pay a
   plan. Tokens of a model with no known price are counted, but not priced.
 - **Worked** is the time of the agent's turns. A background task that the
@@ -1078,11 +1093,12 @@ List your servers' ssh names in **Servers (ssh names)** (under
 **Homelab**), for example `rdehome1, rdehome2`. Empty, the default, turns
 this off: nothing is read, and no server line and no **Servers** tab show.
 
-- On the **Chats** tab each server has one short line under the PC chats:
-  a server icon, its name without a leading `rde`, a green dot when it
-  answers, and the counts of its chats that wait for you and that work
-  ("1 waits for you · 2 working"). A server that does not answer shows
-  "Offline · last seen 3 h ago". Rest the mouse on the line for details,
+- On the **Chats** tab the servers share one line under the PC chats, or two
+  when there is no room: a green dot when the server answers, its name
+  without a leading `rde`, and how many jobs your PC chats run there
+  ("home1 · 9 jobs   home2 · 3"). A server that does not answer is grey and
+  says "offline". Rest the mouse on a server for the counts of its chats that
+  wait for you and that work ("1 waits for you · 2 working"), the details,
   its health ("Up 12 days · Restart needed", "Disk 120 GB free of 512 GB",
   "Busiest: dockerd 85%") and the PC chats that wait on it. Click the line
   (or press `Enter` on it) to open the **Servers** tab at that server's
@@ -1121,7 +1137,7 @@ this off: nothing is read, and no server line and no **Servers** tab show.
   starts, with no such call, is left out: nobody started it from a chat.
   An idle PC chat with a job of its own shows **Server job**: "Runs on
   home2: tools.archive write · 1 h 48 m", and each job (CPU, RAM, the
-  command) in the hover panel. The server line says "1 job from 1 PC chat
+  command) in the hover panel. The server's hover panel says "1 job from 1 PC chat
   · CPU 2%", and the server's card on the **Servers** tab gets a first
   section **Work from the PC**: the running jobs, then the ones that
   ended in the last 24 h, greyed ("ran 2 h 10 m · ended well", "failed

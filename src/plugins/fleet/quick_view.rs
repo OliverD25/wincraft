@@ -31,12 +31,18 @@ pub const MARKS: [(&str, MarkStyle); 3] = [
 ];
 
 /// The on/off row settings, in the Settings page's order.
-pub const TOGGLES: [Toggle; 6] = [
+pub const TOGGLES: [Toggle; 7] = [
     Toggle {
         label: "A line of text (the question, or what it does)",
         key: super::TEXT_KEY,
         get: |s| s.text,
         set: |s, on| s.text = on,
+    },
+    Toggle {
+        label: "One line for each chat",
+        key: super::ONE_LINE_KEY,
+        get: |s| s.one_line,
+        set: |s, on| s.one_line = on,
     },
     Toggle {
         label: "Time in the status",
@@ -106,7 +112,7 @@ pub fn entry(ui: &mut Ui, settings: &Settings, below: Option<&mut bool>) -> Opti
     picked
 }
 
-fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
+pub fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
     let focus_first = ui
         .ctx()
         .data_mut(|data| data.remove_temp::<bool>(focus_id()))
@@ -128,7 +134,10 @@ fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
             continue;
         }
         let mut on = (toggle.get)(settings);
-        if ui.checkbox(&mut on, toggle.label).clicked() {
+        // With no line of text a row is one line anyway.
+        let enabled = toggle.key != super::ONE_LINE_KEY || settings.text;
+        let shown = egui::Checkbox::new(&mut on, toggle.label);
+        if ui.add_enabled(enabled, shown).clicked() {
             picked = Some(Pick::View(at));
         }
     }

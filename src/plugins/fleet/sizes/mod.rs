@@ -202,8 +202,10 @@ pub fn closing(state: &mut DeckUi, to_host: &HostChannel) {
 }
 
 /// What the wheel and the keys ask of the sizes, before the `parts` are
-/// drawn. A menu that is open keeps the keys and the wheel.
-pub fn input(ui: &Ui, state: &mut DeckUi, parts: &[(Part, Rect)]) {
+/// drawn. A menu that is open keeps the keys and the wheel. `top` says where
+/// the parts start at the sizes of now: the title bar with the tabs in it is
+/// higher with a larger text of the list.
+pub fn input(ui: &Ui, state: &mut DeckUi, parts: &[(Part, Rect)], top: &dyn Fn(&DeckUi) -> f32) {
     if Popup::is_any_open(ui.ctx()) {
         return;
     }
@@ -223,7 +225,7 @@ pub fn input(ui: &Ui, state: &mut DeckUi, parts: &[(Part, Rect)]) {
             wanted = next(wanted, steps > 0.0);
         }
         if steps != 0.0 {
-            change(ui, state, (part, rect), wanted, pointer);
+            change(ui, state, (part, rect), (wanted, pointer), top);
         }
     }
     let on_page = state.page.focused;
@@ -233,7 +235,7 @@ pub fn input(ui: &Ui, state: &mut DeckUi, parts: &[(Part, Rect)]) {
     if let Some(&(part, rect)) = focused.or(parts.first()) {
         let now = state.sizes.of(part).now;
         if let Some(wanted) = by_key(ui, now, part) {
-            change(ui, state, (part, rect), wanted, None);
+            change(ui, state, (part, rect), (wanted, None), top);
         }
     }
 }
@@ -269,8 +271,8 @@ fn change(
     ui: &Ui,
     state: &mut DeckUi,
     (part, rect): (Part, Rect),
-    wanted: u32,
-    pointer: Option<Pos2>,
+    (wanted, pointer): (u32, Option<Pos2>),
+    top: &dyn Fn(&DeckUi) -> f32,
 ) {
     let from = state.sizes.factor(part);
     let size = state.sizes.of(part);
@@ -281,7 +283,8 @@ fn change(
     size.now = wanted;
     size.ahead = true;
     let to = wanted as f32 / 100.0;
-    state.sizes.stay = Stay::new(ui, part.name(), rect, (from, to), pointer);
+    let after = rect.with_min_y(top(state));
+    state.sizes.stay = Stay::new(ui, part.name(), (rect, after), (from, to), pointer);
 }
 
 /// After the `parts` were drawn: what was under the mouse goes back there,

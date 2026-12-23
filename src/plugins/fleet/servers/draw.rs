@@ -1,15 +1,11 @@
 //! The servers on the Chats tab, drawn under the PC chats in the same
-//! scroll area: one short line per server (icon, name, online dot, and its
-//! chats that wait for the user and that work, or "Offline · last seen
-//! ..."); a click or Enter on it opens the Servers tab at its card. Under
-//! it, its chats that wait for the user, as ordinary rows. A click on a
-//! chat opens a terminal there; its menu has "Open a terminal there",
+//! scroll area: the line all servers share (`line`), and under it their
+//! chats that wait for the user, as ordinary rows. A click on a chat opens a terminal there; its menu has "Open a terminal there",
 //! pin, hide, and the copy items. The row drawing here is shared with the
 //! Servers tab (`tab`).
 
 use std::time::Duration;
 
-use egui::text::TextWrapping;
 use egui::{pos2, vec2, Color32, Painter, Rect, Response, Sense, Ui};
 use windows_sys::Win32::Foundation::HWND;
 
@@ -22,24 +18,24 @@ use crate::plugins::fleet::model::{ChatLine, ColdLine, Fold, HiddenLine, Line};
 use crate::plugins::fleet::parts;
 use crate::plugins::fleet::rows::{self, Look, FOLD_GAP, FOLD_LINE, ROW, ROW_TWO};
 use crate::plugins::fleet::sections;
+use crate::plugins::fleet::waits;
 use crate::plugins::fleet::window::{DeckUi, Pick};
-use crate::ui::widgets::text;
 
-use super::super::scale::Tips;
 use super::super::sizes;
 use super::jobs::text as job_text;
+use super::terminal;
 use super::view::{self, ServerLine, Shape};
-use super::{group_name, terminal};
 
 pub const OPEN_TERMINAL: &str = "Open a terminal there";
 pub const COPY_PATH: &str = "Copy the folder path";
 /// Rows of a server that does not answer are drawn this see-through.
 pub const OFFLINE_OPACITY: f32 = 0.55;
-const PAD: f32 = 10.0;
-const DOT: f32 = 7.0;
+pub(super) const PAD: f32 = 10.0;
+pub(super) const DOT: f32 = 7.0;
 const ICON: f32 = 14.0;
-const GAP: f32 = 6.0;
-const SMALL: f32 = 12.0;
+/// Between two parts of a line, and under the servers' part.
+pub const GAP: f32 = 6.0;
+pub(super) const SMALL: f32 = 12.0;
 
 /// The height of a line, its gap above included.
 pub(super) fn height(line: &ServerLine, two: bool) -> f32 {
@@ -108,30 +104,22 @@ pub fn section(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
         return;
     }
     let (views, lines) = lines_of(state, look);
-    draw_lines(ui, look, state, &views, &lines);
+    super::line::show(ui, look, state, &views);
+    // Under the line of all servers a row has to say which one it is on.
+    let chats: Vec<ServerLine> = lines.into_iter().filter_map(waits::tagged).collect();
+    draw_rows(ui, look, state, &chats, GAP);
 }
 
-/// Draws server lines below what the list drew so far, and keeps their
-/// picks for the keys.
-pub fn draw_lines(
-    ui: &mut Ui,
-    look: &Look,
-    state: &mut DeckUi,
-    views: &[(String, super::HostView)],
-    lines: &[ServerLine],
-) {
-    draw_rows(ui, look, state, (views, lines), GAP);
-}
-
-/// `draw_lines` with `gap` below the lines; returns each line's place.
+/// Draws rows of servers' chats below what the list drew so far, with `gap`
+/// below them, and keeps their picks for the keys. Returns each row's place.
 pub fn draw_rows(
     ui: &mut Ui,
     look: &Look,
     state: &mut DeckUi,
-    (views, lines): (&[(String, super::HostView)], &[ServerLine]),
+    lines: &[ServerLine],
     gap: f32,
 ) -> Vec<Rect> {
-    let two = look.settings.text;
+    let two = look.settings.two_lines();
     let width = ui.available_width();
     let total: f32 = lines.iter().map(|line| height(line, two)).sum::<f32>() + gap;
     let (area, _) = ui.allocate_exact_size(vec2(width, total), Sense::hover());
@@ -157,37 +145,7 @@ pub fn draw_rows(
             _ => ui.id().with(("cd-server-line", at)),
         };
         match line {
-            ServerLine::Server(index) => {
-                let (server, host) = &views[*index];
-                let pick = super::server_pick(server);
-                let selected = state.selected.as_ref() == Some(&pick);
-                state.servers.keyed.push((
-                    pick,
-                    super::Target {
-                        server: server.clone(),
-                        folder: None,
-                        title: server.clone(),
-                    },
-                ));
-                sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
-                let response = ui
-                    .interact(rect, id, Sense::click())
-                    .on_hover_cursor(egui::CursorIcon::PointingHand);
-                let looks = (response.hovered(), selected);
-                let waiting = view::waiting_on(server, &state.servers.waits);
-                let jobs = job_text::on_server(server, &state.servers.jobs);
-                server_line(&painter, rect, (server, waiting, &jobs), host, look, looks);
-                let words = with_job_lines(
-                    view::hover_text(server, host, &state.servers.waits, look.now),
-                    &jobs,
-                    look.now,
-                );
-                if response.clicked() {
-                    state.selected = Some(super::server_pick(server));
-                    open_card(state, server);
-                }
-                response.tip_ui(|ui| server_hover(ui, host, &words));
-            }
+            ServerLine::Server(_) => {}
             ServerLine::Chat { chat, server, .. } => {
                 let pick = Pick::Chat(chat.id.to_string());
                 let selected = state.selected.as_ref() == Some(&pick);
@@ -425,78 +383,6 @@ pub(super) fn colours(online: bool, tokens: &theme::Tokens) -> (Color32, Color32
     } else {
         (tokens.text_disabled, tokens.text_disabled)
     }
-}
-
-/// A server's short line: the server icon, the name, a round status dot,
-/// and at the right the counts of its chats that wait for the user and
-/// that work, or the offline words. Unlike the user's groups it has no
-/// colour mark and no menu: its name comes from the setting.
-fn server_line(
-    painter: &Painter,
-    rect: Rect,
-    (server, waiting, jobs): (&str, usize, &[&super::jobs::Job]),
-    host: &super::HostView,
-    look: &Look,
-    (hovered, selected): (bool, bool),
-) {
-    let tokens = look.tokens;
-    if selected {
-        painter.rect_filled(rect, 0.0, tokens.selection_bg);
-        painter.rect_stroke(
-            rect,
-            0.0,
-            egui::Stroke::new(1.0, tokens.accent),
-            egui::StrokeKind::Inside,
-        );
-    } else if hovered {
-        painter.rect_filled(rect, 0.0, tokens.hover_bg);
-    }
-    let middle = rect.center().y;
-    let left = rect.left() + PAD;
-    let (icon, dot) = colours(host.online, tokens);
-    server_icon(painter, pos2(left, middle - ICON / 2.0), icon);
-    let right_words =
-        job_text::with_jobs(view::line_text(host, waiting, look.now), host.online, jobs);
-    let for_you = view::counts(host).0;
-    let right_colour = if waiting > 0 && host.online {
-        crate::plugins::fleet::marks::colour(
-            crate::plugins::fleet::model::Mark::WaitsOnServer,
-            tokens,
-        )
-    } else if for_you > 0 && host.online {
-        crate::plugins::fleet::marks::colour(crate::plugins::fleet::model::Mark::AsksYou, tokens)
-    } else {
-        tokens.text_secondary
-    };
-    let right_job = text::job(&right_words, theme::regular(SMALL), right_colour, None);
-    let right_galley = painter.layout_job(right_job);
-    let right = rect.right() - PAD - right_galley.size().x;
-    painter.galley(
-        pos2(right, middle - right_galley.size().y / 2.0),
-        right_galley,
-        Color32::PLACEHOLDER,
-    );
-    let name_left = left + ICON + GAP;
-    let mut job = text::job(
-        &group_name(server),
-        theme::semibold(SMALL),
-        tokens.text_secondary,
-        None,
-    );
-    job.wrap = TextWrapping {
-        max_width: (right - 2.0 * GAP - DOT - name_left).max(0.0),
-        max_rows: 1,
-        break_anywhere: true,
-        overflow_character: Some('\u{2026}'),
-    };
-    let name = painter.layout_job(job);
-    let name_right = name_left + name.size().x;
-    painter.galley(
-        pos2(name_left, middle - name.size().y / 2.0),
-        name,
-        Color32::PLACEHOLDER,
-    );
-    painter.circle_filled(pos2(name_right + GAP + DOT / 2.0, middle), DOT / 2.0, dot);
 }
 
 /// The hover panel of a server's line: the icon, the first line and the

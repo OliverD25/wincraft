@@ -26,7 +26,7 @@ const ALL_MARKS: [Mark; 11] = [
     Mark::Failed,
 ];
 
-fn line_of(chat: Chat) -> ChatLine {
+pub(super) fn line_of(chat: Chat) -> ChatLine {
     ChatLine {
         kept: false,
         chat,
@@ -558,19 +558,19 @@ fn row_heights_and_the_drawn_body() {
     });
     assert_eq!(rows::height(&c, false, false), rows::ROW);
     assert_eq!(rows::height(&c, false, true), rows::ROW_TWO);
-    // Design section 18, option A: a 30 px header; 8 px more above every
-    // group but the first, and 12 px above the cold header.
-    assert_eq!(rows::height(&g, true, true), 30.0, "the first group");
-    assert_eq!(rows::height(&g, false, true), 38.0);
-    assert_eq!(rows::height(&k, false, false), 42.0);
-    assert_eq!(rows::height(&k, true, false), 30.0, "nothing above it");
+    // Design section 31: a 24 px header; 4 px more above every group but the
+    // first; 26 px for the cold chats' line and 6 px above it.
+    assert_eq!(rows::height(&g, true, true), 24.0, "the first group");
+    assert_eq!(rows::height(&g, false, true), 28.0);
+    assert_eq!(rows::height(&k, false, false), 32.0);
+    assert_eq!(rows::height(&k, true, false), 26.0, "nothing above it");
     assert_eq!(
         rows::height(&h, true, false),
         rows::FOLD_LINE + rows::FOLD_GAP
     );
     let whole = Rect::from_min_size(pos2(0.0, 100.0), vec2(300.0, 42.0));
-    assert_eq!(rows::body(&g, whole).height(), 30.0);
-    assert_eq!(rows::body(&k, whole).height(), 30.0);
+    assert_eq!(rows::body(&g, whole).height(), 24.0);
+    assert_eq!(rows::body(&k, whole).height(), 26.0);
     assert_eq!(rows::body(&k, whole).bottom(), whole.bottom());
     assert_eq!(rows::body(&h, whole).height(), rows::FOLD_LINE);
     assert_eq!(rows::body(&c, whole), whole, "a chat row has no gap above");

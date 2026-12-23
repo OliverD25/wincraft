@@ -93,3 +93,53 @@ fn frame_cost_of_a_long_task() {
         }
     }
 }
+
+/// A list of 200 chats in four groups, in a window as tall as a monitor
+/// and in one that shows every row. The middle one of 600 frames.
+#[test]
+#[ignore]
+fn frame_cost_of_200_chats() {
+    let folders = [r"E:\a\Alpha", r"E:\b\Beta", r"E:\c\Gamma", r"E:\d\Delta"];
+    let chats: Vec<Chat> = (0..200)
+        .map(|i| {
+            let mut c = chat(&format!("c{i}"), Some(folders[i % 4]), i as u64 + 1);
+            c.mark = [Mark::Working, Mark::DoneNotSeen, Mark::Idle(Age::Fresh)][i % 3];
+            c.window = Some((1000 + i as isize).into());
+            c.text = Some(format!("Reading the files of part {i}, then the tests"));
+            c.jobs = i % 5;
+            c
+        })
+        .collect();
+    for (rows, settings) in [
+        ("two lines", Settings::default()),
+        (
+            "one line",
+            Settings {
+                one_line: true,
+                ..Settings::default()
+            },
+        ),
+        (
+            "only names",
+            Settings {
+                text: false,
+                ..Settings::default()
+            },
+        ),
+    ] {
+        for height in [1598.0, 7200.0] {
+            let mut deck = Deck::new(chats.clone(), settings.clone());
+            deck.screen = Screen::sized(ThemeChoice::Dark, egui::vec2(456.0, height));
+            deck.settle();
+            let mut frames: Vec<f64> = (0..600)
+                .map(|_| {
+                    let began = std::time::Instant::now();
+                    deck.frame(Vec::new());
+                    began.elapsed().as_secs_f64() * 1000.0
+                })
+                .collect();
+            frames.sort_by(f64::total_cmp);
+            println!("FRAME COST: {:.3} ms, {rows}, {height} high", frames[300]);
+        }
+    }
+}

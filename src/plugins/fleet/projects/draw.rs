@@ -189,19 +189,28 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
     }
     let font = theme::regular(SIZE);
     let name = find::marked(parts.name, font, tokens.text_primary, look.find, tokens);
+    let mut after = x;
     if project {
         let beta_room = beta_width(painter, tokens) + PART_GAP;
-        let wide = put(
-            painter,
-            x,
-            middle,
-            cut(painter, name, right - x - beta_room),
-        );
-        beta(painter, (x + wide + PART_GAP, middle), tokens);
+        let name = cut(painter, name, right - x - beta_room);
+        after += put(painter, x, middle, name) + PART_GAP;
+        beta(painter, (after, middle), tokens);
+        after += beta_room;
     } else {
-        put(painter, x, middle, cut(painter, name, right - x));
+        after += put(painter, x, middle, cut(painter, name, right - x)) + PART_GAP;
     }
-    if settings.text {
+    // The round mark of a thread says "Idle" already.
+    let says = project || !matches!(parts.mark, Mark::Idle(_));
+    if settings.text_beside() && says && right - after >= LEAST_NAME {
+        let style = if project {
+            MarkStyle::Shapes
+        } else {
+            settings.mark
+        };
+        let under = cut(painter, under(&parts, style, tokens), right - after);
+        put(painter, after, middle, under);
+    }
+    if settings.two_lines() {
         let under = under(&parts, settings.mark, tokens);
         let under = cut(painter, under, rect.right() - RIGHT - x);
         put(painter, x, rect.top() + TEXT_MIDDLE, under);

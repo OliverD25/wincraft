@@ -39,7 +39,8 @@ fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
             "token_mark",
             "token_counts",
             "open_waiting",
-            "answer_on_card"
+            "answer_on_card",
+            "one_line"
         ]
     );
     let answer = hotkeys[5].default;

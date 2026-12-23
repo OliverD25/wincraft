@@ -109,6 +109,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Status mark",
             "Animate status marks",
             "A line of text (the question, or what it does)",
+            "One line for each chat",
             "Time in the status",
             "Git branch",
             "Job count",
@@ -142,6 +143,7 @@ fn the_row_fields_sit_under_view() {
             "status_mark"
                 | "animate_marks"
                 | "show_text"
+                | "one_line"
                 | "show_time"
                 | "show_branch"
                 | "show_jobs"

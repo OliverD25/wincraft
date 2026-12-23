@@ -123,7 +123,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
             Some((pick, act_of(line, &views[*at].0)))
         })
         .collect();
-    let two = look.settings.text;
+    let two = look.settings.two_lines();
     let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {

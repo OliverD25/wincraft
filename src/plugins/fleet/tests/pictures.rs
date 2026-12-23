@@ -18,9 +18,9 @@ use crate::plugins::fleet::answer::card::{render, Look, View};
 use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::walk;
-use crate::plugins::fleet::quick;
 use crate::plugins::fleet::window::{DeckUi, Pick};
 use crate::plugins::fleet::{demo, mini};
+use crate::plugins::fleet::{quick, quick_view};
 use crate::plugins::fleet::{MarkStyle, Settings};
 
 pub(super) fn deck(scene: &str, mode: ThemeChoice, size: Option<[f32; 2]>) -> Deck {
@@ -515,4 +515,69 @@ fn projects_switch(mode: ThemeChoice) {
     let name = "target/shots/projects/switch.png";
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
     screen.canvas.as_ref().expect("a canvas").save(&file);
+}
+
+/// The design's section 31 as built: the tabs in the title bar, the lower
+/// lines, one line for each chat, its switch, and the Notion desk.
+#[test]
+#[ignore]
+fn more_rows_pictures() {
+    use super::more_rows::{drawn, THREE};
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let list = |mode, one_line, size: [f32; 2]| {
+        let mut deck = drawn(&THREE, one_line, size[0]);
+        deck.screen = Screen::sized(mode, size.into());
+        deck.settings.right_part = false;
+        deck
+    };
+    let two_parts = |mode, one_line| {
+        let mut deck = deck("parts", mode, Some([1463.0, 1598.0]));
+        deck.settings.one_line = one_line;
+        deck.state.page.desk.given = Some("https://app.notion.com/p/0a1b2c3d".into());
+        deck
+    };
+    let save = |scene, mode, deck| save("more-rows", scene, mode, deck);
+    save("two-parts", dark, two_parts(dark, false));
+    save("two-parts-one-line", light, two_parts(light, true));
+    save("list", light, list(light, false, [820.0, 1060.0]));
+    save("list-one-line", dark, list(dark, true, [820.0, 780.0]));
+    save("narrow", dark, list(dark, false, [440.0, 1100.0]));
+    save("narrow-one-line", light, list(light, true, [440.0, 820.0]));
+    let mut large = list(dark, false, [1240.0, 1500.0]);
+    large.settings.list_text = 150;
+    save("text-150", dark, large);
+    let mut open = list(light, true, [440.0, 900.0]);
+    open.state.saved.cold_open = true;
+    open.state.selected = Some(Pick::Cold);
+    save("cold-open", light, open);
+    let mut about = deck("half", dark, Some([1000.0, 900.0]));
+    about.state.page.desk.given = Some("https://app.notion.com/p/0a1b2c3d".into());
+    about.screen.canvas = Some(Canvas::new(1.0));
+    about.settle();
+    about.key(egui::Key::F6);
+    about.key(egui::Key::End);
+    for _ in 0..10 {
+        about.settle();
+    }
+    save("about", dark, about);
+    for (name, text) in [("view-menu", true), ("view-menu-no-text", false)] {
+        let mut screen = Screen::sized(dark, egui::vec2(380.0, 480.0));
+        screen.canvas = Some(Canvas::new(1.0));
+        let settings = Settings {
+            text,
+            ..Settings::default()
+        };
+        let mut draw = |ui: &mut egui::Ui| {
+            egui::Frame::menu(ui.style()).show(ui, |ui| {
+                egui::containers::menu::menu_style(ui.style_mut());
+                quick_view::items(ui, &settings);
+            });
+        };
+        screen.settle(&mut draw);
+        screen.canvas.iter_mut().for_each(|canvas| canvas.on = true);
+        screen.frame(Vec::new(), &mut draw);
+        let name = format!("target/shots/more-rows/{name}-dark.png");
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+        screen.canvas.as_ref().expect("a canvas").save(&file);
+    }
 }

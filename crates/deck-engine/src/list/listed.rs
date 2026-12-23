@@ -27,6 +27,11 @@ impl AddLine {
     pub fn label(&self) -> String {
         add_label(self.chats)
     }
+
+    /// "Add a chat… 3", where another line's words stand before it.
+    pub fn short_label(&self) -> String {
+        format!("Add a chat\u{2026} {}", self.chats)
+    }
 }
 
 /// Whether the list shows `chat`; `kept` says it is marked "Always keep".

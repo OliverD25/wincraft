@@ -1,5 +1,6 @@
-//! The 26 px header, as on the design page: the app's icon and the list's
-//! name (`brand`), the counts of the statuses that have chats, the quick
+//! The header, 26 px or as high as the tabs in it (`title_bar`), as on the
+//! design page: the app's icon and the list's name (`brand`), or the icon
+//! and the room of the tabs, the counts of the statuses that have chats, the quick
 //! settings gear (it holds "Only open windows"), the update button while a
 //! newer Fleet is known, the pin for stay on top, and the mini mode, right
 //! part, minimize, maximize and close buttons. The rest of it drags the
@@ -14,7 +15,7 @@ use egui::{
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
-use super::brand::Brand;
+use super::brand::{Brand, ICON};
 use super::marks;
 use super::model::Mark;
 use super::quick::{self, Quick};
@@ -34,6 +35,12 @@ const TIGHT_GAP: f32 = 4.0;
 const BRAND_GAP: f32 = 12.0;
 const BUTTON: egui::Vec2 = egui::Vec2::new(22.0, 20.0);
 const SMALL: f32 = 12.0;
+/// The gear and the six buttons right of it.
+const BUTTONS: f32 = PAD_RIGHT + 7.0 * BUTTON.x + 6.0 * COUNT_GAP;
+/// Where the tabs start, after the icon, and the least room right of them:
+/// the update button without words, and the buttons.
+pub const TABS_LEFT: f32 = PAD_LEFT + ICON + 5.0;
+pub const AFTER_TABS: f32 = GAP + BUTTON.x + GAP + BUTTONS;
 
 pub const PIN_TIP: &str = "Stay on top";
 pub const PIN_KEY: &str = "Ctrl+T";
@@ -74,6 +81,9 @@ pub struct Window {
     pub maximized: bool,
     /// The right part shows.
     pub two_parts: bool,
+    /// Where the tabs end that stand after the icon, drawn by the caller;
+    /// None when the bar has none.
+    pub tabs: Option<f32>,
 }
 
 /// Draws the header in `rect` and says what was clicked. A drag that
@@ -88,6 +98,7 @@ pub fn show(
     Window {
         maximized,
         two_parts,
+        tabs,
     }: Window,
 ) -> Option<Click> {
     let painter = ui.painter_at(rect);
@@ -127,25 +138,37 @@ pub fn show(
         .iter()
         .map(|number| width + COUNT_GAP + number.size().x)
         .sum();
-    let all_counts = |gap: f32| counted + gap * numbers.len() as f32;
+    let many = numbers.len() as f32;
+    let all_counts = |gap: f32| counted + gap * many;
     // The name goes before anything else gets shorter.
     let long_update = quick.update.as_deref().map_or(0.0, |version| {
         UpdateButton::full_width(&painter, version, tokens)
     });
     let left = rect.left() + PAD_LEFT;
     let for_name = gear.left() - GAP - long_update - all_counts(GAP) - BRAND_GAP - left;
-    let brand = Brand::new(&painter, for_name, tokens);
-    let (left, mut x) = if brand.has_name() {
+    let brand = match tabs {
+        Some(_) => Brand::icon_only(),
+        None => Brand::new(&painter, for_name, tokens),
+    };
+    let (left, mut x) = if let Some(tabs) = tabs {
+        (left, tabs + GAP)
+    } else if brand.has_name() {
         (left, left + brand.width() + BRAND_GAP)
     } else {
         let left = rect.left() + TIGHT_LEFT;
         (left, left + brand.width() + TIGHT_GAP)
     };
     // Closer together, the counts take back what the icon takes.
-    let tight = !brand.has_name() && (quick.update.is_some() || x + all_counts(GAP) > gear.left());
+    let tight = tabs.is_none()
+        && !brand.has_name()
+        && (quick.update.is_some() || x + all_counts(GAP) > gear.left());
     let gap = if tight { TIGHT_GAP } else { GAP };
+    // Beside the tabs the counts are all there, or none is.
+    let arrow = quick.update.as_ref().map_or(0.0, |_| GAP + BUTTON.x);
+    let room = tabs.is_none() || x + all_counts(gap) + arrow <= gear.left();
+    let numbers = if room { numbers } else { Vec::new() };
     brand.show(ui, &painter, pos2(left, middle));
-    let counts_end = x + all_counts(gap);
+    let counts_end = if room { x + all_counts(gap) } else { x };
     let update = quick.update.as_deref().map(|version| {
         let room = Rangef::new(counts_end, gear.left() - GAP);
         UpdateButton::new(&painter, version, room, middle, tokens)

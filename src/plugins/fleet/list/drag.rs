@@ -201,7 +201,10 @@ fn lifted(
         line,
         Rect::from_min_size(
             Pos2::ZERO,
-            vec2(1.0, rows::height(line, index == 0, look.settings.text)),
+            vec2(
+                1.0,
+                rows::height(line, index == 0, look.settings.two_lines()),
+            ),
         ),
     )
     .height();
