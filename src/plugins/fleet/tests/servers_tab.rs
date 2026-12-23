@@ -178,7 +178,8 @@ fn the_chats_tab_short_line_opens_the_servers_tab_at_the_card() {
     let mut deck = with_server("rdetab4");
     let painted = deck.settle();
     assert!(painted.has("tab4"), "{:?}", painted.texts);
-    assert!(painted.has("No Claude chats"), "{:?}", painted.texts);
+    let resting = deck.rest(painted.at("tab4"), 15);
+    assert!(resting.has("0 Claude chats."), "{:?}", resting.texts);
     assert!(
         !painted.has("nginx.service"),
         "services are on the Servers tab only"

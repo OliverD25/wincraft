@@ -1,34 +1,38 @@
-//! The sections of the list (design section 18, option A): the line above
-//! a group's header, and the cold area at the end, a darker shelf with its
-//! own header that folds. The Servers tab draws a server's cold chats with
-//! the same header.
+//! The sections of the list (design sections 18 and 31): the line above a
+//! group's header, and the line at the end with the folded cold chats at the
+//! left and "Add a chat…" at the right. Open, the cold chats lie on a
+//! darker shelf under it. The Servers tab draws a server's cold chats with a
+//! header of its own (`cold`).
 
-use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui};
+use std::sync::Arc;
+
+use egui::{pos2, vec2, Color32, Galley, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui};
 
 use crate::core::claude_sessions::Age;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::labels::{chats_label, days_label};
+use super::listed::AddLine;
 use super::marks;
 use super::model::{ColdLine, Line, Mark};
 use super::rows::{chevron, cut, put, Look, CHEVRON};
+use super::scale::Tips;
 use super::sizes;
 use super::window::{DeckUi, Pick};
 
-/// A group's header and the cold header.
-pub const HEADER: f32 = 30.0;
+/// A group's header.
+pub const HEADER: f32 = 24.0;
 /// The space above a group's header, but not the first.
-pub const GROUP_GAP: f32 = 8.0;
-/// The space between the last group and the cold area.
-pub const COLD_GAP: f32 = 12.0;
+pub const GROUP_GAP: f32 = 4.0;
+/// The line of the cold chats and "Add a chat…", and the space above it.
+pub const END_LINE: f32 = 26.0;
+pub const END_GAP: f32 = 6.0;
 pub const GROUP_NAME: f32 = 14.0;
 const COLD_NAME: f32 = 13.0;
 const COUNT: f32 = 12.0;
 const PAD: f32 = 10.0;
 const PART_GAP: f32 = 7.0;
-/// The line over the cold area is twice as thick as the one over a group.
-const COLD_RULE: f32 = 2.0;
 
 pub const COLD_TITLE: &str = "Cold chats";
 
@@ -58,26 +62,14 @@ pub fn group_rule(painter: &Painter, header: Rect, tokens: &Tokens) {
     painter.hline(header.x_range(), header.top() + stroke.width / 2.0, stroke);
 }
 
-/// The shelf behind the cold header and its rows, from the header's top
-/// to `bottom`, with the 2 px line across its top.
+/// The shelf behind the open cold chats, from their line's top to `bottom`.
 pub fn shelf(painter: &Painter, top: Rect, bottom: f32, tokens: &Tokens) {
-    let area = Rect::from_min_max(top.min, pos2(top.right(), bottom.max(top.bottom())));
+    let area = top.with_max_y(bottom.max(top.bottom()));
     painter.rect_filled(area, 0.0, shelf_bg(tokens));
-    let rule = Rect::from_min_size(top.min, vec2(top.width(), COLD_RULE));
-    painter.rect_filled(rule, 0.0, tokens.border);
 }
 
-/// The cold header: the fold arrow, the snowflake, "Cold chats" in the
-/// blue of the cold mark, and at the right the count and the age range.
-pub fn cold(
-    painter: &Painter,
-    rect: Rect,
-    line: &ColdLine,
-    look: &Look,
-    hovered: bool,
-    selected: bool,
-) {
-    let tokens = look.tokens;
+/// What a line stands on that can be picked and clicked.
+fn ground(painter: &Painter, rect: Rect, (hovered, selected): (bool, bool), tokens: &Tokens) {
     if selected {
         painter.rect_filled(rect, 0.0, tokens.selection_bg);
         painter.rect_stroke(
@@ -89,6 +81,21 @@ pub fn cold(
     } else if hovered {
         painter.rect_filled(rect, 0.0, tokens.hover_bg);
     }
+}
+
+/// The cold header of a server's card: the fold arrow, the snowflake, "Cold
+/// chats" in the blue of the cold mark, and at the right the count and the
+/// age range.
+pub fn cold(
+    painter: &Painter,
+    rect: Rect,
+    line: &ColdLine,
+    look: &Look,
+    hovered: bool,
+    selected: bool,
+) {
+    let tokens = look.tokens;
+    ground(painter, rect, (hovered, selected), tokens);
     let middle = rect.center().y;
     let mut left = rect.left() + PAD;
     chevron(
@@ -143,8 +150,44 @@ pub(super) fn cold_bottom(
         .sum::<f32>()
 }
 
-/// The cold header: a click folds or opens the cold chats and picks it,
-/// so the arrow keys and Space can fold it too.
+/// The words at the right end of the cold chats' line, and the arrow that
+/// says the chats are listed under it.
+fn add_width(painter: &Painter, line: &AddLine, tokens: &Tokens) -> f32 {
+    let arrow = if line.open { CHEVRON + PART_GAP } else { 0.0 };
+    arrow
+        + end_words(
+            painter,
+            &line.short_label(),
+            tokens.text_secondary,
+            f32::INFINITY,
+        )
+        .size()
+        .x
+}
+
+fn end_words(painter: &Painter, words: &str, colour: Color32, room: f32) -> Arc<Galley> {
+    cut(
+        painter,
+        text::job(words, theme::regular(COUNT), colour, None),
+        room,
+    )
+}
+
+/// The two buttons of a line that the cold chats and "Add a chat…"
+/// share.
+pub(super) fn halves(
+    painter: &Painter,
+    line: Rect,
+    add: &AddLine,
+    tokens: &Tokens,
+) -> (Rect, Rect) {
+    let x = line.right() - add_width(painter, add, tokens) - 2.0 * PAD;
+    (line.with_max_x(x), line.with_min_x(x))
+}
+
+/// The folded or open cold chats: "Cold chats 2" after the fold arrow, and
+/// how long they have been idle on hover. A click folds or opens them and
+/// picks the line, so the arrow keys and Space can fold it too.
 pub(super) fn cold_line(
     ui: &mut Ui,
     painter: &Painter,
@@ -153,23 +196,74 @@ pub(super) fn cold_line(
     look: &Look,
     state: &mut DeckUi,
 ) {
+    let tokens = look.tokens;
     let response = ui.interact(rect, ui.id().with("cd-cold"), Sense::click());
     let selected = state.selected == Some(Pick::Cold);
-    cold(painter, rect, line, look, response.hovered(), selected);
+    ground(painter, rect, (response.hovered(), selected), tokens);
+    let middle = rect.center().y;
+    let left = rect.left() + PAD;
+    let arrow = pos2(left, middle - CHEVRON / 2.0);
+    chevron(painter, arrow, !line.open, tokens.text_secondary);
+    let left = left + CHEVRON + PART_GAP;
+    let words = format!("{COLD_TITLE} {}", line.chats);
+    let words = end_words(painter, &words, tokens.info, rect.right() - left);
+    put(painter, left, middle, words);
     sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
     if response.clicked() {
         state.saved.cold_open = !state.saved.cold_open;
         state.selected = Some(Pick::Cold);
     }
+    response.tip(cold_count(line.chats, line.days));
 }
 
-/// The "Add a chat…" line: a click, or Enter or Space while it is picked,
+/// "Add a chat… 118" at the right end of the cold chats' line. It does
+/// what the line of its own does (`add_line`).
+pub(super) fn add_beside(
+    ui: &mut Ui,
+    painter: &Painter,
+    rect: Rect,
+    line: &AddLine,
+    look: &Look,
+    state: &mut DeckUi,
+) {
+    let tokens = look.tokens;
+    let response = ui.interact(rect, ui.id().with("cd-add"), Sense::click());
+    let selected = state.selected == Some(Pick::Add);
+    ground(painter, rect, (response.hovered(), selected), tokens);
+    let middle = rect.center().y;
+    let mut left = rect.left() + PAD;
+    if line.open {
+        let arrow = pos2(left, middle - CHEVRON / 2.0);
+        chevron(painter, arrow, false, tokens.text_secondary);
+        left += CHEVRON + PART_GAP;
+    }
+    let words = end_words(
+        painter,
+        &line.short_label(),
+        tokens.text_secondary,
+        f32::INFINITY,
+    );
+    put(painter, left, middle, words);
+    clicked_add(ui, &response, rect, state);
+    response.tip(line.label());
+}
+
+fn clicked_add(ui: &Ui, response: &Response, rect: Rect, state: &mut DeckUi) {
+    let selected = state.selected == Some(Pick::Add);
+    sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
+    if response.clicked() {
+        state.add_open = !state.add_open;
+        state.selected = Some(Pick::Add);
+    }
+}
+
+/// The "Add a chat…" line on its own: a click, or Enter or Space while it is picked,
 /// lists the chats "Only open windows" does not show, or folds them away.
 pub(super) fn add_line(
     ui: &mut Ui,
     painter: &Painter,
     rect: Rect,
-    line: &super::listed::AddLine,
+    line: &AddLine,
     look: &Look,
     state: &mut DeckUi,
 ) {
@@ -178,9 +272,5 @@ pub(super) fn add_line(
     let label = line.label();
     let lit = response.hovered() || selected;
     super::rows::fold_line(painter, rect, (&label, line.open), look, lit);
-    sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
-    if response.clicked() {
-        state.add_open = !state.add_open;
-        state.selected = Some(Pick::Add);
-    }
+    clicked_add(ui, &response, rect, state);
 }

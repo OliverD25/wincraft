@@ -193,6 +193,7 @@ mod listed;
 mod mark_text;
 mod menu_keys;
 mod modes;
+mod more_rows;
 mod news;
 mod no_windows;
 mod note;

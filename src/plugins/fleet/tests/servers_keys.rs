@@ -43,7 +43,8 @@ fn a_server_group_is_drawn_under_the_pc_chats() {
     let mut deck = with_server("rdekeys1");
     let painted = deck.settle();
     assert!(painted.has("keys1"), "{:?}", painted.texts);
-    assert!(painted.has("No Claude chats"), "{:?}", painted.texts);
+    let resting = deck.rest(painted.at("keys1"), 15);
+    assert!(resting.has("0 Claude chats."), "{:?}", resting.texts);
 }
 
 #[test]

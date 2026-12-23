@@ -42,9 +42,9 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   archived, a grey stand-in keeps the tree whole.
 - Click a group's header to fold it. A thin line runs above each group but
   the first. Chats idle for longer than **Cold after (hours)** (48 hours
-  unless you change it) go into the cold area at the end, on
-  a darker background under a **Cold chats** header with their count and
-  age ("3 chats · 2 – 4 days"). Click the header, or pick it and press
+  unless you change it) go into **Cold chats** at the end. Rest the mouse on
+  it to see how long they have been idle ("3 chats · 2 – 4 days"). Click it,
+  or pick it and press
   `Left`, `Right`, `Space` or `Enter`, to show or fold them; it is folded
   the first time and stays as you left it.
 - Rows never move by themselves. Only your drag, `Alt+Up` or `Alt+Down`
@@ -240,9 +240,9 @@ How WinCraft tells each status:
 - `Ctrl+M` switches mini mode. The hotkey command **WinCraft Chats mini mode**
   does the same from anywhere; it has no keys until you set some in
   Settings → Hotkeys.
-- The arrow keys go on from the PC chats to the server lines and server
-  chats. `Enter` on a server line opens a terminal in the server's home
-  folder; on a server chat, in its folder. `Ctrl+C` copies the name.
+- The arrow keys go on from the PC chats to each server and the server
+  chats. `Enter` on a server opens its card on the **Servers** tab; on a
+  server chat, a terminal in its folder. `Ctrl+C` copies the name.
 - The palette command **WinCraft Chats: Open a terminal on a server** lists
   your servers ("WinCraft Chats: Open a terminal on home2"); `Enter` opens a
   terminal there, in the home folder.
@@ -608,8 +608,8 @@ a job's command line as the server reports it.
   you answer them). A listed chat with no window of its own shows a small
   grey crossed-out window after its name (tooltip "No window of its own. A
   click opens it in the main Claude window."). The line
-  **Add a chat… (N not shown)** at the end, right before the hidden chats'
-  line, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
+  **Add a chat… (N not shown)** at the end, or **Add a chat… N** at the right
+  of the folded cold chats, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
   on one keeps it, so it moves up into its group (it does not open it). The
   line folds again when the window closes. When no
   chat window is open at all (for example after the Claude app restarted),
@@ -1079,11 +1079,12 @@ List your servers' ssh names in **Servers (ssh names)** (under
 **Homelab**), for example `rdehome1, rdehome2`. Empty, the default, turns
 this off: nothing is read, and no server line and no **Servers** tab show.
 
-- On the **Chats** tab each server has one short line under the PC chats:
-  a server icon, its name without a leading `rde`, a green dot when it
-  answers, and the counts of its chats that wait for you and that work
-  ("1 waits for you · 2 working"). A server that does not answer shows
-  "Offline · last seen 3 h ago". Rest the mouse on the line for details,
+- On the **Chats** tab the servers share one line under the PC chats, or two
+  when there is no room: a green dot when the server answers, its name
+  without a leading `rde`, and how many jobs your PC chats run there
+  ("home1 · 9 jobs   home2 · 3"). A server that does not answer is grey and
+  says "offline". Rest the mouse on a server for the counts of its chats that
+  wait for you and that work ("1 waits for you · 2 working"), the details,
   its health ("Up 12 days · Restart needed", "Disk 120 GB free of 512 GB",
   "Busiest: dockerd 85%") and the PC chats that wait on it. Click the line
   (or press `Enter` on it) to open the **Servers** tab at that server's
@@ -1122,7 +1123,7 @@ this off: nothing is read, and no server line and no **Servers** tab show.
   starts, with no such call, is left out: nobody started it from a chat.
   An idle PC chat with a job of its own shows **Server job**: "Runs on
   home2: tools.archive write · 1 h 48 m", and each job (CPU, RAM, the
-  command) in the hover panel. The server line says "1 job from 1 PC chat
+  command) in the hover panel. The server's hover panel says "1 job from 1 PC chat
   · CPU 2%", and the server's card on the **Servers** tab gets a first
   section **Work from the PC**: the running jobs, then the ones that
   ended in the last 24 h, greyed ("ran 2 h 10 m · ended well", "failed

@@ -50,22 +50,21 @@ pub(super) fn show(
     to_host: &HostChannel,
 ) {
     let waits_tab = state.news.tab == super::news::Tab::Waits;
+    // Server chats are not searched.
+    let servers = !waits_tab && !state.find.active() && state.servers.is_on();
+    let under = if servers { 0.0 } else { LIST_BOTTOM_PAD };
     let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
-            let mut menu_found = rows_of(
-                ui,
-                lines,
-                look,
-                state,
-                to_host,
-                (LIST_TOP_PAD, LIST_BOTTOM_PAD),
-            )
-            .0;
-            // Server chats are not searched.
+            if servers {
+                // Their line follows the last one at once.
+                ui.spacing_mut().item_spacing.y = 0.0;
+            }
+            let pads = (LIST_TOP_PAD, under);
+            let mut menu_found = rows_of(ui, lines, look, state, to_host, pads).0;
             if waits_tab {
                 menu_found |= super::handled_rows::show(ui, look, state, to_host);
-            } else if !state.find.active() {
+            } else if servers || !state.find.active() {
                 super::servers::draw::section(ui, look, state);
             }
             // A menu the keys asked for on a line no longer listed is dropped.
@@ -101,6 +100,9 @@ pub(super) fn rows_of(
     let width = ui.available_width();
     let noting = state.noting.as_ref().map(|n| n.id.clone());
     let height_of = |at: usize, line: &Line| {
+        if rows::beside_cold(lines, at, width) {
+            return 0.0;
+        }
         rows::height(line, at == 0, look.settings.text) + note::extra(line, noting.as_deref())
     };
     let total: f32 = lines
@@ -121,11 +123,22 @@ pub(super) fn rows_of(
     let mut family: Option<&str> = None;
     let mut cold = false;
     let mut menu_found = false;
+    let mut right_half = Rect::NOTHING;
     for (at, (line, kind)) in lines.iter().zip(&kinds).enumerate() {
         let height = height_of(at, line);
         let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height));
         top += height;
-        let rect = rows::body(line, whole);
+        // The two buttons of one line, at its left and at its right.
+        let own = rows::body(line, whole);
+        let (rect, beside) = match (line, lines.get(at + 1)) {
+            (Line::Cold(_), Some(Line::Add(add))) if rows::beside_cold(lines, at + 1, width) => {
+                let (cold, add) = sections::halves(&painter, own, add, look.tokens);
+                right_half = add;
+                (cold, false)
+            }
+            _ if rows::beside_cold(lines, at, width) => (right_half, true),
+            _ => (own, false),
+        };
         rects.push(rect);
         placed.push(Placed {
             kind: kind.clone(),
@@ -153,9 +166,14 @@ pub(super) fn rows_of(
             _ => None,
         };
         menu_found |= pick.is_some() && pick == state.menu_for;
-        if matches!(line, Line::Cold(_)) {
-            let bottom = sections::cold_bottom(lines, at, top, &height_of);
-            sections::shelf(&painter, rect, bottom, look.tokens);
+        if let Line::Cold(cold) = line {
+            if cold.open {
+                let bottom = sections::cold_bottom(lines, at, top, &height_of);
+                sections::shelf(&painter, own, bottom, look.tokens);
+            }
+            if at > 0 {
+                sections::group_rule(&painter, own, look.tokens);
+            }
         }
         if !ui.is_rect_visible(rect) {
             end_hidden_rename(line, state);
@@ -187,6 +205,7 @@ pub(super) fn rows_of(
                     state.hidden_open = !state.hidden_open;
                 }
             }
+            Line::Add(add) if beside => sections::add_beside(ui, &painter, rect, add, look, state),
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
             Line::Space(space) => {
                 let response = projects::draw::row(ui, &painter, rect, space, look, state);
