@@ -138,3 +138,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-23 | claude-deck | drag over the text of a task to mark it, over several steps too, and copy it with Ctrl+C; a double-click marks a word, and a click still does what it did | 9d536741 | open
 - 2026-12-23 | claude-deck | the names of your chats have more room: the git branch is on the page at the right, where a click copies it, and the status word starts the second line | 0d047324 | open
 - 2026-12-23 | claude-deck | a branch symbol stands before the git branch on the page Stats, so you see at once what the word is | 5728b2f3 | open
+- 2026-12-23 | claude-deck | after you answer a question on the card, no second card for the same question comes up | 6e628520 | open
