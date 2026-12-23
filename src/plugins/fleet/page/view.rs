@@ -37,6 +37,8 @@ pub struct Given<'a> {
     pub usage: Option<Arc<Snapshot>>,
     pub chat_of: &'a HashMap<String, String>,
     pub now: u64,
+    /// The address of the project's Notion desk.
+    pub desk: Option<String>,
 }
 
 /// What a built page depends on.
@@ -50,6 +52,7 @@ pub struct Key {
     hidden: Hidden,
     walked: Vec<Walked>,
     second: u64,
+    desk: Option<String>,
 }
 
 /// What tells that the user went on in a task: its number, its last tick,
@@ -70,6 +73,7 @@ impl Given<'_> {
             hidden: tasks.hidden.clone(),
             walked: walked(self.chat, tasks),
             second: self.now / 1000,
+            desk: self.desk.clone(),
         }
     }
 }
@@ -104,6 +108,8 @@ pub struct View {
     pub activity: Activity,
     pub week: Option<Week>,
     pub about: Vec<(&'static str, String)>,
+    /// The address of the project's Notion desk, a checked one.
+    pub desk: Option<String>,
     /// Held, so the addresses in the key stay theirs.
     _held: (Option<Arc<SessionStats>>, Option<Arc<Snapshot>>),
 }
@@ -219,6 +225,7 @@ pub fn build(given: &Given, tasks: &mut TasksUi, engine: &Engine) -> View {
         activity: activity(knows, read, now),
         week: read.map(|stats| week(&stats.days, claude_usage::local_slot(now).0)),
         about: about(chat, stats, read.is_some(), now, engine),
+        desk: given.desk.clone(),
         _held: (given.stats.clone(), given.usage.clone()),
     }
 }

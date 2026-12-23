@@ -193,7 +193,7 @@ fn jobs(server: &str, count: usize) -> impl Iterator<Item = Job> + '_ {
 }
 
 /// The drawing's list in a window of `width`, with the servers `names`.
-fn drawn(names: &[&str], one_line: bool, width: f32) -> Deck {
+pub(super) fn drawn(names: &[&str], one_line: bool, width: f32) -> Deck {
     let settings = Settings {
         only_open: true,
         one_line,
@@ -222,7 +222,7 @@ fn drawn(names: &[&str], one_line: bool, width: f32) -> Deck {
     deck
 }
 
-const THREE: [&str; 3] = ["server 1", "server 2", "server 3"];
+pub(super) const THREE: [&str; 3] = ["server 1", "server 2", "server 3"];
 
 /// Where the list ends: the lower edge of the servers' line.
 fn end(painted: &Painted) -> f32 {

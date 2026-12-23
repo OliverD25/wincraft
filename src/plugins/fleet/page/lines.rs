@@ -4,11 +4,15 @@
 use std::sync::Arc;
 
 use egui::text::TextWrapping;
-use egui::{pos2, vec2, Color32, CornerRadius, FontId, Galley, Painter, Rect, Response, Sense, Ui};
+use egui::{
+    pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Galley, Painter, Rect, Response, Sense,
+    Ui, Vec2,
+};
 
 use super::super::scale::Tips;
 use super::select;
 use crate::core::theme::{self, Tokens};
+use crate::ui::widgets::icons::{self, Icon};
 use crate::ui::widgets::text;
 
 pub const SIZE: f32 = 13.0;
@@ -16,6 +20,8 @@ pub const SMALL: f32 = 12.0;
 const SMALL_LINE: f32 = 17.0;
 const LABEL: f32 = 94.0;
 const ROW: f32 = 20.0;
+/// The sign after words that open a page outside the app.
+const OUTSIDE: f32 = 12.0;
 const DOT: f32 = 8.0;
 const DOT_GAP: f32 = 5.0;
 const LEGEND_GAP: f32 = 14.0;
@@ -135,6 +141,37 @@ pub fn pair_in(ui: &mut Ui, label: &str, value: &str, colour: Color32, tokens: &
     if elided {
         response.tip(value);
     }
+}
+
+/// "Notion    Open the desk" with the sign of a page outside; the value is
+/// pressed like a link.
+pub fn pair_link(ui: &mut Ui, label: &str, value: &str, tokens: &Tokens) -> Response {
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+    let painter = ui.painter();
+    let font = theme::regular(SIZE);
+    let room = LABEL - 8.0;
+    let label = cut(painter, label, font.clone(), tokens.text_secondary, room);
+    let shown = cut(painter, value, font, tokens.accent, rect.width() - LABEL);
+    let top = |galley: &Galley| rect.center().y - galley.size().y / 2.0;
+    select::text(painter, pos2(rect.left(), top(&label)), label);
+    let at = pos2(rect.left() + LABEL, top(&shown));
+    let words = Rect::from_min_size(at, shown.size());
+    let sign = Rect::from_center_size(
+        pos2(words.right() + 5.0 + OUTSIDE / 2.0, rect.center().y),
+        Vec2::splat(OUTSIDE),
+    );
+    let whole = words.union(sign);
+    let id = ui.id().with(("fleet-link", value));
+    let response = ui.interact(whole.expand2(vec2(2.0, 1.0)), id, Sense::click());
+    select::control(&response);
+    ui.painter().galley(at, shown, Color32::PLACEHOLDER);
+    icons::paint(ui.painter(), sign, Icon::ExternalLink, tokens.accent);
+    if response.hovered() {
+        let line = theme::line(ui.ctx(), tokens.accent);
+        let under = words.bottom();
+        ui.painter().hline(words.x_range(), under, line);
+    }
+    response.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 /// A piece of a bar: from and to, 0 to 1, and its colour.

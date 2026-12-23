@@ -937,6 +937,12 @@ you.
   example "(about 5 minutes)". A task without one shows a dash and is not in
   the total.
 
+- **Open the desk**, the last line under **About**, opens the project's Notion
+  desk (its task board) in the browser; resting the mouse on it shows the
+  whole address. It is there when the project's `.claude/notion-desk.json` has
+  the address as `board`. A chat in a worktree uses the worktree's own file,
+  else the one of the main folder. Only an `https` address of notion.so or
+  notion.com is taken, and WinCraft never contacts Notion itself.
 - **Cost** is an estimate at the public API prices, also when you pay a
   plan. Tokens of a model with no known price are counted, but not priced.
 - **Worked** is the time of the agent's turns. A background task that the

@@ -41,6 +41,8 @@ pub const BRANCH: &str = "Branch";
 pub const AGENT: &str = "Agent";
 pub const STARTED: &str = "Started";
 pub const MESSAGES: &str = "Messages";
+pub const NOTION: &str = "Notion";
+pub const OPEN_DESK: &str = "Open the desk";
 pub const NOT_KNOWN: &str = "Not known for this chat.";
 
 /// The tooltip of the branch at the top, which can be cut there.

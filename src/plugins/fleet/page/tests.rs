@@ -28,7 +28,7 @@ fn now() -> u64 {
     (noon + (15 * 60 + 40 - minutes) * MINUTE as i64) as u64
 }
 
-fn chat(folder: &str) -> Chat {
+pub(super) fn chat(folder: &str) -> Chat {
     Chat {
         away: None,
         server: None,
@@ -114,6 +114,7 @@ impl Page {
             usage: self.usage.clone().map(Arc::new),
             chat_of: &chat_of,
             now: now(),
+            desk: None,
         };
         build(&given, &mut self.tasks, &Engine::new(Vec::new()))
     }

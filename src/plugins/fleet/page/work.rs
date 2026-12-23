@@ -180,7 +180,7 @@ fn open_button(ui: &mut Ui, asks: bool, tokens: &Tokens, page: &mut PageUi) -> b
 }
 
 /// The keyboard's mark on a control, and the scroll that brings it in view.
-fn ring(ui: &Ui, rect: Rect, control: &Control, tokens: &Tokens, page: &mut PageUi) {
+pub(super) fn ring(ui: &Ui, rect: Rect, control: &Control, tokens: &Tokens, page: &mut PageUi) {
     if page.control.as_ref() != Some(control) {
         return;
     }

@@ -349,3 +349,29 @@ fn the_tabs_move_closer_in_a_narrow_list_and_never_overlap() {
     assert!(pad < 10.0 && 262.0 + 5.0 * (2.0 * pad + 2.0) <= 322.0);
     assert_eq!(tab_pad(300.0, 6, 322.0), None, "then a shorter word");
 }
+
+#[test]
+fn the_notion_desk_is_opened_by_a_click_and_by_the_keys() {
+    let address = "https://app.notion.com/p/0a1b2c3d?v=2";
+    for scene_name in ["parts", "half"] {
+        let mut deck = scene(scene_name);
+        assert!(!deck.settle().has("Open the desk"), "no desk, no line");
+        deck.state.page.desk.given = Some(address.into());
+        deck.settle();
+        deck.key(Key::F6);
+        deck.key(Key::End);
+        assert_eq!(deck.state.page.control, Some(Control::Desk));
+        for _ in 0..10 {
+            deck.settle();
+        }
+        let painted = deck.settle();
+        let link = painted.at("Open the desk");
+        assert_eq!(painted.at("Notion").y, link.y);
+        assert!(deck.screen.size.y > link.y, "in view: {link:?}");
+        deck.key(Key::Enter);
+        assert_eq!(deck.state.page.walk.links, [address]);
+        assert!(deck.rest(link, 15).has(address), "the whole address");
+        deck.click(link);
+        assert_eq!(deck.state.page.walk.links, [address, address]);
+    }
+}
