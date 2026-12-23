@@ -1,6 +1,6 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-22. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-23. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
 Next number: 120
@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Time | Next |
 |---|---|---|---|
-| [117](#t117) | The Alt+Tab switch in Fleet | 1 min | Part D, step 1 |
 | [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the laptop |
 
 ## Waiting
@@ -141,49 +140,5 @@ wrong.
 - **History:** 2026-12-22: tried on the Omen laptop with Fleet 0.1.1 (the oldest file on the page). The window
   opened, but it said "No Claude chats yet." The Claude app there keeps its chats in
   `%LOCALAPPDATA%\Claude-Data`, and every Fleet version looks only in `%APPDATA%\Claude`. Sent to WinCraft-Fleet.
-
-</details>
-
-<a id="t117"></a>
-### 117. Update Fleet from its own window (about 1 minute left)
-
-- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-23, 01:51: Fleet 0.8.0 is installed and runs on this PC.
-- **You do:** try the new Alt+Tab switch, and say which button you used for the update.
-- **Next:** Part D, step 1
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [x] Part A: Fleet updated from WinCraft's palette (2026-12-22; your word)
-- [x] Part B: one click and the task times (2026-12-22; your word)
-
-- [x] Part C: Fleet updated to 0.6.1 from its own window (2026-12-22, 21:54; the log and your screenshot)
-
-**Part D: the Alt+Tab switch.** State: Ready to test.
-
-- [ ] 1. In Fleet press `Ctrl+,` and click **Show in the taskbar and Alt+Tab** (under
-   **Stay on top**). Expect: Fleet's window stays where it is, its taskbar button goes
-   away, and `Alt+Tab` does not list Fleet.
-- [ ] 2. Click the same row again. Expect: the taskbar button and the `Alt+Tab` entry are
-   back.
-
-**Report:** "117 done", or the step that looked wrong.
-
-**Done when:** all four parts work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you asked for three things on 2026-12-22: an update of Fleet as quick as the
-  one of WinCraft, one click to open a chat again, and a time for each of your tasks.
-- **Checked by the agent:** on test copies: the palette command with Fleet running,
-  stopped and on 0.5.0; a damaged download and a version that hangs (the old version
-  came back); the button in a wide and a narrow window; the clicks on every tab, for a
-  server chat and in mini mode, with both settings; the times in each form your lists use.
-- A click on the notice "Fleet … is available. Click here to update." does the same.
-  WinCraft's notice works this way now too. Windows hides notices while **Do not
-  disturb** is on; the button and the palette row show anyway. Nothing installs without your click.
-
-- **History:** 2026-12-22: you saw no button. Fleet looks for a new version once an hour,
-  and opening its window does not make it look. Sent to WinCraft-Fleet.
 
 </details>
