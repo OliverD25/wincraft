@@ -480,9 +480,9 @@ fn the_mini_column_grows_with_the_list_and_stays_inside_its_window() {
             assert!(first.len() > 5, "the chats' own icons");
         }
         for (one, start) in painted.images.iter().zip(&first).skip(1) {
-            // An icon covers whole pixels.
+            // An icon covers whole pixels, also the one it is compared with.
             let off = one.width() - start.width() * factor;
-            assert!(off.abs() <= 1.5, "{off} at {size} %");
+            assert!(off.abs() <= 0.5 + factor, "{off} at {size} %");
         }
     }
 }
