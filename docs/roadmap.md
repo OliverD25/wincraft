@@ -4,7 +4,7 @@ Project: WinCraft
 Current stage: A1: Agent door (Agent-first); D11: One chat app and D13: More in one view (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
-Updated: 2026-12-23
+Updated: 2026-12-24
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -207,15 +207,15 @@ Scope:
 - later the list and that switch go from WinCraft
 - WindowDeck's cards keep the state of each chat
 Done when:
-- a chat gets and loses its number in Fleet, and `` Win+` `` with that number opens it
-- after the update WinCraft shows no list of its own, says so once, and `Win+Alt+X` opens Fleet
+- ✅ a chat gets and loses its number in Fleet, and `` Win+` `` with that number opens it (met 2026-12-24: the creator gave a number and opened the chat with it, test task 120, steps 9 and 10; losing it is proven by tests only: src/plugins/fleet/tests/drop.rs, src/plugins/quick_jump/pins.rs)
+- ✅ after the update WinCraft shows no list of its own, says so once, and `Win+Alt+X` opens Fleet (met 2026-12-24: test task 120, step 11, on 0.35.1; the one notice: src/core/host/tests/list_off.rs)
 - ✅ the switch brings WinCraft's list back with everything that was in it (met 2026-12-23: tools/two-apps-test.ps1, steps "list on" and "killed, list on", with the real programs; src/core/host/tests/list_off.rs)
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
 ## Stage D12: Claude Projects in the list (beta)
 
-Status: built, waits for the creator's test (planned 2026-12-23 on the creator's word; made a small beta the same day; released in Fleet 0.12.0)
+Status: done 2026-12-24 (released in Fleet 0.12.0; the creator passed test task 120, part D). Planned 2026-12-23 on the creator's word; made a small beta the same day
 Size: S
 Goal: the creator sees in Fleet which of their Claude Projects work or wait, and opens them with one click.
 Scope:
@@ -226,7 +226,7 @@ Scope:
 - no pop-up cards for projects; these and the rest of the first plan wait for the creator's word
 Done when:
 - ✅ with the switch on, a project and its thread that works or waits show in Fleet with the state of the copy and its age (met 2026-12-23: the creator's real copy, read and drawn by the test renderer)
-- a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it
+- ✅ a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it (met 2026-12-24: test task 120, steps 13 and 14; the app has a link for both)
 - ✅ with the switch off, Fleet does not read the copy; with a copy it cannot read, the row says so and all other chats work as before (met 2026-12-23: tests in `src/plugins/fleet/projects/tests.rs` and `src/plugins/fleet/tests/projects.rs`)
 Links: plan [roadmap/stage-D12-claude-projects.md](roadmap/stage-D12-claude-projects.md), [Fleet's constitution](fleet/CONSTITUTION.md)
 

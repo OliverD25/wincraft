@@ -1,6 +1,6 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-23. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
 Next number: 121
@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [120](#t120) | Update both apps, then try the new Fleet | test | about 10 min |
 
 ## Waiting
 
@@ -20,73 +19,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
-
-<a id="t120"></a>
-### 120. Update both apps, then try the new Fleet (about 10 minutes)
-
-- **State:** Ready to test. Checked 2026-12-24: steps 1 to 12 are done, steps 13 and 14 are open.
-- **You do:** update both apps, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats**, the chat numbers and your Claude Projects in the list.
-- **Next:** Part D, step 13
-- **Kind:** test · **Added:** 2026-12-23 (PC)
-
-**Steps**
-
-**Part A. Update both apps**
-
-- [x] 1. In Fleet click **Update to 0.12.0** at the top, left of the gear. If it is not there yet,
-   press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
-- [x] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
-   starts again. Fleet stays open.
-
-**Part B. The new things in Fleet**
-
-- [x] 3. Put the mouse over the chat list, hold `Ctrl` and turn the mouse wheel. You see: the list gets
-   larger, with "120%" for a moment. The page at the right does not change.
-- [x] 4. Do the same over the page at the right. Leave both at the size you like.
-- [x] 5. Click a WinCraft chat, then press `Ctrl+2`. You see: its tasks. Press `Ctrl+2` again. You see: **Stats**.
-- [x] 6. Press `Ctrl+2`, open this task and click the small speech bubble at the right of a step.
-   You see: a green tick, and the chat opens. Press `Ctrl+V` there. You see: a line with "task 120" and the
-   step. Write a remark behind it, or delete the line.
-- [x] 7. In Fleet, open this task on the page **Tasks**. Hold the left mouse button on the first word of a step,
-   move the mouse to the end of its sentence, and let go. You see: the words are marked in colour, as in a web page.
-   Press `Ctrl+C`. Click into any chat's text box and press `Ctrl+V`. You see: the same words. Delete them there.
-- [x] 8. Look at the chat list. You see: no branch names, and "Idle" or "Asks you" starts the second line of a row.
-   Press `Ctrl+1` and click the branch under the status at the right. You see: a green tick and "Copied".
-
-**Part C. Fleet is the only chat list**
-
-- [x] 9. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
-   You see: the number at the chat.
-- [x] 10. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
-- [x] 11. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
-   starts, and WinCraft shows no list of its own.
-
-**Part D. Claude Projects in the list (beta)**
-
-- [x] 12. Right-click Fleet's tray icon and click **Settings…**. Click **Chats** at the left, and under
-   **Claude Code** turn on **Claude Projects (beta)**. You see: within about 10 seconds a new group
-   **Claude Projects** near the end of Fleet's list, with your project and a box before its name.
-- [ ] 13. Click the project's row. You see: the Claude app comes to the front and shows this project.
-- [ ] 14. Click a thread under the project. You see: the Claude app opens this thread, not only its project.
-   If no thread stands there, none works or waits now: tell me "14 no thread", and try it another day.
-
-**Report:** "120 done", or the step that looked wrong and what you saw. Also tell me if a second card ever
-comes up after you answered a question on the card.
-
-**Done when:** steps 3 to 14 work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** you asked for larger text, a button for remarks, text you can mark and copy, keys for **Stats** and **Tasks**, and for Fleet as the
-  only app with the chat list. Tests with made-up chats pass; a real wheel and your real chats need you.
-- Both apps need the update: the fix for the second card after an answered question is in both.
-- Step 14 is the one thing only a click can show. If only the project opens, the words on Fleet's button change.
-- Project threads are in no count and have no card, because the Claude app's copy can be some minutes old.
-- To have the list in WinCraft again: Settings → Plugins → WinCraft Chats → **Show the chat list in WinCraft**.
-- In 14 days or later the list goes from WinCraft for good, if nothing removed Fleet from this PC until then
-  (the second step of stage D11 'One chat app').
-
-</details>
 
 <a id="t100"></a>
 ### 100. Clear the red Chrome icons with Ctrl+M (about 5 minutes)
