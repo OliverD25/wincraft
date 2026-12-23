@@ -8,9 +8,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
-| # | Task | Time | Next |
-|---|---|---|---|
-| [111](#t111) | Open Fleet on a PC without WinCraft | 3 min | step 1, on the laptop |
+Nothing is ready now.
 
 ## Waiting
 
@@ -97,48 +95,5 @@ wrong.
   application (October 2026) was refused because the project was too new.
 - **History:** Windows would show "SignPath Foundation" as the publisher, and you
   approve each signed release by hand. See [facts-name-and-signing.md](fleet/facts-name-and-signing.md).
-
-</details>
-
-<a id="t111"></a>
-### 111. Open Fleet once on a PC without WinCraft (about 3 minutes)
-
-- **State:** Ready to test, on Fleet 0.8.0. Checked 2026-12-22, 23:41: 0.8.0 is public, and 0.7.1 found a chat in a made-up copy of the laptop's new Claude folder.
-- **You do:** start Fleet on another Windows 11 PC, for example the Omen laptop.
-- **Next:** step 1, on the laptop
-- **Kind:** test · **Added:** 2026-12-22 (PC)
-
-**Steps**
-
-- [ ] 1. On the laptop open Windows Terminal from the Start menu, paste this line and press
-   `Enter`. It stops the old Fleet, deletes its file from Downloads, then gets the newest
-   Fleet and starts it.
-
-   ```powershell
-   Get-Process fleet -ErrorAction Ignore | Stop-Process; Start-Sleep 2; Remove-Item "$HOME\Downloads\fleet*.exe" -ErrorAction Ignore; $d="$env:TEMP\fleet-111"; mkdir -Force $d | Out-Null; Invoke-WebRequest https://fleet.intellekt.dev/download -OutFile "$d\fleet.exe" -UseBasicParsing; & "$d\fleet.exe" --open
-   ```
-
-- [ ] 2. Expect: Fleet's window opens by itself. At the top left it says **Fleet**.
-- [ ] 3. Look next to the clock. Expect: Fleet's icon (maybe behind the small arrow).
-- [ ] 4. Look at the window. Expect: it lists the Claude chats of that PC, for example "Test session".
-- [ ] 5. Right-click the tray icon and click **Settings…**. Expect: the Settings
-   window opens and the texts are readable.
-- [ ] 6. Right-click the tray icon and click **Quit Fleet**. Nothing to delete: the file is
-   only in the Temp folder.
-
-**Report:** "111 done", or the step that looked wrong.
-
-**Done when:** steps 2 to 5 work.
-
-<details><summary>Why and history</summary>
-
-- **Why:** GitHub's clean Windows installed, updated and removed Fleet, but it
-  has no graphics driver, so Fleet's windows were never seen on a PC that has
-  no WinCraft. This is the last open part of the point "installs, runs and
-  updates on a PC with no WinCraft" of the roadmap stage "Separate Windows app"
-  (D4).
-- **History:** 2026-12-22: tried on the Omen laptop with Fleet 0.1.1 (the oldest file on the page). The window
-  opened, but it said "No Claude chats yet." The Claude app there keeps its chats in
-  `%LOCALAPPDATA%\Claude-Data`, and every Fleet version looks only in `%APPDATA%\Claude`. Sent to WinCraft-Fleet.
 
 </details>

@@ -194,22 +194,6 @@ Done when:
 - ✅ the creator did three real tasks in Fleet without opening VS Code (met 2026-12-23: my-tasks 113, 119 and 107)
 Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
-## Stage D4: Separate Windows app
-
-Status: planned (draft)
-Size: L
-Goal: people install the deck without WinCraft.
-Scope:
-- its own exe, icon, settings folder, updates and release
-- a rule for a PC that has both apps
-- its own page, and a small public GitHub repository with only a README and downloads
-- the public launch, posted by the creator
-Done when:
-- the deck app installs, runs and updates on a PC with no WinCraft
-- ✅ with both apps installed, only one runs the deck (met 2026-12-22: my-task 109, the creator's word; WinCraft's log shows it stepping back and coming back)
-- ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
-Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
-
 ## Stage D6: Fast
 
 Status: planned
@@ -258,6 +242,23 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D4: Separate Windows app
+
+Status: done, 2026-12-23 (planned 2026-12-22; Fleet 0.1.1 to 0.8.0; all 3 points ticked; the public launch of the scope is still to come)
+Size: L
+Goal: people install the deck without WinCraft.
+Scope:
+- its own exe, icon, settings folder, updates and release
+- a rule for a PC that has both apps
+- its own page, and a small public GitHub repository with only a README and downloads
+- the public launch, posted by the creator
+Done when:
+- ✅ the deck app installs, runs and updates on a PC with no WinCraft (met 2026-12-23: install, update and removal on GitHub's clean Windows; my-task 111 on the creator's laptop)
+- ✅ with both apps installed, only one runs the deck (met 2026-12-22: my-task 109, the creator's word; WinCraft's log shows it stepping back and coming back)
+- ✅ the page and the download repository are live (met 2026-12-22: https://github.com/OliverD25/fleet, Fleet 0.1.1, https://fleet.intellekt.dev/)
+Links: plan [roadmap/stage-D4-separate-windows-app.md](roadmap/stage-D4-separate-windows-app.md)
+Delivered: people can install Fleet without WinCraft, from https://fleet.intellekt.dev/. Not done: the public launch; it waits until Windows Defender leaves new versions alone, and the creator posts it.
 
 ### Stage D3: Terminal sessions and Codex
 
