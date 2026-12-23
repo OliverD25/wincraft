@@ -892,7 +892,7 @@ from anywhere in the window; with the keyboard in the page `←` and `→` chang
 them too. The page
 you pick stays while you pick other chats.
 
-The page **Stats** shows the chat's git branch (a click copies it) and its
+The page **Stats** shows the chat's git branch after a branch symbol (a click copies it) and its
 model, its question or last words, the steps the
 session keeps for itself, your open tasks in its project, the context, the
 tokens with their cost, and when the session worked and when it waited for

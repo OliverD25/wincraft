@@ -21,9 +21,11 @@ use super::select;
 use super::view::{done, Plan, Tasks, View};
 use super::{walk, words, Act, Control, PageUi};
 
-/// The line with the branch, its copy icon, and the least room of the
-/// branch before the model is left out.
+/// The line with the branch, the branch mark before it, its copy icon, and
+/// the least room of the branch before the model is left out.
 const PLACE: f32 = 20.0;
+const MARK: f32 = 14.0;
+const MARK_GAP: f32 = 5.0;
 const COPY: f32 = 12.0;
 const COPY_GAP: f32 = 6.0;
 const LEAST_BRANCH: f32 = 90.0;
@@ -118,7 +120,8 @@ fn place(
         let copied = page.copied.as_ref().filter(|(copied, _)| copied == branch);
         let copied = walk::still_copied(ui, copied.map(|(_, at)| *at), page.at);
         let said = copied.then(|| lay(walk::words::COPIED, tokens.success, rect.width()));
-        let after = COPY_GAP + COPY + said.as_ref().map_or(0.0, |said| 4.0 + said.size().x);
+        let around = MARK + MARK_GAP + COPY_GAP + COPY;
+        let after = around + said.as_ref().map_or(0.0, |said| 4.0 + said.size().x);
         let beside = |model: &Galley| rect.width() - after - model.size().x;
         model = model.filter(|model| beside(model) >= LEAST_BRANCH);
         let room = model.as_ref().map_or(rect.width() - after, |m| beside(m));
@@ -136,6 +139,9 @@ fn place(
         } else {
             grey
         };
+        let mark = Rect::from_min_size(pos2(x, middle - MARK / 2.0), vec2(MARK, MARK));
+        icons::paint(ui.painter(), mark, Icon::GitBranch, colour);
+        x += MARK + MARK_GAP;
         let name = lay(branch, colour, room);
         let at = pos2(x, middle - name.size().y / 2.0);
         x += name.size().x + COPY_GAP;

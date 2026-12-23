@@ -57,6 +57,8 @@ pub enum Icon {
     Download,
     Circle,
     CircleDot,
+    /// The mark GitHub draws beside a branch name.
+    GitBranch,
 }
 
 impl Icon {
@@ -670,6 +672,18 @@ fn paths(icon: Icon) -> Vec<Path> {
             Path::start(7.0, 10.0).line(12.0, 15.0).line(17.0, 10.0),
             Path::start(5.0, 21.0).line(19.0, 21.0),
         ],
+        // GitHub's own shape: a trunk with a circle at each end, and a branch
+        // that leaves it for a third circle.
+        Icon::GitBranch => vec![
+            Path::arc(pos2(6.5, 5.0), 2.7, 0.0, 360.0),
+            Path::arc(pos2(6.5, 19.0), 2.7, 0.0, 360.0),
+            Path::arc(pos2(17.5, 5.0), 2.7, 0.0, 360.0),
+            Path::start(6.5, 7.7).line(6.5, 16.3),
+            Path::start(17.5, 7.7)
+                .line(17.5, 9.5)
+                .corner(17.5, 12.5, 14.5, 12.5)
+                .line(6.5, 12.5),
+        ],
         Icon::Check => vec![Path::start(20.0, 6.0).line(9.0, 17.0).line(4.0, 12.0)],
         Icon::Globe => vec![
             Path::arc(pos2(12.0, 12.0), 10.0, 0.0, 360.0),
@@ -923,7 +937,7 @@ mod tests {
             .all(|p| (p.y - 7.5).abs() < 0.01 && (p.x - 7.5).abs() <= 0.5));
     }
 
-    const EVERY_ICON: [Icon; 51] = [
+    const EVERY_ICON: [Icon; 52] = [
         Icon::Search,
         Icon::ChevronDown,
         Icon::ChevronRight,
@@ -975,6 +989,7 @@ mod tests {
         Icon::Download,
         Icon::Circle,
         Icon::CircleDot,
+        Icon::GitBranch,
     ];
 
     #[test]

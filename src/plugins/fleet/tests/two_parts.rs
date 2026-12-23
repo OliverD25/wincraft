@@ -223,10 +223,11 @@ fn the_branch_at_the_top_is_copied_with_a_click_and_with_enter() {
     let painted = deck.settle();
     let mut texts = painted.rects.iter();
     let branch = texts.find(|(text, rect)| text == "main" && rect.left() > 360.0);
-    let at = branch.expect("the branch").1.center();
+    let rect = branch.expect("the branch").1;
+    let at = pos2(rect.left() - 12.0, rect.center().y);
     deck.frame(press(at, true));
     deck.frame(press(at, false));
-    assert_eq!(deck.state.page.walk.clip, ["main"]);
+    assert_eq!(deck.state.page.walk.clip, ["main"], "on the branch mark");
     assert!(deck.frame(Vec::new()).has("Copied"));
     assert!(!opened(&deck), "it opens no chat");
     deck.key(Key::F6);
