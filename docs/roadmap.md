@@ -247,7 +247,7 @@ Done when:
 - the creator finds a sub-session that was not in Fleet, adds it with one click, and nothing joined the list by itself
 - the page Roadmap shows the same stages, points and tasks as the files of three of the creator's projects
 - Fleet still meets its limits for time and memory
-Links: design artifact, page Fleet, sections 31 to 34 (copy: `design/claude-design/Fleet.dc.html`), [Fleet's constitution](fleet/CONSTITUTION.md)
+Links: [the detailed plan](roadmap/stage-D13-more-in-one-view.md), design artifact, page Fleet, sections 31 to 34 (copy: `design/claude-design/Fleet.dc.html`), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D6: Fast
 
