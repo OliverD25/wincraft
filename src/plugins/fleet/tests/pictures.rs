@@ -136,6 +136,34 @@ fn chat_number_pictures() {
     quick_pins::close();
 }
 
+/// WinCraft's page of the list, with the list off and on.
+#[test]
+#[ignore]
+fn list_off_pictures() {
+    use crate::core::host::tests::list_off::snapshot_for_pictures;
+    let scenes = [
+        ("open", false, false, true),
+        ("install", false, false, false),
+        ("runs", false, true, true),
+        ("list-on", true, false, true),
+    ];
+    for (scene, list_on, runs, installed) in scenes {
+        let snapshot = snapshot_for_pictures(list_on, runs, installed);
+        for mode in [ThemeChoice::Dark, ThemeChoice::Light] {
+            let mut screen = Screen::sized(mode, egui::vec2(1024.0, 900.0));
+            screen.canvas = Some(Canvas::new(1.0));
+            let mut draw = crate::ui::settings::plugin_page("fleet", &snapshot);
+            screen.settle(&mut draw);
+            screen.settle(&mut draw);
+            screen.canvas.iter_mut().for_each(|canvas| canvas.on = true);
+            screen.frame(Vec::new(), &mut draw);
+            let name = format!("target/shots/list-off/{scene}-{}.png", word(mode));
+            let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+            screen.canvas.as_ref().expect("a canvas").save(&file);
+        }
+    }
+}
+
 /// The quick settings menu alone, which mini mode shows beside the column.
 fn menu(scene: &str, mode: ThemeChoice) {
     let mut screen = Screen::sized(mode, egui::vec2(360.0, 420.0));

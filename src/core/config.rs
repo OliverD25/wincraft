@@ -160,6 +160,15 @@ pub struct Config {
     /// `wincraft <noun> <verb>` (`core::agent_door`). On by default.
     #[serde(default = "enabled_by_default")]
     pub agent_door: bool,
+    /// "Show the chat list in WinCraft". Off: Fleet is the app with the
+    /// list, and WinCraft only links to it. Fleet has the same file and no
+    /// such switch, so an off one is not written.
+    #[serde(default, skip_serializing_if = "is_off")]
+    pub chat_list_in_wincraft: bool,
+}
+
+fn is_off(switch: &bool) -> bool {
+    !switch
 }
 
 /// A dragged palette panel's top-left corner, in physical pixels from the top
@@ -212,6 +221,7 @@ impl Default for Config {
             detailed_log: false,
             palette_spots: BTreeMap::new(),
             agent_door: true,
+            chat_list_in_wincraft: false,
         }
     }
 }

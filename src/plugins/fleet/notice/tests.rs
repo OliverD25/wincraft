@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use super::*;
+use crate::core::claude_hold;
 use crate::core::claude_sessions::Age;
 use crate::core::config::ThemeName;
 use crate::plugins::fleet::model::{stand_in, Archived};
@@ -379,4 +380,17 @@ fn an_answered_chat_is_hushed_and_not_counted() {
         matches!(&step, Step::Show(wait, 0) if wait.id == "b"),
         "{step:?}"
     );
+}
+
+/// Off, or stepped back for the list that is off in WinCraft: the hook that
+/// asks hears 0 seconds, so the question goes to its chat at once.
+#[test]
+fn a_deck_that_stopped_holds_no_question() {
+    let mut fleet = crate::plugins::fleet::Fleet::new();
+    fleet.answer_policy(true);
+    assert!(claude_hold::desk().hold() > 0);
+    fleet.notice_stop();
+    assert_eq!(claude_hold::desk().hold(), 0);
+    let asked = claude_hold::agree(0, claude_hold::Front::Other, false, true, false);
+    assert_eq!((asked, claude_hold::reply_code(asked)), (0, 1), "no hold");
 }

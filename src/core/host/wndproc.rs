@@ -217,6 +217,10 @@ pub(super) fn handle_menu_choice(choice: u32) {
                 let offset = id - MENU_PLUGIN_ACTION_BASE;
                 let index = (offset / 100) as usize;
                 let action_id = offset % 100;
+                if host.plugins.is_link(index, action_id) {
+                    host.open_or_install_fleet();
+                    return;
+                }
                 if let Some(slot) = host.plugins.slots.get_mut(index) {
                     if slot.enabled {
                         detailed_log::plugin_call(
@@ -358,6 +362,10 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                     return;
                 }
                 if let Some((index, action_id)) = host.plugins.hotkey_target(global_id) {
+                    if host.plugins.is_link(index, action_id) {
+                        host.open_fleet_by_key();
+                        return;
+                    }
                     let pressed = host.plugins.slots[index]
                         .registered
                         .iter()
@@ -396,6 +404,9 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                             host.updates.reopen = None;
                             host.update_now();
                         });
+                    }
+                    Some(BalloonClick::InstallFleet) => {
+                        with_host(Host::open_or_install_fleet);
                     }
                     _ => {}
                 }
@@ -697,7 +708,11 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
         }
         PLUGIN_POST => {
             with_host_or_later(hwnd, msg, wparam, lparam, |host| {
-                for slot in host.plugins.slots.iter_mut().filter(|slot| slot.enabled) {
+                // The palette opens chats with the list off too, and what
+                // it has to say about that comes this way.
+                let hears =
+                    |slot: &&mut PluginSlot| slot.enabled || slot.stepped_back.is_list_off();
+                for slot in host.plugins.slots.iter_mut().filter(hears) {
                     detailed_log::plugin_call(
                         slot.plugin.as_mut(),
                         || message_name(msg, wparam),

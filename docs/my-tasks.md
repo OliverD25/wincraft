@@ -131,25 +131,25 @@ Try it:
 
 - [x] 9. The Codex chat has its row, and the others say **Claude Code** (2026-12-22; your screenshot)
 - [x] 10. The answer card shows the command, **Allow once** and **Deny** (2026-12-22, 22:09; your picture)
-- [ ] 11. Type in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word hi in
+- [x] 11. Type in Codex: `Create the file C:\Users\Public\fleet-test.txt with the word hi in
     it. Ask me for approval.` Press `Enter`, then click Fleet's window. You see: a card with
     **Allow once** and **Deny**. Press **Deny**. You see: the card closes, and Codex says that
     it was not allowed.
-- [ ] 12. Type the same in Codex again and press `Enter`. Press **Allow once** on the card this
+- [x] 12. Type the same in Codex again and press `Enter`. Press **Allow once** on the card this
     time. You see: Codex goes on and writes the file.
-- [ ] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
+- [x] 13. In Fleet pick the Codex row and press `Enter`. You see: its terminal
     comes to the front. If you like, open a second terminal with Codex too. You
     see: each of the two rows opens its own terminal.
 
 The name and the filter:
 
-- [ ] 14. In Fleet press `Ctrl+F` and type `codex`. You see: only Codex chats.
-- [ ] 15. Press `Esc`. You see: all chats.
-- [ ] 16. Press `Ctrl+,`. You see: the quick settings menu, with the heading
+- [x] 14. In Fleet press `Ctrl+F` and type `codex`. You see: only Codex chats.
+- [x] 15. Press `Esc`. You see: all chats.
+- [x] 16. Press `Ctrl+,`. You see: the quick settings menu, with the heading
     **Chats of** and under it **All agents**, **Claude Code** and **Codex**.
-- [ ] 17. Pick **Codex** with `↓` and `Enter`, then press `Esc`. You see: only
+- [x] 17. Pick **Codex** with `↓` and `Enter`, then press `Esc`. You see: only
     Codex chats, and a line on top "Only Codex chats" with **Show all**.
-- [ ] 18. Click that line. You see: all chats.
+- [x] 18. Click that line. You see: all chats.
 
 Clean up:
 

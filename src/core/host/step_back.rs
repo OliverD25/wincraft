@@ -1,7 +1,8 @@
 //! With Fleet running, WinCraft's deck plugin steps back: its window, its
 //! tray icon and its cards go, its hotkeys are free, and its page says why.
 //! The plugin's own switch stays as it is, and it comes back when Fleet
-//! ends.
+//! ends. With the list off in WinCraft (`list_off`) it does not come back:
+//! then only its open key is WinCraft's again.
 //!
 //! Nothing is looked for on a timer. Fleet says hello when it starts, before
 //! it registers its hotkeys; WinCraft looks for it when it starts itself,
@@ -100,11 +101,21 @@ pub(super) fn say_hello() -> bool {
 
 /// What the notice says when the other app's exe went with its process:
 /// Defender took Fleet away while it ran (2026-12-22), and it was just gone.
-fn gone_line(other: &App) -> String {
-    format!(
+/// `list_off`: the chat list is off in this app, so it says where to turn
+/// it on.
+fn gone_line(other: &App, list_off: bool) -> String {
+    let mut text = format!(
         "{name} closed, and its program file is gone. Windows Security may have removed it. Look there under Protection history.",
         name = other.name
-    )
+    );
+    if list_off {
+        text += &format!(
+            " You can turn the chat list on in {}: Settings, Plugins, {}.",
+            app().name,
+            app().list_name
+        );
+    }
+    text
 }
 
 /// Uninstall and quit leave the exe in its folder, so an exe that was there
@@ -132,9 +143,8 @@ fn watch(other: &'static App, process: u32, window: isize) {
 }
 
 impl Host {
-    /// Brings the plugins in line with the other app: a plugin steps back
-    /// while the app that is all of it runs, and comes back after it.
-    /// Returns whether one did either.
+    /// Brings the plugins in line with the other app and with the switch
+    /// `chat_list_in_wincraft` (`stand`). Returns whether that changed one.
     pub(super) fn look_for_the_other_app(&mut self) -> bool {
         let mut changed = false;
         for index in 0..self.plugins.slots.len() {
@@ -147,20 +157,11 @@ impl Host {
             // 0 too for a window that went between the two looks.
             if process == 0 {
                 self.watched = 0;
-                changed |= self.plugins.come_back(index);
-                continue;
-            }
-            if self.watched != process {
+            } else if self.watched != process {
                 self.watched = process;
                 watch(other, process, window as isize);
             }
-            let was_on = self.plugins.is_switched_on(index);
-            if self.plugins.step_back(index) {
-                changed = true;
-                if was_on && told_today_first(&told_path()) {
-                    notify(app().name, &line(other));
-                }
-            }
+            changed |= self.stand(index, other, process != 0);
         }
         changed
     }
@@ -172,6 +173,17 @@ impl Host {
             self.show_warnings();
             self.publish();
         }
+    }
+
+    /// The other app's exe went from its folder.
+    fn other_app_gone(&mut self) {
+        for other in other_app::others().filter(|other| other.only_plugin().is_some()) {
+            log::warn!("{} is gone from its folder", other.name);
+            notify(app().name, &gone_line(other, self.plugins.any_link()));
+        }
+        // "Open the Fleet app" is "Install the Fleet app" from here.
+        self.look_at_the_other_update();
+        self.publish();
     }
 
     /// Hotkeys the other app still held when this one started.
@@ -198,10 +210,7 @@ pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
         return 0;
     }
     if wparam == GONE {
-        for other in other_app::others().filter(|other| other.only_plugin().is_some()) {
-            log::warn!("{} is gone from its folder", other.name);
-            notify(app().name, &gone_line(other));
-        }
+        with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_gone);
         return 0;
     }
     if wparam != STARTED {
@@ -238,8 +247,15 @@ pub(super) fn on_keys_timer() {
 }
 
 /// The day the notice was shown last, so it shows once a day.
-fn told_path() -> PathBuf {
-    config::data_dir().join(format!("{}.json", instance::name("stepped_back")))
+fn told_path(data: &std::path::Path) -> PathBuf {
+    data.join(format!("{}.json", instance::name("stepped_back")))
+}
+
+/// Says who runs the list now, at most once a day.
+pub(super) fn tell_today(data: &std::path::Path, other: &App) {
+    if told_today_first(&told_path(data)) {
+        notify(app().name, &line(other));
+    }
 }
 
 fn told_today_first(path: &std::path::Path) -> bool {
@@ -296,8 +312,17 @@ mod tests {
         assert!(!is_gone(Some(&exe), true), "started again meanwhile");
         let _ = std::fs::remove_dir_all(&dir);
         // A tray notice takes 255 letters.
-        assert!(gone_line(&crate::FLEET).len() < 255);
-        assert!(gone_line(&crate::FLEET).starts_with("Fleet closed"));
+        for list_off in [false, true] {
+            let text = gone_line(&crate::FLEET, list_off);
+            assert!(text.len() < 255, "{}", text.len());
+            assert!(text.starts_with("Fleet closed"));
+            assert_eq!(
+                text.ends_with(
+                    " You can turn the chat list on in WinCraft: Settings, Plugins, WinCraft Chats."
+                ),
+                list_off
+            );
+        }
     }
 
     #[test]

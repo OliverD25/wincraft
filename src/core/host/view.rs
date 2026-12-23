@@ -87,9 +87,19 @@ impl Host {
             .slots
             .iter()
             .enumerate()
-            .filter(|(_, slot)| slot.enabled)
+            .filter(|(index, slot)| slot.enabled || self.plugins.has_link(*index))
             .flat_map(|(index, slot)| {
                 let base = MENU_PLUGIN_ACTION_BASE + index as u32 * 100;
+                if self.plugins.has_link(index) {
+                    let link = self
+                        .plugins
+                        .link_entry(index, None)
+                        .zip(self.plugins.open_action(index));
+                    return link
+                        .map(|(link, open)| entry(base + open, &link.label))
+                        .into_iter()
+                        .collect::<Vec<_>>();
+                }
                 let first = slot
                     .plugin
                     .tray_actions()
@@ -105,7 +115,7 @@ impl Host {
                             label: toggle.label.to_string(),
                             checked: toggle.on,
                         });
-                first.into_iter().chain(toggles)
+                first.into_iter().chain(toggles).collect()
             })
             .collect();
         if !primary.is_empty() {
@@ -127,8 +137,25 @@ impl Host {
                 let slot = &self.plugins.slots[index];
                 let meta = slot.plugin.metadata();
                 let settings = self.plugins.settings_of(meta.id);
-                let stepped_back = slot.stepped_back && self.plugins.is_switched_on(index);
+                let switched_on = self.plugins.is_switched_on(index);
+                let stepped_back = slot.stepped_back.other_runs() && switched_on;
+                let link = self.link_line(index);
+                let list_off = link.is_some();
                 let instead = other_app::alone(meta.id).filter(|_| stepped_back);
+                let mut hotkeys = self.plugins.hotkey_infos(index);
+                let mut fields = field_infos(slot.plugin.as_ref(), &settings);
+                let mut page_action =
+                    page_button(slot.plugin.as_ref(), index).filter(|_| !stepped_back);
+                if list_off {
+                    self.keep_the_link(index, &mut fields, &mut hotkeys);
+                    page_action = other_install::offer().map(|offer| {
+                        (
+                            offer.label().to_string(),
+                            CommandId::Host(HostCommand::OpenFleet),
+                        )
+                    });
+                }
+                fields.splice(0..0, self.list_switch(index));
                 PluginInfo {
                     id: meta.id.to_string(),
                     name: match app().only_plugin() {
@@ -137,26 +164,36 @@ impl Host {
                     },
                     version: meta.version.to_string(),
                     author: meta.author.to_string(),
-                    description: meta.description.to_string(),
+                    description: link.unwrap_or_else(|| meta.description.to_string()),
                     readme: meta.readme.to_string(),
                     former_name: slot.plugin.former_name().to_string(),
                     category: meta.category.to_string(),
                     icon: meta.icon.map(str::to_string),
                     enabled: slot.enabled,
                     stepped_back,
+                    list_off,
                     config_path: config::plugin_path(meta.id),
-                    hotkeys: self.plugins.hotkey_infos(index),
-                    fields: field_infos(slot.plugin.as_ref(), &settings),
-                    status: instead
-                        .map(step_back::line)
-                        .or_else(|| slot.plugin.status()),
-                    page_action: page_button(slot.plugin.as_ref(), index).filter(|_| !stepped_back),
+                    hotkeys,
+                    fields,
+                    status: if list_off {
+                        None
+                    } else {
+                        instead
+                            .map(step_back::line)
+                            .or_else(|| slot.plugin.status())
+                    },
+                    page_action,
                 }
             })
             .collect();
 
         let update = self.update_view();
-        let commands = self.commands_with(&plugins);
+        let mut commands = self.commands_with(&plugins);
+        let shortcuts = self.shortcut_infos(&commands);
+        if self.plugins.any_link() {
+            // The link has a row of its own, with the list's open key.
+            commands.retain(|entry| entry.id != CommandId::Host(HostCommand::OpenFleet));
+        }
         UiSnapshot {
             version: app().version.to_string(),
             start_with_windows: self.config.start_with_windows,
@@ -172,7 +209,7 @@ impl Host {
                 .unwrap_or(false),
             config_path: config::config_path(),
             log_path: config::log_path(),
-            shortcuts: self.shortcut_infos(&commands),
+            shortcuts,
             commands,
             plugins,
             search: self.config.search.clone(),
@@ -248,7 +285,8 @@ impl Host {
     pub(super) fn commands_with(&self, plugins: &[PluginInfo]) -> Vec<PaletteEntry> {
         let mut entries = self.plugins.palette_entries(plugins);
         announce_update(&mut entries, &self.update_view());
-        announce_other(&mut entries, self.other_update.as_ref());
+        let list_here = !self.plugins.any_link();
+        announce_other(&mut entries, self.other_update.as_ref(), list_here);
         for entry in &mut entries {
             let hotkey = matches!(
                 entry.id,
@@ -371,7 +409,11 @@ pub(super) fn announce_update(entries: &mut [PaletteEntry], update: &UpdateView)
 /// "Update Fleet": only while Fleet is installed, with a badge when Fleet's
 /// own check found a newer version. "Open the Fleet app" is "Install the
 /// Fleet app" until then.
-pub(super) fn announce_other(entries: &mut Vec<PaletteEntry>, other: Option<&OtherUpdate>) {
+pub(super) fn announce_other(
+    entries: &mut Vec<PaletteEntry>,
+    other: Option<&OtherUpdate>,
+    list_here: bool,
+) {
     let offer = if other.is_some() {
         Offer::Open
     } else {
@@ -380,7 +422,7 @@ pub(super) fn announce_other(entries: &mut Vec<PaletteEntry>, other: Option<&Oth
     let open = CommandId::Host(HostCommand::OpenFleet);
     for entry in entries.iter_mut().filter(|entry| entry.id == open) {
         entry.label = offer.label().to_string();
-        entry.subtitle = Some(offer.hint().to_string());
+        entry.subtitle = Some(offer.hint(list_here).to_string());
     }
     let command = CommandId::Host(HostCommand::UpdateFleet);
     let Some(other) = other else {

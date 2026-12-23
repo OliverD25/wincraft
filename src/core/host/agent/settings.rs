@@ -219,7 +219,7 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
         entry.label,
         value_words(&wanted)
     );
-    finish(
+    let mut outcome = finish(
         action,
         changes,
         verify,
@@ -228,7 +228,18 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
             name: name.to_string(),
             from,
         }),
-    )
+    );
+    let mut plugins = target.plugins().into_iter();
+    let off = plugins.find(|plugin| plugin.id == owner_of(name) && plugin.on);
+    if let Some(other) = off.and_then(|plugin| plugin.list_off) {
+        outcome.reply["note"] = json!(format!(
+            "saved, but the chat list is off in {}; {} has its own: {} setting set {name}",
+            app().name,
+            other.name,
+            other.id
+        ));
+    }
+    outcome
 }
 
 /// Words in a button's key or label that mark it as a deletion, a reset

@@ -50,6 +50,7 @@ impl Host {
                     self.publish();
                 }
             }
+            id if self.plugins.is_link_command(id) => self.open_or_install_fleet(),
             CommandId::Plugin {
                 index,
                 kind,
@@ -203,6 +204,10 @@ impl Host {
     /// the Recycle Bin, or one that offers rows to pick from, is not run
     /// from a key: the palette opens on it, so the user sees what it will do.
     pub(super) fn run_from_key(&mut self, id: CommandId) {
+        if id == CommandId::Host(HostCommand::OpenFleet) || self.plugins.is_link_command(id) {
+            self.open_fleet_by_key();
+            return;
+        }
         let Some(label) = self
             .palette_command(id)
             .filter(|command| !command.confirm.is_empty() || command.list)
@@ -349,6 +354,9 @@ impl Host {
                 action,
                 binding,
             } => self.set_hotkey(&plugin, &action, &binding),
+            HostRequest::SetSetting { key, value, .. } if key == registry::CHAT_LIST_KEY => {
+                self.set_host_setting(HostSetting::ChatList(value == Value::Bool(true)))
+            }
             HostRequest::SetSetting { plugin, key, value } => {
                 self.set_setting(&plugin, &key, value)
             }
@@ -462,6 +470,12 @@ impl Host {
             HostSetting::AgentDoor(on) => {
                 self.config.agent_door = on;
                 log::info!("agent door: {}", if on { "on" } else { "off" });
+            }
+            HostSetting::ChatList(on) => {
+                self.config.chat_list_in_wincraft = on;
+                log::info!("show the chat list in WinCraft: {on}");
+                self.look_for_the_other_app();
+                self.show_warnings();
             }
             HostSetting::Theme(name) => {
                 self.config.theme = name;

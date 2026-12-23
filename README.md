@@ -211,9 +211,13 @@ Searches your Bitwarden vault in the palette through the official Bitwarden CLI 
 
 ### 10. WinCraft Chats
 
-Shows all your Claude Code chats in one small window, with what each one is doing: it needs your approval, asks you something, works, or is done. `Win+Alt+X` opens it with the chat that has waited longest already picked, and `Enter` goes there. Questions and approvals can be answered from a card above the taskbar.
+The way to all your Claude Code chats. The list is an app of its own now, **Fleet**: one small window with what each chat is doing, whether it needs your approval, asks you something, works, or is done. Questions and approvals can be answered from a card above the taskbar.
 
-**Fleet** is the same list as an app of its own, without WinCraft. The name at the top left of the window says which one you use: "WinCraft Chats" or "Fleet". **Open the Fleet app** (or **Install the Fleet app**) in the quick settings (`Ctrl+,`) of WinCraft Chats takes you there.
+`Win+Alt+X` opens Fleet, and so does **Open the Fleet app** in the palette and in the tray menu. When Fleet is not on the PC, the row says **Install the Fleet app**, and the hotkey shows a notice to click. WinCraft downloads nothing before that click.
+
+The same list is still in WinCraft, switched off. **Show the chat list in WinCraft** (Settings → Plugins → WinCraft Chats) brings it back at once with your groups and settings, for example while Fleet is not installed. While Fleet runs, only Fleet shows the list. The name at the top left of the window says which one you use: "WinCraft Chats" or "Fleet".
+
+With the list off, WindowDeck's cards still show which chat works, waits or needs approval, and QuickJump's numbers still open your chats.
 
 The page with a demo you can click: [fleet.intellekt.dev](https://fleet.intellekt.dev/). Details: [the plugin's README](src/plugins/fleet/README.md). It is not made or endorsed by Anthropic.
 
@@ -407,6 +411,7 @@ Splitting the files this way means resetting one plugin deletes one file, and a 
 | `search.ask_ai_custom` | Custom URL with a `{query}` placeholder. |
 | `search.everything` | Whether files and folders are searched in the blended list and after `.`. |
 | `search.file_search_fallback` | Whether the Windows Search index answers file searches when Everything is not running. |
+| `chat_list_in_wincraft` | Mirrors "Show the chat list in WinCraft". It is in the file only while it is `true`; without it the list is off, and WinCraft opens the Fleet app instead. |
 | `updates.check_daily` | Whether GitHub is asked on its own for a newer release: every hour, after a wake, and when the palette opens or you turn to WinCraft Chats' window (the key keeps its old name). |
 | `updates.last_check` / `latest` | Time and tag of the last update check (written by WinCraft). |
 | `updates.download_ahead` | Mirrors "Download updates ahead": a new version is downloaded and checked in the background, never installed on its own. |

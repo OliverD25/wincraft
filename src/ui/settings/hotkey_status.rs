@@ -38,10 +38,12 @@ pub fn states(snapshot: &UiSnapshot) -> BTreeMap<String, HotkeyState> {
     let off = |info: &ShortcutInfo| {
         let id = info.plugin.as_ref()?;
         let plugin = snapshot.plugins.iter().find(|plugin| &plugin.id == id)?;
-        match (plugin.enabled, plugin.stepped_back) {
-            (true, _) => None,
-            (false, true) => Some(HotkeyState::NotUsed),
-            (false, false) => Some(HotkeyState::PluginOff),
+        if plugin.stepped_back {
+            Some(HotkeyState::NotUsed)
+        } else if plugin.switched_on() {
+            None
+        } else {
+            Some(HotkeyState::PluginOff)
         }
     };
     let all = &snapshot.shortcuts;
@@ -132,6 +134,7 @@ mod tests {
             name: id.to_string(),
             enabled,
             stepped_back: false,
+            list_off: false,
             hotkeys: Vec::new(),
             version: String::new(),
             author: String::new(),

@@ -152,6 +152,14 @@ const SCENE_FLAG: &str = "--open-fleet";
 /// The same in mini mode, which is not saved.
 const SCENE_MINI_FLAG: &str = "--open-fleet=mini";
 
+/// A test scene that shows the list has it in WinCraft too, where it is off.
+pub fn scene_shows_the_list() -> bool {
+    let shows = |arg: String| {
+        arg == renamed::OLD_OPEN_FLAG || arg.starts_with(SCENE_FLAG) || arg.starts_with(demo::FLAG)
+    };
+    instance::is_test() && std::env::args().skip(1).any(shows)
+}
+
 /// Whether the deck is the whole app (Fleet) and not one tool of WinCraft.
 fn is_the_app() -> bool {
     app().only_plugin() == Some(ID)
@@ -481,7 +489,7 @@ impl WinCraftPlugin for Fleet {
             description: if is_the_app() {
                 "Your Claude Code chats by project, with what each one is doing: what the list shows, and when Fleet tells you that a chat waits."
             } else {
-                "A small list of your Claude Code chats by project, with what each one is doing. A click brings a chat's window to the front."
+                "The list of your Claude Code chats by project, with what each one is doing. It is in the app Fleet now; a switch shows it in WinCraft too."
             },
             author: "community",
             version: "0.1.0",

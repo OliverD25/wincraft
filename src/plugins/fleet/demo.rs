@@ -34,7 +34,7 @@ use super::store;
 use super::window::{DeckUi, Pick};
 use super::Fleet;
 
-const FLAG: &str = "--fleet-demo=";
+pub(super) const FLAG: &str = "--fleet-demo=";
 /// The window of a scene that shows only the list, in points.
 const LIST: [f32; 2] = [460.0, 720.0];
 /// The hold shown on the card: the normal one, so the countdown reads like a real card.

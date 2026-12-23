@@ -21,6 +21,7 @@ pub(super) struct Fake {
     pub(super) deaf: bool,
     /// The other app that runs every plugin now.
     run_by: Option<&'static str>,
+    list_off: Option<&'static App>,
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
 }
@@ -147,6 +148,7 @@ pub(super) fn fake() -> Fake {
         pressed: Vec::new(),
         deaf: false,
         run_by: None,
+        list_off: None,
         icons: BTreeMap::new(),
     }
 }
@@ -166,6 +168,7 @@ impl Target for Fake {
                 name: name.clone(),
                 on: *on,
                 run_by: self.run_by,
+                list_off: self.list_off,
             })
             .collect()
     }

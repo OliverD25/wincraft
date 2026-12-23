@@ -5,21 +5,28 @@ share one hook and one chat list.
 
 .DESCRIPTION
 The steps, in order:
-1. only WinCraft   it holds a question and the hook gets the answer.
-2. Fleet second    WinCraft steps back, Fleet takes the hotkeys without a
-                   "taken" notice, a question is held once, by Fleet.
-3. copy            Fleet takes WinCraft's groups, favorites, settings and
+1. only WinCraft   its chat list is off, as after an update: it says so once,
+                   holds the list's open key, and a question goes to Claude
+                   Code at once.
+2. list on         the switch "Show the chat list in WinCraft" brings the list
+                   back at once: WinCraft holds a question and the hook gets
+                   the answer. Then the switch goes off again.
+3. Fleet second    WinCraft frees the open key, Fleet takes the hotkeys without
+                   a "taken" notice, a question is held once, by Fleet.
+4. copy            Fleet takes WinCraft's groups, favorites, settings and
                    theme over, and WinCraft's files stay as they are.
-4. numbers         QuickJump is switched on: Fleet has its places, a favorite
+5. numbers         QuickJump is switched on: Fleet has its places, a favorite
                    changed in Fleet moves them, a restart of WinCraft or of
                    Fleet moves none, and they go with QuickJump.
-5. Fleet killed    while it holds a question: WinCraft's deck comes back and
-                   holds the same question.
-6. Fleet quits     while it holds a question: Claude Code asks it itself, and
-                   WinCraft's deck comes back.
-7. only Fleet      it holds a question of its own hook.
-8. WinCraft second it starts with its deck stepped back; Fleet still holds.
-9. real PC         your own logon tasks, Run values, PATH, Start menu
+6. Fleet killed    while it holds a question: the question goes to Claude Code,
+                   and WinCraft has the open key again, but no list.
+7. killed, list on the same with the switch on: WinCraft's list comes back and
+                   holds the same question. Then the switch goes off again.
+8. Fleet quits     while it holds a question: Claude Code asks it itself, and
+                   WinCraft has the open key again.
+9. only Fleet      it holds a question of its own hook.
+10. WinCraft second it starts with its list off; Fleet still holds.
+11. real PC        your own logon tasks, Run values, PATH, Start menu
                    shortcuts, Claude Code settings and running apps are as
                    they were.
 
@@ -176,6 +183,14 @@ function Get-Deck {
     $reply.data.plugins | Where-Object { $_.id -eq 'fleet' }
 }
 
+# The user's switch "Show the chat list in WinCraft", as an agent sets it.
+function Set-List([string]$Value) {
+    $reply = Get-Output (Start-Copy 'wincraft' "setting set wincraft.chat_list_in_wincraft $Value") | ConvertFrom-Json
+    Assert $reply.ok "the switch said: $($reply | ConvertTo-Json -Compress)"
+}
+$fleetRuns = 'fleet: the list is off here, the other app runs'
+$fleetEnded = 'fleet: the list is off here, the other app does not run'
+
 # ------------------------------------------------- the entry and the events
 function Set-Owner([string]$App) {
     $exe = (Get-ExePath $App) -replace '\\', '/'
@@ -259,15 +274,31 @@ Write-Host "both exes from $From"
 try {
     Invoke-Step 'only WinCraft' {
         Start-App 'wincraft'
-        Assert (-not (Get-Deck).run_by) 'the deck says that another app runs it'
+        Wait-Log 'wincraft' 'is now an app of its own'
+        $log = Get-Log 'wincraft'
+        Assert (-not $log.Contains('fleet enabled')) "WinCraft's list ran"
+        Assert ($log.Contains("registered $openKeys")) "WinCraft did not get $openKeys"
+        $deck = Get-Deck
+        Assert ($deck.on -and $deck.list_off -and -not $deck.run_by) "WinCraft says about its list: $($deck | ConvertTo-Json -Compress)"
+        $said = Get-Output (Start-Question 'wincraft' 'toolu_0')
+        Assert (-not "$said".Trim()) "the hook printed: $said"
+        Assert (-not (Get-Log 'wincraft').Contains('(toolu_0)')) 'WinCraft held a question with its list off'
+        'the list is off and says so, and the question went to Claude Code'
+    }
+    Invoke-Step 'list on' {
+        Set-List 'on'
+        Wait-Log 'wincraft' 'fleet came back'
+        Assert (-not (Get-Deck).list_off) 'the list still says that it is off'
         $asked = Start-Question 'wincraft' 'toolu_1'
         Assert-HeldBy 'wincraft' 'toolu_1'
         Complete-Question $asked 'wincraft' 'toolu_1'
-        'held and answered'
+        Set-List 'off'
+        Wait-Log 'wincraft' $fleetEnded
+        'held and answered, and the list is off again'
     }
     Invoke-Step 'Fleet second' {
         Start-App 'fleet'
-        Wait-Log 'wincraft' 'fleet stepped back'
+        Wait-Log 'wincraft' $fleetRuns
         $deck = Get-Deck
         Assert ($deck.on -and $deck.run_by -eq 'Fleet') "WinCraft says about its deck: $($deck | ConvertTo-Json -Compress)"
         Assert ((Get-Log 'fleet').Contains("registered $openKeys")) "Fleet did not get $openKeys"
@@ -275,7 +306,7 @@ try {
         $asked = Start-Question 'wincraft' 'toolu_2'
         Assert-HeldBy 'fleet' 'toolu_2'
         Complete-Question $asked 'wincraft' 'toolu_2'
-        "WinCraft stepped back, Fleet has the hotkeys and held the question of WinCraft's hook"
+        "WinCraft freed its key, Fleet has the hotkeys and held the question of WinCraft's hook"
     }
     Invoke-Step 'copy' {
         $files = 'plugins\fleet.list.json', 'plugins\fleet.json', 'config.json'
@@ -308,14 +339,14 @@ try {
         $null = Get-Output (Start-Copy 'fleet' 'setting set fleet.favorites "other-chat|made-up-chat"')
         $wanted = '1 other-chat, 2 made-up-chat'
         Wait-Until 20 'the numbers to follow the favorites' { (& $places) -eq $wanted }
-        # WinCraft's own list still has the old favorites.
+        # WinCraft's own list, off here, still has the old favorites.
         Stop-App 'wincraft'
         Wait-Log 'fleet' 'the Quick access places are gone with their app'
         Reset-Log
         Start-App 'wincraft'
         Wait-Log 'fleet' "WinCraft's Quick access places are here"
         Stop-App 'fleet'
-        Wait-Log 'wincraft' 'fleet came back'
+        Wait-Log 'wincraft' $fleetEnded
         Reset-Log
         Start-App 'fleet'
         Wait-Log 'fleet' "WinCraft's Quick access places are here"
@@ -331,25 +362,43 @@ try {
         $asked = Start-Question 'wincraft' 'toolu_3'
         Assert-HeldBy 'fleet' 'toolu_3'
         Get-Copies 'fleet' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+        $said = Get-Output $asked
+        Assert (-not "$said".Trim()) "the hook printed: $said"
+        Wait-Log 'wincraft' $fleetEnded
+        Assert ((Get-Log 'wincraft').Contains("registered $openKeys")) "WinCraft did not get $openKeys back"
+        Assert (-not (Get-Log 'wincraft').Contains('fleet came back')) 'the list came back though it is off'
+        Assert (-not (Get-Deck).run_by) 'the deck still says that Fleet runs it'
+        'the question went to Claude Code, and WinCraft has the open key again'
+    }
+    Invoke-Step 'killed, list on' {
+        Set-List 'on'
+        Start-App 'fleet'
+        Wait-Log 'wincraft' 'fleet stepped back'
+        $asked = Start-Question 'wincraft' 'toolu_7'
+        Assert-HeldBy 'fleet' 'toolu_7'
+        Reset-Log
+        Get-Copies 'fleet' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
         $timer = [Diagnostics.Stopwatch]::StartNew()
         Wait-Log 'wincraft' 'fleet came back'
-        Wait-Log 'wincraft' '(toolu_3)'
+        Wait-Log 'wincraft' '(toolu_7)'
         $took = $timer.Elapsed.TotalSeconds
         Assert ((Get-Log 'wincraft').Contains("registered $openKeys")) "WinCraft did not get $openKeys back"
-        Complete-Question $asked 'wincraft' 'toolu_3'
+        Complete-Question $asked 'wincraft' 'toolu_7'
         Assert (-not (Get-Deck).run_by) 'the deck still says that Fleet runs it'
+        Set-List 'off'
+        Wait-Log 'wincraft' $fleetEnded
         'WinCraft held the same question {0:N1} seconds later, and it was answered' -f $took
     }
     Invoke-Step 'Fleet quits' {
         Start-App 'fleet'
-        Wait-Log 'wincraft' 'fleet stepped back'
+        Wait-Log 'wincraft' $fleetRuns
         $asked = Start-Question 'wincraft' 'toolu_4'
         Assert-HeldBy 'fleet' 'toolu_4'
         Stop-App 'fleet'
         $said = Get-Output $asked
         Assert (-not "$said".Trim()) "the hook printed: $said"
-        Wait-Log 'wincraft' 'fleet came back'
-        'the question went to Claude Code, the deck came back'
+        Wait-Log 'wincraft' $fleetEnded
+        'the question went to Claude Code, WinCraft has the open key again'
     }
     Invoke-Step 'only Fleet' {
         Stop-App 'wincraft'
@@ -362,7 +411,8 @@ try {
     }
     Invoke-Step 'WinCraft second' {
         Start-App 'wincraft'
-        Assert ((Get-Log 'wincraft').Contains('fleet stepped back')) 'WinCraft did not step back'
+        Assert ((Get-Log 'wincraft').Contains($fleetRuns)) 'WinCraft did not see Fleet'
+        Assert (-not (Get-Log 'wincraft').Contains('is now an app of its own')) 'the notice came a second time'
         Assert (-not (Get-Log 'wincraft').Contains('fleet enabled')) "WinCraft's deck ran for a moment"
         Assert ((Get-Deck).run_by -eq 'Fleet') 'WinCraft does not say that Fleet runs the deck'
         $asked = Start-Question 'fleet' 'toolu_6'
@@ -371,9 +421,10 @@ try {
         $saved = Get-Content (Join-Path $root 'WinCraft\plugins\fleet.json') -Raw | ConvertFrom-Json
         Assert ($saved.enabled -ne $false) "the switch of WinCraft's deck changed"
         Stop-App 'fleet'
-        Wait-Log 'wincraft' 'fleet came back'
+        Wait-Log 'wincraft' $fleetEnded
+        Assert ((Get-Log 'wincraft').Contains("registered $openKeys")) "WinCraft did not get $openKeys"
         Stop-App 'wincraft'
-        "its deck never started, Fleet held the question, and the deck came back when Fleet quit"
+        "its list never started, Fleet held the question, and WinCraft got the open key when Fleet quit"
     }
 } catch {
     $failed = $true

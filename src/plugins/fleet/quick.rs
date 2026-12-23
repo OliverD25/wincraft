@@ -231,7 +231,7 @@ fn rows(
         ui.separator();
         if ui
             .button(offer.label())
-            .on_hover_text(offer.hint())
+            .on_hover_text(offer.hint(true))
             .clicked()
         {
             picked = Some(Pick::FleetApp);
