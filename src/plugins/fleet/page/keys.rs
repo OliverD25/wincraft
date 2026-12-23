@@ -3,7 +3,8 @@
 //! scrolls on to the numbers. Home and End go to the first and the last,
 //! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
 //! to the list. Left and Right go to the page beside it, and F5 reads the
-//! task lists again. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
+//! task lists again. Ctrl+1 and Ctrl+2 pick a page from anywhere in the
+//! window. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
 //! The Tasks page has keys of its own (`walk::keys`).
 
 use egui::{Key, Ui};
@@ -17,6 +18,8 @@ use super::{walk, Page, PAGES};
 /// How far a key scrolls, in points.
 pub(super) const LINE: f32 = 80.0;
 pub(super) const SCREEN: f32 = 400.0;
+/// The window is made wider for the right part within this, in seconds.
+const COMES_S: f64 = 2.0;
 
 /// Gives the keyboard to the right part, or back to the list.
 pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
@@ -51,11 +54,35 @@ pub fn pressed(ui: &Ui, state: &mut DeckUi) {
     }
 }
 
+/// Ctrl+1: the Stats page, and the keyboard goes to the list. Ctrl+2: the
+/// Tasks page gets the keyboard, and gives both back when it had it.
+pub fn turn_by_number(ui: &Ui, state: &mut DeckUi, page: Page) {
+    let has = state.page.shown && state.page.focused && state.page.page == Page::Tasks;
+    let to_tasks = page == Page::Tasks && !has;
+    super::turn_to(state, if to_tasks { Page::Tasks } else { Page::Stats });
+    if state.page.shown {
+        go(ui, state, to_tasks);
+    } else if to_tasks {
+        state.page.coming = Some(ui.input(|i| i.time));
+    }
+    ui.ctx().request_repaint();
+}
+
+/// The right part shows. It takes the keyboard when Ctrl+2 asked for it a
+/// moment ago.
+pub fn arrived(ui: &Ui, state: &mut DeckUi) {
+    let now = ui.input(|i| i.time);
+    let asked = state.page.coming.take();
+    if asked.is_some_and(|at| now - at < COMES_S) {
+        go(ui, state, true);
+    }
+}
+
 /// Left and Right: the page beside this one, when there is one.
 pub(super) fn turn(ui: &Ui, state: &mut DeckUi) -> bool {
     let pressed = |key: Key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
     let (left, right) = (pressed(Key::ArrowLeft), pressed(Key::ArrowRight));
-    let at = PAGES.iter().position(|(at, _)| *at == state.page.page);
+    let at = PAGES.iter().position(|(at, ..)| *at == state.page.page);
     let Some(at) = at.filter(|_| left || right) else {
         return false;
     };
@@ -64,7 +91,7 @@ pub(super) fn turn(ui: &Ui, state: &mut DeckUi) -> bool {
     } else {
         Some(at + 1)
     };
-    let Some((page, _)) = next.and_then(|at| PAGES.get(at)) else {
+    let Some((page, ..)) = next.and_then(|at| PAGES.get(at)) else {
         return false;
     };
     super::turn_to(state, *page);

@@ -203,6 +203,9 @@ How WinCraft tells each status:
   chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
   does nothing. Forks and chats without a number use the arrows, `Home`,
   `End` and the search.
+- `Ctrl+2` opens the page **Tasks** at the right and gives it the keyboard;
+  again, and it goes back to **Stats** and to the list. `Ctrl+1` opens
+  **Stats**. See "The picked chat at the right".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -882,7 +885,9 @@ click only shows the chat, everywhere. `Ctrl+E` or the header button hides
 the right part, `F6` goes to the other part, and the line between them can be
 dragged.
 
-It has two pages, **Stats** and **Tasks**; `←` and `→` change them. The page
+It has two pages, **Stats** (`Ctrl+1`) and **Tasks** (`Ctrl+2`). The keys work
+from anywhere in the window; with the keyboard in the page `←` and `→` change
+them too. The page
 you pick stays while you pick other chats.
 
 The page **Stats** shows the chat's question or last words, the steps the

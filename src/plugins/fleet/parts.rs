@@ -118,6 +118,7 @@ pub(super) fn body(
         return;
     };
     state.page.shown = true;
+    page::keys::arrived(ui, state);
     let left = Rect::from_min_max(rest.min, pos2(rest.left() + list, rest.bottom()));
     let right = Rect::from_min_max(pos2(left.right() + LINE, rest.top()), rest.max);
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
@@ -263,6 +264,11 @@ pub(super) fn keys(
     (now, mini): (u64, bool),
 ) -> Asked {
     if !mini && state.page.walk.typing() {
+        return Asked::default();
+    }
+    let page = keys::page_asked(ui, state, menu_was_open);
+    if let Some(page) = page.filter(|_| !mini) {
+        page::keys::turn_by_number(ui, state, page);
         return Asked::default();
     }
     if state.page.shown && !mini && !keys::busy(ui, state, menu_was_open) {

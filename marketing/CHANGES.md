@@ -134,3 +134,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-23 | claude-deck | the chat list is now only in the Fleet app: Win+Alt+X, the palette and the tray menu of WinCraft open Fleet or offer to install it, and one switch in the settings brings the list back into WinCraft | 5967f0d4 | open
 - 2026-12-23 | claude-deck | Ctrl and the mouse wheel make the text larger, in the list and in the page at the right each on its own, up to twice the size; the page at the right starts 15% larger | b54748dc | open
 - 2026-12-23 | claude-deck | a speech bubble (or R) at a task and at each step copies a line that names it and opens the project's chat, so you only paste it and write your remark; Fleet sends nothing | a04dd726 | open
+- 2026-12-23 | claude-deck | Ctrl+2 goes to your tasks and Ctrl+1 to the stats of the chat, from anywhere in the window; Ctrl+2 again goes back to the chats | HASH | open

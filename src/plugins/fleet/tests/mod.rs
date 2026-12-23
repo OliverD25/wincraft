@@ -188,6 +188,7 @@ mod modes;
 mod news;
 mod no_windows;
 mod note;
+mod page_numbers;
 mod pictures;
 mod plugin;
 mod quick_menu;

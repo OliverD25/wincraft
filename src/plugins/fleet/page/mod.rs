@@ -46,6 +46,7 @@ use super::model::{Chat, Mark};
 use super::news::draw::Badge;
 use super::news::Tab;
 use super::rows::Look;
+use super::scale::Tips;
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
 use view::{Given, Key, View};
@@ -77,13 +78,17 @@ pub(super) use words::of as through;
 
 /// The pages of the right part, in the order of their names.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Page {
+pub(super) enum Page {
     #[default]
     Stats,
     Tasks,
 }
 
-const PAGES: [(Page, &str); 2] = [(Page::Stats, words::STATS), (Page::Tasks, words::TASKS)];
+/// The pages with their names and tooltips.
+const PAGES: [(Page, &str, &str); 2] = [
+    (Page::Stats, words::STATS, words::STATS_TIP),
+    (Page::Tasks, words::TASKS, words::TASKS_TIP),
+];
 
 /// What the keyboard stops on in the right part.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -112,7 +117,10 @@ pub struct PageUi {
     pub shown: bool,
     /// The right part has the keyboard.
     pub focused: bool,
-    page: Page,
+    /// Ctrl+2 asked for the Tasks page while the right part did not show:
+    /// when, in the window's own time.
+    pub(super) coming: Option<f64>,
+    pub(super) page: Page,
     pub(super) walk: walk::WalkUi,
     /// The chat picked last, and when, in the window's own time.
     pub(super) chat: Option<String>,
@@ -364,7 +372,7 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     );
     let ready = walk::ready(state);
     let mut x = strip.left() + NAMES_PAD;
-    for (at, name) in PAGES {
+    for (at, name, tip) in PAGES {
         let on = state.page.page == at;
         let (font, colour) = if on {
             (theme::semibold(NAME), tokens.text_primary)
@@ -380,7 +388,8 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
         let rect = Rect::from_min_size(pos2(x, strip.top()), size);
         let response = ui
             .interact(rect, ui.id().with(("fleet-page", name)), Sense::click())
-            .on_hover_cursor(CursorIcon::PointingHand);
+            .on_hover_cursor(CursorIcon::PointingHand)
+            .tip(tip);
         if response.clicked() {
             turn_to(state, at);
             // A click on Tasks gives it the keyboard, as one in the page.

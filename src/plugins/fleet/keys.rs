@@ -32,6 +32,7 @@ use super::menu;
 use super::model::{Fold, Line};
 use super::note;
 use super::open_app;
+use super::page::Page;
 use super::select::NUMBER_KEYS;
 use super::servers;
 use super::window::{DeckUi, Pick};
@@ -120,9 +121,31 @@ pub fn pin_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     !busy(ui, state, menu_was_open) && ui.ctx().input(|i| pin_pressed(&i.events))
 }
 
-/// Ctrl+E this frame, read the same way: show or hide the right part.
+/// Ctrl+E this frame, read the same way: show or hide the right part. The
+/// keys of its pages show it too.
 pub fn right_part_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     !busy(ui, state, menu_was_open) && ui.ctx().input(|i| ctrl_pressed(&i.events, Key::E))
+        || !state.page.shown && page_asked(ui, state, menu_was_open).is_some()
+}
+
+/// Ctrl+1 or Ctrl+2 this frame: a page of the right part. Not while a field
+/// has the keyboard, and a key held down counts once.
+pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> {
+    if busy(ui, state, menu_was_open) || ui.ctx().text_edit_focused() {
+        return None;
+    }
+    let pressed = |wanted: Key| {
+        let is = |event: &egui::Event| {
+            matches!(event, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
+                if *key == wanted && modifiers.command && !modifiers.shift && !modifiers.alt)
+        };
+        ui.ctx().input(|i| i.events.iter().any(is))
+    };
+    let pages = [(Key::Num1, Page::Stats), (Key::Num2, Page::Tasks)];
+    pages
+        .into_iter()
+        .find(|(key, _)| pressed(*key))
+        .map(|(_, page)| page)
 }
 
 /// Ctrl+U this frame, read the same way: install the newer version.
