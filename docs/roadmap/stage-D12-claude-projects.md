@@ -217,3 +217,11 @@ light, for a window of about 1463 x 1598 px, after the test.
 - Fleet only shows and opens. It never answers in a thread (principle 1).
 - Test files with made-up projects, a broken copy and an old one.
 - `docs/ui-map.md`, the notes of the release and a task for the creator.
+
+**Built on 2026-12-23** and released in Fleet 0.12.0: the engine's
+`claude/app_projects` (the reader), `spaces.rs` (the neutral types), and Fleet's
+`projects/` (the group, the rows, the page). To test the reader again on a new
+version of the Claude app:
+`APP_FOLDER=<%APPDATA%/Claude> cargo test --release -p deck-engine --test
+projects_real -- --ignored --nocapture`. It prints counts, states and ages only.
+

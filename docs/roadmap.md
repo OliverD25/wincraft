@@ -215,7 +215,7 @@ Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.m
 
 ## Stage D12: Claude Projects in the list (beta)
 
-Status: next (planned 2026-12-23 on the creator's word; made a small beta the same day)
+Status: built, waits for the creator's test (planned 2026-12-23 on the creator's word; made a small beta the same day; released in Fleet 0.12.0)
 Size: S
 Goal: the creator sees in Fleet which of their Claude Projects work or wait, and opens them with one click.
 Scope:
@@ -225,9 +225,9 @@ Scope:
 - the row says how old that copy is, and says so when Fleet cannot read it
 - no pop-up cards for projects; these and the rest of the first plan wait for the creator's word
 Done when:
-- with the switch on, a project and its thread that works or waits show in Fleet with the state of the copy and its age
+- ✅ with the switch on, a project and its thread that works or waits show in Fleet with the state of the copy and its age (met 2026-12-23: the creator's real copy, read and drawn by the test renderer)
 - a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it
-- with the switch off, Fleet does not read the copy; with a copy it cannot read, the row says so and all other chats work as before
+- ✅ with the switch off, Fleet does not read the copy; with a copy it cannot read, the row says so and all other chats work as before (met 2026-12-23: tests in `src/plugins/fleet/projects/tests.rs` and `src/plugins/fleet/tests/projects.rs`)
 Links: plan [roadmap/stage-D12-claude-projects.md](roadmap/stage-D12-claude-projects.md), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D6: Fast
