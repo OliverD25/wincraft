@@ -923,6 +923,9 @@ so you never lose the step you are on.
 - In a task the step you are on has a frame. `Space` ticks it and goes on,
   `W` says it looks wrong and takes a note, `C` copies the command or the
   text to type. A click on a box takes a tick back.
+- The speech bubble at a task or a step (`R`) copies a line that names it and
+  opens the project's chat. Paste it there with `Ctrl+V` and write your
+  remark after it. Nothing is sent, and the task does not change.
 - A tick changes the letter in that step's box in the file, and nothing
   else. When the list has no boxes, or an agent changed the step meanwhile,
   WinCraft Chats keeps the tick in its own memory only and says so.

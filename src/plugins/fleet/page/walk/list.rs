@@ -11,7 +11,7 @@ use super::super::super::tasks::steps::Body;
 use super::super::buttons::{self, Button, Kind};
 use super::super::{lines, rows, words as page_words};
 use super::act::Act;
-use super::{mark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
+use super::{mark, remark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
 
 const GAP: f32 = 8.0;
 /// The least room between the heading and what stands at its right.
@@ -60,7 +60,17 @@ pub(super) fn show(ui: &mut Ui, shown: &Shown, face: &Face, state: &mut DeckUi) 
     ui.add_space(10.0);
     let column = rows::time_column(ui.painter(), &shown.rows);
     for task in &shown.rows {
-        let response = rows::task(ui, task, column, face.tokens);
+        let size = vec2(ui.available_width(), rows::ROW);
+        let row = Rect::from_min_size(ui.cursor().min, size);
+        let picked = walk.at == Some(Stop::Row(task.number));
+        let remarks = picked || ui.rect_contains_pointer(row);
+        let free = if remarks { remark::ROOM } else { 0.0 };
+        let (response, side) = rows::task(ui, task, column, free, face.tokens);
+        if remarks {
+            let at = (side - 8.0, response.rect.center().y);
+            let of = (task.number, None);
+            act = remark::icon(ui, at, of, walk, face.tokens).or(act);
+        }
         mark(ui, response.rect, &Stop::Row(task.number), face, walk);
         if response.clicked() {
             act = Some(Act::Open(task.number));

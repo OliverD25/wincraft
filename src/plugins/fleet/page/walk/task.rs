@@ -18,7 +18,7 @@ use super::super::{buttons, lines, rows};
 use super::act::Act;
 use super::end::{self, End};
 use super::step::{self, paragraph, quiet_face, INDENT, SIDE};
-use super::{mark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
+use super::{mark, remark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
 
 const LINK_LINE: f32 = 20.0;
 const TITLE: f32 = 18.0;
@@ -99,6 +99,11 @@ fn opened<'a>(shown: &'a Shown, number: u32, state: &mut DeckUi) -> Option<Opene
     })
 }
 
+/// The key of the step in the frame.
+pub(super) fn framed(shown: &Shown, state: &mut DeckUi) -> Option<String> {
+    opened(shown, shown.number?, state)?.framed
+}
+
 /// Whether the end card shows, and not "Mark as done".
 pub(super) fn ended(shown: &Shown, state: &mut DeckUi) -> bool {
     let open = shown.number.and_then(|number| opened(shown, number, state));
@@ -124,7 +129,14 @@ pub(super) fn show(
     ui.add_space(6.0);
     let font = theme::semibold(TITLE);
     let line = (TITLE_LINE, 3);
-    lines::wrapped(ui, &open.row.words, font, tokens.text_primary, line);
+    let (width, top) = (ui.available_width(), ui.cursor().top());
+    let right = ui.cursor().left() + width;
+    ui.scope(|ui| {
+        ui.set_max_width(width - remark::ROOM);
+        lines::wrapped(ui, &open.row.words, font, tokens.text_primary, line);
+    });
+    let at = (right, top + TITLE_LINE / 2.0);
+    act = remark::icon(ui, at, (number, None), walk, tokens).or(act);
     ui.add_space(2.0);
     small(ui, &state_line(&open, face.look.now), tokens);
     if open.counts.total > 0 {
@@ -311,6 +323,7 @@ fn blocks(
     walk: &mut WalkUi,
 ) -> Option<Act> {
     let tokens = face.tokens;
+    let number = open.task.number;
     let mut act = None;
     for (at, block) in open.body.blocks.iter().enumerate() {
         let asked = match block {
@@ -334,11 +347,11 @@ fn blocks(
             Block::Step(step) => {
                 let stand = progress::stand(step, open.walk.as_ref());
                 let asked = if open.framed.as_ref() == Some(&step.key) {
-                    step::framed(ui, step, &stand, (face, chat), walk)
+                    step::framed(ui, step, &stand, (face, chat, number), walk)
                 } else if stand == Stand::Open {
-                    step::open(ui, step, tokens)
+                    step::open(ui, step, tokens, (number, walk))
                 } else {
-                    step::through(ui, step, &stand, (tokens, face.look.now))
+                    step::through(ui, step, &stand, (tokens, face.look.now), (number, walk))
                 };
                 if walk.ticked.as_ref() == Some(&step.key) {
                     box_line(ui, last_box, tokens);

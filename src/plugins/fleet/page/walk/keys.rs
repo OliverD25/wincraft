@@ -2,7 +2,8 @@
 //! over the tasks, or over the steps and what stands around them. Enter
 //! opens a task, continues, or presses what the keys are on. Space ticks
 //! the step and goes on, on a ticked step it takes the tick back. W opens
-//! the note, C copies (again: the next text), N and P open the next and the
+//! the note, C copies (again: the next text), R copies a line about the
+//! step or the task for a remark in the chat, N and P open the next and the
 //! task before, F5 reads the lists again. Esc goes from the task to the
 //! list, and from the list to the left. Left and Right go to the page
 //! beside it. A key held down ticks only once.
@@ -16,6 +17,7 @@ use super::super::super::tasks::progress::{self, Stand};
 use super::super::super::window::DeckUi;
 use super::super::keys::{go, turn, LINE, SCREEN};
 use super::act::{perform, Act};
+use super::remark::Of;
 use super::{pieces, Shown, Stop};
 
 /// The key was pressed this frame, not held down, and without Ctrl, Shift
@@ -127,6 +129,9 @@ fn press(ui: &Ui, state: &mut DeckUi, shown: &Shown) -> Option<Act> {
             }
         }
     }
+    if fresh(ui, Key::R) {
+        return remark(state, shown).map(Act::Remark);
+    }
     let (wrong, copy) = (fresh(ui, Key::W), fresh(ui, Key::C));
     if !(enter || space || wrong || copy) {
         return None;
@@ -152,6 +157,19 @@ fn press(ui: &Ui, state: &mut DeckUi, shown: &Shown) -> Option<Act> {
         Stop::Step(_) => return None,
     };
     Some(act)
+}
+
+/// What R is about: the framed step of a task, else the task; in the list
+/// the task the keys are on.
+fn remark(state: &mut DeckUi, shown: &Shown) -> Option<Of> {
+    if let Some(number) = shown.number {
+        return Some((number, super::task::framed(shown, state)));
+    }
+    match state.page.walk.at {
+        Some(Stop::Row(number)) => Some((number, None)),
+        Some(Stop::Continue) => Some((state.tasks.continues(&shown.project)?, None)),
+        _ => None,
+    }
 }
 
 fn on_step(

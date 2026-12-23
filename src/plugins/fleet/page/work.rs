@@ -123,7 +123,7 @@ fn plan(ui: &mut Ui, plan: &Plan, tokens: &Tokens) {
             StepState::Next => (Sign::Hollow, tokens.text_primary, ""),
         };
         let text = (step.text.as_str(), None, side);
-        if rows::row(ui, rect, (mark, colour), text, tokens) {
+        if rows::row(ui, rect, (mark, colour), text, 0.0, tokens).0 {
             response.tip(&step.text);
         }
     }
@@ -183,7 +183,7 @@ fn your_tasks(
     let shown = fits(tasks.rows.len(), room, ui.cursor().top() - top);
     for task in &tasks.rows[..shown] {
         let control = Control::Task(task.number);
-        let response = rows::task(ui, task, column, tokens);
+        let (response, _) = rows::task(ui, task, column, 0.0, tokens);
         ring(ui, response.rect, &control, tokens, page);
         controls.push(control);
         if response.clicked() {

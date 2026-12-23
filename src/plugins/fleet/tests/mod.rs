@@ -192,6 +192,7 @@ mod pictures;
 mod plugin;
 mod quick_menu;
 mod refresh_cost;
+mod remark;
 mod screen;
 mod servers_keys;
 mod servers_tab;

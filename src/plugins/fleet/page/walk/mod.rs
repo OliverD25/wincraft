@@ -11,6 +11,7 @@
 //! - `task`: one task; `step` its steps, `note` what looked wrong, `end`
 //!   the report and the options of a decision.
 //! - `pieces`: text with code and links, and what can be copied.
+//! - `remark`: the icon that copies a line for the chat about a step.
 //! - `words`: the words, the ages and the progress.
 //! - `act`: what a click or a key does.
 //! - `keys`: the keyboard while the page has it.
@@ -21,6 +22,7 @@ pub(in crate::plugins::fleet) mod keys;
 mod list;
 mod note;
 mod pieces;
+mod remark;
 mod step;
 mod task;
 pub(super) mod words;
@@ -106,6 +108,8 @@ pub struct WalkUi {
     next_copy: usize,
     /// The text of a box that belongs to no step, and when it was copied.
     copied_text: Option<(String, f64)>,
+    /// What the remark icon copied last, and when.
+    remarked: Option<(remark::Of, f64)>,
     /// The step whose box was changed last, for the line under it.
     ticked: Option<String>,
     /// The project and the task that showed last.
