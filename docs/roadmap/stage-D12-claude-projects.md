@@ -7,6 +7,9 @@ separate jobs it starts.
 ## The creator's decisions (2026-12-23)
 
 - **Look:** a project is a row in the chat list, its threads stand under it.
+- **Icon:** a project has an icon of its own before its name, so it is seen at
+  once that the row is a project and not a session (the creator's wish of the
+  same day). Its shape alone must tell it, without the colour.
 - **Threads:** those that work, wait for the user or changed in the last day.
   The others are behind one line, "N older".
 - **Source:** the Claude app's own undocumented copy is accepted. Fleet shows
@@ -51,6 +54,8 @@ separate jobs it starts.
    nothing is known. The web link is the fallback.
 6. The copy also holds message texts. Read only names, titles, states, times
    and links; no texts in the log (principle 2, Your data stays on your PC).
+7. Does the copy hold the icon and the colour the user chose for the project?
+   If yes, Fleet can use that colour for its own project icon.
 
 **Stop and report** when 1 fails: a "waiting" that comes an hour late is worse
 than none. Then the creator decides again.
