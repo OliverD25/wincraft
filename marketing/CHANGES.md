@@ -141,3 +141,7 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-23 | claude-deck | after you answer a question on the card, no second card for the same question comes up | 6e628520 | open
 - 2026-12-23 | window-deck | a click on the File Explorer button on the taskbar opens WindowDeck with its windows, as for other apps | 4bfeefd5 | open
 - 2026-12-23 | claude-deck | beta, off by default: a group Claude Projects in the list shows the projects of the Claude app and their threads that work or wait for you; a click or Enter opens them there (setting Claude Projects (beta)) | 47a31d87 | open
+- 2026-12-24 | claude-deck | in a window wide enough the tabs stand in the title bar, so the list starts higher; a narrow window keeps two rows | 38d87ca1 | open
+- 2026-12-24 | claude-deck | more chats fit in the list: lower group names, Cold chats and Add a chat share a line, and all servers share a line ("home1 · 9 jobs   home2 · 3"); the details are in the hover text | d11ad87c | open
+- 2026-12-24 | claude-deck | new switch One line for each chat (the gear, View; off by default): the text stands after the name, so a list of 24 chats is 730 px high instead of 1018; it can get a hotkey | e44b75b5 | open
+- 2026-12-24 | claude-deck | the page Stats has a link Open the desk for a project with a Notion board (.claude/notion-desk.json); it opens in the browser, and Fleet itself never contacts Notion | 49d06363 | open
