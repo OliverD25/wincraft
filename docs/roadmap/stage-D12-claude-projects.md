@@ -12,6 +12,11 @@ separate jobs it starts.
   same day). Its shape alone must tell it, without the colour.
 - **Threads:** those that work, wait for the user or changed in the last day.
   The others are behind one line, "N older".
+- **A switch for the threads:** the project's card in the right part has a
+  setting that shows or hides its threads in the list. It is kept for each
+  project on its own. It is on at first, because the threads above were chosen
+  (default, not the creator's word). With it off, the project's row still says
+  when a thread waits for the user.
 - **Source:** the Claude app's own undocumented copy is accepted. Fleet shows
   how old it is. When it breaks, Fleet says so and all other chats go on.
 - **When:** now, before stage D6 'Fast'. First the test, then the design, then
@@ -69,7 +74,8 @@ than none. Then the creator decides again.
    waiting 4.5 minutes later. The app's log does not say what the window did
    then. What happens with no project window open is not measured yet; a
    watcher compares the copy with the list of open windows
-   (`session-popouts.json`).
+   (`session-popouts.json`). The creator keeps the project open for now
+   (2026-12-23), so this answer comes when they close it themselves.
 2. **All threads? Probably.** The entry `project:<chan>` holds the full thread
    list with `thread_status`, `last_reply_at` and a `truncated` flag, and the
    sessions with title, `worker_status`, `status_bucket` and the thread they
@@ -82,12 +88,17 @@ than none. Then the creator decides again.
    time first and read only after a change.
 4. **New dependency: none needed.** A reader of about 150 lines did the job: the
    log and table files, Snappy, and the part of the V8 format the entry uses.
+   The app can replace a file between listing and opening it: read again then.
+   Some fields are missing at times (`status_bucket` while a session runs).
 5. **Link: found in the app's code, not tried yet.**
    `claude://code/project/<chan>?thread=<cmsg>`; without `?thread=` it opens the
    project. `claude://claude.ai/code/project/...` does the same. The app can
    switch it off from its server, so the web link stays as the fallback.
 6. **Private texts:** the same entry holds message texts (`body`) and session
    summaries. The reader must take only the named fields and drop the rest.
+7. **Icon and colour: not found.** The project's entry has no such field, and
+   neither do the open-windows file and the small key store. The project's name
+   is the title of its main session (`sessions[].title`).
 
 The entry has a version (`v` 3.2) and `readAt` times per part (chat, threads,
 sessions). Fleet can show the oldest one as "as of".
