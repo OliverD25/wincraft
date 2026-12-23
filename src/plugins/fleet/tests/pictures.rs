@@ -247,6 +247,59 @@ pub(super) fn walked(deck: &mut Deck, scene: &str) {
     deck.now = now_ms();
 }
 
+/// Marked text on the page at the right.
+#[test]
+#[ignore]
+fn mark_text_pictures() {
+    use super::mark_text::*;
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let picture = |scene: &str, mode, percent, size, name: &str, act: &dyn Fn(&mut Deck)| {
+        let mut deck = deck("parts", mode, Some(size));
+        deck.settings.page_text = percent;
+        walked(&mut deck, scene);
+        deck.settle();
+        act(&mut deck);
+        save("mark-text", name, mode, deck);
+    };
+    let page = [1100.0, 1100.0];
+    let steps = |deck: &mut Deck| {
+        mark(deck, "Search for this town", SEE_SIXTH);
+    };
+    picture("task", dark, 115, page, "steps", &steps);
+    picture("task", light, 115, page, "steps", &steps);
+    picture("task", dark, 200, [1300.0, 1900.0], "steps-200", &steps);
+    picture("task", light, 115, page, "word", &|deck| {
+        let at = on_word(deck, FIFTH, "town", 15.0);
+        clicks(deck, at, 2);
+    });
+    picture("task", dark, 115, page, "menu", &|deck| {
+        mark(deck, SIXTH, SEE_SIXTH);
+        let at = at_right(&deck.settle(), SIXTH).center();
+        deck.right_click(at);
+    });
+    picture("task", light, 200, [1300.0, 1900.0], "menu-200", &|deck| {
+        mark(deck, SIXTH, SEE_SIXTH);
+        let at = at_right(&deck.settle(), SIXTH).center();
+        deck.right_click(at);
+    });
+    picture("task", dark, 115, page, "whole", &|deck| {
+        mark(deck, PHONE, "Done when");
+    });
+    picture("list", light, 115, page, "list", &|deck| {
+        mark(deck, PHONE, "4. Try the alerts with the sound off");
+    });
+    picture("stats", dark, 115, page, "stats", &|deck| {
+        mark(deck, "Your tasks in weather-api", COLOURS);
+    });
+    picture("end", light, 115, page, "report", &|deck| {
+        mark(
+            deck,
+            "You went through every step.",
+            "After it the list shows",
+        );
+    });
+}
+
 /// The Tasks page (stage D10), to look at next to its design:
 /// `design/fleet/task-walk/design.png`.
 #[test]

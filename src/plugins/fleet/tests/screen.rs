@@ -24,6 +24,8 @@ pub struct Painted {
     pub texts: Vec<String>,
     /// Where each text was painted, on the screen.
     pub rects: Vec<(String, Rect)>,
+    /// How many corners the shapes of each of them have.
+    pub corners: Vec<usize>,
     /// Where each picture (a mesh with a texture of its own, such as an
     /// emoji) was painted.
     pub images: Vec<Rect>,
@@ -34,6 +36,8 @@ pub struct Painted {
     pub smallest: f32,
     /// When the frame asks for the next one; `MAX` when it does not.
     pub next: std::time::Duration,
+    /// How the mouse looks.
+    pub cursor: egui::CursorIcon,
 }
 
 impl Painted {
@@ -114,6 +118,9 @@ fn collect(shape: &Shape, clip: Rect, pixels: f32, seen: &mut Seen, out: &mut Pa
                 lines.iter().map(|line| line.intersect(clip)).collect(),
             ));
             out.rects.push((text.galley.text().to_string(), rect));
+            let rows = text.galley.rows.iter();
+            let corners = rows.map(|row| row.visuals.mesh.vertices.len());
+            out.corners.push(corners.sum());
         }
         Shape::Mesh(mesh) if mesh.texture_id != egui::TextureId::default() => {
             out.shapes += 1;
@@ -176,11 +183,13 @@ impl Screen {
             shapes: 0,
             texts: Vec::new(),
             rects: Vec::new(),
+            corners: Vec::new(),
             images: Vec::new(),
             cut: Vec::new(),
             seen: Seen::new(),
             smallest: f32::INFINITY,
             next: output.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
+            cursor: output.platform_output.cursor_icon,
         };
         let mut seen = Seen::new();
         for clipped in &output.shapes {

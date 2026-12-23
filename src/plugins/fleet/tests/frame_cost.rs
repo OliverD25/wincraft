@@ -68,3 +68,28 @@ fn frame_cost() {
     let ms = began.elapsed().as_secs_f64() * 1000.0 / f64::from(n);
     println!("FRAME COST: {ms:.3} ms per frame");
 }
+
+/// A task of 200 steps, open on the Tasks page. The time of a frame is the
+/// middle one of 600, so other work on the PC changes it little.
+#[test]
+#[ignore]
+fn frame_cost_of_a_long_task() {
+    for percent in [100, 200] {
+        let mut deck = super::mark_text::long_task(200, percent);
+        for marked in [false, true] {
+            if marked {
+                super::mark_text::mark_all(&mut deck);
+            }
+            let mut frames: Vec<f64> = (0..600)
+                .map(|_| {
+                    let began = std::time::Instant::now();
+                    deck.frame(Vec::new());
+                    began.elapsed().as_secs_f64() * 1000.0
+                })
+                .collect();
+            frames.sort_by(f64::total_cmp);
+            let ms = frames[300];
+            println!("FRAME COST: {ms:.3} ms, 200 steps, {percent}%, marked: {marked}");
+        }
+    }
+}

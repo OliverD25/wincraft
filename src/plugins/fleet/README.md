@@ -931,6 +931,11 @@ so you never lose the step you are on.
 - The speech bubble at a task or a step (`R`) copies a line that names it and
   opens the project's chat. Paste it there with `Ctrl+V` and write your
   remark after it. Nothing is sent, and the task does not change.
+- Drag over text to mark it, also over several steps, and press `Ctrl+C` (or
+  right-click it and press **Copy**). A double-click marks a word, a
+  triple-click the paragraph, and `Esc` takes the mark away. A click still
+  picks a step, ticks a box or opens a link. The titles in the list and the
+  page **Stats** can be marked too.
 - A tick changes the letter in that step's box in the file, and nothing
   else. When the list has no boxes, or an agent changed the step meanwhile,
   WinCraft Chats keeps the tick in its own memory only and says so.

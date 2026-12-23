@@ -11,7 +11,7 @@ use super::super::super::scale::{self, Tips};
 use super::super::super::tasks::progress;
 use super::super::super::tasks::steps::Step;
 use super::super::super::window::DeckUi;
-use super::super::{buttons, lines};
+use super::super::{buttons, lines, select};
 use super::act::Act;
 use super::step::still_copied;
 use super::{pieces, words, Shown, WalkUi};
@@ -41,6 +41,7 @@ pub(super) fn icon(
     let response = ui
         .interact(rect, id, Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand);
+    select::control(&response);
     let painter = ui.painter();
     if response.hovered() {
         painter.rect_filled(rect, tokens.radius_row, tokens.hover_bg);

@@ -42,7 +42,9 @@ use super::super::tasks::read::Project;
 use super::super::tasks::{self, Pick};
 use super::super::window::DeckUi;
 use super::view::{self, Task};
-use super::{lines, shown_chat, Page};
+use super::{lines, select, shown_chat, Page};
+
+pub(super) use act::copy;
 
 /// The page's text is no wider than this, so it stays easy to read.
 const WIDEST: f32 = 812.0;
@@ -321,12 +323,15 @@ pub(in crate::plugins::fleet) fn show(
             if down != 0.0 {
                 ui.scroll_with_delta(vec2(0.0, -down));
             }
-            egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
-                ui.set_max_width(ui.available_width().min(WIDEST));
-                act = match shown.number {
-                    Some(number) => task::show(ui, &shown, number, &face, state),
-                    None => list::show(ui, &shown, &face, state),
-                };
+            act = select::area(ui, name, |ui| {
+                let page = egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
+                    ui.set_max_width(ui.available_width().min(WIDEST));
+                    match shown.number {
+                        Some(number) => task::show(ui, &shown, number, &face, state),
+                        None => list::show(ui, &shown, &face, state),
+                    }
+                });
+                page.inner
             });
         });
     super::super::sizes::scrolled(&part, drawn);

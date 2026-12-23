@@ -1,7 +1,7 @@
 //! The list of the Tasks page: what waits for the user in the project, how
 //! old the list is, the task to continue, and every task as a row.
 
-use egui::{pos2, vec2, Color32, Rect, Sense, StrokeKind, Ui};
+use egui::{pos2, vec2, Rect, Sense, StrokeKind, Ui};
 
 use crate::core::theme;
 
@@ -9,7 +9,7 @@ use super::super::super::scale::Tips;
 use super::super::super::tasks::progress;
 use super::super::super::tasks::steps::Body;
 use super::super::buttons::{self, Button, Kind};
-use super::super::{lines, rows, words as page_words};
+use super::super::{lines, rows, select, words as page_words};
 use super::act::Act;
 use super::{mark, remark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
 
@@ -151,7 +151,7 @@ fn head(ui: &mut Ui, shown: &Shown, face: &Face, walk: &mut WalkUi) -> Option<Ac
     let beside = whole.size().x + APART + side <= width;
     let put = |galley: std::sync::Arc<egui::Galley>, x: f32, rect: Rect| {
         let at = pos2(x, rect.center().y - galley.size().y / 2.0);
-        painter.galley(at, galley, Color32::PLACEHOLDER);
+        select::text(&painter, at, galley);
     };
     put(whole, first.left(), first);
     let at = if beside {
@@ -225,7 +225,7 @@ fn card(ui: &mut Ui, next: &Continue, face: &Face, walk: &mut WalkUi) -> bool {
     let put = |words: &str, font, colour, top: f32, height: f32| {
         let words = lines::cut(&painter, words, font, colour, room);
         let y = left.y + top + (height - words.size().y) / 2.0;
-        painter.galley(pos2(left.x, y), words, Color32::PLACEHOLDER);
+        select::text(&painter, pos2(left.x, y), words);
     };
     let font = theme::semibold(14.0);
     put(&next.title, font, tokens.text_primary, 0.0, CARD_TITLE);

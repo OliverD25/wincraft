@@ -9,6 +9,7 @@ use crate::core::theme::{self, Tokens};
 use super::super::scale::Tips;
 use super::super::tasks::progress::Counts;
 use super::lines;
+use super::select;
 use super::view::Task;
 use super::words;
 
@@ -84,7 +85,7 @@ pub fn row(
     let top = |height: f32| rect.center().y - height / 2.0;
     let elided = words.elided;
     let mut after = x + words.size().x + MARK_GAP;
-    painter.galley(pos2(x, top(words.size().y)), words, Color32::PLACEHOLDER);
+    select::text(painter, pos2(x, top(words.size().y)), words);
     if let (Some(way), Some(counts)) = (way, begun) {
         let wide = way.size().x;
         painter.galley(pos2(after, top(way.size().y)), way, Color32::PLACEHOLDER);
