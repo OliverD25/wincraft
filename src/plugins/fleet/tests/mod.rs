@@ -183,6 +183,7 @@ mod handled;
 mod icons;
 mod keyboard;
 mod listed;
+mod mark_text;
 mod menu_keys;
 mod modes;
 mod news;

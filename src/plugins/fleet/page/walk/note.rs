@@ -7,7 +7,7 @@ use egui::{vec2, Key, Margin, StrokeKind, Ui};
 use crate::core::theme;
 
 use super::super::buttons::{Button, Kind};
-use super::super::lines;
+use super::super::{lines, select};
 use super::act::Act;
 use super::{words, Face, WalkUi};
 
@@ -39,6 +39,8 @@ pub(super) fn show(ui: &mut Ui, face: &Face, chat: bool, walk: &mut WalkUi) -> O
                 .desired_width(f32::INFINITY),
         )
     });
+    // It marks its own text.
+    select::control(&field.inner);
     let line = theme::line(ui.ctx(), tokens.accent);
     let rect = field.response.rect;
     ui.painter()

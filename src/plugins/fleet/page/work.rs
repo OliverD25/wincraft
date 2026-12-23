@@ -16,6 +16,7 @@ use super::super::tasks;
 use super::buttons::{self, Button, Kind};
 use super::lines::{self, section};
 use super::rows::{self, Sign, ROW};
+use super::select;
 use super::view::{done, Plan, Tasks, View};
 use super::{words, Act, Control, PageUi};
 
@@ -205,6 +206,7 @@ fn show_all(ui: &mut Ui, tokens: &Tokens, page: &mut PageUi) -> bool {
     ui.add_space(4.0);
     let (rect, response) = ui.allocate_exact_size(vec2(words.size().x, 20.0), Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
+    select::control(&response);
     let at = pos2(rect.left(), rect.center().y - words.size().y / 2.0);
     let under = at.y + words.size().y;
     ui.painter().galley(at, words, Color32::PLACEHOLDER);

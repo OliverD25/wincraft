@@ -10,7 +10,7 @@ use crate::ui::widgets::text;
 use super::super::super::sizes;
 use super::super::super::tasks::steps::Choice;
 use super::super::buttons::{Button, Kind};
-use super::super::lines;
+use super::super::{lines, select};
 use super::act::Act;
 use super::pieces::{self, lay};
 use super::step::{quiet_face, INDENT, SIDE};
@@ -43,7 +43,7 @@ pub(super) fn option(
         let small = theme::regular(lines::SMALL);
         let mut format = text::format(small, tokens.text_secondary, Some(LINE));
         format.valign = egui::Align::Center;
-        job.append(words::RECOMMENDED, 8.0, format);
+        job.append(&format!("  {}", words::RECOMMENDED), 0.0, format);
     }
     job.wrap.max_width = room.max(1.0);
     let name = painter.layout_job(job);
@@ -67,7 +67,7 @@ pub(super) fn option(
     radio(ui, rect, picked, tokens);
     let at = pos2(rect.left() + INDENT, rect.top() + PAD);
     let below = at + vec2(0.0, name.size().y);
-    painter.galley(at, name, egui::Color32::PLACEHOLDER);
+    select::text(&painter, at, name);
     let id = ui.id().with(("fleet-option", &choice.name));
     let link = more.and_then(|more| more.paint(ui, below, id));
     let stop = Stop::Choice(choice.name.clone());

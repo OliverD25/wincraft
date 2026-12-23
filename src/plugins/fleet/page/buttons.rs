@@ -14,6 +14,7 @@ use crate::ui::widgets::icons::{self, Icon};
 use super::super::motion;
 use super::super::scale::Tips;
 use super::lines;
+use super::select;
 use super::words;
 
 pub const HEIGHT: f32 = 26.0;
@@ -112,6 +113,7 @@ impl<'a> Button<'a> {
     }
 
     fn paint(&self, ui: &Ui, rect: Rect, response: &Response, tokens: &Tokens) {
+        select::control(response);
         let painter = ui.painter();
         let radius = tokens.radius_row;
         let hovered = response.hovered();
@@ -165,6 +167,7 @@ pub fn link(
     let left = if right { at.x - size.x } else { at.x };
     let rect = Rect::from_min_size(pos2(left, at.y - size.y / 2.0), size);
     let response = ui.interact(rect.expand2(vec2(2.0, 3.0)), id, Sense::click());
+    select::control(&response);
     ui.painter().galley(rect.min, words, Color32::PLACEHOLDER);
     if response.hovered() {
         let line = theme::line(ui.ctx(), colour);
@@ -194,6 +197,7 @@ pub fn refresh(
         .interact(rect, ui.id().with("fleet-read-tasks"), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
         .tip(words::READ_TIP);
+    select::control(&response);
     let painter = ui.painter();
     if response.hovered() {
         painter.rect_filled(rect, tokens.radius_row, tokens.hover_bg);

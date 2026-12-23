@@ -14,7 +14,7 @@ use super::super::super::tasks::steps::{Block, Body, Piece};
 use super::super::super::tasks::tick::Ticked;
 use super::super::super::tasks::{parse, HIDE_TASK, OPEN_CHAT, OPEN_FILE};
 use super::super::view::Task;
-use super::super::{buttons, lines, rows};
+use super::super::{buttons, lines, rows, select};
 use super::act::Act;
 use super::end::{self, End};
 use super::step::{self, paragraph, quiet_face, INDENT, SIDE};
@@ -307,7 +307,7 @@ fn bar(ui: &mut Ui, open: &Opened, tokens: &Tokens) {
     }
     let x = rect.right() - words.size().x;
     let at = pos2(x, rect.center().y - words.size().y / 2.0);
-    ui.painter().galley(at, words, egui::Color32::PLACEHOLDER);
+    select::text(ui.painter(), at, words);
     let bar = Rect::from_min_max(
         pos2(rect.left(), rect.center().y - BAR / 2.0),
         pos2(x - SIDE, rect.center().y + BAR / 2.0),

@@ -12,6 +12,7 @@ use crate::ui::widgets::text;
 
 use super::super::super::scale::{self, Tips};
 use super::super::super::tasks::steps::{self, Piece, Step};
+use super::super::select;
 
 /// How a text is drawn: its size, the height of its lines, its colour and
 /// that of its bold words.
@@ -88,8 +89,7 @@ impl Laid {
     /// Draws the text; the address of a link that was clicked.
     pub fn paint(self, ui: &Ui, at: Pos2, id: Id) -> Option<String> {
         let rect = Rect::from_min_size(at, self.galley.size());
-        ui.painter()
-            .galley(at, Arc::clone(&self.galley), Color32::PLACEHOLDER);
+        select::text(ui.painter(), at, Arc::clone(&self.galley));
         if self.links.is_empty() {
             return None;
         }

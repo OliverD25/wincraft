@@ -15,6 +15,7 @@
 //! - `walk`: the Tasks page, a task step by step.
 //! - `numbers`: the slim column of numbers.
 //! - `lines`: the few things both are drawn with.
+//! - `select`: marking text with the mouse, to copy it.
 //! - `keys`: the keyboard while the right part has it.
 
 mod buttons;
@@ -22,6 +23,7 @@ pub(super) mod keys;
 mod lines;
 mod numbers;
 mod rows;
+pub(super) mod select;
 mod view;
 pub(super) mod walk;
 mod words;
@@ -454,7 +456,10 @@ fn stats(
                 if down != 0.0 {
                     ui.scroll_with_delta(vec2(0.0, -down));
                 }
-                add(ui);
+                select::area(ui, (name, &chat), |ui| {
+                    add(ui);
+                    None::<()>
+                });
             });
         super::sizes::scrolled(&part, shown);
     };

@@ -243,7 +243,8 @@ fn chat(state: &DeckUi, shown: &Shown, to_host: &HostChannel) {
     }
 }
 
-fn copy(state: &mut DeckUi, words: &str) -> bool {
+/// Puts `words` on the clipboard.
+pub fn copy(state: &mut DeckUi, words: &str) -> bool {
     #[cfg(test)]
     state.page.walk.clip.push(words.to_string());
     // A test never changes the clipboard of the PC it runs on.

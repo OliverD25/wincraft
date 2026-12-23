@@ -15,7 +15,7 @@ use super::super::super::sizes;
 use super::super::super::tasks::progress::Stand;
 use super::super::super::tasks::steps::{Piece, Step};
 use super::super::buttons::{Button, Kind};
-use super::super::lines;
+use super::super::{lines, select};
 use super::act::Act;
 use super::pieces::{self, lay};
 use super::{note, remark, words, Face, Stop, WalkUi};
@@ -93,6 +93,7 @@ fn tick_box(ui: &Ui, at: Pos2, stand: &Stand, id: Id, tokens: &Tokens) -> Respon
     let response = ui
         .interact(rect.expand(4.0), id, Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand);
+    select::control(&response);
     let painter = ui.painter();
     if response.hovered() {
         painter.rect_filled(rect, 3.0, tokens.hover_bg);
@@ -192,12 +193,12 @@ pub(super) fn through(
     };
     let elided = title.elided;
     let left = rect.left() + INDENT;
-    painter.galley(pos2(left, top), title, Color32::PLACEHOLDER);
+    select::text(&painter, pos2(left, top), title);
     let at = pos2(
         rect.right() - SIDE - when.size().x,
         first - when.size().y / 2.0,
     );
-    painter.galley(at, when, Color32::PLACEHOLDER);
+    select::text(&painter, at, when);
     let asked = remark_over(ui, rect, (at.x - 8.0, first), step, (number, walk), tokens);
     let clicked = response.clicked();
     match &step.proof {
@@ -387,7 +388,7 @@ impl Code {
         painter.rect_stroke(rect, 4.0, line, StrokeKind::Inside);
         let size = self.words.size();
         let at = pos2(rect.left() + CODE_PAD.x, rect.center().y - size.y / 2.0);
-        painter.galley(at, self.words, Color32::PLACEHOLDER);
+        select::text(painter, at, self.words);
     }
 }
 

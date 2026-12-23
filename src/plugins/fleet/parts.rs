@@ -96,6 +96,7 @@ pub(super) fn body(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
+    page::select::keys(ui, state);
     state.page.walk.stop_typing();
     let kept = look.settings.list_width as f32;
     let wanted = state.parts.dragged.unwrap_or(kept);

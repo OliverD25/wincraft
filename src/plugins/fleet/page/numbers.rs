@@ -8,6 +8,7 @@ use crate::core::theme::{self, Tokens};
 use super::super::context;
 use super::super::stats::draw::colour;
 use super::lines::{self, bar, faint, legend, pair, section, small};
+use super::select;
 use super::view::{Activity, Context, Piece, Used, View, Week};
 use super::words;
 
@@ -191,12 +192,8 @@ fn days(ui: &mut Ui, week: &Week, tokens: &Tokens) {
         let time = lines::cut(painter, time, font, tokens.text_primary, TIME);
         let top = |height: f32| rect.center().y - height / 2.0;
         let time_at = pos2(rect.right() - time.size().x, top(time.size().y));
-        painter.galley(
-            pos2(rect.left(), top(name.size().y)),
-            name,
-            Color32::PLACEHOLDER,
-        );
-        painter.galley(time_at, time, Color32::PLACEHOLDER);
+        select::text(painter, pos2(rect.left(), top(name.size().y)), name);
+        select::text(painter, time_at, time);
         bar(painter, line_of(rect), 3, track, &pieces(line, tokens));
     }
     let rect = strip(ui, WEEK_ROW);

@@ -7,6 +7,7 @@ use egui::text::TextWrapping;
 use egui::{pos2, vec2, Color32, CornerRadius, FontId, Galley, Painter, Rect, Response, Sense, Ui};
 
 use super::super::scale::Tips;
+use super::select;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
@@ -56,7 +57,7 @@ pub fn wrapped(
     let galley = ui.painter().layout_job(job);
     let size = vec2(ui.available_width(), galley.size().y);
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().galley(rect.min, galley, Color32::PLACEHOLDER);
+    select::text(ui.painter(), rect.min, galley);
     response
 }
 
@@ -103,7 +104,7 @@ pub fn section_beside(
     let galley = ui.painter().layout_job(job);
     let size = vec2(ui.available_width(), galley.size().y);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    ui.painter().galley(rect.min, galley, Color32::PLACEHOLDER);
+    select::text(ui.painter(), rect.min, galley);
     ui.add_space(8.0);
     rect
 }
@@ -124,12 +125,8 @@ pub fn pair(ui: &mut Ui, label: &str, value: &str, tokens: &Tokens) {
     let shown = cut(painter, value, font, tokens.text_primary, room);
     let top = |galley: &Galley| rect.center().y - galley.size().y / 2.0;
     let elided = shown.elided;
-    painter.galley(pos2(rect.left(), top(&label)), label, Color32::PLACEHOLDER);
-    painter.galley(
-        pos2(rect.left() + LABEL, top(&shown)),
-        shown,
-        Color32::PLACEHOLDER,
-    );
+    select::text(painter, pos2(rect.left(), top(&label)), label);
+    select::text(painter, pos2(rect.left() + LABEL, top(&shown)), shown);
     if elided {
         response.tip(value);
     }
@@ -196,6 +193,6 @@ pub fn legend(ui: &mut Ui, items: &[(Option<Color32>, &str)], tokens: &Tokens) {
             left += DOT + DOT_GAP;
         }
         let top = middle - galley.size().y / 2.0;
-        painter.galley(pos2(left, top), galley, Color32::PLACEHOLDER);
+        select::text(&painter, pos2(left, top), galley);
     }
 }
