@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
 
+use crate::core::agents::engine;
 use crate::core::app::{app, Name};
 use crate::core::notice::card::{CardNotice, Part};
 use crate::core::notice::listen::{Heard, Listener};
@@ -23,7 +24,7 @@ use super::super::select::waits;
 use super::super::servers;
 use super::super::window::{self, DeckUi};
 use super::super::{may_activate, Fleet};
-use super::{card, collect, run_command, Look, Rules, Step, Waiting, Way};
+use super::{card, collect, run_command, unanswered, Look, Rules, Step, Waiting, Way};
 
 const TIMER_ID: usize = 0xC1A0_DEC4;
 pub(super) const POST_ID: usize = 0xC1A0_DEC4;
@@ -70,11 +71,27 @@ fn gather(state: &Mutex<DeckUi>) -> Option<Vec<Waiting>> {
 /// every server's replies.
 pub(super) fn waiting_now(state: &DeckUi) -> Vec<Waiting> {
     let wait = |chat: &Chat| waits(chat.mark);
-    collect(
+    let waiting = collect(
         &window::listed_where(state, wait),
         &state.servers.views_with(wait),
         &state.saved.hidden,
-    )
+    );
+    if waiting.is_empty() {
+        return waiting;
+    }
+    unanswered(waiting, &answered_chats())
+}
+
+/// The chats the hook said were answered, by session id and by their key in
+/// the list, and when.
+fn answered_chats() -> Vec<(String, u64)> {
+    let mut chats = claude_hold::desk().answered();
+    let keys: Vec<(String, u64)> = chats
+        .iter()
+        .filter_map(|(session, at)| Some((engine().chat_of(session)?.to_string(), *at)))
+        .collect();
+    chats.extend(keys);
+    chats
 }
 
 /// Opens a waiting chat as Enter on its row does. A test copy only says

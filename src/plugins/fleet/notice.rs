@@ -15,6 +15,8 @@
 //!   mouse rests on the card nothing changes under it.
 //! - A question the user sent to the app from the answer card (× or Answer
 //!   in the app) counts as handled: it gets no card later.
+//! - A question answered after its wait began is over at once, also while
+//!   the list, read every few seconds, still shows the chat as waiting.
 //! - The card goes when it is clicked or closed, when its chat no longer
 //!   waits, or when the chat's window comes to the front.
 //! - It reads only what the list or the tray timer read last: while
@@ -150,6 +152,18 @@ pub fn collect(
             })
     });
     app.chain(server).collect()
+}
+
+/// The waits nobody answered yet. `answered` has the chats and when each was
+/// last answered, as the hook said it; the list the waits come from is
+/// older.
+pub fn unanswered(mut waiting: Vec<Waiting>, answered: &[(String, u64)]) -> Vec<Waiting> {
+    waiting.retain(|wait| {
+        !answered
+            .iter()
+            .any(|(chat, at)| *chat == wait.id && wait.since.is_some_and(|since| since < *at))
+    });
+    waiting
 }
 
 /// The newest wait.

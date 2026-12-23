@@ -65,6 +65,12 @@ impl Desk {
         lock(&self.answered).get(session).copied()
     }
 
+    /// Every chat's session id and when it was last answered.
+    pub fn answered(&self) -> Vec<(String, u64)> {
+        let answered = lock(&self.answered);
+        answered.iter().map(|(id, at)| (id.clone(), *at)).collect()
+    }
+
     /// Whether this chat was answered at `since` or later.
     pub fn answered_since(&self, session: &str, since: u64) -> bool {
         self.answered_at(session).is_some_and(|at| at >= since)
@@ -84,6 +90,7 @@ mod tests {
         assert!(!desk.answered_since("chat-b", 0));
         assert_eq!(desk.answered_at("chat-a"), Some(5000));
         assert_eq!(desk.answered_at("chat-b"), None);
+        assert_eq!(desk.answered(), [("chat-a".to_string(), 5000)]);
         desk.push_new("x1");
         desk.push_new("x2");
         assert_eq!(desk.take_new(), ["x1", "x2"]);

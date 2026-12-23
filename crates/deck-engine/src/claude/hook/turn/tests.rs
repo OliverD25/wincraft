@@ -39,6 +39,44 @@ fn the_last_turn_starts_at_the_users_own_message() {
     assert_eq!((text.as_str(), ask.as_str()), ("Fine.", ""));
 }
 
+const BOX: &str = r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b1","name":"mcp__ccd_turn__wrap_up","input":{"ask":"Release it now?"}}]}}"#;
+const PROMPT: &str = r#"{"type":"user","message":{"content":"Draw the icon"}}"#;
+const CARD: &str = r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"q1","name":"AskUserQuestion","input":{}}]}}"#;
+const ANSWER: &str = r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"q1","content":"Later"}]}}"#;
+const CLOSING: &str =
+    r#"{"type":"assistant","message":{"content":[{"type":"text","text":"It waits."}]}}"#;
+
+/// Seen on 2026-12-23: the user answered on Fleet's card, and 15 seconds
+/// later a second card said the chat asks.
+#[test]
+fn a_box_from_before_an_answered_question_card_asks_nothing() {
+    let turn = [PROMPT, BOX, CARD, ANSWER, CLOSING].join("\n");
+    assert_eq!(turn_of(&turn), ("It waits.".into(), String::new()));
+
+    let open = [PROMPT, BOX, CARD, CLOSING].join("\n");
+    assert_eq!(turn_of(&open).1, "Release it now?", "nobody answered yet");
+
+    let after = [PROMPT, CARD, ANSWER, BOX, CLOSING].join("\n");
+    assert_eq!(turn_of(&after).1, "Release it now?", "a new question");
+}
+
+#[test]
+fn a_message_typed_while_the_turn_ran_answers_the_box() {
+    let typed = |rest: &str| {
+        format!(r#"{{"type":"attachment","attachment":{{"type":"queued_command"{rest}}}}}"#)
+    };
+    let ask = |entry: &str| turn_of(&[PROMPT, BOX, entry, CLOSING].join("\n")).1;
+    let human = r#","commandMode":"prompt","origin":{"kind":"human"}"#;
+    assert_eq!(ask(&typed(human)), "");
+    assert_eq!(ask(&typed(r#","commandMode":"prompt""#)), "");
+    for other in [
+        r#","commandMode":"prompt","origin":{"kind":"peer"}"#,
+        r#","commandMode":"task-notification""#,
+    ] {
+        assert_eq!(ask(&typed(other)), "Release it now?", "{other}");
+    }
+}
+
 #[test]
 fn which_user_entries_start_a_turn() {
     let prompt = |json: &str| {

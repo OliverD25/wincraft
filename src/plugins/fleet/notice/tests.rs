@@ -382,6 +382,28 @@ fn an_answered_chat_is_hushed_and_not_counted() {
     );
 }
 
+/// The list is read every few seconds: it shows a chat as waiting for a
+/// while after the answer.
+#[test]
+fn an_old_list_brings_no_card_for_an_answered_question() {
+    let session = "0a1b-old-list";
+    let asked = crate::core::clock::now_ms();
+    let mut state = crate::plugins::fleet::window::DeckUi::default();
+    state.chats = vec![
+        chat(session, Mark::AsksYou, asked, None),
+        chat("b", Mark::AsksYou, asked, None),
+    ];
+    let ids = || -> Vec<String> {
+        let waiting = side::waiting_now(&state);
+        waiting.into_iter().map(|wait| wait.id).collect()
+    };
+    assert_eq!(ids(), [session, "b"]);
+    claude_hold::desk().note_answered(session, asked - 1);
+    assert_eq!(ids(), [session, "b"], "the answer to the question before");
+    claude_hold::desk().note_answered(session, asked + 1);
+    assert_eq!(ids(), ["b"]);
+}
+
 /// Off, or stepped back for the list that is off in WinCraft: the hook that
 /// asks hears 0 seconds, so the question goes to its chat at once.
 #[test]
