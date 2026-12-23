@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [120](#t120) | Update both apps, then try the new Fleet | test | about 6 min |
+| [120](#t120) | Update both apps, then try the new Fleet | test | about 7 min |
 
 ## Waiting
 
@@ -22,10 +22,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 ## Open
 
 <a id="t120"></a>
-### 120. Update both apps, then try the new Fleet (about 6 minutes)
+### 120. Update both apps, then try the new Fleet (about 7 minutes)
 
-- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.0 and Fleet 0.9.0 are public, and both files passed the update tests.
-- **You do:** update Fleet and WinCraft, then try the larger text, the remark button, the two new keys and the chat numbers.
+- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.0 and Fleet 0.10.0 are public, and both files passed the update tests.
+- **You do:** update Fleet and WinCraft, then try the larger text, the two new keys, the remark button, copying text and the chat numbers.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
@@ -33,7 +33,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part A. Update both**
 
-- [ ] 1. In Fleet click **Update to 0.9.0** at the top, left of the gear. If it is not there yet,
+- [ ] 1. In Fleet click **Update to 0.10.0** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
 - [ ] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
    starts again. Fleet stays open.
@@ -47,22 +47,24 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [ ] 6. Press `Ctrl+2`, open this task and click the small speech bubble at the right of a step.
    You see: a green tick, and the chat opens. Press `Ctrl+V` there. You see: a line with "task 120" and the
    step. Write a remark behind it, or delete the line.
+- [ ] 7. Back in this task, drag the mouse over the text of two steps. You see: the text is marked, and
+   nothing is ticked. Press `Ctrl+C`, then `Ctrl+V` in a chat. You see: the text. Delete it there.
 
 **Part C. Fleet is the only chat list**
 
-- [ ] 7. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
+- [ ] 8. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
    You see: the number at the chat.
-- [ ] 8. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
-- [ ] 9. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
+- [ ] 9. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
+- [ ] 10. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
    starts, and WinCraft shows no list of its own.
 
 **Report:** "120 done", or the step that looked wrong and what you saw.
 
-**Done when:** steps 3 to 9 work.
+**Done when:** steps 3 to 10 work.
 
 <details><summary>Why and history</summary>
 
-- **Why:** you asked for larger text, a button for remarks, keys for **Stats** and **Tasks**, and for Fleet as the
+- **Why:** you asked for larger text, a button for remarks, text you can mark and copy, keys for **Stats** and **Tasks**, and for Fleet as the
   only app with the chat list. Tests with made-up chats pass; a real wheel and your real chats need you.
 - To have the list in WinCraft again: Settings → Plugins → WinCraft Chats → **Show the chat list in WinCraft**.
 - In 14 days or later the list goes from WinCraft for good, if nothing removed Fleet from this PC until then
