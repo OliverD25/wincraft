@@ -24,30 +24,30 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t120"></a>
 ### 120. Update both apps, then try the new Fleet (about 10 minutes)
 
-- **State:** Ready to test. Checked 2026-12-23: WinCraft 0.35.1 and Fleet 0.12.0 are public and passed the update tests; this PC still has 0.35.0 and 0.11.0.
+- **State:** Ready to test. Checked 2026-12-24: steps 1 to 7 are done, steps 8 to 14 are open.
 - **You do:** update both apps, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats**, the chat numbers and your Claude Projects in the list.
-- **Next:** Part A, step 1
+- **Next:** Part B, step 8
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
 **Steps**
 
 **Part A. Update both apps**
 
-- [ ] 1. In Fleet click **Update to 0.12.0** at the top, left of the gear. If it is not there yet,
+- [x] 1. In Fleet click **Update to 0.12.0** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
-- [ ] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
+- [x] 2. Press `Alt+Space`, type "update", pick **Update WinCraft**, press `Enter`. You see: WinCraft
    starts again. Fleet stays open.
 
 **Part B. The new things in Fleet**
 
-- [ ] 3. Put the mouse over the chat list, hold `Ctrl` and turn the mouse wheel. You see: the list gets
+- [x] 3. Put the mouse over the chat list, hold `Ctrl` and turn the mouse wheel. You see: the list gets
    larger, with "120%" for a moment. The page at the right does not change.
-- [ ] 4. Do the same over the page at the right. Leave both at the size you like.
-- [ ] 5. Click a WinCraft chat, then press `Ctrl+2`. You see: its tasks. Press `Ctrl+2` again. You see: **Stats**.
-- [ ] 6. Press `Ctrl+2`, open this task and click the small speech bubble at the right of a step.
+- [x] 4. Do the same over the page at the right. Leave both at the size you like.
+- [x] 5. Click a WinCraft chat, then press `Ctrl+2`. You see: its tasks. Press `Ctrl+2` again. You see: **Stats**.
+- [x] 6. Press `Ctrl+2`, open this task and click the small speech bubble at the right of a step.
    You see: a green tick, and the chat opens. Press `Ctrl+V` there. You see: a line with "task 120" and the
    step. Write a remark behind it, or delete the line.
-- [ ] 7. Back in this task, drag the mouse over the text of two steps. You see: the text is marked, and
+- [x] 7. Back in this task, drag the mouse over the text of two steps. You see: the text is marked, and
    nothing is ticked. Press `Ctrl+C`, then `Ctrl+V` in a chat. You see: the text. Delete it there.
 - [ ] 8. Look at the chat list. You see: no branch names, and "Idle" or "Asks you" starts the second line of a row.
    Press `Ctrl+1` and click the branch under the status at the right. You see: a green tick and "Copied".
