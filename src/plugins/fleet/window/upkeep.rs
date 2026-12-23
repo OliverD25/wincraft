@@ -35,6 +35,7 @@ pub(in crate::plugins::fleet) fn build(
     now: u64,
 ) {
     build_lines(state, settings, now);
+    super::super::family::read_words(state, settings.mini);
     super::super::handled_rows::track(state, settings.fold_cold, now);
 }
 
@@ -64,6 +65,8 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         fold_cold: settings.fold_cold,
         hidden_open: state.hidden_open,
         add_open: state.add_open,
+        subs_open: false,
+        attic: Arc::clone(&state.family.attic),
         saved: state.saved.clone(),
         cold_ms: settings.cold_ms(),
         favorites: state.favorites.list.clone(),
@@ -109,6 +112,7 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
     claude_windows::set_wanted(false);
     engine().watch(&[]);
     claude_windows::publish(Vec::new());
+    claude_windows::set_rows(Default::default());
     commit(state);
     *state = DeckUi {
         kept: state.kept,
@@ -137,8 +141,12 @@ pub(super) fn save(to_host: &HostChannel, key: &str, on: bool) {
 }
 
 /// Asks the host for fresh data, and builds the chats again from what was
-/// read last.
-pub(super) fn refresh(state: &mut DeckUi, to_host: &HostChannel, cold_ms: u64) {
+/// read last. `only_open` is the setting "Only open windows".
+pub(super) fn refresh(
+    state: &mut DeckUi,
+    to_host: &HostChannel,
+    (cold_ms, only_open): (u64, bool),
+) {
     if !demo::on() && state.asked.is_none_or(|at| at.elapsed() >= ASK_EVERY) {
         state.asked = Some(Instant::now());
         claude_windows::set_wanted(true);
@@ -147,7 +155,7 @@ pub(super) fn refresh(state: &mut DeckUi, to_host: &HostChannel, cold_ms: u64) {
     if state.built.is_some_and(|at| at.elapsed() < BUILD_EVERY) {
         return;
     }
-    reading::read(state, cold_ms);
+    reading::read(state, cold_ms, only_open);
     open_app::send_pending_clears(to_host);
     keep_place(state);
 }

@@ -54,6 +54,9 @@ fn dump(into: &mut String, list: &[Line]) {
             Line::Hidden(h) => writeln!(into, "hidden {h:?}"),
             Line::Add(a) => writeln!(into, "add {} | open {}", a.chats, a.open),
             Line::Space(space) => writeln!(into, "space {space:?}"),
+            Line::Outside(o) => writeln!(into, "outside {} | open {}", o.chats, o.open),
+            Line::Forgotten(f) => writeln!(into, "forgotten {} | open {}", f.chats, f.open),
+            Line::Sub(s) => writeln!(into, "sub {}", s.line.chat.title),
         }
         .unwrap();
     }

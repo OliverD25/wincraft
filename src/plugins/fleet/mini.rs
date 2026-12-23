@@ -80,8 +80,8 @@ pub fn items(lines: &[Line]) -> Vec<Item> {
                 }
             }
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => items.push(Item::Chat(at)),
-            Line::Chat(_) | Line::Space(_) => {}
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) => break,
+            Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
+            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => break,
         }
     }
     if items.last() == Some(&Item::Gap) {

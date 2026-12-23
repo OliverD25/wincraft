@@ -87,6 +87,17 @@ pub(super) enum Pick {
     Add,
     /// A project of the Claude app or a thread of one (`projects`).
     Space(String),
+    /// The line of a chat's sub-sessions that are not in Fleet (`family`),
+    /// by the id of the chat.
+    Outside(String),
+    /// The line of the forgotten sub-sessions.
+    Forgotten,
+    /// A sub-session under one of these lines. The same one can stand under
+    /// both.
+    Sub {
+        id: String,
+        forgotten: bool,
+    },
 }
 
 /// A group whose name is being changed.
@@ -115,6 +126,13 @@ pub(super) struct Cache {
     pub(super) waiting_ids: Vec<String>,
     /// No chat window is open, so all chats show (design section 23).
     pub(super) all_shown: bool,
+}
+
+impl Cache {
+    /// "Only open windows" as the list was built with it.
+    pub(super) fn only_open(&self) -> bool {
+        self.view.0
+    }
 }
 
 #[derive(Default)]
@@ -209,6 +227,8 @@ pub(super) struct DeckUi {
     /// The two parts of the window, and the page in the right one.
     pub(super) parts: parts::PartsUi,
     pub(super) page: super::page::PageUi,
+    /// The sub-sessions that are not in Fleet, and the page Sessions.
+    pub(super) family: super::family::FamilyUi,
     /// The text sizes of the two parts.
     pub(super) sizes: super::sizes::Sizes,
     /// The Tasks tab: the projects' task lists.
@@ -360,7 +380,8 @@ impl PluginWindow for DeckWindow {
             state.servers.tick(&shared.settings.servers, wake.clone());
             state.projects.tick(shared.settings.projects, wake);
             state.servers.cold.set(shared.settings.cold_ms());
-            refresh(&mut state, &to_host, shared.settings.cold_ms());
+            let times = (shared.settings.cold_ms(), shared.settings.only_open);
+            refresh(&mut state, &to_host, times);
             super::favorites::frame(&mut state, &mut shared.settings, &to_host);
             let settings = shared.settings.clone();
             let now = claude_sessions::now_ms();

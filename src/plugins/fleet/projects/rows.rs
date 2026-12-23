@@ -100,7 +100,12 @@ fn place(lines: &[Line], saved: &Saved) -> usize {
         .skip(1)
         .find_map(|group| header(&group.id))
         .or_else(|| {
-            let end = |line: &Line| matches!(line, Line::Cold(_) | Line::Add(_) | Line::Hidden(_));
+            let end = |line: &Line| {
+                matches!(
+                    line,
+                    Line::Forgotten(_) | Line::Cold(_) | Line::Add(_) | Line::Hidden(_)
+                )
+            };
             lines.iter().position(end)
         })
         .unwrap_or(lines.len())

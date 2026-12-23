@@ -289,7 +289,7 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
             state.projects.tick(settings.projects, Arc::new(|| {}));
             state.servers.cold.set(settings.cold_ms());
             let now = claude_sessions::now_ms();
-            reading::read(state, settings.cold_ms());
+            reading::read(state, settings.cold_ms(), settings.only_open);
             // Hidden, the setting is the order, unless the window has a
             // change it did not send yet.
             if !state.favorites.changed {

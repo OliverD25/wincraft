@@ -4,22 +4,24 @@
 //! scrolls on. Home and End go to the first and the last,
 //! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
 //! to the list. Left and Right go to the page beside it, and F5 reads the
-//! task lists again. Ctrl+1 and Ctrl+2 pick a page from anywhere in the
-//! window. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
-//! The Tasks page has keys of its own (`walk::keys`).
+//! task lists again. Ctrl+1, Ctrl+2 and Ctrl+3 pick a page from anywhere in
+//! the window. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list.
+//! The Tasks page and the page Sessions have keys of their own
+//! (`walk::keys`, `family::keys`).
 
 use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::family;
 use super::super::keys::{hide_pressed, step, Asked};
 use super::super::projects;
 use super::super::window::DeckUi;
-use super::{walk, Control, Page, PAGES};
+use super::{walk, Control, Page};
 
 /// How far a key scrolls, in points.
 pub(super) const LINE: f32 = 80.0;
-pub(super) const SCREEN: f32 = 400.0;
+pub(in crate::plugins::fleet) const SCREEN: f32 = 400.0;
 /// The window is made wider for the right part within this, in seconds.
 const COMES_S: f64 = 2.0;
 
@@ -49,29 +51,33 @@ pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
     page.scroll_to_control = true;
 }
 
-/// The mouse went down in the right part: the Tasks page takes the
-/// keyboard then, so its keys work right after a click.
+/// The mouse went down in the right part: a page with keys of its own
+/// takes the keyboard then, so its keys work right after a click.
 pub fn pressed(ui: &Ui, state: &mut DeckUi) {
-    if state.page.page == Page::Tasks && !state.page.focused {
+    if super::page_now(state) != Page::Stats && !state.page.focused {
         go(ui, state, true);
     }
 }
 
-/// Ctrl+1: the Stats page, and the keyboard goes to the list. Ctrl+2: the
-/// Tasks page gets the keyboard, and gives both back when it had it.
+/// Ctrl+1: the Stats page, and the keyboard goes to the list. Ctrl+2 and
+/// Ctrl+3: the Tasks or the Sessions page gets the keyboard, and gives both
+/// back when it had it. A page the chat does not have does nothing.
 pub fn turn_by_number(ui: &Ui, state: &mut DeckUi, page: Page) {
-    let has = state.page.shown && state.page.focused && state.page.page == Page::Tasks;
-    let to_tasks = page == Page::Tasks && !has;
-    super::turn_to(state, if to_tasks { Page::Tasks } else { Page::Stats });
+    if state.page.shown && !super::pages(state).any(|(there, ..)| there == page) {
+        return;
+    }
+    let has = state.page.shown && state.page.focused && state.page.page == page;
+    let to_page = page != Page::Stats && !has;
+    super::turn_to(state, if to_page { page } else { Page::Stats });
     if state.page.shown {
-        go(ui, state, to_tasks);
-    } else if to_tasks {
+        go(ui, state, to_page);
+    } else if to_page {
         state.page.coming = Some(ui.input(|i| i.time));
     }
     ui.ctx().request_repaint();
 }
 
-/// The right part shows. It takes the keyboard when Ctrl+2 asked for it a
+/// The right part shows. It takes the keyboard when Ctrl and a digit asked for it a
 /// moment ago.
 pub fn arrived(ui: &Ui, state: &mut DeckUi) {
     let now = ui.input(|i| i.time);
@@ -85,7 +91,9 @@ pub fn arrived(ui: &Ui, state: &mut DeckUi) {
 pub(super) fn turn(ui: &Ui, state: &mut DeckUi) -> bool {
     let pressed = |key: Key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
     let (left, right) = (pressed(Key::ArrowLeft), pressed(Key::ArrowRight));
-    let at = PAGES.iter().position(|(at, ..)| *at == state.page.page);
+    let pages: Vec<Page> = super::pages(state).map(|(page, ..)| page).collect();
+    let now = super::page_now(state);
+    let at = pages.iter().position(|page| *page == now);
     let Some(at) = at.filter(|_| left || right) else {
         return false;
     };
@@ -94,7 +102,7 @@ pub(super) fn turn(ui: &Ui, state: &mut DeckUi) -> bool {
     } else {
         Some(at + 1)
     };
-    let Some((page, ..)) = next.and_then(|at| PAGES.get(at)) else {
+    let Some(page) = next.and_then(|at| pages.get(at)) else {
         return false;
     };
     super::turn_to(state, *page);
@@ -124,6 +132,10 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
         return asked;
     }
     if turn(ui, state) {
+        return asked;
+    }
+    if super::page_now(state) == Page::Sessions {
+        family::keys::keys(ui, state, to_host);
         return asked;
     }
     if pressed(Key::F5) {

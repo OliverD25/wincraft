@@ -4,6 +4,7 @@
 //! hidden in the tray, the plugin's timer does it on the host thread
 //! (`tray_home`).
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use deck_engine::engine::Engine;
@@ -15,14 +16,15 @@ use crate::core::{animations, claude_windows};
 
 use super::data::Own;
 use super::demo;
+use super::family;
 use super::keep;
 use super::news;
 use super::store;
 use super::window::DeckUi;
 
 /// Builds the chats again from what was read last. `cold_ms` is the cold
-/// time ("Cold after").
-pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
+/// time ("Cold after"), `only_open` the setting "Only open windows".
+pub(super) fn read(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
     if demo::on() {
         return demo::read(state, cold_ms);
     }
@@ -43,7 +45,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
         },
         &mut Own::new(&mut state.servers, (now, cold_ms)),
     );
-    take(state, snapshot, engine(), now);
+    take(state, snapshot, engine(), (now, only_open));
 }
 
 /// Notes the read, and loads the user's arrangement on the first one.
@@ -58,10 +60,17 @@ pub(super) fn begin(state: &mut DeckUi) {
     }
 }
 
-fn take(state: &mut DeckUi, snapshot: Snapshot, engine: &Engine, now: u64) {
+fn take(state: &mut DeckUi, snapshot: Snapshot, engine: &Engine, (now, only_open): (u64, bool)) {
     state.chats = snapshot.chats;
     state.archived = snapshot.archived;
     state.saved = snapshot.saved;
+    let known = snapshot.known.iter().map(|known| &known.record);
+    state.family.started = known
+        .filter(|record| record.started)
+        .map(|record| record.id.to_string())
+        .collect();
+    state.family.attic = Arc::new(snapshot.attic);
+    family::leave_out(state, only_open);
     news::refresh(state, &snapshot.known, engine, now);
     let stats_open = state.news.tab == news::Tab::Stats;
     state.stats.tick(engine, stats_open);

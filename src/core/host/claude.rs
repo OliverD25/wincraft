@@ -125,7 +125,7 @@ pub(super) fn publish_chat_windows() {
         (windows, waits)
     });
     engine().watch_shown(
-        |chat| claude_windows::of(&windows, chat).is_some(),
+        |chat| claude_windows::of(&windows, chat).is_some() || claude_windows::is_row(chat.key()),
         claude_sessions::now_ms(),
         JOBS_WITHIN_MS,
     );

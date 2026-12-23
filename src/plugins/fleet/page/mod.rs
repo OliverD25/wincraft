@@ -44,6 +44,7 @@ use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
+use super::family;
 use super::keep;
 use super::marks;
 use super::model::{Chat, Mark};
@@ -87,12 +88,14 @@ pub(super) enum Page {
     #[default]
     Stats,
     Tasks,
+    Sessions,
 }
 
 /// The pages with their names and tooltips.
-const PAGES: [(Page, &str, &str); 2] = [
+const PAGES: [(Page, &str, &str); 3] = [
     (Page::Stats, words::STATS, words::STATS_TIP),
     (Page::Tasks, words::TASKS, words::TASKS_TIP),
+    (Page::Sessions, family::words::PAGE, family::words::PAGE_TIP),
 ];
 
 /// What the keyboard stops on in the right part.
@@ -170,7 +173,7 @@ impl PageUi {
 
     /// Takes the pick of the list, and what a server chat is called.
     fn follow(&mut self, picked: Option<&Pick>, server: Option<&super::servers::Target>, at: f64) {
-        let Some(Pick::Chat(id)) = picked else {
+        let Some(Pick::Chat(id) | Pick::Sub { id, .. }) = picked else {
             return;
         };
         if let Some(target) = server {
@@ -260,12 +263,17 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     );
     let below = Rect::from_min_max(pos2(full.left(), names.bottom()), full.max);
     let on_tasks = state.page.page == Page::Tasks;
+    let chat = shown_chat(state);
+    family::follow(state, chat.as_ref(), look);
+    if page_now(state) != Page::Sessions {
+        family::page_gone(state);
+    }
     if let Some(project) = walk::title(state).filter(|_| on_tasks) {
         title(ui, full, &project, None, look);
         names_of_pages(ui, names, state, look.tokens);
         return walk::show(ui, below, look, state, to_host);
     }
-    let Some(chat) = shown_chat(state) else {
+    let Some(chat) = chat else {
         state.page.controls.clear();
         let id = state.page.chat.as_ref();
         match state.page.away.as_ref().filter(|away| Some(&away.id) == id) {
@@ -281,6 +289,11 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         title(ui, full, &chat.title, Some(chat.mark), look);
         names_of_pages(ui, names, state, look.tokens);
         return walk::show(ui, below, look, state, to_host);
+    }
+    if page_now(state) == Page::Sessions {
+        title(ui, full, &chat.title, Some(chat.mark), look);
+        names_of_pages(ui, names, state, look.tokens);
+        return family::page::show(ui, below, look, state, to_host);
     }
     let view = view_of(ui, &chat, look, state, at);
     title(ui, full, &view.title, Some(view.mark), look);
@@ -298,17 +311,33 @@ fn clicked_chat(ui: &Ui, state: &DeckUi) -> bool {
     let chats = matches!(state.news.tab, Tab::Chats | Tab::Waits);
     let rows = state.parts.rows();
     chats
-        && matches!(state.selected, Some(Pick::Chat(_)))
+        && matches!(state.selected, Some(Pick::Chat(_) | Pick::Sub { .. }))
         && ui.input(|i| {
             i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|at| rows.contains(at))
         })
 }
 
-/// Turns to a page. The Stats page is about the picked chat, so a project
+/// The page that shows: Stats for a chat with no page Sessions, until a chat
+/// that has one is picked again.
+fn page_now(state: &DeckUi) -> Page {
+    match state.page.page {
+        Page::Sessions if !family::has_page(state) => Page::Stats,
+        page => page,
+    }
+}
+
+/// The pages of the picked chat, in the order of their names.
+fn pages(state: &DeckUi) -> impl Iterator<Item = (Page, &'static str, &'static str)> {
+    let sessions = family::has_page(state);
+    let there = move |page: Page| page != Page::Sessions || sessions;
+    PAGES.into_iter().filter(move |(page, ..)| there(*page))
+}
+
+/// Turns to a page. The other pages are about the picked chat, so a project
 /// opened on the Tasks tab is left then.
 fn turn_to(state: &mut DeckUi, page: Page) {
     state.page.page = page;
-    if page == Page::Stats && shown_chat(state).is_some() {
+    if page != Page::Tasks && shown_chat(state).is_some() {
         state.page.walk.follow_chat();
     }
 }
@@ -390,7 +419,8 @@ fn title(ui: &Ui, full: Rect, name: &str, mark: Option<Mark>, look: &Look) {
 }
 
 /// The strip with the names of the pages, as the tabs at the left. Tasks
-/// has the count of the project's ready tasks.
+/// has the count of the project's ready tasks, Sessions that of the
+/// sub-sessions that are not in Fleet.
 fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     let painter = ui.painter();
     painter.hline(
@@ -399,16 +429,23 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
         theme::line(ui.ctx(), tokens.border),
     );
     let ready = walk::ready(state);
+    let missing = family::missing(state);
+    let now = page_now(state);
     let mut x = strip.left() + NAMES_PAD;
-    for (at, name, tip) in PAGES {
-        let on = state.page.page == at;
+    for (at, name, tip) in pages(state) {
+        let on = now == at;
         let (font, colour) = if on {
             (theme::semibold(NAME), tokens.text_primary)
         } else {
             (theme::regular(NAME), tokens.text_secondary)
         };
         let words = painter.layout_job(text::job(name, font, colour, None));
-        let count = (at == Page::Tasks && ready > 0).then(|| ready.to_string());
+        let count = match at {
+            Page::Stats => 0,
+            Page::Tasks => ready,
+            Page::Sessions => missing,
+        };
+        let count = (count > 0).then(|| count.to_string());
         let badge = count.map(|count| Badge::lay(painter, &count, tokens));
         let more = badge.as_ref().map_or(0.0, |badge| BADGE_GAP + badge.width);
         let wide = words.size().x + more;
@@ -420,8 +457,9 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
             .tip(tip);
         if response.clicked() {
             turn_to(state, at);
-            // A click on Tasks gives it the keyboard, as one in the page.
-            state.page.focused = at == Page::Tasks;
+            // A click on a page with keys of its own gives it the keyboard,
+            // as one in the page.
+            state.page.focused = at != Page::Stats;
             ui.ctx().request_repaint();
         }
         if on {
