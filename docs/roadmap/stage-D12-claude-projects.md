@@ -19,6 +19,9 @@ waits. **Where this section and the older text below differ, this one counts.**
 - **On the row:** how old the copy is, in quiet words ("as of 8 minutes ago").
   An old copy is normal for a quiet project and is never shown as a fault.
 - **A click or `Enter`** opens the project or the thread in the Claude app.
+- **The look** is approved (2026-12-23, section 30 of
+  `design/claude-design/Fleet.dc.html`): a group "Claude Projects" at the end of
+  the list. Waiting threads do not count in the header or on "Waits for you".
 - **No pop-up cards and no sound for projects.** The state can be old, and the
   copy does not hold the question.
 - **When the copy cannot be read** (another version, missing fields), the row
@@ -180,8 +183,21 @@ than none. Then the creator decides again.
 6. **Private texts:** the same entry holds message texts (`body`) and session
    summaries. The reader must take only the named fields and drop the rest.
 7. **Icon and colour: not found.** The project's entry has no such field, and
-   neither do the open-windows file and the small key store. The project's name
-   is the title of its main session (`sessions[].title`).
+   neither do the open-windows file and the small key store.
+8. **Names (looked up again before the build).**
+   - The project's name stands only inside the title of its main session:
+     `Project coordinator ("<name>")`. That session has the tag
+     `hearth-overview`.
+   - A thread row has no title. The name is, in this order: `title` of its bound
+     session; `title` of a record in the main chat (`thread_started`,
+     `device_folder_thread`) for the same thread; the words of a link to the
+     thread that the main chat wrote (`[name](#cmsg_...)`); the first line of the
+     message that started it (`body`), cut.
+9. **What a waiting thread needs: not in the copy.** `post_turn_summary` belongs
+   to the main session only. So the thread's row says "Needs your answer" and
+   nothing more.
+10. An entry of the kind `chat_project` is an ordinary project of the chat app,
+    not one with threads. The beta leaves it out.
 
 The entry has a version (`v` 3.2) and `readAt` times per part (chat, threads,
 sessions). Fleet can show the oldest one as "as of".

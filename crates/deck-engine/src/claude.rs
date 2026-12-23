@@ -18,6 +18,7 @@ pub const AGENT: &str = "claude-code";
 const SESSIONS_FILE: &str = "fleet.sessions.json";
 
 mod adapter;
+pub mod app_projects;
 mod bell;
 mod card;
 mod hook;

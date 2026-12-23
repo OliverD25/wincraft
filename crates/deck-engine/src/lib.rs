@@ -24,6 +24,7 @@ pub mod host;
 pub mod json;
 pub mod list;
 pub mod snapshot;
+pub mod spaces;
 pub mod terminal;
 pub mod time;
 pub mod view;
