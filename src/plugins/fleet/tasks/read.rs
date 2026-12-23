@@ -4,11 +4,13 @@
 //! worktrees are named in `.git\worktrees\*\gitdir`. Of the main folder's
 //! and the worktrees' `docs\my-tasks.md`, the one with the highest
 //! `Next number:` is read (it goes up with every task added, while a fresh
-//! worktree checkout has a new time but old content); on a tie, the newest
-//! file. A file
-//! is parsed again only when its modification time changed.
+//! worktree checkout has a new time but old content). On a tie the main
+//! folder's and those of worktrees with an open chat come first, then the
+//! newest file: a helper's worktree is made and thrown away while the user
+//! ticks steps, and their ticks must not go with it. A file is parsed again
+//! only when its modification time changed.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
@@ -85,6 +87,8 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
     let mut repos: BTreeMap<String, PathBuf> = BTreeMap::new();
     let mut of_folder: HashMap<String, Option<PathBuf>> = HashMap::new();
     let mut chats: HashMap<String, (u64, String, String)> = HashMap::new();
+    let mut looked: HashSet<&str> = HashSet::new();
+    let mut in_use: HashSet<String> = HashSet::new();
     for session in sessions {
         let folders = [&session.lineage.cwd, &session.lineage.origin_cwd];
         let mut repo_of_chat = None;
@@ -94,6 +98,9 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
                 .or_insert_with(|| project_of(Path::new(folder)))
                 .clone();
             if let Some(repo) = repo {
+                if !session.archived && looked.insert(folder) {
+                    in_use.extend(checkout_of(Path::new(folder)).map(|at| key(&at)));
+                }
                 repos.entry(key(&repo)).or_insert_with(|| repo.clone());
                 repo_of_chat.get_or_insert(repo);
             }
@@ -115,7 +122,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
     let mut projects: Vec<Project> = repos
         .into_iter()
         .filter_map(|(at, repo)| {
-            let (file, modified) = best_copy(&repo)?;
+            let (file, modified) = best_copy(&repo, &in_use)?;
             let listed = tasks_of(&file, modified, cache)?;
             Some(Project {
                 name: name_of(&repo),
@@ -161,19 +168,22 @@ pub fn repo_root(folder: &Path) -> Option<PathBuf> {
     if text.is_empty() {
         return None;
     }
-    let mut at = Some(PathBuf::from(text.trim_end_matches('\\')));
-    for _ in 0..UP {
-        let here = at?;
-        let git = here.join(".git");
-        if git.is_dir() {
-            return Some(here);
-        }
-        if git.is_file() {
-            return Some(main_of_worktree(&here, &git).unwrap_or(here));
-        }
-        at = here.parent().map(Path::to_path_buf);
+    let here = checkout_of(Path::new(text.trim_end_matches('\\')))?;
+    let git = here.join(".git");
+    if git.is_dir() {
+        return Some(here);
     }
-    None
+    Some(main_of_worktree(&here, &git).unwrap_or(here))
+}
+
+/// The main folder or the worktree `folder` is in: the nearest folder up
+/// with a `.git`.
+fn checkout_of(folder: &Path) -> Option<PathBuf> {
+    folder
+        .ancestors()
+        .take(UP)
+        .find(|here| here.join(".git").exists())
+        .map(Path::to_path_buf)
 }
 
 fn main_of_worktree(here: &Path, git: &Path) -> Option<PathBuf> {
@@ -204,17 +214,20 @@ pub fn worktrees(repo: &Path) -> Vec<PathBuf> {
 }
 
 /// The `docs\my-tasks.md` of the main folder and its worktrees with the
-/// highest `Next number:` (none counts as 0); on a tie, the newest file.
-pub fn best_copy(repo: &Path) -> Option<(PathBuf, SystemTime)> {
+/// highest `Next number:` (none counts as 0). On a tie, the main folder and
+/// the worktrees `in_use` (by `key`) come before the others, then the newest
+/// file.
+pub fn best_copy(repo: &Path, in_use: &HashSet<String>) -> Option<(PathBuf, SystemTime)> {
     std::iter::once(repo.to_path_buf())
         .chain(worktrees(repo))
         .filter_map(|folder| {
             let file = folder.join(FILE);
             let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
-            Some((next_number_of(&file), modified, file))
+            let used = folder == repo || in_use.contains(&key(&folder));
+            Some(((next_number_of(&file), used, modified), file))
         })
-        .max_by_key(|(next, modified, _)| (*next, *modified))
-        .map(|(_, modified, file)| (file, modified))
+        .max_by_key(|(rank, _)| *rank)
+        .map(|((_, _, modified), file)| (file, modified))
 }
 
 /// The `Next number:` of a file, from its first lines only.

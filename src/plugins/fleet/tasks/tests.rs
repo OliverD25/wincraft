@@ -103,6 +103,24 @@ fn the_highest_next_number_wins_over_a_newer_file() {
 }
 
 #[test]
+fn on_a_tie_a_helpers_worktree_does_not_take_the_list() {
+    let (main, inside, beside) = repo("helper");
+    let file = |folder: &Path| folder.join("docs").join("my-tasks.md");
+    for (folder, age) in [(&main, 300), (&inside, 200), (&beside, 10)] {
+        write(&file(folder), "Next number: 9\n### 8. A task\n");
+        set_time(&file(folder), age);
+    }
+    // The chat works in one worktree; the other, newer one has none.
+    let chat = session("s1", &inside.join("src"), 5, false);
+    let projects = read::read(&[chat], &[], &mut Cache::default());
+    assert_eq!(projects[0].file, file(&inside));
+    // An archived chat does not count, and with no chat it is the main one.
+    let archived = session("s1", &beside, 5, true);
+    let projects = read::read(&[archived], &[], &mut Cache::default());
+    assert_eq!(projects[0].file, file(&main));
+}
+
+#[test]
 fn equal_next_numbers_take_the_newer_file() {
     let (main, inside, _) = repo("tie");
     let file = |folder: &Path| folder.join("docs").join("my-tasks.md");
@@ -110,7 +128,10 @@ fn equal_next_numbers_take_the_newer_file() {
     write(&file(&inside), "Next number: 9\n### 8. Worktree copy\n");
     set_time(&file(&main), 300);
     set_time(&file(&inside), 10);
-    let sessions = [session("s1", &main, 5, false)];
+    let sessions = [
+        session("s1", &main, 5, false),
+        session("s2", &inside, 4, false),
+    ];
     let projects = read::read(&sessions, &[], &mut Cache::default());
     assert_eq!(projects[0].file, file(&inside));
 }
@@ -135,7 +156,11 @@ fn with_no_next_number_the_newest_copy_wins() {
     set_time(&file(&main), 300);
     set_time(&file(&inside), 100);
     set_time(&file(&beside), 200);
-    let sessions = [session("s1", &main, 5, false)];
+    let sessions = [
+        session("s1", &main, 5, false),
+        session("s2", &inside, 4, false),
+        session("s3", &beside, 3, false),
+    ];
     let projects = read::read(&sessions, &[], &mut Cache::default());
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].file, file(&inside));
