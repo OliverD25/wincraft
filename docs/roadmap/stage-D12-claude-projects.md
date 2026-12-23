@@ -4,7 +4,43 @@ Planned 2026-12-23 on the creator's word, after a Q&A. A Claude Project is a
 workspace in the Claude app: one main chat (the coordinator) and threads, the
 separate jobs it starts.
 
-## The creator's decisions (2026-12-23)
+## What is built now: a small beta (decided 2026-12-23, in the evening)
+
+The creator tried projects for a day and does not use them fully yet: only one
+family of projects stays there, and new sessions are not added. Claude Projects
+are a beta themselves. So Fleet gets a small beta, and the rest of this plan
+waits. **Where this section and the older text below differ, this one counts.**
+
+- **A switch** in Fleet's settings: "Claude Projects (beta)". It is off for
+  everyone who did not turn it on (principle 1). Off means that Fleet does not
+  read the copy at all.
+- **In the list:** one row per project, with the project icon and a "beta" mark.
+  Under it stand only the threads that work or wait for the user.
+- **On the row:** how old the copy is, in quiet words ("as of 8 minutes ago").
+  An old copy is normal for a quiet project and is never shown as a fault.
+- **A click or `Enter`** opens the project or the thread in the Claude app.
+- **No pop-up cards and no sound for projects.** The state can be old, and the
+  copy does not hold the question.
+- **When the copy cannot be read** (another version, missing fields), the row
+  says "Fleet cannot read Claude Projects now". All other chats work as before.
+- **A thread that runs on this PC** is not shown twice, once Fleet can tell that
+  both are the same.
+
+Because nothing pops up, a late state does little harm. So the test with the
+project windows closed is not needed for the beta and was stopped.
+
+**Later, only when the creator says that projects became useful:**
+
+- pop-up cards for waiting threads, and the richer question blocks;
+- threads of the last day, "N older", and the switch for the threads per project;
+- the closed-window test, which must come before any pop-up card.
+
+What to do first on that day: run the test of step 1 again on the new version
+of the app (its version number `v`, the fields, the link, the hooks, the official
+docs), compare it with the results below, and propose the next version. Nothing
+checks for this by itself; the creator says when.
+
+## The creator's first decisions (2026-12-23, earlier the same day)
 
 - **Look:** a project is a row in the chat list, its threads stand under it.
 - **Icon:** a project has an icon of its own before its name, so it is seen at
@@ -134,10 +170,13 @@ than none. Then the creator decides again.
    log and table files, Snappy, and the part of the V8 format the entry uses.
    The app can replace a file between listing and opening it: read again then.
    Some fields are missing at times (`status_bucket` while a session runs).
-5. **Link: found in the app's code, not tried yet.**
-   `claude://code/project/<chan>?thread=<cmsg>`; without `?thread=` it opens the
-   project. `claude://claude.ai/code/project/...` does the same. The app can
-   switch it off from its server, so the web link stays as the fallback.
+5. **Link: works for the project.** `claude://code/project/<chan>?thread=<cmsg>`
+   was opened once on 2026-12-23. In under 2 seconds the Claude app came to the
+   front and showed the project. It used a window that was already open and
+   replaced what that window showed. If the thread itself opened was not
+   checked. Without `?thread=` the link opens the project (from the app's code).
+   The app can switch the link off from its server, so the web link stays as the
+   fallback.
 6. **Private texts:** the same entry holds message texts (`body`) and session
    summaries. The reader must take only the named fields and drop the rest.
 7. **Icon and colour: not found.** The project's entry has no such field, and
@@ -148,6 +187,9 @@ The entry has a version (`v` 3.2) and `readAt` times per part (chat, threads,
 sessions). Fleet can show the oldest one as "as of".
 
 ## Step 2: the design
+
+Only the small beta is drawn now: the row, its threads, the icon, the "beta"
+mark, the "as of" words, the row that cannot be read, and the switch.
 
 The session "WinCraft-Fleet (fork) - Tasks&Design" draws the rows, in dark and
 light, for a window of about 1463 x 1598 px, after the test.
