@@ -24,9 +24,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t120"></a>
 ### 120. Update both apps, then try the new Fleet (about 10 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: steps 1 to 6 are done, steps 7 to 14 are open.
+- **State:** Ready to test. Checked 2026-12-24: steps 1 to 12 are done, steps 13 and 14 are open.
 - **You do:** update both apps, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats**, the chat numbers and your Claude Projects in the list.
-- **Next:** Part B, step 7
+- **Next:** Part D, step 13
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
 **Steps**
@@ -47,23 +47,23 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [x] 6. Press `Ctrl+2`, open this task and click the small speech bubble at the right of a step.
    You see: a green tick, and the chat opens. Press `Ctrl+V` there. You see: a line with "task 120" and the
    step. Write a remark behind it, or delete the line.
-- [ ] 7. In Fleet, open this task on the page **Tasks**. Hold the left mouse button on the first word of a step,
+- [x] 7. In Fleet, open this task on the page **Tasks**. Hold the left mouse button on the first word of a step,
    move the mouse to the end of its sentence, and let go. You see: the words are marked in colour, as in a web page.
    Press `Ctrl+C`. Click into any chat's text box and press `Ctrl+V`. You see: the same words. Delete them there.
-- [ ] 8. Look at the chat list. You see: no branch names, and "Idle" or "Asks you" starts the second line of a row.
+- [x] 8. Look at the chat list. You see: no branch names, and "Idle" or "Asks you" starts the second line of a row.
    Press `Ctrl+1` and click the branch under the status at the right. You see: a green tick and "Copied".
 
 **Part C. Fleet is the only chat list**
 
-- [ ] 9. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
+- [x] 9. In Fleet right-click a chat with no number, pick **Give a Quick access number**, then a free number.
    You see: the number at the chat.
-- [ ] 10. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
-- [ ] 11. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
+- [x] 10. Go to another window. Press `` Win+` ``, then that number. You see: this chat opens.
+- [x] 11. Right-click Fleet's tray icon and pick **Quit Fleet**. Then press `Win+Alt+X`. You see: Fleet
    starts, and WinCraft shows no list of its own.
 
 **Part D. Claude Projects in the list (beta)**
 
-- [ ] 12. Right-click Fleet's tray icon and click **Settings…**. Click **Chats** at the left, and under
+- [x] 12. Right-click Fleet's tray icon and click **Settings…**. Click **Chats** at the left, and under
    **Claude Code** turn on **Claude Projects (beta)**. You see: within about 10 seconds a new group
    **Claude Projects** near the end of Fleet's list, with your project and a box before its name.
 - [ ] 13. Click the project's row. You see: the Claude app comes to the front and shows this project.
