@@ -85,6 +85,8 @@ pub(super) enum Pick {
     Cold,
     /// The "Add a chat…" line.
     Add,
+    /// A project of the Claude app or a thread of one (`projects`).
+    Space(String),
 }
 
 /// A group whose name is being changed.
@@ -106,6 +108,7 @@ pub(super) struct Cache {
     /// The agent the filter lets through.
     agent: Option<String>,
     favorites: Vec<String>,
+    projects: Option<Arc<deck_engine::spaces::Spaces>>,
     pub(super) lines: Arc<Vec<Line>>,
     pub(super) counts: Vec<(Mark, usize)>,
     pub(super) waiting: usize,
@@ -189,6 +192,8 @@ pub(super) struct DeckUi {
     pub(super) tip_sent: Option<Option<(usize, usize)>>,
     /// The homelab servers; dropping it stops reading them.
     pub(super) servers: Deck,
+    /// The projects of the Claude app; dropping it stops the reading.
+    pub(super) projects: super::projects::Projects,
     /// The News tab.
     pub(super) news: news::NewsUi,
     /// The Stats tab and the token bars.
@@ -352,7 +357,8 @@ impl PluginWindow for DeckWindow {
             reveal::on_window_frame(ui.ctx(), &mut state, &to_host);
             let repaint = ui.ctx().clone();
             let wake = Arc::new(move || repaint.request_repaint_of(viewport_id()));
-            state.servers.tick(&shared.settings.servers, wake);
+            state.servers.tick(&shared.settings.servers, wake.clone());
+            state.projects.tick(shared.settings.projects, wake);
             state.servers.cold.set(shared.settings.cold_ms());
             refresh(&mut state, &to_host, shared.settings.cold_ms());
             super::favorites::frame(&mut state, &mut shared.settings, &to_host);

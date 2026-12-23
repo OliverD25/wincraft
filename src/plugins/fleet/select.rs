@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use egui::Key;
 
 use super::model::{Chat, Line, Mark};
+use super::projects::{pick_of, GROUP_ID};
 use super::window::Pick;
 
 /// The digit keys 0 to 9, so the position in the list is the digit.
@@ -47,7 +48,8 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
                 (c.chat.since.unwrap_or(u64::MAX), c.chat.mark.rank()),
                 Pick::Chat(c.chat.id.to_string()),
             )),
-            Line::Group(g) if g.folded && waits(g.roll) => Some((
+            // The state of a project can be old: it calls nobody.
+            Line::Group(g) if g.folded && waits(g.roll) && g.key != GROUP_ID => Some((
                 (g.roll_since.unwrap_or(u64::MAX), g.roll.rank()),
                 Pick::Group(g.key.clone()),
             )),
@@ -62,6 +64,7 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
             (Line::Chat(c), Pick::Chat(id)) => &c.chat.id == id,
             (Line::Group(g), Pick::Group(id)) => &g.key == id,
             (Line::Cold(_), Pick::Cold) => true,
+            (Line::Space(space), Pick::Space(_)) => pick_of(space).as_ref() == Some(pick),
             _ => false,
         })
     };

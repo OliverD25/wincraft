@@ -22,6 +22,7 @@ use egui::{Key, Ui};
 
 use super::keys::Asked;
 use super::model::{self, Line, View};
+use super::projects;
 use super::window::{DeckUi, Pick};
 use super::Settings;
 
@@ -158,7 +159,13 @@ pub(super) fn lines(state: &mut DeckUi, settings: &Settings, now: u64) -> Arc<Ve
                     || agents.names.hits(chat, &needle))
         };
         let filtered = filter_where(&all, &wanted, &state.saved, now);
-        let lines = Arc::new(filtered.lines);
+        let (mut lines, mut counts) = (filtered.lines, (filtered.matched, filtered.total));
+        if let Some(found) = projects::shown(state, settings) {
+            let (matched, total) =
+                projects::rows::add(&mut lines, &state.saved, &found, Some(&needle));
+            counts = (counts.0 + matched, counts.1 + total);
+        }
+        let lines = Arc::new(lines);
         if text_changed {
             if let Some(first) = matches(&lines).into_iter().next() {
                 state.selected = Some(first);
@@ -169,8 +176,8 @@ pub(super) fn lines(state: &mut DeckUi, settings: &Settings, now: u64) -> Arc<Ve
             source,
             needle,
             lines,
-            matched: filtered.matched,
-            total: filtered.total,
+            matched: counts.0,
+            total: counts.1,
         });
     }
     state
@@ -188,6 +195,7 @@ pub fn matches(lines: &[Line]) -> Vec<Pick> {
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => {
                 Some(Pick::Chat(chat.chat.id.to_string()))
             }
+            Line::Space(space) => projects::pick_of(space),
             _ => None,
         })
         .collect()

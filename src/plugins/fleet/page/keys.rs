@@ -12,6 +12,7 @@ use egui::{Key, Ui};
 use crate::core::ui_bridge::HostChannel;
 
 use super::super::keys::{hide_pressed, step, Asked};
+use super::super::projects;
 use super::super::window::DeckUi;
 use super::{walk, Control, Page, PAGES};
 
@@ -101,6 +102,9 @@ pub(super) fn turn(ui: &Ui, state: &mut DeckUi) -> bool {
 }
 
 pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Asked {
+    if projects::page::is_on(state) {
+        return projects::page::keys(ui, state);
+    }
     let pressed = |key: Key| ui.input(|i| i.key_pressed(key));
     let on_tasks = state.page.page == Page::Tasks;
     if pressed(Key::Escape) && !on_tasks {

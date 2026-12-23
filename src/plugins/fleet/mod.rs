@@ -54,6 +54,7 @@ mod open_app;
 mod page;
 mod parts;
 mod place;
+mod projects;
 mod quick;
 mod quick_number;
 mod quick_view;
@@ -240,6 +241,8 @@ pub struct Settings {
     pub tasks_sort: tasks::sort::Sort,
     /// The favorite chats in their order.
     pub favorites: Vec<String>,
+    /// The Claude app's projects show in the list.
+    pub projects: bool,
 }
 
 impl Default for Settings {
@@ -279,6 +282,7 @@ impl Default for Settings {
             hidden: tasks::hide::Hidden::default(),
             tasks_sort: tasks::sort::Sort::default(),
             favorites: Vec::new(),
+            projects: false,
         }
     }
 }
@@ -363,6 +367,7 @@ impl Settings {
             ),
             tasks_sort: tasks::sort::Sort::read(settings),
             favorites: favorites::read(settings),
+            projects: flag(projects::KEY, defaults.projects),
         }
     }
 }
@@ -575,6 +580,7 @@ impl WinCraftPlugin for Fleet {
         });
         // The macro above has no room for one more.
         defaults[RIGHT_KEY] = Value::Bool(true);
+        defaults[projects::KEY] = Value::Bool(false);
         defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
         defaults[sizes::LIST_KEY] = Value::from(sizes::LIST_START);
         defaults[sizes::PAGE_KEY] = Value::from(sizes::PAGE_START);

@@ -24,6 +24,7 @@ fn selected(deck: &Deck) -> String {
         Some(Pick::Group(id)) => format!("group {id}"),
         Some(Pick::Cold) => "cold".into(),
         Some(Pick::Add) => "add".into(),
+        Some(Pick::Space(id)) => format!("space {id}"),
         None => "none".into(),
     }
 }

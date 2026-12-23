@@ -439,3 +439,80 @@ pub(super) fn paint(file: &Path, scale: f32, mut deck: Deck) {
     deck.frame(Vec::new());
     deck.screen.canvas.as_ref().expect("a canvas").save(file);
 }
+
+/// The Claude app's projects in the list, to look at next to section 30 of
+/// `design/claude-design/Fleet.dc.html`.
+#[test]
+#[ignore]
+fn projects_pictures() {
+    use deck_engine::spaces::Spaces;
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let pick = |key: &str| Pick::Space(key.to_string());
+    let picture = |name: &str, mode, size: [f32; 2], found: Option<Spaces>, picked| {
+        as_app(&crate::FLEET, || {
+            let mut deck = deck("parts", mode, Some(size));
+            deck.settings.projects = true;
+            let found = found.unwrap_or_else(|| demo::spaces(deck.now));
+            deck.state.projects.found = Some(Arc::new(found));
+            deck.state.selected = picked;
+            deck.state.scroll_to_selected = true;
+            // The rows alone are for a close look.
+            let scale = if size[0] < 800.0 { 2.0 } else { 1.0 };
+            let file = format!("target/shots/projects/{name}-{}.png", word(mode));
+            let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+            paint(&file, scale, deck);
+        });
+    };
+    let (window, list) = ([1463.0, 1598.0], [360.0, 860.0]);
+    let thread = Some(pick("garden/photo"));
+    picture("thread", dark, window, None, thread);
+    picture("project", light, window, None, Some(pick("garden")));
+    picture("rows", light, list, None, None);
+    let broken = Spaces::Unreadable("a test".into());
+    picture("unreadable", dark, list, Some(broken), None);
+    let empty = Spaces::Found(Vec::new());
+    picture("empty", light, list, Some(empty), None);
+    as_app(&crate::FLEET, || projects_switch(dark));
+}
+
+/// The switch on the settings page, with the row of the hook under it.
+fn projects_switch(mode: ThemeChoice) {
+    use crate::core::traits::{FieldKind, WinCraftPlugin};
+    use crate::core::ui_bridge::FieldInfo;
+    use crate::plugins::fleet::projects;
+    use crate::ui::widgets::{field, text};
+    let plugin = crate::plugins::fleet::Fleet::new();
+    let info = |key: &str, label: &str, help: &str, kind: FieldKind| FieldInfo {
+        key: key.to_string(),
+        label: label.to_string(),
+        help: help.to_string(),
+        kind,
+        value: serde_json::Value::Bool(false),
+        group: None,
+        sketches: &[],
+        greyed: false,
+    };
+    let fixed = plugin.settings_fields().into_iter();
+    let own = fixed.filter(|field| field.key == projects::KEY);
+    let mut fields: Vec<FieldInfo> = own.map(|f| info(f.key, f.label, f.help, f.kind)).collect();
+    let hook = plugin.dynamic_fields().remove(0);
+    fields.push(info(&hook.key, &hook.label, &hook.help, hook.kind));
+    let mut screen = Screen::sized(mode, egui::vec2(620.0, 260.0));
+    screen.canvas = Some(Canvas::new(1.0));
+    let fill = screen.tokens().window_bg;
+    let mut draw = |ui: &mut egui::Ui| {
+        let frame = egui::Frame::NONE.fill(fill).inner_margin(20.0);
+        egui::CentralPanel::default().frame(frame).show(ui, |ui| {
+            text::group_header(ui, "Claude Code");
+            for info in &fields {
+                field::show(ui, info);
+            }
+        });
+    };
+    screen.settle(&mut draw);
+    screen.canvas.iter_mut().for_each(|canvas| canvas.on = true);
+    screen.frame(Vec::new(), &mut draw);
+    let name = "target/shots/projects/switch.png";
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+    screen.canvas.as_ref().expect("a canvas").save(&file);
+}

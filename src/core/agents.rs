@@ -165,6 +165,15 @@ fn codex_places() -> codex::Places {
     }
 }
 
+/// The Claude desktop app's folder of data. None in a test: it never reads
+/// the user's.
+pub fn app_folder() -> Option<PathBuf> {
+    if cfg!(test) {
+        return None;
+    }
+    std::env::var_os("APPDATA").map(|roaming| PathBuf::from(roaming).join("Claude"))
+}
+
 fn places() -> Places {
     let folder = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let home = folder("USERPROFILE").map(|home| home.join(".claude"));

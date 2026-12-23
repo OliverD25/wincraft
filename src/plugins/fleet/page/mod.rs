@@ -18,9 +18,9 @@
 //! - `select`: marking text with the mouse, to copy it.
 //! - `keys`: the keyboard while the right part has it.
 
-mod buttons;
+pub(super) mod buttons;
 pub(super) mod keys;
-mod lines;
+pub(super) mod lines;
 mod numbers;
 mod rows;
 pub(super) mod select;
@@ -47,6 +47,7 @@ use super::marks;
 use super::model::{Chat, Mark};
 use super::news::draw::Badge;
 use super::news::Tab;
+use super::projects;
 use super::rows::Look;
 use super::scale::Tips;
 use super::window::{DeckUi, Pick};
@@ -232,6 +233,12 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     ui.painter().rect_filled(full, 0.0, look.tokens.window_bg);
     let at = ui.input(|i| i.time);
     state.page.at = at;
+    if projects::page::follow(state) {
+        if !projects::page::show(ui, look, state) {
+            middle(ui, full, words::PICK, look.tokens);
+        }
+        return;
+    }
     let target = state.selected.as_ref();
     let target = target.and_then(|pick| state.servers.target(pick));
     let before = state.page.chat.clone();

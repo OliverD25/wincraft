@@ -111,6 +111,11 @@ pub fn section_beside(
 
 /// "Today    41.2M · about $38".
 pub fn pair(ui: &mut Ui, label: &str, value: &str, tokens: &Tokens) {
+    pair_in(ui, label, value, tokens.text_primary, tokens);
+}
+
+/// The same with the value in a colour of its own.
+pub fn pair_in(ui: &mut Ui, label: &str, value: &str, colour: Color32, tokens: &Tokens) {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
     let painter = ui.painter();
     let font = theme::regular(SIZE);
@@ -122,7 +127,7 @@ pub fn pair(ui: &mut Ui, label: &str, value: &str, tokens: &Tokens) {
         LABEL - 8.0,
     );
     let room = rect.width() - LABEL;
-    let shown = cut(painter, value, font, tokens.text_primary, room);
+    let shown = cut(painter, value, font, colour, room);
     let top = |galley: &Galley| rect.center().y - galley.size().y / 2.0;
     let elided = shown.elided;
     select::text(painter, pos2(rect.left(), top(&label)), label);

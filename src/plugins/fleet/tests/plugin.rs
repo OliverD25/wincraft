@@ -123,6 +123,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Old projects shown",
             "Hidden tasks",
             "Favorite chats",
+            "Claude Projects (beta)",
         ]
     );
     let defaults = deck.default_settings();
@@ -151,6 +152,7 @@ fn the_row_fields_sit_under_view() {
         );
         let group = match field.key {
             "servers" => Some("Homelab"),
+            "claude_projects" => Some("Claude Code"),
             _ => row.then_some("View"),
         };
         assert_eq!(deck.settings_group(field.key), group, "{}", field.key);

@@ -16,6 +16,7 @@ mod agent;
 mod chats;
 mod numbers;
 mod projects;
+mod spaces;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -33,6 +34,8 @@ use super::stats::RowShares;
 use super::store;
 use super::window::{DeckUi, Pick};
 use super::Fleet;
+
+pub(super) use spaces::spaces;
 
 pub(super) const FLAG: &str = "--fleet-demo=";
 /// The window of a scene that shows only the list, in points.

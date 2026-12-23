@@ -53,6 +53,7 @@ fn dump(into: &mut String, list: &[Line]) {
             Line::Cold(c) => writeln!(into, "cold {} | {:?} | open {}", c.chats, c.days, c.open),
             Line::Hidden(h) => writeln!(into, "hidden {h:?}"),
             Line::Add(a) => writeln!(into, "add {} | open {}", a.chats, a.open),
+            Line::Space(space) => writeln!(into, "space {space:?}"),
         }
         .unwrap();
     }

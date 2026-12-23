@@ -21,6 +21,7 @@ use super::model::Line;
 use super::news;
 use super::page;
 use super::place::{self, Place};
+use super::projects;
 use super::rows::Look;
 use super::scale;
 use super::sizes::{self, Part};
@@ -268,6 +269,10 @@ pub(super) fn keys(
         return Asked::default();
     }
     let page = keys::page_asked(ui, state, menu_was_open);
+    if page.is_some() && !mini && projects::page::is_on(state) {
+        // A project has no Stats page and no Tasks page.
+        return Asked::default();
+    }
     if let Some(page) = page.filter(|_| !mini) {
         page::keys::turn_by_number(ui, state, page);
         return Asked::default();

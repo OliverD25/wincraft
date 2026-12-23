@@ -80,6 +80,8 @@ pub enum Line {
     Cold(ColdLine),
     Hidden(HiddenLine),
     Add(super::listed::AddLine),
+    /// A row of the group of spaces. `lines` makes none: the app adds them.
+    Space(super::spaces::SpaceLine),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

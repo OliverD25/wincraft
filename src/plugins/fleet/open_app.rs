@@ -206,6 +206,19 @@ fn open_in_app(id: &str, title: &str) {
 /// Opens the chat through the app's link; `failed` words the notice when
 /// Windows could not open it.
 fn open_in_app_or(id: &str, title: &str, failed: fn(&str) -> String) {
+    open_once(title, failed, |finished| {
+        agents::show_chat_then(id, finished)
+    });
+}
+
+/// Runs `show`, which opens the title's chat or project in the app and
+/// calls what it gets when it is done; not while the same one is being
+/// opened. False from `show` says `failed` in a notice.
+pub(super) fn open_once(
+    title: &str,
+    failed: fn(&str) -> String,
+    show: impl FnOnce(Box<dyn FnOnce() + Send>) -> bool,
+) {
     let allowed = OPENING
         .lock()
         .map(|mut opening| opening.begin(title, Instant::now()))
@@ -215,11 +228,11 @@ fn open_in_app_or(id: &str, title: &str, failed: fn(&str) -> String) {
         return;
     }
     let name = title.to_string();
-    let shown = agents::show_chat_then(id, move || {
+    let shown = show(Box::new(move || {
         if let Ok(mut opening) = OPENING.lock() {
             opening.end(&name, Instant::now());
         }
-    });
+    }));
     if !shown {
         say(failed(title.trim()));
     }

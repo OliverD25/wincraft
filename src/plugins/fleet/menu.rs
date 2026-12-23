@@ -16,6 +16,8 @@ use super::side_menu;
 use super::store::Colour;
 
 pub const OPEN: &str = "Open the chat";
+/// A project of the Claude app, or its thread.
+pub const OPEN_IN_APP: &str = "Open in the Claude app";
 pub const SHOW_IN_APP: &str = "Show in the Claude app";
 /// A server chat's menu only: a chat of this PC is a favorite instead.
 pub const PIN: &str = "Pin to the top";
@@ -61,6 +63,7 @@ pub const UNGROUP: &str = "Ungroup (chats go back to their folder)";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Item {
     Open,
+    OpenInApp,
     ShowInApp,
     /// "Add to favorites" (true) or "Remove from favorites".
     Favorite(bool),
@@ -402,6 +405,7 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                 );
                 Some((row, Choice::Open))
             }
+            Item::OpenInApp => Some(plain(ui, OPEN_IN_APP, "Enter", Choice::Open)),
             Item::ShowInApp => Some(plain(ui, SHOW_IN_APP, "Ctrl+Enter", Choice::ShowInApp)),
             Item::Favorite(true) => {
                 Some(plain(ui, super::favorites::ADD, "", Choice::Favorite(true)))

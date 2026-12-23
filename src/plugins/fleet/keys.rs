@@ -33,6 +33,7 @@ use super::model::{Fold, Line};
 use super::note;
 use super::open_app;
 use super::page::Page;
+use super::projects;
 use super::select::NUMBER_KEYS;
 use super::servers;
 use super::window::{DeckUi, Pick};
@@ -162,6 +163,7 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
             Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.to_string())),
             Line::Cold(_) => Some(Pick::Cold),
             Line::Add(_) => Some(Pick::Add),
+            Line::Space(space) => projects::pick_of(space),
             Line::Hidden(_) => None,
         })
         .collect()
@@ -335,11 +337,12 @@ pub fn keys(
                 state.add_open = !state.add_open;
             }
         }
+        Pick::Space(key) => projects::pressed(state, &key, (pressed.enter, pressed.copy)),
         Pick::Group(id) => {
             if pressed.enter || pressed.space {
                 edit::fold_group(&mut state.saved, &id);
             }
-            if pressed.rename {
+            if pressed.rename && id != projects::GROUP_ID {
                 let name = state.saved.groups.iter().find(|g| g.id == id);
                 if let Some(name) = name.map(|g| g.name.clone()) {
                     start_rename(state, &id, &name);
@@ -434,8 +437,8 @@ fn move_picked(lines: &[Line], state: &mut DeckUi, up: bool) {
                 edit::place_chat(&mut state.saved, &key, &spot);
             }
         }
-        Some(Pick::Group(id)) => edit::step_group(&mut state.saved, &id, up),
-        Some(Pick::Cold | Pick::Add) | None => {}
+        Some(Pick::Group(id)) => projects::step_group(state, &id, up),
+        Some(Pick::Cold | Pick::Add | Pick::Space(_)) | None => {}
     }
     state.scroll_to_selected = true;
 }
