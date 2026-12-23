@@ -10,6 +10,7 @@ use egui::{Color32, CursorIcon, Galley, Id, Painter, Pos2, Rect, Sense, Stroke, 
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::super::super::scale::{self, Tips};
 use super::super::super::tasks::steps::{self, Piece, Step};
 
 /// How a text is drawn: its size, the height of its lines, its colour and
@@ -94,11 +95,12 @@ impl Laid {
         }
         // Only the links take clicks: a click beside them picks the step.
         let over = ui.input(|i| i.pointer.latest_pos())?;
+        let over = scale::from_window(ui, over);
         let url = self.link_at(over, rect)?;
         let response = ui
             .interact(rect, id, Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(&url);
+            .tip(&url);
         response.clicked().then_some(url)
     }
 

@@ -20,6 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
 use super::by_agent::{self, Agents};
 use super::header::{self, Click};
 use super::quick_view;
+use super::scale::Tips;
 use super::window::DeckUi;
 use super::{Settings, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
 
@@ -229,11 +230,7 @@ fn rows(
     picked = quick_view::entry(ui, settings, below).or(picked);
     if let Some(offer) = fleet_app {
         ui.separator();
-        if ui
-            .button(offer.label())
-            .on_hover_text(offer.hint())
-            .clicked()
-        {
+        if ui.button(offer.label()).tip(offer.hint()).clicked() {
             picked = Some(Pick::FleetApp);
         }
     }

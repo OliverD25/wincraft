@@ -10,6 +10,8 @@ use egui::{
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::super::super::scale::Tips;
+use super::super::super::sizes;
 use super::super::super::tasks::progress::Stand;
 use super::super::super::tasks::steps::{Piece, Step};
 use super::super::buttons::{Button, Kind};
@@ -188,10 +190,10 @@ pub(super) fn through(
     let clicked = response.clicked();
     match &step.proof {
         Some(proof) if *stand == Stand::Agent => {
-            response.on_hover_text(proof);
+            response.tip(proof);
         }
         _ if elided => {
-            response.on_hover_text(pieces::plain(&step.words));
+            response.tip(pieces::plain(&step.words));
         }
         _ => {}
     }
@@ -452,6 +454,7 @@ pub(super) fn framed(
     if tick_box(ui, at, boxed, id(ui, step, "box"), tokens).clicked() && !noting {
         act = Some(box_act(step, stand));
     }
+    sizes::framed(ui, rect);
     if walk.arrives(&Stop::Step(step.key.clone())) {
         ui.scroll_to_rect(rect.expand(8.0), None);
     }

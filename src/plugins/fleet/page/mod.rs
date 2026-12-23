@@ -43,7 +43,7 @@ use crate::ui::widgets::text;
 use super::keep;
 use super::marks;
 use super::model::{Chat, Mark};
-use super::news::draw::{Badge, TABS};
+use super::news::draw::Badge;
 use super::news::Tab;
 use super::rows::Look;
 use super::window::{DeckUi, Pick};
@@ -219,7 +219,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     let before = state.page.chat.clone();
     state.page.follow(state.selected.as_ref(), target, at);
     let another = state.page.chat != before && state.news.tab != Tab::Tasks;
-    if another || clicked_chat(ui, full, state) {
+    if another || clicked_chat(ui, state) {
         state.page.walk.follow_chat();
     }
     let names = Rect::from_min_size(
@@ -261,14 +261,15 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     }
 }
 
-/// A click in the list on the chat that is picked already. `full`: the
-/// right part, right of the list.
-fn clicked_chat(ui: &Ui, full: Rect, state: &DeckUi) -> bool {
+/// A click in the list on the chat that is picked already.
+fn clicked_chat(ui: &Ui, state: &DeckUi) -> bool {
     let chats = matches!(state.news.tab, Tab::Chats | Tab::Waits);
-    let in_list = |at: egui::Pos2| at.x < full.left() && at.y > full.top() + TABS;
+    let rows = state.parts.rows();
     chats
         && matches!(state.selected, Some(Pick::Chat(_)))
-        && ui.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(in_list))
+        && ui.input(|i| {
+            i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|at| rows.contains(at))
+        })
 }
 
 /// Turns to a page. The Stats page is about the picked chat, so a project
@@ -436,7 +437,7 @@ fn stats(
     let scroll = |ui: &mut Ui, rect: Rect, name: &str, add: &mut dyn FnMut(&mut Ui)| {
         let mut part = ui.new_child(UiBuilder::new().id_salt(name).max_rect(rect));
         part.set_clip_rect(rect.intersect(ui.clip_rect()));
-        ScrollArea::vertical()
+        let shown = ScrollArea::vertical()
             .id_salt((name, &chat))
             .auto_shrink(false)
             .show(&mut part, |ui| {
@@ -446,6 +447,7 @@ fn stats(
                 }
                 add(ui);
             });
+        super::sizes::scrolled(&part, shown);
     };
     let mut act = None;
     if below.width() >= BESIDE {

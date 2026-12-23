@@ -25,6 +25,8 @@ use crate::plugins::fleet::sections;
 use crate::plugins::fleet::window::{DeckUi, Pick};
 use crate::ui::widgets::text;
 
+use super::super::scale::Tips;
+use super::super::sizes;
 use super::jobs::text as job_text;
 use super::view::{self, ServerLine, Shape};
 use super::{group_name, terminal};
@@ -167,9 +169,7 @@ pub fn draw_rows(
                         title: server.clone(),
                     },
                 ));
-                if selected && std::mem::take(&mut state.scroll_to_selected) {
-                    ui.scroll_to_rect(rect, None);
-                }
+                sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
                 let response = ui
                     .interact(rect, id, Sense::click())
                     .on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -186,7 +186,7 @@ pub fn draw_rows(
                     state.selected = Some(super::server_pick(server));
                     open_card(state, server);
                 }
-                response.on_hover_ui(|ui| server_hover(ui, host, &words));
+                response.tip_ui(|ui| server_hover(ui, host, &words));
             }
             ServerLine::Chat { chat, server, .. } => {
                 let pick = Pick::Chat(chat.id.to_string());
@@ -199,9 +199,7 @@ pub fn draw_rows(
                         title: chat.title.clone(),
                     },
                 ));
-                if selected && std::mem::take(&mut state.scroll_to_selected) {
-                    ui.scroll_to_rect(rect, None);
-                }
+                sizes::picked(ui, rect, selected, &mut state.scroll_to_selected);
                 let response = row(ui, &painter, (rect, id), line, look, state, selected);
                 if response.clicked() {
                     state.selected = Some(pick);
@@ -232,7 +230,7 @@ pub(super) fn rest_hover(
             // A click opens a terminal, so the panel must not say "No open
             // window"; the window number is never used for a server chat.
             chat.window = Some(0.into());
-            hover::show(ui.ctx(), row, ui.clip_rect(), &chat, look, None);
+            hover::show(ui, row, ui.clip_rect(), &chat, look, None);
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -345,7 +343,7 @@ fn chat_menu(
 ) {
     let window = state.window;
     let saved = &mut state.saved;
-    egui::Popup::context_menu(response).show(|ui| {
+    super::super::scale::context_menu(response, |ui| {
         let item = |ui: &mut Ui, label: &str, keys: &str| {
             let mut button = egui::Button::new(label);
             if !keys.is_empty() {

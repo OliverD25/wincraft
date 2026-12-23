@@ -118,7 +118,9 @@ pub(super) fn show(
     let ended = open.ended(walk.marked);
     settle_keys(&open, ended.is_some(), shown.chat, walk);
     let tokens = face.tokens;
-    let mut act = links(ui, &open, shown, face, walk);
+    // In a scope: they take one line or more, and the ids of what follows
+    // must not change with that.
+    let mut act = ui.scope(|ui| links(ui, &open, shown, face, walk)).inner;
     ui.add_space(6.0);
     let font = theme::semibold(TITLE);
     let line = (TITLE_LINE, 3);
@@ -237,8 +239,15 @@ fn links(ui: &mut Ui, open: &Opened, shown: &Shown, face: &Face, walk: &mut Walk
         let second = line(ui);
         (second.center().y, second.left())
     };
-    let last = right.len() - 1;
+    let mut y = y;
     for (index, (words, stop)) in right.into_iter().enumerate() {
+        if index > 0 && x + wide(words) > first.right() + 0.5 {
+            // Not even a line of their own has room for all of them.
+            let next = line(ui);
+            (y, x) = (next.center().y, next.left());
+        } else if index > 0 {
+            put(ui, " \u{b7} ", x - gap + 4.0, y);
+        }
         let response = buttons::link(ui, (pos2(x, y), false), words, grey, ids[index]);
         if let Some(stop) = &stop {
             mark(ui, response.rect, stop, face, walk);
@@ -250,11 +259,7 @@ fn links(ui: &mut Ui, open: &Opened, shown: &Shown, face: &Face, walk: &mut Walk
                 None => Act::Next(true),
             });
         }
-        let end = x + wide(words);
-        if index < last {
-            put(ui, " \u{b7} ", end + 4.0, y);
-        }
-        x = end + gap;
+        x += wide(words) + gap;
     }
     act
 }

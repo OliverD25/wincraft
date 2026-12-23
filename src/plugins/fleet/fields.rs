@@ -69,6 +69,24 @@ fn all() -> Vec<SettingField> {
             kind: FieldKind::Choice(&[parts::ONE_CLICK, parts::DOUBLE_CLICK]),
         },
         SettingField {
+            key: sizes::LIST_KEY,
+            label: sizes::LIST_LABEL,
+            help: sizes::LIST_HELP,
+            kind: FieldKind::Number {
+                min: sizes::LEAST as f64,
+                max: sizes::MOST as f64,
+            },
+        },
+        SettingField {
+            key: sizes::PAGE_KEY,
+            label: sizes::PAGE_LABEL,
+            help: sizes::PAGE_HELP,
+            kind: FieldKind::Number {
+                min: sizes::LEAST as f64,
+                max: sizes::MOST as f64,
+            },
+        },
+        SettingField {
             key: ONLY_OPEN_KEY,
             label: "Only open windows",
             help: "List only the chats that have a window open.",

@@ -17,6 +17,7 @@ use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::DeckUi;
 use crate::ui::widgets::text;
 
+use super::super::scale::Tips;
 use super::split::{self, Hue};
 use super::view::{self, Bar};
 use super::Spans;
@@ -27,6 +28,8 @@ const SMALL: f32 = 12.0;
 const BUTTON_H: f32 = 24.0;
 const BUTTON_PAD: f32 = 10.0;
 const SECTION: f32 = 28.0;
+/// A name has this much room, or what stands at its right gets shorter.
+const LEAST_NAME: f32 = 48.0;
 const BAR_ROW: f32 = 32.0;
 const BAR_H: f32 = 6.0;
 const COLUMNS_H: f32 = 56.0;
@@ -56,7 +59,7 @@ fn put(painter: &Painter, at: egui::Pos2, galley: Arc<Galley>) -> f32 {
 /// One frame of the Stats tab.
 pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
     let tokens = look.tokens;
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             ui.add_space(PAD - 4.0);
@@ -137,6 +140,7 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel)
             );
             ui.add_space(BOTTOM);
         });
+    super::super::sizes::scrolled(ui, shown);
 }
 
 /// The Today and 7 days buttons.
@@ -232,14 +236,18 @@ fn bar_row(ui: &mut Ui, bar: &Bar, tokens: &Tokens) -> bool {
     }
     let left = area.left() + PAD;
     let right = area.right() - PAD;
-    let share = painter.layout_job(text::job(
-        &bar.share,
-        theme::regular(SMALL),
-        tokens.text_secondary,
-        None,
-    ));
-    let share_w = share.size().x;
-    put(&painter, pos2(right - share_w, area.top() + 4.0), share);
+    let share = |words: &str| {
+        let font = theme::regular(SMALL);
+        painter.layout_job(text::job(words, font, tokens.text_secondary, None))
+    };
+    let mut side = share(&bar.share);
+    if right - left - side.size().x - 8.0 < LEAST_NAME {
+        // Too narrow for its text size: the percent alone.
+        let percent = bar.share.rsplit(" \u{b7} ").next();
+        side = share(percent.unwrap_or(&bar.share));
+    }
+    let share_w = side.size().x;
+    put(&painter, pos2(right - share_w, area.top() + 4.0), side);
     let name = one_line(
         &painter,
         &bar.name,
@@ -278,7 +286,7 @@ fn bar_row(ui: &mut Ui, bar: &Bar, tokens: &Tokens) -> bool {
         }
     }
     let clicked = response.clicked();
-    response.on_hover_text(&bar.tip);
+    response.tip(&bar.tip);
     clicked
 }
 
@@ -328,7 +336,7 @@ fn columns(
             ui.id().with(("cd-stats-col", at, values.len())),
             Sense::hover(),
         )
-        .on_hover_text(format!(
+        .tip(format!(
             "{}: {}",
             name(at),
             view::percent(values[at], whole)
@@ -432,6 +440,6 @@ fn models(ui: &mut Ui, bars: &[Bar], hues: &[(String, Hue)], tokens: &Tokens) {
             name,
         );
         ui.interact(row, ui.id().with(("cd-stats-model", at)), Sense::hover())
-            .on_hover_text(&bar.tip);
+            .tip(&bar.tip);
     }
 }

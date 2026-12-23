@@ -5,6 +5,7 @@
 
 use egui::{Color32, RichText, Ui};
 
+use super::super::scale::Tips;
 use super::approval::{Approval, DENY, RISKY_LINE};
 use super::card::OTHER_EMPTY;
 use super::form::{Done, Form};
@@ -92,7 +93,7 @@ fn question(
         };
         let wide = ui.available_width() >= MEANING_WIDTH;
         let response = match option.more() {
-            Some(more) if !wide => response.on_hover_text(more),
+            Some(more) if !wide => response.tip(more),
             _ => response,
         };
         if response.clicked() {

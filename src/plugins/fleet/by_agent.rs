@@ -17,6 +17,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::model::{Chat, ChatLine};
+use super::scale::Tips;
 
 /// The heading of the filter in the quick settings menu.
 pub const TITLE: &str = "Chats of";
@@ -159,7 +160,7 @@ pub fn line(ui: &Ui, rect: Rect, agents: &mut Agents, tokens: &Tokens) -> Rect {
     let strip = Rect::from_min_size(rect.min, vec2(rect.width(), HEIGHT));
     let response = ui
         .interact(strip, ui.id().with("cd-only-agent"), Sense::click())
-        .on_hover_text(format!("{SHOW_ALL} (Ctrl+,)"));
+        .tip(format!("{SHOW_ALL} (Ctrl+,)"));
     let painter = ui.painter_at(strip);
     painter.rect_filled(strip, 0.0, tokens.panel_bg);
     painter.hline(

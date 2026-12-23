@@ -7,6 +7,7 @@ use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::super::super::sizes;
 use super::super::super::tasks::steps::Choice;
 use super::super::buttons::{Button, Kind};
 use super::super::lines;
@@ -175,8 +176,11 @@ pub(super) fn card(ui: &mut Ui, end: &End, face: &Face, walk: &mut WalkUi) -> Op
         });
     });
     let rect = shown.response.rect;
-    if walk.at == Some(Stop::End) && walk.arrives(&Stop::End) {
-        ui.scroll_to_rect(rect.expand2(vec2(0.0, 32.0)), None);
+    if walk.at == Some(Stop::End) {
+        sizes::framed(ui, rect);
+        if walk.arrives(&Stop::End) {
+            ui.scroll_to_rect(rect.expand2(vec2(0.0, 32.0)), None);
+        }
     }
     ui.add_space(8.0);
     super::small(ui, &end.after, tokens);

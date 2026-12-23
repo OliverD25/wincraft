@@ -89,6 +89,10 @@ fn run(
         options,
         Box::new(move |cc| {
             to_ui.attach(cc.egui_ctx.clone());
+            // They would make every window larger at once. Fleet has a size for
+            // each of its parts instead.
+            cc.egui_ctx
+                .options_mut(|options| options.zoom_with_keyboard = false);
             theme::install_fonts(&cc.egui_ctx);
             theme::apply(&cc.egui_ctx, snapshot.theme, snapshot.mode);
             let palette_hwnd = report_palette_window(cc, &to_host);

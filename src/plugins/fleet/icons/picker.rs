@@ -22,6 +22,8 @@ use crate::ui::reveal::Immediate;
 use crate::ui::widgets::button::{self, Kind};
 
 use super::super::rows::{cut, put};
+use super::super::scale::{self, Tips};
+use super::super::sizes::Part;
 use super::super::window::DeckUi;
 use super::{clean, draw, set_chat, set_group, COLUMNS, GRID, REMOVE};
 
@@ -281,6 +283,7 @@ fn place(outer: Rect, size: egui::Vec2, monitor: Option<egui::Vec2>, mini: bool)
 
 /// Shows the window while one is open, and applies how it ended.
 pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool) {
+    let factor = state.sizes.factor(Part::List);
     let Some(picker) = state.icon_picker.as_mut() else {
         return;
     };
@@ -288,7 +291,7 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
         return;
     };
     let monitor = ctx.input(|i| i.viewport().monitor_size);
-    let size = vec2(WIDTH, height());
+    let size = (vec2(WIDTH, height()) * factor).ceil();
     let builder = egui::ViewportBuilder::default()
         .with_title(&*TITLE)
         .with_decorations(false)
@@ -302,7 +305,10 @@ pub fn show(ctx: &egui::Context, state: &mut DeckUi, tokens: &Tokens, mini: bool
     let tokens = *tokens;
     let (outcome, focused) = ctx.show_viewport_immediate(id, builder, |ui, _class| {
         let (events, focused) = ui.input(|i| (i.events.clone(), i.focused));
-        let (mut outcome, field) = body(ui, picker, &tokens, focused);
+        let (mut outcome, field) = scale::window(ui, "fleet-icon", factor, |ui| {
+            let (outcome, field) = body(ui, picker, &tokens, focused);
+            (outcome, scale::in_window(ui, field))
+        });
         for event in &events {
             outcome = outcome.or(picker.event(event));
         }
@@ -354,7 +360,7 @@ fn body(
     tokens: &Tokens,
     keyboard: bool,
 ) -> (Option<Outcome>, Rect) {
-    let full = ui.ctx().content_rect();
+    let full = ui.max_rect();
     let painter = ui.painter().clone();
     painter.rect(
         full,
@@ -383,7 +389,7 @@ fn body(
     let response = ui
         .interact(close, ui.id().with("cd-icon-close"), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text(CLOSE_TIP);
+        .tip(CLOSE_TIP);
     if response.hovered() {
         painter.rect_filled(close, 4.0, tokens.hover_bg);
     }

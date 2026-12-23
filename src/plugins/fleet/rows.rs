@@ -56,6 +56,9 @@ const SMALLEST_TAG: f32 = 24.0;
 /// In a row with less room than this for the chat's own name, the agent's
 /// name is left out.
 const SMALLEST_NAME: f32 = 90.0;
+/// In a list too narrow for its text size the count of jobs, the ring and
+/// then the time go before the name gets less than this.
+const LEAST_NAME: f32 = 40.0;
 const STAND_IN_OPACITY: f32 = 0.6;
 const DOT: f32 = 8.0;
 /// The drop line: 2 px, 12 px in from the left and 10 px from the right.
@@ -308,24 +311,34 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     let chat = &line.chat;
     let middle = row.top() + TEXT_MIDDLE;
     let mut right = row.right() - PAD_RIGHT;
-    if settings.time && !line.stand_in {
-        let time = galley(
-            painter,
-            &time_label(chat.since, look.now),
-            SMALL,
-            tokens.text_secondary,
-        );
-        right -= time.size().x;
-        put(painter, right, middle, time);
-        right -= PART_GAP;
+    let time = (settings.time && !line.stand_in).then(|| {
+        let time = time_label(chat.since, look.now);
+        galley(painter, &time, SMALL, tokens.text_secondary)
+    });
+    let beside = |time: &Arc<Galley>| right - time.size().x - PART_GAP;
+    let time = time.filter(|time| beside(time) >= left + LEAST_NAME);
+    let timed = time.is_some();
+    if let Some(time) = time {
+        let after = beside(&time);
+        put(painter, after + PART_GAP, middle, time);
+        right = after;
+    }
+    let mut jobs = (settings.jobs && chat.jobs > 0)
+        .then(|| galley(painter, &jobs_label(chat.jobs), SMALL, tokens.info));
+    let least = |jobs: &Option<Arc<Galley>>| {
+        let jobs = jobs.as_ref().map_or(0.0, |jobs| jobs.size().x + PART_GAP);
+        left + LEAST_NAME + jobs
+    };
+    if right < least(&jobs) {
+        jobs = None;
     }
     if !line.stand_in {
         let edge = row.right() - PAD_RIGHT;
         right = context::in_row(
             painter,
-            right,
+            (right, least(&jobs)),
             edge,
-            settings.time,
+            timed,
             middle,
             chat.context,
             tokens,
@@ -350,9 +363,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             fixed.push(name);
         }
     }
-    if settings.jobs && chat.jobs > 0 {
-        fixed.push(galley(painter, &jobs_label(chat.jobs), SMALL, tokens.info));
-    }
+    fixed.extend(jobs);
     let roll = match line.fold {
         Fold::Folded(forks) if !line.stand_in => Some(galley(
             painter,

@@ -6,6 +6,7 @@ use std::sync::Arc;
 use egui::text::TextWrapping;
 use egui::{pos2, vec2, Color32, CornerRadius, FontId, Galley, Painter, Rect, Response, Sense, Ui};
 
+use super::super::scale::Tips;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
@@ -130,7 +131,7 @@ pub fn pair(ui: &mut Ui, label: &str, value: &str, tokens: &Tokens) {
         Color32::PLACEHOLDER,
     );
     if elided {
-        response.on_hover_text(value);
+        response.tip(value);
     }
 }
 

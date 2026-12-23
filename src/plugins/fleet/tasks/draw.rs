@@ -19,6 +19,8 @@ use crate::ui::widgets::text;
 use super::super::news::draw::chevron;
 use super::super::page::{self, walk};
 use super::super::rows::Look;
+use super::super::scale::Tips;
+use super::super::sizes;
 use super::super::window::{empty_words, DeckUi};
 use super::draw_old;
 use super::hide::{Group, Hidden};
@@ -80,7 +82,7 @@ pub(in crate::plugins::fleet) fn show(
     state.tasks.picks = picks(&views, &shown);
     sort::row(ui, tokens, &mut state.tasks.sort, to_host);
     let mut act = None;
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -92,6 +94,7 @@ pub(in crate::plugins::fleet) fn show(
             }
             ui.add_space(BOTTOM);
         });
+    sizes::scrolled(ui, shown);
     if let Some(act) = act {
         perform(state, act, &views, to_host);
     }
@@ -225,7 +228,7 @@ fn draw_line(
             );
             project_line(&painter, rect, view, folded, tokens);
             response
-                .on_hover_text(project.file.display().to_string())
+                .tip(project.file.display().to_string())
                 .clicked()
                 .then(|| Act::Fold(project.path.clone()))
         }
@@ -246,7 +249,7 @@ fn draw_line(
             let side = side(state, project, task);
             task_line(&painter, rect, task, &side, tokens);
             let response = match task.state.as_deref() {
-                Some(words) => response.on_hover_text(format!("State: {words}")),
+                Some(words) => response.tip(format!("State: {words}")),
                 None => response,
             };
             response
@@ -262,9 +265,12 @@ pub(super) fn clickable(
     pick: &Pick,
     state: &mut DeckUi,
 ) -> egui::Response {
-    if selected(state, pick) && std::mem::take(&mut state.tasks.scroll_to_selected) {
-        ui.scroll_to_rect(rect, None);
-    }
+    sizes::picked(
+        ui,
+        rect,
+        selected(state, pick),
+        &mut state.tasks.scroll_to_selected,
+    );
     let response = ui
         .interact(
             rect,
@@ -454,9 +460,12 @@ pub(super) fn ring(ui: &Ui, response: &egui::Response, on: bool, tokens: &Tokens
 }
 
 pub(super) fn scroll(ui: &Ui, response: &egui::Response, pick: &Pick, state: &mut DeckUi) {
-    if selected(state, pick) && std::mem::take(&mut state.tasks.scroll_to_selected) {
-        ui.scroll_to_rect(response.rect, None);
-    }
+    sizes::picked(
+        ui,
+        response.rect,
+        selected(state, pick),
+        &mut state.tasks.scroll_to_selected,
+    );
 }
 
 /// What Enter or Space does on a pick, for the keys.

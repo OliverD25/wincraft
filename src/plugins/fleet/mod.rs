@@ -60,10 +60,12 @@ mod quick_view;
 mod reading;
 mod reveal;
 mod rows;
+mod scale;
 mod sections;
 mod select;
 mod servers;
 mod side_menu;
+mod sizes;
 mod stats;
 mod status;
 mod store;
@@ -214,6 +216,9 @@ pub struct Settings {
     pub double_click: bool,
     /// The list's width beside it, in points.
     pub list_width: u32,
+    /// The text sizes of the list and of the page beside it, in percent.
+    pub list_text: u32,
+    pub page_text: u32,
     /// The ssh names of the servers to read; empty is off.
     pub servers: Vec<String>,
     /// More folders the Tasks tab looks through ("Task folders").
@@ -256,6 +261,8 @@ impl Default for Settings {
             right_part: true,
             double_click: false,
             list_width: parts::LIST,
+            list_text: sizes::LIST_START,
+            page_text: sizes::PAGE_START,
             servers: Vec::new(),
             task_folders: Vec::new(),
             hidden: tasks::hide::Hidden::default(),
@@ -323,6 +330,8 @@ impl Settings {
             double_click: settings.get(CLICKS_KEY).and_then(Value::as_str)
                 == Some(parts::DOUBLE_CLICK),
             list_width: parts::read_width(settings.get(LIST_WIDTH_KEY)),
+            list_text: sizes::read(settings, sizes::Part::List),
+            page_text: sizes::read(settings, sizes::Part::Page),
             mini: flag(MINI_KEY, defaults.mini) || demo::view() == Some(demo::View::Mini),
             servers: servers::parse_servers(
                 settings
@@ -556,6 +565,8 @@ impl WinCraftPlugin for Fleet {
         // The macro above has no room for one more.
         defaults[RIGHT_KEY] = Value::Bool(true);
         defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
+        defaults[sizes::LIST_KEY] = Value::from(sizes::LIST_START);
+        defaults[sizes::PAGE_KEY] = Value::from(sizes::PAGE_START);
         if is_the_app() {
             defaults[BUTTON_KEY] = Value::Bool(true);
         }

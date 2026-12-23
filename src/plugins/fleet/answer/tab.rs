@@ -39,7 +39,7 @@ pub fn show(
             .any(|line| matches!(line, Line::Chat(c) if held.shows(&c.chat.id)))
     };
     let mut typing = false;
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             let mut menu_found = false;
@@ -79,6 +79,7 @@ pub fn show(
                 state.menu_for = None;
             }
         });
+    super::super::sizes::scrolled(ui, shown);
     state.answer_typing = typing;
     true
 }

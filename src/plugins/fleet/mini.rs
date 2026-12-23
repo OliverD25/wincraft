@@ -29,6 +29,8 @@ use super::no_windows;
 use super::open_app::open_chat;
 use super::parts;
 use super::rows::Look;
+use super::scale::{self, Tips};
+use super::sizes::{self, Part};
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
 
@@ -134,6 +136,13 @@ pub fn size(items: &[Item], wide: bool) -> egui::Vec2 {
     vec2(width(wide), (TOP + 2.0 * PAD + marks).min(TALLEST))
 }
 
+/// The window's size for a column of `size`, drawn `factor` times its
+/// design size. It never grows taller than the largest column.
+pub fn window(size: egui::Vec2, factor: f32) -> egui::Vec2 {
+    let tall = (size.y * factor).min(TALLEST.max(size.y));
+    vec2((size.x * factor).ceil(), tall.ceil())
+}
+
 /// Where a mark's top-left corner is in its cell: in the middle, or at the
 /// left of the mark and its emoji, which sit together in the middle.
 pub fn mark_at(cell: Rect, wide: bool) -> egui::Pos2 {
@@ -154,8 +163,27 @@ pub fn icon_at(cell: Rect) -> egui::Pos2 {
     )
 }
 
-/// One frame of the column. True when the button asks for the full list.
+/// One frame of the column, at the list's text size. True when the button
+/// asks for the full list.
 pub(super) fn show(
+    ui: &mut Ui,
+    lines: &[Line],
+    look: &Look,
+    state: &mut DeckUi,
+    to_host: &HostChannel,
+) -> bool {
+    let parts = [(Part::List, ui.max_rect())];
+    state.sizes.agree(look.settings);
+    sizes::input(ui, state, &parts);
+    let factor = state.sizes.factor(Part::List);
+    let full = scale::show(ui, Part::List.name(), parts[0].1, factor, |ui| {
+        column(ui, lines, look, state, to_host)
+    });
+    sizes::after(ui, state, &parts, look.tokens, to_host);
+    full
+}
+
+fn column(
     ui: &mut Ui,
     lines: &[Line],
     look: &Look,
@@ -174,7 +202,7 @@ pub(super) fn show(
     let back = ui
         .interact(button, ui.id().with("cd-mini-full"), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text(FULL_TIP);
+        .tip(FULL_TIP);
     let painter = ui.painter_at(full);
     let icon = pos2(
         middle - brand::ICON / 2.0,
@@ -208,7 +236,7 @@ pub(super) fn show(
     let column = Rect::from_min_max(pos2(full.left(), badge.bottom()), full.max);
     let mut resting: Option<(Rect, &Chat, &Slot)> = None;
     let mut column_ui = ui.new_child(egui::UiBuilder::new().max_rect(column));
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
         .auto_shrink(false)
         .show(&mut column_ui, |ui| {
@@ -237,9 +265,7 @@ pub(super) fn show(
                         if wide {
                             icon_draw::at(&painter, icon_at(cell), &line.icon, tokens);
                         }
-                        if selected && std::mem::take(&mut state.scroll_to_selected) {
-                            ui.scroll_to_rect(cell, None);
-                        }
+                        sizes::picked(ui, cell, selected, &mut state.scroll_to_selected);
                         if response.clicked() {
                             state.selected = Some(pick);
                         }
@@ -263,7 +289,7 @@ pub(super) fn show(
                         let id = ui.id().with(("cd-mini-g", &group.key));
                         let response = ui
                             .interact(cell, id, Sense::hover())
-                            .on_hover_text(format!("{} \u{b7} {} chats", group.name, group.chats));
+                            .tip(format!("{} \u{b7} {} chats", group.name, group.chats));
                         paint_cell(&painter, cell, false, response.hovered(), tokens);
                         mark(&painter, mark_at(cell, wide), group.roll, look);
                         if let Some(emoji) = group.icon.as_deref().filter(|_| wide) {
@@ -274,11 +300,12 @@ pub(super) fn show(
                 }
             }
         });
+    sizes::scrolled(&column_ui, shown);
     let resting = resting.filter(|_| ui.ctx().input(|i| i.pointer.has_pointer()));
     if let Some((cell, chat, icon)) = resting {
         let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
         if still >= hover::DELAY {
-            panel(ui.ctx(), cell, (chat, icon), look, &mut state.mini_hover);
+            panel(ui, cell, (chat, icon), look, &mut state.mini_hover);
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -347,13 +374,9 @@ static HOVER_TITLE: Name = Name::new(|app| app.list_words("Fleet chat"));
 /// column is too narrow to hold it. It never takes the mouse or the
 /// keyboard, and it goes when the mouse leaves the mark. It is made hidden
 /// and shown once it has drawn (`reveal`), so it never shows white first.
-fn panel(
-    ctx: &egui::Context,
-    cell: Rect,
-    (chat, icon): (&Chat, &Slot),
-    look: &Look,
-    reveal: &mut Immediate,
-) {
+fn panel(ui: &Ui, cell: Rect, (chat, icon): (&Chat, &Slot), look: &Look, reveal: &mut Immediate) {
+    let ctx = ui.ctx();
+    let factor = scale::factor(ui);
     let Some(outer) = ctx.input(|i| i.viewport().outer_rect) else {
         return;
     };
@@ -361,6 +384,7 @@ fn panel(
     let size = hover::layout(&painter, chat, look, hover::OWN_WIDTH, None)
         .with_icon(&painter, icon)
         .size;
+    let size = (size * factor).ceil();
     let monitor = ctx.input(|i| i.viewport().monitor_size);
     let right_room = monitor.is_none_or(|m| outer.right() + GAP + size.x <= m.x);
     let left = if right_room {
@@ -377,27 +401,30 @@ fn panel(
         .with_resizable(false)
         .with_mouse_passthrough(true)
         .with_window_level(egui::WindowLevel::AlwaysOnTop)
-        .with_position(pos2(left, outer.top() + cell.top()))
+        .with_position(pos2(left, outer.top() + scale::in_window(ui, cell).top()))
         .with_inner_size(size);
     let tokens = *look.tokens;
     let settings = look.settings.clone();
     let (now, clock) = (look.now, look.clock);
     let id = egui::ViewportId::from_hash_of("wincraft-fleet-mini-hover");
-    ctx.show_viewport_immediate(id, builder, |ui, _class| {
-        let look = Look {
-            tokens: &tokens,
-            settings: &settings,
-            now,
-            clock,
-            shares: &Default::default(),
-            find: "",
-            agents: &Default::default(),
-        };
-        let rect = ui.ctx().content_rect();
-        let painter = ui.painter().clone();
-        let laid =
-            hover::layout(&painter, chat, &look, hover::OWN_WIDTH, None).with_icon(&painter, icon);
-        hover::paint(&painter, rect, 0, laid, chat, &look);
+    scale::with_pixels(ctx, scale::natural(ctx), || {
+        ctx.show_viewport_immediate(id, builder, |ui, _class| {
+            let look = Look {
+                tokens: &tokens,
+                settings: &settings,
+                now,
+                clock,
+                shares: &Default::default(),
+                find: "",
+                agents: &Default::default(),
+            };
+            scale::window(ui, "fleet-mini-hover", factor, |ui| {
+                let painter = ui.painter().clone();
+                let laid = hover::layout(&painter, chat, &look, hover::OWN_WIDTH, None)
+                    .with_icon(&painter, icon);
+                hover::paint(&painter, ui.max_rect(), 0, laid, chat, &look);
+            });
+        })
     });
     reveal.after_call(ctx, id, &HOVER_TITLE, SW_SHOWNA);
 }

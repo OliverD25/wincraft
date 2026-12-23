@@ -12,11 +12,12 @@
 //! itself, and the list's widget gives the keyboard up when the menu opens.
 
 use crate::core::app::app;
-use egui::{FocusDirection, Id, Key, Pos2, Response, SetOpenCommand, Ui};
+use egui::{FocusDirection, Id, Key, Pos2, Rect, Response, SetOpenCommand, Ui};
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
 use super::menu::{self, Choice, Context, Item};
+use super::scale;
 
 fn first_row_id() -> Id {
     Id::new("fleet-menu-first-row")
@@ -38,16 +39,16 @@ pub fn popup(
     let mut chosen = None;
     // Only a pick closes the menu: a submenu shown under its row opens
     // and folds with a click (`side_menu`).
-    egui::Popup::menu(response)
+    let popup = egui::Popup::menu(response)
         .open_memory(open.then_some(SetOpenCommand::Bool(true)))
         .at_position(at)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            chosen = menu::show(ui, items, context);
-            if chosen.is_some() {
-                ui.close();
-            }
-        });
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    scale::menu(popup, response.layer_id, Rect::from_pos(at), |ui| {
+        chosen = menu::show(ui, items, context);
+        if chosen.is_some() {
+            ui.close();
+        }
+    });
     chosen
 }
 

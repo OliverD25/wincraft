@@ -15,6 +15,7 @@ use crate::core::ui_bridge::{HostChannel, HostRequest};
 use crate::ui::widgets::button::{self, Kind};
 use crate::ui::widgets::text;
 
+use super::super::scale::{self, Tips};
 use super::read::key;
 use super::View;
 
@@ -167,25 +168,30 @@ pub(super) fn row(ui: &mut Ui, tokens: &Tokens, current: &mut Sort, to_host: &Ho
         Layout::right_to_left(Align::Center),
         |ui| {
             ui.add_space(PAD);
-            let button = button::small(ui, current.label(), Kind::Secondary)
-                .on_hover_text(current.explain());
+            let button = button::small(ui, current.label(), Kind::Secondary).tip(current.explain());
             text::caption(ui, PREFIX, tokens.text_secondary);
-            egui::Popup::menu(&button).show(|ui| {
-                for sort in Sort::ALL {
-                    let mut job = LayoutJob::default();
-                    let first = text::format(theme::regular(13.0), tokens.text_primary, None);
-                    let second = text::format(theme::regular(SMALL), tokens.text_secondary, None);
-                    job.append(sort.label(), 0.0, first);
-                    job.append(&format!("\n{}", sort.explain()), 0.0, second);
-                    let item = ui
-                        .add(egui::Button::new(job).selected(sort == *current))
-                        .on_hover_text(sort.explain());
-                    if item.clicked() {
-                        picked = Some(sort);
-                        ui.close();
+            scale::menu(
+                egui::Popup::menu(&button),
+                button.layer_id,
+                button.rect,
+                |ui| {
+                    for sort in Sort::ALL {
+                        let mut job = LayoutJob::default();
+                        let first = text::format(theme::regular(13.0), tokens.text_primary, None);
+                        let second =
+                            text::format(theme::regular(SMALL), tokens.text_secondary, None);
+                        job.append(sort.label(), 0.0, first);
+                        job.append(&format!("\n{}", sort.explain()), 0.0, second);
+                        let item = ui
+                            .add(egui::Button::new(job).selected(sort == *current))
+                            .tip(sort.explain());
+                        if item.clicked() {
+                            picked = Some(sort);
+                            ui.close();
+                        }
                     }
-                }
-            });
+                },
+            );
         },
     );
     if let Some(sort) = picked.filter(|sort| sort != current) {

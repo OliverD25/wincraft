@@ -309,7 +309,7 @@ pub(in crate::plugins::fleet) fn show(
         bottom: BOTTOM as i8,
     };
     let mut act = None;
-    ScrollArea::vertical()
+    let drawn = ScrollArea::vertical()
         .id_salt(name)
         .auto_shrink(false)
         .show(&mut part, |ui| {
@@ -325,6 +325,7 @@ pub(in crate::plugins::fleet) fn show(
                 };
             });
         });
+    super::super::sizes::scrolled(&part, drawn);
     if let Some(act) = act {
         let at = ui.input(|i| i.time);
         act::perform(act, &shown, (look.now, at), state, to_host);
@@ -345,6 +346,7 @@ fn mark(ui: &Ui, rect: Rect, stop: &Stop, face: &Face, walk: &mut WalkUi) {
     if walk.at.as_ref() != Some(stop) {
         return;
     }
+    super::super::sizes::framed(ui, rect);
     if walk.arrives(stop) {
         ui.scroll_to_rect(rect.expand(8.0), None);
     }

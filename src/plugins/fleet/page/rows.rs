@@ -6,6 +6,7 @@ use egui::{pos2, vec2, Color32, CursorIcon, Painter, Rect, Response, Sense, Shap
 
 use crate::core::theme::{self, Tokens};
 
+use super::super::scale::Tips;
 use super::super::tasks::progress::Counts;
 use super::lines;
 use super::view::Task;
@@ -157,7 +158,7 @@ pub fn task(ui: &mut Ui, task: &Task, column: Option<f32>, tokens: &Tokens) -> R
     }
     let words = (task.words.as_str(), task.begun, task.side.as_str());
     if row(ui, room, look, words, tokens) {
-        response.clone().on_hover_text(&task.words);
+        response.clone().tip(&task.words);
     }
     response
 }

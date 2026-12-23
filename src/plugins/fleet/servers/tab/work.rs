@@ -8,6 +8,7 @@ use egui::{Painter, Rect, Response};
 
 use crate::plugins::fleet::rows::Look;
 
+use super::super::super::scale::Tips;
 use super::super::draw::{copy, OFFLINE_OPACITY};
 use super::super::jobs::text;
 use super::draw::{back, row_words, INDENT};
@@ -64,7 +65,7 @@ pub fn row(
         tokens,
     );
     let mut show = response.clicked().then(|| chat.clone()).flatten();
-    egui::Popup::context_menu(response).show(|ui| {
+    super::super::super::scale::context_menu(response, |ui| {
         if let Some(id) = &chat {
             if ui
                 .add(egui::Button::new(text::SHOW_CHAT).shortcut_text("Enter"))
@@ -90,6 +91,6 @@ pub fn row(
     });
     response
         .clone()
-        .on_hover_text(text::row_hover(&command, folder.as_deref(), pid));
+        .tip(text::row_hover(&command, folder.as_deref(), pid));
     show
 }

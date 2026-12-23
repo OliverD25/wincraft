@@ -213,8 +213,8 @@ fn the_empty_text_is_centred_in_the_list_area() {
 
 #[test]
 fn mini_mode_has_a_smaller_least_size_and_switching_without_a_window_does_nothing() {
-    assert_eq!(modes::min_size(false), window::MIN_SIZE);
-    let mini = modes::min_size(true);
+    assert_eq!(modes::min_size(false, 1.0), window::MIN_SIZE);
+    let mini = modes::min_size(true, 1.0);
     assert!(mini[0] < window::MIN_SIZE[0]);
     let screen = Screen::new(ThemeChoice::Dark);
     let mut state = DeckUi::default();

@@ -10,6 +10,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::arrange::hidden_chats;
+use super::scale::Tips;
 use super::window::DeckUi;
 
 pub const LINE: &str = "No chat windows are open. Showing all chats.";
@@ -81,7 +82,7 @@ pub fn line(ui: &Ui, rect: Rect, tokens: &Tokens) -> Rect {
 /// Draws the info icon in mini mode, with the line as its tooltip.
 pub fn mini_icon(ui: &mut Ui, rect: Rect, tokens: &Tokens) {
     ui.interact(rect, ui.id().with("cd-mini-no-windows"), Sense::hover())
-        .on_hover_text(LINE);
+        .tip(LINE);
     let icon = Rect::from_center_size(rect.center(), vec2(ICON, ICON));
     paint_icon(&ui.painter_at(rect), icon, tokens);
 }

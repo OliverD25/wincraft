@@ -209,6 +209,9 @@ How WinCraft tells each status:
   **WinCraft Chats: Token mark, today or 7 days** switches it between today and
   the last 7 days; it has no keys until you set some in Settings → Hotkeys.
   Both work from anywhere, also while WinCraft Chats is hidden in the tray.
+- `Ctrl+Plus` and `Ctrl+Minus` make the text of the part that has the
+  keyboard larger and smaller, and `Ctrl+0` gives it its first size back.
+  See "Text size".
 - `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
   **Stay on top (Ctrl+T)**). The palette command **WinCraft Chats: Stay on
   top** does the same from anywhere, also while WinCraft Chats is hidden.
@@ -834,6 +837,26 @@ on. It never changes a chat's files.
 Limits: chats on the homelab servers are not counted, because their files
 are not on this PC. A chat WinCraft Chats does not list shows by its project
 folder, with "(not listed)". Times are this PC's local time.
+
+## Text size
+
+`Ctrl` and the mouse wheel make the part under the mouse larger or smaller:
+the list at the left, or the page at the right. Each keeps its own size, from
+100% to 200%. The list starts at 100% and the page at 115%. Icons, buttons,
+rows and menus grow with the text; the header stays as it is. The new size
+shows for a second. Mini mode has the list's size, and its window grows with
+it.
+
+`Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` do the same from the keyboard. The
+sizes are kept as **Text size of the list** and **Text size of the page at the
+right** in the settings (`fleet.list_text_size` and `fleet.page_text_size`),
+so an agent can set them with `setting set`.
+
+For contributors: a part is drawn in its own points on its own layer
+(`scale/`), and that layer is made larger on the way to the screen. The code
+that draws a part knows nothing of the size. Three things to keep in mind:
+use `.tip(` in place of `.on_hover_text(`, `scale::menu` in place of a plain
+popup, and `scale::from_window` for a mouse place taken from `ui.input`.
 
 ## The picked chat at the right
 

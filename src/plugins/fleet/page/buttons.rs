@@ -12,6 +12,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::icons::{self, Icon};
 
 use super::super::motion;
+use super::super::scale::Tips;
 use super::lines;
 use super::words;
 
@@ -192,7 +193,7 @@ pub fn refresh(
     let response = ui
         .interact(rect, ui.id().with("fleet-read-tasks"), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text(words::READ_TIP);
+        .tip(words::READ_TIP);
     let painter = ui.painter();
     if response.hovered() {
         painter.rect_filled(rect, tokens.radius_row, tokens.hover_bg);

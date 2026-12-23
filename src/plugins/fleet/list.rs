@@ -24,6 +24,7 @@ use super::note;
 use super::quick_number;
 use super::rows::{self, GroupState, Look};
 use super::sections;
+use super::sizes;
 use super::window::{DeckUi, Pick, Rename};
 use drag::dragging;
 use pick::{apply, popup, Act};
@@ -48,7 +49,7 @@ pub(super) fn show(
     to_host: &HostChannel,
 ) {
     let waits_tab = state.news.tab == super::news::Tab::Waits;
-    egui::ScrollArea::vertical()
+    let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
             let mut menu_found = rows_of(
@@ -71,6 +72,7 @@ pub(super) fn show(
                 state.menu_for = None;
             }
         });
+    sizes::scrolled(ui, shown);
 }
 
 /// Draws `lines` below what the list drew so far, with `pads` above and
@@ -230,7 +232,7 @@ pub(super) fn rows_of(
     if let Some((row, chat, words)) = resting.filter(|_| state.noting.is_none()) {
         let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
         if still >= hover::DELAY {
-            hover::show(ui.ctx(), row, ui.clip_rect(), chat, look, words);
+            hover::show(ui, row, ui.clip_rect(), chat, look, words);
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -268,9 +270,7 @@ fn group_line(
         rename_field(ui, room, state, look);
         return;
     }
-    if looks.selected && std::mem::take(&mut state.scroll_to_selected) {
-        ui.scroll_to_rect(rect, None);
-    }
+    sizes::picked(ui, rect, looks.selected, &mut state.scroll_to_selected);
     if response.clicked() {
         edit::fold_group(&mut state.saved, &line.key);
         state.selected = Some(pick.clone());
@@ -446,9 +446,7 @@ fn chat_line(
     let on_cross = chip
         .and_then(|chip| chip.cross)
         .is_some_and(|cross| pointer.is_some_and(|at| cross.contains(at)));
-    if selected && std::mem::take(&mut state.scroll_to_selected) {
-        ui.scroll_to_rect(row.rect, None);
-    }
+    sizes::picked(ui, row.rect, selected, &mut state.scroll_to_selected);
     if let Some(lead) = lead.filter(|_| response.drag_started_by(egui::PointerButton::Primary)) {
         state.drag = Some(Pick::Chat(lead.to_string()));
         state.selected = Some(pick.clone());

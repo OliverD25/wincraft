@@ -17,12 +17,14 @@ use super::model::Line;
 use super::no_windows;
 use super::place;
 use super::select;
+use super::sizes::Part;
 use super::window::{keep_place, DeckUi, MIN_SIZE, SIZE};
 use super::{Shared, TRAY_POST_ID};
 
-pub(super) fn min_size(mini: bool) -> [f32; 2] {
+/// The smallest size, with the list drawn `factor` times its design size.
+pub(super) fn min_size(mini: bool, factor: f32) -> [f32; 2] {
     if mini {
-        [mini::WIDTH, mini::TOP]
+        [mini::WIDTH * factor, mini::TOP * factor]
     } else {
         MIN_SIZE
     }
@@ -34,10 +36,11 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
     if state.window == 0 {
         return;
     }
+    let factor = state.sizes.factor(Part::List);
     let top = mini::counted(state.news.count) + no_windows::mini_room(state.cache.all_shown);
     let items = mini::items(lines);
     let wide = mini::wide(lines, &items);
-    let size = mini.then(|| mini::size(&items, wide) + vec2(0.0, top));
+    let size = mini.then(|| mini::window(mini::size(&items, wide) + vec2(0.0, top), factor));
     if mini && state.mini_on == Some(true) && maximize::is(state.window) {
         // Win+Up in mini mode: the column stays a column.
         maximize::restore(state.window);
@@ -77,12 +80,17 @@ pub(super) fn keep_min_size(ctx: &egui::Context, state: &mut DeckUi, mini: bool)
     if state.window == 0 {
         return;
     }
-    let now = (mini, ctx.pixels_per_point());
+    let factor = if mini {
+        state.sizes.factor(Part::List)
+    } else {
+        1.0
+    };
+    let now = (mini, ctx.pixels_per_point(), factor);
     if state.min_for == Some(now) {
         return;
     }
     state.min_for = Some(now);
-    let [width, height] = min_size(mini);
+    let [width, height] = min_size(mini, factor);
     ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(vec2(width, height)));
 }
 

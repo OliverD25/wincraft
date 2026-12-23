@@ -199,5 +199,6 @@ mod stats_tab;
 mod store;
 mod task_walk;
 mod tasks_tab;
+mod text_size;
 mod two_parts;
 mod waits;

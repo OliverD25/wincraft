@@ -15,6 +15,7 @@ use crate::ui::widgets::text;
 
 use super::super::model::Line;
 use super::super::open_app::open_chat;
+use super::super::scale::Tips;
 use super::super::window::{DeckUi, Pick};
 use super::{count_text, matches, no_match_line, ranges, CLEAR_TIP, ESC_CLEARS, KEEP_KEYS};
 use super::{NOT_SEARCHED, PLACEHOLDER, TIP};
@@ -111,7 +112,7 @@ pub fn icon(ui: &mut Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     }
     loupe(&painter, rect.center(), tokens.text_secondary);
     let clicked = response.clicked();
-    response.on_hover_text(TIP);
+    response.tip(TIP);
     if clicked {
         if state.find.open {
             close(state);
@@ -215,7 +216,7 @@ pub fn field(ui: &mut Ui, room: Rect, lines: &[Line], state: &mut DeckUi, to_hos
             .on_hover_cursor(CursorIcon::PointingHand);
         cross(&painter, at, tokens.text_secondary);
         let clicked = response.clicked();
-        response.on_hover_text(CLEAR_TIP);
+        response.tip(CLEAR_TIP);
         if clicked {
             close(state);
             return;
