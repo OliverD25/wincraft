@@ -1,4 +1,4 @@
-"""Writes section 29 (what came with Fleet 0.9.0 and 0.10.0) into "Fleet.dc.html".
+"""Writes section 29 (what came with Fleet 0.9.0, 0.10.0 and 0.11.0) into "Fleet.dc.html".
 
 Run from the repo root, after make_fleet_twopart.py and make_fleet_tasks.py:
 python -I -X utf8 design/claude-design/make_fleet_090.py
@@ -100,6 +100,29 @@ def marked(theme):
             '<div class="menu" style="width:150px;margin:6px 0 0 190px"><div class="mi"><span>Copy</span><span class="mk2">Ctrl+C</span></div></div></div>')
 
 
+def worded(mark, colour, word, name, time, text, picked=False):
+    """A row with "Shapes and words": the status word starts the second line."""
+    words = f'<span style="color:var(--{colour})">{word}</span> · {text}'
+    return row(mark, name, "", time, words, picked)
+
+
+def rows_110(theme):
+    return (f'<div class="{theme} deck" style="width:400px"><div class="list">' + group("WinCraft", 3)
+            + worded(ASK, "warn", "Asks you", "Fleet app and its download page", "4 min", "May I publish it?", True)
+            + worded(WORK, "info", "Working", "WinCraft design and tasks", "2 min", "Editing the design page")
+            + worded(IDLE, "text2", "Idle", "Release notes for the new version", "3 h", "The notes are written.") + "</div></div>")
+
+
+def branch_states(theme):
+    line, copied = two["branch_line"], two["OK"] + "Copied"
+    one = lambda name, body: (f'<div style="display:flex;align-items:center;gap:16px"><span class="p2n" style="width:120px;margin:0">{name}</span>'
+                              f'<div><div style="font-size:13px;font-weight:600;color:var(--warn)">Asks you · 4 min</div>{body}</div></div>')
+    return (f'<div class="{theme} deck" style="width:460px;padding:14px 16px 10px;box-sizing:border-box">'
+            + one("At rest", line("feat/quick-update"))
+            + one("Under the mouse", line("feat/quick-update", style="background:var(--hover);color:var(--text)"))
+            + one("After a click", line("feat/quick-update", copied)) + "</div>")
+
+
 def cap(name, body):
     return f'<div><div class="cap">{name}</div>{body}</div>'
 
@@ -110,7 +133,7 @@ UPDATE = ('<div class="dark deck" style="width:560px;padding:10px"><div class="r
           'You have 0.8.0 · Fleet restarts after it</span></span><span class="sbtn">Update now</span></div></div>')
 
 SECTION = (
-    '<section data-part="v090"><h2>29. What came with Fleet 0.9.0, Fleet 0.10.0 and WinCraft 0.35.0 (built 2026-12-23)</h2>'
+    '<section data-part="v090"><h2>29. What came with Fleet 0.9.0 to 0.11.0 and WinCraft 0.35.0 (built 2026-12-23)</h2>'
     '<p>Drawn after the code, so this page and the apps say the same. The chats here are invented.</p>'
     '<h3 style="margin-top:26px">29a. Larger text, for each part alone <span class="rec">your picks</span></h3>'
     '<p>Ctrl and the mouse wheel change the part under the mouse. Ctrl+Plus and Ctrl+Minus change the part that has the keyboard, and Ctrl+0 brings its first size back. '
@@ -139,7 +162,14 @@ SECTION = (
     '<p>Drag the mouse over the text of Tasks or Stats, also over several steps. Marked text has the accent at 40% behind it, and all its letters get the main text colour, grey words and code too. '
     'Marking ticks nothing: the boxes, buttons, icons and key hints stay unmarked. Ctrl+C copies, and so does the one entry of the right-click menu. '
     'The mouse is a text cursor over text and a hand over things to click. Marking with Shift and the arrows is not built.</p>'
-    '<div class="side">' + cap("Two steps marked, with the right-click menu", marked("dark")) + cap("The same, light", marked("light")) + '</div></section>')
+    '<div class="side">' + cap("Two steps marked, with the right-click menu", marked("dark")) + cap("The same, light", marked("light")) + '</div>'
+    '<h3 style="margin-top:34px">29g. More room for the names (Fleet 0.11.0) <span class="rec">your wish</span></h3>'
+    '<p>The git branch is gone from the rows, in all sections from 27 on. The switch "Git branch" in the menu of the gear, under View, brings it back; it is off at first. '
+    'The model stays in the row while its switch is on. With "Shapes and words" the status word has no column of its own: it starts the second line in its colour, and the names start further left.</p>'
+    '<div class="side">' + cap("Shapes and words", rows_110("dark")) + cap("The same, light", rows_110("light")) + '</div>'
+    '<p style="margin-top:18px">The branch stands on Stats, under the state, with the model. A click copies it: a green tick and "Copied" show for 1.5 seconds. '
+    'In About, the branch has a row of its own after Project.</p>'
+    '<div class="side">' + cap("The branch on Stats", branch_states("dark")) + cap("The same, light", branch_states("light")) + '</div></section>')
 
 if __name__ == "__main__":
     page = PAGE.read_text(encoding="utf8")

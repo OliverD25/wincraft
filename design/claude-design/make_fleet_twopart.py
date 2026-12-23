@@ -188,9 +188,11 @@ TABS = ('<div class="tabs"><span class="tab on">Chats</span>'
         '<span class="tab">Tasks</span><span class="tab">News</span><span class="tab">Stats</span></div>')
 
 
-def row(mark, name, tag, time, text, picked=False):
+def row(mark, name, tag, time, text, picked=False, branch=False):
+    """A chat row. The git branch is off since Fleet 0.11.0; `branch` shows it."""
+    tag = f'<span class="tag">{tag}</span>' if branch else ""
     return (f'<div class="row two{" selrow" if picked else ""}"><span style="width:10px;flex:none"></span>{mark}'
-            f'<div class="body"><div class="l1"><span class="nm">{name}</span><span class="tag">{tag}</span>'
+            f'<div class="body"><div class="l1"><span class="nm">{name}</span>{tag}'
             f'<span class="tm">{time}</span></div><div class="t2">{text}</div></div></div>')
 
 
@@ -392,11 +394,22 @@ def option_b():
             f'<div class="p2wide">{tok.replace("p2s f", "p2s")}</div>')
 
 
+COPY = ('<svg width="12" height="12" viewBox="0 0 12 12" style="flex:none" aria-hidden="true">'
+        '<path d="M4 4h6v6.5H4zM2 8V1.5h6" fill="none" stroke="currentColor" stroke-width="1"/></svg>')
+
+
+def branch_line(words="main", mark=COPY, style=""):
+    """The branch and the model under the state (Fleet 0.11.0); a click copies the branch."""
+    return ('<div style="display:flex;align-items:center;height:20px;font-size:13px;color:var(--text2);margin:2px 0 6px">'
+            f'<span style="display:inline-flex;align-items:center;gap:5px;border-radius:4px;{style}">{words}{mark}</span>'
+            '<span style="white-space:pre"> · Opus 5.6</span></div>')
+
+
 def option_c(one=False):
     """Work first: the question, the plan and your tasks in large text; all numbers in a slim side column."""
     first = lambda x: x.replace('class="p2s"', 'class="p2s f"')
-    main = ('<div class="p2s f"><b style="color:var(--warn)">Asks you · 4 min</b>'
-            '<p class="big">Fleet 0.2.1 is ready: all tests pass and the checksum is written. May I publish it?</p>'
+    main = ('<div class="p2s f"><b style="color:var(--warn)">Asks you · 4 min</b>' + branch_line() +
+                        '<p class="big">Fleet 0.2.1 is ready: all tests pass and the checksum is written. May I publish it?</p>'
             '<span class="nbtn">Open the chat<span class="p2k">Enter</span></span></div>' + (PLAN + MINE if one else PLAN_LONG + MINE_LONG))
     facts = ('<div class="p2s"><b>Tokens</b>'
              '<div class="p2r"><span>Today</span><span>41.2M · about $38</span></div>'
@@ -408,7 +421,8 @@ def option_c(one=False):
              '<span><i style="background:var(--ok)"></i>Sonnet 14%</span>'
              '<span><i style="background:var(--warn)"></i>Haiku 4%</span><span>Subagents 23%</span></div>'
              '<div class="p2n">Cost at API prices, an estimate.</div></div>')
-    about = ('<div class="p2s"><b>About</b><div class="p2r"><span>Project</span><span>wincraft · main</span></div>'
+    about = ('<div class="p2s"><b>About</b><div class="p2r"><span>Project</span><span>wincraft</span></div>'
+             '<div class="p2r"><span>Branch</span><span>main</span></div>'
              '<div class="p2r"><span>Agent</span><span>Claude Code · Opus 5.6</span></div>'
              '<div class="p2r"><span>Started</span><span>12 Nov</span></div>'
              '<div class="p2r"><span>Messages</span><span>14 today</span></div></div>')
