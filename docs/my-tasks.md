@@ -24,9 +24,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t120"></a>
 ### 120. Update both apps, then try the new Fleet (about 10 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: steps 1 to 7 are done, steps 8 to 14 are open.
+- **State:** Ready to test. Checked 2026-12-24: steps 1 to 6 are done, steps 7 to 14 are open.
 - **You do:** update both apps, then try the larger text, the two new keys, the remark button, copying text, the branch on **Stats**, the chat numbers and your Claude Projects in the list.
-- **Next:** Part B, step 8
+- **Next:** Part B, step 7
 - **Kind:** test · **Added:** 2026-12-23 (PC)
 
 **Steps**
@@ -47,8 +47,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [x] 6. Press `Ctrl+2`, open this task and click the small speech bubble at the right of a step.
    You see: a green tick, and the chat opens. Press `Ctrl+V` there. You see: a line with "task 120" and the
    step. Write a remark behind it, or delete the line.
-- [x] 7. Back in this task, drag the mouse over the text of two steps. You see: the text is marked, and
-   nothing is ticked. Press `Ctrl+C`, then `Ctrl+V` in a chat. You see: the text. Delete it there.
+- [ ] 7. In Fleet, open this task on the page **Tasks**. Hold the left mouse button on the first word of a step,
+   move the mouse to the end of its sentence, and let go. You see: the words are marked in colour, as in a web page.
+   Press `Ctrl+C`. Click into any chat's text box and press `Ctrl+V`. You see: the same words. Delete them there.
 - [ ] 8. Look at the chat list. You see: no branch names, and "Idle" or "Asks you" starts the second line of a row.
    Press `Ctrl+1` and click the branch under the status at the right. You see: a green tick and "Copied".
 
