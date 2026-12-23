@@ -55,6 +55,38 @@ separate jobs it starts.
 **Stop and report** when 1 fails: a "waiting" that comes an hour late is worse
 than none. Then the creator decides again.
 
+### Results so far (2026-12-23, read only)
+
+1. **Fresh? Open for a closed project.** While the project was open in a window
+   of its own, the app wrote its entry about once a minute, also when nothing
+   changed. The state in it was up to about 1 minute old. There was one gap
+   from 16:36:04 to 16:40:18: a session that began to wait at 16:35:48 showed as
+   waiting 4.5 minutes later. The app's log does not say what the window did
+   then. What happens with no project window open is not measured yet; a
+   watcher compares the copy with the list of open windows
+   (`session-popouts.json`).
+2. **All threads? Probably.** The entry `project:<chan>` holds the full thread
+   list with `thread_status`, `last_reply_at` and a `truncated` flag, and the
+   sessions with title, `worker_status`, `status_bucket` and the thread they
+   belong to. Seen with 2 threads only; both were there. A project appears in
+   the copy only after it was opened on this PC. No other local file that
+   was searched holds a list of all projects with their states.
+3. **Reading while the app runs: yes.** No lock stops it, and nothing is
+   copied. The database is 1.4 MB. One read of all of it took 41 ms with a
+   simple Python reader. Rust was not measured. Fleet can look at the file's
+   time first and read only after a change.
+4. **New dependency: none needed.** A reader of about 150 lines did the job: the
+   log and table files, Snappy, and the part of the V8 format the entry uses.
+5. **Link: found in the app's code, not tried yet.**
+   `claude://code/project/<chan>?thread=<cmsg>`; without `?thread=` it opens the
+   project. `claude://claude.ai/code/project/...` does the same. The app can
+   switch it off from its server, so the web link stays as the fallback.
+6. **Private texts:** the same entry holds message texts (`body`) and session
+   summaries. The reader must take only the named fields and drop the rest.
+
+The entry has a version (`v` 3.2) and `readAt` times per part (chat, threads,
+sessions). Fleet can show the oldest one as "as of".
+
 ## Step 2: the design
 
 The session "WinCraft-Fleet (fork) - Tasks&Design" draws the rows, in dark and
