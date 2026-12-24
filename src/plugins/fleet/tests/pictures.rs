@@ -557,13 +557,7 @@ fn more_rows_pictures() {
     let mut about = deck("half", dark, Some([1000.0, 900.0]));
     about.state.page.desk.given = Some("https://app.notion.com/p/0a1b2c3d".into());
     about.screen.canvas = Some(Canvas::new(1.0));
-    about.settle();
-    about.key(egui::Key::F6);
-    about.key(egui::Key::End);
-    for _ in 0..10 {
-        about.settle();
-    }
-    save("about", dark, about);
+    save("notion", dark, about);
     for (name, text) in [("view-menu", true), ("view-menu-no-text", false)] {
         let mut screen = Screen::sized(dark, egui::vec2(380.0, 480.0));
         screen.canvas = Some(Canvas::new(1.0));

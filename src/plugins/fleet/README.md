@@ -786,6 +786,10 @@ below), with either setting.
 - It needs the **Claude Code hook**, connected by this WinCraft or later:
   a hook connected by an older WinCraft says "needs an update"; click
   **Connect to Claude Code** again.
+- With two of these apps on the PC, the hook is the program of the one that
+  was connected first. When it is too old to pass on the answers you gave on
+  the card before the question went to the chat, a notice says which app to
+  update.
 
 ## Tasks
 
@@ -959,8 +963,8 @@ from anywhere in the window; with the keyboard in the page `←` and `→` chang
 them too. The page
 you pick stays while you pick other chats.
 
-The page **Stats** shows the chat's git branch after a branch symbol (a click copies it) and its
-model, its question or last words, the steps the
+The page **Stats** shows the chat's git branch after a branch symbol (a click copies it), its model and a link to the project's
+Notion desk, its question or last words, the steps the
 session keeps for itself, your open tasks in its project, the context, the
 tokens with their cost, and when the session worked and when it waited for
 you.
@@ -970,9 +974,10 @@ you.
   example "(about 5 minutes)". A task without one shows a dash and is not in
   the total.
 
-- **Open the desk**, the last line under **About**, opens the project's Notion
-  desk (its task board) in the browser; resting the mouse on it shows the
-  whole address. It is there when the project's `.claude/notion-desk.json` has
+- **Notion: Open the desk**, at the top after the branch and the model, opens
+  the project's Notion desk (its task board) in the browser; resting the mouse
+  on it shows the whole address. With less room it says only **Notion**. From
+  the keyboard: `F6`, `↑`, `Enter`. It is there when the project's `.claude/notion-desk.json` has
   the address as `board`. A chat in a worktree uses the worktree's own file,
   else the one of the main folder. Only an `https` address of notion.so or
   notion.com is taken, and WinCraft never contacts Notion itself.

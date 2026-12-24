@@ -617,8 +617,7 @@ fn stats(
             });
         });
         scroll(ui, right, "fleet-numbers", &mut |ui| {
-            let desk = padded(ui, NUMBERS_PAD, |ui| numbers::show(ui, view, tokens, page));
-            act = act.take().or(desk);
+            padded(ui, NUMBERS_PAD, |ui| numbers::show(ui, view, tokens));
         });
         return act;
     }
@@ -628,8 +627,7 @@ fn stats(
         });
         let top = ui.cursor().top();
         let back = ui.painter().add(egui::Shape::Noop);
-        let desk = padded(ui, PAD, |ui| numbers::show(ui, view, tokens, page));
-        act = act.take().or(desk);
+        padded(ui, PAD, |ui| numbers::show(ui, view, tokens));
         let bottom = ui.cursor().top().max(ui.clip_rect().bottom());
         let whole = Rect::from_min_max(pos2(below.left(), top), pos2(below.right(), bottom));
         let fill = egui::Shape::rect_filled(whole, 0.0, tokens.panel_bg);

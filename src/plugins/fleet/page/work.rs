@@ -2,6 +2,8 @@
 //! session keeps for itself, and the user's open tasks in its project.
 //! Nothing is answered from here: it opens the chat.
 
+use std::sync::Arc;
+
 use deck_engine::agent::session::StepState;
 use egui::{pos2, vec2, Color32, CursorIcon, Galley, Rect, Sense, Ui};
 
@@ -88,8 +90,26 @@ fn state(
     open.then_some(Act::Open).or(act)
 }
 
-/// "feat/stripe \u{b7} Opus 5.6" under the state. A click on the branch copies
-/// it.
+/// What stands after the branch: the model and the link to the project's
+/// Notion desk.
+struct After {
+    model: Option<Arc<Galley>>,
+    link: Option<Arc<Galley>>,
+    dot: f32,
+}
+
+impl After {
+    fn width(&self) -> f32 {
+        let model = self.model.as_ref().map(|model| model.size().x);
+        let link = self.link.as_ref().map(|link| lines::link_width(link));
+        let parts = model.into_iter().chain(link);
+        parts.map(|width| self.dot + width).sum()
+    }
+}
+
+/// "feat/stripe \u{b7} Opus 5.6 \u{b7} Notion: Open the desk" under the state.
+/// A click on the branch copies it. With less room the link gets shorter,
+/// then the branch is cut, then the model goes; the link stays whole.
 fn place(
     ui: &mut Ui,
     view: &View,
@@ -97,7 +117,7 @@ fn place(
     page: &mut PageUi,
     controls: &mut Vec<Control>,
 ) -> Option<Act> {
-    if view.branch.is_none() && view.model.is_none() {
+    if view.branch.is_none() && view.model.is_none() && view.desk.is_none() {
         return None;
     }
     let size = vec2(ui.available_width(), PLACE);
@@ -109,23 +129,43 @@ fn place(
         lines::cut(ui.painter(), words, font, colour, width)
     };
     let grey = tokens.text_secondary;
+    let dot = lay(" \u{b7} ", grey, rect.width());
+    let copied = page.copied.as_ref();
+    let copied = copied.filter(|(copied, _)| Some(copied) == view.branch.as_ref());
+    let copied = walk::still_copied(ui, copied.map(|(_, at)| *at), page.at);
+    let said = copied.then(|| lay(walk::words::COPIED, tokens.success, rect.width()));
+    let around = MARK + MARK_GAP + COPY_GAP + COPY;
+    let around = around + said.as_ref().map_or(0.0, |said| 4.0 + said.size().x);
+    let whole = view.branch.as_ref().map_or(0.0, |branch| {
+        around + lay(branch, grey, f32::INFINITY).size().x
+    });
+    let least = whole.min(around + LEAST_BRANCH);
+    let after = |link: &str, model: bool| After {
+        model: view
+            .model
+            .as_ref()
+            .filter(|_| model)
+            .map(|model| lay(model, grey, rect.width())),
+        link: view
+            .desk
+            .as_ref()
+            .map(|_| lines::link_words(ui.painter(), link, tokens)),
+        dot: dot.size().x,
+    };
+    let fits = |after: &After, branch: f32| branch + after.width() <= rect.width();
+    let after = [words::NOTION_DESK, words::NOTION]
+        .into_iter()
+        .map(|link| after(link, true))
+        .find(|after| fits(after, whole))
+        .or_else(|| Some(after(words::NOTION, true)).filter(|after| fits(after, least)))
+        .unwrap_or_else(|| after(words::NOTION, false));
+
     let mut x = rect.left();
     let mut act = None;
-    let mut model = view.model.as_ref().map(|model| {
-        let dot = view.branch.as_ref().map_or("", |_| " \u{b7} ");
-        lay(&format!("{dot}{model}"), grey, rect.width())
-    });
     if let Some(branch) = &view.branch {
         controls.push(Control::Branch);
-        let copied = page.copied.as_ref().filter(|(copied, _)| copied == branch);
-        let copied = walk::still_copied(ui, copied.map(|(_, at)| *at), page.at);
-        let said = copied.then(|| lay(walk::words::COPIED, tokens.success, rect.width()));
-        let around = MARK + MARK_GAP + COPY_GAP + COPY;
-        let after = around + said.as_ref().map_or(0.0, |said| 4.0 + said.size().x);
-        let beside = |model: &Galley| rect.width() - after - model.size().x;
-        model = model.filter(|model| beside(model) >= LEAST_BRANCH);
-        let room = model.as_ref().map_or(rect.width() - after, |m| beside(m));
-        let wide = lay(branch, grey, room).size().x + after;
+        let room = rect.width() - around - after.width();
+        let wide = lay(branch, grey, room).size().x + around;
         let whole = Rect::from_min_size(rect.min, vec2(wide, PLACE));
         let id = ui.id().with("fleet-page-branch");
         let response = ui
@@ -160,9 +200,27 @@ fn place(
         act = response.clicked().then_some(Act::CopyBranch);
         response.tip(words::branch_tip(branch));
     }
-    if let Some(model) = model {
-        let at = pos2(x, middle - model.size().y / 2.0);
-        select::text(ui.painter(), at, model);
+    let mut first = view.branch.is_none();
+    let text = |ui: &Ui, x: f32, words: Arc<Galley>| {
+        let at = pos2(x, middle - words.size().y / 2.0);
+        let wide = words.size().x;
+        select::text(ui.painter(), at, words);
+        x + wide
+    };
+    if let Some(model) = after.model {
+        if !std::mem::take(&mut first) {
+            x = text(ui, x, Arc::clone(&dot));
+        }
+        x = text(ui, x, model);
+    }
+    if let (Some(link), Some(address)) = (after.link, &view.desk) {
+        controls.push(Control::Desk);
+        if !first {
+            x = text(ui, x, dot);
+        }
+        let response = lines::link(ui, pos2(x, middle), link, tokens);
+        ring(ui, response.rect, &Control::Desk, tokens, page);
+        act = response.tip(address).clicked().then_some(Act::Desk).or(act);
     }
     act
 }

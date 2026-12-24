@@ -41,8 +41,9 @@ pub const BRANCH: &str = "Branch";
 pub const AGENT: &str = "Agent";
 pub const STARTED: &str = "Started";
 pub const MESSAGES: &str = "Messages";
+/// The link to the project's Notion desk, and where it has little room.
+pub const NOTION_DESK: &str = "Notion: Open the desk";
 pub const NOTION: &str = "Notion";
-pub const OPEN_DESK: &str = "Open the desk";
 pub const NOT_KNOWN: &str = "Not known for this chat.";
 
 /// The tooltip of the branch at the top, which can be cut there.

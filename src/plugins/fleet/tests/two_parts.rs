@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use egui::{pos2, Event, Key, Modifiers, PointerButton, Pos2};
+use egui::{pos2, Event, Key, Modifiers, PointerButton, Pos2, Rect};
 
 use super::deck::{sample, Deck};
 use super::screen::{Painted, Screen};
@@ -350,28 +350,89 @@ fn the_tabs_move_closer_in_a_narrow_list_and_never_overlap() {
     assert_eq!(tab_pad(300.0, 6, 322.0), None, "then a shorter word");
 }
 
+/// The page's link to the desk, long or short.
+fn desk_link(painted: &Painted) -> Option<(String, Rect)> {
+    let link = |text: &String| ["Notion: Open the desk", "Notion"].contains(&text.as_str());
+    let mut texts = painted.rects.iter();
+    texts.find(|(text, _)| link(text)).cloned()
+}
+
 #[test]
 fn the_notion_desk_is_opened_by_a_click_and_by_the_keys() {
     let address = "https://app.notion.com/p/0a1b2c3d?v=2";
     for scene_name in ["parts", "half"] {
         let mut deck = scene(scene_name);
-        assert!(!deck.settle().has("Open the desk"), "no desk, no line");
+        assert_eq!(desk_link(&deck.settle()), None, "no desk, no link");
         deck.state.page.desk.given = Some(address.into());
-        deck.settle();
-        deck.key(Key::F6);
-        deck.key(Key::End);
-        assert_eq!(deck.state.page.control, Some(Control::Desk));
-        for _ in 0..10 {
-            deck.settle();
-        }
         let painted = deck.settle();
-        let link = painted.at("Open the desk");
-        assert_eq!(painted.at("Notion").y, link.y);
-        assert!(deck.screen.size.y > link.y, "in view: {link:?}");
+        let (words, link) = desk_link(&painted).expect("the link");
+        assert_eq!(words, "Notion: Open the desk");
+        let open = painted.at("Open the chat");
+        assert!(link.center().y < open.y, "over the first button");
+        let own_line = painted.texts.iter().any(|text| text == "Notion");
+        assert!(!own_line, "no line under About");
+        deck.key(Key::F6);
+        deck.key(Key::ArrowUp);
+        assert_eq!(deck.state.page.control, Some(Control::Desk));
         deck.key(Key::Enter);
         assert_eq!(deck.state.page.walk.links, [address]);
-        assert!(deck.rest(link, 15).has(address), "the whole address");
-        deck.click(link);
+        assert!(
+            deck.rest(link.center(), 15).has(address),
+            "the whole address"
+        );
+        deck.click(link.center());
         assert_eq!(deck.state.page.walk.links, [address, address]);
+        deck.key(Key::ArrowUp);
+        assert_eq!(deck.state.page.control, Some(Control::Branch));
     }
+}
+
+/// With less room the link gets shorter, then the branch is cut, then the
+/// model goes. The link and the sign after it stay whole.
+#[test]
+fn the_notion_link_stays_whole_at_every_width() {
+    const LONG: &str = "work/fleet/a-branch-with-a-very-long-name-that-never-fits";
+    // The link's words, how much of the branch shows, and the model.
+    let shown = |width: f32, branch: Option<&str>| {
+        let (state, engine, _) = demo::picture("half", crate::core::clock::now_ms());
+        let mut deck = Deck::new(Vec::new(), Settings::default());
+        deck.state = state;
+        for chat in &mut deck.state.chats {
+            chat.branch = branch.map(str::to_string);
+            chat.model = Some("Opus 5.6".into());
+        }
+        deck.state.page.engine = Some(engine);
+        deck.state.page.desk.given = Some("https://app.notion.com/p/0a1b2c3d".into());
+        deck.screen = Screen::sized(ThemeChoice::Dark, egui::vec2(width, 900.0));
+        deck.settle();
+        let painted = deck.settle();
+        let (words, link) =
+            desk_link(&painted).unwrap_or_else(|| panic!("{width}: {:?}", painted.texts));
+        assert!(link.right() + 17.0 <= width - 8.0, "{width}: {link:?}");
+        let on_line = |rect: &Rect| (rect.center().y - link.center().y).abs() < 2.0;
+        let mut on_line = painted.rects.iter().filter(|(_, rect)| on_line(rect));
+        let model = on_line.clone().any(|(text, _)| text.contains("Opus 5.6"));
+        let name = on_line.find(|(text, rect)| {
+            rect.right() < link.left() && branch.is_some_and(|b| text.starts_with(&b[..4]))
+        });
+        (words, name.map_or(0.0, |(_, rect)| rect.width()), model)
+    };
+    let (long, short) = ("Notion: Open the desk", "Notion");
+    let (words, main, model) = shown(1200.0, Some("main"));
+    assert_eq!((words.as_str(), model), (long, true));
+    assert!(main > 20.0);
+    let (words, _, model) = shown(1200.0, None);
+    assert_eq!((words.as_str(), model), (long, true), "on no branch");
+    let mut seen = Vec::new();
+    for width in (800..1500).step_by(50) {
+        let (words, name, model) = shown(width as f32, Some(LONG));
+        assert!(name > 40.0, "{width}: something of the branch shows");
+        seen.push((words == long, name, model));
+    }
+    assert!(
+        seen.iter().any(|(long, _, model)| *long && *model),
+        "{seen:?}"
+    );
+    let cut = seen.iter().filter(|(long, ..)| !long);
+    assert!(cut.clone().count() > 0, "{short}: {seen:?}");
 }

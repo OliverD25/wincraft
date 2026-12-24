@@ -1,6 +1,6 @@
 //! The keyboard while the right part has it (F6). Up and Down go through
-//! its controls: the branch, Open the chat (where F6 starts), the tasks,
-//! Show all, and Open the desk under the numbers; past the last one Down
+//! its controls: the branch, the project's Notion desk, Open the chat
+//! (where F6 starts), the tasks and Show all; past the last one Down
 //! scrolls on. Home and End go to the first and the last,
 //! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
 //! to the list. Left and Right go to the page beside it, and F5 reads the

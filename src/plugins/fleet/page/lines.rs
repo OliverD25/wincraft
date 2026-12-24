@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use egui::text::TextWrapping;
 use egui::{
-    pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Galley, Painter, Rect, Response, Sense,
-    Ui, Vec2,
+    pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Galley, Painter, Pos2, Rect, Response,
+    Sense, Ui, Vec2,
 };
 
 use super::super::scale::Tips;
@@ -22,6 +22,7 @@ const LABEL: f32 = 94.0;
 const ROW: f32 = 20.0;
 /// The sign after words that open a page outside the app.
 const OUTSIDE: f32 = 12.0;
+const OUTSIDE_GAP: f32 = 5.0;
 const DOT: f32 = 8.0;
 const DOT_GAP: f32 = 5.0;
 const LEGEND_GAP: f32 = 14.0;
@@ -143,28 +144,34 @@ pub fn pair_in(ui: &mut Ui, label: &str, value: &str, colour: Color32, tokens: &
     }
 }
 
-/// "Notion    Open the desk" with the sign of a page outside; the value is
-/// pressed like a link.
-pub fn pair_link(ui: &mut Ui, label: &str, value: &str, tokens: &Tokens) -> Response {
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
-    let painter = ui.painter();
-    let font = theme::regular(SIZE);
-    let room = LABEL - 8.0;
-    let label = cut(painter, label, font.clone(), tokens.text_secondary, room);
-    let shown = cut(painter, value, font, tokens.accent, rect.width() - LABEL);
-    let top = |galley: &Galley| rect.center().y - galley.size().y / 2.0;
-    select::text(painter, pos2(rect.left(), top(&label)), label);
-    let at = pos2(rect.left() + LABEL, top(&shown));
-    let words = Rect::from_min_size(at, shown.size());
+/// Words that open a page outside the app, laid out but not placed yet.
+pub fn link_words(painter: &Painter, words: &str, tokens: &Tokens) -> Arc<Galley> {
+    cut(
+        painter,
+        words,
+        theme::regular(SIZE),
+        tokens.accent,
+        f32::INFINITY,
+    )
+}
+
+/// The width of such a link with its sign.
+pub fn link_width(words: &Galley) -> f32 {
+    words.size().x + OUTSIDE_GAP + OUTSIDE
+}
+
+/// Draws the link with its left middle at `at`.
+pub fn link(ui: &mut Ui, at: Pos2, shown: Arc<Galley>, tokens: &Tokens) -> Response {
+    let words = Rect::from_min_size(at - vec2(0.0, shown.size().y / 2.0), shown.size());
     let sign = Rect::from_center_size(
-        pos2(words.right() + 5.0 + OUTSIDE / 2.0, rect.center().y),
+        pos2(words.right() + OUTSIDE_GAP + OUTSIDE / 2.0, at.y),
         Vec2::splat(OUTSIDE),
     );
-    let whole = words.union(sign);
-    let id = ui.id().with(("fleet-link", value));
-    let response = ui.interact(whole.expand2(vec2(2.0, 1.0)), id, Sense::click());
+    let id = ui.id().with("fleet-link");
+    let whole = words.union(sign).expand2(vec2(2.0, 1.0));
+    let response = ui.interact(whole, id, Sense::click());
     select::control(&response);
-    ui.painter().galley(at, shown, Color32::PLACEHOLDER);
+    ui.painter().galley(words.min, shown, Color32::PLACEHOLDER);
     icons::paint(ui.painter(), sign, Icon::ExternalLink, tokens.accent);
     if response.hovered() {
         let line = theme::line(ui.ctx(), tokens.accent);
