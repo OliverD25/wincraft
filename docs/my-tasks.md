@@ -11,7 +11,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [123](#t123) | Update Fleet, then try the new keys for its tabs | test | about 5 min |
-| [124](#t124) | Try the goal card, the stage strip and "No goal now" | test | about 3 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
 ## Waiting
@@ -164,31 +163,6 @@ wrong.
 <details><summary>Background</summary>
 
 - **Why:** you asked for good keys to change the tabs at the right and at the top (2026-12-24). One rule: `Alt` is the top, `Ctrl` is the right. `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` stay as they are.
-
-</details>
-
-<a id="t124"></a>
-### 124. Try the goal card, the stage strip and "No goal now" in Fleet (about 3 minutes)
-
-- **State:** Ready to test, after step 1 of task 123. Checked 2026-12-24: Fleet 0.17.0 is public.
-- **You do:** look at the new cards at the top of the page **Roadmap**, and at the flag on its tab.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-24 (PC)
-
-**Steps**
-
-- [ ] 1. Click a WinCraft chat. You see: a small orange flag beside **Roadmap** in the row of pages at the right, because this project has no goal now.
-- [ ] 2. Press `Ctrl+4`. You see: a card with a dashed orange line, **No goal now**, and under it a flat blue strip, **Stage now**.
-- [ ] 3. In the blue strip, after **Also now:**, click **More in one view**. You see: the strip shows that stage, with one mark for each point at its right.
-- [ ] 4. Click **Plan a goal**. You see: the project's chat opens. Press `Ctrl+V`. You see: `/roadmap-plan-next-goal` in the text box. Delete it there, or press `Enter` if you want to plan a goal now.
-
-**Report:** tell this chat "124 done", or which step looked wrong.
-
-**Done when:** all 4 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you like the card **Goal now** and want the goal and the stage as two cards that are easy to tell apart, and a clear sign when a project has no goal. You chose the large orange goal card, the blue stage strip under it, the button that copies the command, and the flag on the tab (2026-12-24).
 
 </details>
 
