@@ -10,6 +10,7 @@ pub mod split;
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use crate::agent::tokens::{Snapshot, TokenCount};
 use crate::engine::Engine;
@@ -52,6 +53,10 @@ pub enum Spans {
     Week,
 }
 
+/// While the deck is hidden the tokens are counted this often. The first look
+/// at an open deck counts them again.
+const HIDDEN_EVERY: Duration = Duration::from_secs(10 * 60);
+
 /// What the deck shows of the tokens, and the reader that counts them.
 #[derive(Default)]
 pub struct Stats {
@@ -64,6 +69,8 @@ pub struct Stats {
     pub bar_on: bool,
     /// The tab was open at the last tick.
     tab_was_open: bool,
+    /// When the numbers were asked for last.
+    asked: Option<Instant>,
     /// The chat of each session id the summary counts.
     pub chat_of: HashMap<String, String>,
     /// Each chat's token mark, for the rows.
@@ -74,6 +81,7 @@ impl Stats {
     /// Called with each read of the chats. Starts, feeds or stops the reader
     /// and takes its newest summary.
     pub fn tick(&mut self, engine: &Engine, tab_open: bool) {
+        self.asked = Some(Instant::now());
         let wanted = tab_open || self.bar_on;
         if !wanted {
             self.reader = None;
@@ -96,6 +104,14 @@ impl Stats {
         self.tab_was_open = tab_open;
         self.name_chats(engine);
         self.share_again();
+    }
+
+    /// The same while nobody looks at the deck: it asks for the numbers only
+    /// every `HIDDEN_EVERY`.
+    pub fn tick_hidden(&mut self, engine: &Engine) {
+        if self.asked.is_none_or(|at| at.elapsed() >= HIDDEN_EVERY) {
+            self.tick(engine, false);
+        }
     }
 
     /// Finds the chat of each session the summary counts.

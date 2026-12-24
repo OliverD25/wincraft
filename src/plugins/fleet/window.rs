@@ -151,6 +151,8 @@ pub(super) struct DeckUi {
     pub(super) closed: bool,
     pub(super) asked: Option<Instant>,
     pub(super) built: Option<Instant>,
+    /// What the list was built from while the window was hidden.
+    pub(super) hidden_built: Option<super::tray_home::Built>,
     pub chats: Vec<Chat>,
     pub(super) archived: Archived,
     pub(super) animate: bool,

@@ -51,6 +51,17 @@ pub trait Agent: Send + Sync {
     /// Ends a read that runs now, and starts none any more.
     fn stop(&self) {}
 
+    /// A number that is another one after each read that found something
+    /// new, so the deck does not have to be built again from the same. None
+    /// for a tool that does not say: then it always is.
+    fn changes(&self) -> Option<u64> {
+        None
+    }
+
+    /// Whether nobody looks at the deck now: its window is hidden. A chat
+    /// that has been quiet for long may be looked at less often then.
+    fn unwatched(&self, _on: bool) {}
+
     /// The chats as read last, without archived ones.
     fn chats(&self, now: u64) -> Vec<AgentChat>;
 

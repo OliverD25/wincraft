@@ -7,7 +7,8 @@
 //! Fleet asks for the same matching of windows to chats, and gets it
 //! written to `core::claude_windows` for its window on the UI thread.
 
-use std::collections::BTreeSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap};
 
 use deck_engine::chats::ChatId;
 use deck_engine::terminal::is_terminal;
@@ -179,17 +180,38 @@ fn other_waits(attention: &crate::core::attention::Attention) -> Vec<ChatWindow>
         .collect()
 }
 
-/// The visible windows of the Claude app, as the matching sees them.
+thread_local! {
+    /// Each visible window's process, and whether that is the Claude app.
+    /// Windows gives a number again only after its window or process is gone,
+    /// never both at once.
+    static OWNERS: RefCell<HashMap<isize, (u32, bool)>> = RefCell::default();
+}
+
+/// The visible windows of the Claude app, as the matching sees them. Runs
+/// every few seconds, so every other app's window is only asked whether it
+/// shows and whose it is.
 fn claude_windows_now() -> Vec<ShownWindow> {
-    windows_list::app_window_records(&|_| true)
+    let windows = windows_list::top_windows();
+    let visible = windows
         .into_iter()
-        .filter(|(hwnd, _)| {
-            let mut pid = 0u32;
-            unsafe { GetWindowThreadProcessId(*hwnd, &mut pid) };
-            claude_waits::is_claude_app(&windows_list::exe_path(pid))
-        })
-        .map(|(hwnd, _)| shown_window(hwnd as isize))
-        .collect()
+        .filter(|hwnd| unsafe { IsWindowVisible(*hwnd) } != 0);
+    let known = OWNERS.take();
+    let mut owners = HashMap::new();
+    let mut found = Vec::new();
+    for hwnd in visible {
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+        let claude = match known.get(&(hwnd as isize)) {
+            Some((owner, claude)) if *owner == pid => *claude,
+            _ => claude_waits::is_claude_app(&windows_list::exe_path(pid)),
+        };
+        owners.insert(hwnd as isize, (pid, claude));
+        if claude && windows_list::is_app_window(&windows_list::read(hwnd, &|_| true)) {
+            found.push(shown_window(hwnd as isize));
+        }
+    }
+    OWNERS.set(owners);
+    found
 }
 
 /// The chats that wait by WinCraft's own hook but have no window of their

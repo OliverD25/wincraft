@@ -57,6 +57,19 @@ impl Engine {
         }
     }
 
+    /// What each tool says to `Agent::changes`; None when one of them does
+    /// not say.
+    pub fn changes(&self) -> Option<Vec<u64>> {
+        self.agents.iter().map(|agent| agent.changes()).collect()
+    }
+
+    /// Whether nobody looks at the deck now (`Agent::unwatched`).
+    pub fn unwatched(&self, on: bool) {
+        for agent in &self.agents {
+            agent.unwatched(on);
+        }
+    }
+
     /// The chats of every tool as read last, without archived ones.
     pub fn chats(&self, now: u64) -> Vec<AgentChat> {
         self.agents

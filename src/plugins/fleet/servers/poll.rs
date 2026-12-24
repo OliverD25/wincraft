@@ -8,6 +8,7 @@
 //! results; it never waits on ssh.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -261,6 +262,8 @@ pub struct Poller {
     stop: Arc<Stop>,
     pub views: Views,
     pub asks: Asks,
+    /// How many answers were taken into `views`.
+    pub reads: Arc<AtomicU64>,
 }
 
 impl Poller {
@@ -274,18 +277,32 @@ impl Poller {
         let stop = Arc::new(Stop::default());
         let views: Views = Arc::default();
         let asks: Asks = Arc::default();
+        let reads: Arc<AtomicU64> = Arc::default();
         for name in servers {
             let (server, runner, wake) = (name.clone(), runner.clone(), wake.clone());
             let (stop, views, asks) = (stop.clone(), views.clone(), asks.clone());
-            let cold = cold.clone();
+            let (cold, reads) = (cold.clone(), reads.clone());
             let spawned = std::thread::Builder::new()
                 .name(format!("deck-server-{server}"))
-                .spawn(move || poll(&server, &*runner, &*wake, &stop, (&views, &asks, &cold)));
+                .spawn(move || {
+                    poll(
+                        &server,
+                        &*runner,
+                        &*wake,
+                        &stop,
+                        (&views, &asks, &cold, &reads),
+                    )
+                });
             if let Err(err) = spawned {
                 log::warn!("Fleet: could not start reading {name}: {err}");
             }
         }
-        Poller { stop, views, asks }
+        Poller {
+            stop,
+            views,
+            asks,
+            reads,
+        }
     }
 }
 
@@ -300,7 +317,7 @@ fn poll(
     runner: &dyn Runner,
     wake: &dyn Fn(),
     stop: &Stop,
-    (views, asks, cold): (&Views, &Asks, &super::super::cold::Shared),
+    (views, asks, cold, reads): (&Views, &Asks, &super::super::cold::Shared, &AtomicU64),
 ) {
     let mut cache = Cache::new();
     while !stop.is_set() {
@@ -325,6 +342,7 @@ fn poll(
             let now = (claude_sessions::now_ms(), cold.get());
             take_reply(server, result, &mut cache, view, now);
         }
+        reads.fetch_add(1, Ordering::SeqCst);
         wake();
         let ended = Instant::now();
         loop {

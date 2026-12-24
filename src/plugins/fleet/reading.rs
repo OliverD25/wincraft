@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use deck_engine::engine::Engine;
-use deck_engine::snapshot::{Given, Snapshot};
+use deck_engine::snapshot::{Given, Shown, Snapshot};
 use deck_engine::time::now_ms;
 
 use crate::core::agents::engine;
@@ -25,6 +25,38 @@ use super::window::DeckUi;
 /// Builds the chats again from what was read last. `cold_ms` is the cold
 /// time ("Cold after"), `only_open` the setting "Only open windows".
 pub(super) fn read(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
+    engine().unwatched(false);
+    // The next look while hidden starts from what the window left.
+    state.hidden_built = None;
+    build(state, cold_ms, only_open);
+    let stats_open = state.news.tab == news::Tab::Stats;
+    if !demo::on() {
+        state.stats.tick(engine(), stats_open);
+    }
+}
+
+/// The same while the window is hidden.
+pub(super) fn read_hidden(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
+    build(state, cold_ms, only_open);
+    if !demo::on() {
+        state.stats.tick_hidden(engine());
+    }
+}
+
+/// Notes the chats whose window the user has in front now.
+pub(super) fn note_seen(state: &mut DeckUi) {
+    let windows = claude_windows::latest();
+    let shown = claude_windows::shown(&windows, &claude_windows::waits());
+    look(state, &shown, now_ms());
+}
+
+fn look(state: &mut DeckUi, shown: &[Shown], now: u64) {
+    let front = claude_windows::foreground();
+    let front = (front != 0).then(|| front.into());
+    state.seen.note(shown, front, now);
+}
+
+fn build(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
     if demo::on() {
         return demo::read(state, cold_ms);
     }
@@ -33,9 +65,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
     let now = now_ms();
     let windows = claude_windows::latest();
     let shown = claude_windows::shown(&windows, &claude_windows::waits());
-    let front = claude_windows::foreground();
-    let front = (front != 0).then(|| front.into());
-    state.seen.note(&shown, front, now);
+    look(state, &shown, now);
     let snapshot = engine().snapshot(
         Given {
             shown: &shown,
@@ -72,7 +102,5 @@ fn take(state: &mut DeckUi, snapshot: Snapshot, engine: &Engine, (now, only_open
     state.family.attic = Arc::new(snapshot.attic);
     family::leave_out(state, only_open);
     news::refresh(state, &snapshot.known, engine, now);
-    let stats_open = state.news.tab == news::Tab::Stats;
-    state.stats.tick(engine, stats_open);
     keep::share(&state.saved.kept);
 }

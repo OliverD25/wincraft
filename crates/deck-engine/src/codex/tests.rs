@@ -3,7 +3,7 @@
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
 use super::rollout::tests::{line, prompt};
@@ -454,4 +454,85 @@ fn real_pass_time() {
         time("after", Engine::new(vec![claude_code(), codex()]));
         time("only the new one", Engine::new(vec![codex()]));
     }
+}
+
+/// A host whose clocks the test moves.
+struct Moving(Mutex<(u64, Duration)>);
+
+impl Moving {
+    fn pass(&self, time: Duration) {
+        let mut at = self.0.lock().unwrap();
+        at.0 += time.as_millis() as u64;
+        at.1 += time;
+    }
+}
+
+impl Host for Moving {
+    fn now_ms(&self) -> u64 {
+        self.0.lock().unwrap().0
+    }
+
+    fn uptime(&self) -> Duration {
+        self.0.lock().unwrap().1
+    }
+
+    fn local_slot(&self, at_ms: u64) -> Slot {
+        Fake::default().local_slot(at_ms)
+    }
+
+    fn save(&self, _: &Path, _: String, _: &'static str) {}
+}
+
+#[test]
+fn a_read_counts_as_a_change_only_when_it_found_something_new() {
+    let home = Home::new("changes");
+    home.write(ONE, &turn());
+    let codex = home.codex(soon());
+    let read = || {
+        let before = codex.changes().unwrap();
+        codex.read_now();
+        codex.changes().unwrap() != before
+    };
+    assert!(read(), "the first read");
+    assert!(!read(), "the same files");
+    home.append(ONE, &format!("{}\n", started(30)));
+    assert!(read(), "a chat went on");
+    home.write(TWO, &turn());
+    assert!(read(), "a new chat");
+    fs::remove_file(home.path(TWO)).unwrap();
+    assert!(read(), "a chat is gone");
+    assert!(!read());
+}
+
+#[test]
+fn a_session_older_than_a_day_is_looked_at_less_often_while_nobody_looks() {
+    let home = Home::new("rests");
+    home.write(ONE, &turn());
+    let clocks = (soon() + 2 * DAY_MS, Duration::from_secs(100));
+    let host = Arc::new(Moving(Mutex::new(clocks)));
+    let places = Places {
+        home: Some(home.0.clone()),
+        terminals: Vec::new(),
+    };
+    let codex = Codex::new(places, Arc::clone(&host) as Arc<dyn Host>);
+    // Whether a read after this time looks at the file itself.
+    let looks = |seconds: u64| {
+        host.pass(Duration::from_secs(seconds));
+        let before = codex.store.looks();
+        codex.read_now();
+        codex.store.looks() != before
+    };
+    codex.unwatched(true);
+    assert!(looks(3), "the first read");
+    assert!(!looks(3), "it rests");
+    assert!(looks(30), "half a minute later");
+    assert!(!looks(3));
+    codex.unwatched(false);
+    assert!(looks(3), "the deck is open");
+    codex.unwatched(true);
+    assert!(!looks(3));
+    home.append(ONE, &format!("{}\n", started(30)));
+    let before = codex.changes();
+    assert!(looks(3), "the folder tells that it grew");
+    assert_ne!(codex.changes(), before);
 }

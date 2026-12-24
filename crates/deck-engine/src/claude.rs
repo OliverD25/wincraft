@@ -7,7 +7,7 @@
 //! read on a thread of their own.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 /// The short name of this agent in a `ChatId`.
@@ -81,6 +81,10 @@ pub struct Claude {
     tokens: Mutex<Weak<Reader>>,
     /// The one reader of single sessions, while someone holds it.
     book: Mutex<Weak<Sessions>>,
+    /// How many reads found something new.
+    changes: AtomicU64,
+    /// Nobody looks at the deck now.
+    unwatched: AtomicBool,
     reading: AtomicBool,
     stop: AtomicBool,
 }
@@ -105,6 +109,8 @@ impl Claude {
             setting: Setting::default(),
             tokens: Mutex::new(Weak::new()),
             book: Mutex::new(Weak::new()),
+            changes: AtomicU64::new(0),
+            unwatched: AtomicBool::new(false),
             reading: AtomicBool::new(false),
             stop: AtomicBool::new(false),
         }
@@ -143,8 +149,12 @@ impl Claude {
             // panic here would leave `reading` set and stop every later
             // read.
             let _done = ClearOnDrop(&me.reading);
-            me.read_now();
-            me.read_transcripts();
+            let new = me.read_files();
+            // The first read of long transcripts takes a while; any later
+            // one is told as one change with the session files.
+            let first = me.changes.load(Ordering::SeqCst) == 0;
+            me.note(new && first);
+            me.note(me.read_lines() || new && !first);
         });
         if started.is_err() {
             self.reading.store(false, Ordering::Release);
@@ -154,28 +164,61 @@ impl Claude {
     /// Reads the session files on this thread and waits for it: for a
     /// command line that runs once (`wincraft tasks list`), never for the UI.
     pub fn read_now(&self) {
+        self.note(self.read_files());
+    }
+
+    /// Whether it found something new.
+    fn read_files(&self) -> bool {
+        let mut new = false;
         if self.places.app.is_some() || self.places.app_data.is_some() {
             // Looked up each time: the app can be installed, or move its
             // folder, while this runs.
             let inside = self.places.app_data.as_deref().map(folders);
             let app = self.places.app.iter().cloned();
             let apps: Vec<PathBuf> = app.chain(inside.into_iter().flatten()).collect();
-            self.files.read(&apps, &*self.host, &self.stop);
+            new |= self.files.read(&apps, &*self.host, &self.stop);
         }
         if !self.places.terminals.is_empty() {
             let (in_app, _) = self.sessions();
-            self.terminals
+            new |= self
+                .terminals
                 .read(&self.places.terminals, &*self.host, &in_app);
+        }
+        new
+    }
+
+    /// Called after what a read found can be asked for.
+    fn note(&self, new: bool) {
+        if new {
+            self.changes.fetch_add(1, Ordering::SeqCst);
         }
     }
 
     /// Reads what was appended to the transcripts of the wanted chats, on
     /// this thread.
     pub fn read_transcripts(&self) {
-        if let Some(projects) = &self.places.projects {
-            self.transcripts
-                .refresh(projects, self.host.now_ms(), &self.stop);
-        }
+        self.note(self.read_lines());
+    }
+
+    /// Whether it found something new.
+    fn read_lines(&self) -> bool {
+        let Some(projects) = &self.places.projects else {
+            return false;
+        };
+        let rests = self.unwatched.load(Ordering::SeqCst).then(|| self.lives());
+        let now = self.host.now_ms();
+        self.transcripts
+            .refresh(projects, now, rests.as_ref(), &self.stop)
+    }
+
+    /// When the app used each session last. A session in a terminal is not
+    /// among them: nothing but its transcript tells soon enough.
+    fn lives(&self) -> transcripts::Lives {
+        let (sessions, _) = self.sessions();
+        sessions
+            .iter()
+            .map(|session| (session.cli_session_id.clone(), session.moved_at()))
+            .collect()
     }
 
     /// Ends a read that runs now, and starts none any more.

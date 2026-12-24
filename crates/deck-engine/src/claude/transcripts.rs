@@ -10,10 +10,11 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::jobs::Scan;
 use super::launches::{Launch, Launches};
-use super::turns::{Replies, Reply, Tail, Turn};
+use super::turns::{End, Replies, Reply, Tail, Turn};
 use crate::files::{line_start_after, FIRST_WINDOW};
 
 mod quick;
@@ -39,9 +40,50 @@ struct Entry {
     /// taken at an offset.
     launches: Launches,
     sent: Option<(u64, Arc<Vec<Launch>>)>,
+    /// When its file was looked at last, and when it was written last.
+    looked_at: u64,
+    written_at: u64,
     /// The transcript has been read to its end. Until then its jobs,
     /// replies and turn are not shown: they would be those of an old part.
     caught_up: bool,
+}
+
+/// When its app used each session last, by its `cliSessionId`. The time moves
+/// whenever a message is sent or a turn starts or ends.
+pub type Lives = HashMap<String, u64>;
+
+/// While nobody looks at the deck, a transcript whose session was not used for
+/// `QUIET_MS` is looked at every `QUIET_EVERY_MS` only: a look is a call to
+/// the disk, for each of hundreds. One the app says nothing of is always
+/// looked at.
+const QUIET_MS: u64 = 10 * 60 * 1000;
+const QUIET_EVERY_MS: u64 = 30 * 1000;
+
+impl Entry {
+    /// Forgets what was read and where the file is.
+    fn reset(&mut self) {
+        *self = Entry::default();
+    }
+
+    /// Its last turn is open: a tool can run for long and then write.
+    fn turn_is_open(&self) -> bool {
+        let end = self.turn.as_ref().map(|(_, turn)| turn.end);
+        matches!(
+            end,
+            Some(End::UserMessage | End::ToolCalled | End::ToolDone)
+        )
+    }
+
+    /// Nothing can be new in it: see `QUIET_MS`.
+    fn is_quiet(&self, used_at: Option<u64>, now: u64) -> bool {
+        let long_ago = |at: u64| now.saturating_sub(at) >= QUIET_MS;
+        self.caught_up
+            && used_at.is_some_and(long_ago)
+            && long_ago(self.written_at)
+            && self.scan.running(now).0 == 0
+            && !self.turn_is_open()
+            && (self.looked_at..self.looked_at + QUIET_EVERY_MS).contains(&now)
+    }
 }
 
 /// How much one refresh reads of transcripts not read to the end yet. The
@@ -68,6 +110,9 @@ pub struct Transcripts {
     replies: Mutex<HashMap<String, Arc<Vec<Reply>>>>,
     /// The ssh calls of Fleet's chats.
     launches: Mutex<HashMap<String, Arc<Vec<Launch>>>>,
+    /// How far each wanted transcript was read when the lists above were
+    /// written, and whether that was its end.
+    reached: Mutex<Vec<(String, u64, bool)>>,
 }
 
 /// What is behind the lock, also after a reader panicked: each list is
@@ -114,34 +159,36 @@ impl Transcripts {
     /// Reads what was appended to the transcript of each wanted chat, and
     /// forgets the chats not wanted. Runs on the reader's thread. A missing
     /// transcript means no jobs. `stop` ends it early: what was read is kept
-    /// and nothing new is shown.
-    pub fn refresh(&self, projects: &Path, now: u64, stop: &AtomicBool) {
+    /// and nothing new is shown. With `lives` the quiet ones are left out
+    /// (`QUIET_MS`). Whether it found something new.
+    pub fn refresh(
+        &self,
+        projects: &Path,
+        now: u64,
+        lives: Option<&Lives>,
+        stop: &AtomicBool,
+    ) -> bool {
         let ids = self.wanted();
         let mut entries = std::mem::take(&mut *lock(&self.read));
         entries.retain(|id, _| ids.contains(id));
-        self.first_look(projects, &mut entries);
+        let mut new = self.first_look(projects, &mut entries);
+        // Another window shows the jobs of these.
+        let in_windows = lock(&self.wanted).clone();
         let mut budget = FIRST_READ_BUDGET;
         for id in ids.iter().filter(|id| !id.is_empty()) {
             if stop.load(Ordering::SeqCst) {
                 *lock(&self.read) = entries;
-                return;
+                return new;
             }
             let entry = entries.entry(id.clone()).or_default();
-            if entry.path.as_ref().is_none_or(|path| !path.is_file()) {
-                entry.path = find_transcript(projects, id);
-                entry.scan.reset();
-                entry.tail.reset();
-                entry.turn = None;
-                entry.replies.reset();
-                entry.shown = None;
-                entry.launches.reset();
-                entry.sent = None;
-                entry.caught_up = false;
-            }
-            let Some(path) = entry.path.clone() else {
+            let rests = lives.is_some_and(|lives| {
+                entry.is_quiet(lives.get(id).copied(), now) && !in_windows.contains(id)
+            });
+            if rests {
                 continue;
-            };
-            if let Err(err) = read_new(&path, entry, now, &mut budget) {
+            }
+            entry.looked_at = now;
+            if let Err(err) = look_at(projects, id, entry, now, &mut budget) {
                 log::debug!("Custom WindowDeck: could not read a chat transcript: {err}");
             }
         }
@@ -179,17 +226,27 @@ impl Transcripts {
                 launches.insert(id.clone(), Arc::clone(sent));
             }
         }
+        let reached: Vec<(String, u64, bool)> = ids
+            .iter()
+            .filter_map(|id| {
+                let entry = entries.get(id)?;
+                Some((id.clone(), entry.scan.offset(), entry.caught_up))
+            })
+            .collect();
         self.publish_open(&entries);
         *lock(&self.read) = entries;
         *lock(&self.turns) = turns;
         *lock(&self.replies) = replies;
         *lock(&self.launches) = launches;
+        new |= *lock(&self.reached) != reached;
+        *lock(&self.reached) = reached;
+        new
     }
 
     /// Shows the last turn of each of Fleet's chats not read yet, from
     /// the end of its transcript (`quick`), before the full read starts. A
-    /// turn already shown is kept.
-    fn first_look(&self, projects: &Path, entries: &mut HashMap<String, Entry>) {
+    /// turn already shown is kept. Whether there was one to show.
+    fn first_look(&self, projects: &Path, entries: &mut HashMap<String, Entry>) -> bool {
         let deck = lock(&self.wanted_by_deck).clone();
         let started = std::time::Instant::now();
         let mut found = HashMap::new();
@@ -208,7 +265,7 @@ impl Transcripts {
             }
         }
         if found.is_empty() {
-            return;
+            return false;
         }
         log::info!(
             "Fleet: first look at the end of {} chat transcripts took {} ms",
@@ -216,6 +273,7 @@ impl Transcripts {
             started.elapsed().as_millis()
         );
         lock(&self.turns).extend(found);
+        true
     }
 
     fn publish_open(&self, entries: &HashMap<String, Entry>) {
@@ -255,12 +313,43 @@ impl Transcripts {
     }
 }
 
+fn ms_of(time: SystemTime) -> u64 {
+    time.duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis() as u64)
+}
+
+/// Reads what is new in this chat's transcript, and looks for it when it is
+/// not where it was. The file is asked for once: with hundreds of chats that
+/// is what a refresh costs.
+fn look_at(
+    projects: &Path,
+    id: &str,
+    entry: &mut Entry,
+    now: u64,
+    budget: &mut u64,
+) -> std::io::Result<()> {
+    if let Some(path) = entry.path.clone() {
+        match read_new(&path, entry, now, budget) {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => entry.reset(),
+            read => return read,
+        }
+        entry.looked_at = now;
+    }
+    entry.path = find_transcript(projects, id);
+    match entry.path.clone() {
+        Some(path) => read_new(&path, entry, now, budget),
+        None => Ok(()),
+    }
+}
+
 /// Reads what was appended to `path`. A transcript not read to the end yet
 /// takes its bytes from `budget` and stops when it is used up; the next
 /// refresh goes on from there.
 fn read_new(path: &Path, entry: &mut Entry, now: u64, budget: &mut u64) -> std::io::Result<()> {
     let mut file = std::fs::File::open(path)?;
-    let len = file.metadata()?.len();
+    let known = file.metadata()?;
+    let len = known.len();
+    entry.written_at = known.modified().map_or(0, ms_of);
     if len < entry.scan.offset() {
         entry.scan.reset();
         entry.tail.reset();
