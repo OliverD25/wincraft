@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 122. Update both apps, then try Ctrl+L, the Notion link and File Explorer (added 2026-12-24, done 2026-12-24): works on WinCraft 0.35.2 and Fleet 0.15.0, all 8 steps.
 - 120. Update both apps, then try the new Fleet (added 2026-12-23, done 2026-12-24): works on Fleet 0.12.0 and WinCraft 0.35.1, all 14 steps; a click on a thread opens this thread in the Claude app.
 - 111. Open Fleet once on a PC without WinCraft (added 2026-12-22, done 2026-12-23): works on the laptop with 0.8.0; its log shows the new Claude folder, 12 chats read, Settings opened.
 - 117. Update Fleet from its own window (added 2026-12-22, done 2026-12-23): works: the palette update, one click and the task times, the update button, the Alt+Tab switch.

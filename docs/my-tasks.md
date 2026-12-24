@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [122](#t122) | Update both apps, then try `Ctrl+L`, the Notion link and File Explorer | test | about 6 min |
 | [121](#t121) | Your answers stay when you go from the card to the chat (steps 13 to 15) | test | about 3 min |
 
 ## Waiting
@@ -25,7 +24,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test, after steps 1 and 2 of task 122. Checked 2026-12-24: only steps 13 to 15 are left.
+- **State:** Ready to test. Checked 2026-12-24: only steps 13 to 15 are left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 13
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -65,7 +64,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part E. Your answers stay when you go from the card to the chat**
 
-First update both apps: steps 1 and 2 of task 122. With the old WinCraft the answers still get lost.
+Both apps are updated (2026-12-24, 13:05), so this part can start.
 
 - [ ] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
    Then click into another program at once and leave the mouse there. You see: after some seconds, Fleet's card with **1 of 4**.
@@ -133,37 +132,6 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
-
-</details>
-
-<a id="t122"></a>
-### 122. Update both apps, then try Ctrl+L, the Notion link and File Explorer (about 6 minutes)
-
-- **State:** Ready to test. Checked 2026-12-24: WinCraft 0.35.2 and Fleet 0.15.0 are public. Both need the update.
-- **You do:** update WinCraft and Fleet, then try the new key, the Notion link, the branch name and a click on File Explorer in the taskbar.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-24 (PC)
-
-**Steps**
-
-- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again as 0.35.2.
-- [ ] 2. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet starts again as 0.15.0.
-- [ ] 3. Press `Win+Alt+X` to open Fleet, then press `Ctrl+L`. You see: each chat takes one line. If it was one line before, it now takes two.
-- [ ] 4. Press `Ctrl+L` again. You see: the list is as it was before.
-- [ ] 5. Click the gear, put the mouse on **View**. You see: "Ctrl+L" in grey at the right of **One line for each chat**.
-- [ ] 6. Click a WinCraft chat and press `Ctrl+1`. You see: **Notion: Open the desk** at the top, in the line with the branch name. Click it. You see: the project's Notion desk in your browser.
-- [ ] 7. Click the chat "WinCraft-Fleet (fork) - Tasks&Design". You see: its branch is `work/design/fleet-constitution`.
-- [ ] 8. Open two File Explorer windows. Click the File Explorer icon in the taskbar about five times, with a short pause after each click. You see: WindowDeck shows the Explorer windows every time. Close it with `Esc`.
-
-**Report:** tell this chat "122 done", or which step looked wrong.
-
-**Done when:** all 8 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you asked for a hotkey for this switch. You chose `Ctrl+L`, only while you are in Fleet, shown in the **View** menu, and no keys for the other rows (2026-12-24).
-- **Steps 6 and 7:** you did not find the Notion link at the bottom of the page **Stats** and chose to move it to the top. Your screenshot also showed an old branch name (2026-12-24).
-- **Step 8:** you reported that a left click on File Explorer in the taskbar sometimes opened nothing.
 
 </details>
 
