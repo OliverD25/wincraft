@@ -305,6 +305,9 @@ pub fn run(this: &'static App) {
     for note in notes {
         log::info!("{note}");
     }
+    if let Some(plan) = scene.measure.take() {
+        plugins::fleet::measure::set(&plan);
+    }
     if let Some(theme) = theme {
         log::info!("theme set to {} for this test run", theme.label());
         config.mode = theme;
@@ -359,7 +362,8 @@ fn arg_after(args: &[String], flag: &str) -> Option<String> {
 
 /// The test-scene flags: `--open-palette=<query>`, `--open-settings=<page>`,
 /// `--open-hotkey-dialog=<id>[:<keys>]`, `--open-arrange=<group>`,
-/// `--peek-card=<n|chip>`, `--attention=<hwnd>` and `--theme=<light|dark>`.
+/// `--peek-card=<n|chip>`, `--attention=<hwnd>`, `--measure=<plan>:<file>`
+/// and `--theme=<light|dark>`.
 /// Only a test instance takes them, so the user's WinCraft can never be
 /// opened on a scene by a stray command line. The notes say what was
 /// ignored or could not be read, for the log.
@@ -386,6 +390,7 @@ fn scene_flags(
                 | "--ask-name"
                 | "--ask-bookmark"
                 | "--attention"
+                | "--measure"
         ) {
             continue;
         }
@@ -432,6 +437,11 @@ fn scene_flags(
             "--attention" => {
                 scene.attention = window_handle(value);
                 scene.attention.is_some()
+            }
+            "--measure" => {
+                let plan = plugins::fleet::measure::parse(value);
+                scene.measure = plan.is_some().then(|| value.to_string());
+                scene.measure.is_some()
             }
             _ => {
                 theme = theme_choice(value);
@@ -610,11 +620,12 @@ mod tests {
             "--rename-window=123:Work",
             "--ask-name=123",
             "--attention=123",
+            r"--measure=whole:C:\made\times.txt",
         ]);
         let (scene, theme, notes) = scene_flags(&list, false);
         assert_eq!(scene, SceneFlags::default());
         assert_eq!(theme, None);
-        assert_eq!(notes.len(), 8);
+        assert_eq!(notes.len(), 9);
         assert!(notes
             .iter()
             .all(|note| note.contains("only a test instance")));
@@ -630,9 +641,11 @@ mod tests {
             "--peek-card=2",
             "--theme=Dark",
             "--attention=0x1A2B",
+            r"--measure=first:C:\made\times.txt",
         ]);
         let (scene, theme, notes) = scene_flags(&list, true);
         assert!(notes.is_empty(), "{notes:?}");
+        assert_eq!(scene.measure.as_deref(), Some(r"first:C:\made\times.txt"));
         assert_eq!(scene.attention, Some(0x1A2B));
         assert_eq!(scene.palette_query.as_deref(), Some("=2+2*3"));
         assert_eq!(
@@ -675,12 +688,13 @@ mod tests {
             "--open-settings=plugin:",
             "--peek-card=first",
             "--theme=blue",
+            "--measure=everything",
             "--other=1",
         ]);
         let (scene, theme, notes) = scene_flags(&list, true);
         assert_eq!(scene, SceneFlags::default());
         assert_eq!(theme, None);
-        assert_eq!(notes.len(), 4, "{notes:?}");
+        assert_eq!(notes.len(), 5, "{notes:?}");
     }
 
     #[test]

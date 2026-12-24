@@ -390,6 +390,8 @@ pub struct SceneFlags {
     pub update_available: bool,
     /// A window to mark as wanting attention, as if it had flashed.
     pub attention: Option<isize>,
+    /// Fleet measures itself with this plan (`fleet::measure`).
+    pub measure: Option<String>,
 }
 
 static DEMO_RESTORE_PANEL: AtomicBool = AtomicBool::new(false);

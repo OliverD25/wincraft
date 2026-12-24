@@ -39,6 +39,7 @@ mod list;
 mod looked;
 mod marks;
 mod maximize;
+pub mod measure;
 mod menu;
 mod menu_keys;
 mod mini;
@@ -701,6 +702,7 @@ impl WinCraftPlugin for Fleet {
         }
         self.start_tray(ctx.hwnd);
         self.notice_settings_changed();
+        measure::start();
         Ok(())
     }
 
@@ -800,6 +802,9 @@ impl WinCraftPlugin for Fleet {
         }
         self.on_tray_timer(msg, wparam);
         self.on_notice_message(msg, wparam);
+        if msg == host::PLUGIN_POST && wparam == measure::POST_ID {
+            measure::on_post(self);
+        }
         if msg == host::PLUGIN_POST && wparam == open_app::NOTICE_POST_ID {
             open_app::show_pending();
         }
