@@ -3,7 +3,7 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 124
+Next number: 125
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -16,9 +16,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Waits for |
 |---|---|---|
-| [121](#t121) | Your answers stay when you click into the chat (step 15) | the next Fleet version |
+| [121](#t121) | Your answers stay when you click into the chat (step 15) | Fleet 0.16.0 |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [123](#t123) | Try the new keys for Fleet's tabs, and the goal and stage cards | the next Fleet version |
+| [123](#t123) | Try the new keys for Fleet's tabs | Fleet 0.16.0 |
+| [124](#t124) | Try the goal card, the stage strip and "No goal now" | the Fleet version after 0.16.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -26,7 +27,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Wait: deploy the Fleet version with the question numbers. Checked 2026-12-24: step 14 works; only step 15 is left.
+- **State:** Wait: deploy Fleet 0.16.0 with the question numbers. Checked 2026-12-24: step 14 works; only step 15 is left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -139,10 +140,10 @@ wrong.
 </details>
 
 <a id="t123"></a>
-### 123. Try the new keys for Fleet's tabs, and the goal and stage cards (about 6 minutes)
+### 123. Try the new keys for Fleet's tabs (about 4 minutes)
 
-- **State:** Wait: deploy the Fleet version with the tab keys. Checked 2026-12-24: not built yet.
-- **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`. Then look at the card at the top of the page **Roadmap**.
+- **State:** Wait: deploy Fleet 0.16.0. Checked 2026-12-24: it is built and in its release checks.
+- **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -154,19 +155,39 @@ wrong.
 - [ ] 4. Press `Alt+4`, then `Alt+1`. You see: **News**, then **Chats**.
 - [ ] 5. Hold `Alt` for a second. You see: small numbers on the tabs at the top. Let go: they are gone.
 - [ ] 6. Hold `Ctrl` for a second. You see: small numbers on the tabs at the right. Let go: they are gone.
-- [ ] 7. Click a WinCraft chat. You see: a small orange flag beside **Roadmap** in the row of pages at the right, because this project has no goal now.
-- [ ] 8. Press `Ctrl+4`. You see: a card with a dashed orange line, **No goal now**, and under it a flat blue strip **Stage now** with one mark for each point.
-- [ ] 9. In the blue strip click a name after **Also now:**. You see: the strip shows that stage.
-- [ ] 10. Click **Plan a goal**. You see: the project's chat opens. Press `Ctrl+V`. You see: `/roadmap-plan-next-goal` in the text box. Delete it there, or press `Enter` if you want to plan a goal now.
 
 **Report:** tell this chat "123 done", or which step looked wrong.
 
-**Done when:** all 10 steps look right.
+**Done when:** all 6 steps look right.
 
 <details><summary>Background</summary>
 
 - **Why:** you asked for good keys to change the tabs at the right and at the top (2026-12-24). One rule: `Alt` is the top, `Ctrl` is the right. `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` stay as they are.
-- **Steps 7 to 10:** you like the card **Goal now** and want the goal and the stage as two cards that are easy to tell apart, and a clear sign when a project has no goal. You chose the large orange goal card, the blue stage strip under it, the button that copies the command, and the flag on the tab (2026-12-24).
+
+</details>
+
+<a id="t124"></a>
+### 124. Try the goal card, the stage strip and "No goal now" in Fleet (about 3 minutes)
+
+- **State:** Wait: deploy the Fleet version after 0.16.0. Checked 2026-12-24: the design is decided, not built yet.
+- **You do:** look at the new cards at the top of the page **Roadmap**, and at the flag on its tab.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+- [ ] 1. Click a WinCraft chat. You see: a small orange flag beside **Roadmap** in the row of pages at the right, because this project has no goal now.
+- [ ] 2. Press `Ctrl+4`. You see: a card with a dashed orange line, **No goal now**, and under it a flat blue strip **Stage now** with one mark for each point.
+- [ ] 3. In the blue strip click a name after **Also now:**. You see: the strip shows that stage.
+- [ ] 4. Click **Plan a goal**. You see: the project's chat opens. Press `Ctrl+V`. You see: `/roadmap-plan-next-goal` in the text box. Delete it there, or press `Enter` if you want to plan a goal now.
+
+**Report:** tell this chat "124 done", or which step looked wrong.
+
+**Done when:** all 4 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you like the card **Goal now** and want the goal and the stage as two cards that are easy to tell apart, and a clear sign when a project has no goal. You chose the large orange goal card, the blue stage strip under it, the button that copies the command, and the flag on the tab (2026-12-24).
 
 </details>
 
