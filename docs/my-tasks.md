@@ -3,7 +3,7 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 123
+Next number: 124
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -17,6 +17,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [123](#t123) | Try the new keys for Fleet's tabs | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -132,6 +133,33 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
+
+</details>
+
+<a id="t123"></a>
+### 123. Try the new keys for Fleet's tabs (about 4 minutes)
+
+- **State:** Wait: deploy the Fleet version with the tab keys. Checked 2026-12-24: not built yet.
+- **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Win+Alt+X` to open Fleet and click a WinCraft chat. Press `Ctrl+Page Down` four times. You see: the tabs at the right change from **Stats** to **Tasks**, **Sessions**, **Roadmap** and back to **Stats**.
+- [ ] 2. Press `Ctrl+Page Up` once. You see: **Roadmap**, the tab before **Stats**.
+- [ ] 3. Press `Alt+Page Down` a few times, then `Alt+Page Up`. You see: the tabs at the top change one by one, forward and back.
+- [ ] 4. Press `Alt+4`, then `Alt+1`. You see: **News**, then **Chats**.
+- [ ] 5. Hold `Alt` for a second. You see: small numbers on the tabs at the top. Let go: they are gone.
+- [ ] 6. Hold `Ctrl` for a second. You see: small numbers on the tabs at the right. Let go: they are gone.
+
+**Report:** tell this chat "123 done", or which step looked wrong.
+
+**Done when:** all 6 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you asked for good keys to change the tabs at the right and at the top (2026-12-24). One rule: `Alt` is the top, `Ctrl` is the right. `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` stay as they are.
 
 </details>
 
