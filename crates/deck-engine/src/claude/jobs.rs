@@ -22,6 +22,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::transcript::{is_request_copy, COPY_HEAD};
+use crate::files::Lines;
 use crate::time::timestamp_ms;
 
 /// A job that started this long ago and never ended is ignored: the app may
@@ -36,8 +37,7 @@ const STATUS_REACH: usize = 400;
 pub struct Scan {
     /// Bytes of the file already read.
     offset: u64,
-    /// The unfinished last line, kept for the next read.
-    partial: Vec<u8>,
+    lines: Lines,
     /// Open jobs: id and start time in Unix milliseconds.
     open: HashMap<String, u64>,
     /// Jobs that ended. A later line that only quotes such an id (a grep
@@ -59,15 +59,12 @@ impl Scan {
     /// The same, and hands each whole line to `each` as well.
     pub fn feed_with(&mut self, bytes: &[u8], seen_ms: u64, mut each: impl FnMut(&str)) {
         self.offset += bytes.len() as u64;
-        self.partial.extend_from_slice(bytes);
-        let mut start = 0;
-        while let Some(end) = self.partial[start..].iter().position(|b| *b == b'\n') {
-            let line = String::from_utf8_lossy(&self.partial[start..start + end]).into_owned();
-            self.line(&line, seen_ms);
-            each(&line);
-            start += end + 1;
-        }
-        self.partial.drain(..start);
+        let mut lines = std::mem::take(&mut self.lines);
+        lines.feed(bytes, |line| {
+            self.line(line, seen_ms);
+            each(line);
+        });
+        self.lines = lines;
     }
 
     /// The open jobs alone, to be read while the file is read on.

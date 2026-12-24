@@ -48,3 +48,80 @@ pub fn line_start_after(file: &mut fs::File, from: u64, len: u64) -> io::Result<
     }
     Ok(len)
 }
+
+/// Cuts a file that is read in chunks into its lines, and keeps the last one
+/// while its end is missing. It holds that line's bytes and no more: one
+/// stays for every chat, and a buffer as large as a chunk took 1 MB each.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Lines {
+    unfinished: Vec<u8>,
+}
+
+impl Lines {
+    /// Hands each whole line to `each`, without its line end.
+    pub fn feed(&mut self, bytes: &[u8], mut each: impl FnMut(&str)) {
+        let mut rest = bytes;
+        while let Some(end) = rest.iter().position(|b| *b == b'\n') {
+            let (line, after) = rest.split_at(end);
+            if self.unfinished.is_empty() {
+                each(&String::from_utf8_lossy(line));
+            } else {
+                let mut whole = std::mem::take(&mut self.unfinished);
+                whole.extend_from_slice(line);
+                each(&String::from_utf8_lossy(&whole));
+            }
+            rest = &after[1..];
+        }
+        self.unfinished.reserve_exact(rest.len());
+        self.unfinished.extend_from_slice(rest);
+    }
+
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cut(lines: &mut Lines, bytes: &[u8]) -> Vec<String> {
+        let mut found = Vec::new();
+        lines.feed(bytes, |line| found.push(line.to_string()));
+        found
+    }
+
+    #[test]
+    fn a_line_comes_whole_however_the_file_is_cut() {
+        let text = "one\n\ntwo \u{457}\u{1f600}\nthree\nnot ended".as_bytes();
+        for size in 1..=text.len() {
+            let mut lines = Lines::default();
+            let found: Vec<String> = text
+                .chunks(size)
+                .flat_map(|chunk| cut(&mut lines, chunk))
+                .collect();
+            assert_eq!(
+                found,
+                ["one", "", "two \u{457}\u{1f600}", "three"],
+                "{size}"
+            );
+            assert_eq!(lines.unfinished, b"not ended", "{size}");
+        }
+    }
+
+    /// Fleet held 115 MB of empty buffers for 200 chats (2026-12-24).
+    #[test]
+    fn only_the_unfinished_line_is_kept_in_memory() {
+        let mut lines = Lines::default();
+        let mut chunk = vec![b'x'; 1024 * 1024];
+        chunk[1000] = b'\n';
+        assert_eq!(cut(&mut lines, &chunk).len(), 1);
+        let kept = chunk.len() - 1001;
+        assert_eq!(lines.unfinished.len(), kept);
+        assert_eq!(lines.unfinished.capacity(), kept);
+        assert_eq!(cut(&mut lines, b" the end\nnext")[0].len(), kept + 8);
+        assert_eq!(lines.unfinished.capacity(), 4);
+        cut(&mut lines, b"\n");
+        assert_eq!(lines.unfinished.capacity(), 0);
+    }
+}
