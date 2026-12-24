@@ -818,6 +818,9 @@ it is a separate instance:
   the numbers are not reliable. `tools\measure-fleet-data.ps1` writes the chats
   and projects, `tools\measure-fleet-sums.ps1` holds the names of the numbers,
   and `src/plugins/fleet/measure` is the part inside Fleet.
+- **`tools\watch-fleet-memory.ps1`** writes down the memory of your own,
+  installed Fleet every five minutes for a day, into `target\measure\day.csv`.
+  It only reads, so you can keep working. It shows whether the memory grows.
 - **`tools\fleet-limits.ps1`** measures Fleet with 200 chats and stops when it
   breaks a limit of `tools\fleet-limits.json`: the window shows within 0.2
   seconds, a key or a click answers within 0.05 seconds, and so on. Nine of
