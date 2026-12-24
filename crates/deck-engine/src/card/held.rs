@@ -11,6 +11,11 @@ use crate::hold::{self, Release, Reply, Request, Sent};
 /// How long the card says how a held question ended, in ms.
 pub const ENDED_SHOW_MS: u64 = 3000;
 
+/// The hook's own wait starts a moment before the card's, and what it gets
+/// after its end is lost. So answers already given go to it this long before
+/// the hold runs out, in ms. The app looks once a second.
+const BEFORE_END_MS: u64 = 2000;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Asked {
     Question(Form),
@@ -160,9 +165,20 @@ impl Held {
         }
     }
 
+    /// What the hook gets when the agent's app asks instead of the card,
+    /// whichever way that came: the answers given so far are kept.
+    fn pass(&self) -> Reply {
+        match &self.asked {
+            Asked::Question(form) => Reply::Pass {
+                given: form.given(),
+            },
+            Asked::Approval(_) => Reply::PASS,
+        }
+    }
+
     pub fn press(&mut self, press: Press) -> Done {
         match (&mut self.asked, press) {
-            (_, Press::InApp) => Done::Reply(Reply::Pass),
+            (_, Press::InApp) => Done::Reply(Reply::PASS),
             (Asked::Question(form), Press::Option(at)) => form.click_option(at),
             (Asked::Question(form), Press::Other) => {
                 form.click_other();
@@ -272,13 +288,17 @@ impl Board {
         };
         let dir = self.dir_of(id);
         let held = self.get_mut(id).filter(|held| held.end.is_none())?;
+        let reply = match reply {
+            Reply::Pass { .. } => held.pass(),
+            reply => reply,
+        };
         let sent = hold::answer(&dir, id, &reply);
         let end = match (sent, &reply) {
             (Sent::Failed, _) => {
                 log::warn!("Fleet: the answer to {id} could not be written");
                 return None;
             }
-            (_, Reply::Pass) => End::InApp,
+            (_, Reply::Pass { .. }) => End::InApp,
             (Sent::Taken | Sent::Already, _) => End::Sent,
             (Sent::TooLate, _) => End::TooLate,
         };
@@ -305,6 +325,10 @@ impl Board {
                 || answered(&held.session, held.started)
             {
                 End::AnsweredInApp
+            } else if now + BEFORE_END_MS >= held.ends && held.pass() != Reply::PASS {
+                let dir = hold::folder_of(&dirs, &held.id);
+                dir.map(|dir| hold::answer(dir, &held.id, &held.pass()));
+                End::TimedOut
             } else {
                 continue;
             };

@@ -82,9 +82,20 @@ pub enum Reply {
     },
     Allow,
     Deny,
-    /// "Answer in the app": the hook stops waiting and prints nothing, and
-    /// the agent asks in its own window.
-    Pass,
+    /// "Answer in the app": the hook stops waiting, and the agent asks in
+    /// its own window.
+    Pass {
+        /// The questions of several that the user answered on the card
+        /// already, as in `Answers`: the agent asks only the others. A hook
+        /// of an older version reads past them and lets the agent ask all.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        given: Vec<(String, String)>,
+    },
+}
+
+impl Reply {
+    /// The agent asks everything itself.
+    pub const PASS: Reply = Reply::Pass { given: Vec::new() };
 }
 
 /// What became of an answer the app wrote.

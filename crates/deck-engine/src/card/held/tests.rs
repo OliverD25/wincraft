@@ -156,7 +156,7 @@ fn answer_in_the_app_passes_and_a_late_answer_says_so() {
     let mut board = board_with(&dir, &question_request("t2"));
     let done = board.get_mut("t2").unwrap().press(Press::InApp);
     assert_eq!(board.finish("t2", done, 2000), Some(End::InApp));
-    assert_eq!(hold::take_reply(&dir, "t2"), Some(Reply::Pass));
+    assert_eq!(hold::take_reply(&dir, "t2"), Some(Reply::PASS));
 
     let mut board = board_with(&dir, &question_request("t3"));
     hold::finish(&dir, "t3");
@@ -241,4 +241,93 @@ fn an_agents_window_lets_go_only_the_questions_of_the_chat_it_shows() {
     assert_eq!(board.released(&Release::All, BARE_AGENT), ["toolu_a"]);
     assert!(board.released(&Release::Nothing, BARE_AGENT).is_empty());
     assert!(board.released(&Release::All, "other").is_empty());
+}
+
+/// Four questions, the first two answered, the third on the card.
+fn half_done(dir: &std::path::Path, id: &str) -> Board {
+    let mut request = question_request(id);
+    request.tool_input = json!(["One?", "Two?", "Three?", "Four?"]);
+    let mut board = board_with(dir, &request);
+    let held = board.get_mut(id).unwrap();
+    held.press(Press::Option(0));
+    held.press(Press::Option(1));
+    assert_eq!(held.step(), 2);
+    board
+}
+
+fn given(pairs: &[(&str, &str)]) -> Option<Reply> {
+    let given = pairs.iter().map(|(q, a)| (q.to_string(), a.to_string()));
+    Some(Reply::Pass {
+        given: given.collect(),
+    })
+}
+
+const TWO: [(&str, &str); 2] = [("One?", "Yes"), ("Two?", "No")];
+
+#[test]
+fn answers_given_before_the_chat_takes_over_are_kept() {
+    let dir = scratch("given");
+    // The link on the card, and what the close button, the chat in front and
+    // the switch in the settings hand in.
+    let mut board = half_done(&dir, "g1");
+    let done = board.get_mut("g1").unwrap().press(Press::InApp);
+    assert_eq!(board.finish("g1", done, 2000), Some(End::InApp));
+    assert_eq!(hold::take_reply(&dir, "g1"), given(&TWO));
+    let mut board = half_done(&dir, "g2");
+    let end = board.finish("g2", Done::Reply(Reply::PASS), 2000);
+    assert_eq!(end, Some(End::InApp));
+    assert_eq!(hold::take_reply(&dir, "g2"), given(&TWO));
+
+    // The question that shows is always asked in the chat: after Back, and
+    // with a pick that was not sent yet.
+    let mut board = half_done(&dir, "g3");
+    let held = board.get_mut("g3").unwrap();
+    held.press(Press::Back);
+    held.press(Press::Back);
+    board.finish("g3", Done::Reply(Reply::PASS), 2000);
+    assert_eq!(hold::take_reply(&dir, "g3"), given(&TWO[1..]));
+    let mut board = half_done(&dir, "g4");
+    let held = board.get_mut("g4").unwrap();
+    held.press(Press::Option(0));
+    held.press(Press::Option(0));
+    board.finish("g4", Done::Reply(Reply::PASS), 2000);
+    let three = [TWO[0], TWO[1], ("Three?", "Yes")];
+    assert_eq!(hold::take_reply(&dir, "g4"), given(&three));
+
+    // Own words among the given answers.
+    let mut board = half_done(&dir, "g5");
+    let held = board.get_mut("g5").unwrap();
+    held.press(Press::Other);
+    "Blue, please".chars().for_each(|c| {
+        held.key(Key::Char(c));
+    });
+    held.key(Key::Enter);
+    board.finish("g5", Done::Reply(Reply::PASS), 2000);
+    let three = [TWO[0], TWO[1], ("Three?", "Blue, please")];
+    assert_eq!(hold::take_reply(&dir, "g5"), given(&three));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn answers_given_go_to_the_hook_before_its_time_runs_out() {
+    let dir = scratch("given-time");
+    let mut board = half_done(&dir, "t7");
+    let ends = board.get("t7").unwrap().ends;
+    board.tick(ends - BEFORE_END_MS - 1, |_| true, |_, _| false);
+    assert!(board.newest().is_some());
+    board.tick(ends - BEFORE_END_MS, |_| true, |_, _| false);
+    assert_eq!(board.get("t7").unwrap().end.unwrap().0, End::TimedOut);
+    assert_eq!(hold::take_reply(&dir, "t7"), given(&TWO));
+
+    // With nothing answered the user has the whole time.
+    let mut board = board_with(&dir, &question_request("t8"));
+    board.tick(ends - 1, |_| true, |_, _| false);
+    assert!(board.newest().is_some());
+    assert_eq!(hold::take_reply(&dir, "t8"), None);
+    // Answered in the app meanwhile: nothing is written any more.
+    let mut board = half_done(&dir, "t9");
+    board.tick(ends - 1, |_| true, |_, _| true);
+    assert_eq!(board.get("t9").unwrap().end.unwrap().0, End::AnsweredInApp);
+    assert_eq!(hold::take_reply(&dir, "t9"), None);
+    let _ = std::fs::remove_dir_all(&dir);
 }

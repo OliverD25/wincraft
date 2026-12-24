@@ -172,7 +172,7 @@ fn the_keyboard_picks_ticks_types_and_sends() {
     let mut form = Form::new(one(false), true);
     form.key(Key::BackTab);
     assert_eq!(form.focus, Focus::InApp);
-    assert_eq!(form.key(Key::Enter), Done::Reply(Reply::Pass));
+    assert_eq!(form.key(Key::Enter), Done::Reply(Reply::PASS));
     let no_button = Form::new(one(false), false);
     assert!(!no_button.stops().contains(&Focus::InApp));
 }

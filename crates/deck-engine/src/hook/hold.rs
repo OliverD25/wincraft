@@ -64,7 +64,7 @@ impl Hook<'_> {
             match hold::wait(&folder, &id, hold, every, || app.holds()) {
                 Waited::Answered(reply) => {
                     // "Answer in the app": the agent asks there now.
-                    if reply != Reply::Pass {
+                    if !matches!(reply, Reply::Pass { .. }) {
                         self.answered_here(&event.session, app);
                     }
                     return self.agent.answer(asks, &reply, app.denied());

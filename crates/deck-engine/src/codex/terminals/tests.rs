@@ -195,7 +195,7 @@ fn an_approval_is_answered_on_the_card() {
         let decision = &printed["hookSpecificOutput"]["decision"];
         assert_eq!(decision["behavior"], word);
     }
-    made.card.reply = Some(Reply::Pass);
+    made.card.reply = Some(Reply::PASS);
     assert_eq!(made.approval(), None);
 
     // The command ran, or the user stopped the turn in the terminal.
@@ -430,7 +430,7 @@ fn an_answer_on_the_card_clears_the_mark_unless_another_approval_waits() {
 #[test]
 fn answer_in_the_app_keeps_the_mark_and_the_card_names_no_shell() {
     let mut made = Made::new("in-the-app");
-    made.card.reply = Some(Reply::Pass);
+    made.card.reply = Some(Reply::PASS);
     assert_eq!(made.approval(), None);
     assert_eq!(made.card.told, [format!("waits {ONE} Approval")]);
     let codex = made.codex();

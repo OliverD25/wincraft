@@ -110,7 +110,7 @@ fn answer_in_the_app_and_a_timeout_print_nothing() {
     let dir = scratch("pass");
     let folder = dir_in(&dir);
     let out = held(&dir, QUESTION, |id| {
-        answer(&folder, id, &Reply::Pass);
+        answer(&folder, id, &Reply::PASS);
         30
     });
     assert_eq!(out, None);
@@ -187,5 +187,29 @@ fn a_question_whose_app_crashed_goes_to_the_other_app_or_to_the_agent() {
     );
     assert!(!hold::waiting(&folder, &asked));
     assert!(start.elapsed() < Duration::from_secs(20));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_half_answered_question_goes_to_the_chat_and_still_waits() {
+    let dir = scratch("half");
+    let folder = dir_in(&dir);
+    let two = QUESTION.replace(
+        r#"[{"question":"Go?""#,
+        r#"[{"question":"Where?","options":[]},{"question":"Go?""#,
+    );
+    let mut made = holds(|id| {
+        let given = vec![("Where?".into(), "Here".into())];
+        assert_eq!(answer(&folder, id, &Reply::Pass { given }), Sent::Taken);
+        30
+    });
+    let out = run(&dir, &[&two], &mut made).remove(0).unwrap();
+    assert!(out.contains(r#""permissionDecision":"ask""#), "{out}");
+    assert!(out.contains(r#""questions":[{"question":"Go?""#), "{out}");
+    assert!(out.contains(r#"{\"Where?\":\"Here\"}"#), "{out}");
+    assert!(
+        crate::hook::state_path(&dir, "s-1").exists(),
+        "the chat still asks, so its mark stays"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

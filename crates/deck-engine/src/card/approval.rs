@@ -99,7 +99,7 @@ impl Approval {
             Key::Enter => match self.focus {
                 Focus::Allow => self.click_allow(),
                 Focus::Deny => self.click_deny(),
-                Focus::InApp => Done::Reply(Reply::Pass),
+                Focus::InApp => Done::Reply(Reply::PASS),
                 _ => Done::Nothing,
             },
             _ => Done::Nothing,

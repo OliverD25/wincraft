@@ -156,6 +156,20 @@ impl Form {
             .collect()
     }
 
+    /// The questions the user is through with, and the answers: every one
+    /// that has an answer, but not the one that shows. Its pick may be half
+    /// done, and nothing goes to the agent before the user sent it, so at
+    /// least that question is left to ask.
+    pub fn given(&self) -> Vec<(String, String)> {
+        let shows = self.question().map(|question| question.text.as_str());
+        self.questions
+            .iter()
+            .zip(&self.picks)
+            .filter(|(question, _)| Some(question.text.as_str()) != shows)
+            .filter_map(|(question, pick)| Some((question.text.clone(), pick.answer(question)?)))
+            .collect()
+    }
+
     fn answered_now(&self) -> bool {
         match (self.question(), self.pick()) {
             (Some(question), Some(pick)) => pick.answer(question).is_some(),
@@ -383,7 +397,7 @@ impl Form {
                     self.back();
                     Done::Nothing
                 }
-                Focus::InApp => Done::Reply(Reply::Pass),
+                Focus::InApp => Done::Reply(Reply::PASS),
                 _ => self.go_on(),
             },
             // A letter starts the user's own words.

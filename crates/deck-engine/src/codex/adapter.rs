@@ -267,7 +267,7 @@ impl Agent for Codex {
         let allow = match answer {
             Answer::Allow => true,
             Answer::Deny => false,
-            Answer::Answers { .. } | Answer::Pass => return None,
+            Answer::Answers { .. } | Answer::Pass { .. } => return None,
         };
         asks.approval
             .then(|| hook::permission_answer(allow, denied))

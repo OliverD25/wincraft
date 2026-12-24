@@ -94,7 +94,7 @@ impl Fleet {
             log::info!("Fleet: {why}; its held questions go to it");
         }
         for id in ids {
-            board.finish(&id, Done::Reply(Reply::Pass), now);
+            board.finish(&id, Done::Reply(Reply::PASS), now);
         }
     }
 }

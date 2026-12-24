@@ -76,7 +76,7 @@ impl Fleet {
         if let Ok(mut board) = self.notice.answers.lock() {
             let open: Vec<String> = board.open().map(|held| held.id.clone()).collect();
             for id in open {
-                board.finish(&id, Done::Reply(Reply::Pass), now);
+                board.finish(&id, Done::Reply(Reply::PASS), now);
             }
         }
         self.watch_front(false);
@@ -108,7 +108,7 @@ impl Fleet {
                     }
                     // Nothing WinCraft can show: the app asks at once.
                     None => {
-                        claude_hold::answer(&dir, &id, &Reply::Pass);
+                        claude_hold::answer(&dir, &id, &Reply::PASS);
                     }
                 }
             }
@@ -291,7 +291,7 @@ impl Fleet {
                 match hit {
                     // The × lets the question go to the app now, so the
                     // chat does not wait for a card that is gone.
-                    Hit::Close => self.answer_done(Done::Reply(Reply::Pass), false),
+                    Hit::Close => self.answer_done(Done::Reply(Reply::PASS), false),
                     Hit::Press(press) => self.press(press),
                     Hit::Body => {}
                 }

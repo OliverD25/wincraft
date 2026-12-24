@@ -160,7 +160,7 @@ fn a_risky_approval_asks_allow_anyway_and_answer_in_the_app_passes() {
         let painted = deck.settle();
         deck.click(painted.at("Answer in the app"));
         assert_eq!(end(&deck, "t3"), Some(End::InApp));
-        assert_eq!(claude_hold::take_reply(&dir, "t3"), Some(Reply::Pass));
+        assert_eq!(claude_hold::take_reply(&dir, "t3"), Some(Reply::PASS));
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

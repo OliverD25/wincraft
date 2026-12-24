@@ -81,8 +81,8 @@ fn pass_wrong_kinds_and_bad_inputs_print_nothing() {
     let answers = Reply::Answers {
         answers: vec![("Q".into(), "A".into())],
     };
-    assert_eq!(output(false, Some(&input(ASK)), &Reply::Pass), None);
-    assert_eq!(output(true, None, &Reply::Pass), None);
+    assert_eq!(output(false, Some(&input(ASK)), &Reply::PASS), None);
+    assert_eq!(output(true, None, &Reply::PASS), None);
     assert_eq!(
         output(true, None, &answers),
         None,
@@ -93,4 +93,45 @@ fn pass_wrong_kinds_and_bad_inputs_print_nothing() {
     assert_eq!(output(false, Some(&input("[1]")), &answers), None);
     let none = Reply::Answers { answers: vec![] };
     assert_eq!(output(false, Some(&input(ASK)), &none), None);
+}
+
+fn pass(pairs: &[(&str, &str)]) -> Reply {
+    let given = pairs.iter().map(|(q, a)| (q.to_string(), a.to_string()));
+    Reply::Pass {
+        given: given.collect(),
+    }
+}
+
+#[test]
+fn a_half_answered_card_leaves_only_the_open_questions_to_the_chat() {
+    let given = pass(&[("Which colour?", "Blue, or \"my own\"")]);
+    let text = output(false, Some(&input(ASK)), &given).unwrap();
+    let value: Value = serde_json::from_str(&text).unwrap();
+    let specific = &value["hookSpecificOutput"];
+    assert_eq!(specific["hookEventName"], "PreToolUse");
+    assert_eq!(specific["permissionDecision"], "ask", "never for the user");
+    let original: Value = serde_json::from_str(ASK).unwrap();
+    let updated = &specific["updatedInput"];
+    assert_eq!(
+        updated["questions"],
+        serde_json::json!([original["questions"][1]]),
+        "the open one, unchanged"
+    );
+    assert_eq!(updated["metadata"], original["metadata"]);
+    assert!(updated.get("answers").is_none());
+    let context = specific["additionalContext"].as_str().unwrap();
+    let answers = r#"{"Which colour?":"Blue, or \"my own\""}"#;
+    assert!(context.ends_with(answers), "{context}");
+    assert!(!text.contains('\n'), "one line");
+}
+
+#[test]
+fn a_pass_that_leaves_no_question_or_names_none_lets_the_chat_ask_all() {
+    let all = pass(&[("Which colour?", "Blue"), ("Which sizes?", "S")]);
+    assert_eq!(output(false, Some(&input(ASK)), &all), None);
+    let other = pass(&[("Another call?", "Blue")]);
+    assert_eq!(output(false, Some(&input(ASK)), &other), None);
+    let one = pass(&[("Which colour?", "Blue")]);
+    assert_eq!(output(true, Some(&input(ASK)), &one), None, "an approval");
+    assert_eq!(output(false, None, &one), None);
 }

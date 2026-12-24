@@ -47,7 +47,7 @@ fn the_first_answer_wins_and_the_hook_takes_it_once() {
         answers: vec![("Which one?".into(), "Blue".into())],
     };
     assert_eq!(answer(&dir, "t1", &answers), Sent::Taken);
-    assert_eq!(answer(&dir, "t1", &Reply::Pass), Sent::Already);
+    assert_eq!(answer(&dir, "t1", &Reply::PASS), Sent::Already);
     assert_eq!(take_reply(&dir, "t1"), Some(answers));
     assert_eq!(take_reply(&dir, "t1"), None, "taken once");
     finish(&dir, "t1");
@@ -143,7 +143,7 @@ fn replies_keep_their_shape_on_disk() {
     .unwrap();
     assert_eq!(text, r#"{"reply":"answers","answers":[["Q","A, B"]]}"#);
     assert_eq!(
-        serde_json::to_string(&Reply::Pass).unwrap(),
+        serde_json::to_string(&Reply::PASS).unwrap(),
         r#"{"reply":"pass"}"#
     );
 }
@@ -173,4 +173,26 @@ fn a_request_keeps_its_shape_on_disk() {
     std::fs::write(ask_path(&dir, "t8"), more).unwrap();
     assert_eq!(read_request(&dir, "t8").unwrap().session, "s-2");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Hooks before Fleet 0.14.1 know "pass" with nothing in it.
+#[test]
+fn an_old_hook_and_an_old_app_read_a_pass_with_answers() {
+    #[derive(Debug, PartialEq, Deserialize)]
+    #[serde(tag = "reply", rename_all = "snake_case")]
+    enum Old {
+        Allow,
+        Pass,
+    }
+    let given = Reply::Pass {
+        given: vec![("One?".into(), "Yes".into())],
+    };
+    let text = serde_json::to_string(&given).unwrap();
+    assert_eq!(text, r#"{"reply":"pass","given":[["One?","Yes"]]}"#);
+    assert_eq!(serde_json::from_str::<Old>(&text).unwrap(), Old::Pass);
+    let allow = serde_json::from_str::<Old>(r#"{"reply":"allow"}"#);
+    assert_eq!(allow.unwrap(), Old::Allow);
+    assert_eq!(serde_json::from_str::<Reply>(&text).unwrap(), given);
+    let plain: Reply = serde_json::from_str(r#"{"reply":"pass"}"#).unwrap();
+    assert_eq!(plain, Reply::PASS);
 }

@@ -52,7 +52,7 @@ fn keys_allow_deny_and_move() {
     assert_eq!(approval.key(Key::Enter), Done::Reply(Reply::Deny));
     approval.key(Key::Tab);
     assert_eq!(approval.focus, Focus::InApp);
-    assert_eq!(approval.key(Key::Enter), Done::Reply(Reply::Pass));
+    assert_eq!(approval.key(Key::Enter), Done::Reply(Reply::PASS));
     assert_eq!(approval.key(Key::Digit(2)), Done::Reply(Reply::Deny));
     let mut no_button = Approval::new("Bash", shell("ls"), false);
     no_button.key(Key::BackTab);
