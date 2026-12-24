@@ -243,8 +243,8 @@ Scope:
 - a page Roadmap at the right, drawn from the project's own files: stages, goal, points, work now
 Done when:
 - ✅ the creator's 24 chats, 4 groups and 3 servers fit in about 1020 px, and in about 730 px with one line for each chat (met 2026-12-24: 1018 px and 730 px in the test `more_rows`, Fleet 0.13.0)
-- a click on the Notion link opens the desk, and a project without a desk has no such line
-- the creator finds a sub-session that was not in Fleet, adds it with one click, and nothing joined the list by itself
+- ✅ a click on the Notion link opens the desk, and a project without a desk has no such line (met 2026-12-24: the creator clicked it and the log shows the opened desk; the test `two_parts` covers a project without one; Fleet 0.14.2)
+- ✅ the creator finds a sub-session that was not in Fleet, adds it with one click, and nothing joined the list by itself (met 2026-12-24: the creator did it, task 121 steps 6 to 9, Fleet 0.14.2)
 - ✅ the page Roadmap shows the same stages, points and tasks as the files of three of the creator's projects (met 2026-12-24: compared with a separate script on 26 real files; 23 were equal, and the 3 differences were explained, Fleet 0.14.0)
 - Fleet still meets its limits for time and memory
 Links: [the detailed plan](roadmap/stage-D13-more-in-one-view.md), design artifact, page Fleet, sections 31 to 34 (copy: `design/claude-design/Fleet.dc.html`), [Fleet's constitution](fleet/CONSTITUTION.md)

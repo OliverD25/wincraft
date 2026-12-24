@@ -10,12 +10,13 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [121](#t121) | Try Fleet 0.14.2: step 4 now, steps 14 and 15 later | test | about 1 min |
+| - | Nothing is ready now | - | - |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
+| [121](#t121) | Try Fleet 0.14.2: steps 14 and 15 are left | a WinCraft version with the answer fix |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [122](#t122) | Try `Ctrl+L` in Fleet: one line for each chat | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
@@ -25,9 +26,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Partly ready: step 4. Checked 2026-12-24: steps 14 and 15 wait for a WinCraft version with the answer fix.
+- **State:** Wait: deploy a WinCraft version with the answer fix. Checked 2026-12-24: only steps 14 and 15 are left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part A, step 4
+- **Next:** Part E, step 14
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
@@ -40,7 +41,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
    of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
 - [x] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
    one line, and more chats fit. To go back to two lines, click it again.
-- [ ] 4. Click a WinCraft chat and press `Ctrl+1`. Look at the far right column, at its last heading, **About**.
+- [x] 4. Click a WinCraft chat and press `Ctrl+1`. Look at the far right column, at its last heading, **About**.
    The last line there is **Notion**, with **Open the desk** in orange. Click it. You see: the project's Notion desk in your browser.
 
 **Part B. The cursor after the speech bubble**
