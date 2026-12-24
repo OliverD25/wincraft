@@ -18,7 +18,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | the next Fleet version |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [123](#t123) | Try the new keys for Fleet's tabs | the next Fleet version |
+| [123](#t123) | Try the new keys for Fleet's tabs, and the goal card | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -139,10 +139,10 @@ wrong.
 </details>
 
 <a id="t123"></a>
-### 123. Try the new keys for Fleet's tabs (about 4 minutes)
+### 123. Try the new keys for Fleet's tabs, and the goal card (about 5 minutes)
 
 - **State:** Wait: deploy the Fleet version with the tab keys. Checked 2026-12-24: not built yet.
-- **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`.
+- **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`. Then look at the card at the top of the page **Roadmap**.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -154,14 +154,17 @@ wrong.
 - [ ] 4. Press `Alt+4`, then `Alt+1`. You see: **News**, then **Chats**.
 - [ ] 5. Hold `Alt` for a second. You see: small numbers on the tabs at the top. Let go: they are gone.
 - [ ] 6. Hold `Ctrl` for a second. You see: small numbers on the tabs at the right. Let go: they are gone.
+- [ ] 7. Click the chat "Job-Agent" and press `Ctrl+4`. You see: a large card **Stage now** at the top, with a ring, the stage's name and how many points are done.
+- [ ] 8. Click a WinCraft chat and press `Ctrl+4`. You see: the same card, and under it **Also now:** with the names of the other stages. Click a name. You see: the card shows that stage.
 
 **Report:** tell this chat "123 done", or which step looked wrong.
 
-**Done when:** all 6 steps look right.
+**Done when:** all 8 steps look right.
 
 <details><summary>Background</summary>
 
 - **Why:** you asked for good keys to change the tabs at the right and at the top (2026-12-24). One rule: `Alt` is the top, `Ctrl` is the right. `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` stay as they are.
+- **Steps 7 and 8:** you like the card **Goal now** and want it for each project with a roadmap. With no goal plan it shows the current stage (2026-12-24).
 
 </details>
 
