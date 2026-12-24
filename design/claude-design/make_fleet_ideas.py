@@ -4,6 +4,7 @@ more rows in the left part, sub-sessions that are not in Fleet, the Roadmap page
 Run from the repo root, after make_fleet_projects.py and before make_fleet_nav.py:
 python -I -X utf8 design/claude-design/make_fleet_ideas.py
 Safe to run twice: it replaces its own sections. All names are invented."""
+import base64
 import re
 import runpy
 from pathlib import Path
@@ -73,6 +74,13 @@ CSS = """
 .tkn{position:absolute;left:-3px;bottom:0;height:14px;line-height:14px;padding:0 4px;border-radius:3px;background:var(--text);color:var(--win);font-size:12px;font-weight:600}
 .tkr{display:flex;border-bottom:1px solid var(--border);background:var(--panel);padding:0 6px}.tkr .tab{position:relative;height:34px;padding:0 12px;white-space:nowrap}
 .kyt td:first-child{white-space:nowrap}.kyt kbd{font:12px 'Segoe UI',system-ui,sans-serif;border:1px solid #6b6767;border-radius:4px;padding:1px 6px}
+.bl{width:640px;padding:0 0 12px;font-size:13px}.bl .sh{display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;margin-top:4px;border-top:1px solid var(--border)}
+.bl .sh b,.bl .sr b{font-weight:600;color:var(--text)}.bl .e{margin-left:auto;font-size:12px;color:var(--text2);white-space:nowrap}
+.bl h5{margin:0;height:22px;line-height:22px;padding:0 12px 0 36px;font-size:12px;font-weight:600;color:var(--text2)}
+.bl .sr{display:flex;align-items:center;gap:8px;height:22px;padding:0 12px 0 48px;color:var(--text)}.bl .sr small{font-size:12px;color:var(--text2)}
+.apc .bad,.bl .bad{color:var(--bad)}
+.apc{width:560px;padding:16px 20px;font-size:15px}.apc pre{margin:8px 0;padding:10px 12px;border-radius:4px;background:var(--raised);font:14px Consolas,monospace;white-space:pre-wrap}
+.apc .bs{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;align-items:center}.apc .bs>span:first-child{margin-right:auto;font-size:14px;color:var(--text2)}
 .ixt{border-collapse:collapse;font-size:14px;margin:12px 0 4px;color:#f3f2f2}.ixt td,.ixt th{border-top:1px solid #444141;padding:8px 18px 8px 0;text-align:left;vertical-align:top;font-weight:400}.ixt th{color:#bab6b6;font-size:13px}
 """
 
@@ -400,6 +408,74 @@ KEYS = (
     '<h3 style="margin-top:26px">35a. While you hold Alt</h3><div class="side">' + cap("Before", keyed("dark", TOP, "Chats", False)) + cap("Alt is held", keyed("dark", TOP, "Chats", True)) + '</div>'
     '<h3 style="margin-top:26px">35b. While you hold Ctrl</h3><div class="side">' + cap("Dark", keyed("dark", RIGHT, "Stats", True)) + cap("Light", keyed("light", RIGHT, "Stats", True)) + "</div></section>")
 
+def photo(name, width, alt):
+    """A picture that the app itself painted, with invented chats (tools/fleet-demo-shots.ps1)."""
+    data = base64.b64encode((HERE.parent.parent / "marketing" / "media" / "fleet" / f"{name}.png").read_bytes()).decode()
+    return f'<img src="data:image/png;base64,{data}" alt="{alt}" style="width:{width}px;display:block;border-radius:8px">'
+
+
+def servers(theme):
+    dot = lambda colour="var(--ok)": f'<span class="sdot" style="flex:none;width:7px;height:7px;border-radius:50%;background:{colour}"></span>'
+    row = lambda name, note, end, lead="", style="": f'<div class="sr" style="{style}">{lead}<span>{name}</span><small>{note}</small><span class="e">{end}</span></div>'
+    return (f'<div class="{theme} deck bl"><div class="sh" style="border:0">{FOLD}<b>server 1</b>{dot()}<span class="e">CPU 34% · RAM 61% · Disk 120 GB free · Up 12 days <b style="color:var(--warn)">Restart needed</b></span></div>'
+            + "<h5>Work from the PC</h5>" + row("Garden shop", "feed import", "1 h 48 m · 2.4% · 2.6 GB")
+            + row("Law library", "night index", "ran 2 h 10 m · ended well", style="opacity:.55")
+            + "<h5>Claude processes</h5>" + row("Price check", "garden_shop", "12.5% · 200 MB · 1 h") + row('<span class="bad">No chat (orphan)</span>', "old_test", "0.1% · 180 MB · 2 d")
+            + "<h5>Busiest</h5>" + row("postgres", "PID 299", "8.1% · 1.2 GB")
+            + "<h5>Services</h5>" + row("shop-web", "Docker", "running", dot()) + row("mailer", "system", "failed", dot("var(--bad)"))
+            + f'<div class="sh" style="opacity:.75">{SHUT}<b>server 2</b>{dot("var(--dis)")}<span class="e">Offline · last seen 3 h ago</span></div></div>')
+
+
+def approval(theme, risky):
+    button = '<span class="nbtn" style="background:#c42b1c;color:#fff">Allow anyway?</span>' if risky else '<span class="nbtn">Allow once</span>'
+    warn = '<div class="bad" style="font-size:14px">This command can delete or overwrite things.</div>' if risky else ""
+    return (f'<div class="{theme} deck apc"><b style="font-weight:600">Garden shop needs your approval</b><div style="margin-top:8px;font-size:14px;color:var(--text2)">Bash</div>'
+            f'<pre class="{"bad" if risky else ""}">{"rm -r build/old" if risky else "npm run build"}</pre>{warn}'
+            f'<div class="bs"><span>Goes to the app in 1:40 · <span style="color:var(--accent)">Answer in the app</span></span><span class="ad" style="height:24px">Deny</span>{button}</div></div>')
+
+
+def handled(theme):
+    return (f'<div class="{theme} deck ix" style="width:456px;padding:4px 0 8px"><div style="height:30px;line-height:30px;padding:0 12px;font-size:13px;color:var(--text2)">Nothing waits for you.</div>'
+            '<div style="display:flex;height:30px;margin-top:8px;align-items:center;padding:0 10px 0 12px;border-top:1px solid var(--border)"><b style="font-size:14px;font-weight:600;color:var(--text)">Recently handled</b>'
+            '<span style="margin-left:auto;font-size:12px;color:var(--text2)">2</span></div>'
+            + chat(WORK, "Garden shop", "×", "Merging the photo page") + chat(IDLE, "Law library", "8 min", "Idle · Search answers in 0.4 s now.") + "</div>")
+
+
+SMALL = [
+    ("The chat list", "A fork that runs in a terminal is a row under its chat, with a small terminal sign before the name. Its menu has only \"Open the chat\" and \"Copy the name\"."),
+    ("The chat list", "While a chat with no window opens, its line says \"Opening in the Claude app…\"."),
+    ("The chat list", "With \"Only open windows\" on, a chat with no window has a small crossed-out window after its name."),
+    ("The chat list", "A chat whose own job runs on a server has the server sign as a thin outline. Its line says \"Runs on server 1: feed import · 1 h 48 m\"."),
+    ("The chat list", "The small digit boxes of section 9 are gone. Only the Quick access number is there. The search hint says \"N and 0–9 keep their keys\"."),
+    ("Moving marks", "They stand still after a minute with no key or mouse, and go on with the next input."),
+    ("News", "A folded group with a reply you have not seen has an orange dot before its count. The lines \"Waits for you\" and \"Last 24 hours\" fold too."),
+    ("Icons of chats", "While no chat has an icon, no place is kept for one. A click on an emoji saves it and closes the window. \"Remove the icon\" is grey when there is none. The box has an orange frame only while you can type into it. \"Save\" is an outlined button."),
+    ("Menus", "A menu inside a menu opens beside it in its own small window, at the left when there is no room at the right."),
+    ("Quick access letters", "Under each letter stands the name of what holds it, cut to the width."),
+    ("The pin", "Its tip says \"Stay on top (Ctrl+T)\"."),
+    ("The tray", "The icon has a red count of the chats that wait for you, up to \"9+\". With only new replies its tip says \"4 new replies\"."),
+    ("Notices", "When something fails, the notice says what you can do: \"Fleet cannot open … in the Claude app: it has no chat there. Open it where it runs.\""),
+    ("WinCraft's palette", "\"cc\" and a space searches only the chats."),
+    ("Settings", "The top line stays while you scroll and has a search box with \"2 of 45 settings and hotkeys\". The card has three settings: how long it holds a question, its width and its text size."),
+    ("A PC that cannot draw the windows", "Windows' own message box says so at the start. There is nothing to draw."),
+]
+BUILT = (
+    '<section data-part="idea-built"><h2>36. Built parts that had no drawing (as they are on 2026-12-24)</h2>'
+    '<p>These parts were built straight from your words. This section brings the design in line with the app. The two photos are painted by Fleet itself with invented chats.</p>'
+    '<h3 style="margin-top:26px">36a. The question card and the approval card</h3><div class="side">'
+    + cap("A question (photo)", photo("answer-dark", 560, "The question card: a question with three answers and a field for your own")) + cap("An approval", approval("dark", False)) + "</div>"
+    '<div class="side">' + cap("A risky command: the first click asks again", approval("dark", True)) + cap("The same, light", approval("light", True)) + "</div>"
+    '<p>The card is 720 px wide, and its main text is 15 px. Both can be changed in the settings. A long question scrolls inside the card. '
+    'With several questions "1 of 3" stands at the right, and the buttons are Back, Next and Send all. The tab "Waits for you" shows the same controls under the row of the chat.</p>'
+    '<h3 style="margin-top:34px">36b. The tab Servers</h3><div class="side">' + cap("Dark", servers("dark")) + cap("Light", servers("light")) + "</div>"
+    '<p>One card for each server. Fleet only reads the servers. A red number on the tab counts problems: a server that is offline, a service that failed, a Claude process with no chat.</p>'
+    '<h3 style="margin-top:34px">36c. "Recently handled" on the tab Waits for you</h3><div class="side">' + cap("The mouse is on the first row", handled("dark")) + cap("Light", handled("light")) + "</div>"
+    '<p>At most 10 chats, newest first. The × takes one out of this list. The chat itself does not change.</p>'
+    '<h3 style="margin-top:34px">36d. Sort and hide on the tab Tasks</h3><div class="side">' + cap("The tab Tasks (photo)", photo("tasks-dark", 460, "The tab Tasks with the button Sort and Hide project"))
+    + "</div><p>The orders are Latest chat, Most ready tasks, Recently changed list, Oldest task first and Name A-Z. Hidden and old projects are in a closed line at the bottom, \"Old and hidden projects\".</p>"
+    '<h3 style="margin-top:34px">36e. Small rules</h3><table class="ixt"><tr><th>Where</th><th>How it is built</th></tr>'
+    + "".join(f"<tr><td style='white-space:nowrap'>{a}</td><td>{b}</td></tr>" for a, b in SMALL) + "</table></section>")
+
 SIZES = {"@two0@": "", "@two1@": "", "@one1@": ""}
 
 
@@ -408,7 +484,7 @@ def sections():
     text = SPACE
     for key, value in zip(SIZES, MEASURED):
         text = text.replace(key, value)
-    return text + FAMILY + ROAD + NOTION + KEYS
+    return text + FAMILY + ROAD + NOTION + KEYS + BUILT
 
 
 MEASURED = ("1186", "1020", "732")

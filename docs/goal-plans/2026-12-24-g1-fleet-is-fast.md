@@ -5,7 +5,7 @@ refresh the box, the task rows and the Now line when a task changes. The
 goal, the done-when points and "Not in this plan" change only by the user's
 word. No end date: the plan is active until its points are met. -->
 
-> **🟡 Active** · **0 of 7 tasks done** · `░░░░░░░░░░` 0%
+> **🟡 Active** · **1 of 7 tasks done** · `█░░░░░░░░░` 14%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
 > **Now:** Update all and the measuring tool are being built.
 > **Blocked by:** nothing
@@ -36,7 +36,7 @@ In the order agents take them. Details of each task:
 | ⬜ | **Q20** The limits file, and the test that checks every limit before a release | D6 'Fast' | a test checks every limit before each release | M | after Q19 |
 | ⬜ | **Q21** Make the slow places fast, with 200 chats | D6 'Fast' | within all limits with 200 chats | M | after Q20 |
 | ⬜ | **Q22** Bring the memory down, set its limit, measure a whole day | D6 'Fast' | within all limits with 200 chats | M | after Q19 |
-| 🟡 | **Q23** Bring the design artifact up to date with the built Fleet | D13 'More in one view' | none | M | held by the design and tasks session since 2026-12-24: the new drawings are done, older notes are being checked |
+| ✅ | **Q23** Bring the design artifact up to date with the built Fleet | D13 'More in one view' | none | M | done 2026-12-24 |
 | ⛔ | **Q24** Prepare the test: one task by keyboard alone, one by mouse alone | D10 'Work through your tasks in Fleet' | a task with the keyboard alone, and with the mouse alone | S | waits: [task 126 one task by keyboard, one by mouse](../my-tasks.md) |
 
 ## Stage points this plan should tick
