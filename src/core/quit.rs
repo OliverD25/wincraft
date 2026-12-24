@@ -13,8 +13,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_CLOSE,
 };
 
-use crate::core::app::app;
-use crate::core::{host, instance, wide};
+use crate::core::app::{app, App};
+use crate::core::{host, instance, other_app, wide};
 
 pub const TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -92,6 +92,15 @@ pub fn run(timeout: Duration) -> Outcome {
         Outcome::Closed
     } else {
         Outcome::StillRunning
+    }
+}
+
+/// Asks another app of ours to close, as its own `--quit` does, and does
+/// not wait for it.
+pub fn ask(of: &App) {
+    let window = other_app::host_window(of);
+    if !window.is_null() {
+        unsafe { PostMessageW(window, WM_CLOSE, 0, 0) };
     }
 }
 

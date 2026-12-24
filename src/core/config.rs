@@ -252,6 +252,10 @@ pub struct UpdateConfig {
     /// The same for the other app's update ("Update Fleet").
     #[serde(default)]
     pub hidden_other: String,
+    /// The other app's release tag a notice of this app named last, so it is
+    /// named once (`core::update_news`).
+    #[serde(default)]
+    pub announced_other: String,
 }
 
 impl Default for UpdateConfig {
@@ -263,6 +267,7 @@ impl Default for UpdateConfig {
             download_ahead: true,
             hidden_version: String::new(),
             hidden_other: String::new(),
+            announced_other: String::new(),
         }
     }
 }

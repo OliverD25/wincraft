@@ -56,6 +56,31 @@ fn each_stage_says_one_thing_and_names_wincraft() {
     assert_eq!(checking.lines, ["Checking for the new version\u{2026}"]);
     assert!(moving(&checking));
 
+    let both = stage_content(&Stage::CheckingBoth { other: "Fleet" }, 0);
+    assert_eq!(both.title, "WinCraft \u{b7} Updating");
+    assert_eq!(
+        both.lines,
+        ["Checking for new versions of WinCraft and Fleet\u{2026}"]
+    );
+    assert!(moving(&both));
+
+    for (percent, line) in [
+        (Some(42), "Downloading Fleet 0.18.0 \u{b7} 42 %"),
+        (None, "Downloading Fleet 0.18.0\u{2026}"),
+    ] {
+        let fleet = stage_content(
+            &Stage::DownloadingOther {
+                name: "Fleet",
+                version: "0.18.0".to_string(),
+                percent,
+            },
+            0,
+        );
+        assert_eq!(fleet.title, "WinCraft \u{b7} Updating Fleet");
+        assert_eq!(fleet.lines, [line]);
+        assert_eq!(moving(&fleet), percent.is_none());
+    }
+
     let down = stage_content(
         &Stage::Downloading {
             version: v(),

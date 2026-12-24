@@ -287,6 +287,11 @@ impl Host {
         announce_update(&mut entries, &self.update_view());
         let list_here = !self.plugins.any_link();
         announce_other(&mut entries, self.other_update.as_ref(), list_here);
+        announce_all(
+            &mut entries,
+            &self.update_view(),
+            self.other_update.as_ref(),
+        );
         for entry in &mut entries {
             let hotkey = matches!(
                 entry.id,
@@ -436,6 +441,40 @@ pub(super) fn announce_other(
     for entry in entries.iter_mut().filter(|entry| entry.id == command) {
         entry.badge = Some(format!("{version} available"));
         entry.subtitle = Some(format!("Installs {} {version} now", other.name));
+    }
+}
+
+/// "Update all": only while Fleet is installed and this WinCraft can update
+/// itself, with what is known to be new.
+pub(super) fn announce_all(
+    entries: &mut Vec<PaletteEntry>,
+    update: &UpdateView,
+    other: Option<&OtherUpdate>,
+) {
+    let command = CommandId::Host(HostCommand::UpdateAll);
+    let Some(other) = other.filter(|_| update.blocked.is_none()) else {
+        entries.retain(|entry| entry.id != command);
+        return;
+    };
+    let new = [
+        (app().name, update.available.as_ref().map(|new| &new.tag)),
+        (other.name, other.newer.as_ref().map(|new| &new.tag)),
+    ];
+    let new: Vec<String> = new
+        .iter()
+        .filter_map(|(name, tag)| {
+            Some(format!(
+                "{name} {}",
+                update_notice::plain_version(tag.as_ref()?)
+            ))
+        })
+        .collect();
+    if new.is_empty() {
+        return;
+    }
+    for entry in entries.iter_mut().filter(|entry| entry.id == command) {
+        entry.badge = Some(format!("{} available", new.len()));
+        entry.subtitle = Some(format!("Installs {} now", new.join(" and ")));
     }
 }
 

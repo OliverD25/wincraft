@@ -745,6 +745,11 @@ impl PluginSet {
                     (command == HostCommand::UpdateWinCraft)
                         .then(|| "Checks now and installs a newer version at once".to_string())
                         .or_else(|| {
+                            (command == HostCommand::UpdateAll).then(|| {
+                                "Checks now and updates Fleet first, then WinCraft".to_string()
+                            })
+                        })
+                        .or_else(|| {
                             (command == HostCommand::UpdateFleet).then(|| {
                                 "Fleet checks now and installs a newer version at once".to_string()
                             })
@@ -765,6 +770,7 @@ impl PluginSet {
                     command,
                     HostCommand::OpenSettings
                         | HostCommand::OpenStore
+                        | HostCommand::UpdateAll
                         | HostCommand::UpdateWinCraft
                         | HostCommand::UpdateFleet
                         | HostCommand::OpenFleet

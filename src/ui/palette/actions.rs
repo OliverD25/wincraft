@@ -68,11 +68,9 @@ pub enum Run {
     Forget,
     /// Marks or unmarks the window.
     Mark,
-    /// Ctrl+Del on the "Update ready" row: hides that release tag.
-    HideUpdate {
-        command: HostCommand,
-        tag: String,
-    },
+    /// Ctrl+Del on the "Update ready" row: hides the release tag of each
+    /// update it is about.
+    HideUpdate(Vec<(HostCommand, String)>),
     /// Enter on "N more windows": the nested list shows them all.
     Expand,
 }
@@ -254,10 +252,7 @@ pub fn update_actions(update: &PinnedUpdate) -> Vec<RowAction> {
             Key::CtrlDelete,
             "Hide until next version",
             "Hide until next version",
-            Run::HideUpdate {
-                command: update.command,
-                tag: update.tag.clone(),
-            },
+            Run::HideUpdate(update.hides()),
         )
         .footer_only(),
     );

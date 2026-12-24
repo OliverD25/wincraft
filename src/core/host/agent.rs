@@ -126,6 +126,11 @@ pub(super) trait Target {
     fn hotkey_holder(&self, keys: &str) -> Option<String>;
     fn set_plugin_on(&mut self, id: &str, on: bool);
     fn run(&mut self, id: CommandId);
+    /// What a command would change by what is known now, when more can be
+    /// said than that it runs. Err is why it cannot run.
+    fn plan(&self, _id: CommandId) -> Result<Vec<Change>, String> {
+        Ok(Vec::new())
+    }
     /// What each Quick access place holds; None while QuickJump is off.
     fn pins(&self) -> Option<Vec<Held>> {
         None
@@ -356,13 +361,21 @@ fn cmd_run(target: &mut dyn Target, request: &Request) -> Outcome {
             return Outcome::reply(agent_door::failed(action, &message, &hint));
         }
     }
-    let changes = vec![Change::new(
+    let plan = match target.plan(entry.id) {
+        Ok(plan) => plan,
+        Err(reason) => {
+            let hint = "the message says what to do first";
+            return Outcome::reply(agent_door::failed(action, &reason, hint));
+        }
+    };
+    let mut changes = vec![Change::new(
         "command",
         name,
         "run",
         Value::Null,
         json!("run"),
     )];
+    changes.extend(plan);
     if request.dry_run {
         return Outcome::reply(agent_door::changed(action, true, &changes, None));
     }

@@ -34,6 +34,16 @@ pub const SWEEP_MS: u64 = 1400;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Stage {
     Checking,
+    /// "Update all" asks for the newest version of both apps.
+    CheckingBoth {
+        other: &'static str,
+    },
+    /// "Update all" downloads the other app's release for it.
+    DownloadingOther {
+        name: &'static str,
+        version: String,
+        percent: Option<u8>,
+    },
     /// Percent, when the server said how much there is.
     Downloading {
         version: String,
@@ -99,6 +109,26 @@ pub fn stage_content(stage: &Stage, phase: u16) -> Content {
             app().words("WinCraft \u{b7} Updating").into_owned(),
             "Checking for the new version\u{2026}".to_string(),
             moving,
+        ),
+        Stage::CheckingBoth { other } => (
+            app().words("WinCraft \u{b7} Updating").into_owned(),
+            format!(
+                "Checking for new versions of {app} and {other}\u{2026}",
+                app = app().name
+            ),
+            moving,
+        ),
+        Stage::DownloadingOther {
+            name,
+            version,
+            percent,
+        } => (
+            format!("{app} \u{b7} Updating {name}", app = app().name),
+            match percent {
+                Some(percent) => format!("Downloading {name} {version} \u{b7} {percent} %"),
+                None => format!("Downloading {name} {version}\u{2026}"),
+            },
+            percent.map_or(moving, share),
         ),
         Stage::Downloading {
             version,

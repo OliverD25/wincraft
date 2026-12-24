@@ -1,6 +1,7 @@
 //! "Update Fleet" in WinCraft's palette: what WinCraft knows of the
 //! installed Fleet, and how it asks Fleet to update itself. WinCraft reads
-//! what Fleet's own check found and never asks GitHub for it; the update
+//! what Fleet's own check found; it asks GitHub for Fleet's newest version
+//! only for "Update all" and for the notice about both apps. The update
 //! itself is Fleet's (`fleet.exe --update`).
 
 use std::path::Path;
@@ -37,7 +38,7 @@ pub struct Newer {
 }
 
 /// The app that is one plugin alone, for the app that has it among others.
-fn other() -> Option<&'static App> {
+pub(crate) fn other() -> Option<&'static App> {
     if app().only_plugin().is_some() {
         return None;
     }
@@ -45,16 +46,18 @@ fn other() -> Option<&'static App> {
 }
 
 /// None when it is not installed. In a unit test nothing is, or it would
-/// read the user's own.
-pub fn read() -> Option<OtherUpdate> {
+/// read the user's own. `known` are release tags this app heard of, with
+/// when, for a Fleet whose own check did not find them yet.
+pub fn read(known: &[(String, u64)]) -> Option<OtherUpdate> {
     if cfg!(test) {
         return None;
     }
     let other = other()?;
-    read_in(other, &install::exe_of(other), &other_app::data_dir(other))
+    let (exe, data) = (install::exe_of(other), other_app::data_dir(other));
+    read_in(other, &exe, &data, known)
 }
 
-fn read_in(other: &App, exe: &Path, data: &Path) -> Option<OtherUpdate> {
+fn read_in(other: &App, exe: &Path, data: &Path, known: &[(String, u64)]) -> Option<OtherUpdate> {
     if !exe.is_file() {
         return None;
     }
@@ -63,26 +66,50 @@ fn read_in(other: &App, exe: &Path, data: &Path) -> Option<OtherUpdate> {
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(config::strip_bom(&text)).ok());
     let updates = config.as_ref().and_then(|config| config.get("updates"));
+    let found = updates.and_then(own_check);
     let staged = exe
         .parent()
         .and_then(|dir| update_stage::staged_tag_of(dir, other));
     Some(OtherUpdate {
         name: other.name,
-        newer: updates.and_then(|updates| newer(other, &installed, updates, staged.as_deref())),
+        newer: newer(
+            other,
+            &installed,
+            found.into_iter().chain(known.iter().cloned()),
+            staged.as_deref(),
+        ),
         installed,
     })
 }
 
-fn newer(other: &App, installed: &str, updates: &Value, staged: Option<&str>) -> Option<Newer> {
-    let tag = updates.get("latest")?.as_str()?;
-    github::is_newer(tag, installed).then(|| Newer {
-        tag: tag.to_string(),
+/// The tag the other app's own check found last, and when.
+fn own_check(updates: &Value) -> Option<(String, u64)> {
+    let tag = updates.get("latest")?.as_str()?.to_string();
+    let at = updates.get("last_check").and_then(Value::as_u64);
+    Some((tag, at.unwrap_or(0)))
+}
+
+/// The highest version of `found`, when it is newer than the installed one.
+fn newer(
+    other: &App,
+    installed: &str,
+    found: impl Iterator<Item = (String, u64)>,
+    staged: Option<&str>,
+) -> Option<Newer> {
+    let (tag, at) = found
+        .filter(|(tag, _)| github::is_newer(tag, installed))
+        .reduce(|best, one| {
+            if github::is_newer(&one.0, &best.0) {
+                one
+            } else {
+                best
+            }
+        })?;
+    Some(Newer {
         page: other.repo_page(&format!("releases/tag/{tag}")),
-        downloaded: staged == Some(tag),
-        found: updates
-            .get("last_check")
-            .and_then(Value::as_u64)
-            .unwrap_or(0),
+        downloaded: staged == Some(&tag),
+        found: at,
+        tag,
     })
 }
 
@@ -108,11 +135,21 @@ fn ask(other: &App, installed: &str, runs: bool) -> Ask {
     }
 }
 
+/// Why "Update all" cannot ask a Fleet of this version, as the rest of a
+/// sentence; None when it can.
+pub fn runs_first(installed: &str, runs: bool) -> Option<String> {
+    (ask(other()?, installed, runs) == Ask::StartItFirst).then(|| {
+        format!(
+            "version {installed} can be updated only while it runs. Start Fleet, then try again."
+        )
+    })
+}
+
 /// Asks the installed app to check now and to update itself; it shows its
 /// own progress. It is started for that when it does not run. The error is
 /// for the user to read.
 pub fn start() -> Result<(), String> {
-    let (Some(other), Some(known)) = (other(), read()) else {
+    let (Some(other), Some(known)) = (other(), read(&[])) else {
         return Err("Fleet is not installed on this PC".to_string());
     };
     // Only the fake release page of an update test may answer a test copy.
@@ -150,8 +187,8 @@ mod tests {
 
     #[test]
     fn a_newer_version_is_what_the_other_apps_own_check_found() {
-        let updates = json!({ "latest": "v0.6.1", "last_check": 7 });
-        let found = newer(&FLEET, "0.6.0", &updates, None).unwrap();
+        let own = || own_check(&json!({ "latest": "v0.6.1", "last_check": 7 })).into_iter();
+        let found = newer(&FLEET, "0.6.0", own(), None).unwrap();
         assert_eq!((found.tag.as_str(), found.found), ("v0.6.1", 7));
         assert_eq!(
             found.page,
@@ -159,18 +196,28 @@ mod tests {
         );
         assert!(!found.downloaded);
         assert!(
-            newer(&FLEET, "0.6.0", &updates, Some("v0.6.1"))
+            newer(&FLEET, "0.6.0", own(), Some("v0.6.1"))
                 .unwrap()
                 .downloaded
         );
-        assert_eq!(newer(&FLEET, "0.6.1", &updates, None), None, "up to date");
-        assert_eq!(newer(&FLEET, "0.6.0", &json!({}), None), None);
+        assert_eq!(newer(&FLEET, "0.6.1", own(), None), None, "up to date");
+        assert_eq!(own_check(&json!({})), None);
+
+        // What this app heard counts too, and the highest version wins.
+        for (heard, wanted) in [("v0.7.0", "v0.7.0"), ("v0.5.0", "v0.6.1"), ("", "v0.6.1")] {
+            let heard = std::iter::once((heard.to_string(), 9));
+            let found = newer(&FLEET, "0.6.0", own().chain(heard), None).unwrap();
+            assert_eq!(found.tag, wanted);
+        }
     }
 
     #[test]
     fn without_an_installed_exe_there_is_nothing_to_update() {
         let nowhere = std::env::temp_dir().join("wincraft-no-such-folder");
-        assert_eq!(read_in(&FLEET, &nowhere.join("fleet.exe"), &nowhere), None);
+        assert_eq!(
+            read_in(&FLEET, &nowhere.join("fleet.exe"), &nowhere, &[]),
+            None
+        );
     }
 
     #[test]
@@ -181,5 +228,11 @@ mod tests {
         let command = ["cmd", "run", "fleet.update"].map(String::from).to_vec();
         assert_eq!(ask(&FLEET, "0.5.0", true), Ask::Start(command));
         assert_eq!(ask(&FLEET, "0.5.0", false), Ask::StartItFirst);
+        assert_eq!(runs_first("0.5.0", true), None);
+        assert_eq!(runs_first("0.17.0", false), None);
+        assert_eq!(
+            runs_first("0.5.0", false).as_deref(),
+            Some("version 0.5.0 can be updated only while it runs. Start Fleet, then try again.")
+        );
     }
 }

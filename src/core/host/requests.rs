@@ -21,11 +21,8 @@ impl Host {
             CommandId::Host(HostCommand::UpdateWinCraft) => {
                 self.update_asked(Some(update::Reopen::Palette))
             }
-            CommandId::Host(HostCommand::UpdateFleet) => {
-                if let Err(reason) = crate::core::other_update::start() {
-                    self.update_notice(&reason, BalloonClick::Nothing);
-                }
-            }
+            CommandId::Host(HostCommand::UpdateAll) => self.update_all_asked(),
+            CommandId::Host(HostCommand::UpdateFleet) => self.update_fleet_asked(),
             CommandId::Host(HostCommand::OpenFleet) => self.open_or_install_fleet(),
             CommandId::Host(HostCommand::DetailedLog) => {
                 self.set_detailed_log(!crate::core::detailed::on());
@@ -380,7 +377,8 @@ impl Host {
             HostRequest::HideUpdate { command, tag } => self.hide_update(command, tag),
             HostRequest::CheckForUpdates => self.check_for_updates(true),
             HostRequest::UpdateNow => {
-                if !self.updates.busy && self.updates.blocked.is_none() {
+                let waits = self.updates.busy || self.all.on();
+                if !waits && self.updates.blocked.is_none() {
                     self.updates.reopen = Some(update::Reopen::About);
                 }
                 self.update_now();

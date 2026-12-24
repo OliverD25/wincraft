@@ -15,13 +15,14 @@ pub const DETAILED_LOG_TITLE: &str = "Detailed log";
 
 /// The host's own commands in palette order, with their palette labels.
 /// "Turn <plugin> on or off" is per plugin and is added by `commands`.
-pub const HOST_COMMANDS: [(HostCommand, &str); 16] = [
+pub const HOST_COMMANDS: [(HostCommand, &str); 17] = [
     (HostCommand::OpenSettings, "Open settings"),
     (HostCommand::OpenStore, "Plugin store"),
     (HostCommand::OpenLayout, "Saved window layout"),
     (HostCommand::OpenAbout, "About WinCraft"),
     (HostCommand::OpenConfig, "Open the config file"),
     (HostCommand::OpenLog, "Open the log file"),
+    (HostCommand::UpdateAll, "Update all"),
     (HostCommand::UpdateWinCraft, "Update WinCraft"),
     (HostCommand::UpdateFleet, "Update Fleet"),
     (HostCommand::OpenFleet, "Open the Fleet app"),
@@ -55,7 +56,9 @@ pub fn host_commands(app: &'static App) -> impl Iterator<Item = (HostCommand, &'
             HostCommand::OpenLayout => app.has_plugin("layout_keeper"),
             HostCommand::PaletteCentre => app.has_palette,
             HostCommand::MarkAllSeen => app.has_plugin("window_deck"),
-            HostCommand::UpdateFleet | HostCommand::OpenFleet => app.only_plugin().is_none(),
+            HostCommand::UpdateAll | HostCommand::UpdateFleet | HostCommand::OpenFleet => {
+                app.only_plugin().is_none()
+            }
             _ => true,
         })
 }

@@ -97,7 +97,7 @@ pub fn decode(bytes: &[u8]) -> Result<Envelope, String> {
 /// One value a change sets, as the agent conventions write it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Change {
-    /// "setting", "hotkey", "plugin" or "command".
+    /// "setting", "hotkey", "plugin", "command" or "app".
     pub entity: String,
     /// The public name: "bitwarden.clear_seconds", "bitwarden".
     pub id: String,

@@ -47,6 +47,8 @@ pub enum HostCommand {
     OpenLayout,
     OpenLog,
     OpenConfig,
+    /// Updates the installed Fleet and then WinCraft (`core::update_all`).
+    UpdateAll,
     /// Check now, and install a newer release at once.
     UpdateWinCraft,
     /// Asks the installed Fleet to do the same (`core::other_update`).
@@ -80,6 +82,7 @@ impl HostCommand {
             HostCommand::OpenAbout => "about",
             HostCommand::OpenConfig => "config-file",
             HostCommand::OpenLog => "log-file",
+            HostCommand::UpdateAll => "update-all",
             HostCommand::UpdateWinCraft => "update",
             HostCommand::UpdateFleet => "update-fleet",
             HostCommand::OpenFleet => "open-fleet-app",
@@ -100,7 +103,8 @@ impl HostCommand {
             HostCommand::Exit | HostCommand::DetailedLogDelete | HostCommand::OpenFleet => {
                 Risk::High
             }
-            HostCommand::UpdateWinCraft
+            HostCommand::UpdateAll
+            | HostCommand::UpdateWinCraft
             | HostCommand::UpdateFleet
             | HostCommand::TogglePlugin(_) => Risk::Medium,
             _ => Risk::Low,

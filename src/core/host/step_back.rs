@@ -24,6 +24,10 @@ const ENDED: WPARAM = 2;
 /// It ended and its exe went from its folder.
 const GONE: WPARAM = 3;
 
+/// It found a new version of itself and leaves the notice to this app
+/// (`update_news`). WinCraft before 0.36.0 does not know it.
+const NEWS: WPARAM = 4;
+
 /// The answers to `STARTED`; 0 is a version that does not know it.
 const BUSY: LRESULT = 1;
 const FREED: LRESULT = 2;
@@ -97,6 +101,13 @@ pub(super) fn say_hello() -> bool {
         }
         std::thread::sleep(HELLO_EVERY);
     }
+}
+
+/// Posts `NEWS` to the other app, which runs now. It is not waited for: the
+/// other app may ask GitHub before it answers with a notice.
+pub(super) fn tell_news(other: &App) -> bool {
+    let window = other_app::host_window(other);
+    !window.is_null() && unsafe { PostMessageW(window, WM_APP_OTHER, NEWS, 0) } != 0
 }
 
 /// What the notice says when the other app's exe went with its process:
@@ -203,7 +214,7 @@ impl Host {
     }
 }
 
-/// `WM_APP_OTHER`: the other app started or ended.
+/// `WM_APP_OTHER`: the other app started, ended or found a new version.
 pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if wparam == ENDED {
         unsafe { SetTimer(hwnd, OTHER_TIMER, BACK_AFTER_MS, None) };
@@ -211,6 +222,10 @@ pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
     }
     if wparam == GONE {
         with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_gone);
+        return 0;
+    }
+    if wparam == NEWS {
+        with_host_or_later(hwnd, msg, wparam, lparam, Host::fleet_has_news);
         return 0;
     }
     if wparam != STARTED {

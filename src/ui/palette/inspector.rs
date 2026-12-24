@@ -4,7 +4,6 @@
 
 use egui::{pos2, vec2, Align2, Rect, Sense, StrokeKind};
 
-use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::CommandDetails;
 use crate::core::window_info::{self, WindowDetails};
@@ -519,8 +518,8 @@ fn title_block(
     y
 }
 
-/// The update's block (design 1b after the up arrow): "Update WinCraft",
-/// the versions in the mono font with the new one in the accent, what
+/// The update's block (design 1b after the up arrow): what updates, the
+/// versions in the mono font with the new one in the accent, what
 /// Update does, and the release notes in a "What's new" box.
 fn update_block(ui: &egui::Ui, inner: Rect, y: f32, update: &PinnedUpdate, tokens: &Tokens) -> f32 {
     let painter = ui.painter();
@@ -535,11 +534,11 @@ fn update_block(ui: &egui::Ui, inner: Rect, y: f32, update: &PinnedUpdate, token
         painter.layout_job(job)
     };
     let title = wrapped(
-        &app().words("Update WinCraft"),
+        &format!("Update {}", update.name),
         theme::semibold(20.0),
         tokens.text_primary,
         26.0,
-        1,
+        2,
         inner.width(),
     );
     let mut y = y;
@@ -548,13 +547,24 @@ fn update_block(ui: &egui::Ui, inner: Rect, y: f32, update: &PinnedUpdate, token
     y += height + 6.0;
 
     let mut versions = egui::text::LayoutJob::default();
-    for (text, colour) in [
-        (update.current.as_str(), tokens.text_secondary),
-        ("  \u{2192}  ", tokens.text_disabled),
-        (update.version.as_str(), tokens.accent),
-    ] {
+    let mut parts = Vec::new();
+    for (name, current, version) in update.versions() {
+        if !parts.is_empty() {
+            parts.push(("\n".to_string(), tokens.text_secondary));
+        }
+        // The arrows of two lines stand under each other.
+        let name = if name.is_empty() {
+            String::new()
+        } else {
+            format!("{name:<10}")
+        };
+        parts.push((format!("{name}{current}"), tokens.text_secondary));
+        parts.push(("  \u{2192}  ".to_string(), tokens.text_disabled));
+        parts.push((version.to_string(), tokens.accent));
+    }
+    for (text, colour) in parts {
         versions.append(
-            text,
+            &text,
             0.0,
             egui::TextFormat {
                 font_id: theme::mono(13.0),
