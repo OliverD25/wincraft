@@ -755,6 +755,7 @@ it is a separate instance:
   | `--show-update-progress` | About and the update panel at the bottom right half way through a sample download of v9.9.9 (42 %). Nothing is downloaded. A flag without a value. |
   | `--update-now` | Checks for an update at once and installs what it finds, as if Update now were clicked. With `WINCRAFT_RELEASES_URL` pointing at a fake releases API on this PC and `WINCRAFT_INSTALL_DIR` (or a scratch `LOCALAPPDATA`) giving the test instance an install folder of its own, the whole update and its rollback run without the internet. `--update`, which users have too, installs a version it already knows without asking again. A flag without a value. |
   | `--rename-window=<hwnd>:<name>` | Renames that window through WindowNamer at start, for a live test on a window the test owns. Never point it at a window you did not create. |
+  | `--measure=<plan>:<file>` | Fleet measures itself and writes the times into the file, for `tools\measure-fleet.ps1`. The window stands beside the monitors and never takes the keyboard. |
 
   A test instance's WindowNamer renames only on request and puts saved
   names back by title only, never on an app's only window, so a name saved
@@ -794,6 +795,19 @@ it is a separate instance:
   `FLEET_INSTANCE` hold the same word, and never find your own apps. Run it
   after a change to the hook, to `src/core/host/step_back.rs` or `list_off.rs`, or to
   `src/core/quick_pins/link.rs`.
+- **`tools\measure-fleet.ps1`** measures how fast Fleet is and how much memory
+  it takes, in about 3 minutes, and prints a table: the start, the window that
+  shows, a key and a click until the frame with their effect was handed to
+  Windows, one frame of every tab and page, a changed file until its row shows
+  it, the memory, and the processor time while hidden. The same numbers go
+  into `target\measure\fleet-<chats>.json`, under names that do not change.
+  `-Chats today` has about 30 invented chats and `-Chats 200` has 200;
+  `-Long 60` keeps the window open for an hour while files change, and
+  `-Exe` measures another build. It needs `cargo build --release`. Let the PC
+  rest while it runs: when a build runs or the processor is busy, it says that
+  the numbers are not reliable. `tools\measure-fleet-data.ps1` writes the chats
+  and projects, `tools\measure-fleet-sums.ps1` holds the names of the numbers,
+  and `src/plugins/fleet/measure` is the part inside Fleet.
 - **`wincraft.exe --quit`** asks the running instance to shut down the way
   the tray's Quit does and waits up to 10 seconds. It prints one line and
   exits with 0 when WinCraft closed, 1 when none was running and 2 when it was
