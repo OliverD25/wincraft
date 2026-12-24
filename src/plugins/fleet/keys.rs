@@ -12,14 +12,15 @@
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
-//! shows or hides the right part (`parts`), and
+//! shows or hides the right part (`parts`), Ctrl+L switches One line for
+//! each chat, and
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
 //! Enter on one opens a terminal there. On the line of the sub-sessions that
 //! are not in Fleet, Enter and Space open and fold it, and on one of them
 //! Enter or K adds it (`family`).
 
-use egui::{Key, Ui};
+use egui::{Key, Modifiers, Ui};
 use windows_sys::Win32::Foundation::HWND;
 
 use crate::core::clipboard;
@@ -40,6 +41,7 @@ use super::projects;
 use super::select::NUMBER_KEYS;
 use super::servers;
 use super::window::{DeckUi, Pick};
+use super::Settings;
 
 /// The keys pressed this frame that the list acts on.
 #[derive(Default)]
@@ -95,6 +97,14 @@ fn ctrl_pressed(events: &[egui::Event], wanted: Key) -> bool {
     })
 }
 
+/// The same, but a key held down counts once.
+fn ctrl_pressed_once(events: &[egui::Event], wanted: Key) -> bool {
+    events.iter().any(|event| {
+        matches!(event, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
+            if *key == wanted && modifiers.command && !modifiers.shift && !modifiers.alt)
+    })
+}
+
 /// Ctrl+W was pressed this frame (not with Shift or Alt). It is read
 /// before the tabs, so it works on every tab and in mini mode.
 pub fn hide_pressed(events: &[egui::Event]) -> bool {
@@ -138,13 +148,7 @@ pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> 
     if busy(ui, state, menu_was_open) || ui.ctx().text_edit_focused() {
         return None;
     }
-    let pressed = |wanted: Key| {
-        let is = |event: &egui::Event| {
-            matches!(event, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
-                if *key == wanted && modifiers.command && !modifiers.shift && !modifiers.alt)
-        };
-        ui.ctx().input(|i| i.events.iter().any(is))
-    };
+    let pressed = |wanted: Key| ui.ctx().input(|i| ctrl_pressed_once(&i.events, wanted));
     let pages = [
         (Key::Num1, Page::Stats),
         (Key::Num2, Page::Tasks),
@@ -155,6 +159,22 @@ pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> 
         .into_iter()
         .find(|(key, _)| pressed(*key))
         .map(|(_, page)| page)
+}
+
+/// Ctrl+L this frame, read the same way: "One line for each chat" on or off.
+/// Not while its switch is grey, and not in mini mode, which has no rows, so
+/// nothing would show that the setting changed.
+pub fn one_line_asked(ui: &Ui, state: &DeckUi, settings: &Settings, menu_was_open: bool) -> bool {
+    !settings.mini && !busy(ui, state, menu_was_open) && one_line_pressed(ui, settings)
+}
+
+/// Ctrl+L in this window or menu. It is taken, so a menu and its submenu
+/// that share the keys do not both act on it.
+pub fn one_line_pressed(ui: &Ui, settings: &Settings) -> bool {
+    settings.text
+        && ui.input_mut(|i| {
+            ctrl_pressed_once(&i.events, Key::L) && i.consume_key(Modifiers::COMMAND, Key::L)
+        })
 }
 
 /// Ctrl+U this frame, read the same way: install the newer version.

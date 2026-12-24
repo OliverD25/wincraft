@@ -13,6 +13,7 @@ use crate::core::clipboard;
 use crate::core::theme;
 use crate::plugins::fleet::hover;
 use crate::plugins::fleet::keep;
+use crate::plugins::fleet::list::hold;
 use crate::plugins::fleet::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
 use crate::plugins::fleet::model::{ChatLine, ColdLine, Fold, HiddenLine, Line};
 use crate::plugins::fleet::parts;
@@ -135,6 +136,10 @@ pub fn draw_rows(
             _ => Rect::from_min_max(pos2(whole.left(), whole.bottom() - FOLD_LINE), whole.max),
         };
         rects.push(rect);
+        if let ServerLine::Chat { chat, .. } = line {
+            let pick = Pick::Chat(chat.id.to_string());
+            hold::picked(ui, rect, &pick, two, state);
+        }
         if !ui.is_rect_visible(rect) {
             continue;
         }

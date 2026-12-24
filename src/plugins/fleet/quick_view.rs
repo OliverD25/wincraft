@@ -14,6 +14,8 @@ use serde_json::Value;
 
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
+use super::header;
+use super::keys;
 use super::quick::{Pick, Toggle};
 use super::side_menu;
 use super::token_mark::{self, Counts, Style};
@@ -117,7 +119,7 @@ pub fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
         .ctx()
         .data_mut(|data| data.remove_temp::<bool>(focus_id()))
         .unwrap_or(false);
-    let mut picked = None;
+    let mut picked = by_key(ui, settings);
     ui.weak(MARK);
     for (at, (label, style)) in MARKS.iter().enumerate() {
         let response = ui.radio(settings.mark == *style, *label);
@@ -136,7 +138,12 @@ pub fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
         let mut on = (toggle.get)(settings);
         // With no line of text a row is one line anyway.
         let enabled = toggle.key != super::ONE_LINE_KEY || settings.text;
-        let shown = egui::Checkbox::new(&mut on, toggle.label);
+        let shown = if toggle.key == super::ONE_LINE_KEY {
+            let keys = egui::RichText::new(header::ONE_LINE_KEYS).weak();
+            egui::Checkbox::new(&mut on, (toggle.label, egui::Atom::grow(), keys))
+        } else {
+            egui::Checkbox::new(&mut on, toggle.label)
+        };
         if ui.add_enabled(enabled, shown).clicked() {
             picked = Some(Pick::View(at));
         }
@@ -177,6 +184,26 @@ fn token_items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
         ui.weak(note);
     }
     picked
+}
+
+/// "One line for each chat" by its keys, while the menu has the keyboard.
+pub fn by_key(ui: &Ui, settings: &Settings) -> Option<Pick> {
+    // The submenu is also laid out unseen, and what that picks is dropped.
+    let pressed = ui.is_visible() && keys::one_line_pressed(ui, settings);
+    let at = TOGGLES
+        .iter()
+        .position(|toggle| toggle.key == super::ONE_LINE_KEY);
+    at.filter(|_| pressed).map(Pick::View)
+}
+
+/// Ctrl+L in the window. With no line of text it does nothing, as the grey
+/// row does.
+pub fn flip_one_line(settings: &mut Settings, to_host: &HostChannel) {
+    if settings.text {
+        settings.one_line = !settings.one_line;
+        let on = Value::Bool(settings.one_line);
+        save(vec![(super::ONE_LINE_KEY, on)], to_host);
+    }
 }
 
 /// Changes and saves a View pick. False for a pick of another kind.

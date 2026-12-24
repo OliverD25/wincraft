@@ -230,6 +230,10 @@ How WinCraft tells each status:
 - `Ctrl+Plus` and `Ctrl+Minus` make the text of the part that has the
   keyboard larger and smaller, and `Ctrl+0` gives it its first size back.
   See "Text size".
+- `Ctrl+L` turns **One line for each chat** on or off, on every tab, on the
+  pages at the right and in the search box. The picked chat stays where it
+  is in the list. It does nothing in mini mode, and while **A line of text**
+  is off.
 - `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
   **Stay on top (Ctrl+T)**). The palette command **WinCraft Chats: Stay on
   top** does the same from anywhere, also while WinCraft Chats is hidden.
@@ -609,7 +613,7 @@ ring.
 
 ## The line of text and the hover panel
 
-**One line for each chat** (the gear, **View**; off by default) puts the text
+**One line for each chat** (`Ctrl+L`, or the gear, **View**; off by default) puts the text
 after the name, so about half as many chats again fit into the window. A long
 text is cut sooner, and the words "Idle" and "Last:" are left out, because the
 round mark says it. The **Waits for you** tab keeps two lines. The hotkey command

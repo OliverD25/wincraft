@@ -194,7 +194,11 @@ fn rows(
     // The theme's 32 px rows would make the menu too tall for the window.
     ui.spacing_mut().interact_size.y = ROW;
     ui.spacing_mut().item_spacing.y = 2.0;
-    let mut picked = None;
+    // In mini mode only the open View items show what the key changes.
+    let mut picked = below
+        .is_none()
+        .then(|| quick_view::by_key(ui, settings))
+        .flatten();
     if let Some(version) = update {
         let button = egui::Button::new(header::update_text(version)).right_text(header::UPDATE_KEY);
         let response = ui.add(button);

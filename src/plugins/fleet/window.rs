@@ -38,6 +38,7 @@ use super::news;
 use super::parts;
 use super::place::Place;
 use super::quick;
+use super::quick_view;
 use super::reveal;
 use super::rows::Look;
 use super::select;
@@ -162,6 +163,8 @@ pub(super) struct DeckUi {
     pub add_open: bool,
     pub selected: Option<Pick>,
     pub scroll_to_selected: bool,
+    /// Where the picked row was, so another row height does not move it.
+    pub(super) held: Option<super::list::hold::Held>,
     pub drag: Option<Pick>,
     pub renaming: Option<Rename>,
     /// The note box open on a chat's row.
@@ -491,6 +494,9 @@ impl PluginWindow for DeckWindow {
             if !settings.mini && !copy_asks && keys::right_part_asked(ui, &state, menu_was_open) {
                 clicked = Some(Click::RightPart);
             }
+            if !copy_asks && keys::one_line_asked(ui, &state, &settings, menu_was_open) {
+                clicked = Some(Click::OneLine);
+            }
             if update.is_some() && keys::update_asked(ui, &state, menu_was_open) {
                 clicked = Some(Click::Update);
             }
@@ -520,6 +526,10 @@ impl PluginWindow for DeckWindow {
                 Some(Click::Pin) => {
                     shared.settings.stay_on_top = !settings.stay_on_top;
                     save(&to_host, STAY_ON_TOP_KEY, shared.settings.stay_on_top);
+                }
+                Some(Click::OneLine) => {
+                    quick_view::flip_one_line(&mut shared.settings, &to_host);
+                    ui.ctx().request_repaint();
                 }
                 Some(Click::Mini) => {
                     shared.settings.mini = !settings.mini;

@@ -4,6 +4,7 @@
 //! of Fleet's own list; no real chat is ever changed.
 
 mod drag;
+pub(super) mod hold;
 mod pick;
 
 use std::time::Duration;
@@ -57,6 +58,7 @@ pub(super) fn show(
     let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
         .show(ui, |ui| {
+            let top = ui.max_rect().top();
             if servers {
                 // Their line follows the last one at once.
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -72,7 +74,9 @@ pub(super) fn show(
             if !menu_found {
                 state.menu_for = None;
             }
+            top
         });
+    hold::put_back(ui, &shown, state);
     sizes::scrolled(ui, shown);
 }
 
@@ -169,6 +173,9 @@ pub(super) fn rows_of(
             _ => None,
         };
         menu_found |= pick.is_some() && pick == state.menu_for;
+        if let Some(pick) = &pick {
+            hold::picked(ui, rect, pick, look.settings.two_lines(), state);
+        }
         if let Line::Cold(cold) = line {
             if cold.open {
                 let bottom = sections::cold_bottom(lines, at, top, &height_of);

@@ -50,6 +50,7 @@ pub const SHOW_RIGHT_TIP: &str = "Show the right part";
 pub const HIDE_RIGHT_TIP: &str = "Hide the right part";
 pub const RIGHT_KEYS: &str = "Ctrl+E";
 pub const UPDATE_KEY: &str = "Ctrl+U";
+pub const ONE_LINE_KEYS: &str = "Ctrl+L";
 const UPDATE_SHORT: &str = "Update";
 pub const MINIMIZE_TIP: &str = "Minimize";
 pub const MAXIMIZE_TIP: &str = "Maximize";
@@ -70,6 +71,8 @@ pub enum Click {
     Minimize,
     /// Maximize, or back to the old size.
     Maximize,
+    /// "One line for each chat" on or off.
+    OneLine,
     /// Install the newer version now.
     Update,
     Close,

@@ -203,6 +203,7 @@ mod news;
 mod no_windows;
 mod note;
 mod one_line;
+mod one_line_key;
 mod page_numbers;
 pub(in crate::plugins::fleet) mod pictures;
 mod plugin;

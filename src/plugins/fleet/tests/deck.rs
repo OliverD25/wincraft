@@ -233,6 +233,9 @@ fn window_frame(
     if state.quick.update.is_some() && keys::update_asked(ui, state, menu_was_open) {
         hit = Some(Click::Update);
     }
+    if keys::one_line_asked(ui, state, settings, menu_was_open) {
+        hit = Some(Click::OneLine);
+    }
     if !settings.mini && keys::right_part_asked(ui, state, menu_was_open) {
         hit = Some(Click::RightPart);
     }
