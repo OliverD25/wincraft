@@ -237,18 +237,16 @@ impl RoadmapUi {
         let background = Arc::clone(&self.background);
         let busy = Arc::clone(&self.busy);
         let known = self.has.get(&want.of) == Some(&true);
-        let started = std::thread::Builder::new()
-            .name("fleet-roadmap".into())
-            .spawn(move || {
-                let _done = Done(busy);
-                let Ok(mut background) = background.lock() else {
-                    return;
-                };
-                let answer = answer(want, known, &mut background.cache);
-                background.latest = Some(answer);
-                drop(background);
-                wake();
-            });
+        let started = deck_engine::workers::run(move || {
+            let _done = Done(busy);
+            let Ok(mut background) = background.lock() else {
+                return;
+            };
+            let answer = answer(want, known, &mut background.cache);
+            background.latest = Some(answer);
+            drop(background);
+            wake();
+        });
         if started.is_err() {
             self.busy.store(false, Ordering::Release);
         }

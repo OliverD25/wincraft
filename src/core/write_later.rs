@@ -1,4 +1,4 @@
-//! Writes a settings or state file on a thread of its own, so the host
+//! Writes a settings or state file on another thread, so the host
 //! thread never waits for the disk. A write through `config::write_atomic`
 //! flushes the file to disk, which takes 1–2 ms on a quiet PC and far more
 //! while the disk or a virus scanner is busy.
@@ -18,21 +18,19 @@ static PENDING: Mutex<BTreeMap<PathBuf, String>> = Mutex::new(BTreeMap::new());
 /// Held while a file is written, so two writes never cross.
 static WRITING: Mutex<()> = Mutex::new(());
 
-/// Writes `text` to `path` soon, on a thread of its own. `what` names the
+/// Writes `text` to `path` soon, on another thread. `what` names the
 /// file in the log if the write fails.
 pub fn write_later(path: PathBuf, text: String, what: &'static str) {
     if let Ok(mut pending) = PENDING.lock() {
         pending.insert(path.clone(), text);
     }
-    let spawned = std::thread::Builder::new()
-        .name("write-later".into())
-        .spawn(move || {
-            if let Err(err) = flush(&path) {
-                log::error!("could not save {what}: {err}");
-            }
-        });
+    let spawned = deck_engine::workers::run(move || {
+        if let Err(err) = flush(&path) {
+            log::error!("could not save {what}: {err}");
+        }
+    });
     if let Err(err) = spawned {
-        log::warn!("could not start the write-later thread: {err}");
+        log::warn!("could not start a thread for write-later: {err}");
     }
 }
 

@@ -453,6 +453,12 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   Win+<key> opens the Start menu while the user is only naming a hotkey.
   A place where the user changes a hotkey opens the one hotkey dialog,
   `ui::widgets::hotkey_dialog`, which records through that hook.
+- **Short background jobs go through `deck_engine::workers::run`,** not
+  through a new thread. NVIDIA's OpenGL driver keeps about 72 KB for each
+  thread that ever started in a program with a window, also after the thread
+  ended. A thread for each small read made Fleet grow by 3 MB a minute. Work
+  that runs as long as the app, or that changes its own thread (a lower
+  priority), still gets a thread of its own.
 - **No new crates without discussing it first.** WinCraft depends on
   `windows-sys`, `serde`, `serde_json`, `log`, `eframe`/`egui`,
   `egui_commonmark`, `ureq`, `winit` and `raw-window-handle`, and that is

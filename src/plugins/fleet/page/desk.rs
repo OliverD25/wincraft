@@ -157,18 +157,16 @@ impl Desk {
         let folders = self.folders.clone();
         let shown = self.address.clone();
         let result = Arc::clone(&self.shared);
-        let started = std::thread::Builder::new()
-            .name("fleet-desk".into())
-            .spawn(move || {
-                let found = look(folders, before);
-                let news = found.address != shown;
-                if let Ok(mut shared) = result.lock() {
-                    *shared = Shared { found, busy: false };
-                }
-                if news {
-                    wake();
-                }
-            });
+        let started = deck_engine::workers::run(move || {
+            let found = look(folders, before);
+            let news = found.address != shown;
+            if let Ok(mut shared) = result.lock() {
+                *shared = Shared { found, busy: false };
+            }
+            if news {
+                wake();
+            }
+        });
         shared.busy = started.is_ok();
         self.address.clone()
     }

@@ -247,9 +247,7 @@ impl Walks {
             return;
         }
         let shared = Arc::clone(&self.work);
-        let started = std::thread::Builder::new()
-            .name("fleet-walks".into())
-            .spawn(move || self::work(&shared));
+        let started = deck_engine::workers::run(move || self::work(&shared));
         if started.is_err() {
             work.running = false;
         }

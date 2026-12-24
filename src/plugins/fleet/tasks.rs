@@ -227,29 +227,27 @@ impl TasksUi {
         let busy = Arc::clone(&self.busy);
         let roots = self.roots.clone();
         let memory = self.walks.reading();
-        let started = std::thread::Builder::new()
-            .name("fleet-tasks".into())
-            .spawn(move || {
-                let _done = Done(busy);
-                let sessions = if demo::on() {
-                    Vec::new()
-                } else {
-                    claude_sessions::sessions_where(|_| true)
-                };
-                let Ok(mut background) = background.lock() else {
-                    return;
-                };
-                let projects = read::read(&sessions, &roots, &mut background.cache);
-                let homes = Arc::clone(&background.cache.homes);
-                background.latest = Some((Arc::new(projects), homes));
-                // One not taken yet stays: the file did not change since.
-                if let Some(memory) = memory.read() {
-                    background.memory = Some(memory);
-                }
-                background.soon = sessions.is_empty();
-                drop(background);
-                wake();
-            });
+        let started = deck_engine::workers::run(move || {
+            let _done = Done(busy);
+            let sessions = if demo::on() {
+                Vec::new()
+            } else {
+                claude_sessions::sessions_where(|_| true)
+            };
+            let Ok(mut background) = background.lock() else {
+                return;
+            };
+            let projects = read::read(&sessions, &roots, &mut background.cache);
+            let homes = Arc::clone(&background.cache.homes);
+            background.latest = Some((Arc::new(projects), homes));
+            // One not taken yet stays: the file did not change since.
+            if let Some(memory) = memory.read() {
+                background.memory = Some(memory);
+            }
+            background.soon = sessions.is_empty();
+            drop(background);
+            wake();
+        });
         if started.is_err() {
             self.busy.store(false, Ordering::Release);
         }

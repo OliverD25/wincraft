@@ -97,12 +97,10 @@ impl Codex {
             return;
         }
         let me = Arc::clone(self);
-        let started = std::thread::Builder::new()
-            .name("codex-sessions".into())
-            .spawn(move || {
-                let _done = ClearOnDrop(&me.reading);
-                me.pass(FIRST_READ_BUDGET);
-            });
+        let started = crate::workers::run(move || {
+            let _done = ClearOnDrop(&me.reading);
+            me.pass(FIRST_READ_BUDGET);
+        });
         if started.is_err() {
             self.reading.store(false, Ordering::Release);
         }

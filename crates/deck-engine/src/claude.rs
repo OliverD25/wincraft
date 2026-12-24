@@ -138,16 +138,14 @@ impl Claude {
             return;
         }
         let me = Arc::clone(self);
-        let started = std::thread::Builder::new()
-            .name("claude-sessions".into())
-            .spawn(move || {
-                // Release builds unwind on a panic; without the guard a
-                // panic here would leave `reading` set and stop every later
-                // read.
-                let _done = ClearOnDrop(&me.reading);
-                me.read_now();
-                me.read_transcripts();
-            });
+        let started = crate::workers::run(move || {
+            // Release builds unwind on a panic; without the guard a
+            // panic here would leave `reading` set and stop every later
+            // read.
+            let _done = ClearOnDrop(&me.reading);
+            me.read_now();
+            me.read_transcripts();
+        });
         if started.is_err() {
             self.reading.store(false, Ordering::Release);
         }

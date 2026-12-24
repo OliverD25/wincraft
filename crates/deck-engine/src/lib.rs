@@ -28,3 +28,4 @@ pub mod spaces;
 pub mod terminal;
 pub mod time;
 pub mod view;
+pub mod workers;
