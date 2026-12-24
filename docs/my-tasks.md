@@ -3,20 +3,21 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 122
+Next number: 123
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [121](#t121) | Try Fleet 0.14.2: more chats, sub-sessions, the roadmap | test | about 12 min |
+| [121](#t121) | Try Fleet 0.14.2: step 4 now, steps 14 and 15 later | test | about 1 min |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [122](#t122) | Try `Ctrl+L` in Fleet: one line for each chat | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -24,47 +25,47 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.2 is public. WinCraft needs no update.
+- **State:** Partly ready: step 4. Checked 2026-12-24: steps 14 and 15 wait for a WinCraft version with the answer fix.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part A, step 1
+- **Next:** Part A, step 4
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
 **Part A. Update, and the new list**
 
-- [ ] 1. In Fleet click **Update to 0.14.2** at the top, left of the gear. If it is not there yet,
+- [x] 1. In Fleet click **Update to 0.14.2** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
-- [ ] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
+- [x] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
    of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
-- [ ] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
+- [x] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
    one line, and more chats fit. To go back to two lines, click it again.
-- [ ] 4. Click a WinCraft chat and press `Ctrl+1`. At the right, under **About**, click **Open the desk** next to
-   **Notion**. You see: the project's Notion desk in your browser.
+- [ ] 4. Click a WinCraft chat and press `Ctrl+1`. Look at the far right column, at its last heading, **About**.
+   The last line there is **Notion**, with **Open the desk** in orange. Click it. You see: the project's Notion desk in your browser.
 
 **Part B. The cursor after the speech bubble**
 
-- [ ] 5. Press `Ctrl+2`, open this task and click the small speech bubble at the right of this step. Do not
+- [x] 5. Press `Ctrl+2`, open this task and click the small speech bubble at the right of this step. Do not
    click in the chat. Press `Ctrl+V`. You see: the line with "task 121" in the chat's text box. Delete it there.
 
 **Part C. Sub-sessions that are not in Fleet**
 
-- [ ] 6. Look for a thin line such as **3 more, not in Fleet** under a main chat, and click it.
+- [x] 6. Look for a thin line such as **3 more, not in Fleet** under a main chat, and click it.
    You see: the sessions that this chat started and your list did not show.
-- [ ] 7. Click the main chat and press `Ctrl+3`. You see: the page **Sessions**, with the parts **Not in Fleet** and **In Fleet**.
-- [ ] 8. At a session you want to keep, click **Add to Fleet**. You see: it stands in the list. No other session joined the list.
-- [ ] 9. At a session you do not need, click **Not needed**. You see: it leaves the part **Not in Fleet**. The
+- [x] 7. Click the main chat and press `Ctrl+3`. You see: the page **Sessions**, with the parts **Not in Fleet** and **In Fleet**.
+- [x] 8. At a session you want to keep, click **Add to Fleet**. You see: it stands in the list. No other session joined the list.
+- [x] 9. At a session you do not need, click **Not needed**. You see: it leaves the part **Not in Fleet**. The
    session itself is not closed or deleted. To undo, open the line **1 marked "Not needed"** and click **Take back**.
 
 **Part D. The page Roadmap**
 
-- [ ] 10. Click a WinCraft chat and press `Ctrl+4`. You see: the stages of WinCraft as a map, with the tasks under it.
-- [ ] 11. Click another stage. You see: the points of this stage.
-- [ ] 12. Click an F1OS chat, press `Ctrl+4` and click **Open the board**. You see: the F1OS roadmap board in your browser.
+- [x] 10. Click a WinCraft chat and press `Ctrl+4`. You see: the stages of WinCraft as a map, with the tasks under it.
+- [x] 11. Click another stage. You see: the points of this stage.
+- [x] 12. Click an F1OS chat, press `Ctrl+4` and click **Open the board**. You see: the F1OS roadmap board in your browser.
 
 **Part E. Your answers stay when you go from the card to the chat**
 
-- [ ] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
+- [x] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
    Then click into another program at once and leave the mouse there. You see: after some seconds, Fleet's card with **1 of 4**.
 - [ ] 14. Answer two questions on the card, then click **Answer in the app**. You see: the chat asks only the two
    open questions. Answer them. You see: Claude lists all 4 answers, the two from the card too.
@@ -79,6 +80,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **Why:** the last open points of roadmap stage D13 'More in one view' need these tests: the Notion link and a sub-session added with one click.
 - **Why part E:** on 2026-12-24 you answered two questions on the card, went to the chat, and it asked all of them again. 0.14.1 fixes this. The fix was tested with Claude Code, but nobody has seen it in the Claude app yet.
+- **Found 2026-12-24:** you reported step 14 as wrong: the chat asked all 4 questions again. The question hook in the Claude settings runs `wincraft.exe` 0.35.1, which does not have the fix; only Fleet 0.14.2 has it. So step 15 needs a new try too, and its tick was taken away.
 
 </details>
 
@@ -129,6 +131,30 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
+
+</details>
+
+<a id="t122"></a>
+### 122. Try Ctrl+L in Fleet: one line for each chat (about 2 minutes)
+
+- **State:** Wait: deploy the next Fleet version with `Ctrl+L`. Checked 2026-12-24: not built yet.
+- **You do:** switch the list between one and two lines for each chat with the keyboard.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Win+Alt+X` to open Fleet, then press `Ctrl+L`. You see: each chat takes one line. If it was one line before, it now takes two.
+- [ ] 2. Press `Ctrl+L` again. You see: the list is as it was before.
+- [ ] 3. Click the gear, put the mouse on **View**. You see: "Ctrl+L" in grey at the right of **One line for each chat**.
+
+**Report:** tell this chat "122 done", or which step looked wrong.
+
+**Done when:** all 3 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you asked for a hotkey for this switch. You chose `Ctrl+L`, only while you are in Fleet, shown in the **View** menu, and no keys for the other rows (2026-12-24).
 
 </details>
 
