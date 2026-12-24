@@ -72,7 +72,7 @@ fn run(
         .with_resizable(false)
         .with_taskbar(false)
         .with_active(true)
-        .with_inner_size([palette::WIDTH, palette::HEIGHT]);
+        .with_inner_size(root_size(app()));
 
     let options = eframe::NativeOptions {
         viewport,
@@ -110,6 +110,18 @@ fn run(
     if let Err(err) = result {
         log::error!("the UI thread stopped: {err}");
         say_no_windows(&no_windows_text(&err.to_string()));
+    }
+}
+
+/// The palette's size, or one point where there is no palette: that window
+/// only opens for a question then (`Prompt`) and gets its size there. The
+/// graphics driver keeps three pictures of a window in memory even while it
+/// is hidden, 18 MB for the palette's.
+fn root_size(app: &crate::core::app::App) -> egui::Vec2 {
+    if app.has_palette {
+        egui::vec2(palette::WIDTH, palette::HEIGHT)
+    } else {
+        egui::Vec2::splat(1.0)
     }
 }
 
@@ -171,6 +183,8 @@ struct App {
     snapshot: UiSnapshot,
     palette: Palette,
     palette_visible: bool,
+    /// The window does not have the palette's size yet (`root_size`).
+    palette_unsized: bool,
     pending_position: Option<MonitorRect>,
     /// The work area the palette was last opened on.
     shown_on: Option<MonitorRect>,
@@ -235,6 +249,7 @@ impl App {
             snapshot,
             palette,
             palette_visible: false,
+            palette_unsized: !app().has_palette,
             pending_position: None,
             shown_on: None,
             dragged: false,
@@ -506,6 +521,12 @@ impl App {
         }
         crate::core::glass::set_palette(self.palette_window, wanted, &mut self.palette_style);
         self.palette.set_glass(wanted);
+        if !self.palette_unsized {
+            self.size_palette(ctx);
+        }
+    }
+
+    fn size_palette(&self, ctx: &egui::Context) {
         ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(
             self.palette.window_width(),
             self.palette.window_height(),
@@ -520,11 +541,9 @@ impl App {
         let narrow = palette::is_narrow((monitor.right - monitor.left) as f32 / scale);
         let before = self.palette.window_width();
         self.palette.set_narrow(narrow);
-        if (self.palette.window_width() - before).abs() > f32::EPSILON {
-            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(
-                self.palette.window_width(),
-                self.palette.window_height(),
-            )));
+        let unsized_before = std::mem::take(&mut self.palette_unsized);
+        if unsized_before || (self.palette.window_width() - before).abs() > f32::EPSILON {
+            self.size_palette(ctx);
         }
     }
 
@@ -808,6 +827,59 @@ mod tests {
         snapshot.update.status = UpdateStatus::Idle;
         snapshot.update.blocked = Some("not installed".to_string());
         assert_eq!(fleet(&snapshot), None);
+    }
+
+    #[test]
+    fn a_window_for_a_palette_is_large_only_in_an_app_that_has_one() {
+        assert_eq!(root_size(&crate::FLEET), egui::Vec2::splat(1.0));
+        assert_eq!(
+            root_size(&crate::WINCRAFT),
+            egui::vec2(palette::WIDTH, palette::HEIGHT)
+        );
+    }
+
+    /// Fleet asks for a chat's new name in the palette's window.
+    #[test]
+    fn a_question_gives_the_small_window_its_size_once() {
+        crate::core::app::tests::as_app(&crate::FLEET, || {
+            let bridge = crate::core::ui_bridge::create();
+            let router = Router::new(Vec::new(), &std::collections::BTreeMap::new());
+            let snapshot = UiSnapshot::default();
+            let mut app = App::new(
+                bridge.ui_rx,
+                Arc::clone(&bridge.to_host),
+                snapshot,
+                0,
+                router,
+                Vec::new(),
+            );
+            let ctx = egui::Context::default();
+            theme::install_fonts(&ctx);
+            let mut sizes_after = |command: UiCommand| {
+                bridge.to_ui.send(command);
+                let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.drain(ui.ctx()));
+                output.textures_delta.clear();
+                output.viewport_output[&egui::ViewportId::ROOT]
+                    .commands
+                    .iter()
+                    .filter_map(|command| match command {
+                        egui::ViewportCommand::InnerSize(size) => Some(*size),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let monitor = MonitorRect {
+                left: 0,
+                top: 0,
+                right: 2560,
+                bottom: 1440,
+            };
+            assert_eq!(sizes_after(UiCommand::ThemeChanged), []);
+            let ask = || UiCommand::ShowPrompt(Default::default(), monitor);
+            let whole = egui::vec2(palette::WIDTH, palette::HEIGHT);
+            assert_eq!(sizes_after(ask()), [whole]);
+            assert_eq!(sizes_after(ask()), []);
+        });
     }
 
     #[test]
