@@ -27,7 +27,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.2 is public. WinCraft needs no update.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part A, step 3
+- **Next:** Part A, step 4
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
@@ -38,7 +38,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
 - [x] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
    of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
-- [ ] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
+- [x] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
    one line, and more chats fit. To go back to two lines, click it again.
 - [ ] 4. Click a WinCraft chat and press `Ctrl+1`. At the right, under **About**, click **Open the desk** next to
    **Notion**. You see: the project's Notion desk in your browser.
@@ -136,7 +136,7 @@ wrong.
 <a id="t122"></a>
 ### 122. Try Ctrl+L in Fleet: one line for each chat (about 2 minutes)
 
-- **State:** Wait: deploy the next Fleet version with `Ctrl+L`. It is not built yet.
+- **State:** Wait: deploy the next Fleet version with `Ctrl+L`. Checked 2026-12-24: not built yet.
 - **You do:** switch the list between one and two lines for each chat with the keyboard.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
