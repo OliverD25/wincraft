@@ -152,3 +152,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-24 | claude-deck | new page Sessions at the right (Ctrl+3): the family of the picked chat, who started or forked what, the other chats of the same project folder and the archived ones; A adds one to the list, Enter opens it, N marks it Not needed, which closes and deletes nothing | 946caf6a | open
 - 2026-12-24 | claude-deck | answers you gave on the card stay when you go to the chat for the rest of the questions: the chat asks only the open ones | 95567b3d | open
 - 2026-12-24 | claude-deck | Fleet no longer grows in memory while it runs: on PCs with an NVIDIA graphics card it took about 3 MB more each minute | 5c609400 | open
+- 2026-12-24 | claude-deck | Ctrl+L switches One line for each chat on and off (the View menu shows the key), and the picked chat stays where it is in the list | c3970247 | open
