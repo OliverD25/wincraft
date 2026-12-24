@@ -1,0 +1,19 @@
+{
+  "about": "Fleet's limits for time and memory (docs/fleet/CONSTITUTION.md, principle 3 'Fast'). tools/fleet-limits.ps1 measures Fleet and checks every one of them, in the full check and before each release. A limit may only get stricter. Making one looser needs the creator's yes: then add \"looser\": \"<date and reason>\" to it.",
+  "counts": "Nine of ten times must stay within the limit. Memory and work while hidden are one number for each run.",
+  "chats": 200,
+  "limits": [
+    { "name": "window.first", "max": 200, "unit": "ms", "from": "the creator, 2026-12-24: the window shows within 0.2 seconds" },
+    { "name": "window.again", "max": 200, "unit": "ms", "from": "the creator, 2026-12-24: the window shows within 0.2 seconds" },
+    { "name": "key.down", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "click.chat", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "key.tab", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "key.page", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "key.search", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "scroll.list", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "scroll.page", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "hidden.cpu", "max": 700, "unit": "ms/min", "from": "measured 2026-12-24 with 0.17.1: 515 and 609. The creator wants almost no work while hidden, so this one goes down" },
+    { "name": "memory.start", "max": 160, "unit": "MB", "from": "measured 2026-12-24 with 0.17.1: 149. It goes down when the memory is brought down" },
+    { "name": "memory.used", "max": 365, "unit": "MB", "from": "measured 2026-12-24 with 0.17.1: 348 and 346. It goes down when the memory is brought down" }
+  ]
+}

@@ -42,6 +42,9 @@ param(
     # Only the start and the opening, with a corner of the window on the
     # screen: to check that a window beside the monitors is as fast.
     [switch]$OnScreen,
+    # For the check of the limits: half a minute hidden, and no run without
+    # chats.
+    [switch]$Short,
     # Leaves the scratch folder with its log and times.
     [switch]$Keep
 )
@@ -320,13 +323,13 @@ try {
         Set-Content ([IO.Path]::ChangeExtension($script:times, 'go')) '' -Encoding ascii
         Wait-Phase 'hidden' 10
         Start-Sleep -Seconds 3
-        Write-Host 'one minute hidden'
+        Write-Host $(if ($Short) { 'half a minute hidden' } else { 'one minute hidden' })
         $before = [FleetProbe]::Threads($process.Id)
         $wakes = [FleetProbe]::Wakes($process.Id)
         $process.Refresh()
         $cpu = $process.TotalProcessorTime.TotalMilliseconds
         $began = [Diagnostics.Stopwatch]::StartNew()
-        Step-For 60 6
+        Step-For $(if ($Short) { 30 } else { 60 }) 6
         $process.Refresh()
         $hidden = $began.Elapsed.TotalMinutes
         $cpu = ($process.TotalProcessorTime.TotalMilliseconds - $cpu) / $hidden
@@ -337,6 +340,8 @@ try {
         [void]$all.AddRange(@(ConvertFrom-Times (Get-Lines)))
         Stop-Copy $data
         $log = [IO.File]::ReadAllText("$root\Local\Fleet\fleet.log")
+    }
+    if (-not $OnScreen -and -not $Short) {
         Write-Host 'no chats at all'
         $process = Start-Run 'first,none' 'none' "$root\None"
         Wait-Phase 'settled' 40

@@ -17,7 +17,9 @@ the same from a PC where `gh auth status` says you are signed in. In order:
 4. On a PC: the workflow started by the tag has built the exe, and it is
    downloaded from that run, so people get what GitHub built from the public
    source. In the workflow, with -DryRun and with -BuildHere: cargo build
-   --release --locked. The exe must say this version.
+   --release --locked. The exe must say this version. On a PC it is then
+   measured, and a limit of tools\fleet-limits.json that breaks stops the
+   release. GitHub's machines have no graphics card, so they do not measure.
 5. fleet.exe and SHA256SUMS.txt go to target\fleet-release. The app's updater
    downloads these two by name.
 6. gh release create, marked as a pre-release below 1.0.0. Then both files are
@@ -131,6 +133,15 @@ if ($env:GITHUB_ACTIONS -or $DryRun -or $BuildHere) {
 $facts = (Get-Item $exe).VersionInfo
 if ($facts.ProductVersion -ne $version -or $facts.ProductName -ne 'Fleet') {
     Stop-Release "the exe says $($facts.ProductName) $($facts.ProductVersion), not Fleet $version"
+}
+
+if ($env:GITHUB_ACTIONS) {
+    Write-Host 'note  the limits for time and memory are measured on a PC, not here'
+} else {
+    $limits = Invoke-Program { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'fleet-limits.ps1') -Exe $exe }
+    ($limits.Text -split "`n") | ForEach-Object { Write-Host "      $_" }
+    Assert-Ready $limits.Ok 'Fleet is not within its limits for time and memory (tools\fleet-limits.json)'
+    if ($limits.Ok) { Write-Host 'ok    within every limit of tools\fleet-limits.json' }
 }
 
 # ---------------------------------------------------------------- 5. checksum

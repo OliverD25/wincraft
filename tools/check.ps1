@@ -13,7 +13,11 @@ run them, stopping at the first one that fails.
    name and its own version from Cargo.toml
 5. cargo llvm-cov, failing under the line coverage in tools\coverage-floor.txt
    (skipped with a note when cargo-llvm-cov is not installed)
-6. tools\smoke.ps1, only with -Smoke (it shows tray icons for a moment)
+6. tools\fleet-limits.ps1: Fleet with 200 chats within its limits for time
+   and memory. About 3 minutes, up to 9 on a busy PC; a tray icon shows for a
+   moment. -SkipLimits leaves it out, for a PC slower than the one the limits
+   were measured on; the release script measures in any case
+7. tools\smoke.ps1, only with -Smoke (it shows tray icons for a moment)
 
 Three levels:
 -Fast   steps 1 and 2 only, and step 2 runs just the tests of the modules
@@ -33,7 +37,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\check.ps1 -Quick
 param(
     [switch]$Fast,
     [switch]$Quick,
-    [switch]$Smoke
+    [switch]$Smoke,
+    [switch]$SkipLimits
 )
 
 $ErrorActionPreference = 'Continue'
@@ -80,7 +85,7 @@ function Invoke-Step {
         Write-Host ("ok    {0,-12} {1,6}s" -f $Name, $seconds)
     } else {
         Write-Host ("FAIL  {0,-12} {1,6}s  (exit {2})" -f $Name, $seconds, $code)
-        Get-Content -Path $log -Tail 12 | ForEach-Object { Write-Host "      $_" }
+        Get-Content -Path $log -Tail 16 | ForEach-Object { Write-Host "      $_" }
         $script:failed = $true
     }
 }
@@ -155,6 +160,7 @@ if ($Fast) {
     Skip-Step 'clippy' '-Fast'
     Skip-Step 'release' '-Fast'
     Skip-Step 'coverage' '-Fast'
+    Skip-Step 'limits' '-Fast'
     Write-Host ("total {0:N1}s" -f $total.Elapsed.TotalSeconds)
     if ($failed) { exit 1 }
     exit 0
@@ -167,6 +173,7 @@ Invoke-Step 'clippy' 'cargo clippy --workspace --all-targets -- -D warnings'
 if ($Quick) {
     Skip-Step 'release' '-Quick'
     Skip-Step 'coverage' '-Quick'
+    Skip-Step 'limits' '-Quick'
 } else {
     Invoke-Step 'release' 'cargo build --release --locked' @{
         RUSTFLAGS = '-D warnings'
@@ -183,6 +190,11 @@ if ($Quick) {
         }
     } else {
         Skip-Step 'coverage' 'cargo-llvm-cov is not installed'
+    }
+    if ($SkipLimits) {
+        Skip-Step 'limits' '-SkipLimits'
+    } else {
+        Invoke-Step 'limits' "powershell -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'fleet-limits.ps1')`" -Exe target\verify\release\fleet.exe"
     }
 
     # A report, never a gate: it writes to the scratch folder, so the tree

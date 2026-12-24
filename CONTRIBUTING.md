@@ -580,8 +580,10 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 - **`tools\check.ps1` runs all of it.** `tools\check.ps1` (or `tools/check.sh`
   from Git Bash or WSL) runs fmt, the tests, clippy, the release build with
   warnings as errors in `target\verify`, and the line-coverage floor in
-  `tools\coverage-floor.txt` (needs `cargo install cargo-llvm-cov`), and stops
-  at the first failure. It has three levels:
+  `tools\coverage-floor.txt` (needs `cargo install cargo-llvm-cov`), and
+  Fleet's limits for time and memory (`tools\fleet-limits.ps1`; add
+  `-SkipLimits` on a slower PC), and stops at the first failure. It has three
+  levels:
   - `-Fast`: fmt and only the tests of the modules you changed since the
     last commit (all tests when the change is wide, or touches `lib.rs`,
     `build.rs` or `Cargo.toml`). A few seconds. Use it while you work.
@@ -816,6 +818,16 @@ it is a separate instance:
   the numbers are not reliable. `tools\measure-fleet-data.ps1` writes the chats
   and projects, `tools\measure-fleet-sums.ps1` holds the names of the numbers,
   and `src/plugins/fleet/measure` is the part inside Fleet.
+- **`tools\fleet-limits.ps1`** measures Fleet with 200 chats and stops when it
+  breaks a limit of `tools\fleet-limits.json`: the window shows within 0.2
+  seconds, a key or a click answers within 0.05 seconds, and so on. Nine of
+  ten times must be within the limit. A broken one is measured again, three
+  times at most, because a busy PC only makes Fleet slower. The full check
+  runs it (`-SkipLimits` leaves it out on a PC that is slower than the one
+  the limits were measured on), and `tools\release-fleet.ps1` runs it on the
+  exe it is about to publish. **A limit may only get stricter.** The script
+  compares the file with the one of Fleet's last release; a looser limit
+  needs the creator's yes and a `"looser": "<date and reason>"`.
 - **`wincraft.exe --quit`** asks the running instance to shut down the way
   the tray's Quit does and waits up to 10 seconds. It prints one line and
   exits with 0 when WinCraft closed, 1 when none was running and 2 when it was
