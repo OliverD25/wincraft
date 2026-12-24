@@ -160,3 +160,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-24 | claude-deck | after some answers on the card, each open question in the chat starts with its real number ("Question 3 of 4: …") | 5917647c | open
 - 2026-12-24 | claude-deck | the page Roadmap shows the goal and the stage of now as two different cards; with no active goal it says "No goal now", with a button that copies the command to plan one and opens the chat, and a small flag stands at the page's name | 18264e89 | open
 - 2026-12-24 | updates | "Update all" in the palette updates Fleet and WinCraft in one step, Fleet first, with one notice at the end; a new version of both apps shows as one notice and one "Update ready" row | 9e21ecaf | open
+- 2026-12-24 | claude-deck | Fleet takes less memory: about 145 MB less while you use it with 200 chats, about 38 MB less with 30 | 9b45b1b7 | open
