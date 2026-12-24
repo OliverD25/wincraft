@@ -100,6 +100,16 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     };
 }
 
+/// Whether the list was arranged, folded or unfolded since its lines were
+/// built.
+pub(in crate::plugins::fleet) fn lines_are_old(state: &DeckUi) -> bool {
+    let cache = &state.cache;
+    let (_, _, hidden_open, add_open, _) = cache.view;
+    (hidden_open, add_open) != (state.hidden_open, state.add_open)
+        || cache.favorites != state.favorites.list
+        || cache.saved != state.saved
+}
+
 /// Keeps the place, and stops what only an open window needs: the jobs
 /// it wanted read and the list of open chat windows.
 pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {

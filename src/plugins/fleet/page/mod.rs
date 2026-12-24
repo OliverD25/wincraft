@@ -274,6 +274,31 @@ impl PageUi {
     }
 }
 
+/// What a key or a click changes on the page (`again`).
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Stands {
+    page: Page,
+    focused: bool,
+    control: Option<Control>,
+    task: Option<walk::Stop>,
+    session: Option<family::Stop>,
+    roadmap: Option<roadmap::Stop>,
+}
+
+impl Stands {
+    pub fn of(state: &DeckUi) -> Self {
+        let page = &state.page;
+        Self {
+            page: page.page,
+            focused: page.focused,
+            control: page.control.clone(),
+            task: page.walk.at.clone(),
+            session: state.family.at.clone(),
+            roadmap: page.roadmap.at().cloned(),
+        }
+    }
+}
+
 /// What the page asks for, done after drawing.
 enum Act {
     Open,
