@@ -90,7 +90,9 @@ function Get-RealPc {
                 ForEach-Object { "$($_.Name) $(Get-Hash $_.FullName)" }) -join '; '
         'Claude Code settings' = Get-Hash (Join-Path $real 'settings.json')
         'running apps'         = @(Get-CimInstance Win32_Process -Filter "Name='wincraft.exe' OR Name='fleet.exe'" |
-                Where-Object { $_.CommandLine -and $_.CommandLine -notmatch ' --(claude-hook|waiting|answered)\b' -and "$($_.ExecutablePath)" -notlike "$root\*" -and
+                Where-Object { $_.CommandLine -and $_.CommandLine -notmatch ' --(claude-hook|waiting|answered)\b' -and
+                    # What runs from the Temp folder is a test copy, of this script or of another one.
+                    "$($_.ExecutablePath)" -notlike "$env:LOCALAPPDATA\Temp\*" -and
                     # A short call of a command line is no running app.
                     ((Get-Date) - $_.CreationDate).TotalSeconds -gt 10 } | ForEach-Object { $_.ProcessId } | Sort-Object) -join '; '
     }
