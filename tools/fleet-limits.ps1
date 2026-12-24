@@ -117,7 +117,7 @@ if ($Results) {
         $said = & $shell @arguments 2>&1 | ForEach-Object { "$_" }
         $ErrorActionPreference = 'Stop'
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "note  this try did not end well: $(@($said | Where-Object { $_ -match '^FAIL|still runs|^There is no' }) -join ' ')"
+            Write-Host "note  this try did not end well: $(@($said | Select-Object -Last 6) -join ' ')"
         } elseif (Test-Path $json) {
             Add-Result $json
         }

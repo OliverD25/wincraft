@@ -134,6 +134,13 @@ public static class FleetProbe {
 }
 '@
 
+# Not Get-FileHash: Windows PowerShell does not find it when PowerShell 7
+# started it, as in tools\check.ps1.
+function Get-Sha256([string]$Path) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($Path))) -replace '-' } finally { $sha.Dispose() }
+}
+
 function Get-Copies {
     @(Get-Process fleet -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) })
 }
@@ -393,7 +400,7 @@ $window = $all | Where-Object { $_.fact -eq 'window' } | Select-Object -Last 1
 $system = Get-CimInstance Win32_OperatingSystem
 $result = [ordered]@{
     measured = (Get-Date).ToString('yyyy-MM-dd HH:mm')
-    exe = [ordered]@{ version = (Get-Item $Exe).VersionInfo.ProductVersion; sha256 = (Get-FileHash $Exe -Algorithm SHA256).Hash }
+    exe = [ordered]@{ version = (Get-Item $Exe).VersionInfo.ProductVersion; sha256 = Get-Sha256 $Exe }
     chats = $size[0]
     reliable = -not $busy -and -not $failed
     busy = @($busy)
