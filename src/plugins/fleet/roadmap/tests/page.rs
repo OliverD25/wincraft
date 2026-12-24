@@ -11,6 +11,7 @@ use super::{PLAIN, TRACKS};
 use crate::core::clock::now_ms;
 use crate::core::config::ThemeChoice;
 use crate::core::theme::Tokens;
+use crate::core::ui_bridge::{self, Bridge};
 use crate::plugins::fleet::page::Page;
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::tests::screen::{Painted, Screen};
@@ -25,6 +26,20 @@ pub struct Sheet {
     pub state: DeckUi,
     pub percent: u32,
     pub now: u64,
+    bridge: Bridge,
+}
+
+/// What is read of a roadmap and one goal plan.
+pub fn loaded(roadmap: &str, goal: Option<&str>, now: u64) -> Loaded {
+    let texts = Texts {
+        roadmap,
+        version: None,
+        goal,
+        queue: None,
+        log: None,
+    };
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(now);
+    Loaded::of(Path::new(HOME), &texts, at)
 }
 
 impl Sheet {
@@ -41,7 +56,15 @@ impl Sheet {
             state,
             percent,
             now,
+            bridge: ui_bridge::create(),
         }
+    }
+
+    /// The same page with another roadmap and goal plan.
+    pub fn goal(mut self, roadmap: &str, goal: Option<&str>) -> Self {
+        let loaded = loaded(roadmap, goal, self.now);
+        self.state.page.roadmap.set(HOME, Some(loaded));
+        self
     }
 
     /// The same page with other files.
@@ -65,6 +88,7 @@ impl Sheet {
             state,
             percent,
             now,
+            bridge,
         } = self;
         let factor = *percent as f32 / 100.0;
         let mut draw = |ui: &mut Ui| {
@@ -81,7 +105,7 @@ impl Sheet {
             let whole = ui.max_rect();
             ui.painter().rect_filled(whole, 0.0, tokens.window_bg);
             scale::show(ui, "page", whole, factor, |ui| {
-                draw::show(ui, ui.max_rect(), &look, state);
+                draw::show(ui, ui.max_rect(), &look, state, &bridge.to_host);
             });
         };
         of(screen, &mut draw)
@@ -237,13 +261,14 @@ fn the_page_says_what_the_files_say() {
 #[test]
 fn a_missing_part_is_left_out_and_an_odd_one_has_a_sentence() {
     let sheet = || Sheet::new(950.0, 100, ThemeChoice::Dark);
-    let painted = sheet().with(PLAIN, None, None).paint();
+    let painted = sheet().with(TRACKS, None, None).paint();
     assert!(!painted.has(words::GOAL) && !painted.has(words::LANES[0]));
     assert!(
         painted.has(words::LANES[2]),
         "the user's own tasks are there"
     );
-    assert!(painted.has("Changed today") || painted.has("Changed 17 Dec"));
+    let changed = ["Changed today", "Changed 20 Dec"];
+    assert!(changed.iter().any(|words| painted.has(words)));
     let mut odd = sheet().with(
         "# Nothing\n",
         Some("a letter"),

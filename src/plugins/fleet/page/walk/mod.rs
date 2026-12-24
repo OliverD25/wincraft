@@ -27,7 +27,8 @@ mod step;
 mod task;
 pub(super) mod words;
 
-pub(super) use step::still_copied;
+pub(in crate::plugins::fleet) use remark::said as said_copied;
+pub(in crate::plugins::fleet) use step::still_copied;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -47,6 +48,7 @@ use super::view::{self, Task};
 use super::{lines, select, shown_chat, Page};
 
 pub(super) use act::copy;
+pub(in crate::plugins::fleet) use act::copy_for_chat;
 
 /// The page's text is no wider than this, so it stays easy to read.
 const WIDEST: f32 = 812.0;

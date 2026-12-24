@@ -159,13 +159,19 @@ pub fn link(
     colour: Color32,
     id: Id,
 ) -> Response {
-    let words = lines::cut(
-        ui.painter(),
-        words,
-        theme::regular(lines::SMALL),
-        colour,
-        400.0,
-    );
+    let font = theme::regular(lines::SMALL);
+    let words = lines::cut(ui.painter(), words, font, colour, 400.0);
+    link_of(ui, (at, right), words, colour, id)
+}
+
+/// The same with words that are laid out already.
+pub fn link_of(
+    ui: &Ui,
+    (at, right): (egui::Pos2, bool),
+    words: Arc<Galley>,
+    colour: Color32,
+    id: Id,
+) -> Response {
     let size = words.size();
     let left = if right { at.x - size.x } else { at.x };
     let rect = Rect::from_min_size(pos2(left, at.y - size.y / 2.0), size);

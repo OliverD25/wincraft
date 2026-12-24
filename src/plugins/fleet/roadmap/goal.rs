@@ -3,13 +3,20 @@
 //! tasks are done and what of the user it waits for. Pure.
 
 use super::stages::GoalLine;
-use super::text::{self, fields, heading, plain};
+use super::text::{self, date, fields, heading, plain};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Active,
-    /// Finished, paused, waiting, closed or dropped.
-    Rests,
+    /// Nothing can be done before something outside happens; looked at again
+    /// on this day.
+    Waiting(Option<i32>),
+    Paused,
+    /// Its points are met since this day.
+    Finished(Option<i32>),
+    /// The user closed it before that.
+    Closed(Option<i32>),
+    Dropped,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -60,8 +67,8 @@ pub fn read(text: &str) -> Goal {
     goal
 }
 
-/// The plan that the roadmap's list calls active, when its file is gone or
-/// cannot be read: what the line itself says.
+/// A plan of the roadmap's list whose file is gone or cannot be read: what
+/// the line itself says.
 pub fn of_line(line: &GoalLine) -> Goal {
     let bare = line
         .words
@@ -71,7 +78,7 @@ pub fn of_line(line: &GoalLine) -> Goal {
         .and_then(|rest| rest.split("**").next());
     let (id, name) = named
         .and_then(titled)
-        .unwrap_or_else(|| (line.id.clone(), String::new()));
+        .unwrap_or_else(|| (line.id.clone(), quoted(bare)));
     let mut parts = line.words.split(" \u{b7} ");
     let words = parts.find_map(|part| part.trim().strip_prefix("Goal:"));
     Goal {
@@ -80,8 +87,20 @@ pub fn of_line(line: &GoalLine) -> Goal {
         words: words.map(plain).filter(|words| !words.is_empty()),
         done: counts(&line.words),
         waits: Vec::new(),
-        state: Some(State::Active),
+        state: Some(line.state),
     }
+}
+
+/// The name in "G1 'Name' \u{b7} 2026-12-01".
+fn quoted(line: &str) -> String {
+    let first = line.split(" \u{b7} ").next().unwrap_or_default();
+    let opens = ['\'', '"', '\u{2018}', '\u{201c}', '\u{ab}'];
+    let closes = ['\'', '"', '\u{2019}', '\u{201d}', '\u{bb}'];
+    let inside = first.split_once(opens).and_then(|(_, rest)| {
+        let end = rest.rfind(closes)?;
+        Some(plain(&rest[..end]))
+    });
+    inside.unwrap_or_default()
 }
 
 /// "Goal plan G2 'Name'" as "G2" and "Name".
@@ -102,9 +121,13 @@ fn titled(words: &str) -> Option<(String, String)> {
 fn the_box(words: &str, goal: &mut Goal) {
     if goal.state.is_none() {
         if let Some(from) = words.strip_prefix("**") {
-            let first = from.split("**").next().unwrap_or_default();
-            let first = first.trim_start_matches(|c: char| !c.is_alphabetic());
-            goal.state = state(&first.to_lowercase());
+            goal.state = state(from.split("**").next().unwrap_or_default());
+        }
+    }
+    if let Some(State::Waiting(day @ None)) = &mut goal.state {
+        // The goal's own sentence can name a day too.
+        if words.starts_with("**Waits for") || words.contains("Waiting") {
+            *day = until(words);
         }
     }
     if goal.done.is_none() {
@@ -119,13 +142,66 @@ fn the_box(words: &str, goal: &mut Goal) {
     }
 }
 
-fn state(lower: &str) -> Option<State> {
-    let first: String = lower.chars().take_while(|c| c.is_alphabetic()).collect();
-    match first.as_str() {
-        "active" => Some(State::Active),
-        "waiting" | "paused" | "finished" | "closed" | "dropped" | "done" => Some(State::Rests),
-        _ => None,
-    }
+/// The state in "Closed 2026-12-02, partly", with or without its mark.
+fn state(said: &str) -> Option<State> {
+    let lower = said.to_lowercase();
+    let first = lower.trim_start_matches(|c: char| !c.is_alphabetic());
+    let first: String = first.chars().take_while(|c| c.is_alphabetic()).collect();
+    let day = date(said).map(|(when, _)| when.day);
+    Some(match first.as_str() {
+        "active" => State::Active,
+        "waiting" => State::Waiting(None),
+        "paused" => State::Paused,
+        "closed" if lower.contains("partly") => State::Closed(day),
+        "finished" | "done" | "closed" => State::Finished(day),
+        "dropped" => State::Dropped,
+        _ => return None,
+    })
+}
+
+/// The state that a line of the roadmap's list has: by its mark, and with
+/// no mark a line after "Last closed:" is `closed`.
+pub fn state_of_line(words: &str, closed: bool) -> Option<State> {
+    let mark = words.chars().next()?;
+    Some(match mark {
+        '\u{1f7e1}' | '\u{26d4}' => State::Active,
+        '\u{23f3}' => State::Waiting(until(words)),
+        '\u{23f8}' => State::Paused,
+        '\u{2705}' => State::Finished(ended(words)),
+        '\u{1f7e0}' => State::Closed(ended(words)),
+        '\u{2716}' => State::Dropped,
+        _ if closed && words.contains("partly") => State::Closed(ended(words)),
+        _ if closed => State::Finished(ended(words)),
+        _ => return None,
+    })
+}
+
+/// The day right after "check again on" or "until".
+fn until(words: &str) -> Option<i32> {
+    let lower = words.to_ascii_lowercase();
+    ["check again", "until"].iter().find_map(|name| {
+        let after = &words[lower.find(name)? + name.len()..];
+        let (when, at) = date(after)?;
+        (at.start < 12).then_some(when.day)
+    })
+}
+
+/// The day a plan of the list ended: "2026-11-20 to 2026-11-26" or
+/// "finished 2026-11-26".
+fn ended(words: &str) -> Option<i32> {
+    let other = |part: &&str| {
+        let starts = ["made", "Goal", "["];
+        !starts.iter().any(|start| part.trim().starts_with(start))
+    };
+    let mut parts = words.split(" \u{b7} ").skip(1).filter(other);
+    parts.find_map(|mut part| {
+        let mut last = None;
+        while let Some((when, at)) = date(part) {
+            last = Some(when.day);
+            part = &part[at.end..];
+        }
+        last
+    })
 }
 
 /// The numbers of "3 of 7 tasks done"; None when they make no sense.

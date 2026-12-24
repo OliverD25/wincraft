@@ -1,5 +1,6 @@
-//! The page Roadmap: its head line, the goal, the tracks (`cards`), the
-//! points of the picked stage and the work of now (`lanes`).
+//! The page Roadmap: its head line, the goal or that there is none, the
+//! stage of now (`strip`), the tracks (`cards`), the points of the picked
+//! stage and the work of now (`lanes`).
 
 use std::sync::Arc;
 
@@ -11,14 +12,15 @@ use egui::{
 
 use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
+use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
 use super::super::page::buttons::{self, Button, Kind as ButtonKind};
-use super::super::page::{lines, middle, select};
+use super::super::page::{lines, middle, select, walk};
 use super::super::rows::Look;
 use super::super::window::DeckUi;
-use super::view::{Card, Unread, View};
-use super::{band, cards, lanes, perform, points, view_of, words, Act, Spot, Stop};
+use super::view::{Card, Now, Unread, View};
+use super::{band, cards, lanes, no_goal, perform, points, strip, view_of, words, Act, Spot, Stop};
 
 pub const PAD: f32 = 24.0;
 /// In a page narrower than `NARROW`.
@@ -26,7 +28,7 @@ const PAD_LEAST: f32 = 12.0;
 const NARROW: f32 = 420.0;
 /// The page is no wider than this: a longer line of cards is hard to follow.
 const WIDEST: f32 = 1240.0;
-const GAP: f32 = 8.0;
+pub const GAP: f32 = 8.0;
 pub const RADIUS: u8 = 10;
 /// The words between the parts: "The shop", "Work now".
 pub const HEADING: f32 = 15.0;
@@ -41,6 +43,8 @@ pub struct Pen<'a> {
     at: Option<Stop>,
     /// The keys moved: the stop they are on comes into view.
     comes: bool,
+    /// "Plan a goal" was pressed a moment ago.
+    copied: bool,
     pub stops: Vec<Spot>,
     pub act: Option<Act>,
 }
@@ -70,7 +74,7 @@ impl Pen<'_> {
 }
 
 /// One frame of the page, in the whole of `below`.
-pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi) {
+pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
     let Some((of, view)) = view_of(state, look.now) else {
         state.page.roadmap.stops.clear();
         middle(ui, below, words::READING, look.tokens);
@@ -81,12 +85,16 @@ pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi) {
     let picked = page.picked.as_ref().filter(|(own, ..)| *own == of);
     let picked = picked.map(|(_, track, id)| (*track, id.as_str()));
     let shown = view.shown(picked);
+    let now = view.now(picked);
+    let planned = page.planned.as_ref().filter(|(own, _)| *own == of);
+    let copied = planned.map(|(_, at)| *at);
     let mut pen = Pen {
         tokens: look.tokens,
         shadows: look.tokens.shadows,
         keys: focused,
         at: page.at.clone(),
         comes: std::mem::take(&mut page.scroll_to_stop),
+        copied: walk::still_copied(ui, copied, ui.input(|i| i.time)),
         stops: Vec::new(),
         act: None,
     };
@@ -117,7 +125,7 @@ pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi) {
             select::area(ui, name, |ui| {
                 egui::Frame::NONE.inner_margin(margin).show(ui, |ui| {
                     ui.set_max_width(ui.available_width().min(WIDEST));
-                    whole(ui, &view, shown, to_points, &mut pen);
+                    whole(ui, &view, (&now, shown), to_points, &mut pen);
                 });
                 pen.act.take()
             })
@@ -133,7 +141,7 @@ pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi) {
         page.at = start.or(first);
     }
     if let Some(act) = act {
-        perform(act, state);
+        perform(ui, act, state, to_host);
         ui.ctx().request_repaint();
     }
 }
@@ -141,7 +149,7 @@ pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi) {
 fn whole(
     ui: &mut Ui,
     view: &View,
-    shown: Option<(usize, &Card, bool)>,
+    (now, shown): (&[Now], Option<(usize, &Card, bool)>),
     to_points: bool,
     pen: &mut Pen,
 ) {
@@ -151,9 +159,17 @@ fn whole(
         ui.add_space(14.0);
         band::show(ui, goal, pen.tokens);
     }
+    if let Some(rests) = &view.idle {
+        ui.add_space(14.0);
+        no_goal::show(ui, rests, pen.copied, pen);
+    }
     for part in view.no_goal.iter().chain(&view.no_stages) {
         ui.add_space(14.0);
         cannot(ui, part, &mut unread, pen);
+    }
+    if !now.is_empty() {
+        ui.add_space(GAP);
+        strip::show(ui, now, pen);
     }
     let mut cut = false;
     for (at, row) in view.rows.iter().enumerate() {

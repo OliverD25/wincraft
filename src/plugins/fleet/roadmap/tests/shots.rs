@@ -43,6 +43,36 @@ fn roadmap_pictures() {
         deck.state.page.page = Page::Roadmap;
         as_app(&crate::FLEET, || save("roadmap", "window", mode, deck));
     }
+    let last = "# Goal plan G2 'The forecast is right for every town'\n> **\u{2705} Finished {day}** \u{b7} **8 of 8 tasks done**\n";
+    let before = SystemTime::now() - std::time::Duration::from_secs(3 * 86_400);
+    let day = crate::core::clock::local_iso(before)[..10].to_string();
+    let last = last.replace("{day}", &day);
+    let one = super::now::stages(&["Forecast on the phone"]);
+    let three = super::now::stages(&["Forecast on the phone", "Warnings by message", "Maps"]);
+    for (name, mode, roadmap, goal) in [
+        ("no-goal", light, &one, Some(&last[..])),
+        ("several-stages", dark, &three, None),
+    ] {
+        let mut deck = deck("parts", mode, Some([1463.0, 1598.0]));
+        deck.state.page.page = Page::Roadmap;
+        let loaded = super::page::loaded(roadmap, goal, deck.now);
+        deck.state.page.roadmap.set(HOME, Some(loaded));
+        as_app(&crate::FLEET, || save("roadmap", name, mode, deck));
+    }
+    let mut copied = deck("parts", light, Some([900.0, 900.0]));
+    copied.screen.canvas = Some(Canvas::new(1.0));
+    copied.settings.page_text = 150;
+    copied.state.page.page = Page::Roadmap;
+    let loaded = super::page::loaded(&three, Some(&last), copied.now);
+    copied.state.page.roadmap.set(HOME, Some(loaded));
+    copied.settle();
+    copied.state.page.focused = true;
+    for key in [egui::Key::Home, egui::Key::ArrowDown, egui::Key::Enter] {
+        copied.key(key);
+    }
+    as_app(&crate::FLEET, || save("roadmap", "copied", light, copied));
+    let page = Sheet::new(420.0, 115, dark).goal(&three, Some(&last));
+    paint(FOLDER, "page-no-goal-420", page);
     let sheet = |width, percent, mode| Sheet::new(width, percent, mode);
     paint(FOLDER, "page-narrow-420", sheet(420.0, 100, dark));
     let page = sheet(1100.0, 100, light).with(&many(), None, None);

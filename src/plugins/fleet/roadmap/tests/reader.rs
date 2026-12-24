@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use super::super::read::{has, read, Cache, Part, FILE, LARGEST, QUEUE};
+use super::super::read::{light, read, Cache, Part, FILE, LARGEST, QUEUE};
 use super::super::{answer, Want};
 use super::{PLAIN, TRACKS};
 use crate::plugins::fleet::tasks::read::key;
@@ -82,11 +82,12 @@ fn a_missing_file_leaves_its_part_out_and_an_odd_one_says_so() {
     let folder = Folder::new("missing");
     let (home, now) = (&folder.0, SystemTime::now());
     let mut cache = Cache::default();
-    assert!(!has(home));
+    assert!(!light(home, &mut cache, now).has);
     let found = read(home, &mut cache, now);
     assert!(!found.has && found.loaded.is_none());
     folder.write(FILE, "# Nothing here\n", 60);
-    assert!(has(home));
+    let light = light(home, &mut cache, now);
+    assert_eq!((light.has, light.goal), (true, None), "nobody knows");
     let loaded = read(home, &mut cache, now).loaded.expect("read");
     assert_eq!(loaded.roadmap, Part::Unread);
     assert_eq!(
@@ -168,9 +169,12 @@ fn the_newest_copy_of_the_worktrees_is_read() {
 }
 
 #[test]
-fn a_look_for_the_pages_name_reads_no_file() {
+fn a_look_for_the_pages_name_reads_the_roadmap_and_the_goals_once() {
     let folder = Folder::new("name");
+    let plan = "docs\\goal-plans\\2026-12-01-g2.md";
     folder.write(FILE, PLAIN, 60);
+    folder.write(QUEUE, "## Queue\n", 60);
+    folder.write(plan, "# Goal plan G2 'B'\n> **Active**\n", 60);
     let mut cache = Cache::default();
     let want = |full: bool| Want {
         of: key(&folder.0),
@@ -178,10 +182,26 @@ fn a_look_for_the_pages_name_reads_no_file() {
         home: Some(folder.0.clone()),
         full,
     };
-    let name = answer(want(false), false, &mut cache);
-    assert!(name.has && name.loaded.is_none());
-    assert_eq!(cache.parsed, 0);
+    for _ in 0..2 {
+        let name = answer(want(false), false, &mut cache);
+        assert!(name.has && name.loaded.is_none());
+        assert_eq!((name.goal, cache.parsed), (Some(true), 2));
+    }
     let page = answer(want(true), false, &mut cache);
-    assert!(page.has && page.loaded.is_some());
-    assert_eq!(cache.parsed, 1);
+    assert_eq!((page.goal, cache.parsed), (Some(true), 3), "and the queue");
+    let goal = |answer: &super::super::Answer| {
+        let loaded = answer.loaded.as_ref().expect("read");
+        loaded.goal.get().map(|goal| goal.name.clone())
+    };
+    assert_eq!(goal(&page).as_deref(), Some("B"));
+    folder.write(plan, "# Goal plan G2 'B'\n> **Paused**\n", 30);
+    let name = answer(want(false), false, &mut cache);
+    assert_eq!((name.goal, cache.parsed), (Some(false), 4));
+    let page = answer(want(true), false, &mut cache);
+    assert_eq!((page.goal, cache.parsed), (Some(false), 4));
+    assert_eq!(goal(&page), None, "what the light look read is in the page");
+    std::fs::remove_dir_all(folder.0.join("docs")).expect("removed");
+    answer(want(false), false, &mut cache);
+    let gone = answer(want(false), true, &mut cache);
+    assert_eq!((gone.has, gone.goal), (false, None));
 }

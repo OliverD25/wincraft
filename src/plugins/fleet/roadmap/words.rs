@@ -5,14 +5,25 @@ use deck_engine::time::{civil_from_days, day_number, MONTHS};
 use crate::core::clock;
 
 use super::super::page;
+use super::goal::{Goal, State};
 use super::text::When;
 
 pub const ROADMAP: &str = "Roadmap";
 pub const ROADMAP_TIP: &str = "Roadmap (Ctrl+4)";
+pub const NO_GOAL_TIP: &str = "Roadmap (Ctrl+4) \u{b7} no goal now";
 pub const READING: &str = "Reading the roadmap\u{2026}";
 pub const BOARD: &str = "Open the board";
 pub const FILE: &str = "Open the file";
 pub const GOAL: &str = "Goal now";
+pub const NO_GOAL_NOW: &str = "No goal now";
+const NO_PLAN: &str = "This project has no goal plan yet.";
+pub const PLAN: &str = "Plan a goal";
+/// What an agent takes as "make the next goal plan with me".
+pub const PLAN_COMMAND: &str = "/roadmap-plan-next-goal";
+pub const PLAN_TIP: &str = "Copy /roadmap-plan-next-goal for the agent and open the chat";
+pub const PLAN_COPIED: &str = "Copied. Press Ctrl+V in the chat.";
+pub const STAGE_NOW: &str = "Stage now";
+pub const ALSO_NOW: &str = "Also now:";
 pub const TASKS_DONE: &str = "tasks done";
 pub const WAITS: &str = "waits for you";
 pub const WAIT: &str = "wait for you";
@@ -131,6 +142,32 @@ pub fn ready(stage: Option<&str>, size: Option<&str>) -> String {
         (Some(stage), None) => format!("Stage {stage}"),
         (None, Some(size)) => first_large(size),
         (None, None) => String::new(),
+    }
+}
+
+/// What stands under "No goal now": the plan that waits, is paused or was
+/// finished last.
+pub fn resting(plan: Option<&Goal>, today: i32) -> String {
+    let told = plan.and_then(|plan| Some((plan, plan.state?)));
+    let Some((plan, state)) = told else {
+        return NO_PLAN.to_string();
+    };
+    let name = if plan.name.is_empty() {
+        &plan.id
+    } else {
+        &plan.name
+    };
+    let last = |word: &str, day: Option<i32>| {
+        let when = day.map(|day| format!(" {}", ago(day, today)));
+        format!("Last goal: {name}, {word}{}", when.unwrap_or_default())
+    };
+    match state {
+        State::Waiting(Some(day)) => format!("Goal waits until {}: {name}", date(day, today)),
+        State::Waiting(None) => format!("Goal waits: {name}"),
+        State::Paused => format!("Goal paused: {name}"),
+        State::Finished(day) => last("finished", day),
+        State::Closed(day) => last("closed", day),
+        State::Active | State::Dropped => NO_PLAN.to_string(),
     }
 }
 

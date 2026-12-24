@@ -1,6 +1,7 @@
 //! The forms that words of a roadmap have: an id, a status, "Done when:",
 //! the board's link. What `stages` puts together.
 
+use super::goal;
 use super::stages::{GoalLine, Status};
 use super::text::{self, date, item, plain};
 
@@ -143,13 +144,20 @@ pub fn board(value: &str) -> Option<String> {
     (is_claude && safe && plain_host && !own.starts_with('.')).then(|| link.to_string())
 }
 
-/// "1. (yellow mark) **G3 'Photos'** ... [plan](goal-plans/file.md)", when
-/// its mark says that the plan is active.
+/// "1. (yellow mark) **G3 'Photos'** ... [plan](goal-plans/file.md)", or
+/// "Last closed: (check mark) G1 'Feeds' ...", when it says the plan's state.
 pub fn goal_line(line: &str) -> Option<GoalLine> {
-    let words = item(line.trim())?;
-    let active = words.starts_with('\u{1f7e1}') || words.starts_with('\u{26d4}');
+    let line = line.trim();
+    let listed = item(line);
+    let words = listed.unwrap_or(line).trim_start_matches(['*', '_']);
+    let closed = words.strip_prefix("Last closed:");
+    let words = match closed {
+        Some(rest) => rest.trim_start_matches(['*', '_', ' ']),
+        None => listed?,
+    };
+    let state = goal::state_of_line(words, closed.is_some())?;
     let bare = words.trim_start_matches(|c: char| !c.is_ascii_alphanumeric());
-    let (id, _) = id(bare).filter(|_| active)?;
+    let (id, _) = id(bare)?;
     let file = words.split("](").skip(1).find_map(|rest| {
         let target = rest.split(')').next()?;
         let name = target.rsplit(['/', '\\']).next()?;
@@ -160,5 +168,67 @@ pub fn goal_line(line: &str) -> Option<GoalLine> {
         id: id.to_string(),
         words: words.to_string(),
         file,
+        state,
     })
+}
+
+/// The ids that "T2 (oven), M1 (shop) and M3" names. A second one counts
+/// only where nothing but an end, a bracket, a quote or a colon follows it,
+/// so "5: Tea, 2 cups" is stage 5 alone.
+pub fn ids(words: &str) -> Vec<String> {
+    let start = |words: &str| {
+        let words = words.trim_start();
+        let bare = words
+            .strip_prefix("Stages ")
+            .or_else(|| words.strip_prefix("Stage "));
+        bare.unwrap_or(words).to_string()
+    };
+    let words = start(&plain(words));
+    let Some((first, _)) = id(&words) else {
+        return Vec::new();
+    };
+    let lettered = |id: &str| id.starts_with(|c: char| c.is_ascii_uppercase());
+    let mut all = vec![first.to_string()];
+    let outside = outside(&words).replace(" and ", ",");
+    for part in outside.split([',', ';', '+', '&', '\u{b7}']).skip(1) {
+        let part = start(part);
+        let Some((own, rest)) = id(&part) else {
+            continue;
+        };
+        let rest = rest.trim();
+        let ends = rest.is_empty() || rest.starts_with(['(', ':']);
+        if ends && lettered(own) == lettered(first) && !all.iter().any(|id| id == own) {
+            all.push(own.to_string());
+        }
+    }
+    all
+}
+
+/// The words with "(" in place of everything in brackets or quotes.
+fn outside(words: &str) -> String {
+    let mut out = String::new();
+    let mut closes: Vec<char> = Vec::new();
+    let mut before = ' ';
+    for letter in words.chars() {
+        let opens = match letter {
+            '(' => Some(')'),
+            '\u{201c}' => Some('\u{201d}'),
+            '\u{ab}' => Some('\u{bb}'),
+            // Inside a word it is an apostrophe.
+            '\'' | '"' if before.is_whitespace() => Some(letter),
+            _ => None,
+        };
+        if closes.last() == Some(&letter) {
+            closes.pop();
+        } else if let Some(close) = opens {
+            if closes.is_empty() {
+                out.push('(');
+            }
+            closes.push(close);
+        } else if closes.is_empty() {
+            out.push(letter);
+        }
+        before = letter;
+    }
+    out
 }

@@ -10,6 +10,7 @@ use crate::core::ui_bridge::HostChannel;
 use super::super::super::keep;
 use super::super::super::open_app::{self, OpenWay};
 use super::super::super::tasks::progress::{self, Stand};
+use super::super::super::tasks::read::Project;
 use super::super::super::tasks::steps::Body;
 use super::super::super::tasks::walks::Say;
 use super::super::super::tasks::{hide_task, open};
@@ -74,7 +75,7 @@ pub(super) fn perform(
         Act::Read => return state.tasks.read_now(),
         Act::Check => {
             if copy(state, super::words::COMMAND) {
-                chat(state, shown, to_host);
+                chat(state, Some(project), to_host);
             }
             return;
         }
@@ -122,11 +123,10 @@ pub(super) fn perform(
         }
         Act::Remark(of) => {
             let words = remark::words_of(state, shown, &of);
-            if words.is_some_and(|words| copy(state, &words)) {
+            let copied =
+                words.is_some_and(|words| copy_for_chat(state, Some(project), &words, to_host));
+            if copied {
                 state.page.walk.remarked = Some((of, at));
-                if let Some(place) = chat(state, shown, to_host) {
-                    prompt::focus(place);
-                }
             }
             return;
         }
@@ -163,7 +163,7 @@ pub(super) fn perform(
             open::file(&project.file, line);
         }
         Act::Chat => {
-            chat(state, shown, to_host);
+            chat(state, Some(project), to_host);
         }
         Act::Hide => hide_task(state, project, number, to_host),
         Act::Done(step) => say(state, shown, number, step, Say::Done, now),
@@ -232,20 +232,37 @@ fn report(state: &mut DeckUi, shown: &Shown, number: u32, now: u64, to_host: &Ho
     let words = progress::report(number, &body, state.tasks.walk(path, number));
     if copy(state, &words) {
         state.tasks.reported(path, number, now);
-        chat(state, shown, to_host);
+        chat(state, Some(&shown.project), to_host);
     }
+}
+
+/// Copies `words` and opens the chat of the page with the cursor in its text
+/// box: the user pastes them there. False when nothing was copied.
+pub fn copy_for_chat(
+    state: &mut DeckUi,
+    project: Option<&Project>,
+    words: &str,
+    to_host: &HostChannel,
+) -> bool {
+    let copied = copy(state, words);
+    if copied {
+        if let Some(place) = chat(state, project, to_host) {
+            prompt::focus(place);
+        }
+    }
+    copied
 }
 
 /// Opens the picked chat when the page is about it, else the project's
 /// newest chat.
-fn chat(state: &DeckUi, shown: &Shown, to_host: &HostChannel) -> Option<Place> {
+fn chat(state: &DeckUi, project: Option<&Project>, to_host: &HostChannel) -> Option<Place> {
     if !state.page.walk.is_from_tab() {
         if let Some(chat) = shown_chat(state) {
             keep::open(&chat, to_host);
             return place_of(chat.window.map(isize::from), &chat.id);
         }
     }
-    let chat = shown.project.chat.as_ref()?;
+    let chat = project?.chat.as_ref()?;
     open::chat(state, chat, to_host);
     let listed = state.chats.iter().find(|listed| listed.id == chat.0);
     place_of(

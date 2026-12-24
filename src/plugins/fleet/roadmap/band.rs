@@ -7,6 +7,7 @@ use egui::epaint::{Mesh, Vertex, WHITE_UV};
 use egui::{pos2, vec2, Galley, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui};
 
 use crate::core::theme::{self, Tokens};
+use crate::ui::widgets::icons::{self, Icon};
 
 use super::super::page::{lines, select};
 use super::draw::{fold, RADIUS};
@@ -17,6 +18,9 @@ const RING: f32 = 64.0;
 const RING_LINE: f32 = 7.0;
 const GOAL_PAD: egui::Vec2 = vec2(20.0, 16.0);
 const GOAL_GAP: f32 = 18.0;
+/// The flag before "Goal now", with the space after it.
+const FLAG: f32 = 13.0;
+const FLAG_ROOM: f32 = FLAG + 5.0;
 /// With less room for the goal's words the numbers go under them.
 const GOAL_WORDS: f32 = 240.0;
 /// A line of them there.
@@ -68,7 +72,13 @@ pub fn show(ui: &mut Ui, goal: &Goal, tokens: &Tokens) {
         let font = theme::semibold(lines::SMALL);
         (
             0.0,
-            fold(&painter, words::GOAL, font, tokens.accent, (16.0, room, 1)),
+            fold(
+                &painter,
+                words::GOAL,
+                font,
+                tokens.accent,
+                (16.0, room - FLAG_ROOM, 1),
+            ),
         )
     }];
     if !goal.name.is_empty() {
@@ -116,10 +126,13 @@ pub fn show(ui: &mut Ui, goal: &Goal, tokens: &Tokens) {
     }
     let x = left + ring;
     let mut y = rect.center().y - (high + under) / 2.0;
-    for (gap, text) in texts {
+    let flag = Rect::from_min_size(pos2(x, y + 1.0), vec2(FLAG, FLAG));
+    icons::paint(&painter, flag, Icon::Flag, tokens.accent);
+    for (at, (gap, text)) in texts.into_iter().enumerate() {
         y += gap;
         let next = y + text.size().y;
-        select::text(&painter, pos2(x, y), text);
+        let after = if at == 0 { FLAG_ROOM } else { 0.0 };
+        select::text(&painter, pos2(x + after, y), text);
         y = next;
     }
     let line = theme::line(ui.ctx(), tokens.border);

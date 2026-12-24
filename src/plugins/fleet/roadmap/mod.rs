@@ -5,17 +5,19 @@
 //!
 //! Reading: on a short-lived thread, only while the page shows, every few
 //! seconds by the files' times; a file is parsed again only when it
-//! changed. While another page shows, only whether the project has a
-//! roadmap is looked up, for the name of the page.
+//! changed. While another page shows, only the roadmap and the goal plans
+//! are looked at, for the name of the page and the flag beside it: whether
+//! there is a roadmap, and whether a goal is active.
 //!
 //! - `text`: lines, headings, fields and dates (pure).
 //! - `stages` (with `forms`), `goal`, `queue`: one file's text into data
-//!   (pure).
+//!   (pure); `plans` the goal plan that counts.
 //! - `read`: the copy to read, the files, what is kept.
 //! - `view`: what the page says, worked out without drawing.
 //! - `words`: its words.
-//! - `draw`: the page; `band` the goal, `cards` the stages, `points` those
-//!   of one stage, `lanes` the work of now.
+//! - `draw`: the page; `band` the goal, `no_goal` what stands there with
+//!   none, `strip` the stage of now, `cards` all stages, `points` those of
+//!   one stage, `lanes` the work of now.
 //! - `keys`: the keyboard while the page has it.
 
 mod band;
@@ -25,10 +27,13 @@ mod forms;
 mod goal;
 pub(super) mod keys;
 mod lanes;
+mod no_goal;
+mod plans;
 mod points;
 mod queue;
 pub(super) mod read;
 mod stages;
+mod strip;
 mod text;
 mod view;
 pub(super) mod words;
@@ -40,6 +45,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use egui::Ui;
+
+use crate::core::ui_bridge::HostChannel;
 
 use super::page::walk;
 use super::tasks;
@@ -54,7 +61,7 @@ pub(super) use draw::show;
 const LOOK_EVERY: Duration = Duration::from_secs(3);
 /// A file is being written.
 const LOOK_SOON: Duration = Duration::from_millis(700);
-/// Whether there is a roadmap at all, for the page's name.
+/// Whether there is a roadmap and a goal, for the page's name.
 const HAS_EVERY: Duration = Duration::from_secs(30);
 /// A file that is replaced is gone for a moment.
 const REPLACED: Duration = Duration::from_millis(250);
@@ -64,6 +71,10 @@ const REPLACED: Duration = Duration::from_millis(250);
 pub enum Stop {
     Board,
     File,
+    /// "Plan a goal".
+    Plan,
+    /// Another stage of now, by its place in "Also now".
+    Also(usize),
     /// "Open the file" beside what cannot be read.
     Unread(usize),
     /// A stage, by its track and its id.
@@ -82,6 +93,8 @@ pub(super) enum Act {
     Board(String),
     File(PathBuf, usize),
     Pick(usize, String),
+    /// Copies the command that plans a goal, and opens the chat for it.
+    Plan,
     /// Opens a task of the user on the page Tasks.
     Task(u32),
     /// Opens the page Tasks at its list.
@@ -111,6 +124,8 @@ struct Want {
 struct Answer {
     want: Want,
     has: bool,
+    /// Whether a goal plan is active, when that is known.
+    goal: Option<bool>,
     loaded: Option<Arc<Loaded>>,
     soon: bool,
 }
@@ -138,6 +153,8 @@ pub struct RoadmapUi {
     soon: bool,
     /// Whether the project of a folder has a roadmap.
     has: HashMap<String, bool>,
+    /// Whether it has an active goal; a folder where nobody knows is not in.
+    goals: HashMap<String, bool>,
     /// What was read last, and for which folder.
     loaded: Option<(String, Arc<Loaded>)>,
     /// With what it was built from: while that is kept, no other read has
@@ -154,6 +171,8 @@ pub struct RoadmapUi {
     scroll_to_points: bool,
     /// How far the keys ask the page to scroll down, in points.
     scroll: f32,
+    /// When "Plan a goal" copied its command, and for which folder.
+    planned: Option<(String, f64)>,
     /// What a test's clicks would have opened in the browser.
     #[cfg(test)]
     pub links: Vec<String>,
@@ -186,6 +205,13 @@ pub(super) fn has(state: &DeckUi) -> Option<bool> {
         return Some(false);
     };
     state.page.roadmap.has.get(&want.of).copied()
+}
+
+/// Whether the shown project has a roadmap and, as far as is known, no goal
+/// that is active.
+pub(super) fn has_no_goal(state: &DeckUi) -> bool {
+    let page = &state.page.roadmap;
+    want(state, false).is_some_and(|want| page.goals.get(&want.of) == Some(&false))
 }
 
 /// Once a frame of the right part: takes what was read, and looks again when
@@ -267,6 +293,7 @@ impl RoadmapUi {
     fn take_in(&mut self, answer: Answer) {
         self.soon = answer.soon;
         self.has.insert(answer.want.of.clone(), answer.has);
+        self.keep_goal(&answer.want.of, answer.goal);
         if let Some(loaded) = answer.loaded {
             self.loaded = Some((answer.want.of, loaded));
         } else if answer.want.full || !answer.has {
@@ -274,11 +301,19 @@ impl RoadmapUi {
         }
     }
 
+    fn keep_goal(&mut self, of: &str, goal: Option<bool>) {
+        match goal {
+            Some(goal) => self.goals.insert(of.to_string(), goal),
+            None => self.goals.remove(of),
+        };
+    }
+
     /// Sets what was read by hand, for tests and pictures.
     #[cfg(test)]
     pub(in crate::plugins::fleet) fn set(&mut self, folder: &str, loaded: Option<Loaded>) {
         let of = key(Path::new(folder));
         self.has.insert(of.clone(), loaded.is_some());
+        self.keep_goal(&of, loaded.as_ref().and_then(Loaded::has_goal));
         self.loaded = loaded.map(|loaded| (of, Arc::new(loaded)));
     }
 }
@@ -291,18 +326,20 @@ fn answer(want: Want, known: bool, cache: &mut read::Cache) -> Answer {
         return Answer {
             want,
             has: found.has,
+            goal: found.loaded.as_ref().and_then(|loaded| loaded.has_goal()),
             loaded: found.loaded,
             soon: found.soon,
         };
     }
-    let mut has = read::has(&home);
-    if known && !has {
+    let mut light = read::light(&home, cache, SystemTime::now());
+    if known && !light.has {
         std::thread::sleep(REPLACED);
-        has = read::has(&home);
+        light = read::light(&home, cache, SystemTime::now());
     }
     Answer {
         want,
-        has,
+        has: light.has,
+        goal: light.goal,
         loaded: None,
         soon: false,
     }
@@ -365,8 +402,16 @@ fn users(state: &DeckUi) -> Option<Vec<UserTask>> {
     Some(project.tasks.iter().filter(shown).map(own).collect())
 }
 
-fn perform(act: Act, state: &mut DeckUi) {
+fn perform(ui: &Ui, act: Act, state: &mut DeckUi, to_host: &HostChannel) {
     match act {
+        Act::Plan => {
+            let project = walk::project(state);
+            let copied = walk::copy_for_chat(state, project.as_ref(), words::PLAN_COMMAND, to_host);
+            if let Some(want) = want(state, true).filter(|_| copied) {
+                let at = ui.input(|i| i.time);
+                state.page.roadmap.planned = Some((want.of, at));
+            }
+        }
         Act::Board(link) => {
             #[cfg(test)]
             state.page.roadmap.links.push(link.clone());

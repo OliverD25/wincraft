@@ -15,9 +15,10 @@
 use std::collections::BTreeMap;
 
 use super::forms::{
-    board, done_when, first_words, goal_line, id, is_finished, known, name_of, tail, track_name,
-    without_proof,
+    board, done_when, first_words, goal_line, id, ids, is_finished, known, name_of, tail,
+    track_name, without_proof,
 };
+use super::goal::State;
 use super::text::{self, date, fields, heading, indent, item, plain, When};
 
 /// More stages than this are not a roadmap.
@@ -65,13 +66,14 @@ pub struct Track {
     pub stages: Vec<Stage>,
 }
 
-/// The goal plan that the roadmap's own list calls active.
+/// A goal plan of the roadmap's own list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GoalLine {
     pub id: String,
     pub words: String,
     /// The name of its file in `docs/goal-plans`.
     pub file: Option<String>,
+    pub state: State,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -79,7 +81,10 @@ pub struct Roadmap {
     pub tracks: Vec<Track>,
     pub board: Option<String>,
     pub updated: Option<When>,
+    /// The goal plan that the list calls active.
     pub goal: Option<GoalLine>,
+    /// Those that rest.
+    pub rests: Vec<GoalLine>,
 }
 
 impl Roadmap {
@@ -146,7 +151,8 @@ struct Reader {
     blocks: Vec<Block>,
     open: Option<Block>,
     out: Roadmap,
-    current: Option<String>,
+    /// The stages that the line "Current stage:" names.
+    current: Vec<String>,
     goals: bool,
 }
 
@@ -280,8 +286,14 @@ impl Reader {
             return open.line(line);
         }
         if self.goals {
-            if self.out.goal.is_none() {
-                self.out.goal = goal_line(line);
+            match goal_line(line) {
+                Some(line) if line.state != State::Active => {
+                    if self.out.rests.len() < MOST {
+                        self.out.rests.push(line);
+                    }
+                }
+                Some(line) if self.out.goal.is_none() => self.out.goal = Some(line),
+                _ => {}
             }
             return;
         }
@@ -291,10 +303,8 @@ impl Reader {
                 "updated" if self.out.updated.is_none() => {
                     self.out.updated = date(value).map(|(when, _)| when);
                 }
-                "current stage" | "current stages" if self.current.is_none() => {
-                    let words = plain(value);
-                    let words = words.strip_prefix("Stage ").unwrap_or(&words);
-                    self.current = id(words).map(|(id, _)| id.to_string());
+                "current stage" | "current stages" if self.current.is_empty() => {
+                    self.current = ids(value);
                 }
                 _ => {}
             }
@@ -327,21 +337,20 @@ impl Reader {
         out
     }
 
-    /// The stage the head line names is the current one, when no stage says
-    /// so itself.
+    /// The stages the head line names are the current ones, when no stage
+    /// says so itself.
     fn name_current(&mut self) {
         let mut all = self.blocks.iter();
         if all.any(|block| block.stage.status == Status::Current) {
             return;
         }
-        let Some(id) = &self.current else {
-            return;
-        };
-        let mut all = self.blocks.iter_mut();
-        let named = all.find(|block| block.stage.id == *id);
-        if let Some(block) = named {
-            if !matches!(block.stage.status, Status::Done | Status::Dropped) {
-                block.stage.status = Status::Current;
+        for id in &self.current {
+            let mut all = self.blocks.iter_mut();
+            let named = all.find(|block| block.stage.id == *id);
+            if let Some(block) = named {
+                if !matches!(block.stage.status, Status::Done | Status::Dropped) {
+                    block.stage.status = Status::Current;
+                }
             }
         }
     }
