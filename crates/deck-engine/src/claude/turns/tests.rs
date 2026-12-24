@@ -400,3 +400,49 @@ fn a_taken_prompt_with_no_record_yet_is_open() {
     assert_eq!(done.taken_at, None);
     assert_eq!(done.ended_at(), ms("18:01:05.184"));
 }
+
+fn on_branch(folder: &str, branch: &str, kind: &str) -> String {
+    let folder = json_text(folder);
+    let says = r#"[{"type":"text","text":"\"cwd\":\"C:\\x\",\"gitBranch\":\"no\""}]"#;
+    format!(
+        r#"{{"parentUuid":"p","isSidechain":{kind},"message":{{"role":"assistant","content":{says}}},"type":"assistant","userType":"external","cwd":{folder},"sessionId":"s","version":"2","gitBranch":"{branch}"}}"#
+    )
+}
+
+#[test]
+fn the_branch_is_the_last_one_of_the_chats_own_folder() {
+    let mut tail = Tail::default();
+    let mut branch = |line: String| {
+        tail.line(&line);
+        let turn = tail.turn();
+        turn.branch_in("e:/Repo/wt/").map(str::to_string)
+    };
+    let own = r"E:\repo\wt";
+    assert_eq!(branch(said("no folder")), None);
+    assert_eq!(
+        branch(on_branch(own, "claude/first", "false")).unwrap(),
+        "claude/first"
+    );
+    assert_eq!(
+        branch(on_branch(own, "work/new", "false")).unwrap(),
+        "work/new"
+    );
+    let below = branch(on_branch(r"E:\repo\wt\src", "work/newer", "false"));
+    assert_eq!(below.unwrap(), "work/newer");
+    // Another folder, one with a longer name, a side chain, and no branch.
+    for line in [
+        on_branch(r"E:\site", "main", "false"),
+        on_branch(r"E:\repo\wt-2", "other", "false"),
+        on_branch(own, "side", "true"),
+        on_branch(own, "HEAD", "false"),
+        on_branch(own, "", "false"),
+    ] {
+        assert_eq!(branch(line).unwrap(), "work/newer");
+    }
+    assert_eq!(branch(on_branch(own, "back", "false")).unwrap(), "back");
+    for number in 0..20 {
+        branch(on_branch(&format!(r"E:\many\{number}"), "x", "false"));
+    }
+    assert!(tail.turn().branches.len() <= 8, "it stays small");
+    assert_eq!(tail.turn().branch_in(""), None);
+}

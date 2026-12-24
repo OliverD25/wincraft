@@ -58,14 +58,26 @@ pub fn told(
     }
 }
 
+/// The app writes a chat's branch once, when it starts; the transcript names
+/// the one it is on now.
+fn record(session: &Session, turn: Option<&Turn>) -> ChatRecord {
+    let mut record = session.record();
+    let folder = session.lineage.cwd.as_deref().unwrap_or_default();
+    if let Some(branch) = turn.and_then(|turn| turn.branch_in(folder)) {
+        record.branch = Some(branch.to_string());
+    }
+    record
+}
+
 impl Claude {
     fn chat(&self, session: &Session, setting: Option<u64>, now: u64) -> AgentChat {
         let cli = &session.cli_session_id;
+        let turn = self.transcripts.turn(cli);
         AgentChat {
-            record: session.record(),
+            record: record(session, turn.as_ref()),
             told: told(
                 session,
-                self.transcripts.turn(cli),
+                turn,
                 self.transcripts.running(cli, now),
                 setting,
                 now,

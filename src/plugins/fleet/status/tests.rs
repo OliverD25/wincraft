@@ -58,6 +58,7 @@ fn turn(end: End, text: Option<&str>) -> Turn {
         context: Default::default(),
         newest_at: None,
         taken_at: None,
+        branches: Vec::new(),
     }
 }
 

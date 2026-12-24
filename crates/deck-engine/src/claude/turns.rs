@@ -71,9 +71,42 @@ pub struct Turn {
     /// When the app took the last prompt (a `dequeue` record), while no
     /// record of the chat followed it.
     pub taken_at: Option<u64>,
+    /// The folders the chat worked in, each with the git branch seen there
+    /// last; the newest folder last.
+    pub branches: Vec<Branch>,
 }
 
+/// A folder and the git branch its newest record names.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Branch {
+    pub folder: String,
+    pub name: String,
+}
+
+/// How many folders of a chat keep their branch.
+const FOLDERS: usize = 8;
+/// What Claude Code writes in a folder that is on no branch.
+const NO_BRANCH: &str = "HEAD";
+
 impl Turn {
+    /// The branch `folder` is on now, as the newest record written in it or
+    /// below it says. A chat can go to another repository for a while; the
+    /// branch there is not its own.
+    pub fn branch_in(&self, folder: &str) -> Option<&str> {
+        let plain = |path: &str| path.replace('/', "\\").to_lowercase();
+        let root = plain(folder);
+        let root = root.trim_end_matches('\\');
+        let inside = |path: &str| {
+            let path = plain(path);
+            let rest = path.strip_prefix(root);
+            rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+        };
+        let mut newest = self.branches.iter().rev();
+        newest
+            .find(|branch| !root.is_empty() && inside(&branch.folder))
+            .map(|branch| branch.name.as_str())
+    }
+
     /// What the status needs from this turn.
     pub fn transcript(&self) -> crate::claude::sessions::Transcript {
         crate::claude::sessions::Transcript {
@@ -103,6 +136,8 @@ pub struct Tail {
     context: Context,
     newest_at: Option<u64>,
     taken_at: Option<u64>,
+    /// As in `Turn::branches`, with the folders as the JSON writes them.
+    branches: Vec<Branch>,
 }
 
 impl Tail {
@@ -122,6 +157,7 @@ impl Tail {
             Kind::Assistant => self.context.assistant(line),
             Kind::User => self.context.user(line),
         }
+        self.branch(line);
         if let Some(at) = crate::time::timestamp_ms(line) {
             self.newest_at = Some(self.newest_at.map_or(at, |was| was.max(at)));
         }
@@ -142,6 +178,35 @@ impl Tail {
         self.recent.push_back(kept);
     }
 
+    /// Claude Code writes the folder and its branch near the end of a record.
+    fn branch(&mut self, line: &str) {
+        let end = suffix(line, ASSISTANT_TYPE_WITHIN);
+        let field = |key: &str| {
+            let rest = &end[end.rfind(key)? + key.len()..];
+            Some(&rest[..rest.find('"')?])
+        };
+        let (Some(folder), Some(name)) = (field("\"cwd\":\""), field("\"gitBranch\":\"")) else {
+            return;
+        };
+        if name.is_empty() || name == NO_BRANCH {
+            return;
+        }
+        if let Some(last) = self.branches.last_mut().filter(|b| b.folder == folder) {
+            if last.name != name {
+                last.name = name.to_string();
+            }
+            return;
+        }
+        self.branches.retain(|branch| branch.folder != folder);
+        if self.branches.len() == FOLDERS {
+            self.branches.remove(0);
+        }
+        self.branches.push(Branch {
+            folder: folder.to_string(),
+            name: name.to_string(),
+        });
+    }
+
     pub fn reset(&mut self) {
         *self = Tail::default();
     }
@@ -157,6 +222,14 @@ impl Tail {
             context: self.context,
             newest_at: self.newest_at,
             taken_at: self.taken_at,
+            branches: self
+                .branches
+                .iter()
+                .map(|branch| Branch {
+                    folder: branch.folder.replace("\\\\", "\\"),
+                    name: branch.name.clone(),
+                })
+                .collect(),
             ..Turn::default()
         };
         let last = last_of_chat(
