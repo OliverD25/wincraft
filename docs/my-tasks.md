@@ -11,6 +11,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [123](#t123) | Update Fleet, then try the new keys for its tabs | test | about 5 min |
+| [124](#t124) | Try the goal card, the stage strip and "No goal now" | test | about 3 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
 ## Waiting
@@ -18,7 +19,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [124](#t124) | Try the goal card, the stage strip and "No goal now" | the Fleet version after 0.16.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -141,14 +141,14 @@ wrong.
 <a id="t123"></a>
 ### 123. Try the new keys for Fleet's tabs (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: Fleet 0.16.0 is public. WinCraft needs no update.
+- **State:** Ready to test. Checked 2026-12-24: Fleet 0.17.0 is public. WinCraft needs no update.
 - **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet starts again as 0.16.0. WinCraft needs no update.
+- [ ] 1. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet starts again as 0.17.0. This one update is enough for tasks 121, 123 and 124.
 - [ ] 2. Press `Win+Alt+X` to open Fleet and click a WinCraft chat. Press `Ctrl+Page Down` four times. You see: the tabs at the right change from **Stats** to **Tasks**, **Sessions**, **Roadmap** and back to **Stats**.
 - [ ] 3. Press `Ctrl+Page Up` once. You see: **Roadmap**, the tab before **Stats**.
 - [ ] 4. Press `Alt+Page Down` a few times, then `Alt+Page Up`. You see: the tabs at the top change one by one, forward and back.
@@ -169,7 +169,7 @@ wrong.
 <a id="t124"></a>
 ### 124. Try the goal card, the stage strip and "No goal now" in Fleet (about 3 minutes)
 
-- **State:** Wait: deploy the Fleet version after 0.16.0. Checked 2026-12-24: the design is decided, not built yet.
+- **State:** Ready to test, after step 1 of task 123. Checked 2026-12-24: Fleet 0.17.0 is public.
 - **You do:** look at the new cards at the top of the page **Roadmap**, and at the flag on its tab.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -177,8 +177,8 @@ wrong.
 **Steps**
 
 - [ ] 1. Click a WinCraft chat. You see: a small orange flag beside **Roadmap** in the row of pages at the right, because this project has no goal now.
-- [ ] 2. Press `Ctrl+4`. You see: a card with a dashed orange line, **No goal now**, and under it a flat blue strip **Stage now** with one mark for each point.
-- [ ] 3. In the blue strip click a name after **Also now:**. You see: the strip shows that stage.
+- [ ] 2. Press `Ctrl+4`. You see: a card with a dashed orange line, **No goal now**, and under it a flat blue strip, **Stage now**.
+- [ ] 3. In the blue strip, after **Also now:**, click **More in one view**. You see: the strip shows that stage, with one mark for each point at its right.
 - [ ] 4. Click **Plan a goal**. You see: the project's chat opens. Press `Ctrl+V`. You see: `/roadmap-plan-next-goal` in the text box. Delete it there, or press `Enter` if you want to plan a goal now.
 
 **Report:** tell this chat "124 done", or which step looked wrong.
