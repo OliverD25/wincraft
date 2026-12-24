@@ -138,7 +138,7 @@ wrong.
 <a id="t122"></a>
 ### 122. Try the next Fleet: Ctrl+L, and the Notion link at the top (about 3 minutes)
 
-- **State:** Wait: deploy the next Fleet version with `Ctrl+L`. Checked 2026-12-24: not built yet.
+- **State:** Wait: deploy the next Fleet version with a feature. Checked 2026-12-24: `Ctrl+L` is built, not released.
 - **You do:** switch the list between one and two lines for each chat with the keyboard, then look for the Notion link and the branch name.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
