@@ -725,13 +725,23 @@ pub fn mono(size: f32) -> FontId {
 /// Segoe UI Regular and Semibold as every Windows 10 and 11 installation
 /// ships them. The static files, not the variable Segoe UI Variable, so
 /// Classic keeps the faces it always had. Read from the user's own system at
-/// start-up; they are never copied into WinCraft.
-fn system_fonts() -> Option<(Vec<u8>, Vec<u8>)> {
-    let fonts = windows_fonts()?;
-    let regular = std::fs::read(fonts.join("segoeui.ttf")).ok()?;
-    let semibold = std::fs::read(fonts.join("seguisb.ttf")).ok()?;
+/// start-up; they are never copied into WinCraft. Kept for the rest of the
+/// run: egui makes a second copy of a font that is not `'static`.
+fn system_fonts() -> Option<SystemFaces> {
+    static FACES: OnceLock<Option<(Vec<u8>, Vec<u8>)>> = OnceLock::new();
+    let (regular, semibold) = FACES
+        .get_or_init(|| {
+            let fonts = windows_fonts()?;
+            let regular = std::fs::read(fonts.join("segoeui.ttf")).ok()?;
+            let semibold = std::fs::read(fonts.join("seguisb.ttf")).ok()?;
+            Some((regular, semibold))
+        })
+        .as_ref()?;
     Some((regular, semibold))
 }
+
+/// Segoe UI Regular and Semibold.
+type SystemFaces = (&'static [u8], &'static [u8]);
 
 fn windows_fonts() -> Option<std::path::PathBuf> {
     let windows = std::env::var_os("WINDIR").or_else(|| std::env::var_os("SystemRoot"))?;
@@ -797,7 +807,7 @@ fn font_set_id() -> egui::Id {
     egui::Id::new("wincraft-font-set")
 }
 
-fn install_fonts_from(ctx: &egui::Context, system: Option<(Vec<u8>, Vec<u8>)>) {
+fn install_fonts_from(ctx: &egui::Context, system: Option<SystemFaces>) {
     let mut fonts = FontDefinitions::default();
     let mut add = |name: &str, data: FontData| {
         fonts.font_data.insert(name.to_string(), Arc::new(data));
@@ -815,8 +825,8 @@ fn install_fonts_from(ctx: &egui::Context, system: Option<(Vec<u8>, Vec<u8>)>) {
     );
     let (regular, semibold): (Vec<&str>, Vec<&str>) = match system {
         Some((regular_bytes, semibold_bytes)) => {
-            add(SEGOE, FontData::from_owned(regular_bytes));
-            add(SEGOE_SEMIBOLD, FontData::from_owned(semibold_bytes));
+            add(SEGOE, FontData::from_static(regular_bytes));
+            add(SEGOE_SEMIBOLD, FontData::from_static(semibold_bytes));
             log::info!(target: "theme", "UI font: Segoe UI from the system");
             (vec![SEGOE, SELAWIK], vec![SEGOE_SEMIBOLD, SELAWIK_SEMIBOLD])
         }
