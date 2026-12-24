@@ -12,8 +12,8 @@
     { "name": "key.search", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "scroll.list", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "scroll.page", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
-    { "name": "hidden.cpu", "max": 700, "unit": "ms/min", "from": "measured 2026-12-24 with 0.17.1: 515 and 609. The creator wants almost no work while hidden, so this one goes down" },
-    { "name": "memory.start", "max": 160, "unit": "MB", "from": "measured 2026-12-24 with 0.17.1: 149. It goes down when the memory is brought down" },
-    { "name": "memory.used", "max": 365, "unit": "MB", "from": "measured 2026-12-24 with 0.17.1: 348 and 346. It goes down when the memory is brought down" }
+    { "name": "hidden.cpu", "max": 350, "unit": "ms/min", "from": "measured 2026-12-24 with 0.18.0: 234 and 281 (0.17.1 had 515 and 609), and a reserve. The creator wants almost no work while hidden" },
+    { "name": "memory.start", "max": 130, "unit": "MB", "from": "measured 2026-12-24 with 0.18.0: 121 (0.17.1 had 149), and a small reserve" },
+    { "name": "memory.used", "max": 220, "unit": "MB", "from": "measured 2026-12-24 with 0.18.0: 202 and 205 (0.17.1 had 348), and a small reserve" }
   ]
 }
