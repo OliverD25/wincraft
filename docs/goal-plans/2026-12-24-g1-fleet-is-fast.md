@@ -5,9 +5,9 @@ refresh the box, the task rows and the Now line when a task changes. The
 goal, the done-when points and "Not in this plan" change only by the user's
 word. No end date: the plan is active until its points are met. -->
 
-> **🟡 Active** · **2 of 7 tasks done** · `███░░░░░░░` 29%
+> **🟡 Active** · **4 of 7 tasks done** · `██████░░░░` 57%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
-> **Now:** Fleet is being measured on a quiet PC; the limits file comes next.
+> **Now:** the slow places and the memory are being worked on (Q21, Q22). The first opening after a start is over its limit.
 > **Blocked by:** nothing
 > Made 2026-12-24 in a Q&A with the user · updated 2026-12-24 · [roadmap](../roadmap.md)
 
@@ -17,8 +17,8 @@ Marks: ✅ done · 🟡 in progress · ⬜ not started · ⛔ waits · ✖ dropp
 
 | | Point | Proof or what is missing |
 |---|---|---|
-| ⬜ | One file holds Fleet's limits for time and memory, with numbers from real measurements | Q19, Q20 |
-| ⬜ | A test checks every limit before each release, and a release that breaks one stops | Q20 |
+| ✅ | One file holds Fleet's limits for time and memory, with numbers from real measurements | 2026-12-24: `tools/fleet-limits.json`, measured with `tools/measure-fleet.ps1` |
+| ✅ | A test checks every limit before each release, and a release that breaks one stops | 2026-12-24: `tools/fleet-limits.ps1` in `check.ps1` and `release-fleet.ps1`; a dry run with a limit broken on purpose said that a real run would stop |
 | ⬜ | Fleet stays within all limits with 200 chats | Q21, Q22 |
 | ⬜ | Fleet's memory does not grow over a whole day of real use on the user's PC | Q22 |
 | ⬜ | Update all works, the design shows what is built, and one task was done by keyboard alone and one by mouse alone | Q18, Q23, Q24 |
@@ -32,17 +32,17 @@ In the order agents take them. Details of each task:
 | | Task | Stage | Moves stage point | Size | State |
 |---|---|---|---|---|---|
 | ✅ | **Q18** Update all: one command that updates WinCraft and Fleet | none (small feature) | none | M | done 2026-12-24, in WinCraft 0.36.0 and Fleet 0.17.1; the user's test is task 125 |
-| 🟡 | **Q19** Measure Fleet: start, opening the window, keys and clicks, the list, memory, work while hidden | D6 'Fast' | the limits file and its measured numbers | M | held by WinCraft-Fleet since 2026-12-24 |
-| ⬜ | **Q20** The limits file, and the test that checks every limit before a release | D6 'Fast' | a test checks every limit before each release | M | after Q19 |
-| ⬜ | **Q21** Make the slow places fast, with 200 chats | D6 'Fast' | within all limits with 200 chats | M | after Q20 |
-| ⬜ | **Q22** Bring the memory down, set its limit, measure a whole day | D6 'Fast' | within all limits with 200 chats | M | after Q19 |
+| ✅ | **Q19** Measure Fleet: start, opening the window, keys and clicks, the list, memory, work while hidden | D6 'Fast' | the limits file and its measured numbers | M | done 2026-12-24 |
+| ✅ | **Q20** The limits file, and the test that checks every limit before a release | D6 'Fast' | a test checks every limit before each release | M | done 2026-12-24 |
+| 🟡 | **Q21** Make the slow places fast, with 200 chats | D6 'Fast' | within all limits with 200 chats | M | held by WinCraft-Fleet since 2026-12-24 |
+| 🟡 | **Q22** Bring the memory down, set its limit, measure a whole day | D6 'Fast' | within all limits with 200 chats | M | held by WinCraft-Fleet since 2026-12-24 |
 | ✅ | **Q23** Bring the design artifact up to date with the built Fleet | D13 'More in one view' | none | M | done 2026-12-24 |
 | ⛔ | **Q24** Prepare the test: one task by keyboard alone, one by mouse alone | D10 'Work through your tasks in Fleet' | a task with the keyboard alone, and with the mouse alone | S | waits: [task 126 one task by keyboard, one by mouse](../my-tasks.md) |
 
 ## Stage points this plan should tick
 
-- Stage D6 'Fast': "the limits file exists, and its numbers come from measurements" · not yet
-- Stage D6 'Fast': "a test checks every limit before each release" · not yet
+- Stage D6 'Fast': "the limits file exists, and its numbers come from measurements" · ticked 2026-12-24
+- Stage D6 'Fast': "a test checks every limit before each release" · ticked 2026-12-24
 - Stage D6 'Fast': "Fleet stays within all limits with 200 chats" · not yet
 - Stage D13 'More in one view': "Fleet still meets its limits for time and memory" · not yet
 - Stage D10 'Work through your tasks in Fleet': "a task is done from the first step to the report with the keyboard alone, and with the mouse alone" · not yet
