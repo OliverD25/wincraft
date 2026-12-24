@@ -18,7 +18,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|
 | [121](#t121) | Try Fleet 0.14.2: steps 14 and 15 are left | a WinCraft version with the answer fix |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [122](#t122) | Try `Ctrl+L` in Fleet: one line for each chat | the next Fleet version |
+| [122](#t122) | Try the next Fleet: `Ctrl+L`, and the Notion link at the top | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -136,10 +136,10 @@ wrong.
 </details>
 
 <a id="t122"></a>
-### 122. Try Ctrl+L in Fleet: one line for each chat (about 2 minutes)
+### 122. Try the next Fleet: Ctrl+L, and the Notion link at the top (about 3 minutes)
 
 - **State:** Wait: deploy the next Fleet version with `Ctrl+L`. Checked 2026-12-24: not built yet.
-- **You do:** switch the list between one and two lines for each chat with the keyboard.
+- **You do:** switch the list between one and two lines for each chat with the keyboard, then look for the Notion link and the branch name.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -148,14 +148,17 @@ wrong.
 - [ ] 1. Press `Win+Alt+X` to open Fleet, then press `Ctrl+L`. You see: each chat takes one line. If it was one line before, it now takes two.
 - [ ] 2. Press `Ctrl+L` again. You see: the list is as it was before.
 - [ ] 3. Click the gear, put the mouse on **View**. You see: "Ctrl+L" in grey at the right of **One line for each chat**.
+- [ ] 4. Click a WinCraft chat and press `Ctrl+1`. You see: the Notion link at the top, in the line with the branch name. Click it. You see: the project's Notion desk in your browser.
+- [ ] 5. Click the chat "WinCraft-Fleet (fork) - Tasks&Design". You see: its branch is `work/design/fleet-constitution`.
 
 **Report:** tell this chat "122 done", or which step looked wrong.
 
-**Done when:** all 3 steps look right.
+**Done when:** all 5 steps look right.
 
 <details><summary>Background</summary>
 
 - **Why:** you asked for a hotkey for this switch. You chose `Ctrl+L`, only while you are in Fleet, shown in the **View** menu, and no keys for the other rows (2026-12-24).
+- **Steps 4 and 5:** you did not find the Notion link at the bottom of the page **Stats** and chose to move it to the top. Your screenshot also showed an old branch name (2026-12-24).
 
 </details>
 
