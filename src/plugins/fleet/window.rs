@@ -380,6 +380,9 @@ impl PluginWindow for DeckWindow {
             state.quick.update.clone_from(&update);
             let tokens = Tokens::get(ui.ctx());
             reveal::find_and_place(&mut state, palette, &tokens);
+            if reveal::first_frame(ui.ctx(), &shared, &mut state) {
+                return;
+            }
             if tray_home::keep_style(&mut shared, state.window) {
                 reveal::covered_again(&mut state);
             }

@@ -189,3 +189,25 @@ fn the_time_of_an_answer_ends_with_the_picture_that_was_painted() {
     let answer = meter.wait(nothing).expect("one frame was enough");
     assert!(answer.total >= answer.built, "both layouts count");
 }
+
+/// The user sees the picture of the first frame a new window draws in its
+/// place (`reveal`), so nothing may move after it.
+#[test]
+fn the_first_picture_of_a_new_window_is_the_right_one() {
+    // The page's text comes from a thread, whenever that is done.
+    let waits = |picture: &Picture| {
+        let mut texts = picture.0.iter();
+        texts.any(|(text, _)| text == "Reading this chat\u{2026}")
+    };
+    for size in [[1100.0, 1200.0], [360.0, 640.0]] {
+        let mut deck = pictures::deck("parts", ThemeChoice::Dark, Some(size));
+        deck.settings.animate = Animate::Never;
+        // The frame that shows the window covered draws nothing.
+        deck.screen.frame(Vec::new(), &mut |_: &mut egui::Ui| {});
+        let first = picture(&deck.frame(Vec::new()));
+        let next = picture(&deck.frame(Vec::new()));
+        if waits(&first) == waits(&next) {
+            same(&first, &next, &format!("the first picture at {size:?}"));
+        }
+    }
+}

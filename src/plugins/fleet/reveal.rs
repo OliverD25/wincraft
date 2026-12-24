@@ -3,6 +3,8 @@
 //! hidden, found and put in its place on the main frame, shown covered,
 //! and uncovered after one frame drawn there. Back from the tray and after
 //! a restore it is covered the same way, as Windows has no picture of it.
+//! A new window does not wait for the main frame: its own first frame puts
+//! it in its place and shows it (`first_frame`).
 
 use std::sync::Mutex;
 use std::time::Instant;
@@ -52,13 +54,7 @@ fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palet
         .on_main_frame(state.window != 0, Instant::now())
     {
         Step::Show => {
-            let how = maximize::show_how(shared.settings.mini, state.kept);
-            reveal::show_covered(state.window, how);
-            super::measure::shown(state.window);
-            // winit hides a window it thinks is hidden whenever one of its
-            // flags changes (the pin, minimise), so it must know.
-            ctx.send_viewport_cmd_to(viewport_id(), egui::ViewportCommand::Visible(true));
-            ctx.request_repaint_of(viewport_id());
+            show_covered(ctx, shared, state);
             ctx.request_repaint();
         }
         Step::UncoverLate => {
@@ -71,6 +67,33 @@ fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palet
         }
         Step::Nothing | Step::Uncover => {}
     }
+}
+
+fn show_covered(ctx: &egui::Context, shared: &Shared, state: &DeckUi) {
+    let how = maximize::show_how(shared.settings.mini, state.kept);
+    reveal::show_covered(state.window, how);
+    super::measure::shown(state.window);
+    // winit hides a window it thinks is hidden whenever one of its
+    // flags changes (the pin, minimise), so it must know.
+    ctx.send_viewport_cmd_to(viewport_id(), egui::ViewportCommand::Visible(true));
+    ctx.request_repaint_of(viewport_id());
+}
+
+/// The first frame of a new window, which egui draws before the main frame
+/// can know the window: puts it in its place and shows it covered, as the
+/// main frame would. eframe paints the hidden main window at most every
+/// 100 ms, so waiting for that frame is most of what an opening takes. True
+/// when it did: this frame was begun with the size from before that, so it
+/// draws nothing, and the next one is the first that counts.
+pub(super) fn first_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi) -> bool {
+    let found = state.window != 0;
+    if state.reveal != Reveal::Hidden
+        || state.reveal.on_main_frame(found, Instant::now()) != Step::Show
+    {
+        return false;
+    }
+    show_covered(ctx, shared, state);
+    true
 }
 
 /// The window's own frame, before it draws: uncovers it after the first
