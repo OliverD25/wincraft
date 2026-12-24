@@ -4,7 +4,6 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use egui::emath::GuiRounding;
 use egui::{Event, Key, Modifiers, Rect};
 
 use super::deck::Deck;
@@ -22,13 +21,9 @@ use crate::plugins::fleet::window::{viewport_id, Pick};
 type Picture = (Vec<(String, Rect)>, Vec<(Rect, egui::Color32)>);
 
 fn picture(painted: &Painted) -> Picture {
-    let place = |rect: Rect| rect.round_to_pixels(8.0);
     let texts = painted.rects.iter();
     let boxes = painted.boxes.iter().filter(|(_, fill)| fill.a() > 0);
-    (
-        texts.map(|(text, at)| (text.clone(), place(*at))).collect(),
-        boxes.map(|(at, fill)| (place(*at), *fill)).collect(),
-    )
+    (texts.cloned().collect(), boxes.copied().collect())
 }
 
 /// The invented chats in a window with both parts, with nothing that moves
@@ -51,21 +46,32 @@ fn at_once(deck: &mut Deck, events: Vec<Event>, what: &str) {
     same(&now, &next, what);
 }
 
+/// At the same place. A bar that shows how much of a time has passed grows a
+/// little between two frames; what is laid out anew moves by a pixel or more.
+fn there(a: &Rect, b: &Rect) -> bool {
+    let moved = (a.min - b.min).abs().max((a.max - b.max).abs());
+    moved.max_elem() < 0.3
+}
+
 /// The next frame has nothing to add to this one.
 fn same(now: &Picture, next: &Picture, what: &str) {
-    let late = |a: &Picture, b: &Picture| {
-        let texts = b.0.iter().filter(|text| !a.0.contains(text));
-        let boxes = b.1.iter().filter(|filled| !a.1.contains(filled));
-        format!(
-            "{:?} {:?}",
-            texts.collect::<Vec<_>>(),
-            boxes.collect::<Vec<_>>()
-        )
+    let late = |a: &Picture, b: &Picture| -> Vec<String> {
+        let texts = b.0.iter().filter(|(text, at)| {
+            let mut known = a.0.iter();
+            !known.any(|(other, place)| other == text && there(place, at))
+        });
+        let boxes = b.1.iter().filter(|(at, fill)| {
+            let mut known = a.1.iter();
+            !known.any(|(place, other)| other == fill && there(place, at))
+        });
+        let texts = texts.map(|text| format!("{text:?}"));
+        texts.chain(boxes.map(|one| format!("{one:?}"))).collect()
     };
     let (came, went) = (late(now, next), late(next, now));
+    let as_many = (now.0.len(), now.1.len()) == (next.0.len(), next.1.len());
     assert!(
-        now == next,
-        "{what}: a frame later came {came}, went {went}"
+        came.is_empty() && went.is_empty() && as_many,
+        "{what}: a frame later came {came:?}, went {went:?}"
     );
 }
 
