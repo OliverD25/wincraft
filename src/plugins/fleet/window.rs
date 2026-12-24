@@ -588,7 +588,9 @@ impl PluginWindow for DeckWindow {
             let counts = Some((state.cache.waiting, state.news.count));
             tell_tray(&mut shared, &mut state, counts);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
-            let drawn = super::motion::take_drawn(ui.ctx());
+            // Minimised, it is drawn all the same, for nobody.
+            let minimised = unsafe { IsIconic(state.window as HWND) } != 0;
+            let drawn = super::motion::take_drawn(ui.ctx()) && !minimised;
             let idle_ms = super::measure::input_idle_ms();
             let next = next_frame(&state, &lines, now, drawn, idle_ms);
             ui.ctx().request_repaint_after(
