@@ -329,6 +329,7 @@ impl PluginWindow for DeckWindow {
     }
 
     fn show(&mut self, ctx: &egui::Context, frame: &WindowFrame) {
+        super::measure::attach(ctx, &self.shared, &self.state);
         // Never waits for a lock: the host thread may hold one (`reveal`).
         if let Some(look) = reveal::main_frame(ctx, &self.shared, &self.state, frame.palette_hwnd) {
             if look != self.look {
@@ -579,7 +580,7 @@ impl PluginWindow for DeckWindow {
             tell_tray(&mut shared, &mut state, counts);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
             let drawn = super::motion::take_drawn(ui.ctx());
-            let idle_ms = crate::core::clock::input_idle_ms();
+            let idle_ms = super::measure::input_idle_ms();
             let next = next_frame(&state, &lines, now, drawn, idle_ms);
             ui.ctx().request_repaint_after(
                 fade_next

@@ -54,6 +54,7 @@ fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palet
         Step::Show => {
             let how = maximize::show_how(shared.settings.mini, state.kept);
             reveal::show_covered(state.window, how);
+            super::measure::shown(state.window);
             // winit hides a window it thinks is hidden whenever one of its
             // flags changes (the pin, minimise), so it must know.
             ctx.send_viewport_cmd_to(viewport_id(), egui::ViewportCommand::Visible(true));
@@ -144,6 +145,7 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
             Some(kept) => place::apply(state.window, kept),
             None => window_place::centre_on_cursor_monitor(state.window as HWND),
         }
+        super::measure::place(state.window);
         state.focus_wanted = !std::mem::take(&mut state.no_keyboard);
     }
 }

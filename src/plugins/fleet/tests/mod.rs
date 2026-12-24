@@ -196,6 +196,7 @@ mod icons;
 mod keyboard;
 mod listed;
 mod mark_text;
+mod measure;
 mod menu_keys;
 mod modes;
 mod more_rows;
