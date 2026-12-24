@@ -185,14 +185,14 @@ fn addresses_of_the_updater_and_the_store() {
         "https://api.github.com/repos/OliverD25/wincraft/releases/tags/",
     );
     same(
-        &release_lookup::RELEASES_PAGE_LATEST,
+        &release_lookup::releases_page_of(crate::core::app::app()),
         "https://github.com/OliverD25/wincraft/releases/latest",
     );
     same(
         &update::downloads(crate::core::app::app()),
         "https://github.com/OliverD25/wincraft/releases/download/",
     );
-    same(&update::EXE_ASSET, "wincraft.exe");
+    same(&install::EXE_NAME, "wincraft.exe");
     same(update::SUMS_ASSET, "SHA256SUMS.txt");
     same(
         &github::RAW_BASE,
@@ -249,10 +249,13 @@ fn environment_variables() {
     same(&instance::ENV, "WINCRAFT_INSTANCE");
     same(&install::DIR_ENV, "WINCRAFT_INSTALL_DIR");
     same(&logging::DEBUG_ENV, "WINCRAFT_DEBUG");
-    same(&github::RELEASES_ENV, "WINCRAFT_RELEASES_URL");
+    same(
+        &github::releases_env_of(crate::core::app::app()),
+        "WINCRAFT_RELEASES_URL",
+    );
     same(&github::INDEX_ENV, "WINCRAFT_INDEX_URL");
     same(
-        &release_lookup::RELEASES_PAGE_ENV,
+        &release_lookup::page_env_of(crate::core::app::app()),
         "WINCRAFT_RELEASES_PAGE_URL",
     );
 }
@@ -275,6 +278,7 @@ fn names_of_the_commands_and_settings() {
             "wincraft.about",
             "wincraft.config-file",
             "wincraft.log-file",
+            "wincraft.update-all",
             "wincraft.update",
             "wincraft.update-fleet",
             "wincraft.open-fleet-app",

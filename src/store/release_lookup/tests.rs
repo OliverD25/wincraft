@@ -56,7 +56,7 @@ fn a_junk_redirect_is_an_error() {
 
 #[test]
 fn a_release_known_by_its_tag_downloads_from_the_fixed_addresses() {
-    let release = release_from_tag("v0.20.69", &RELEASES_PAGE_LATEST, None);
+    let release = release_from_tag("v0.20.69", &releases_page_of(app()), None);
     let urls: Vec<&str> = release.assets.iter().map(|a| a.url.as_str()).collect();
     assert_eq!(
         urls,
@@ -179,17 +179,17 @@ fn an_app_with_no_releases_page_yet_has_no_release_and_no_error() {
 #[test]
 fn an_app_with_pre_releases_asks_other_addresses_and_wincraft_does_not() {
     assert!(github::RELEASES_LATEST.ends_with("/OliverD25/wincraft/releases/latest"));
-    assert!(RELEASES_PAGE_LATEST.ends_with("/OliverD25/wincraft/releases/latest"));
+    assert!(releases_page_of(app()).ends_with("/OliverD25/wincraft/releases/latest"));
     as_app(&crate::FLEET, || {
         assert_eq!(
             &*github::RELEASES_LATEST,
             "https://api.github.com/repos/OliverD25/fleet/releases?per_page=10"
         );
         assert_eq!(
-            &*RELEASES_PAGE_LATEST,
+            releases_page_of(&crate::FLEET),
             "https://github.com/OliverD25/fleet/releases.atom"
         );
-        let release = release_from_tag("v0.2.0", &RELEASES_PAGE_LATEST, None);
+        let release = release_from_tag("v0.2.0", &releases_page_of(app()), None);
         let urls: Vec<&str> = release.assets.iter().map(|a| a.url.as_str()).collect();
         assert_eq!(
             urls,
@@ -205,6 +205,26 @@ fn an_app_with_pre_releases_asks_other_addresses_and_wincraft_does_not() {
             );
         }
     });
+}
+
+#[test]
+fn wincraft_finds_the_files_of_fleets_release_too() {
+    let page = page_url_of(&crate::FLEET).unwrap();
+    assert_eq!(page, "https://github.com/OliverD25/fleet/releases.atom");
+    let release = release_from_tag_of(&crate::FLEET, "v0.18.0", &page, None);
+    assert_eq!(
+        release.page,
+        "https://github.com/OliverD25/fleet/releases/tag/v0.18.0"
+    );
+    let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names, ["fleet.exe", "SHA256SUMS.txt"]);
+    for asset in &release.assets {
+        assert!(crate::core::update::allowed_asset(
+            &crate::FLEET,
+            &asset.url,
+            false
+        ));
+    }
 }
 
 /// GitHub's feed as it answered on 2026-12-22, shortened: the first two
