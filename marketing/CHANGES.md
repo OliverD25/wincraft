@@ -156,3 +156,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-24 | claude-deck | the link to the project's Notion desk is at the top of the page Stats, after the branch and the model ("Notion: Open the desk"), no longer the last line under About | 9060084c | open
 - 2026-12-24 | claude-deck | Stats shows the git branch a chat is on now, also after its folder changed branch | 2bcb02bf | open
 - 2026-12-24 | claude-deck | answers you gave on the card also stay when WinCraft runs the question hook for Fleet (needs WinCraft 0.35.2); when that program is too old, a notice says which app to update | ccbbeb9e | open
+- 2026-12-24 | claude-deck | keys for all tabs with one rule: Alt for the tabs at the top (Alt+1 to Alt+6, Alt+PgDn, Alt+PgUp), Ctrl for the pages at the right (Ctrl+PgDn, Ctrl+PgUp beside Ctrl+1 to Ctrl+4); hold Alt or Ctrl alone and the tabs show their numbers | 182b7226 | open
