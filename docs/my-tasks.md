@@ -10,15 +10,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| - | Nothing is ready now | - | - |
+| [123](#t123) | Update Fleet, then try the new keys for its tabs | test | about 5 min |
+| [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
-| [121](#t121) | Your answers stay when you click into the chat (step 15) | Fleet 0.16.0 |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [123](#t123) | Try the new keys for Fleet's tabs | Fleet 0.16.0 |
 | [124](#t124) | Try the goal card, the stage strip and "No goal now" | the Fleet version after 0.16.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
@@ -27,7 +26,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Wait: deploy Fleet 0.16.0 with the question numbers. Checked 2026-12-24: step 14 works; only step 15 is left.
+- **State:** Ready to test, after step 1 of task 123. Checked 2026-12-24: only step 15 is left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -142,23 +141,24 @@ wrong.
 <a id="t123"></a>
 ### 123. Try the new keys for Fleet's tabs (about 4 minutes)
 
-- **State:** Wait: deploy Fleet 0.16.0. Checked 2026-12-24: it is built and in its release checks.
+- **State:** Ready to test. Checked 2026-12-24: Fleet 0.16.0 is public. WinCraft needs no update.
 - **You do:** change the tabs at the top with `Alt`, and the tabs at the right with `Ctrl`.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Win+Alt+X` to open Fleet and click a WinCraft chat. Press `Ctrl+Page Down` four times. You see: the tabs at the right change from **Stats** to **Tasks**, **Sessions**, **Roadmap** and back to **Stats**.
-- [ ] 2. Press `Ctrl+Page Up` once. You see: **Roadmap**, the tab before **Stats**.
-- [ ] 3. Press `Alt+Page Down` a few times, then `Alt+Page Up`. You see: the tabs at the top change one by one, forward and back.
-- [ ] 4. Press `Alt+4`, then `Alt+1`. You see: **News**, then **Chats**.
-- [ ] 5. Hold `Alt` for a second. You see: small numbers on the tabs at the top. Let go: they are gone.
-- [ ] 6. Hold `Ctrl` for a second. You see: small numbers on the tabs at the right. Let go: they are gone.
+- [ ] 1. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet starts again as 0.16.0. WinCraft needs no update.
+- [ ] 2. Press `Win+Alt+X` to open Fleet and click a WinCraft chat. Press `Ctrl+Page Down` four times. You see: the tabs at the right change from **Stats** to **Tasks**, **Sessions**, **Roadmap** and back to **Stats**.
+- [ ] 3. Press `Ctrl+Page Up` once. You see: **Roadmap**, the tab before **Stats**.
+- [ ] 4. Press `Alt+Page Down` a few times, then `Alt+Page Up`. You see: the tabs at the top change one by one, forward and back.
+- [ ] 5. Press `Alt+4`, then `Alt+1`. You see: **News**, then **Chats**.
+- [ ] 6. Hold `Alt` for a second. You see: small numbers on the tabs at the top. Let go: they are gone.
+- [ ] 7. Hold `Ctrl` for a second. You see: small numbers on the tabs at the right. Let go: they are gone.
 
 **Report:** tell this chat "123 done", or which step looked wrong.
 
-**Done when:** all 6 steps look right.
+**Done when:** all 7 steps look right.
 
 <details><summary>Background</summary>
 
