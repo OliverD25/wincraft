@@ -21,9 +21,9 @@ use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadI
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, SetFocus, UnregisterHotKey};
 use windows_sys::Win32::UI::Shell::{ShellExecuteW, NIN_BALLOONUSERCLICK};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DeregisterShellHookWindow, DispatchMessageW, GetCursorPos,
-    GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, KillTimer, PostMessageW,
-    PostQuitMessage, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
+    CreateWindowExW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, DispatchMessageW,
+    GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, KillTimer,
+    PostMessageW, PostQuitMessage, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
     SetForegroundWindow, SetTimer, TranslateMessage, ENDSESSION_CLOSEAPP, ENDSESSION_CRITICAL,
     ENDSESSION_LOGOFF, MSG, PBT_APMRESUMEAUTOMATIC, SPI_SETHIGHCONTRAST, SW_SHOWNORMAL, WM_APP,
     WM_CONTEXTMENU, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_LBUTTONUP,
@@ -666,6 +666,10 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     }
 
     HOST.with(|cell| *cell.borrow_mut() = None);
+    // An update keeps this process for up to a minute to watch the new version.
+    // With its host window still there, `--quit`, `cmd` and the other app could
+    // find this one, which answers nothing, instead of the new one.
+    unsafe { DestroyWindow(hwnd) };
     if let Some(thread) = ui_thread {
         wait_for_ui(thread);
     }
