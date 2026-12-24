@@ -3,7 +3,7 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 122
+Next number: 123
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -17,6 +17,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [122](#t122) | Try `Ctrl+L` in Fleet: one line for each chat | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -26,16 +27,16 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.2 is public. WinCraft needs no update.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part A, step 1
+- **Next:** Part A, step 3
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
 **Part A. Update, and the new list**
 
-- [ ] 1. In Fleet click **Update to 0.14.2** at the top, left of the gear. If it is not there yet,
+- [x] 1. In Fleet click **Update to 0.14.2** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
-- [ ] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
+- [x] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
    of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
 - [ ] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
    one line, and more chats fit. To go back to two lines, click it again.
@@ -129,6 +130,30 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
+
+</details>
+
+<a id="t122"></a>
+### 122. Try Ctrl+L in Fleet: one line for each chat (about 2 minutes)
+
+- **State:** Wait: deploy the next Fleet version with `Ctrl+L`. It is not built yet.
+- **You do:** switch the list between one and two lines for each chat with the keyboard.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Win+Alt+X` to open Fleet, then press `Ctrl+L`. You see: each chat takes one line. If it was one line before, it now takes two.
+- [ ] 2. Press `Ctrl+L` again. You see: the list is as it was before.
+- [ ] 3. Click the gear, put the mouse on **View**. You see: "Ctrl+L" in grey at the right of **One line for each chat**.
+
+**Report:** tell this chat "122 done", or which step looked wrong.
+
+**Done when:** all 3 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you asked for a hotkey for this switch. You chose `Ctrl+L`, only while you are in Fleet, shown in the **View** menu, and no keys for the other rows (2026-12-24).
 
 </details>
 
