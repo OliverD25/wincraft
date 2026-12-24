@@ -3,7 +3,7 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 125
+Next number: 126
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -19,6 +19,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [125](#t125) | Try **Update all** in WinCraft | the next WinCraft version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -188,6 +189,30 @@ wrong.
 <details><summary>Background</summary>
 
 - **Why:** you like the card **Goal now** and want the goal and the stage as two cards that are easy to tell apart, and a clear sign when a project has no goal. You chose the large orange goal card, the blue stage strip under it, the button that copies the command, and the flag on the tab (2026-12-24).
+
+</details>
+
+<a id="t125"></a>
+### 125. Try Update all in WinCraft (about 3 minutes)
+
+- **State:** Wait: deploy the WinCraft version with **Update all**. Checked 2026-12-24: not built yet.
+- **You do:** update to the new WinCraft once more by the old way, then update both apps with one command.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again.
+- [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, and **Update WinCraft** and **Update Fleet** stand below it.
+- [ ] 3. Pick **Update all**, press `Enter`. You see: one notice that says what was updated, or that WinCraft and Fleet are up to date.
+
+**Report:** tell this chat "125 done", or which step looked wrong.
+
+**Done when:** all 3 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
 
 </details>
 
