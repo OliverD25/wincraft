@@ -112,17 +112,37 @@ fn a_half_answered_card_leaves_only_the_open_questions_to_the_chat() {
     assert_eq!(specific["permissionDecision"], "ask", "never for the user");
     let original: Value = serde_json::from_str(ASK).unwrap();
     let updated = &specific["updatedInput"];
-    assert_eq!(
-        updated["questions"],
-        serde_json::json!([original["questions"][1]]),
-        "the open one, unchanged"
-    );
+    let mut open = original["questions"][1].clone();
+    open["question"] = "Question 2 of 2: Which sizes?".into();
+    assert_eq!(updated["questions"], serde_json::json!([open]));
     assert_eq!(updated["metadata"], original["metadata"]);
     assert!(updated.get("answers").is_none());
     let context = specific["additionalContext"].as_str().unwrap();
     let answers = r#"{"Which colour?":"Blue, or \"my own\""}"#;
     assert!(context.ends_with(answers), "{context}");
     assert!(!text.contains('\n'), "one line");
+}
+
+#[test]
+fn the_open_questions_say_their_place_among_all_of_them() {
+    let ask = r#"{"questions":[{"question":"A?"},{"question":"B?"},{"question":"C?"},{"question":"D?"}]}"#;
+    let shown = |given: &[(&str, &str)]| -> Vec<String> {
+        let text = output(false, Some(&input(ask)), &pass(given)).unwrap();
+        let value: Value = serde_json::from_str(&text).unwrap();
+        let specific = &value["hookSpecificOutput"];
+        let context = specific["additionalContext"].as_str().unwrap();
+        for (question, answer) in given {
+            let pair = format!("\"{question}\":\"{answer}\"");
+            assert!(context.contains(&pair), "as Claude wrote it: {context}");
+        }
+        let questions = specific["updatedInput"]["questions"].as_array().unwrap();
+        let texts = questions.iter().map(|one| one["question"].as_str());
+        texts.map(|text| text.unwrap().to_string()).collect()
+    };
+    let gap = shown(&[("A?", "1"), ("C?", "3")]);
+    assert_eq!(gap, ["Question 2 of 4: B?", "Question 4 of 4: D?"]);
+    let last = shown(&[("A?", "1"), ("B?", "2")]);
+    assert_eq!(last, ["Question 3 of 4: C?", "Question 4 of 4: D?"]);
 }
 
 #[test]

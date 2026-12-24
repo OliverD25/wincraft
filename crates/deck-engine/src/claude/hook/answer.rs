@@ -9,7 +9,7 @@ use crate::hold::Reply;
 use crate::json::Json;
 
 /// What Claude reads about the questions that were answered on the card.
-const GIVEN: &str = "The user already answered some questions of this AskUserQuestion call on a card outside of the chat, so only the other questions were shown here. Take these answers as the user's own, together with the ones in the tool's result, and do not ask them again. Question and answer:";
+const GIVEN: &str = "The user already answered some questions of this AskUserQuestion call on a card outside of the chat, so only the other questions were shown here. Take these answers as the user's own, together with the ones in the tool's result, and do not ask them again. The number in front of each question shown here, such as \"Question 3 of 4: \", was added for the user and is not part of your question. Question and answer:";
 
 /// The hook's output for this reply: a question's answers for a
 /// PreToolUse, or allow or deny for a PermissionRequest. None for "Answer
@@ -55,7 +55,8 @@ fn question(input: &Json, answers: &[(String, String)]) -> Option<Json> {
 /// PreToolUse hands the call back to the user with only the questions that
 /// have no answer yet, and tells Claude the others' answers. "ask", for in
 /// auto mode a changed call with no decision can be denied. None when no
-/// question would be left, or none was given.
+/// question would be left, or none was given. The app counts only what it
+/// gets ("1 of 2"), so each question says its own place among all of them.
 fn the_rest(input: &Json, given: &[(String, String)]) -> Option<Json> {
     let mut updated = input.clone();
     updated.remove("answers");
@@ -63,9 +64,20 @@ fn the_rest(input: &Json, given: &[(String, String)]) -> Option<Json> {
         return None;
     };
     let all = questions.len();
-    questions.retain(|question| {
-        let text = question.get("question").and_then(Json::as_str);
-        !given.iter().any(|(answered, _)| text == Some(answered))
+    let mut place = 0;
+    questions.retain_mut(|question| {
+        place += 1;
+        let Some(text) = question.get("question").and_then(Json::as_str) else {
+            return true;
+        };
+        if given.iter().any(|(answered, _)| text == answered) {
+            return false;
+        }
+        let numbered = Json::text(&format!("Question {place} of {all}: {text}"));
+        if let Some(text) = question.get_mut("question") {
+            *text = numbered;
+        }
+        true
     });
     if questions.is_empty() || questions.len() == all {
         return None;

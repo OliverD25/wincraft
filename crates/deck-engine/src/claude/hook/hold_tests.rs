@@ -205,7 +205,10 @@ fn a_half_answered_question_goes_to_the_chat_and_still_waits() {
     });
     let out = run(&dir, &[&two], &mut made).remove(0).unwrap();
     assert!(out.contains(r#""permissionDecision":"ask""#), "{out}");
-    assert!(out.contains(r#""questions":[{"question":"Go?""#), "{out}");
+    assert!(
+        out.contains(r#""questions":[{"question":"Question 2 of 2: Go?""#),
+        "{out}"
+    );
     assert!(out.contains(r#"{\"Where?\":\"Here\"}"#), "{out}");
     assert!(
         crate::hook::state_path(&dir, "s-1").exists(),

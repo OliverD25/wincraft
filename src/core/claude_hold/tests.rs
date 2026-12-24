@@ -72,7 +72,7 @@ fn the_app_writes_what_the_hook_prints() {
     let given = vec![("A?".to_string(), "Yes".to_string())];
     let text = printed(AGENT, &question, &Reply::Pass { given }).unwrap();
     assert!(
-        text.contains(r#""questions":[{"question":"B?"}]"#),
+        text.contains(r#""questions":[{"question":"Question 2 of 2: B?"}]"#),
         "{text}"
     );
     assert!(text.contains("additionalContext"), "{text}");
