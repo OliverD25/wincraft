@@ -49,6 +49,7 @@ use crate::ui::widgets::text;
 
 use super::family;
 use super::keep;
+use super::keys::step_round;
 use super::marks;
 use super::model::{Chat, Mark};
 use super::news::draw::Badge;
@@ -57,6 +58,7 @@ use super::projects;
 use super::roadmap;
 use super::rows::Look;
 use super::scale::Tips;
+use super::tab_keys::{self, Row};
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
 use view::{Given, Key, View};
@@ -391,6 +393,15 @@ fn turn_to(state: &mut DeckUi, page: Page) {
     }
 }
 
+/// The next page the shown chat has, or the one before, round at the ends.
+/// The keyboard stays where it is.
+pub(super) fn step_page(state: &mut DeckUi, back: bool) {
+    let all: Vec<Page> = pages(state).map(|(page, ..)| page).collect();
+    if let Some(next) = step_round(&all, on(state), back) {
+        turn_to(state, next);
+    }
+}
+
 /// The chat the page is about; None when none was picked, or it is gone.
 pub(super) fn shown_chat(state: &DeckUi) -> Option<Chat> {
     let id = state.page.chat.as_ref()?;
@@ -480,6 +491,7 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     let ready = walk::ready(state);
     let missing = family::missing(state);
     let shown = on(state);
+    let digits = state.tab_keys.on(Row::Page);
     let laid = |(at, name, tip): (Page, &'static str, &'static str)| {
         let on = shown == at;
         let (font, colour) = if on {
@@ -539,6 +551,10 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
         painter.galley(place, words, Color32::PLACEHOLDER);
         if let Some(badge) = badge {
             badge.paint(painter, pos2(after, rect.center().y), tokens.accent);
+        }
+        let number = PAGES.iter().position(|(page, ..)| *page == at);
+        if let Some(number) = number.filter(|_| digits) {
+            tab_keys::chip(painter, (rect, pad), number + 1, tokens);
         }
         x = rect.right() + NAME_GAP;
     }

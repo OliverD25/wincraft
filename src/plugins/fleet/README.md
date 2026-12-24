@@ -208,6 +208,12 @@ How WinCraft tells each status:
   again, and it goes back to **Stats** and to the list. `Ctrl+3` does the
   same with **Sessions**, and `Ctrl+4` with **Roadmap**. `Ctrl+1` opens
   **Stats**. See "The picked chat at the right".
+- The keys of the tabs follow one rule: `Alt` is for the tabs at the top,
+  `Ctrl` for the pages at the right. `Alt+PgDn` and `Alt+PgUp` go round the
+  tabs, and `Alt+1` to `Alt+6` open one at once, in the order on screen
+  (from the number row, not the number pad). `Ctrl+PgDn` and `Ctrl+PgUp` go
+  round the pages, and the keyboard stays where it is. Hold `Alt` or `Ctrl`
+  alone for half a second, and the tabs show their numbers.
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -315,7 +321,7 @@ amber dot after its name, and the tray tooltip adds ", 4 new replies".
   replies count as seen.
 - **Only unseen** hides the replies you have seen. **Mark all seen** counts
   every reply as seen, without opening the chats.
-- Keys: `Ctrl+Tab` switches tabs; `↑` `↓` move over group lines, block lines
+- Keys: `Ctrl+Tab` or `Alt+PgDn` switches tabs; `↑` `↓` move over group lines, block lines
   and replies; `Space` or `→` opens a reply and `←` closes it; on a block or
   group line `→` unfolds and `←` folds (on a block line `←` collapses the
   chat, `Space` is the arrow); `Enter` opens the chat; `Home` and
@@ -959,7 +965,8 @@ Its pages are **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`), for a chat with
 sub-sessions or with other chats in its project folder **Sessions**
 (`Ctrl+3`; see "Sub-sessions that are not in the list"), and for a project
 that has a `docs/roadmap.md` **Roadmap** (`Ctrl+4`). The keys work
-from anywhere in the window; with the keyboard in the page `←` and `→` change
+from anywhere in the window, and so do `Ctrl+PgDn` (the next page) and
+`Ctrl+PgUp` (the one before). With the keyboard in the page `←` and `→` change
 them too. The page
 you pick stays while you pick other chats.
 

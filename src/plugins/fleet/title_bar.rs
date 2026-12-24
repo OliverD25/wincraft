@@ -18,6 +18,7 @@ use super::parts;
 use super::rows::Look;
 use super::scale;
 use super::sizes::Part;
+use super::tab_keys;
 use super::waits;
 use super::window::DeckUi;
 
@@ -54,6 +55,7 @@ pub(super) fn show(
     window: header::Window,
 ) -> (Option<Click>, Rect) {
     state.sizes.agree(look.settings);
+    tab_keys::frame(ui, state);
     let height = |state: &DeckUi| {
         with_tabs(ui, full.width(), look, state).unwrap_or(header::HEIGHT) + full.top()
     };

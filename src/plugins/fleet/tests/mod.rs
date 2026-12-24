@@ -216,6 +216,7 @@ mod servers_keys;
 mod servers_tab;
 mod stats_tab;
 mod store;
+mod tab_keys;
 mod task_walk;
 mod tasks_tab;
 mod text_size;

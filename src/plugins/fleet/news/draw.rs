@@ -23,6 +23,7 @@ use super::super::scale::{self, Tips};
 use super::super::servers;
 use super::super::sizes;
 use super::super::stats;
+use super::super::tab_keys::{self, Row};
 use super::super::window::{empty, DeckUi};
 use super::super::Settings;
 use super::collect::Item;
@@ -382,7 +383,8 @@ impl Strip {
         let (pad, size) = (self.pad, self.size);
         let high = strip.height() - 1.0;
         let mut x = left;
-        for one in self.tabs {
+        let digits = state.tab_keys.on(Row::Top);
+        for (number, one) in (1..).zip(self.tabs) {
             let (tab, width) = (one.tab, one.width(pad));
             let on = state.news.tab == tab;
             let rect = Rect::from_min_size(pos2(x, strip.bottom() - high), vec2(width, high));
@@ -408,9 +410,17 @@ impl Strip {
             if response.clicked() {
                 state.news.tab = tab;
             }
-            if tab == Tab::Servers && !self.problems.is_empty() {
-                response.tip(servers::tab::view::problems_text(&self.problems));
+            if digits {
+                tab_keys::chip(&painter, (rect, pad), number, tokens);
             }
+            let mut tip = format!("{} (Alt+{number})", one.name);
+            if tab == Tab::Servers && !self.problems.is_empty() {
+                tip = format!(
+                    "{tip}\n{}",
+                    servers::tab::view::problems_text(&self.problems)
+                );
+            }
+            response.tip(tip);
             x += width + TAB_GAP * size;
         }
     }

@@ -230,6 +230,8 @@ pub(super) struct DeckUi {
     /// The two parts of the window, and the page in the right one.
     pub(super) parts: parts::PartsUi,
     pub(super) page: super::page::PageUi,
+    /// The keys of both rows of tabs, and the digits they show.
+    pub(super) tab_keys: super::tab_keys::TabKeys,
     /// The sub-sessions that are not in Fleet, and the page Sessions.
     pub(super) family: super::family::FamilyUi,
     /// The text sizes of the two parts.
@@ -415,6 +417,7 @@ impl PluginWindow for DeckWindow {
             let mut chosen = None;
             if settings.mini || copy_asks {
                 state.page.let_go();
+                state.tab_keys = super::tab_keys::TabKeys::default();
             }
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE.fill(tokens.window_bg))

@@ -65,12 +65,7 @@ pub(in crate::plugins::fleet) fn keys(
     }
     if let Some(back) = switch_pressed(ui).filter(|_| !busy) {
         let tabs = tabs(state.servers.is_on());
-        let at = tabs
-            .iter()
-            .position(|tab| *tab == state.news.tab)
-            .unwrap_or(0);
-        let next = if back { at + tabs.len() - 1 } else { at + 1 };
-        state.news.tab = tabs[next % tabs.len()];
+        state.news.tab = keys::step_round(tabs, state.news.tab, back).unwrap_or_default();
         state.keyboard = true;
         return Asked::default();
     }

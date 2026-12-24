@@ -72,6 +72,7 @@ mod sizes;
 mod stats;
 mod status;
 mod store;
+mod tab_keys;
 mod taskbar;
 pub mod tasks;
 mod title_bar;

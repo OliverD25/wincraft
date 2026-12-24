@@ -147,6 +147,7 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
         state.tasks.read_now();
         ui.ctx().request_repaint();
     }
+    let plain = ui.input(|i| i.modifiers.is_none());
     let page = &mut state.page;
     let (up, down) = (pressed(Key::ArrowUp), pressed(Key::ArrowDown));
     let next = if up || down {
@@ -158,10 +159,10 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
     } else {
         None
     };
-    if pressed(Key::PageDown) {
+    if plain && pressed(Key::PageDown) {
         page.scroll += SCREEN;
     }
-    if pressed(Key::PageUp) {
+    if plain && pressed(Key::PageUp) {
         page.scroll -= SCREEN;
     }
     if (up || down) && next == page.control {

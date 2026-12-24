@@ -13,7 +13,7 @@
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
 //! shows or hides the right part (`parts`), Ctrl+L switches One line for
-//! each chat, and
+//! each chat. The keys of the tabs are in `tab_keys`.
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
 //! Enter on one opens a terminal there. On the line of the sub-sessions that
@@ -140,6 +140,7 @@ pub fn pin_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
 pub fn right_part_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     !busy(ui, state, menu_was_open) && ui.ctx().input(|i| ctrl_pressed(&i.events, Key::E))
         || !state.page.shown && page_asked(ui, state, menu_was_open).is_some()
+        || state.tab_keys.wants_right
 }
 
 /// Ctrl and a digit from 1 to 4 this frame: a page of the right part. Not while a field
@@ -225,6 +226,14 @@ pub fn step<T: PartialEq + Clone>(picks: &[T], current: Option<&T>, up: bool) ->
         (true, None) => picks.len() - 1,
     };
     picks.get(next).cloned()
+}
+
+/// The one after `current`, or before it (`back`), round at the ends. None
+/// when `current` is not among them.
+pub fn step_round<T: PartialEq + Copy>(all: &[T], current: T, back: bool) -> Option<T> {
+    let at = all.iter().position(|one| *one == current)?;
+    let next = if back { at + all.len() - 1 } else { at + 1 };
+    all.get(next % all.len()).copied()
 }
 
 fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
