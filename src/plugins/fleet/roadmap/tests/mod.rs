@@ -2,7 +2,9 @@
 //! real project's files are only counted, by hand (`real`).
 
 mod keys;
+mod now;
 mod page;
+mod plans;
 mod queue;
 mod reader;
 mod real;

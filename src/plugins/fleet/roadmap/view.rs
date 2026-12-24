@@ -114,6 +114,9 @@ pub struct View {
     pub board: Option<String>,
     pub file: PathBuf,
     pub goal: Option<Goal>,
+    /// The line under "No goal now", when it is known that no plan is
+    /// active.
+    pub idle: Option<String>,
     pub no_goal: Option<Unread>,
     pub rows: Vec<Row>,
     pub no_stages: Option<Unread>,
@@ -121,7 +124,23 @@ pub struct View {
     pub no_work: Vec<Unread>,
 }
 
+/// A stage of now with its track.
+pub type Now<'a> = (usize, &'a Card);
+
 impl View {
+    /// The stages of now in the order of the file, by their track. The one
+    /// the user picked comes first, when it is one of them.
+    pub fn now(&self, picked: Option<(usize, &str)>) -> Vec<Now<'_>> {
+        let rows = self.rows.iter().enumerate();
+        let cards = rows.flat_map(|(at, row)| row.cards.iter().map(move |card| (at, card)));
+        let mut all: Vec<_> = cards.filter(|(_, card)| card.kind == Kind::Now).collect();
+        let is = |(track, card): &(usize, &Card)| picked == Some((*track, &card.id));
+        if let Some(at) = all.iter().position(is) {
+            all[..=at].rotate_right(1);
+        }
+        all
+    }
+
     /// The stage the user picked, else the first one of now.
     pub fn shown(&self, picked: Option<(usize, &str)>) -> Option<(usize, &Card, bool)> {
         let is = |(track, id): (usize, &str)| {
@@ -164,6 +183,8 @@ pub fn build(loaded: &Loaded, users: &Option<Vec<UserTask>>, now: u64) -> View {
             done: goal.done,
             waits: goal.waits.iter().filter(|n| is_open(own, **n)).count(),
         }),
+        idle: (loaded.has_goal() == Some(false))
+            .then(|| words::resting(loaded.rests.as_ref(), today.day)),
         no_goal: matches!(loaded.goal, Part::Unread).then(|| Unread {
             words: words::NO_GOAL.to_string(),
             file: loaded.file.clone(),

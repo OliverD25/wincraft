@@ -15,10 +15,12 @@
 //! - `rows`, `buttons`: the rows and buttons of both pages.
 //! - `walk`: the Tasks page, a task step by step.
 //! - `numbers`: the slim column of numbers.
+//! - `after`: what stands after a page's name.
 //! - `lines`: the few things both are drawn with.
 //! - `select`: marking text with the mouse, to copy it.
 //! - `keys`: the keyboard while the right part has it.
 
+mod after;
 pub(super) mod buttons;
 mod desk;
 pub(super) mod keys;
@@ -61,6 +63,7 @@ use super::scale::Tips;
 use super::tab_keys::{self, Row};
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
+use after::After;
 use view::{Given, Key, View};
 
 /// The slim column of numbers, and the width of the whole page from which
@@ -366,7 +369,7 @@ fn of_project(
     to_host: &HostChannel,
 ) {
     match page {
-        Page::Roadmap => roadmap::show(ui, below, look, state),
+        Page::Roadmap => roadmap::show(ui, below, look, state, to_host),
         Page::Sessions => family::page::show(ui, below, look, state, to_host),
         Page::Stats | Page::Tasks => walk::show(ui, below, look, state, to_host),
     }
@@ -480,7 +483,7 @@ fn title(ui: &Ui, full: Rect, name: &str, mark: Option<Mark>, look: &Look) {
 
 /// The strip with the names of the pages, as the tabs at the left. Tasks
 /// has the count of the project's ready tasks, Sessions that of the
-/// sub-sessions that are not in Fleet.
+/// sub-sessions that are not in Fleet, Roadmap a flag with no goal.
 fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     let painter = ui.painter();
     painter.hline(
@@ -490,6 +493,7 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
     );
     let ready = walk::ready(state);
     let missing = family::missing(state);
+    let no_goal = roadmap::has_no_goal(state);
     let shown = on(state);
     let digits = state.tab_keys.on(Row::Page);
     let laid = |(at, name, tip): (Page, &'static str, &'static str)| {
@@ -506,14 +510,21 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
             Page::Sessions => missing,
         };
         let count = (count > 0).then(|| count.to_string());
-        let badge = count.map(|count| Badge::lay(painter, &count, tokens));
-        (at, name, tip, words, badge)
+        let after = count.map(|count| After::Count(Badge::lay(painter, &count, tokens)));
+        if at == Page::Roadmap && no_goal {
+            let tip = roadmap::words::NO_GOAL_TIP;
+            return (at, name, tip, words, Some(After::NoGoal));
+        }
+        (at, name, tip, words, after)
     };
     let mut names: Vec<_> = pages(state).map(laid).collect();
-    let wide = |words: &Galley, badge: &Option<Badge>| {
-        words.size().x + badge.as_ref().map_or(0.0, |badge| BADGE_GAP + badge.width)
+    let wide = |words: &Galley, badge: &Option<After>| {
+        words.size().x
+            + badge
+                .as_ref()
+                .map_or(0.0, |badge| BADGE_GAP + badge.width())
     };
-    let sum = |names: &[(_, _, _, Arc<Galley>, Option<Badge>)]| {
+    let sum = |names: &[(_, _, _, Arc<Galley>, Option<After>)]| {
         let all = names.iter().map(|(.., words, badge)| wide(words, badge));
         all.sum::<f32>()
     };
@@ -550,7 +561,7 @@ fn names_of_pages(ui: &Ui, strip: Rect, state: &mut DeckUi, tokens: &Tokens) {
         let after = place.x + words.size().x + BADGE_GAP;
         painter.galley(place, words, Color32::PLACEHOLDER);
         if let Some(badge) = badge {
-            badge.paint(painter, pos2(after, rect.center().y), tokens.accent);
+            badge.paint(painter, pos2(after, rect.center().y), tokens);
         }
         let number = PAGES.iter().position(|(page, ..)| *page == at);
         if let Some(number) = number.filter(|_| digits) {

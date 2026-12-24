@@ -289,7 +289,8 @@ fn a_plan_says_its_goal_and_how_far_it_is() {
     let odd = text.replace("3 of 7", "9 of 7");
     assert_ne!(goal::read(&odd).done, Some((9, 7)));
     let rests = text.replace("Active", "Finished 2026-12-01");
-    assert_eq!(goal::read(&rests).state, Some(State::Rests));
+    let day = date("2026-12-01").map(|(when, _)| when.day);
+    assert_eq!(goal::read(&rests).state, Some(State::Finished(day)));
     assert_eq!(goal::read("# Notes\n\ntext").state, None);
 }
 

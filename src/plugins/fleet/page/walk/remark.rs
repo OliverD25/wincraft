@@ -52,7 +52,7 @@ pub(super) fn icon(
         let from = rect.center() - vec2(7.0, 7.0);
         let tick = [(3.0, 7.4), (5.6, 10.0), (11.0, 4.4)].map(|(x, y)| from + vec2(x, y));
         painter.add(Shape::line(tick.to_vec(), Stroke::new(1.7, tokens.success)));
-        said(ui, rect, tokens);
+        said(ui, rect, words::COPIED, tokens);
     } else {
         let colour = if response.hovered() {
             tokens.text_primary
@@ -100,15 +100,18 @@ fn bubble(painter: &Painter, middle: Pos2, colour: Color32) {
     }
 }
 
-/// "Copied" under the icon, over what is there, as a tooltip is.
-fn said(ui: &Ui, icon: Rect, tokens: &Tokens) {
+/// "Copied" under the icon or the button that did it, over what is there, as
+/// a tooltip is.
+pub fn said(ui: &Ui, icon: Rect, words: &str, tokens: &Tokens) {
     let painter = scale::over(ui, "fleet-remark-copied");
     let font = theme::regular(lines::SMALL);
-    let words = lines::cut(&painter, words::COPIED, font, tokens.text_primary, 100.0);
-    let size = words.size() + vec2(12.0, 6.0);
-    let mut at = pos2(icon.right() - size.x, icon.bottom() + 4.0);
-    // R can be about a step that is scrolled out of view.
     let view = ui.clip_rect();
+    let room = view.width() - 20.0;
+    let words = lines::cut(&painter, words, font, tokens.text_primary, room);
+    let size = words.size() + vec2(12.0, 6.0);
+    let left = (icon.right() - size.x).max(view.left() + 4.0);
+    let mut at = pos2(left, icon.bottom() + 4.0);
+    // R can be about a step that is scrolled out of view.
     if at.y + size.y > view.bottom() {
         at.y = icon.top() - 4.0 - size.y;
     }

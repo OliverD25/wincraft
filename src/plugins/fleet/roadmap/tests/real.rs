@@ -44,8 +44,18 @@ fn counted(loaded: &Loaded, now: u64) -> String {
         lane.map_or("-".to_string(), |lane| lane.count.to_string())
     };
     let goal = loaded.goal.get().and_then(|goal| goal.done);
+    let strip = view.now(None);
+    // The kind of the line alone: a name would tell whose project it is.
+    let idle = view.idle.as_deref().map_or("-", |line| {
+        let kinds = ["Goal waits until", "Goal waits", "Goal paused", "Last goal"];
+        let kind = kinds.iter().find(|kind| line.starts_with(**kind));
+        kind.copied().unwrap_or("no plan yet")
+    });
+    let points = strip
+        .first()
+        .map_or((0, 0), |(_, card)| (card.met, card.total));
     format!(
-        "tracks {} stages {} done {} current {} planned {} draft {} dropped {} other {} points {} ticks {} | goal {} {:?} queue {} ready {} work {} logs {} week {}",
+        "tracks {} stages {} done {} current {} planned {} draft {} dropped {} other {} points {} ticks {} | strip {} of {}/{} idle {} | goal {} {:?} queue {} ready {} work {} logs {} week {}",
         view.rows.len(),
         stages.len(),
         of(|s| *s == Status::Done),
@@ -56,6 +66,10 @@ fn counted(loaded: &Loaded, now: u64) -> String {
         of(|s| matches!(s, Status::Other(_))),
         stages.iter().map(|stage| stage.total).sum::<usize>(),
         stages.iter().map(|stage| stage.met).sum::<usize>(),
+        strip.len(),
+        points.0,
+        points.1,
+        idle,
         word(&loaded.goal),
         goal,
         word(&loaded.queue),

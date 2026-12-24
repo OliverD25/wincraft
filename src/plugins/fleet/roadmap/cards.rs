@@ -33,9 +33,9 @@ const PILL: f32 = 20.0;
 /// How wide one part gets: a track of two cards does not fill the page.
 const UNIT: f32 = 180.0;
 const BAR: f32 = 5.0;
-const BAR_GAP: f32 = 4.0;
+pub const BAR_GAP: f32 = 4.0;
 /// More points than this are one bar.
-const PIECES: usize = 12;
+pub const PIECES: usize = 12;
 
 /// The measures of a kind of card.
 struct Form {
@@ -307,7 +307,11 @@ fn the_card(
     }
     if card.total > 0 {
         let at = Rect::from_min_size(pos2(x, y + 6.0), vec2(rect.width() - 2.0 * form.pad.0, BAR));
-        bar(painter, at, card, tokens);
+        let colour = match card.kind {
+            Kind::Now => tokens.accent,
+            _ => tokens.success,
+        };
+        bar(painter, at, (card.met, card.total), colour, tokens);
     }
     if card.kind == Kind::Now {
         pill(painter, rect.left_top() + vec2(14.0, -PILL_OVER), tokens);
@@ -356,7 +360,7 @@ fn back(ui: &Ui, rect: Rect, kind: Kind, shadows: bool, tokens: &Tokens) {
 }
 
 /// The edge of a card with its round corners, as one line.
-fn around(rect: Rect) -> Vec<Pos2> {
+pub fn around(rect: Rect) -> Vec<Pos2> {
     let radius = f32::from(RADIUS);
     let inside = rect.shrink(radius);
     let corners = [
@@ -376,27 +380,29 @@ fn around(rect: Rect) -> Vec<Pos2> {
     line
 }
 
-/// One piece for each point, the met ones in colour. Many points are one
-/// bar.
-fn bar(painter: &Painter, rect: Rect, card: &Card, tokens: &Tokens) {
-    let colour = match card.kind {
-        Kind::Now => tokens.accent,
-        _ => tokens.success,
-    };
+/// One piece for each point, the met ones in colour. Many points, and
+/// pieces that would be shorter than their gaps, are one bar.
+pub fn bar(
+    painter: &Painter,
+    rect: Rect,
+    (met, total): (usize, usize),
+    colour: Color32,
+    tokens: &Tokens,
+) {
     let faint = lines::faint(tokens, 0.28);
-    if card.total > PIECES {
-        let part = card.met as f32 / card.total as f32;
+    if total > PIECES || rect.width() < 2.0 * BAR_GAP * total as f32 {
+        let part = met as f32 / total as f32;
         let pieces = [(0.0, part, colour)];
-        let pieces = if card.met > 0 { &pieces[..] } else { &[] };
+        let pieces = if met > 0 { &pieces[..] } else { &[] };
         lines::bar(painter, rect, 3, faint, pieces);
         return;
     }
-    let gaps = BAR_GAP * (card.total - 1) as f32;
-    let wide = (rect.width() - gaps) / card.total as f32;
-    for at in 0..card.total {
+    let gaps = BAR_GAP * (total - 1) as f32;
+    let wide = (rect.width() - gaps) / total as f32;
+    for at in 0..total {
         let x = rect.left() + at as f32 * (wide + BAR_GAP);
-        let piece = Rect::from_min_size(pos2(x, rect.top()), vec2(wide, BAR));
-        let colour = if at < card.met { colour } else { faint };
+        let piece = Rect::from_min_size(pos2(x, rect.top()), vec2(wide, rect.height()));
+        let colour = if at < met { colour } else { faint };
         painter.rect_filled(piece, 3.0, colour);
     }
 }

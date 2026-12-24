@@ -59,6 +59,9 @@ pub enum Icon {
     CircleDot,
     /// The mark GitHub draws beside a branch name.
     GitBranch,
+    Flag,
+    FlagOff,
+    MapPin,
 }
 
 impl Icon {
@@ -684,6 +687,43 @@ fn paths(icon: Icon) -> Vec<Path> {
                 .corner(17.5, 12.5, 14.5, 12.5)
                 .line(6.5, 12.5),
         ],
+        // Lucide's flag: the cloth, and the pole through its left edge.
+        Icon::Flag => vec![
+            Path::start(4.0, 15.0)
+                .corner(5.0, 14.0, 8.0, 14.0)
+                .corner(10.3, 14.0, 12.0, 15.0)
+                .corner(13.7, 16.0, 16.0, 16.0)
+                .corner(19.0, 16.0, 20.0, 15.0)
+                .line(20.0, 3.0)
+                .corner(19.0, 4.0, 16.0, 4.0)
+                .corner(13.7, 4.0, 12.0, 3.0)
+                .corner(10.3, 2.0, 8.0, 2.0)
+                .corner(5.0, 2.0, 4.0, 3.0)
+                .line(4.0, 15.0),
+            Path::start(4.0, 22.0).line(4.0, 15.0),
+        ],
+        // Lucide's flag-off: the cloth is open where the stroke crosses it.
+        Icon::FlagOff => vec![
+            Path::start(8.0, 2.0)
+                .corner(10.3, 2.0, 12.0, 3.0)
+                .corner(13.7, 4.0, 16.0, 4.0)
+                .corner(19.0, 4.0, 20.0, 3.0)
+                .line(20.0, 14.0),
+            Path::start(4.0, 22.0).line(4.0, 4.0),
+            Path::start(4.0, 15.0)
+                .corner(5.0, 14.0, 8.0, 14.0)
+                .corner(10.3, 14.0, 12.0, 15.0)
+                .corner(13.7, 16.0, 16.0, 16.0),
+            Path::start(2.0, 2.0).line(22.0, 22.0),
+        ],
+        // Lucide's map-pin: a drop with its tip down, and a ring in it.
+        Icon::MapPin => vec![
+            Path::arc(pos2(12.0, 10.0), 8.0, 180.0, 360.0)
+                .corner(20.0, 15.0, 12.6, 21.8)
+                .corner(12.0, 22.2, 11.4, 21.8)
+                .corner(4.0, 15.0, 4.0, 10.0),
+            Path::arc(pos2(12.0, 10.0), 3.0, 0.0, 360.0),
+        ],
         Icon::Check => vec![Path::start(20.0, 6.0).line(9.0, 17.0).line(4.0, 12.0)],
         Icon::Globe => vec![
             Path::arc(pos2(12.0, 12.0), 10.0, 0.0, 360.0),
@@ -937,7 +977,7 @@ mod tests {
             .all(|p| (p.y - 7.5).abs() < 0.01 && (p.x - 7.5).abs() <= 0.5));
     }
 
-    const EVERY_ICON: [Icon; 52] = [
+    const EVERY_ICON: [Icon; 55] = [
         Icon::Search,
         Icon::ChevronDown,
         Icon::ChevronRight,
@@ -990,6 +1030,9 @@ mod tests {
         Icon::Circle,
         Icon::CircleDot,
         Icon::GitBranch,
+        Icon::Flag,
+        Icon::FlagOff,
+        Icon::MapPin,
     ];
 
     #[test]
@@ -1022,6 +1065,7 @@ mod tests {
             (Icon::Coffee, Icon::Cup),
             (Icon::Pin, Icon::PinOff),
             (Icon::CircleDot, Icon::Circle),
+            (Icon::Flag, Icon::FlagOff),
         ] {
             assert_ne!(outline(on, 24.0), outline(off, 24.0), "{on:?} {off:?}");
         }

@@ -1044,19 +1044,34 @@ Chats draws it from the project's own files and never writes to them:
   the map. A stage is a heading such as `## Stage 4: Orders`, with a
   `Status:` line (done, current, planned, draft or dropped) and a list under
   `Done when:`. The version is the last one in `docs/roadmap-history.md`.
-- `docs/goal-plans/`: the active goal plan, as a ring with the part of its
-  tasks that is done.
+  The stage of now also stands in a strip at the top, with a piece of a bar
+  for each point. With several current stages, a click on a name after "Also
+  now:" puts that one into the strip. When no stage has the status current,
+  the line `Current stage:` at the top of the file says which one it is.
+- `docs/goal-plans/`, and the list `## Goal plans` in the roadmap: the active
+  goal plan, as a ring with the part of its tasks that is done. With no
+  active plan the page says **No goal now** and what became of the last one:
+  it waits, it is paused, or it was finished.
 - `docs/agents-tasks-queue.md` and `docs/agents-tasks-log/`: what the agents
   can take, what they hold, and what they finished in the last seven days.
   A click opens the file at the task.
 - `docs/my-tasks.md`: your own tasks. A click opens one on the page
   **Tasks**.
 
+**Plan a goal**, under **No goal now**, copies the command
+`/roadmap-plan-next-goal` and opens the picked chat, with the cursor in its
+text box. Paste it there with `Ctrl+V`; WinCraft Chats sends nothing itself. The
+command is the author's own skill for Claude Code, so your agent has to know
+one with that name. While a project has no active goal, a small flag stands
+after the name **Roadmap** in the row of pages.
+
 **Open the board** opens the roadmap's whiteboard in your browser, when the
 roadmap has a `Board:` line with a link to claude.ai. No other link is
 opened.
 
 The files are looked at every three seconds, and only while the page shows.
+For the flag, the roadmap and the goal plans of the picked chat's project are
+looked at every 30 seconds while another page shows.
 A file that is not there leaves its part out. A part that cannot be read
 says so and has a button to open its file; the page never guesses a number.
 When the repository has worktrees, the copy with the latest `Updated:` date

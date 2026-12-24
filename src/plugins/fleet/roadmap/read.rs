@@ -18,6 +18,7 @@ use crate::core::clock;
 
 use super::super::tasks::read::{repo_root, worktrees};
 use super::goal::{self, Goal};
+use super::plans::{self, Plan};
 use super::queue::{self, Log, Queue};
 use super::stages::{self, Roadmap};
 use super::text::{self, date, heading, When};
@@ -70,9 +71,27 @@ pub struct Loaded {
     pub version: Option<u32>,
     /// The active goal plan. Missing: no plan is active.
     pub goal: Part<Goal>,
+    /// With no active one, the plan that rests and is told instead.
+    pub rests: Option<Goal>,
     pub queue: Part<Arc<Queue>>,
     /// The logs of the months of this week, with their files.
     pub logs: Part<Vec<(Arc<Log>, PathBuf)>>,
+}
+
+impl Loaded {
+    /// Whether a goal plan is active; None when that cannot be read.
+    pub fn has_goal(&self) -> Option<bool> {
+        knows_goal(&self.roadmap, &self.goal)
+    }
+}
+
+fn knows_goal(roadmap: &Part<Arc<Roadmap>>, goal: &Part<Goal>) -> Option<bool> {
+    match (goal, roadmap) {
+        (Part::Is(_), _) => Some(true),
+        // Without the roadmap's own list nobody knows.
+        (Part::Missing, Part::Is(_)) => Some(false),
+        _ => None,
+    }
 }
 
 /// What tells one state of a file from another.
@@ -101,6 +120,8 @@ struct Project {
     copy: Option<(PathBuf, Instant)>,
     files: HashMap<PathBuf, Kept>,
     loaded: Option<Arc<Loaded>>,
+    /// A light look read something that `loaded` does not have yet.
+    behind: bool,
     used: u64,
 }
 
@@ -123,29 +144,103 @@ pub struct Found {
     pub soon: bool,
 }
 
+/// The answer to a light look.
+pub struct Light {
+    pub has: bool,
+    /// As `Loaded::has_goal`.
+    pub goal: Option<bool>,
+}
+
 /// The project of a chat's folder, as the task list finds it.
 pub fn home_of(folder: &Path) -> PathBuf {
     repo_root(folder).unwrap_or_else(|| folder.to_path_buf())
 }
 
-/// Whether the project has a roadmap, in its main folder or a worktree.
-/// Reads no file.
-pub fn has(home: &Path) -> bool {
-    home.join(FILE).is_file() || worktrees(home).iter().any(|copy| copy.join(FILE).is_file())
+impl Cache {
+    fn project(&mut self, home: &Path) -> &mut Project {
+        self.turn += 1;
+        let project = self.projects.entry(home.to_path_buf()).or_default();
+        project.used = self.turn;
+        project
+    }
+
+    /// Lets go of the project that was not looked at for longest.
+    fn trim(&mut self) {
+        if self.projects.len() > KEPT {
+            let all = self.projects.iter();
+            let oldest = all.min_by_key(|(_, project)| project.used);
+            if let Some(oldest) = oldest.map(|(home, _)| home.clone()) {
+                self.projects.remove(&oldest);
+            }
+        }
+    }
+}
+
+impl Project {
+    /// The folder to read, compared with the other copies now and then.
+    fn copy(&self, home: &Path) -> Option<PathBuf> {
+        let fresh = |(_, at): &&(PathBuf, Instant)| at.elapsed() < COPY_EVERY;
+        match self.copy.as_ref().filter(fresh) {
+            Some((copy, _)) => Some(copy.clone()),
+            None => best_copy(home),
+        }
+    }
+
+    fn look(&mut self, now: SystemTime) -> Look<'_> {
+        Look {
+            changed: self.loaded.is_none() || self.behind,
+            files: &mut self.files,
+            now,
+            soon: false,
+            parsed: 0,
+        }
+    }
+}
+
+/// Whether the project has a roadmap, in its main folder or a worktree, and
+/// whether one of its goal plans is active. Reads only those files, and only
+/// what changed.
+pub fn light(home: &Path, cache: &mut Cache, now: SystemTime) -> Light {
+    let project = cache.project(home);
+    let mut parsed = 0;
+    let mut light = Light {
+        has: false,
+        goal: None,
+    };
+    // Once more when the copy is gone, for example with its worktree.
+    for _ in 0..2 {
+        let Some(copy) = project.copy(home) else {
+            break;
+        };
+        let mut look = project.look(now);
+        look.changed = false;
+        let mut seen = Vec::new();
+        let roadmap = look.roadmap(&copy, &mut seen);
+        if let Some(roadmap) = roadmap {
+            let plans = look.plans(&copy, &mut seen);
+            let goal = plans::active(roadmap.get().map(|roadmap| &**roadmap), &plans);
+            light = Light {
+                has: true,
+                goal: knows_goal(&roadmap, &goal),
+            };
+        }
+        let changed = look.changed;
+        parsed += look.parsed;
+        project.behind |= changed;
+        if light.has {
+            break;
+        }
+        project.copy = None;
+    }
+    cache.parsed += parsed;
+    cache.trim();
+    light
 }
 
 /// Reads what changed. `now` is the time of this look.
 pub fn read(home: &Path, cache: &mut Cache, now: SystemTime) -> Found {
-    cache.turn += 1;
-    let turn = cache.turn;
-    let project = cache.projects.entry(home.to_path_buf()).or_default();
-    project.used = turn;
-    let fresh = |(_, at): &&(PathBuf, Instant)| at.elapsed() < COPY_EVERY;
-    let copy = match project.copy.as_ref().filter(fresh) {
-        Some((copy, _)) => Some(copy.clone()),
-        None => best_copy(home),
-    };
-    let Some(copy) = copy else {
+    let project = cache.project(home);
+    let Some(copy) = project.copy(home) else {
         let had = project.loaded.take();
         project.copy = None;
         // Once more what it said: the file may only be replaced now.
@@ -162,16 +257,10 @@ pub fn read(home: &Path, cache: &mut Cache, now: SystemTime) -> Found {
     {
         project.copy = Some((copy.clone(), Instant::now()));
     }
-    let mut look = Look {
-        files: &mut project.files,
-        now,
-        changed: project.loaded.is_none(),
-        soon: false,
-        parsed: 0,
-    };
+    let mut look = project.look(now);
     let loaded = look.all(&copy);
-    let (changed, soon) = (look.changed, look.soon);
-    cache.parsed += look.parsed;
+    let (changed, soon, parsed) = (look.changed, look.soon, look.parsed);
+    project.behind = false;
     match loaded {
         Some(loaded) if changed => project.loaded = Some(Arc::new(loaded)),
         Some(_) => {}
@@ -182,15 +271,8 @@ pub fn read(home: &Path, cache: &mut Cache, now: SystemTime) -> Found {
         }
     }
     let loaded = project.loaded.clone();
-    if cache.projects.len() > KEPT {
-        let oldest = cache
-            .projects
-            .iter()
-            .min_by_key(|(_, project)| project.used);
-        if let Some(oldest) = oldest.map(|(home, _)| home.clone()) {
-            cache.projects.remove(&oldest);
-        }
-    }
+    cache.parsed += parsed;
+    cache.trim();
     Found {
         has: loaded.is_some(),
         soon: soon || loaded.is_none(),
@@ -207,20 +289,25 @@ struct Look<'a> {
 }
 
 impl Look<'_> {
-    /// Every file of a copy; None when its roadmap is gone.
-    fn all(&mut self, copy: &Path) -> Option<Loaded> {
-        let mut seen = Vec::new();
-        let file = copy.join(FILE);
-        let roadmap = self.file(&file, &mut seen, |text| {
+    /// None when the roadmap is gone.
+    fn roadmap(&mut self, copy: &Path, seen: &mut Vec<PathBuf>) -> Option<Part<Arc<Roadmap>>> {
+        let roadmap = self.file(&copy.join(FILE), seen, |text| {
             Parsed::Roadmap(Arc::new(stages::read(text)))
         });
-        let roadmap = match roadmap {
+        Some(match roadmap {
             Part::Missing => return None,
             Part::Is(Parsed::Roadmap(roadmap)) if roadmap.stages().next().is_some() => {
                 Part::Is(roadmap)
             }
             _ => Part::Unread,
-        };
+        })
+    }
+
+    /// Every file of a copy; None when its roadmap is gone.
+    fn all(&mut self, copy: &Path) -> Option<Loaded> {
+        let mut seen = Vec::new();
+        let file = copy.join(FILE);
+        let roadmap = self.roadmap(copy, &mut seen)?;
         let modified = self.files.get(&file).map(|kept| kept.stamp.0);
         let history = self.file(&copy.join(HISTORY), &mut seen, |text| {
             Parsed::Version(newest_version(text))
@@ -237,7 +324,9 @@ impl Look<'_> {
             Part::Is(Parsed::Queue(queue)) if queue.known => Part::Is(queue),
             _ => Part::Unread,
         };
-        let goal = self.goal(copy, roadmap.get().map(|roadmap| &**roadmap), &mut seen);
+        let plans = self.plans(copy, &mut seen);
+        let own = roadmap.get().map(|roadmap| &**roadmap);
+        let (goal, rests) = (plans::active(own, &plans), plans::resting(own, &plans));
         let logs = self.logs(copy, &mut seen);
         let before = self.files.len();
         self.files.retain(|file, _| seen.contains(file));
@@ -248,56 +337,34 @@ impl Look<'_> {
             roadmap,
             version,
             goal,
+            rests,
             queue,
             logs,
         })
     }
 
-    fn goal(
-        &mut self,
-        copy: &Path,
-        roadmap: Option<&Roadmap>,
-        seen: &mut Vec<PathBuf>,
-    ) -> Part<Goal> {
-        let folder = copy.join(GOALS);
-        let mut files: Vec<PathBuf> = std::fs::read_dir(&folder)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|file| file.extension().is_some_and(|kind| kind == "md"))
-            .collect();
+    /// The newest goal plans, the newest first.
+    fn plans(&mut self, copy: &Path, seen: &mut Vec<PathBuf>) -> Vec<Plan> {
+        let folder = std::fs::read_dir(copy.join(GOALS)).into_iter();
+        let files = folder.flatten().flatten().map(|entry| entry.path());
+        let is_plan = |file: &PathBuf| file.extension().is_some_and(|kind| kind == "md");
+        let mut files: Vec<PathBuf> = files.filter(is_plan).collect();
         files.sort();
-        let line = roadmap.and_then(|roadmap| roadmap.goal.as_ref());
-        let named = line.and_then(|line| line.file.as_deref());
         let mut plans = Vec::new();
         for file in files.into_iter().rev().take(PLANS) {
-            let plan = self.file(&file, seen, |text| Parsed::Goal(Arc::new(goal::read(text))));
-            if let Part::Is(Parsed::Goal(plan)) = plan {
-                plans.push((plan, file));
-            }
+            let goal = self.file(&file, seen, |text| Parsed::Goal(Arc::new(goal::read(text))));
+            let goal = match goal {
+                Part::Is(Parsed::Goal(goal)) => Some(goal),
+                Part::Missing => continue,
+                _ => None,
+            };
+            let name = file.file_name().unwrap_or_default();
+            plans.push(Plan {
+                file: name.to_string_lossy().into_owned(),
+                goal,
+            });
         }
-        let is_named = |file: &Path| {
-            let own = file.file_name().and_then(|name| name.to_str());
-            own.is_some() && own == named
-        };
-        let active = |plan: &&(Arc<Goal>, PathBuf)| plan.0.state == Some(goal::State::Active);
-        let mut found = plans.iter().filter(active);
-        let of_line = found.clone().find(|(_, file)| is_named(file));
-        if let Some((plan, _)) = of_line.or_else(|| found.next()) {
-            return Part::Is(Goal::clone(plan));
-        }
-        let said = plans.iter().any(|(plan, _)| plan.state.is_some());
-        let known = plans
-            .iter()
-            .any(|(plan, file)| is_named(file) && plan.state.is_some());
-        match line {
-            // The plan's own file says that it rests: the list is behind.
-            Some(_) if known => Part::Missing,
-            Some(line) => Part::Is(goal::of_line(line)),
-            None if said || plans.is_empty() => Part::Missing,
-            None => Part::Unread,
-        }
+        plans
     }
 
     fn logs(&mut self, copy: &Path, seen: &mut Vec<PathBuf>) -> Part<Vec<(Arc<Log>, PathBuf)>> {
@@ -464,20 +531,24 @@ impl Loaded {
         }
         let roadmap = stages::read(texts.roadmap);
         let queue = texts.queue.map(queue::read);
-        let goal = texts.goal.map(goal::read);
+        let plan = |text| Plan {
+            file: "plan.md".to_string(),
+            goal: Some(Arc::new(goal::read(text))),
+        };
+        let plans: Vec<Plan> = texts.goal.map(plan).into_iter().collect();
         let log = texts.log.map(queue::log);
+        let known = roadmap.stages().next().is_some();
+        let own = known.then_some(&roadmap);
         Self {
             file: home.join(FILE),
             modified,
+            goal: plans::active(own, &plans),
+            rests: plans::resting(own, &plans),
             version: texts.version,
-            roadmap: if roadmap.stages().next().is_some() {
+            roadmap: if known {
                 Part::Is(Arc::new(roadmap))
             } else {
                 Part::Unread
-            },
-            goal: match goal {
-                Some(goal) if goal.state.is_some() => Part::Is(goal),
-                _ => part(texts.goal),
             },
             queue: match queue {
                 Some(queue) if queue.known => Part::Is(Arc::new(queue)),

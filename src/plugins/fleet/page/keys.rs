@@ -136,7 +136,7 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
         return asked;
     }
     if page == Page::Roadmap {
-        roadmap::keys::keys(ui, state);
+        roadmap::keys::keys(ui, state, to_host);
         return asked;
     }
     if page == Page::Sessions {

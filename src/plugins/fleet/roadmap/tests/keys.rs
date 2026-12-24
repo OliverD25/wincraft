@@ -143,7 +143,8 @@ fn the_arrows_reach_everything_and_enter_opens_it() {
     deck.key(Key::Home);
     deck.key(Key::Enter);
     assert_eq!(deck.state.page.roadmap.links.len(), 1);
-    for _ in 0..2 {
+    // Over the file and the other stage of now.
+    for _ in 0..3 {
         deck.key(Key::ArrowDown);
     }
     deck.key(Key::Space);
@@ -156,8 +157,9 @@ fn a_picked_stage_whose_points_are_far_away_brings_them_into_view() {
     deck.settle();
     number(&mut deck, Key::Num4);
     deck.key(Key::Home);
-    deck.key(Key::ArrowDown);
-    deck.key(Key::ArrowDown);
+    for _ in 0..3 {
+        deck.key(Key::ArrowDown);
+    }
     for _ in 0..12 {
         deck.settle();
     }
