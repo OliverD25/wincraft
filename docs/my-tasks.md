@@ -10,12 +10,13 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [121](#t121) | Your answers stay when you go from the card to the chat (steps 13 to 15) | test | about 3 min |
+| - | Nothing is ready now | - | - |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
+| [121](#t121) | Your answers stay when you click into the chat (step 15) | the next Fleet version |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [123](#t123) | Try the new keys for Fleet's tabs | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
@@ -25,9 +26,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: only steps 13 to 15 are left.
+- **State:** Wait: deploy the Fleet version with the question numbers. Checked 2026-12-24: step 14 works; only step 15 is left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part E, step 13
+- **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
@@ -67,12 +68,12 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 Both apps are updated (2026-12-24, 13:05), so this part can start.
 
-- [ ] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
+- [x] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
    Then click into another program at once and leave the mouse there. You see: after some seconds, Fleet's card with **1 of 4**.
-- [ ] 14. Answer two questions on the card, then click **Answer in the app**. You see: the chat asks only the two
+- [x] 14. Answer two questions on the card, then click **Answer in the app**. You see: the chat asks only the two
    open questions. Answer them. You see: Claude lists all 4 answers, the two from the card too.
 - [ ] 15. Send the same line again and go to another program. Answer two questions on the card, then click into the
-   chat yourself. You see: the same as in step 14.
+   chat yourself. You see: the chat asks only the two open questions, and they start with "Question 3 of 4:" and "Question 4 of 4:".
 
 **Report:** "121 done", or the step that looked wrong and what you saw.
 
@@ -83,6 +84,7 @@ Both apps are updated (2026-12-24, 13:05), so this part can start.
 - **Why:** the last open points of roadmap stage D13 'More in one view' need these tests: the Notion link and a sub-session added with one click.
 - **Why part E:** on 2026-12-24 you answered two questions on the card, went to the chat, and it asked all of them again. 0.14.1 fixes this. The fix was tested with Claude Code, but nobody has seen it in the Claude app yet.
 - **Found 2026-12-24:** you reported step 14 as wrong: the chat asked all 4 questions again. The question hook in the Claude settings runs `wincraft.exe` 0.35.1, which does not have the fix; only Fleet 0.14.2 has it. So step 15 needs a new try too, and its tick was taken away. WinCraft 0.35.2 and Fleet 0.15.0 have the fix; step 13 starts the test again.
+- **Proven 2026-12-24, about 13:16:** your two answers from the card reached Claude, and the Claude app asked only the other two. Its counter said "1 of 2", which confused. You chose that each open question starts with its real number.
 
 </details>
 
