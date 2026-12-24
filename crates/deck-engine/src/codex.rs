@@ -20,7 +20,7 @@ mod tests;
 mod tools;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -54,6 +54,10 @@ pub struct Codex {
     host: Arc<dyn Host>,
     store: Store,
     terminals: Terminals,
+    /// How many reads found something new.
+    changes: AtomicU64,
+    /// Nobody looks at the deck now.
+    unwatched: AtomicBool,
     reading: AtomicBool,
     stop: AtomicBool,
 }
@@ -74,6 +78,8 @@ impl Codex {
             host,
             store: Store::default(),
             terminals: Terminals::default(),
+            changes: AtomicU64::new(0),
+            unwatched: AtomicBool::new(false),
             reading: AtomicBool::new(false),
             stop: AtomicBool::new(false),
         }
@@ -107,15 +113,28 @@ impl Codex {
     }
 
     fn pass(&self, budget: u64) {
+        let mut new = false;
         if !self.places.terminals.is_empty() {
-            self.terminals.read(&self.places.terminals, &*self.host);
+            new |= self.terminals.read(&self.places.terminals, &*self.host);
             // An old session may run in a terminal again.
             for known in self.terminals.all().iter() {
                 self.store.ask(&known.session);
             }
         }
         if let Some(home) = &self.places.home {
-            self.store.read(home, &*self.host, budget, &self.stop);
+            let unwatched = self.unwatched.load(Ordering::SeqCst);
+            let in_terminals = || {
+                let all = self.terminals.all();
+                all.iter().map(|known| known.session.clone()).collect()
+            };
+            let rests = unwatched.then(in_terminals);
+            new |= self
+                .store
+                .read(home, &*self.host, budget, rests, &self.stop);
+        }
+        // After what was found can be asked for.
+        if new {
+            self.changes.fetch_add(1, Ordering::SeqCst);
         }
     }
 }

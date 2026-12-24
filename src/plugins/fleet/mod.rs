@@ -7,6 +7,7 @@
 //! asks the host every few seconds to read the chats again
 //! (`HostRequest::FleetRefresh`); when it is closed nothing runs.
 
+mod again;
 mod answer;
 mod brand;
 mod by_agent;

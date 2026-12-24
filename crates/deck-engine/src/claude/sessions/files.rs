@@ -81,8 +81,8 @@ impl SessionFiles {
     /// `apps` are the folders the Claude app may have; the one it wrote to
     /// last counts. An app that moved leaves old copies of the same chats
     /// behind, so two are never mixed. `stop` ends it early, and then nothing
-    /// changes.
-    pub fn read(&self, apps: &[PathBuf], host: &dyn Host, stop: &AtomicBool) {
+    /// changes. Whether it found something new.
+    pub fn read(&self, apps: &[PathBuf], host: &dyn Host, stop: &AtomicBool) -> bool {
         let started = Instant::now();
         let known: HashMap<PathBuf, SystemTime> = self
             .cache()
@@ -99,7 +99,7 @@ impl SessionFiles {
                 continue;
             }
             if stop.load(Ordering::SeqCst) {
-                return;
+                return false;
             }
             let session = std::fs::read_to_string(&path)
                 .ok()
@@ -121,7 +121,8 @@ impl SessionFiles {
             cache.files.insert(path, (modified, session));
         }
         // `old` now holds only the files that are gone.
-        if parsed > 0 || !old.is_empty() || cache.read_at.is_none() {
+        let mut new = parsed > 0 || !old.is_empty() || cache.read_at.is_none();
+        if new {
             cache.live = Arc::new(
                 cache
                     .files
@@ -138,6 +139,7 @@ impl SessionFiles {
                 .map(|session| (session.id.clone(), session.cli_session_id.clone()))
                 .collect();
         }
+        new |= *cache.popouts != popouts;
         cache.popouts = Arc::new(popouts);
         if cache.folder.as_deref() != Some(folder) {
             log::info!("the Claude app's folder is {}", folder.display());
@@ -151,6 +153,7 @@ impl SessionFiles {
                 started.elapsed().as_millis()
             );
         }
+        new
     }
 }
 

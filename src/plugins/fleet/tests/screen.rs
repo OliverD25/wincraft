@@ -24,6 +24,8 @@ pub struct Painted {
     pub texts: Vec<String>,
     /// Where each text was painted, on the screen.
     pub rects: Vec<(String, Rect)>,
+    /// The filled boxes: a row that is picked, a field.
+    pub boxes: Vec<(Rect, egui::Color32)>,
     /// How many corners the shapes of each of them have.
     pub corners: Vec<usize>,
     /// Where each picture (a mesh with a texture of its own, such as an
@@ -132,6 +134,10 @@ fn collect(shape: &Shape, clip: Rect, pixels: f32, seen: &mut Seen, out: &mut Pa
             }
             out.images.push(rect);
         }
+        Shape::Rect(filled) => {
+            out.shapes += 1;
+            out.boxes.push((filled.rect, filled.fill));
+        }
         _ => out.shapes += 1,
     }
 }
@@ -185,6 +191,7 @@ impl Screen {
             shapes: 0,
             texts: Vec::new(),
             rects: Vec::new(),
+            boxes: Vec::new(),
             corners: Vec::new(),
             images: Vec::new(),
             cut: Vec::new(),

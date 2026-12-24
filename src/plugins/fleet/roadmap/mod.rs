@@ -249,6 +249,11 @@ pub(super) fn follow(ui: &Ui, state: &mut DeckUi, full: bool, rested: bool) {
 }
 
 impl RoadmapUi {
+    /// Where the keys are.
+    pub fn at(&self) -> Option<&Stop> {
+        self.at.as_ref()
+    }
+
     /// The right part does not show any more.
     pub fn let_go(&mut self) {
         self.asked = None;

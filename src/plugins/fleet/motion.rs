@@ -5,11 +5,11 @@
 //! "Animate status marks" decides whether they move: Follow Windows (only
 //! with Windows' animation effects on), Always or Never. While they move,
 //! the window paints 20 times a second, but only while a moving mark was
-//! drawn in view in the last frame: a hidden window or a list with every
-//! moving chat folded or scrolled away paints no extra frames. Nor does a
-//! PC nobody uses: after a minute with no key or mouse input the marks
-//! stand still, so a night of working chats costs no CPU; the next input
-//! and the next fresh data set them moving again.
+//! drawn in view in the last frame: a hidden or minimised window, or a list
+//! with every moving chat folded or scrolled away, paints no extra frames.
+//! Nor does a PC nobody uses: after a minute with no key or mouse input the
+//! marks stand still, so a night of working chats costs no CPU; the next
+//! input and the next fresh data set them moving again.
 
 use std::time::{Duration, Instant};
 

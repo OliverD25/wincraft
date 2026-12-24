@@ -118,6 +118,15 @@ impl Agent for Claude {
         Claude::stop(self);
     }
 
+    fn changes(&self) -> Option<u64> {
+        Some(self.changes.load(std::sync::atomic::Ordering::SeqCst))
+    }
+
+    fn unwatched(&self, on: bool) {
+        self.unwatched
+            .store(on, std::sync::atomic::Ordering::SeqCst);
+    }
+
     fn chats(&self, now: u64) -> Vec<AgentChat> {
         let setting = self.compact_setting();
         let (sessions, _) = self.sessions();

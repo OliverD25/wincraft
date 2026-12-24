@@ -212,6 +212,7 @@ mod projects;
 mod quick_menu;
 mod refresh_cost;
 mod remark;
+mod same_frame;
 pub(in crate::plugins::fleet) mod screen;
 mod servers_keys;
 mod servers_tab;

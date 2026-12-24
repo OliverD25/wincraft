@@ -165,7 +165,7 @@ fn read_words(path: &Path, known: Option<Words>, length: u64) -> std::io::Result
 }
 
 /// One session in a terminal, as the deck lists it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Listed {
     pub terminal: Terminal,
     pub session: Session,
@@ -249,16 +249,18 @@ impl Terminals {
     }
 
     /// Reads the hook's files. A session the desktop app lists too is left
-    /// to the app: `in_app` are its sessions.
-    pub fn read(&self, folders: &[PathBuf], host: &dyn Host, in_app: &[Session]) {
+    /// to the app: `in_app` are its sessions. Whether it found something new.
+    pub fn read(&self, folders: &[PathBuf], host: &dyn Host, in_app: &[Session]) -> bool {
         let in_app: HashSet<&str> = in_app.iter().map(|s| s.cli_session_id.as_str()).collect();
         let before = self.all();
-        let now = live_in(host, folders, AGENT)
+        let now: Vec<Listed> = live_in(host, folders, AGENT)
             .into_iter()
             .filter(|terminal| !in_app.contains(terminal.session.as_str()))
             .map(|terminal| listed(terminal, &before))
             .collect();
+        let new = *before != now;
         *self.list.lock().unwrap_or_else(PoisonError::into_inner) = Arc::new(now);
+        new
     }
 
     pub fn running(&self) -> Vec<Running> {

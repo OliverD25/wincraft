@@ -25,6 +25,7 @@ use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest};
 use crate::ui::reveal::Reveal;
 use crate::ui::widgets::{focus, text};
 
+use super::again::Stands;
 use super::edges;
 use super::fade::Fade;
 use super::front;
@@ -50,7 +51,8 @@ use super::taskbar;
 use super::tray_home::{self, rules::hides};
 use super::{Handle, ID, MINI_KEY, ONLY_OPEN_KEY, RIGHT_KEY, STAY_ON_TOP_KEY};
 pub(super) use upkeep::{
-    build, commit, forget, front_every, keep_place, listed_where, mark_clock, next_frame,
+    build, commit, forget, front_every, keep_place, lines_are_old, listed_where, mark_clock,
+    next_frame,
 };
 use upkeep::{picked_chat, refresh, save};
 
@@ -149,6 +151,8 @@ pub(super) struct DeckUi {
     pub(super) closed: bool,
     pub(super) asked: Option<Instant>,
     pub(super) built: Option<Instant>,
+    /// What the list was built from while the window was hidden.
+    pub(super) hidden_built: Option<super::tray_home::Built>,
     pub chats: Vec<Chat>,
     pub(super) archived: Archived,
     pub(super) animate: bool,
@@ -376,6 +380,9 @@ impl PluginWindow for DeckWindow {
             state.quick.update.clone_from(&update);
             let tokens = Tokens::get(ui.ctx());
             reveal::find_and_place(&mut state, palette, &tokens);
+            if reveal::first_frame(ui.ctx(), &shared, &mut state) {
+                return;
+            }
             if tray_home::keep_style(&mut shared, state.window) {
                 reveal::covered_again(&mut state);
             }
@@ -413,6 +420,7 @@ impl PluginWindow for DeckWindow {
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());
             let maximized = maximize::is(state.window);
             let two_parts = state.page.shown;
+            let stands = Stands::of(&state);
             let mut clicked = None;
             let copy_asks = shared.copy_asks && !settings.mini;
             let mut chosen = None;
@@ -576,10 +584,13 @@ impl PluginWindow for DeckWindow {
                 ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
                 return;
             }
+            stands.draw_again(ui.ctx(), &state);
             let counts = Some((state.cache.waiting, state.news.count));
             tell_tray(&mut shared, &mut state, counts);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
-            let drawn = super::motion::take_drawn(ui.ctx());
+            // Minimised, it is drawn all the same, for nobody.
+            let minimised = unsafe { IsIconic(state.window as HWND) } != 0;
+            let drawn = super::motion::take_drawn(ui.ctx()) && !minimised;
             let idle_ms = super::measure::input_idle_ms();
             let next = next_frame(&state, &lines, now, drawn, idle_ms);
             ui.ctx().request_repaint_after(

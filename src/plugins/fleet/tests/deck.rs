@@ -10,6 +10,7 @@ use super::screen::{Painted, Screen};
 use super::*;
 use crate::core::config::ThemeChoice;
 use crate::core::ui_bridge::{self, Bridge, HostRequest};
+use crate::plugins::fleet::again::Stands;
 use crate::plugins::fleet::header::{self, Click};
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{self, DeckUi};
@@ -185,6 +186,7 @@ fn window_frame(
     let clock = window::mark_clock(state, settings.animate);
     let shares = std::sync::Arc::clone(&state.stats.rows);
     let menu_was_open = egui::Popup::is_any_open(ui.ctx());
+    let stands = Stands::of(state);
     let mut hit = None;
     egui::CentralPanel::default()
         .frame(egui::Frame::NONE.fill(tokens.window_bg))
@@ -239,5 +241,6 @@ fn window_frame(
     if !settings.mini && keys::right_part_asked(ui, state, menu_was_open) {
         hit = Some(Click::RightPart);
     }
+    stands.draw_again(ui.ctx(), state);
     hit.into_iter().for_each(|click| clicked.push(click));
 }

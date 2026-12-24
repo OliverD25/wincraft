@@ -21,6 +21,7 @@ pub(super) mod terminal;
 pub mod view;
 
 use std::collections::{BTreeSet, HashMap};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use deck_engine::agent::Last;
@@ -241,6 +242,12 @@ impl Deck {
                 (!view.chats.is_empty()).then(|| (server.clone(), view))
             })
             .collect()
+    }
+
+    /// How many answers the servers gave: another number, another `views`.
+    pub fn reads(&self) -> u64 {
+        let poller = self.poller.as_ref();
+        poller.map_or(0, |poller| poller.reads.load(Ordering::SeqCst))
     }
 
     pub fn views(&self) -> Vec<(String, HostView)> {

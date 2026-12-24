@@ -157,6 +157,7 @@ impl Fleet {
             state.projects = super::projects::Projects::default();
         }
         claude_windows::set_wanted(false);
+        engine().unwatched(false);
         engine().watch(&[]);
         claude_windows::publish(Vec::new());
     }
@@ -273,6 +274,10 @@ impl Fleet {
     }
 }
 
+mod unchanged;
+
+pub use unchanged::Built;
+
 /// The timer's work: while Fleet lives in the tray and its window is
 /// not shown, read the chats and the servers as the window would, and
 /// count what waits. The window, when it shows, does this itself.
@@ -282,21 +287,24 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
         state,
         || {
             claude_windows::set_wanted(true);
+            engine().unwatched(true);
             host::read_claude_chats();
         },
         |state, settings| {
             state.servers.tick(&settings.servers, Arc::new(|| {}));
             state.projects.tick(settings.projects, Arc::new(|| {}));
             state.servers.cold.set(settings.cold_ms());
-            let now = claude_sessions::now_ms();
-            reading::read(state, settings.cold_ms(), settings.only_open);
             // Hidden, the setting is the order, unless the window has a
             // change it did not send yet.
             if !state.favorites.changed {
                 state.favorites.list.clone_from(&settings.favorites);
                 super::favorites::sync_quick(state, &settings.favorites);
             }
-            window::build(state, settings, now);
+            unchanged::build_when_new(state, settings, |state| {
+                let now = claude_sessions::now_ms();
+                reading::read_hidden(state, settings.cold_ms(), settings.only_open);
+                window::build(state, settings, now);
+            });
             let lines = Arc::clone(&state.cache.lines);
             front::follow(state, &lines);
             (state.cache.waiting, state.news.count)

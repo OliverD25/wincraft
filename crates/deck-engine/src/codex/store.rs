@@ -1,6 +1,7 @@
 //! The session files of Codex, and the cache of what was read of them.
 
 use std::collections::{HashMap, HashSet};
+use std::fs::{DirEntry, Metadata};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -66,6 +67,20 @@ pub struct Published {
     pub chats: HashMap<String, Arc<Chat>>,
 }
 
+impl Published {
+    /// A chat that nothing new was read of is the same one in memory.
+    fn is_same(&self, other: &Published) -> bool {
+        let same = |id: &String, chat: &Arc<Chat>| {
+            let known = other.chats.get(id);
+            known.is_some_and(|known| Arc::ptr_eq(known, chat))
+        };
+        self.read == other.read
+            && self.known == other.known
+            && self.chats.len() == other.chats.len()
+            && self.chats.iter().all(|(id, chat)| same(id, chat))
+    }
+}
+
 struct Entry {
     path: PathBuf,
     size: (u64, u64),
@@ -74,6 +89,33 @@ struct Entry {
     /// Only the head is wanted: the session is no row.
     parked: bool,
     shown: Option<Arc<Chat>>,
+}
+
+/// While nobody looks at the deck, a session file that was not written for
+/// this long is looked at every `QUIET_EVERY`: the folder listing tells
+/// when it is written again, only late for a file that stays open.
+const QUIET_MS: u64 = 24 * 60 * 60 * 1000;
+const QUIET_EVERY: Duration = Duration::from_secs(30);
+
+/// A session file as it was looked at last.
+struct Look {
+    len: u64,
+    modified: u64,
+    /// What the folder listing said then.
+    listed: Option<(u64, u64)>,
+    /// The host's uptime.
+    at: Duration,
+}
+
+/// The files looked at, and what decides whether one is looked at again.
+#[derive(Default)]
+struct Looks {
+    known: HashMap<PathBuf, Look>,
+    /// Nobody looks at the deck: only these sessions, those in a terminal
+    /// now, are looked at each time however old they are.
+    rests: Option<HashSet<String>>,
+    now: u64,
+    uptime: Duration,
 }
 
 /// One session file.
@@ -95,6 +137,7 @@ pub struct Store {
     /// Chats asked for by id, read also when they are no row.
     asked: Mutex<HashSet<String>>,
     read_at: Mutex<Option<Duration>>,
+    looks: Mutex<Looks>,
 }
 
 fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -114,7 +157,44 @@ fn id_of(name: &str) -> Option<(&str, bool)> {
     valid_id(id).then_some((id, packed))
 }
 
-fn add(found: &mut HashMap<String, Found>, path: PathBuf, archived: bool) {
+fn size_of(meta: &Metadata) -> (u64, u64) {
+    let modified = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |time| time.as_millis() as u64);
+    (meta.len(), modified)
+}
+
+impl Looks {
+    /// The length of a file and when it was written; None when it is gone.
+    fn size(&mut self, id: &str, path: &Path, entry: &DirEntry) -> Option<(u64, u64)> {
+        let listed = entry.metadata().ok().as_ref().map(size_of);
+        let known = self.known.get(path).filter(|known| {
+            self.rests.as_ref().is_some_and(|live| !live.contains(id))
+                && known.listed == listed
+                && self.now.saturating_sub(known.modified) >= QUIET_MS
+                && self.uptime.saturating_sub(known.at) < QUIET_EVERY
+        });
+        if let Some(known) = known {
+            return Some((known.len, known.modified));
+        }
+        // Not the folder listing's numbers: on Windows they lag behind a file
+        // that is still open.
+        let (len, modified) = size_of(&std::fs::metadata(path).ok()?);
+        let look = Look {
+            len,
+            modified,
+            listed,
+            at: self.uptime,
+        };
+        self.known.insert(path.to_path_buf(), look);
+        Some((len, modified))
+    }
+}
+
+fn add(found: &mut HashMap<String, Found>, looks: &mut Looks, entry: &DirEntry, archived: bool) {
+    let path = entry.path();
     let Some((id, packed)) = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -123,21 +203,14 @@ fn add(found: &mut HashMap<String, Found>, path: PathBuf, archived: bool) {
     else {
         return;
     };
-    // Not the folder listing's numbers: on Windows they lag behind a file
-    // that is still open.
-    let Ok(meta) = std::fs::metadata(&path) else {
+    let Some((len, modified)) = looks.size(&id, &path, entry) else {
         return;
     };
-    let modified = meta
-        .modified()
-        .ok()
-        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |time| time.as_millis() as u64);
     let file = Found {
         path,
         packed,
         archived,
-        len: meta.len(),
+        len,
         modified,
     };
     let rank = |file: &Found| (!file.packed, !file.archived, file.modified);
@@ -147,7 +220,13 @@ fn add(found: &mut HashMap<String, Found>, path: PathBuf, archived: bool) {
     }
 }
 
-fn walk(folder: &Path, depth: usize, archived: bool, found: &mut HashMap<String, Found>) {
+fn walk(
+    folder: &Path,
+    depth: usize,
+    archived: bool,
+    found: &mut HashMap<String, Found>,
+    looks: &mut Looks,
+) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
@@ -156,14 +235,22 @@ fn walk(folder: &Path, depth: usize, archived: bool, found: &mut HashMap<String,
             continue;
         };
         if !kind.is_dir() {
-            add(found, entry.path(), archived);
+            add(found, looks, &entry, archived);
         } else if depth > 0 {
-            walk(&entry.path(), depth - 1, archived, found);
+            walk(&entry.path(), depth - 1, archived, found, looks);
         }
     }
 }
 
 impl Store {
+    /// When each file was looked at last.
+    #[cfg(test)]
+    pub(super) fn looks(&self) -> HashMap<PathBuf, Duration> {
+        let looks = lock(&self.looks);
+        let known = looks.known.iter();
+        known.map(|(path, look)| (path.clone(), look.at)).collect()
+    }
+
     pub fn published(&self) -> Arc<Published> {
         Arc::clone(&lock(&self.shown))
     }
@@ -179,14 +266,32 @@ impl Store {
     }
 
     /// One pass: finds the session files and reads what is new in those
-    /// that are rows or were asked for. `stop` ends it early, and then
-    /// nothing new is shown.
-    pub fn read(&self, home: &Path, host: &dyn Host, mut budget: u64, stop: &AtomicBool) {
+    /// that are rows or were asked for. With `rests` some looks are left out
+    /// (`Looks::rests`, `QUIET_MS`). `stop` ends it early, and then nothing
+    /// new is shown. Whether it found something new.
+    pub fn read(
+        &self,
+        home: &Path,
+        host: &dyn Host,
+        mut budget: u64,
+        rests: Option<HashSet<String>>,
+        stop: &AtomicBool,
+    ) -> bool {
         let mut work = lock(&self.work);
         let now = host.now_ms();
         let mut found = HashMap::new();
-        walk(&home.join(SESSIONS), DEPTH, false, &mut found);
-        walk(&home.join("archived_sessions"), 0, true, &mut found);
+        let mut looks = lock(&self.looks);
+        looks.rests = rests;
+        looks.now = now;
+        looks.uptime = host.uptime();
+        walk(&home.join(SESSIONS), DEPTH, false, &mut found, &mut looks);
+        let archive = home.join("archived_sessions");
+        walk(&archive, 0, true, &mut found, &mut looks);
+        let uptime = looks.uptime;
+        looks
+            .known
+            .retain(|_, look| uptime.saturating_sub(look.at) < 2 * QUIET_EVERY);
+        drop(looks);
         let asked = lock(&self.asked).clone();
         let mut wanted: Vec<(&String, &Found)> = found
             .iter()
@@ -201,7 +306,7 @@ impl Store {
         for (id, file) in wanted {
             if stop.load(Ordering::SeqCst) {
                 work.extend(old);
-                return;
+                return false;
             }
             let by_id = asked.contains(id);
             if rows >= LISTED_MOST && !by_id {
@@ -241,12 +346,14 @@ impl Store {
                 (id.clone(), Arc::clone(chat))
             })
             .collect();
-        *lock(&self.shown) = Arc::new(Published {
+        let now = Published {
             read: true,
             known: found.into_keys().collect(),
             chats,
-        });
+        };
+        let before = std::mem::replace(&mut *lock(&self.shown), Arc::new(now));
         *lock(&self.read_at) = Some(host.uptime());
+        !before.is_same(&self.published())
     }
 }
 

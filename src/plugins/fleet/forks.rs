@@ -62,6 +62,11 @@ pub fn path() -> PathBuf {
     renamed::file("forks")
 }
 
+/// No fork runs in a terminal, as far as the file says.
+pub fn none() -> bool {
+    load(&path()).is_empty()
+}
+
 /// The records in the file; none when it is missing or broken.
 pub fn load(path: &Path) -> Vec<Record> {
     let Ok(text) = std::fs::read_to_string(path) else {

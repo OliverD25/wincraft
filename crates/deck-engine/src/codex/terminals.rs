@@ -130,8 +130,8 @@ impl Terminals {
         Arc::clone(&lock(&self.list))
     }
 
-    /// Reads the hook's files.
-    pub fn read(&self, folders: &[PathBuf], host: &dyn Host) {
+    /// Reads the hook's files. Whether it found something new.
+    pub fn read(&self, folders: &[PathBuf], host: &dyn Host) -> bool {
         let now = live_in(host, folders, AGENT);
         let runs = |session: &str| now.iter().any(|known| known.session == session);
         let mut ended = lock(&self.ended);
@@ -139,7 +139,9 @@ impl Terminals {
             ended.insert(gone.session.clone(), host.now_ms());
         }
         ended.retain(|session, _| !runs(session));
+        let new = *self.all() != now;
         *lock(&self.list) = Arc::new(now);
+        new
     }
 
     /// Where the session runs; None when it is in no terminal now.

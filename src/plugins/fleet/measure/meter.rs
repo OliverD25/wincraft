@@ -285,6 +285,9 @@ impl Meter {
     }
 
     fn ends(self: &Arc<Self>, ctx: &egui::Context, output: &mut egui::FullOutput) {
+        if laid_out_again(ctx, output) {
+            return;
+        }
         let built = Instant::now();
         let Some(Now { began }) = self.inner().now.take() else {
             return;
@@ -367,6 +370,13 @@ impl Meter {
             }),
         }
     }
+}
+
+/// egui throws this layout away and makes another one for the same frame
+/// (`Context::request_discard`): only the last one is painted.
+fn laid_out_again(ctx: &egui::Context, output: &egui::FullOutput) -> bool {
+    let made = output.platform_output.num_completed_passes;
+    output.platform_output.requested_discard() && made < ctx.options(|o| o.max_passes.get())
 }
 
 /// The window came on screen with a list it had drawn already.

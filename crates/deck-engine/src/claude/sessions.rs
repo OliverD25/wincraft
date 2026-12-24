@@ -40,6 +40,19 @@ pub struct Session {
     pub lineage: Lineage,
 }
 
+impl Session {
+    /// The newest of its times: it moves whenever the chat is used.
+    pub fn moved_at(&self) -> u64 {
+        let times = [
+            self.last_activity,
+            self.last_turn_edge,
+            self.latest_user,
+            self.turn_open,
+        ];
+        times.into_iter().flatten().max().unwrap_or_default()
+    }
+}
+
 /// The fields of a session file this module reads. Everything else is
 /// skipped without being kept.
 #[derive(Deserialize)]
