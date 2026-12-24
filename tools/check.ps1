@@ -200,6 +200,8 @@ if ($Quick) {
         } else {
             Write-Host ("info  {0,-12} could not run test-map.ps1 (not a failure)" -f 'test-map')
         }
+        # Which app needs a release for the hook; a report too.
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'hook-check.ps1')
     }
 }
 

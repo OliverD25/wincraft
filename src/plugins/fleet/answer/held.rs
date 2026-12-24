@@ -21,7 +21,7 @@ impl Handle {
 
 impl Default for Handle {
     fn default() -> Handle {
-        Handle::new(Board::over(claude_hold::folders()))
+        Handle::new(Board::over(claude_hold::folders()).printing(claude_hold::printed))
     }
 }
 

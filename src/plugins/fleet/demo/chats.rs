@@ -333,5 +333,6 @@ pub fn question() -> Request {
         cwd: "C:\\code\\weather-api".to_string(),
         pid: 0,
         at: 0,
+        prints: true,
     }
 }

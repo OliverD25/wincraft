@@ -688,6 +688,16 @@ for WinCraft, 2026-12-22 for Fleet). A version is `first.middle.last`:
   take back a bad release, hide it and publish a fix with a higher number.
 - One release per finished feature. Small fixes wait for the next release,
   unless a fault stops people from using the app.
+- **A change in the hook needs a release of both apps.** One entry in Claude
+  Code's settings serves both, and it runs the exe of the app that was
+  connected first. On 2026-12-24 a fix went out with Fleet alone and did
+  nothing on a PC whose hook was WinCraft's. `tools\hook-check.ps1` names the
+  apps whose last release has an older hook; the full check runs it. Test such
+  a fix with the program the entry names, not only with the new exe.
+- The app that holds a question writes the text the hook prints
+  (`claude_hold::printed`), so a change in that text needs only the app with
+  the card, once both apps have a hook that says `prints` in its request
+  (Fleet 0.15.0, WinCraft 0.35.2).
 - WinCraft's number is `version` under `[package]` in `Cargo.toml`, its tag is
   `v<version>`. Fleet's number is `version` under `[package.metadata.fleet]`, its
   tag is `fleet-v<version>`.

@@ -22,6 +22,11 @@ fn hold_id(asks: &Asks, session: &str, pid: u32, now: u64) -> String {
     format!("{}-{pid}-{now}", safe_id(session))
 }
 
+/// The agents read one JSON object, or nothing.
+fn printable(text: &str) -> bool {
+    text.is_empty() || matches!(serde_json::from_str(text), Ok(Value::Object(_)))
+}
+
 impl Hook<'_> {
     /// One hold. Returns the text to print, if the user answered on the
     /// card.
@@ -52,6 +57,7 @@ impl Hook<'_> {
             cwd: event.folder.clone().unwrap_or_default(),
             pid,
             at: now,
+            prints: true,
         };
         hold::write_request(self.host, &folder, &request).ok()?;
         let mut secs = app.hold(&id);
@@ -62,12 +68,15 @@ impl Hook<'_> {
             let left = until.saturating_duration_since(Instant::now());
             let hold = left.min(Duration::from_secs(secs));
             match hold::wait(&folder, &id, hold, every, || app.holds()) {
-                Waited::Answered(reply) => {
+                Waited::Answered(taken) => {
                     // "Answer in the app": the agent asks there now.
-                    if !matches!(reply, Reply::Pass { .. }) {
+                    if !matches!(taken.reply, Reply::Pass { .. }) {
                         self.answered_here(&event.session, app);
                     }
-                    return self.agent.answer(asks, &reply, app.denied());
+                    return match taken.print.filter(|text| printable(text)) {
+                        Some(text) => (!text.is_empty()).then_some(text),
+                        None => self.agent.answer(asks, &taken.reply, app.denied()),
+                    };
                 }
                 Waited::Nobody => return None,
                 Waited::AppGone => secs = app.hold_again(&id),
@@ -91,6 +100,12 @@ impl Hook<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_object_or_nothing_is_printed() {
+        assert!(printable("") && printable(r#"{"a":1}"#));
+        assert!(!printable("[1]") && !printable("{") && !printable("yes"));
+    }
 
     #[test]
     fn the_id_is_the_tool_call_or_the_chat_process_and_time() {

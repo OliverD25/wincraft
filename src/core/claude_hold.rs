@@ -11,12 +11,15 @@
 
 use std::path::{Path, PathBuf};
 
+use deck_engine::agent::hook::Asks;
+use deck_engine::agent::Agent;
 use deck_engine::card::held::Asked;
 use deck_engine::claude::AGENT;
 
 pub use deck_engine::hold::*;
 
 use crate::core::agents::{self, Pc};
+use crate::core::app::app;
 use crate::core::claude_hook;
 use crate::core::claude_waits::{self, is_claude_app};
 
@@ -41,11 +44,22 @@ pub fn folders() -> Vec<PathBuf> {
 
 /// What a held request asks, in the words of the agent whose hook wrote it.
 pub fn asked(request: &Request, in_app: bool) -> Option<Asked> {
-    if request.agent() == AGENT {
-        return Asked::of(&**agents::claude(), request, in_app);
+    Asked::of(agent(request.agent())?, request, in_app)
+}
+
+/// What the hook prints for this reply (`held::Print`). The hook can be the
+/// other app's, of another version, so the app that holds the question
+/// decides the text.
+pub fn printed(name: &str, asks: &Asks, reply: &Reply) -> Option<String> {
+    let text = agent(name)?.answer(asks, reply, claude_hook::denied(app()));
+    Some(text.unwrap_or_default())
+}
+
+fn agent(name: &str) -> Option<&'static dyn Agent> {
+    if name == AGENT {
+        return Some(&**agents::claude());
     }
-    let agent = agents::engine().named(request.agent())?;
-    Asked::of(&**agent, request, in_app)
+    Some(&**agents::engine().named(name)?)
 }
 
 pub fn write_request(dir: &Path, request: &Request) -> Result<(), String> {

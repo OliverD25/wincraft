@@ -60,6 +60,14 @@ pub fn state_dirs() -> Vec<PathBuf> {
         .collect()
 }
 
+/// What the agent reads when the user denied it on the card of `app`.
+pub fn denied(app: &App) -> &'static str {
+    match app.only_plugin() {
+        Some(_) => DENIED_ALONE,
+        None => DENIED,
+    }
+}
+
 fn dir_of(app: &App) -> PathBuf {
     other_app::data_dir(app).join("claude-hook")
 }
@@ -119,10 +127,7 @@ impl hook::App for Running {
     }
 
     fn denied(&self) -> &str {
-        match self.holder {
-            Some((app, _)) if app.only_plugin().is_some() => DENIED_ALONE,
-            _ => DENIED,
-        }
+        self.holder.map_or(DENIED, |(app, _)| denied(app))
     }
 }
 

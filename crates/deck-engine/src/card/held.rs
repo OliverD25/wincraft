@@ -1,10 +1,11 @@
 //! The questions and approvals the app holds now: what the user picked so
 //! far, when each goes to the agent's app, and how it ended.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::approval::Approval;
 use super::form::{Done, Focus, Form, Key};
+use crate::agent::hook::Asks;
 use crate::agent::Agent;
 use crate::hold::{self, Release, Reply, Request, Sent};
 
@@ -96,6 +97,13 @@ pub struct Held {
     pub pid: u32,
     /// How it ended and when.
     pub end: Option<(End, u64)>,
+    /// What the hook was asked, for the text it prints.
+    asks: Asks,
+    /// The hook prints the text the app writes for it (`Request::prints`).
+    prints: bool,
+    /// How many answers of the card went to a hook of another app that is
+    /// too old to hand them on: the chat asks those questions again.
+    pub lost: usize,
 }
 
 impl Held {
@@ -118,6 +126,9 @@ impl Held {
             ends: now + hold_s * 1000,
             pid: request.pid,
             end: None,
+            asks: request.asks(),
+            prints: request.prints,
+            lost: 0,
         }
     }
 
@@ -176,6 +187,18 @@ impl Held {
         }
     }
 
+    /// Writes the reply for the hook that waits in `dir`; `own` says it is
+    /// this app's hook, which is never older than the app.
+    fn send(&mut self, dir: &Path, own: bool, reply: &Reply, print: Option<Print>) -> Sent {
+        let text = print.and_then(|print| print(&self.agent, &self.asks, reply));
+        let sent = hold::answer_with(dir, &self.id, reply, text.as_deref());
+        if let (Sent::Taken, Reply::Pass { given }, false, false) = (sent, reply, own, self.prints)
+        {
+            self.lost = given.len();
+        }
+        sent
+    }
+
     pub fn press(&mut self, press: Press) -> Done {
         match (&mut self.asked, press) {
             (_, Press::InApp) => Done::Reply(Reply::PASS),
@@ -209,6 +232,10 @@ pub fn countdown(place: &str, ends: u64, now: u64) -> String {
     format!("Goes to {place} in {}:{:02}", left / 60, left % 60)
 }
 
+/// The text a hook prints for this agent's question and the user's reply,
+/// empty for none. None when the agent is not known here.
+pub type Print = fn(&str, &Asks, &Reply) -> Option<String>;
+
 /// Every held question and approval.
 #[derive(Debug)]
 pub struct Board {
@@ -216,6 +243,7 @@ pub struct Board {
     /// The folders of the holds: this app's own hook's first, then those of
     /// other apps the hook may belong to.
     dirs: Vec<PathBuf>,
+    print: Option<Print>,
 }
 
 impl Board {
@@ -228,6 +256,15 @@ impl Board {
         Self {
             held: Vec::new(),
             dirs,
+            print: None,
+        }
+    }
+
+    /// The same board, which also writes what the hook prints.
+    pub fn printing(self, print: Print) -> Self {
+        Self {
+            print: Some(print),
+            ..self
         }
     }
 
@@ -287,12 +324,14 @@ impl Board {
             return None;
         };
         let dir = self.dir_of(id);
+        let own = self.dirs.first() == Some(&dir);
+        let print = self.print;
         let held = self.get_mut(id).filter(|held| held.end.is_none())?;
         let reply = match reply {
             Reply::Pass { .. } => held.pass(),
             reply => reply,
         };
-        let sent = hold::answer(&dir, id, &reply);
+        let sent = held.send(&dir, own, &reply, print);
         let end = match (sent, &reply) {
             (Sent::Failed, _) => {
                 log::warn!("Fleet: the answer to {id} could not be written");
@@ -317,6 +356,7 @@ impl Board {
         answered: impl Fn(&str, u64) -> bool,
     ) {
         let dirs = self.dirs.clone();
+        let print = self.print;
         for held in self.held.iter_mut().filter(|held| held.end.is_none()) {
             let end = if now >= held.ends {
                 End::TimedOut
@@ -326,8 +366,10 @@ impl Board {
             {
                 End::AnsweredInApp
             } else if now + BEFORE_END_MS >= held.ends && held.pass() != Reply::PASS {
-                let dir = hold::folder_of(&dirs, &held.id);
-                dir.map(|dir| hold::answer(dir, &held.id, &held.pass()));
+                if let Some(dir) = hold::folder_of(&dirs, &held.id) {
+                    let own = dirs.first() == Some(dir);
+                    held.send(dir, own, &held.pass(), print);
+                }
                 End::TimedOut
             } else {
                 continue;

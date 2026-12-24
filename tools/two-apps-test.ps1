@@ -208,14 +208,16 @@ function Start-Question([string]$App, [string]$Id) {
     Start-Copy $App '--claude-hook' (ConvertTo-Json $ask -Depth 8 -Compress)
 }
 
-# Answers a held question as the card does, and checks what Claude Code gets.
+# Answers a held question as the card does, and checks what Claude Code gets:
+# the text the app wrote for the hook, which can be the other app's.
 function Complete-Question($Run, [string]$Owner, [string]$Id) {
-    $reply = @{ reply = 'answers'; answers = @(, @("Which colour, $($Id)?", 'Blue')) }
+    $text = '{"hookSpecificOutput":{"writtenBy":"the app with the card"}}'
+    $reply = @{ reply = 'answers'; answers = @(, @("Which colour, $($Id)?", 'Blue')); print = $text }
     $folder = Get-Holds $Owner
     Assert (Test-Path "$folder\$Id.ask.json") "the question is not in $folder"
     [IO.File]::WriteAllText("$folder\$Id.reply.json", (ConvertTo-Json $reply -Depth 5 -Compress))
     $said = Get-Output $Run
-    Assert ($said -match '"Blue"' -and $said -match 'hookSpecificOutput') "the hook printed: $said"
+    Assert ("$said".Trim() -eq $text) "the hook printed: $said"
     Wait-Until 5 'the request to be taken away' { -not (Test-Path "$folder\$Id.ask.json") }
 }
 

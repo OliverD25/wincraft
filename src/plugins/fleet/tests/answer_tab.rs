@@ -94,7 +94,7 @@ fn the_row_unfolds_to_the_question_and_a_click_answers_it() {
     deck.click(painted.at("Red"));
     assert_eq!(end(&deck, "t1"), Some(End::Sent));
     assert_eq!(
-        claude_hold::take_reply(&dir, "t1"),
+        claude_hold::take_reply(&dir, "t1").map(|taken| taken.reply),
         Some(Reply::Answers {
             answers: vec![("Which colour?".into(), "Red".into())]
         })
@@ -124,7 +124,7 @@ fn ticks_need_send_and_typing_other_keeps_the_list_keys_off() {
     deck.click(painted.at("Send"));
     assert_eq!(end(&deck, "t2"), Some(End::Sent));
     assert_eq!(
-        claude_hold::take_reply(&dir, "t2"),
+        claude_hold::take_reply(&dir, "t2").map(|taken| taken.reply),
         Some(Reply::Answers {
             answers: vec![("Which colour?".into(), "Blue, k".into())]
         })
@@ -153,14 +153,20 @@ fn a_risky_approval_asks_allow_anyway_and_answer_in_the_app_passes() {
     assert!(painted.has("Allow anyway?"));
     deck.click(painted.at("Allow anyway?"));
     assert_eq!(end(&deck, "p1"), Some(End::Sent));
-    assert_eq!(claude_hold::take_reply(&dir, "p1"), Some(Reply::Allow));
+    assert_eq!(
+        claude_hold::take_reply(&dir, "p1").map(|taken| taken.reply),
+        Some(Reply::Allow)
+    );
 
     if IN_APP_BUTTON {
         let mut deck = held_deck(&dir, question("t3", false));
         let painted = deck.settle();
         deck.click(painted.at("Answer in the app"));
         assert_eq!(end(&deck, "t3"), Some(End::InApp));
-        assert_eq!(claude_hold::take_reply(&dir, "t3"), Some(Reply::PASS));
+        assert_eq!(
+            claude_hold::take_reply(&dir, "t3").map(|taken| taken.reply),
+            Some(Reply::PASS)
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

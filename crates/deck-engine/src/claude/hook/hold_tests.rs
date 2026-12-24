@@ -8,7 +8,7 @@ use super::super::{Claude, Places};
 use super::call;
 use super::table_tests::{run, scratch, Holding, Made};
 use crate::chats::Ask;
-use crate::hold::{self, answer, dir_in, Reply, Sent};
+use crate::hold::{self, answer, answer_with, dir_in, Reply, Sent};
 use crate::hook::{App, Hook};
 use crate::host::fake::Fake;
 
@@ -211,5 +211,26 @@ fn a_half_answered_question_goes_to_the_chat_and_still_waits() {
         crate::hook::state_path(&dir, "s-1").exists(),
         "the chat still asks, so its mark stays"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_apps_own_text_is_printed_and_a_broken_one_is_not() {
+    let dir = scratch("print");
+    let folder = dir_in(&dir);
+    let said = |reply: Reply, print: &str| {
+        let mut made = holds(|id| {
+            assert!(hold::read_request(&folder, id).unwrap().prints);
+            let sent = answer_with(&folder, id, &reply, Some(print));
+            assert_eq!(sent, Sent::Taken);
+            30
+        });
+        run(&dir, &[BASH], &mut made).remove(0)
+    };
+    let newer = r#"{"hookSpecificOutput":{"of":"a newer app"}}"#;
+    assert_eq!(said(Reply::Deny, newer).as_deref(), Some(newer));
+    assert_eq!(said(Reply::Allow, ""), None, "the app wants no text");
+    let own = said(Reply::Allow, "{ cut").unwrap();
+    assert!(own.contains(r#""behavior":"allow""#), "{own}");
     let _ = std::fs::remove_dir_all(&dir);
 }

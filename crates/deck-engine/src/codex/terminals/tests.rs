@@ -364,6 +364,7 @@ fn waiting_approval(made: &Made, session: &str, id: &str, pid: u32) {
         cwd: String::new(),
         pid,
         at: soon(),
+        prints: true,
     };
     write_request(&*made.host, &dir_in(&made.home.0), &request).unwrap();
 }

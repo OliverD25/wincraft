@@ -59,3 +59,37 @@ fn the_claude_app_is_no_other_agents_app() {
     assert!(!matches!(now.front, Front::AgentApp | Front::OtherChat));
     assert_eq!(now.shows, None);
 }
+
+/// The hook can be the other app's and older, so the app writes the text.
+#[test]
+fn the_app_writes_what_the_hook_prints() {
+    let question = Asks {
+        approval: false,
+        tool: "AskUserQuestion".into(),
+        id: None,
+        input: serde_json::from_str(r#"{"questions":[{"question":"A?"},{"question":"B?"}]}"#).ok(),
+    };
+    let given = vec![("A?".to_string(), "Yes".to_string())];
+    let text = printed(AGENT, &question, &Reply::Pass { given }).unwrap();
+    assert!(
+        text.contains(r#""questions":[{"question":"B?"}]"#),
+        "{text}"
+    );
+    assert!(text.contains("additionalContext"), "{text}");
+    let nothing = printed(AGENT, &question, &Reply::PASS);
+    assert_eq!(nothing.as_deref(), Some(""));
+
+    let approval = Asks {
+        approval: true,
+        ..question
+    };
+    for agent in [AGENT, "codex"] {
+        let text = printed(agent, &approval, &Reply::Deny).unwrap();
+        assert!(text.contains("from the WinCraft Chats card"), "{text}");
+        crate::core::app::tests::as_app(&crate::FLEET, || {
+            let text = printed(agent, &approval, &Reply::Deny).unwrap();
+            assert!(text.contains("from Fleet's card"), "{text}");
+        });
+    }
+    assert_eq!(printed("not known", &approval, &Reply::Allow), None);
+}

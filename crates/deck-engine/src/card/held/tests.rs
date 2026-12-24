@@ -74,6 +74,7 @@ fn question_request(id: &str) -> Request {
         cwd: String::new(),
         pid: 1,
         at: 0,
+        prints: false,
     }
 }
 
@@ -135,7 +136,7 @@ fn the_first_answer_wins_and_the_card_and_tab_agree() {
     let done = board.get_mut("t1").unwrap().press(Press::Option(0));
     assert_eq!(board.finish("t1", done, 2000), Some(End::Sent));
     assert_eq!(
-        hold::take_reply(&dir, "t1"),
+        hold::take_reply(&dir, "t1").map(|taken| taken.reply),
         Some(Reply::Answers {
             answers: vec![("Go?".into(), "Yes".into())]
         })
@@ -156,7 +157,10 @@ fn answer_in_the_app_passes_and_a_late_answer_says_so() {
     let mut board = board_with(&dir, &question_request("t2"));
     let done = board.get_mut("t2").unwrap().press(Press::InApp);
     assert_eq!(board.finish("t2", done, 2000), Some(End::InApp));
-    assert_eq!(hold::take_reply(&dir, "t2"), Some(Reply::PASS));
+    assert_eq!(
+        hold::take_reply(&dir, "t2").map(|taken| taken.reply),
+        Some(Reply::PASS)
+    );
 
     let mut board = board_with(&dir, &question_request("t3"));
     hold::finish(&dir, "t3");
@@ -272,11 +276,17 @@ fn answers_given_before_the_chat_takes_over_are_kept() {
     let mut board = half_done(&dir, "g1");
     let done = board.get_mut("g1").unwrap().press(Press::InApp);
     assert_eq!(board.finish("g1", done, 2000), Some(End::InApp));
-    assert_eq!(hold::take_reply(&dir, "g1"), given(&TWO));
+    assert_eq!(
+        hold::take_reply(&dir, "g1").map(|taken| taken.reply),
+        given(&TWO)
+    );
     let mut board = half_done(&dir, "g2");
     let end = board.finish("g2", Done::Reply(Reply::PASS), 2000);
     assert_eq!(end, Some(End::InApp));
-    assert_eq!(hold::take_reply(&dir, "g2"), given(&TWO));
+    assert_eq!(
+        hold::take_reply(&dir, "g2").map(|taken| taken.reply),
+        given(&TWO)
+    );
 
     // The question that shows is always asked in the chat: after Back, and
     // with a pick that was not sent yet.
@@ -285,14 +295,20 @@ fn answers_given_before_the_chat_takes_over_are_kept() {
     held.press(Press::Back);
     held.press(Press::Back);
     board.finish("g3", Done::Reply(Reply::PASS), 2000);
-    assert_eq!(hold::take_reply(&dir, "g3"), given(&TWO[1..]));
+    assert_eq!(
+        hold::take_reply(&dir, "g3").map(|taken| taken.reply),
+        given(&TWO[1..])
+    );
     let mut board = half_done(&dir, "g4");
     let held = board.get_mut("g4").unwrap();
     held.press(Press::Option(0));
     held.press(Press::Option(0));
     board.finish("g4", Done::Reply(Reply::PASS), 2000);
     let three = [TWO[0], TWO[1], ("Three?", "Yes")];
-    assert_eq!(hold::take_reply(&dir, "g4"), given(&three));
+    assert_eq!(
+        hold::take_reply(&dir, "g4").map(|taken| taken.reply),
+        given(&three)
+    );
 
     // Own words among the given answers.
     let mut board = half_done(&dir, "g5");
@@ -304,7 +320,10 @@ fn answers_given_before_the_chat_takes_over_are_kept() {
     held.key(Key::Enter);
     board.finish("g5", Done::Reply(Reply::PASS), 2000);
     let three = [TWO[0], TWO[1], ("Three?", "Blue, please")];
-    assert_eq!(hold::take_reply(&dir, "g5"), given(&three));
+    assert_eq!(
+        hold::take_reply(&dir, "g5").map(|taken| taken.reply),
+        given(&three)
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -317,17 +336,73 @@ fn answers_given_go_to_the_hook_before_its_time_runs_out() {
     assert!(board.newest().is_some());
     board.tick(ends - BEFORE_END_MS, |_| true, |_, _| false);
     assert_eq!(board.get("t7").unwrap().end.unwrap().0, End::TimedOut);
-    assert_eq!(hold::take_reply(&dir, "t7"), given(&TWO));
+    assert_eq!(
+        hold::take_reply(&dir, "t7").map(|taken| taken.reply),
+        given(&TWO)
+    );
 
     // With nothing answered the user has the whole time.
     let mut board = board_with(&dir, &question_request("t8"));
     board.tick(ends - 1, |_| true, |_, _| false);
     assert!(board.newest().is_some());
-    assert_eq!(hold::take_reply(&dir, "t8"), None);
+    assert_eq!(hold::take_reply(&dir, "t8").map(|taken| taken.reply), None);
     // Answered in the app meanwhile: nothing is written any more.
     let mut board = half_done(&dir, "t9");
     board.tick(ends - 1, |_| true, |_, _| true);
     assert_eq!(board.get("t9").unwrap().end.unwrap().0, End::AnsweredInApp);
-    assert_eq!(hold::take_reply(&dir, "t9"), None);
+    assert_eq!(hold::take_reply(&dir, "t9").map(|taken| taken.reply), None);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The hook is the exe of the app that connected first, so a newer app
+/// writes the text for it. One too old to print it loses the answers of a
+/// half answered card, and the user is told.
+#[test]
+fn an_old_hook_of_another_app_loses_the_given_answers_and_a_new_one_prints_them() {
+    fn print(agent: &str, asks: &Asks, reply: &Reply) -> Option<String> {
+        let Reply::Pass { given } = reply else {
+            return None;
+        };
+        let input = serde_json::to_string(asks.input.as_ref()?).ok()?;
+        Some(format!("{agent} {input} {}", given.len()))
+    }
+    let (own, other) = (scratch("own"), scratch("other"));
+    let half = |dir: &Path, id: &str, prints: bool| {
+        let mut request = question_request(id);
+        request.tool_input = json!(["One?", "Two?", "Three?"]);
+        request.prints = prints;
+        let held = board_with(dir, &request).held.pop().unwrap();
+        let mut board = Board::over(vec![own.clone(), other.clone()]).printing(print);
+        board.add(held);
+        let held = board.get_mut(id).unwrap();
+        held.press(Press::Option(0));
+        held.press(Press::Option(1));
+        board
+    };
+    let pass = || Done::Reply(Reply::PASS);
+    for (dir, id, prints, lost) in [
+        (&other, "o1", false, 2),
+        (&other, "o2", true, 0),
+        (&own, "o3", false, 0),
+    ] {
+        let mut board = half(dir, id, prints);
+        board.finish(id, pass(), 2000);
+        assert_eq!(board.get(id).unwrap().lost, lost, "{id}");
+        let taken = hold::take_reply(dir, id).unwrap();
+        assert_eq!(Some(taken.reply), given(&TWO));
+        let text = format!(r#"{BARE_AGENT} ["One?","Two?","Three?"] 2"#);
+        assert_eq!(taken.print, Some(text));
+    }
+    // The time ran out, and an answer that came too late.
+    let mut board = half(&other, "o4", false);
+    let ends = board.get("o4").unwrap().ends;
+    board.tick(ends - 1, |_| true, |_, _| false);
+    assert_eq!(board.get("o4").unwrap().lost, 2);
+    let mut board = half(&other, "o5", false);
+    std::fs::remove_file(hold::ask_path(&other, "o5")).unwrap();
+    board.finish("o5", pass(), 2000);
+    assert_eq!(board.get("o5").unwrap().lost, 0);
+    for dir in [own, other] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

@@ -12,7 +12,7 @@ use crate::core::agents::{self, engine};
 use crate::core::app::{app, Name};
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::notice::listen::{Heard, Listener};
-use crate::core::{clock, host, instance, processes};
+use crate::core::{clock, host, instance, other_app, processes};
 
 use super::super::answer::card::{Hit, View};
 use super::super::answer::form::{from_char, from_vk, Done, Key, VK_ESCAPE};
@@ -45,6 +45,30 @@ fn chat_of(request: &Request) -> (String, Option<String>) {
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_default();
     (folder, None)
+}
+
+/// Says that the other app's hook was too old to hand on answers given on
+/// the card, and what to do.
+fn tell_lost(answers: usize) {
+    let other = other_app::others().next();
+    if let Some(other) = other.filter(|_| answers > 0) {
+        log::warn!(
+            "Fleet: {}'s hook is too old for {answers} answers",
+            other.name
+        );
+        host::notify(app().list_name, &lost_words(answers, other.name));
+    }
+}
+
+/// "may": the oldest version that hands them on does not say so.
+pub(super) fn lost_words(answers: usize, other: &str) -> String {
+    let answers = match answers {
+        1 => "the answer".to_string(),
+        many => format!("the {many} answers"),
+    };
+    format!(
+        "The chat may ask again for {answers} you gave on the card. {other} passes them on, and it is an older version. Update {other}."
+    )
 }
 
 impl Fleet {
@@ -129,6 +153,9 @@ impl Fleet {
             claude_hold::desk().answered_since(session, since)
         });
         let holding = board.open().next().is_some();
+        for held in &mut board.held {
+            tell_lost(std::mem::take(&mut held.lost));
+        }
         for held in &board.held {
             let Some((end, at)) = held.end else {
                 continue;

@@ -15,8 +15,11 @@
 //!    the hook sees that it is gone (`wait`) and asks another app of ours
 //!    (`hook::App::hold_again`), or lets the agent ask.
 //!
-//! During an update the hook and the app can be of two versions, so these
-//! files and names must not change.
+//! The hook and the app can be of two versions: during an update, and for
+//! months when the hook is the exe of another app of ours. So these files
+//! and names must not change, and the app writes what the hook prints
+//! (`answer_with`): a change in it then needs no newer hook. A new kind of
+//! answer is a new text to print, never a new `Reply`.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -24,6 +27,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::agent::hook::Asks;
 use crate::chats::BARE_AGENT;
 use crate::files::strip_bom;
 use crate::host::Host;
@@ -60,6 +64,10 @@ pub struct Request {
     pub pid: u32,
     /// When the hook wrote it, in Unix ms.
     pub at: u64,
+    /// The hook prints the text the app writes for it. Not in the requests
+    /// of a hook older than Fleet 0.15 and WinCraft 0.35.2.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub prints: bool,
 }
 
 impl Request {
@@ -68,6 +76,16 @@ impl Request {
         match self.asks.as_str() {
             "" => BARE_AGENT,
             name => name,
+        }
+    }
+
+    /// The question as the hook had it. Its input's keys are sorted here.
+    pub fn asks(&self) -> Asks {
+        Asks {
+            approval: self.approval,
+            tool: self.tool_name.clone(),
+            id: Some(self.id.clone()),
+            input: serde_json::from_value(self.tool_input.clone()).ok(),
         }
     }
 }
@@ -96,6 +114,26 @@ pub enum Reply {
 impl Reply {
     /// The agent asks everything itself.
     pub const PASS: Reply = Reply::Pass { given: Vec::new() };
+}
+
+/// The file with the reply, as the app writes it.
+#[derive(Serialize)]
+struct Written<'a> {
+    #[serde(flatten)]
+    reply: &'a Reply,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    print: Option<&'a str>,
+}
+
+/// The reply, as the hook reads it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct Taken {
+    #[serde(flatten)]
+    pub reply: Reply,
+    /// The text the hook prints for the agent, empty for none. None from an
+    /// app too old to write it: the hook makes the text itself.
+    #[serde(default)]
+    pub print: Option<String>,
 }
 
 /// What became of an answer the app wrote.
@@ -172,10 +210,15 @@ pub fn approval_waits(host: &dyn Host, dir: &Path, session: &str) -> bool {
 /// The app's side: writes the user's answer, once. The hook takes it
 /// within a moment, or has stopped waiting.
 pub fn answer(dir: &Path, id: &str, reply: &Reply) -> Sent {
+    answer_with(dir, id, reply, None)
+}
+
+/// The same with the text the hook prints for the agent.
+pub fn answer_with(dir: &Path, id: &str, reply: &Reply, print: Option<&str>) -> Sent {
     if !waiting(dir, id) {
         return Sent::TooLate;
     }
-    let Ok(text) = serde_json::to_string(reply) else {
+    let Ok(text) = serde_json::to_string(&Written { reply, print }) else {
         return Sent::Failed;
     };
     let path = reply_path(dir, id);
@@ -205,7 +248,7 @@ pub fn answer(dir: &Path, id: &str, reply: &Reply) -> Sent {
 
 /// The hook's side: takes the reply if there is one. The rename is the
 /// moment it is taken.
-pub fn take_reply(dir: &Path, id: &str) -> Option<Reply> {
+pub fn take_reply(dir: &Path, id: &str) -> Option<Taken> {
     let taken = taken_path(dir, id);
     std::fs::rename(reply_path(dir, id), &taken).ok()?;
     let text = std::fs::read_to_string(&taken).ok();
@@ -216,7 +259,7 @@ pub fn take_reply(dir: &Path, id: &str) -> Option<Reply> {
 /// How the hook's wait ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Waited {
-    Answered(Reply),
+    Answered(Taken),
     /// Nobody answered in time.
     Nobody,
     /// The app that held the request is gone. The request is still there,
@@ -239,9 +282,9 @@ pub fn wait(
         // Asked before the reply is looked for: an app that ends writes its
         // last reply first.
         let gone = !holds();
-        if let Some(reply) = take_reply(dir, id) {
+        if let Some(taken) = take_reply(dir, id) {
             finish(dir, id);
-            return Waited::Answered(reply);
+            return Waited::Answered(taken);
         }
         if start.elapsed() >= hold || !waiting(dir, id) {
             break;

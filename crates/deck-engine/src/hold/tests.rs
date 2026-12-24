@@ -25,7 +25,12 @@ fn request(id: &str) -> Request {
         cwd: "/a".to_string(),
         pid: 7,
         at: 1000,
+        prints: false,
     }
+}
+
+fn taken(reply: Reply) -> Taken {
+    Taken { reply, print: None }
 }
 
 #[test]
@@ -48,8 +53,15 @@ fn the_first_answer_wins_and_the_hook_takes_it_once() {
     };
     assert_eq!(answer(&dir, "t1", &answers), Sent::Taken);
     assert_eq!(answer(&dir, "t1", &Reply::PASS), Sent::Already);
-    assert_eq!(take_reply(&dir, "t1"), Some(answers));
-    assert_eq!(take_reply(&dir, "t1"), None, "taken once");
+    assert_eq!(
+        take_reply(&dir, "t1").map(|taken| taken.reply),
+        Some(answers)
+    );
+    assert_eq!(
+        take_reply(&dir, "t1").map(|taken| taken.reply),
+        None,
+        "taken once"
+    );
     finish(&dir, "t1");
     assert!(!waiting(&dir, "t1"));
     let _ = std::fs::remove_dir_all(&dir);
@@ -95,7 +107,7 @@ fn the_hook_waits_up_to_the_hold_and_then_gives_up_quietly() {
         Duration::from_millis(10),
         || true,
     );
-    assert_eq!(got, Waited::Answered(Reply::Deny));
+    assert_eq!(got, Waited::Answered(taken(Reply::Deny)));
     assert_eq!(writer.join().unwrap(), Sent::Taken);
     assert!(!waiting(&dir, "t3"));
     assert!(!reply_path(&dir, "t3").exists());
@@ -119,7 +131,7 @@ fn a_hook_whose_app_is_gone_stops_waiting_at_once_and_keeps_the_request() {
     // The answer of an app that ended right after it counts.
     assert_eq!(answer(&dir, "t4", &Reply::Allow), Sent::Taken);
     let got = wait(&dir, "t4", Duration::from_secs(60), look, || false);
-    assert_eq!(got, Waited::Answered(Reply::Allow));
+    assert_eq!(got, Waited::Answered(taken(Reply::Allow)));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -195,4 +207,59 @@ fn an_old_hook_and_an_old_app_read_a_pass_with_answers() {
     assert_eq!(serde_json::from_str::<Reply>(&text).unwrap(), given);
     let plain: Reply = serde_json::from_str(r#"{"reply":"pass"}"#).unwrap();
     assert_eq!(plain, Reply::PASS);
+}
+
+/// The app writes what the hook prints. A hook from before that reads the
+/// reply past it, and a new hook does without it.
+#[test]
+fn a_reply_carries_the_text_the_hook_prints() {
+    let dir = scratch("print");
+    let send = |id: &str, reply: &Reply, print: Option<&str>| {
+        write_request(&dir, &request(id)).unwrap();
+        assert_eq!(answer_with(&dir, id, reply, print), Sent::Taken);
+        std::fs::read_to_string(reply_path(&dir, id)).unwrap()
+    };
+    #[derive(Debug, PartialEq, Deserialize)]
+    #[serde(tag = "reply", rename_all = "snake_case")]
+    enum Old {
+        Answers { answers: Vec<(String, String)> },
+        Allow,
+        Deny,
+        Pass,
+    }
+    let one = || vec![("Go?".to_string(), "Yes".to_string())];
+    let replies = [
+        (
+            Reply::Answers { answers: one() },
+            Old::Answers { answers: one() },
+        ),
+        (Reply::Allow, Old::Allow),
+        (Reply::Deny, Old::Deny),
+        (Reply::Pass { given: one() }, Old::Pass),
+    ];
+    for (at, (reply, old)) in replies.into_iter().enumerate() {
+        let id = format!("p{at}");
+        let text = send(&id, &reply, Some(r#"{"a":1}"#));
+        assert_eq!(serde_json::from_str::<Old>(&text).unwrap(), old);
+        let print = Some(r#"{"a":1}"#.to_string());
+        assert_eq!(take_reply(&dir, &id), Some(Taken { reply, print }));
+    }
+    let text = send("p9", &Reply::Allow, None);
+    assert_eq!(text, r#"{"reply":"allow"}"#, "as before");
+    assert_eq!(take_reply(&dir, "p9"), Some(taken(Reply::Allow)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_new_hook_says_that_it_prints_the_apps_text() {
+    let dir = scratch("prints");
+    let new = Request {
+        prints: true,
+        ..request("n1")
+    };
+    write_request(&dir, &new).unwrap();
+    let text = std::fs::read_to_string(ask_path(&dir, "n1")).unwrap();
+    assert!(text.ends_with(r#""at":1000,"prints":true}"#), "{text}");
+    assert_eq!(read_request(&dir, "n1"), Some(new));
+    let _ = std::fs::remove_dir_all(&dir);
 }

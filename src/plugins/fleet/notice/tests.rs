@@ -416,3 +416,10 @@ fn a_deck_that_stopped_holds_no_question() {
     let asked = claude_hold::agree(0, claude_hold::Front::Other, false, true, false);
     assert_eq!((asked, claude_hold::reply_code(asked)), (0, 1), "no hold");
 }
+
+#[test]
+fn the_user_hears_which_app_to_update_for_lost_answers() {
+    let words = held_side::lost_words(2, "WinCraft");
+    assert_eq!(words, "The chat may ask again for the 2 answers you gave on the card. WinCraft passes them on, and it is an older version. Update WinCraft.");
+    assert!(held_side::lost_words(1, "Fleet").contains("for the answer you gave"));
+}
