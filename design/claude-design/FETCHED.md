@@ -522,3 +522,10 @@ Stage D9, step 8. Version `1797949672-2e15` of the artifact:
   is gone. The drawings did not change.
 - Here also: the scripts `make_fleet_*.py` and the folders `fleet-icon` and `fleet-icon-2`.
 - Entries above this one keep the old names: they are records.
+
+## 2026-12-24 (Update all)
+
+Version `1798124392-7b05` of the artifact:
+- `Update Available Options.dc.html`: new drawing 1b·both, the row for both apps. The copy here was older
+  than the live page, so it also takes over the live changes (row height, texts of the update check).
+- `About Updates.dc.html`: two new steps of the update panel for "Update all".
