@@ -10,15 +10,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| - | Nothing is ready now | - | - |
+| [122](#t122) | Update both apps, then try `Ctrl+L`, the Notion link and File Explorer | test | about 6 min |
+| [121](#t121) | Your answers stay when you go from the card to the chat (steps 13 to 15) | test | about 3 min |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
-| [121](#t121) | Try Fleet 0.14.2: steps 14 and 15 are left | a WinCraft version with the answer fix |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [122](#t122) | Try the next Fleet: `Ctrl+L`, and the Notion link at the top | the next Fleet version |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -26,9 +25,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Wait: deploy a WinCraft version with the answer fix. Checked 2026-12-24: only steps 14 and 15 are left.
+- **State:** Ready to test, after steps 1 and 2 of task 122. Checked 2026-12-24: only steps 13 to 15 are left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part E, step 14
+- **Next:** Part E, step 13
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
@@ -66,7 +65,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part E. Your answers stay when you go from the card to the chat**
 
-- [x] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
+First update both apps: steps 1 and 2 of task 122. With the old WinCraft the answers still get lost.
+
+- [ ] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
    Then click into another program at once and leave the mouse there. You see: after some seconds, Fleet's card with **1 of 4**.
 - [ ] 14. Answer two questions on the card, then click **Answer in the app**. You see: the chat asks only the two
    open questions. Answer them. You see: Claude lists all 4 answers, the two from the card too.
@@ -81,7 +82,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **Why:** the last open points of roadmap stage D13 'More in one view' need these tests: the Notion link and a sub-session added with one click.
 - **Why part E:** on 2026-12-24 you answered two questions on the card, went to the chat, and it asked all of them again. 0.14.1 fixes this. The fix was tested with Claude Code, but nobody has seen it in the Claude app yet.
-- **Found 2026-12-24:** you reported step 14 as wrong: the chat asked all 4 questions again. The question hook in the Claude settings runs `wincraft.exe` 0.35.1, which does not have the fix; only Fleet 0.14.2 has it. So step 15 needs a new try too, and its tick was taken away.
+- **Found 2026-12-24:** you reported step 14 as wrong: the chat asked all 4 questions again. The question hook in the Claude settings runs `wincraft.exe` 0.35.1, which does not have the fix; only Fleet 0.14.2 has it. So step 15 needs a new try too, and its tick was taken away. WinCraft 0.35.2 and Fleet 0.15.0 have the fix; step 13 starts the test again.
 
 </details>
 
@@ -136,29 +137,33 @@ wrong.
 </details>
 
 <a id="t122"></a>
-### 122. Try the next Fleet: Ctrl+L, and the Notion link at the top (about 3 minutes)
+### 122. Update both apps, then try Ctrl+L, the Notion link and File Explorer (about 6 minutes)
 
-- **State:** Wait: deploy the next Fleet version with a feature. Checked 2026-12-24: `Ctrl+L` is built, not released.
-- **You do:** switch the list between one and two lines for each chat with the keyboard, then look for the Notion link and the branch name.
+- **State:** Ready to test. Checked 2026-12-24: WinCraft 0.35.2 and Fleet 0.15.0 are public. Both need the update.
+- **You do:** update WinCraft and Fleet, then try the new key, the Notion link, the branch name and a click on File Explorer in the taskbar.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Win+Alt+X` to open Fleet, then press `Ctrl+L`. You see: each chat takes one line. If it was one line before, it now takes two.
-- [ ] 2. Press `Ctrl+L` again. You see: the list is as it was before.
-- [ ] 3. Click the gear, put the mouse on **View**. You see: "Ctrl+L" in grey at the right of **One line for each chat**.
-- [ ] 4. Click a WinCraft chat and press `Ctrl+1`. You see: the Notion link at the top, in the line with the branch name. Click it. You see: the project's Notion desk in your browser.
-- [ ] 5. Click the chat "WinCraft-Fleet (fork) - Tasks&Design". You see: its branch is `work/design/fleet-constitution`.
+- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again as 0.35.2.
+- [ ] 2. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet starts again as 0.15.0.
+- [ ] 3. Press `Win+Alt+X` to open Fleet, then press `Ctrl+L`. You see: each chat takes one line. If it was one line before, it now takes two.
+- [ ] 4. Press `Ctrl+L` again. You see: the list is as it was before.
+- [ ] 5. Click the gear, put the mouse on **View**. You see: "Ctrl+L" in grey at the right of **One line for each chat**.
+- [ ] 6. Click a WinCraft chat and press `Ctrl+1`. You see: **Notion: Open the desk** at the top, in the line with the branch name. Click it. You see: the project's Notion desk in your browser.
+- [ ] 7. Click the chat "WinCraft-Fleet (fork) - Tasks&Design". You see: its branch is `work/design/fleet-constitution`.
+- [ ] 8. Open two File Explorer windows. Click the File Explorer icon in the taskbar about five times, with a short pause after each click. You see: WindowDeck shows the Explorer windows every time. Close it with `Esc`.
 
 **Report:** tell this chat "122 done", or which step looked wrong.
 
-**Done when:** all 5 steps look right.
+**Done when:** all 8 steps look right.
 
 <details><summary>Background</summary>
 
 - **Why:** you asked for a hotkey for this switch. You chose `Ctrl+L`, only while you are in Fleet, shown in the **View** menu, and no keys for the other rows (2026-12-24).
-- **Steps 4 and 5:** you did not find the Notion link at the bottom of the page **Stats** and chose to move it to the top. Your screenshot also showed an old branch name (2026-12-24).
+- **Steps 6 and 7:** you did not find the Notion link at the bottom of the page **Stats** and chose to move it to the top. Your screenshot also showed an old branch name (2026-12-24).
+- **Step 8:** you reported that a left click on File Explorer in the taskbar sometimes opened nothing.
 
 </details>
 
