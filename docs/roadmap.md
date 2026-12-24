@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A1: Agent door (Agent-first); D11: One chat app and D13: More in one view (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
+Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app and D13: More in one view (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
 Updated: 2026-12-24
@@ -20,107 +20,9 @@ None. `/roadmap-plan-next-goal` makes one.
 
 # Track 1: Agent-first
 
-## Stage A1: Agent door
-
-Status: current (planned 2026-12-15)
-Size: L
-Goal: an agent changes any setting, hotkey or plugin and runs any command of the running WinCraft from a terminal, with no restart and a JSON answer.
-Scope:
-- a command door into the running WinCraft (a new WM_COPYDATA code, as the Claude hooks already use) with JSON replies
-- `wincraft describe`, `cmd list`, `cmd run <name>`, `setting get/set`, `hotkey set`, `plugin on/off`, with `--dry-run` on every change
-- stable names and a risk level on plugin commands and setting fields, so those declarations are the command registry (Principle 3: plugins declare, the host gives the doors)
-- an audit log file of every change made through the door
-- a test that fails when a command or setting has no door
-Done when:
-- `wincraft hotkey set bitwarden.search Win+Alt+Q` works on the running WinCraft and answers in JSON
-- every palette command and setting field is reachable by `cmd run` / `setting set`, checked by a test
-- `wincraft describe` lists every command with its risk level
-- each change through the door writes one audit line
-Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](roadmap/stage-A1.md), queue [agents-tasks-queue.md](agents-tasks-queue.md)
-
-## Stage Q1: Letters in Quick access
-
-Status: done 2026-12-17 (released in 0.20.186, compact layout and the Win+Alt+` pin key in 0.24.0; the creator passed test task 93, parts A-F, on 0.24.0). Planned 2026-12-16 on the creator's word, after F1 was done; design approved 2026-12-16, "Quick Access Letters" page. The creator also chose: after `` Win+` ``, **Add this window** moves to `Shift+A` and **Unpin this window** to `Shift+U`, so all 26 letters are places
-Size: M
-Goal: besides 1 to 0, Quick access has 26 letter places, so `` Win+` `` and `C` jumps to the window or chat you gave the letter C.
-Scope:
-- letter places A to Z after the digits; digits stay as they are, and favorites (F1) still take the digits
-- **Re-pin the window I was in** moves from `R` to `Shift+R`, shown in the key hints
-- a letter is given by a **Put at letter** submenu (on a Quick access card, and in ClaudeDeck next to **Give a Quick access number**), or by pressing the letter in **Pin this window…**
-- agent-first: the pin commands take a letter too
-Done when:
-- [x] `` Win+` `` and a letter jumps to the window or chat that holds it (proof: task 93 on 0.24.0)
-- [x] a letter can be given from both menus and from **Pin this window…** (proof: task 93 on 0.24.0)
-- [x] `Shift+R` re-pins, and `R` is a letter place (proof: task 93 on 0.24.0)
-Links:
-
-## Stage M1: ClaudeDeck: monitors, focus frame, answer card time
-
-Status: done 2026-12-17 (released in 0.20.187 and 0.21.0; the creator passed test task 94, parts A-D, on 0.21.0). Added 2026-12-17 on the creator's word; widened the same day with the focus frame and the answer card time
-Size: S
-Goal: `Win+Shift+←` / `Win+Shift+→` moves ClaudeDeck to the next monitor, to the place it was last left there, not full screen.
-Scope:
-- ClaudeDeck remembers its place per monitor, and the places survive a restart
-- the first time on a monitor: the same distance to the same edges as on the monitor it came from
-- the size stays; it shrinks only when the target monitor is too small, and never grows
-- works in mini mode and with "Live in the tray"; if Windows ignores the keys for ClaudeDeck, ClaudeDeck takes them while it has the keyboard
-- a thin accent-coloured frame around ClaudeDeck while it has the keyboard, the normal grey border when it does not, in mini mode too
-- the answer card can be held until the user answers or closes it ("Hold until I answer"), next to the seconds setting; agents can set it
-Done when:
-- [x] `Win+Shift+→` and `Win+Shift+←` move ClaudeDeck to the next monitor, to its last place there (proof: task 94 part A passed on 0.21.0)
-- [x] after a restart, the per-monitor places are still used (proof: test `spots_are_kept_per_monitor_and_survive_a_restart` in src/plugins/claude_deck/monitors/tests.rs; task 94 ran across the 0.20.187 → 0.21.0 update)
-- [x] the accent frame shows only while ClaudeDeck has the keyboard (proof: task 94 on 0.21.0)
-- [x] with "Hold until I answer" on, a question stays on the card until it is answered or closed (proof: task 94 on 0.21.0)
-Links:
-
-## Stage S1: Settings search
-
-Status: done 2026-12-17 (released in 0.22.0; the creator passed test task 95, parts A-C). Added 2026-12-17 on the creator's word, after a Q&A
-Size: M
-Goal: any WinCraft setting is found by typing a few letters, from the Settings window or the palette.
-Scope:
-- a search box at the top of the Settings window's left list (`Ctrl+F` focuses it); results list every matching setting from all pages and all plugins, with the page and plugin it is on
-- the palette (`Alt+Space`) shows matching settings as results too
-- picking a result opens the right page, scrolls to the setting, highlights it for a moment and gives it the keyboard
-- fuzzy match on the setting's name, its help text, its plugin and section, and hotkey names: letters in order, words in any order; name matches rank first
-- one index of all settings, built from the declared fields (Principle 3), shared by both doors
-Done when:
-- [x] typing part of a setting's name in Settings finds it, and Enter jumps to it highlighted (proof: task 95 on 0.22.0)
-- [x] the palette finds the same setting and opens Settings at it (proof: task 95 on 0.22.0)
-- [x] a test checks that every declared setting field is in the index (proof: `every_field_and_hotkey_of_a_plugin_is_in_the_index_with_its_place` in src/core/settings_index/tests.rs)
-
-## Stage K1: ClaudeDeck page on intellekt.dev
-
-Status: done 2026-12-17 (live at https://intellekt.dev/claudedeck/ after the creator approved the preview)
-Size: S
-Goal: intellekt.dev/claudedeck explains, in English and Ukrainian, which problems ClaudeDeck solves, with real screenshots.
-Scope:
-- a ClaudeDeck demo scene in WinCraft's screenshot tool, with made-up chats and projects, light and dark (nothing private on a public page)
-- the page in the intellekt.dev repo, built from its own design, text from `marketing/features/claudedeck.md` with every claim sourced
-- a private preview link first; it goes live only after the creator's yes, then the WinCraft card links to it
-Done when:
-- [x] the demo screenshots exist in light and dark (10 PNGs in `marketing/media/claudedeck/`, made-up chats, from `tools/claudedeck-demo-shots.ps1`)
-- [x] the preview link is approved and intellekt.dev/claudedeck is live (approved 2026-12-17; /claudedeck/ and /uk/claudedeck/ answer 200, in the sitemap, no noindex, the WinCraft card links to it; intellekt.dev commit on main, Worker version a950dbe9)
-
-## Stage E1: Chat icons
-
-Status: done 2026-12-17 (released in 0.23.0, emoji box fixed in 0.23.1; the creator passed test task 96, parts A-D, on 0.23.1). Added 2026-12-17 on the creator's word; design "ClaudeDeck Chat Icons" approved the same day
-Size: M
-Goal: each ClaudeDeck chat can have a colour emoji icon, like in Notion, so chats are easy to tell apart, also in mini mode.
-Scope:
-- the icon shows after the status mark in the full list and in mini mode (the column grows to about 52 px); the hover panel shows it before the name
-- **Set an icon…** on a chat (a grid of 40 emoji, a box for any emoji, **Remove the icon** / **Cancel** / **Save**), and a group icon from the group header menu; a chat without its own icon shows its group's or its parent's, faded
-- full colour from the Windows emoji font (Segoe UI Emoji)
-- search finds a chat by its emoji; the icon survives the 30-day clean-up
-- agent-first: `wincraft chats icon` and `wincraft groups icon`, with `--dry-run`
-Done when:
-- [x] a chat's icon shows in colour in the full list and in mini mode (proof: task 96 passed on 0.23.1; demo shots chats-light/dark, mini-dark)
-- [x] icons are set and removed from both menus and by the agent commands (proof: task 96 on 0.23.1; door tests in src/core/host/agent/icons_tests.rs)
-- [x] an inherited icon shows faded (proof: task 96 on 0.23.1; icons inheritance tests)
-
 ## Stage A2: MCP tools
 
-Status: draft
+Status: current (not planned yet: it waits for "plan stage A2")
 Size: M
 Goal: an AI chat changes WinCraft through MCP tools that call the same door as the CLI.
 Scope:
@@ -213,23 +115,6 @@ Done when:
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
-## Stage D12: Claude Projects in the list (beta)
-
-Status: done 2026-12-24 (released in Fleet 0.12.0; the creator passed test task 120, part D). Planned 2026-12-23 on the creator's word; made a small beta the same day
-Size: S
-Goal: the creator sees in Fleet which of their Claude Projects work or wait, and opens them with one click.
-Scope:
-- a switch "Claude Projects (beta)" in Fleet's settings, off until the user turns it on
-- one row per project with an icon of its own and a "beta" mark; under it only the threads that work or wait
-- the source is the Claude app's own copy on this PC: read only, no sign-in, no network
-- the row says how old that copy is, and says so when Fleet cannot read it
-- no pop-up cards for projects; these and the rest of the first plan wait for the creator's word
-Done when:
-- ✅ with the switch on, a project and its thread that works or waits show in Fleet with the state of the copy and its age (met 2026-12-23: the creator's real copy, read and drawn by the test renderer)
-- ✅ a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it (met 2026-12-24: test task 120, steps 13 and 14; the app has a link for both)
-- ✅ with the switch off, Fleet does not read the copy; with a copy it cannot read, the row says so and all other chats work as before (met 2026-12-23: tests in `src/plugins/fleet/projects/tests.rs` and `src/plugins/fleet/tests/projects.rs`)
-Links: plan [roadmap/stage-D12-claude-projects.md](roadmap/stage-D12-claude-projects.md), [Fleet's constitution](fleet/CONSTITUTION.md)
-
 ## Stage D13: More in one view
 
 Status: current (added 2026-12-23 on the creator's click; the design pages 31 to 34 are approved)
@@ -297,6 +182,121 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D12: Claude Projects in the list (beta)
+
+Status: done 2026-12-24 (released in Fleet 0.12.0; the creator passed test task 120, part D). Planned 2026-12-23 on the creator's word; made a small beta the same day
+Size: S
+Goal: the creator sees in Fleet which of their Claude Projects work or wait, and opens them with one click.
+Scope:
+- a switch "Claude Projects (beta)" in Fleet's settings, off until the user turns it on
+- one row per project with an icon of its own and a "beta" mark; under it only the threads that work or wait
+- the source is the Claude app's own copy on this PC: read only, no sign-in, no network
+- the row says how old that copy is, and says so when Fleet cannot read it
+- no pop-up cards for projects; these and the rest of the first plan wait for the creator's word
+Done when:
+- ✅ with the switch on, a project and its thread that works or waits show in Fleet with the state of the copy and its age (met 2026-12-23: the creator's real copy, read and drawn by the test renderer)
+- ✅ a click on a project or a thread opens it in the Claude app, or on the web when the app has no link for it (met 2026-12-24: test task 120, steps 13 and 14; the app has a link for both)
+- ✅ with the switch off, Fleet does not read the copy; with a copy it cannot read, the row says so and all other chats work as before (met 2026-12-23: tests in `src/plugins/fleet/projects/tests.rs` and `src/plugins/fleet/tests/projects.rs`)
+Links: plan [roadmap/stage-D12-claude-projects.md](roadmap/stage-D12-claude-projects.md), [Fleet's constitution](fleet/CONSTITUTION.md)
+
+### Stage A1: Agent door
+
+Status: done 2026-12-24 (planned 2026-12-15; released in 0.20.170 on 2026-12-16, its points were checked and ticked on 2026-12-24)
+Size: L
+Goal: an agent changes any setting, hotkey or plugin and runs any command of the running WinCraft from a terminal, with no restart and a JSON answer.
+Scope:
+- a command door into the running WinCraft (a new WM_COPYDATA code, as the Claude hooks already use) with JSON replies
+- `wincraft describe`, `cmd list`, `cmd run <name>`, `setting get/set`, `hotkey set`, `plugin on/off`, with `--dry-run` on every change
+- stable names and a risk level on plugin commands and setting fields, so those declarations are the command registry (Principle 3: plugins declare, the host gives the doors)
+- an audit log file of every change made through the door
+- a test that fails when a command or setting has no door
+Done when:
+- ✅ `wincraft hotkey set bitwarden.search Win+Alt+Q` works on the running WinCraft and answers in JSON (met 2026-12-24: the running 0.35.1 takes it as a dry run and answers in JSON; a real change was tried on a test copy on 2026-12-16)
+- ✅ every palette command and setting field is reachable by `cmd run` / `setting set`, checked by a test (met 2026-12-16: `src/core/host/agent/parity.rs`, green on 2026-12-24)
+- ✅ `wincraft describe` lists every command with its risk level (met 2026-12-24: 67 commands, all with a risk)
+- ✅ each change through the door writes one audit line (met 2026-12-16: four changes on the creator's PC, four lines)
+Links: [agent-first-gaps.md](agent-first-gaps.md), plan [roadmap/stage-A1.md](roadmap/stage-A1.md), queue [agents-tasks-queue.md](agents-tasks-queue.md)
+
+### Stage Q1: Letters in Quick access
+
+Status: done 2026-12-17 (released in 0.20.186, compact layout and the Win+Alt+` pin key in 0.24.0; the creator passed test task 93, parts A-F, on 0.24.0). Planned 2026-12-16 on the creator's word, after F1 was done; design approved 2026-12-16, "Quick Access Letters" page. The creator also chose: after `` Win+` ``, **Add this window** moves to `Shift+A` and **Unpin this window** to `Shift+U`, so all 26 letters are places
+Size: M
+Goal: besides 1 to 0, Quick access has 26 letter places, so `` Win+` `` and `C` jumps to the window or chat you gave the letter C.
+Scope:
+- letter places A to Z after the digits; digits stay as they are, and favorites (F1) still take the digits
+- **Re-pin the window I was in** moves from `R` to `Shift+R`, shown in the key hints
+- a letter is given by a **Put at letter** submenu (on a Quick access card, and in ClaudeDeck next to **Give a Quick access number**), or by pressing the letter in **Pin this window…**
+- agent-first: the pin commands take a letter too
+Done when:
+- [x] `` Win+` `` and a letter jumps to the window or chat that holds it (proof: task 93 on 0.24.0)
+- [x] a letter can be given from both menus and from **Pin this window…** (proof: task 93 on 0.24.0)
+- [x] `Shift+R` re-pins, and `R` is a letter place (proof: task 93 on 0.24.0)
+Links:
+
+### Stage M1: ClaudeDeck: monitors, focus frame, answer card time
+
+Status: done 2026-12-17 (released in 0.20.187 and 0.21.0; the creator passed test task 94, parts A-D, on 0.21.0). Added 2026-12-17 on the creator's word; widened the same day with the focus frame and the answer card time
+Size: S
+Goal: `Win+Shift+←` / `Win+Shift+→` moves ClaudeDeck to the next monitor, to the place it was last left there, not full screen.
+Scope:
+- ClaudeDeck remembers its place per monitor, and the places survive a restart
+- the first time on a monitor: the same distance to the same edges as on the monitor it came from
+- the size stays; it shrinks only when the target monitor is too small, and never grows
+- works in mini mode and with "Live in the tray"; if Windows ignores the keys for ClaudeDeck, ClaudeDeck takes them while it has the keyboard
+- a thin accent-coloured frame around ClaudeDeck while it has the keyboard, the normal grey border when it does not, in mini mode too
+- the answer card can be held until the user answers or closes it ("Hold until I answer"), next to the seconds setting; agents can set it
+Done when:
+- [x] `Win+Shift+→` and `Win+Shift+←` move ClaudeDeck to the next monitor, to its last place there (proof: task 94 part A passed on 0.21.0)
+- [x] after a restart, the per-monitor places are still used (proof: test `spots_are_kept_per_monitor_and_survive_a_restart` in src/plugins/claude_deck/monitors/tests.rs; task 94 ran across the 0.20.187 → 0.21.0 update)
+- [x] the accent frame shows only while ClaudeDeck has the keyboard (proof: task 94 on 0.21.0)
+- [x] with "Hold until I answer" on, a question stays on the card until it is answered or closed (proof: task 94 on 0.21.0)
+Links:
+
+### Stage S1: Settings search
+
+Status: done 2026-12-17 (released in 0.22.0; the creator passed test task 95, parts A-C). Added 2026-12-17 on the creator's word, after a Q&A
+Size: M
+Goal: any WinCraft setting is found by typing a few letters, from the Settings window or the palette.
+Scope:
+- a search box at the top of the Settings window's left list (`Ctrl+F` focuses it); results list every matching setting from all pages and all plugins, with the page and plugin it is on
+- the palette (`Alt+Space`) shows matching settings as results too
+- picking a result opens the right page, scrolls to the setting, highlights it for a moment and gives it the keyboard
+- fuzzy match on the setting's name, its help text, its plugin and section, and hotkey names: letters in order, words in any order; name matches rank first
+- one index of all settings, built from the declared fields (Principle 3), shared by both doors
+Done when:
+- [x] typing part of a setting's name in Settings finds it, and Enter jumps to it highlighted (proof: task 95 on 0.22.0)
+- [x] the palette finds the same setting and opens Settings at it (proof: task 95 on 0.22.0)
+- [x] a test checks that every declared setting field is in the index (proof: `every_field_and_hotkey_of_a_plugin_is_in_the_index_with_its_place` in src/core/settings_index/tests.rs)
+
+### Stage K1: ClaudeDeck page on intellekt.dev
+
+Status: done 2026-12-17 (live at https://intellekt.dev/claudedeck/ after the creator approved the preview)
+Size: S
+Goal: intellekt.dev/claudedeck explains, in English and Ukrainian, which problems ClaudeDeck solves, with real screenshots.
+Scope:
+- a ClaudeDeck demo scene in WinCraft's screenshot tool, with made-up chats and projects, light and dark (nothing private on a public page)
+- the page in the intellekt.dev repo, built from its own design, text from `marketing/features/claudedeck.md` with every claim sourced
+- a private preview link first; it goes live only after the creator's yes, then the WinCraft card links to it
+Done when:
+- [x] the demo screenshots exist in light and dark (10 PNGs in `marketing/media/claudedeck/`, made-up chats, from `tools/claudedeck-demo-shots.ps1`)
+- [x] the preview link is approved and intellekt.dev/claudedeck is live (approved 2026-12-17; /claudedeck/ and /uk/claudedeck/ answer 200, in the sitemap, no noindex, the WinCraft card links to it; intellekt.dev commit on main, Worker version a950dbe9)
+
+### Stage E1: Chat icons
+
+Status: done 2026-12-17 (released in 0.23.0, emoji box fixed in 0.23.1; the creator passed test task 96, parts A-D, on 0.23.1). Added 2026-12-17 on the creator's word; design "ClaudeDeck Chat Icons" approved the same day
+Size: M
+Goal: each ClaudeDeck chat can have a colour emoji icon, like in Notion, so chats are easy to tell apart, also in mini mode.
+Scope:
+- the icon shows after the status mark in the full list and in mini mode (the column grows to about 52 px); the hover panel shows it before the name
+- **Set an icon…** on a chat (a grid of 40 emoji, a box for any emoji, **Remove the icon** / **Cancel** / **Save**), and a group icon from the group header menu; a chat without its own icon shows its group's or its parent's, faded
+- full colour from the Windows emoji font (Segoe UI Emoji)
+- search finds a chat by its emoji; the icon survives the 30-day clean-up
+- agent-first: `wincraft chats icon` and `wincraft groups icon`, with `--dry-run`
+Done when:
+- [x] a chat's icon shows in colour in the full list and in mini mode (proof: task 96 passed on 0.23.1; demo shots chats-light/dark, mini-dark)
+- [x] icons are set and removed from both menus and by the agent commands (proof: task 96 on 0.23.1; door tests in src/core/host/agent/icons_tests.rs)
+- [x] an inherited icon shows faded (proof: task 96 on 0.23.1; icons inheritance tests)
 
 ### Stage D4: Separate Windows app
 
