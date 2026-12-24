@@ -36,8 +36,8 @@ In the order agents take them. Details of each task:
 | ⬜ | **Q20** The limits file, and the test that checks every limit before a release | D6 'Fast' | a test checks every limit before each release | M | after Q19 |
 | ⬜ | **Q21** Make the slow places fast, with 200 chats | D6 'Fast' | within all limits with 200 chats | M | after Q20 |
 | ⬜ | **Q22** Bring the memory down, set its limit, measure a whole day | D6 'Fast' | within all limits with 200 chats | M | after Q19 |
-| ⬜ | **Q23** Bring the design artifact up to date with the built Fleet | D13 'More in one view' | none | M | ready, for the design and tasks session |
-| ⬜ | **Q24** Prepare the test: one task by keyboard alone, one by mouse alone | D10 'Work through your tasks in Fleet' | a task with the keyboard alone, and with the mouse alone | S | ready, for the design and tasks session |
+| 🟡 | **Q23** Bring the design artifact up to date with the built Fleet | D13 'More in one view' | none | M | held by the design and tasks session since 2026-12-24: the new drawings are done, older notes are being checked |
+| ⛔ | **Q24** Prepare the test: one task by keyboard alone, one by mouse alone | D10 'Work through your tasks in Fleet' | a task with the keyboard alone, and with the mouse alone | S | waits: [task 126 one task by keyboard, one by mouse](../my-tasks.md) |
 
 ## Stage points this plan should tick
 
@@ -65,7 +65,7 @@ In the order agents take them. Details of each task:
 
 ## Waits for you
 
-Nothing.
+- [126 One task with the keyboard alone, one with the mouse alone](../my-tasks.md) · blocks Q24
 
 ## Result
 

@@ -3,13 +3,14 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 126
+Next number: 127
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
 ## Waiting
@@ -158,6 +159,42 @@ wrong.
 <details><summary>Background</summary>
 
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
+
+</details>
+
+<a id="t126"></a>
+### 126. Do one task with the keyboard alone, and one with the mouse alone (about 8 minutes)
+
+- **State:** Ready to test on Fleet 0.17.0. Checked 2026-12-24: all keys and buttons below are in this version.
+- **You do:** go through two short practice parts in Fleet: Part A without the mouse, Part B without the keyboard.
+- **Next:** Part A, step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+**Part A. Only the keyboard**
+
+- [ ] 1. Press `Win+Alt+X`, move to a WinCraft chat with the arrow keys, press `Ctrl+2`. You see: your WinCraft tasks at the right.
+- [ ] 2. Move to this task with the arrow keys and press `Enter`. You see: this task, with a frame around the first step.
+- [ ] 3. Press `Space` until steps 1, 2 and 3 have a tick. You see: after each press the frame goes to the next open step.
+- [ ] 4. Move back to step 3 with `Arrow up` and press `Space`. You see: the tick is gone. Press `Space` again. You see: it is back.
+- [ ] 5. Press `C`. You see: **Copied** at a text to copy, such as `practice text`.
+- [ ] 6. Press `W`, type "only a test", press `Esc`. You see: the field closes, and the step is not marked as wrong.
+
+**Part B. Only the mouse**
+
+- [ ] 7. Click the box of this step. You see: the step gets a tick.
+- [ ] 8. Click **All tasks** at the top, then click this task again. You see: it opens at the step you were at.
+- [ ] 9. Click **Done** in the frame. You see: this step gets a tick, and the frame goes to step 10.
+- [ ] 10. Click **Done**. You see: the card **You went through every step.** Click **Copy the report and open the chat** on it. You see: the chat opens. Now you may use the keyboard: press `Ctrl+V` and `Enter`.
+
+**Report:** the text that Fleet copied, "126 done", or which step looked wrong.
+
+**Done when:** all 10 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** this is the last open point of roadmap stage D10 'Work through your tasks in Fleet', and it belongs to goal plan G1 'Fleet is fast and stays fast'.
 
 </details>
 

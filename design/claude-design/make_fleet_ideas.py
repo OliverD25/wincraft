@@ -64,6 +64,15 @@ CSS = """
 .rmw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
 .rmq{border-top:3px solid var(--c);border-radius:4px;padding-top:8px}.rmq .h{font-size:13px;font-weight:600;color:var(--text);display:flex}.rmq .h i{display:none}.rmq .h span{margin-left:auto;color:var(--text2);font-weight:400}
 .rmq .t{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--raised);font-size:13px;line-height:17px;color:var(--text)}.rmq .t b{color:var(--c);margin-right:6px}.rmq .t small{display:block;font-size:12px;color:var(--text2);margin-top:3px}
+.rms{display:flex;align-items:center;gap:18px;margin-top:10px;padding:10px 20px 10px 17px;border-left:3px solid var(--info);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--info) 13%,var(--win))}
+.rms .g{flex:1;min-width:0}.rms .h{font-size:12px;font-weight:600;color:var(--info);margin-right:8px}.rms .n{font-size:15px;font-weight:600;color:var(--text)}
+.rms .o{color:var(--accent)}.rms .e{width:150px;flex:none;text-align:right;font-size:12px;color:var(--text2)}.rms .rmp2 i{height:6px}.rms .rmp2 i.y{background:var(--info)}
+.rmn{display:flex;align-items:center;gap:18px;margin-top:14px;padding:16px 20px;border:1.5px dashed var(--accent);border-radius:10px}
+.rmn .g{flex:1;min-width:0}.rmn .n{font-size:19px;font-weight:600;color:var(--text)}
+.ixf{flex:none;vertical-align:-2px}
+.tkn{position:absolute;left:-3px;bottom:0;height:14px;line-height:14px;padding:0 4px;border-radius:3px;background:var(--text);color:var(--win);font-size:12px;font-weight:600}
+.tkr{display:flex;border-bottom:1px solid var(--border);background:var(--panel);padding:0 6px}.tkr .tab{position:relative;height:34px;padding:0 12px;white-space:nowrap}
+.kyt td:first-child{white-space:nowrap}.kyt kbd{font:12px 'Segoe UI',system-ui,sans-serif;border:1px solid #6b6767;border-radius:4px;padding:1px 6px}
 .ixt{border-collapse:collapse;font-size:14px;margin:12px 0 4px;color:#f3f2f2}.ixt td,.ixt th{border-top:1px solid #444141;padding:8px 18px 8px 0;text-align:left;vertical-align:top;font-weight:400}.ixt th{color:#bab6b6;font-size:13px}
 """
 
@@ -140,13 +149,13 @@ def viewmenu(theme):
     item = lambda text, on, key="", new=False: (f'<div class="mi{" kon" if new else ""}" style="{"" if new else "background:none"}"><span><span style="display:inline-block;width:20px;color:var(--accent)">{"✓" if on else ""}</span>{text}</span>'
                                                 f'<span class="mk2">{key}</span></div>')
     return (f'<div class="{theme}" style="background:none"><div class="menu" style="width:400px">'
-            + item("A line of text (the question, or what it does)", True) + item("One line for each chat", True, "", True)
+            + item("A line of text (the question, or what it does)", True) + item("One line for each chat", True, "Ctrl+L", True)
             + item("Time in the status", True) + item("Git branch", False) + item("Job count", True) + item("Model name", True)
             + item("Quick access numbers", True) + "</div></div>")
 
 
 SPACE = (
-    '<section data-part="idea-space"><h2>31. More rows in the left part (approved 2026-12-23)</h2>'
+    '<section data-part="idea-space"><h2>31. More rows in the left part (built, Fleet 0.13.0)</h2>'
     '<p>Your screenshot has 24 chats in 4 groups and 3 servers. The same list is drawn here three times, with invented names, in the real row sizes.</p>'
     '<h3 style="margin-top:26px">31a. The same 24 chats, three ways</h3><div class="side" style="gap:24px;flex-wrap:nowrap">'
     + cap("Now: @two0@ px high", pane("dark", "two", False))
@@ -163,7 +172,7 @@ SPACE = (
     '<div class="light deck ix tight" style="width:420px"><div class="list">' + rows("one", 1) + '</div></div></div>'
     '<p>Left: this other way. Right: step 2, in light.</p>'
     '<h3 style="margin-top:34px">31c. The switch for one line (your wish)</h3>'
-    '<p>Step 1 is always there. Step 2 is a switch: the gear, then View, then "One line for each chat". It is also in the settings, on the page Chats, and can get a hotkey. '
+    '<p>Step 1 is always there. Step 2 is a switch: the gear, then View, then "One line for each chat". It is also in the settings, on the page Chats. Ctrl+L switches it from the keyboard. '
     'It is off for a new user. Off, a chat has two lines as today. With "A line of text" off, a row has only the name, so this switch is grey.</p>'
     '<div class="side">' + cap("The menu View under the gear", viewmenu("dark")) + cap("The same, light", viewmenu("light")) + "</div></section>")
 
@@ -193,8 +202,20 @@ def member(mark, name, kind, text, age, *buttons, pick=False):
             f'<span class="w">{age}</span>{ends}</div>')
 
 
-def top(name, on):
-    tab = lambda word, count="": (f'<span class="tab{" on" if word == on else ""}">{word}{f"<span class=wtn>{count}</span>" if count else ""}</span>')
+def icon(paths, size=13, colour="var(--accent)"):
+    """An icon of the app (Lucide): the drawing needs no file for it."""
+    return (f'<svg class="ixf" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true"><path d="{paths}"/></svg>')
+
+
+FLAG = "M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"
+FLAG_OFF = "M16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5M2 2l20 20M4 22V4M7.7 2q3.300 0 7.600 2 2 0 3.100-.8A1 1 0 0 1 20 4v10.300"
+PIN = "M20 10c0 5-5.500 10.200-7.400 11.800a1 1 0 0 1-1.200 0C9.500 20.200 4 15 4 10a8 8 0 0 1 16 0M9 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"
+
+
+def top(name, on, goal=True):
+    flag = "" if goal else f' {icon(FLAG)}'
+    tab = lambda word, count="": (f'<span class="tab{" on" if word == on else ""}">{word}{f"<span class=wtn>{count}</span>" if count else ""}{flag if word == "Roadmap" else ""}</span>')
     return (f'<div class="p2h">{WORK}<span class="t">{name}</span><span class="p2b"><span class="nbtn">Open the chat<span class="p2k">Enter</span></span></span></div>'
             f'<div class="tabs" style="padding:0 14px">{tab("Stats")}{tab("Tasks", 1)}{tab("Sessions", 3)}{tab("Roadmap")}</div>')
 
@@ -223,7 +244,7 @@ REST = (two["group"]("Other", 3, True) + chat(IDLE, "Law library", "8 h", "Idle 
         + chat(IDLE, "News desk", "6 h", "Idle · The agents wait for the morning.") + chat(IDLE, "Power alerts", "5 d", "Idle · The night run is done."))
 
 FAMILY = (
-    '<section data-part="idea-family"><h2>32. Sub-sessions that are not in Fleet (approved 2026-12-23)</h2>'
+    '<section data-part="idea-family"><h2>32. Sub-sessions that are not in Fleet (built, Fleet 0.14.0)</h2>'
     '<p>A sub-session is a chat that was forked from another chat or started by it. Fleet can already read who started whom, so it needs no guess. '
     'On 2026-12-23 this PC had 24 open sub-sessions, and your Fleet showed 7 of them.</p>'
     '<h3 style="margin-top:26px">32a. One line under the main chat, and a page "Sessions"</h3>'
@@ -281,15 +302,29 @@ def lane(name, count, colour, *tasks):
             + "".join(f'<div class="t"><b>{code}</b>{text}<small>{note}</small></div>' for code, text, note in tasks) + "</div>")
 
 
+def strip(name, goal, done, total, others=()):
+    """The stage of now: a flat strip in blue, so that nobody takes it for the goal."""
+    bar = "".join(f'<i class="{"y" if n < done else ""}"></i>' for n in range(total))
+    more = f'<p>Also now: {" · ".join(f"<span class=o>{other}</span>" for other in others)}</p>' if others else ""
+    return (f'<div class="rms"><div class="g">{icon(PIN, colour="var(--info)")} <span class="h">Stage now</span><span class="n">{name}</span>'
+            f'<p>{goal}</p>{more}</div><div class="e"><div class="rmp2" style="margin:0 0 5px">{bar}</div>{done} of {total} points</div></div>')
+
+
+def no_goal(line):
+    return (f'<div class="rmn">{icon(FLAG_OFF, 26)}<div class="g"><div class="n">No goal now</div><p>{line}</p></div>'
+            '<span class="nbtn">Plan a goal</span></div>')
+
+
+STRIP = strip("Orders from the site", "A buyer orders without a phone call.", 2, 4, ("Changes",))
 ROADMAP = (top("Garden shop", "Roadmap") + '<div class="rmp">'
            '<div class="p2r" style="margin:12px 0 0;align-items:center"><span style="width:auto">Version 4 · changed today at 14:20</span>'
            '<span class="p2b"><span class="ad">Open the board</span><span class="ad q">Open the file</span></span></div>'
            '<div class="rmg"><div class="d"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="var(--text2)" stroke-opacity=".25" stroke-width="7"/>'
            '<circle cx="32" cy="32" r="27" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(-90 32 32)"/>'
            '<text x="32" y="37" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text)">75%</text></svg></div>'
-           '<div class="g"><div class="h">Goal now</div><div class="n">The shop takes real orders</div>'
+           '<div class="g"><div class="h">' + icon(FLAG) + ' Goal now</div><div class="n">The shop takes real orders</div>'
            '<p>A real buyer orders, the order reaches the shop, and the parcel leaves.</p></div>'
-           '<div class="s"><b>9 of 12</b>tasks done</div><div class="s"><b style="color:var(--warn)">1</b>waits for you</div></div>'
+           '<div class="s"><b>9 of 12</b>tasks done</div><div class="s"><b style="color:var(--warn)">1</b>waits for you</div></div>' + STRIP
            + track("The shop", "3 of 6 stages done",
                    step("done", "1", "First pages", "", "4/4"), step("done", "2", "Catalog", "", "5/5"), step("done", "3", "Photos", "", "3/3"),
                    step("now", "4", "Orders from the site", "A buyer orders without a phone call.", "2/4"),
@@ -297,7 +332,7 @@ ROADMAP = (top("Garden shop", "Roadmap") + '<div class="rmp">'
            + track("Agents do the daily work", "1 of 4 stages done",
                    step("done", "A1", "Reads", "", "3/3"), step("now", "A2", "Changes", "An agent changes a price, with a check.", "1/3"),
                    step("next", "A3", "Risky steps ask you", "They wait for your yes.", "4"), step("later", "A4", "Night runs"))
-           + '<div class="rmo"><div class="h">Stage 4: Orders from the site<span>the stage you picked</span></div>'
+           + '<div class="rmo"><div class="h">Stage 4: Orders from the site<span>the stage you are at</span></div>'
            '<ul class="rmt"><li class="y"><i>✓</i>An order from the site is in the list within 10 seconds</li>'
            '<li class="y"><i>✓</i>The buyer gets an e-mail with the order</li><li><i></i>The delivery price is right for 20 test addresses</li>'
            '<li><i></i>One real order is sent and paid<span class="yo">waits for you: task 12</span></li></ul></div>'
@@ -309,16 +344,22 @@ ROADMAP = (top("Garden shop", "Roadmap") + '<div class="rmp">'
            + '</div></div>')
 
 ROAD = (
-    '<section data-part="idea-roadmap"><h2>33. A Roadmap page at the right (approved 2026-12-23)</h2>'
+    '<section data-part="idea-roadmap"><h2>33. A Roadmap page at the right (built, Fleet 0.14.0 to 0.17.0)</h2>'
     '<p>Drawn again after a look at your real boards. Fleet draws this map by itself from the project\'s own files: the roadmap, the goal plan, the agents\' queue and your tasks. '
     'It is new each time a file changes and works without the internet. "Open the board" opens the real board in your browser.</p>'
     '<h3 style="margin-top:26px">33a. The map of the picked chat\'s project</h3>'
     '<p>Done stages are small and green, the stage of now is large and filled, later stages are only an outline. A click on a stage shows its points under the map. '
-    'A task number opens the task. A long track goes on in the next row.</p>'
+    'A task number opens the task. A long track goes on in the next row. A column of "Work now" shows four tasks and then a link such as "6 more".</p>'
     + window("dark", two["group"]("Favorites", 2) + family(False, True) + REST, ROADMAP)
     + '<h3 style="margin-top:34px">33b. The same in light</h3>'
     + window("light", two["group"]("Favorites", 2) + family(False, True) + REST, ROADMAP)
-    + '<h3 style="margin-top:34px">33c. What your board has and this page has not</h3>'
+    + '<h3 style="margin-top:34px">33c. The goal and the stage are two cards, and a missing goal shows (your wish of 2026-12-24)</h3>'
+    '<p>The goal is large and orange, with a ring. The stage of now is a flat blue strip with one piece for each point. The names after "Also now" are the other stages of now; a click puts one into the strip. '
+    'With no active goal a card with a dashed line stands in its place, and a small flag stands at the name "Roadmap". "Plan a goal" copies the command /roadmap-plan-next-goal and opens the chat. Fleet sends nothing.</p>'
+    + "".join(f'<div class="{theme} deck ix" style="width:900px;border-radius:8px;margin-top:14px">{top("Garden shop", "Roadmap", False)}<div class="rmp">'
+              + no_goal("Last goal: Photos for all products, finished 3 days ago") + STRIP + "</div></div>" for theme in ("dark", "light"))
+    + '<p>The grey line says what is true for the plan: "Goal waits until 6 Jan: ...", "Goal paused: ...", "Last goal: ..., finished 3 days ago", or "This project has no goal plan yet."</p>'
+    '<h3 style="margin-top:34px">33d. What your board has and this page has not</h3>'
     '<table class="ixt"><tr><th></th><th>The board in the Claude artifact</th><th>The Roadmap page in Fleet</th></tr>'
     '<tr><td>Look</td><td>A large whiteboard. You zoom in to read it</td><td>One page that you can read at once, in Fleet\'s colours</td></tr>'
     '<tr><td>Up to date</td><td>After an agent refreshes it</td><td>By itself, when a file changes</td></tr>'
@@ -327,18 +368,37 @@ ROAD = (
     '<tr><td>Projects</td><td>Only those that have a board</td><td>All that have docs/roadmap.md</td></tr></table></section>')
 
 
-def about(theme):
-    line = lambda a, b: f'<div class="p2r"><span>{a}</span><span>{b}</span></div>'
-    return (f'<div class="{theme} deck" style="width:420px;padding:16px 20px"><div class="p2s f" style="padding:0"><b>About</b>'
-            + line("Project", "garden_shop") + line("Branch", "main") + line("Agent", "Claude Code · Opus 5.6") + line("Started", "7 Nov") + line("Messages", "16 today")
-            + line("Notion", '<span style="color:var(--accent)">Open the desk ↗</span>') + "</div></div>")
+def notion(theme, width, link, branch="feat/stripe"):
+    return (f'<div class="{theme} deck" style="width:{width}px;padding:16px 20px;font-size:13px"><div style="color:var(--warn);font-weight:600">Asks you · 4 min</div>'
+            f'<div style="margin-top:6px;color:var(--text2);white-space:nowrap">{branch} · Opus 5.6 · <span style="color:var(--accent)">{link} ↗</span></div>'
+            '<div style="margin-top:8px;font-size:18px;line-height:25px;color:var(--text)">Which payment page should come first?</div></div>')
 
 
 NOTION = (
-    '<section data-part="idea-notion"><h2>34. A Notion link on the page Stats (approved 2026-12-23)</h2>'
-    '<p>The last line of "About" opens the project\'s Notion desk (its task board) in your browser. The line is there only when the project has a desk. '
+    '<section data-part="idea-notion"><h2>34. A Notion link on the page Stats (built, Fleet 0.15.0)</h2>'
+    '<p>The link opens the project\'s Notion desk (its task board) in your browser. First it was the last line of "About", where you did not find it. '
+    'So it stands at the top now, in the line with the branch and the model. It is there only when the project has a desk. '
     'Fleet reads the address from the project\'s file .claude/notion-desk.json and never talks to Notion itself. The mouse on the link shows the full address.</p>'
-    '<div class="side">' + cap("Stats, the part About", about("dark")) + cap("The same, light", about("light")) + "</div></section>")
+    '<div class="side">' + cap("The top of the page Stats", notion("dark", 420, "Notion: Open the desk")) + cap("The same, light", notion("light", 420, "Notion: Open the desk"))
+    + cap("With less room", notion("dark", 270, "Notion", "feat/str…")) + "</div></section>")
+
+
+def keyed(theme, names, on, numbers):
+    """A row of tabs, with its numbers while the key is held."""
+    return (f'<div class="{theme} deck" style="width:640px"><div class="tkr">'
+            + "".join(f'<span class="tab{" on" if name == on else ""}">{name}{f"<span class=tkn>{at + 1}</span>" if numbers else ""}</span>' for at, name in enumerate(names)) + "</div></div>")
+
+
+TOP = ("Chats", "Waits for you", "Tasks", "News", "Servers", "Stats")
+RIGHT = ("Stats", "Tasks", "Sessions", "Roadmap")
+KEYS = (
+    '<section data-part="idea-keys"><h2>35. Keys for the tabs (built, Fleet 0.16.0)</h2>'
+    '<p>One rule: Alt is for the tabs at the top, Ctrl is for the pages at the right. Hold the key for half a second and each name shows its number. Nothing moves, and the numbers go when you let the key go.</p>'
+    '<table class="ixt kyt"><tr><th></th><th>Tabs at the top</th><th>Pages at the right</th></tr>'
+    '<tr><td>Next and the one before</td><td><kbd>Alt+Page Down</kbd> <kbd>Alt+Page Up</kbd>, and <kbd>Ctrl+Tab</kbd> as before</td><td><kbd>Ctrl+Page Down</kbd> <kbd>Ctrl+Page Up</kbd></td></tr>'
+    '<tr><td>Open one directly</td><td><kbd>Alt+1</kbd> to <kbd>Alt+6</kbd></td><td><kbd>Ctrl+1</kbd> to <kbd>Ctrl+4</kbd></td></tr></table>'
+    '<h3 style="margin-top:26px">35a. While you hold Alt</h3><div class="side">' + cap("Before", keyed("dark", TOP, "Chats", False)) + cap("Alt is held", keyed("dark", TOP, "Chats", True)) + '</div>'
+    '<h3 style="margin-top:26px">35b. While you hold Ctrl</h3><div class="side">' + cap("Dark", keyed("dark", RIGHT, "Stats", True)) + cap("Light", keyed("light", RIGHT, "Stats", True)) + "</div></section>")
 
 SIZES = {"@two0@": "", "@two1@": "", "@one1@": ""}
 
@@ -348,7 +408,7 @@ def sections():
     text = SPACE
     for key, value in zip(SIZES, MEASURED):
         text = text.replace(key, value)
-    return text + FAMILY + ROAD + NOTION
+    return text + FAMILY + ROAD + NOTION + KEYS
 
 
 MEASURED = ("1186", "1020", "732")
