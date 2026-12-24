@@ -18,7 +18,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [125](#t125) | Try **Update all** in WinCraft | the next WinCraft version |
+| [125](#t125) | Try **Update all** in WinCraft | WinCraft 0.36.0 and Fleet 0.17.1 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -141,16 +141,16 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all in WinCraft (about 3 minutes)
 
-- **State:** Wait: deploy the WinCraft version with **Update all**. Checked 2026-12-24: not built yet.
+- **State:** Wait: deploy WinCraft 0.36.0 and Fleet 0.17.1. Checked 2026-12-24: they are being built.
 - **You do:** update to the new WinCraft once more by the old way, then update both apps with one command.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again.
+- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again as 0.36.0. Do not update Fleet yet.
 - [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, and **Update WinCraft** and **Update Fleet** stand below it.
-- [ ] 3. Pick **Update all**, press `Enter`. You see: one notice that says what was updated, or that WinCraft and Fleet are up to date.
+- [ ] 3. Pick **Update all**, press `Enter`. You see: one notice at the end, which says that Fleet is updated to 0.17.1.
 
 **Report:** tell this chat "125 done", or which step looked wrong.
 
