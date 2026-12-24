@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [121](#t121) | Try Fleet 0.14.1: more chats, sub-sessions, the roadmap | test | about 12 min |
+| [121](#t121) | Try Fleet 0.14.2: more chats, sub-sessions, the roadmap | test | about 12 min |
 
 ## Waiting
 
@@ -22,9 +22,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 ## Open
 
 <a id="t121"></a>
-### 121. Try Fleet 0.14.1: more chats, sub-sessions, the roadmap (about 12 minutes)
+### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.1 is public. WinCraft needs no update.
+- **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.2 is public. WinCraft needs no update.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -33,7 +33,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part A. Update, and the new list**
 
-- [ ] 1. In Fleet click **Update to 0.14.1** at the top, left of the gear. If it is not there yet,
+- [ ] 1. In Fleet click **Update to 0.14.2** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
 - [ ] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
    of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
