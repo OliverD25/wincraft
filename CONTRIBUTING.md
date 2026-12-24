@@ -786,6 +786,14 @@ it is a separate instance:
   or update code, for both apps. It needs a release build
   (`cargo build --release`); `-OldExe` and `-NewExe` name others, for example
   the last release and your build.
+- **`tools\update-all-test.ps1 -Old <folder> -New <folder>`** runs "Update all"
+  in test copies of both apps against made-up release pages, in about four
+  minutes: both new, none new, only Fleet new, a damaged download, a Fleet that
+  did not run, a WinCraft that goes back to its old version, and the one notice
+  for both apps. Each folder has `wincraft.exe` and `fleet.exe`; the new ones
+  need higher versions (the help of the script says how to build them). Run it
+  after a change to `src/core/update_all.rs`, `src/core/update_news.rs`, their
+  host files, or the install and update code.
 - **`tools\two-apps-test.ps1`** runs a test copy of WinCraft and one of Fleet
   side by side in about half a minute: which of them runs the deck, which one
   holds a question, what happens when Fleet is stopped while it holds one, and
