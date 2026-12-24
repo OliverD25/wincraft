@@ -92,6 +92,18 @@ fn its_settings_never_speak_of_plugins_the_palette_a_store_or_wincraft() {
     });
 }
 
+/// The app list alone was over a second of work at each start, for a palette
+/// that is not there.
+#[test]
+fn it_searches_no_apps_files_or_windows() {
+    in_fleet("fleet-router", |host, _ui| {
+        let router = host.search_router();
+        for source in ["commands", "settings", "apps", "windows", "files", "web"] {
+            assert_eq!(router.provider_name(source), None, "{source}");
+        }
+    });
+}
+
 #[test]
 fn its_settings_search_finds_only_what_it_has() {
     in_fleet("fleet-search", |host, _ui| {

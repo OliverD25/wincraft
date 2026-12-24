@@ -6,7 +6,7 @@ use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
 use super::rollout::{Rollout, Seen};
-use crate::files::{line_start_after, FIRST_WINDOW};
+use crate::files::{line_start_after, Lines, FIRST_WINDOW};
 
 /// The part at a big file's start that holds what the session is and the
 /// first prompt.
@@ -17,8 +17,7 @@ const CHUNK: usize = 256 * 1024;
 pub struct Tail {
     /// Bytes of the file already taken.
     offset: u64,
-    /// The unfinished last line, kept for the next read.
-    partial: Vec<u8>,
+    lines: Lines,
     /// The head was read, and a big file's middle skipped.
     headed: bool,
     /// Read to the file's end at least once.
@@ -69,7 +68,7 @@ impl Tail {
         }
         if len.saturating_sub(self.offset) > FIRST_WINDOW && !self.caught_up {
             self.offset = line_start_after(&mut file, len - FIRST_WINDOW, len)?;
-            self.partial.clear();
+            self.lines.clear();
             rollout.gap();
         }
         self.feed(&mut file, len, rollout, budget, seen)?;
@@ -104,22 +103,9 @@ impl Tail {
             if !self.caught_up {
                 *budget = budget.saturating_sub(got as u64);
             }
-            self.take(&chunk[..got], rollout, seen);
+            self.lines
+                .feed(&chunk[..got], |line| seen(rollout.line(line)));
         }
         Ok(())
-    }
-
-    fn take(&mut self, bytes: &[u8], rollout: &mut Rollout, seen: &mut dyn FnMut(Seen)) {
-        // The kept part has no line end, so only the new bytes are searched.
-        let mut from = self.partial.len();
-        self.partial.extend_from_slice(bytes);
-        let mut start = 0;
-        while let Some(end) = self.partial[from..].iter().position(|b| *b == b'\n') {
-            let line = String::from_utf8_lossy(&self.partial[start..from + end]);
-            seen(rollout.line(&line));
-            from += end + 1;
-            start = from;
-        }
-        self.partial.drain(..start);
     }
 }

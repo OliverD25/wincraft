@@ -46,12 +46,8 @@ fn without_segoe_ui_the_bundled_selawik_leads() {
 
 #[test]
 fn system_fonts_lead_when_windows_has_them() {
-    let bundled = |bytes: &[u8]| bytes.to_vec();
     let ctx = egui::Context::default();
-    install_fonts_from(
-        &ctx,
-        Some((bundled(SELAWIK_REGULAR_TTF), bundled(SELAWIK_SEMIBOLD_TTF))),
-    );
+    install_fonts_from(&ctx, Some((SELAWIK_REGULAR_TTF, SELAWIK_SEMIBOLD_TTF)));
     apply(&ctx, ThemeName::Classic, ThemeChoice::Dark);
     let [regular, semibold, _] = first_faces(&ctx);
     assert_eq!(regular.as_deref(), Some(SEGOE));
