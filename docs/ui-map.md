@@ -40,13 +40,16 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
 - **Recent and suggested**: the group shown under an empty box.
 - **Best match**: the top group while typing.
 - **Update ready**: a row pinned at the top under an empty box, only after an update check found a newer version (and it was not hidden).
+  - With a new version of both apps the row reads "Update WinCraft and Fleet", its second line has both numbers, and `Enter` updates both, as **Update all** does. `Ctrl+Del` then hides both versions.
   - **Update now**: `Enter` on that row installs it.
   - **Release page**: `Ctrl+O` opens the release page.
   - **Hide until next version**: `Ctrl+Del` hides the row until a newer release.
+- **Update all**: command (type "update", it is the first result; only while Fleet is installed and this WinCraft can update itself): checks now, updates Fleet first and then WinCraft, which restarts. An app with nothing new is not touched. A Fleet that did not run is closed again afterwards. The badge "2 available" (or "1 available") shows when new versions are known. While it runs, WinCraft's small panel says "Checking for new versions of WinCraft and Fleet…" and "Downloading Fleet {version} · 42 %"; Fleet's own panel follows, then WinCraft's.
+  - One notice at the end, for example "Updated: WinCraft {version}, Fleet {version}", "Updated: Fleet {version}. WinCraft is up to date.", "WinCraft and Fleet are up to date ({version} and {version})" or "Fleet is updated to {version}. WinCraft could not be updated: {reason}". After Cancel on Settings → About: "The update of WinCraft was cancelled."
 - **Update WinCraft**: command (type it): checks now and installs a newer version at once. It carries a badge "{version} available" when one is known.
 - **Open the Fleet app**, or **Install the Fleet app** while it is not installed: command. With **Show the chat list in WinCraft** off (the default) it stands in for WinCraft Chats' own commands, in the group **WinCraft Chats**, with the list's open key; type "fleet", "chats", "deck" or the list's old name. With the switch on, or with WinCraft Chats off, it is in WinCraft's group and found by typing only. Opens the Fleet app, or downloads its newest release, checks it, installs it and opens it. The same as the row in the quick settings of WinCraft Chats.
 - **Update Fleet**: command (type it; only while Fleet is installed): Fleet checks now and installs a newer version at once. Fleet is started for it when it does not run. The badge "{version} available" shows when Fleet's own check found one. **Update ready** then shows the row "Update Fleet to {version}" too, when WinCraft itself has no update.
-- A notice "{app} {version} is available. Click here to update." comes once per new version of WinCraft or Fleet. A click on it installs the version at once.
+- A notice "{app} {version} is available. Click here to update." comes once per new version of WinCraft or Fleet. A click on it installs the version at once. When both have a new version there is one notice, WinCraft's: "WinCraft {version} and Fleet {version} are available. Click here to update both." A click does what **Update all** does. Fleet shows its own notice only while no WinCraft of 0.36.0 or newer runs.
 - **Ask AI**: row for a question; opens the site chosen in Settings → General → **Ask AI site**.
 - **Settings**: a group of the settings whose name, help, plugin or section matches the text (two letters or more; scattered single letters do not count), each with a second line "{where} · {help}". It comes after commands that match as well. `Enter` (**Open in Settings**) opens Settings at that setting, marked, as the Settings search does. The rows of the Hotkeys page are not in it: the command rows have **Change hotkey…**.
 - **Nothing matches**: shown when the search finds nothing.
@@ -68,7 +71,7 @@ Opened by: the palette hotkey (default `Win+Alt+P`; changed in Settings → Gene
 
 ### Commands under WinCraft in the palette
 - **Open settings**, **Plugin store**, **Saved window layout** (opens Settings → Layout), **About WinCraft** (opens Settings → About).
-- **Open the config file**, **Open the log file**, **Update WinCraft**, **Update Fleet**, **Open the Fleet app**.
+- **Open the config file**, **Open the log file**, **Update WinCraft**, **Update Fleet**, **Open the Fleet app**, **Update all**.
 - **Detailed log**, **Detailed log: Mark this moment**, **Detailed log: Save a report**, **Detailed log: Delete the files**.
 - **Palette: Move back to the centre**, **Mark all windows as seen**, **Quit WinCraft**.
 

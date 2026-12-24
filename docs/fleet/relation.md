@@ -16,6 +16,7 @@ WinCraft** (Settings → Plugins → WinCraft Chats) brings it back.
 | Rules | [its own constitution](CONSTITUTION.md) | [CONSTITUTION.md](../../CONSTITUTION.md) |
 | Page | fleet.intellekt.dev | intellekt.dev/wincraft |
 | Releases | its own version, in its own download repository | as today |
+| News of a new version | leaves its notice to WinCraft while one of 0.36.0 or newer runs; alone it shows its own | one notice for both apps; **Update all** updates Fleet first, then WinCraft |
 | Code | this repository | this repository |
 
 ## The parts

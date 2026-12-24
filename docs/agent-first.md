@@ -25,7 +25,7 @@ can be undone; High is refused until stage A4):
 |---|---|---|
 | `describe [<name>] [--goal "<text>"]` | The map, one name in detail, or the steps for a goal | Low |
 | `cmd list` | Every palette command, its risk, and whether it can run now | Low |
-| `cmd run <name>` | Runs a palette command; High, list-pick and Bitwarden secret commands are refused. While the chat list is off in WinCraft (`wincraft.chat_list_in_wincraft`, off by default), a command of WinCraft Chats, `chats icon` and `groups icon` fail and say so: Fleet has the same commands, `fleet cmd run fleet.<name>` | Medium |
+| `cmd run <name>` | Runs a palette command; High, list-pick and Bitwarden secret commands are refused. While the chat list is off in WinCraft (`wincraft.chat_list_in_wincraft`, off by default), a command of WinCraft Chats, `chats icon` and `groups icon` fail and say so: Fleet has the same commands, `fleet cmd run fleet.<name>`. `wincraft.update-all --dry-run` also lists each app with the version it has and the one it would get, by what is known now (a real run asks GitHub first); it fails with the reason when Fleet is not installed or this WinCraft cannot update itself | Medium |
 | `setting list [<plugin>]`, `setting get <name>` | Settings, plugin and WinCraft's own, dynamic fields included | Low |
 | `setting find <text>` | The Settings search: rows whose name, help, plugin or section match, best first, each with `key`, `kind` (setting, hotkey, row, page), `label`, `where` and `score` | Low |
 | `setting set <name> <value>` | Changes a setting; read back, logged, Undo. A setting of WinCraft Chats while its list is off is saved, with a `note` that says so. `wincraft.chat_list_in_wincraft` shows the list again at once; it needs the plugin on | Medium |
