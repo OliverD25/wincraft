@@ -153,3 +153,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-24 | claude-deck | answers you gave on the card stay when you go to the chat for the rest of the questions: the chat asks only the open ones | 95567b3d | open
 - 2026-12-24 | claude-deck | Fleet no longer grows in memory while it runs: on PCs with an NVIDIA graphics card it took about 3 MB more each minute | 5c609400 | open
 - 2026-12-24 | claude-deck | Ctrl+L switches One line for each chat on and off (the View menu shows the key), and the picked chat stays where it is in the list | c3970247 | open
+- 2026-12-24 | claude-deck | the link to the project's Notion desk is at the top of the page Stats, after the branch and the model ("Notion: Open the desk"), no longer the last line under About | 9060084c | open
+- 2026-12-24 | claude-deck | Stats shows the git branch a chat is on now, also after its folder changed branch | 2bcb02bf | open
+- 2026-12-24 | claude-deck | answers you gave on the card also stay when WinCraft runs the question hook for Fleet (needs WinCraft 0.35.2); when that program is too old, a notice says which app to update | ccbbeb9e | open
