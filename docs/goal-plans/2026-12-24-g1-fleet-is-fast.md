@@ -5,9 +5,9 @@ refresh the box, the task rows and the Now line when a task changes. The
 goal, the done-when points and "Not in this plan" change only by the user's
 word. No end date: the plan is active until its points are met. -->
 
-> **🟡 Active** · **1 of 7 tasks done** · `█░░░░░░░░░` 14%
+> **🟡 Active** · **2 of 7 tasks done** · `███░░░░░░░` 29%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
-> **Now:** Update all and the measuring tool are being built.
+> **Now:** Fleet is being measured on a quiet PC; the limits file comes next.
 > **Blocked by:** nothing
 > Made 2026-12-24 in a Q&A with the user · updated 2026-12-24 · [roadmap](../roadmap.md)
 
@@ -31,7 +31,7 @@ In the order agents take them. Details of each task:
 
 | | Task | Stage | Moves stage point | Size | State |
 |---|---|---|---|---|---|
-| 🟡 | **Q18** Update all: one command that updates WinCraft and Fleet | none (small feature) | none | M | held by WinCraft-Fleet since 2026-12-24 |
+| ✅ | **Q18** Update all: one command that updates WinCraft and Fleet | none (small feature) | none | M | done 2026-12-24, in WinCraft 0.36.0 and Fleet 0.17.1; the user's test is task 125 |
 | 🟡 | **Q19** Measure Fleet: start, opening the window, keys and clicks, the list, memory, work while hidden | D6 'Fast' | the limits file and its measured numbers | M | held by WinCraft-Fleet since 2026-12-24 |
 | ⬜ | **Q20** The limits file, and the test that checks every limit before a release | D6 'Fast' | a test checks every limit before each release | M | after Q19 |
 | ⬜ | **Q21** Make the slow places fast, with 200 chats | D6 'Fast' | within all limits with 200 chats | M | after Q20 |
