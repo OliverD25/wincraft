@@ -10,6 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [125](#t125) | Try **Update all** in WinCraft | test | about 3 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
@@ -18,7 +19,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [125](#t125) | Try **Update all** in WinCraft | WinCraft 0.36.0 and Fleet 0.17.1 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -141,23 +141,27 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all in WinCraft (about 3 minutes)
 
-- **State:** Wait: deploy WinCraft 0.36.0 and Fleet 0.17.1. Checked 2026-12-24: they are being built.
-- **You do:** update to the new WinCraft once more by the old way, then update both apps with one command.
+- **State:** Ready to test. Checked 2026-12-24: both versions are public, this PC still has the old ones.
+- **You do:** update WinCraft once more by the old way, then update Fleet with the new command.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again as 0.36.0. Do not update Fleet yet.
-- [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, and **Update WinCraft** and **Update Fleet** stand below it.
-- [ ] 3. Pick **Update all**, press `Enter`. You see: one notice at the end, which says that Fleet is updated to 0.17.1.
+- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again as 0.36.0. If a notice about Fleet shows, do not click it.
+- [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, with the badge "1 available". **Update WinCraft** and **Update Fleet** are still there.
+- [ ] 3. Pick **Update all**, press `Enter`. You see: a small panel shows the update of Fleet, and Fleet starts again. If its window was open, it opens again.
+- [ ] 4. Wait about half a minute. You see: one notice, "Updated: Fleet 0.17.1. WinCraft is up to date."
+- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.17.1)".
 
 **Report:** tell this chat "125 done", or which step looked wrong.
 
-**Done when:** all 3 steps look right.
+**Done when:** all 5 steps look right.
 
 <details><summary>Background</summary>
 
+- **Not in this test:** both apps updated in one step. You see that with the next version of both apps. A script already tried it with test copies.
+- **If Fleet is already 0.17.1:** you clicked its notice. Then **Update all** has no badge, and steps 3 and 4 have nothing to show. Do step 5 only.
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
 
 </details>

@@ -91,7 +91,7 @@
   <header style="display:flex;flex-direction:column;gap:6px;max-width:880px;margin-top:24px">
     <div style="font-size:12px;font-weight:600;color:var(--color-accent)">Update panel</div>
     <h2 style="margin:0;font-family:inherit;font-size:24px;font-weight:600;line-height:1.15">While an update runs</h2>
-    <p style="margin:0;font-size:14px;line-height:1.55;color:var(--color-neutral-700);text-wrap:pretty">Shows at the bottom right of the monitor under the mouse whenever the user starts an update: palette "Update WinCraft", About's Update now, or the "Update ready" row. Same look as the "Updated to" panel. One line per step. The bar fills to the percent while downloading, is full while restarting, and sweeps a third-long piece once every 1.4 s when the end is not known. A failure has no bar, holds 8 s, then fades. A click opens About.</p>
+    <p style="margin:0;font-size:14px;line-height:1.55;color:var(--color-neutral-700);text-wrap:pretty">Shows at the bottom right of the monitor under the mouse whenever the user starts an update: palette "Update WinCraft" or "Update all", About's Update now, or the "Update ready" row. Same look as the "Updated to" panel. One line per step. The bar fills to the percent while downloading, is full while restarting, and sweeps a third-long piece once every 1.4 s when the end is not known. A failure has no bar, holds 8 s, then fades. A click opens About. "Update all" (since WinCraft 0.36.0) updates Fleet first and WinCraft last: the two steps marked with it come first, then Fleet's own panel, then the steps of WinCraft. At the end one Windows notice says it for both, for example "Updated: WinCraft 0.36.0, Fleet 0.18.0" or "Updated: Fleet 0.18.0. WinCraft is up to date."</p>
   </header>
   <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start">
     <sc-for list="{{ panels }}" as="p" hint-placeholder-count="4">
@@ -131,6 +131,8 @@ class Component extends DCLogic {
       { label: 'Downloaded ahead', title: 'WinCraft · Updating to 0.20.32', bar: true, barLeft: '48%', barWidth: '33.3%', line: 'Already downloaded, checking it…' },
       { label: 'Checking the download', title: 'WinCraft · Updating to 0.20.32', bar: true, barLeft: '10%', barWidth: '33.3%', line: 'Checking the download…' },
       { label: 'Restarting (full bar)', title: 'WinCraft · Updating to 0.20.32', bar: true, barLeft: '0', barWidth: '100%', line: 'Restarting WinCraft…' },
+      { label: 'Update all: checking both apps', title: 'WinCraft · Updating', bar: true, barLeft: '22%', barWidth: '33.3%', line: 'Checking for new versions of WinCraft and Fleet…' },
+      { label: 'Update all: downloading Fleet', title: 'WinCraft · Updating Fleet', bar: true, barLeft: '0', barWidth: '42%', line: 'Downloading Fleet 0.18.0 · 42 %' },
       { label: 'Failed: no bar, holds 8 s, then fades', title: 'WinCraft · Update failed', bar: false, line: 'The download did not finish. The connection dropped.', line2: 'WinCraft 0.20.30 stays', foot: 'Click for details in Settings → About' },
     ] };
   }
