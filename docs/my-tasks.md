@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [121](#t121) | Try Fleet 0.14.0: more chats, sub-sessions, the roadmap | test | about 10 min |
+| [121](#t121) | Try Fleet 0.14.1: more chats, sub-sessions, the roadmap | test | about 12 min |
 
 ## Waiting
 
@@ -22,10 +22,10 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 ## Open
 
 <a id="t121"></a>
-### 121. Try Fleet 0.14.0: more chats, sub-sessions, the roadmap (about 10 minutes)
+### 121. Try Fleet 0.14.1: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.0 is public. WinCraft needs no update.
-- **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions** and the page **Roadmap**.
+- **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.1 is public. WinCraft needs no update.
+- **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -33,7 +33,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part A. Update, and the new list**
 
-- [ ] 1. In Fleet click **Update to 0.14.0** at the top, left of the gear. If it is not there yet,
+- [ ] 1. In Fleet click **Update to 0.14.1** at the top, left of the gear. If it is not there yet,
    press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
 - [ ] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
    of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
@@ -62,15 +62,23 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [ ] 11. Click another stage. You see: the points of this stage.
 - [ ] 12. Click an F1OS chat, press `Ctrl+4` and click **Open the board**. You see: the F1OS roadmap board in your browser.
 
+**Part E. Your answers stay when you go from the card to the chat**
+
+- [ ] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
+   Then click into another program at once and leave the mouse there. You see: after some seconds, Fleet's card with **1 of 4**.
+- [ ] 14. Answer two questions on the card, then click **Answer in the app**. You see: the chat asks only the two
+   open questions. Answer them. You see: Claude lists all 4 answers, the two from the card too.
+- [ ] 15. Send the same line again and go to another program. Answer two questions on the card, then click into the
+   chat yourself. You see: the same as in step 14.
+
 **Report:** "121 done", or the step that looked wrong and what you saw.
 
-**Done when:** all 12 steps look right, or the wrong ones are reported here.
+**Done when:** all 15 steps look right, or the wrong ones are reported here.
 
 <details><summary>Background</summary>
 
 - **Why:** the last open points of roadmap stage D13 'More in one view' need these tests: the Notion link and a sub-session added with one click.
-- **Known, do not report:** a question with several steps still starts from the beginning when you go from the card to the chat. The fix is being built.
-- **Known, do not report:** the cursor of step 5 was not tried in a real window before. If it fails, the line is still copied and the chat is open: say "5 no cursor".
+- **Why part E:** on 2026-12-24 you answered two questions on the card, went to the chat, and it asked all of them again. 0.14.1 fixes this. The fix was tested with Claude Code, but nobody has seen it in the Claude app yet.
 
 </details>
 
