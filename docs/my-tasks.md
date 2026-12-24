@@ -3,13 +3,14 @@
 Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 121
+Next number: 122
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [121](#t121) | Try Fleet 0.14.0: more chats, sub-sessions, the roadmap | test | about 10 min |
 
 ## Waiting
 
@@ -19,6 +20,59 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
+
+<a id="t121"></a>
+### 121. Try Fleet 0.14.0: more chats, sub-sessions, the roadmap (about 10 minutes)
+
+- **State:** Ready to test. Checked 2026-12-24: Fleet 0.14.0 is public. WinCraft needs no update.
+- **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions** and the page **Roadmap**.
+- **Next:** Part A, step 1
+- **Kind:** test · **Added:** 2026-12-24 (PC)
+
+**Steps**
+
+**Part A. Update, and the new list**
+
+- [ ] 1. In Fleet click **Update to 0.14.0** at the top, left of the gear. If it is not there yet,
+   press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
+- [ ] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
+   of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
+- [ ] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
+   one line, and more chats fit. To go back to two lines, click it again.
+- [ ] 4. Click a WinCraft chat and press `Ctrl+1`. At the right, under **About**, click **Open the desk** next to
+   **Notion**. You see: the project's Notion desk in your browser.
+
+**Part B. The cursor after the speech bubble**
+
+- [ ] 5. Press `Ctrl+2`, open this task and click the small speech bubble at the right of this step. Do not
+   click in the chat. Press `Ctrl+V`. You see: the line with "task 121" in the chat's text box. Delete it there.
+
+**Part C. Sub-sessions that are not in Fleet**
+
+- [ ] 6. Look for a thin line such as **3 more, not in Fleet** under a main chat, and click it.
+   You see: the sessions that this chat started and your list did not show.
+- [ ] 7. Click the main chat and press `Ctrl+3`. You see: the page **Sessions**, with the parts **Not in Fleet** and **In Fleet**.
+- [ ] 8. At a session you want to keep, click **Add to Fleet**. You see: it stands in the list. No other session joined the list.
+- [ ] 9. At a session you do not need, click **Not needed**. You see: it leaves the part **Not in Fleet**. The
+   session itself is not closed or deleted. To undo, open the line **1 marked "Not needed"** and click **Take back**.
+
+**Part D. The page Roadmap**
+
+- [ ] 10. Click a WinCraft chat and press `Ctrl+4`. You see: the stages of WinCraft as a map, with the tasks under it.
+- [ ] 11. Click another stage. You see: the points of this stage.
+- [ ] 12. Click an F1OS chat, press `Ctrl+4` and click **Open the board**. You see: the F1OS roadmap board in your browser.
+
+**Report:** "121 done", or the step that looked wrong and what you saw.
+
+**Done when:** all 12 steps look right, or the wrong ones are reported here.
+
+<details><summary>Background</summary>
+
+- **Why:** the last open points of roadmap stage D13 'More in one view' need these tests: the Notion link and a sub-session added with one click.
+- **Known, do not report:** a question with several steps still starts from the beginning when you go from the card to the chat. The fix is being built.
+- **Known, do not report:** the cursor of step 5 was not tried in a real window before. If it fails, the line is still copied and the chat is open: say "5 no cursor".
+
+</details>
 
 <a id="t100"></a>
 ### 100. Clear the red Chrome icons with Ctrl+M (about 5 minutes)
