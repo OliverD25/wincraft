@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app and D13: More in one view (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
+Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
 Updated: 2026-12-24
@@ -16,7 +16,7 @@ agent-ready on 2026-12-15.
 
 ## Goal plans
 
-1. 🟡 **G1 'Fleet is fast and stays fast'** · made 2026-12-24 · 4 of 7 tasks done · Goal: Fleet answers at once, also with 200 chats, and a test before each release keeps it so · [plan](goal-plans/2026-12-24-g1-fleet-is-fast.md)
+1. 🟡 **G1 'Fleet is fast and stays fast'** · made 2026-12-24 · 5 of 7 tasks done · Goal: Fleet answers at once, also with 200 chats, and a test before each release keeps it so · [plan](goal-plans/2026-12-24-g1-fleet-is-fast.md)
 
 # Track 1: Agent-first
 
@@ -115,41 +115,6 @@ Done when:
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
-## Stage D13: More in one view
-
-Status: current (added 2026-12-23 on the creator's click; the design pages 31 to 34 are approved)
-Size: L
-Goal: the creator sees more of their work in Fleet at once: more chats, the sub-sessions they forgot, and the project's roadmap.
-Scope:
-- more rows in the left part: the tabs in the title bar, lower group names, one line for the servers, one line for "Cold chats" and "Add a chat"
-- a switch "One line for each chat", off for a new user
-- a Notion link in "About" on the page Stats, for a project that has a desk
-- sub-sessions that are not in Fleet: a line under the main chat, a page Sessions at the right, one line for the forgotten ones
-- a page Roadmap at the right, drawn from the project's own files: stages, goal, points, work now
-Done when:
-- ✅ the creator's 24 chats, 4 groups and 3 servers fit in about 1020 px, and in about 730 px with one line for each chat (met 2026-12-24: 1018 px and 730 px in the test `more_rows`, Fleet 0.13.0)
-- ✅ a click on the Notion link opens the desk, and a project without a desk has no such line (met 2026-12-24: the creator clicked it and the log shows the opened desk; the test `two_parts` covers a project without one; Fleet 0.14.2)
-- ✅ the creator finds a sub-session that was not in Fleet, adds it with one click, and nothing joined the list by itself (met 2026-12-24: the creator did it, task 121 steps 6 to 9, Fleet 0.14.2)
-- ✅ the page Roadmap shows the same stages, points and tasks as the files of three of the creator's projects (met 2026-12-24: compared with a separate script on 26 real files; 23 were equal, and the 3 differences were explained, Fleet 0.14.0)
-- Fleet still meets its limits for time and memory
-Links: [the detailed plan](roadmap/stage-D13-more-in-one-view.md), design artifact, page Fleet, sections 31 to 34 (copy: `design/claude-design/Fleet.dc.html`), [Fleet's constitution](fleet/CONSTITUTION.md)
-
-## Stage D6: Fast
-
-Status: planned
-Size: M
-Goal: Fleet answers at once, and a test keeps it so.
-Scope:
-- measure Fleet first: the start, opening the window, a key press, a refresh of the list, and memory (the app used about 420 MB on the creator's PC on 2026-12-22)
-- one file with the limits; a limit may only get stricter (Fleet's constitution, principle 3)
-- the list shows what it knows and never waits for a file, the network or a server
-- bring the memory down
-Done when:
-- ✅ the limits file exists, and its numbers come from measurements (met 2026-12-24: `tools/fleet-limits.json`)
-- ✅ a test checks every limit before each release (met 2026-12-24: `tools/fleet-limits.ps1`, run by the full check and by the release script)
-- Fleet stays within all limits with 200 chats
-Links: [Fleet's constitution](fleet/CONSTITUTION.md)
-
 ## Stage D7: Your own plugins
 
 Status: planned
@@ -182,6 +147,41 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D6: Fast
+
+Status: done 2026-12-24 (planned 2026-12-22; released in Fleet 0.18.0; all 3 points ticked)
+Size: M
+Goal: Fleet answers at once, and a test keeps it so.
+Scope:
+- measure Fleet first: the start, opening the window, a key press, a refresh of the list, and memory (the app used about 420 MB on the creator's PC on 2026-12-22)
+- one file with the limits; a limit may only get stricter (Fleet's constitution, principle 3)
+- the list shows what it knows and never waits for a file, the network or a server
+- bring the memory down
+Done when:
+- ✅ the limits file exists, and its numbers come from measurements (met 2026-12-24: `tools/fleet-limits.json`)
+- ✅ a test checks every limit before each release (met 2026-12-24: `tools/fleet-limits.ps1`, run by the full check and by the release script)
+- ✅ Fleet stays within all limits with 200 chats (met 2026-12-24: `tools/fleet-limits.ps1` on the published Fleet 0.18.0)
+Links: [Fleet's constitution](fleet/CONSTITUTION.md)
+
+### Stage D13: More in one view
+
+Status: done 2026-12-24 (released in Fleet 0.13.0 to 0.18.0; all 5 points ticked). Added 2026-12-23 on the creator's click; the design pages 31 to 34 were approved
+Size: L
+Goal: the creator sees more of their work in Fleet at once: more chats, the sub-sessions they forgot, and the project's roadmap.
+Scope:
+- more rows in the left part: the tabs in the title bar, lower group names, one line for the servers, one line for "Cold chats" and "Add a chat"
+- a switch "One line for each chat", off for a new user
+- a Notion link in "About" on the page Stats, for a project that has a desk
+- sub-sessions that are not in Fleet: a line under the main chat, a page Sessions at the right, one line for the forgotten ones
+- a page Roadmap at the right, drawn from the project's own files: stages, goal, points, work now
+Done when:
+- ✅ the creator's 24 chats, 4 groups and 3 servers fit in about 1020 px, and in about 730 px with one line for each chat (met 2026-12-24: 1018 px and 730 px in the test `more_rows`, Fleet 0.13.0)
+- ✅ a click on the Notion link opens the desk, and a project without a desk has no such line (met 2026-12-24: the creator clicked it and the log shows the opened desk; the test `two_parts` covers a project without one; Fleet 0.14.2)
+- ✅ the creator finds a sub-session that was not in Fleet, adds it with one click, and nothing joined the list by itself (met 2026-12-24: the creator did it, task 121 steps 6 to 9, Fleet 0.14.2)
+- ✅ the page Roadmap shows the same stages, points and tasks as the files of three of the creator's projects (met 2026-12-24: compared with a separate script on 26 real files; 23 were equal, and the 3 differences were explained, Fleet 0.14.0)
+- ✅ Fleet still meets its limits for time and memory (met 2026-12-24: `tools/fleet-limits.ps1` on the published Fleet 0.18.0)
+Links: [the detailed plan](roadmap/stage-D13-more-in-one-view.md), design artifact, page Fleet, sections 31 to 34 (copy: `design/claude-design/Fleet.dc.html`), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ### Stage D12: Claude Projects in the list (beta)
 
