@@ -19,8 +19,8 @@ use windows_sys::Win32::Networking::WinSock::{
 };
 
 use crate::core::app::{app, App, Name};
-use crate::core::sha256;
 use crate::core::update::{self, Fetch, NEW_EXE};
+use crate::core::{config, sha256};
 use crate::store::github::{self, Release};
 
 pub static STAGED_EXE: Name = Name::new(|app| app.file("staged.exe"));
@@ -64,6 +64,68 @@ pub fn stage(
         return Err(format!("cannot write {RECORD}: {err}"));
     }
     Ok(())
+}
+
+/// Stages `release` for the installed copy of any app of ours, whose `dir`
+/// this is. That app may be downloading ahead itself, so the file is
+/// written under a name of its own and put in place when it is complete
+/// and checked; the record comes last. Err is a download that failed. When
+/// only the place could not be taken, the app downloads its update itself.
+pub fn stage_for(
+    of: &App,
+    release: &Release,
+    dir: &Path,
+    fetch: &dyn Fetch,
+    local_fake: bool,
+    progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
+) -> Result<(), String> {
+    let (path, sha256) = update::download_of(
+        of,
+        release,
+        dir,
+        &of.file(COMING),
+        fetch,
+        local_fake,
+        progress,
+    )?;
+    if let Err(err) = put_in_place(of, &path, dir, &release.tag, sha256) {
+        log::warn!(
+            "{} {} could not be staged for it: {err}",
+            of.name,
+            release.tag
+        );
+        let _ = fs::remove_file(&path);
+    }
+    Ok(())
+}
+
+/// The part of the name of a download that is not complete yet.
+const COMING: &str = "coming.exe";
+
+fn put_in_place(
+    of: &App,
+    path: &Path,
+    dir: &Path,
+    tag: &str,
+    sha256: String,
+) -> Result<(), String> {
+    let record = dir.join(of.file("staged.json"));
+    let staged = dir.join(of.file("staged.exe"));
+    let _ = fs::remove_file(&record);
+    fs::rename(path, &staged).map_err(|err| err.to_string())?;
+    let text = serde_json::to_string(&Record {
+        tag: tag.to_string(),
+        sha256,
+    })
+    .map_err(|err| err.to_string())?;
+    config::write_atomic(&record, &text).inspect_err(|_| {
+        let _ = fs::remove_file(&staged);
+    })
+}
+
+/// Deletes what a stopped `stage_for` left in the folder of `of`.
+pub fn tidy_for(of: &App, dir: &Path) {
+    let _ = fs::remove_file(dir.join(of.file(COMING)));
 }
 
 /// The release a file is staged for, when there is one. Cheap: it reads
@@ -160,7 +222,8 @@ pub fn metered_now() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::update::{EXE_ASSET, SUMS_ASSET};
+    use crate::core::install::EXE_NAME;
+    use crate::core::update::SUMS_ASSET;
     use crate::store::github::Asset;
     use std::collections::BTreeMap;
     use windows_sys::Win32::Networking::WinSock::{
@@ -195,7 +258,7 @@ mod tests {
     fn release(tag: &str) -> Release {
         Release {
             tag: tag.to_string(),
-            assets: [&*EXE_ASSET, SUMS_ASSET]
+            assets: [&*EXE_NAME, SUMS_ASSET]
                 .iter()
                 .map(|name| Asset {
                     name: name.to_string(),
@@ -210,7 +273,7 @@ mod tests {
     fn fetch(tag: &str, exe: &[u8], sums_of: &[u8]) -> FakeFetch {
         let sums = format!("{}  wincraft.exe\n", sha256::of_bytes(sums_of).unwrap());
         let mut files = BTreeMap::new();
-        files.insert(format!("{DOWNLOADS}{tag}/{EXE_ASSET}"), exe.to_vec());
+        files.insert(format!("{DOWNLOADS}{tag}/{EXE_NAME}"), exe.to_vec());
         files.insert(format!("{DOWNLOADS}{tag}/{SUMS_ASSET}"), sums.into_bytes());
         FakeFetch { files }
     }
@@ -344,6 +407,59 @@ mod tests {
             !wanted(true, true, false, Some("v2"), "v2"),
             "already there"
         );
+    }
+
+    #[test]
+    fn another_apps_file_is_put_in_place_only_when_it_is_complete() {
+        use crate::FLEET;
+        let dir = scratch("other");
+        let downloads = "https://github.com/OliverD25/fleet/releases/download/v0.18.0/";
+        let asset = |name: &str| Asset {
+            name: name.to_string(),
+            url: format!("{downloads}{name}"),
+        };
+        let release = Release {
+            tag: "v0.18.0".to_string(),
+            assets: vec![asset("fleet.exe"), asset("SHA256SUMS.txt")],
+            ..Release::default()
+        };
+        let sent = |sums_of: &[u8]| {
+            let sums = format!("{}  fleet.exe\n", sha256::of_bytes(sums_of).unwrap());
+            FakeFetch {
+                files: BTreeMap::from([
+                    (format!("{downloads}fleet.exe"), b"new fleet".to_vec()),
+                    (format!("{downloads}SHA256SUMS.txt"), sums.into_bytes()),
+                ]),
+            }
+        };
+        // What Fleet has there itself stays when the download is damaged.
+        fs::write(dir.join("fleet.staged.exe"), "older").unwrap();
+        fs::write(
+            dir.join("fleet.staged.json"),
+            r#"{"tag":"v0.17.9","sha256":"x"}"#,
+        )
+        .unwrap();
+        let stage =
+            |fetch: &FakeFetch| stage_for(&FLEET, &release, &dir, fetch, false, &mut |_, _| true);
+        assert!(stage(&sent(b"other")).unwrap_err().contains("checksum"));
+        assert_eq!(staged_tag_of(&dir, &FLEET).as_deref(), Some("v0.17.9"));
+        assert!(!dir.join("fleet.coming.exe").exists());
+
+        stage(&sent(b"new fleet")).unwrap();
+        assert_eq!(staged_tag_of(&dir, &FLEET).as_deref(), Some("v0.18.0"));
+        assert_eq!(
+            fs::read(dir.join("fleet.staged.exe")).unwrap(),
+            b"new fleet"
+        );
+        // Fleet's own update takes it.
+        crate::core::app::tests::as_app(&FLEET, || {
+            assert!(take(&dir, "v0.18.0").is_some());
+        });
+
+        fs::write(dir.join("fleet.coming.exe"), "half").unwrap();
+        tidy_for(&FLEET, &dir);
+        assert!(!dir.join("fleet.coming.exe").exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

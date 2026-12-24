@@ -269,12 +269,11 @@ impl Palette {
         }
     }
 
-    /// Ctrl+Del on the pinned row: it goes now, and the host keeps the tag
+    /// Ctrl+Del on the pinned row: it goes now, and the host keeps the tags
     /// so it stays away until a newer release.
     pub(super) fn hide_pinned(
         &mut self,
-        command: HostCommand,
-        tag: String,
+        tags: Vec<(HostCommand, String)>,
         to_host: &Arc<HostChannel>,
     ) {
         self.pinned = Some(None);
@@ -282,7 +281,9 @@ impl Palette {
         self.selected = 0;
         self.follow_selection = true;
         self.action_cursor = None;
-        to_host.send(HostRequest::HideUpdate { command, tag });
+        for (command, tag) in tags {
+            to_host.send(HostRequest::HideUpdate { command, tag });
+        }
     }
 
     /// Puts `text` in the box as if it had been typed, so a prefix at its

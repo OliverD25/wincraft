@@ -1083,10 +1083,12 @@ The Fleet app looks for a new version every hour, and when you turn to its
 window 15 minutes or more after the last look. It never installs one by
 itself. When it found one, each of these installs it at once:
 
-- a click on the notice "Fleet 0.6.0 is available. Click here to update.";
+- a click on the notice "Fleet 0.6.0 is available. Click here to update."
+  While WinCraft runs too, WinCraft shows it, one notice for both apps;
 - **Update to 0.6.0** in the header, `Ctrl+U`, or the first row of the quick
   settings (`Ctrl+,`);
-- **Update Fleet** in WinCraft's palette, also while Fleet does not run.
+- **Update Fleet** or **Update all** in WinCraft's palette, also while Fleet
+  does not run. **Update all** updates WinCraft after it.
 
 Windows hides the notice while **Do not disturb** is on. The button and the
 palette row show the new version anyway.

@@ -20,6 +20,32 @@ fn in_fleet(name: &str, work: impl FnOnce(Host, Receiver<UiCommand>)) {
     });
 }
 
+#[test]
+fn its_news_go_to_a_running_wincraft_that_knows_of_them() {
+    use super::both_apps::Fake;
+    const OWN: &str = "Fleet 99.0.0 is available. Click here to update.";
+    for (wincraft, left) in [
+        (None, false),
+        (Some("0.35.2"), false),
+        (Some("0.36.0"), true),
+    ] {
+        in_fleet("fleet-news", |mut host, _ui| {
+            let fake = Fake::default();
+            fake.0.borrow_mut().wincraft = wincraft.map(str::to_string);
+            host.all.world = Box::new(fake.clone());
+            host.checked(Ok(Checked::Newer(release("v99.0.0"))));
+            let said = crate::core::host::update_all::SAID.with_borrow_mut(std::mem::take);
+            if left {
+                assert_eq!(fake.did(), ["tell WinCraft"]);
+                assert!(said.is_empty(), "{said:?}");
+            } else {
+                assert!(fake.did().is_empty());
+                assert_eq!(said, [OWN], "{wincraft:?}");
+            }
+        });
+    }
+}
+
 fn labels(items: Vec<MenuItem>) -> Vec<String> {
     items
         .into_iter()

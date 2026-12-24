@@ -21,9 +21,9 @@ use windows_sys::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadI
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, SetFocus, UnregisterHotKey};
 use windows_sys::Win32::UI::Shell::{ShellExecuteW, NIN_BALLOONUSERCLICK};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DeregisterShellHookWindow, DispatchMessageW, GetCursorPos,
-    GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, KillTimer, PostMessageW,
-    PostQuitMessage, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
+    CreateWindowExW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, DispatchMessageW,
+    GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, KillTimer,
+    PostMessageW, PostQuitMessage, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
     SetForegroundWindow, SetTimer, TranslateMessage, ENDSESSION_CLOSEAPP, ENDSESSION_CRITICAL,
     ENDSESSION_LOGOFF, MSG, PBT_APMRESUMEAUTOMATIC, SPI_SETHIGHCONTRAST, SW_SHOWNORMAL, WM_APP,
     WM_CONTEXTMENU, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_LBUTTONUP,
@@ -77,6 +77,8 @@ mod requests;
 mod seen;
 mod step_back;
 mod taskbar_cache;
+mod update_all;
+mod update_news;
 mod updates;
 mod view;
 mod waits;
@@ -200,6 +202,8 @@ const WM_APP_OTHER: u32 = WM_APP + 33;
 const OTHER_TIMER: usize = 0x5743_000C;
 /// Tries the hotkeys again that the other app still held.
 const KEYS_TIMER: usize = 0x5743_000D;
+/// The look at Fleet while "Update all" goes on.
+const ALL_TIMER: usize = 0x5743_000E;
 /// How long an opening strip waits for windows that are still being read
 /// on their own thread. They take 10–30 ms; reading them again on the host
 /// takes as long, so waiting is never slower unless the thread is stuck.
@@ -273,6 +277,8 @@ struct Host {
     updates: Updates,
     /// The installed Fleet and what its own check found.
     other_update: Option<OtherUpdate>,
+    /// "Update all", and the notice for both apps.
+    all: update_all::All,
     /// The "Updated to" panel while it is on screen.
     update_notice: Option<UpdateNotice>,
     /// Why this copy leaves the logon task alone, worked out once at start.
@@ -315,6 +321,10 @@ enum BalloonClick {
     About,
     /// Installs the newer version the balloon names.
     Update,
+    /// Updates Fleet, which the balloon names alone.
+    UpdateFleet,
+    /// Updates both apps the balloon names.
+    UpdateAll,
     /// Installs the Fleet app, which is not on this PC.
     InstallFleet,
     Nothing,
@@ -519,6 +529,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         reveal_line: String::new(),
         updates: Updates::default(),
         other_update: None,
+        all: update_all::All::default(),
         update_notice: None,
         autostart_note: autostart::hands_off_note(),
         shortcut_keys: Vec::new(),
@@ -666,6 +677,10 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     }
 
     HOST.with(|cell| *cell.borrow_mut() = None);
+    // An update keeps this process for up to a minute to watch the new version.
+    // With its host window still there, `--quit`, `cmd` and the other app could
+    // find this one, which answers nothing, instead of the new one.
+    unsafe { DestroyWindow(hwnd) };
     if let Some(thread) = ui_thread {
         wait_for_ui(thread);
     }

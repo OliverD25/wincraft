@@ -30,7 +30,6 @@ use crate::core::{config, instance, logging, package, release_notes, sha256, wid
 use crate::store::github::{self, Release};
 use crate::store::release_lookup::CheckError;
 
-pub static EXE_ASSET: Name = Name::new(|app| app.exe.to_string());
 pub const SUMS_ASSET: &str = "SHA256SUMS.txt";
 /// Next to the installed exe while an update is under way.
 pub static NEW_EXE: Name = Name::new(|app| app.file("new.exe"));
@@ -885,7 +884,7 @@ mod tests {
     impl FakeFetch {
         fn new(exe: &[u8], sums: &str) -> Self {
             let mut files = BTreeMap::new();
-            files.insert(url(&EXE_ASSET), exe.to_vec());
+            files.insert(url(&EXE_NAME), exe.to_vec());
             files.insert(url(SUMS_ASSET), sums.as_bytes().to_vec());
             Self { files }
         }
@@ -921,7 +920,7 @@ mod tests {
     fn published() -> Release {
         Release {
             tag: "v9.9.9".to_string(),
-            assets: [&*EXE_ASSET, SUMS_ASSET]
+            assets: [&*EXE_NAME, SUMS_ASSET]
                 .iter()
                 .map(|name| Asset {
                     name: name.to_string(),
@@ -1007,7 +1006,7 @@ mod tests {
         let err = download(&published(), &dir, &fetch, false, &mut |_, _| true).unwrap_err();
         assert!(err.contains("has no line for wincraft.exe"), "{err}");
         let mut only_exe = published();
-        only_exe.assets.retain(|asset| asset.name == *EXE_ASSET);
+        only_exe.assets.retain(|asset| asset.name == *EXE_NAME);
         let err = download(&only_exe, &dir, &fetch, false, &mut |_, _| true).unwrap_err();
         assert_eq!(err, "release v9.9.9 has no SHA256SUMS.txt");
         let mut elsewhere = published();

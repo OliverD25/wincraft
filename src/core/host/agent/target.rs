@@ -20,7 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, Target};
-use crate::core::agent_door::{self, MAX_BYTES, REPLY_CODE, TAKEN};
+use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
 use crate::core::app::app;
 use crate::core::claude_sessions::now_ms;
@@ -30,7 +30,7 @@ use crate::core::hotkeys;
 use crate::core::other_app;
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
-use crate::core::ui_bridge::{CommandId, HostRequest, HostSetting, ShortcutChange};
+use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest, HostSetting, ShortcutChange};
 use crate::plugins::fleet::icons::cli as deck_icons;
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
@@ -342,6 +342,19 @@ impl Target for Host {
 
     fn run(&mut self, id: CommandId) {
         self.handle_request(HostRequest::RunCommand(id));
+    }
+
+    fn plan(&self, id: CommandId) -> Result<Vec<Change>, String> {
+        if id != CommandId::Host(HostCommand::UpdateAll) {
+            return Ok(Vec::new());
+        }
+        if let Some(reason) = self.update_all_blocked() {
+            return Err(reason);
+        }
+        let new = self.update_all_plan().into_iter();
+        Ok(new
+            .map(|(app, from, to)| Change::new("app", app, "version", json!(from), json!(to)))
+            .collect())
     }
 
     fn pins(&self) -> Option<Vec<Held>> {

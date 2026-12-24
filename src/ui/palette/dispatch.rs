@@ -115,8 +115,8 @@ impl Palette {
                 }
                 Outcome::Stay
             }
-            Run::HideUpdate { command, tag } => {
-                self.hide_pinned(command, tag, to_host);
+            Run::HideUpdate(tags) => {
+                self.hide_pinned(tags, to_host);
                 Outcome::Stay
             }
             Run::Expand => {

@@ -216,7 +216,8 @@ impl Host {
         let to = SteppedBack::now(self.config.chat_list_in_wincraft, other_runs);
         let ran = self.plugins.slots[index].enabled;
         let changed = self.plugins.set_stepped_back(index, to);
-        if changed && ran && to == SteppedBack::OtherRuns {
+        // "Update all" starts Fleet itself, and says what came of it.
+        if changed && ran && to == SteppedBack::OtherRuns && !self.all.on() {
             step_back::tell_today(&self.plugins.data, other);
         }
         changed

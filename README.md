@@ -91,7 +91,8 @@ WinCraft checks GitHub for a newer release every hour, about 30 seconds after th
 3. **Downloaded Ahead:** With **"Download updates ahead"** on (the default, on the About page), a new version is downloaded and checked in the background as soon as the check finds it, so **Update now** takes a few seconds. It never installs on its own, never downloads on a metered connection, and the kept file (`wincraft.staged.exe` next to `wincraft.exe`) is deleted when a newer one replaces it, after the update, or when you switch the setting off.
 4. **You See It Happen:** While an update you started runs, a small WinCraft panel at the bottom right of the screen shows each step: checking, downloading with a percent, checking the download, restarting. If it fails, the panel says why and that your version stays. It never takes the keyboard; a click opens About. An update you ask for installs a version WinCraft already knows of (or already downloaded) at once, without asking GitHub again.
 5. **GitHub's Limit Is Not "Offline":** GitHub allows 60 update-API requests an hour per internet address, shared by every program and PC behind the same router. WinCraft sends at most 6 of them an hour. When GitHub says the limit is reached, WinCraft reads the newest version from the releases page instead, which that limit does not cover; the checksum check stays the same. If that fails too, it says how many minutes GitHub limits checks, and the automatic checks wait that long.
-6. **Full Control:** Only an `--install`ed copy updates itself (portable copies ask you to run `--install` first). Toggle **"Check for updates automatically"** on the About page anytime.
+6. **Two Apps, One Step:** With the Fleet app on the PC too, **Update all** in the palette (type "update") updates Fleet first and then WinCraft, and one notice at the end says what became of each. A new version of both shows as one tray notification and one palette row.
+7. **Full Control:** Only an `--install`ed copy updates itself (portable copies ask you to run `--install` first). Toggle **"Check for updates automatically"** on the About page anytime.
 
 ---
 
@@ -463,7 +464,7 @@ WinCraft fills in every missing key on startup: start it once, then open the fil
 | `--waiting "<title>"` / `--answered "<title>"` | Marks the Claude windows whose title is exactly `<title>` as waiting for your answer, or clears that mark. See [Claude windows that wait for you](#claude-windows-that-wait-for-you) (exit codes: `0` taken, `1` none running or no answer, `2` no title). |
 | `--install` | Copies this exe to `%LOCALAPPDATA%\Programs\WinCraft`, adds the Start menu shortcut, points the logon task at it, and starts it (`0` done, `1` failed, `2` refused inside another app's package). |
 | `--uninstall` | Closes WinCraft and removes the shortcut and logon task while keeping the program and settings. |
-| `--update` | Checks for a newer version now and installs it at once. The running copy does it; when none runs, this one starts and does it. `fleet.exe --update` is what **Update Fleet** in the palette starts. |
+| `--update` | Checks for a newer version now and installs it at once. The running copy does it; when none runs, this one starts and does it. `fleet.exe --update` is what **Update Fleet** and **Update all** in the palette start. |
 | `--from-task` | Given by the logon task (and the Run key), so WinCraft knows it was started at sign-in. |
 | `--restarted` / `--updated-from <v>` / `--update-failed <v>` | Used by Windows and WinCraft's self-updater across restarts and rollbacks. |
 | `--write-plugin-index` | Regenerates `plugins.json` (for contributors). |

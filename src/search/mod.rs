@@ -24,7 +24,7 @@ use crate::core::app::app;
 use crate::core::clock;
 use crate::core::com::ComPtr;
 use crate::core::config::SearchConfig;
-use crate::core::ui_bridge::{CommandId, PaletteEntry, PluginInfo};
+use crate::core::ui_bridge::{CommandId, HostCommand, PaletteEntry, PluginInfo};
 use crate::ui::fuzzy;
 use usage::Usage;
 
@@ -888,6 +888,8 @@ impl Router {
             (items, best_match) =
                 self.lift_remembered(items, typed_text(Some(prefix), text).as_deref());
         }
+        let (items, lifted) = update_all_first(items, text);
+        best_match &= !lifted;
         Results {
             items: answers_first(items),
             needle,
@@ -938,6 +940,8 @@ impl Router {
         if context.search.rank_by_use {
             (items, best_match) = self.lift_remembered(items, typed_text(None, text).as_deref());
         }
+        let (mut items, lifted) = update_all_first(items, text);
+        best_match &= !lifted;
         if text.is_empty() {
             let mut suggested = self.suggested(context);
             suggested.extend(items);
@@ -1152,6 +1156,38 @@ fn lift_commands(items: Vec<ResultItem>, text: &str) -> Vec<ResultItem> {
         .partition(|item| lifted.contains(&item.group));
     first.extend(rest);
     first
+}
+
+/// "Update all" comes first for "update", and for a shorter start of that
+/// word above "Update WinCraft" and "Update Fleet", however often those were
+/// picked (the creator's choice of 2026-12-24). True when that moved it to
+/// the top.
+fn update_all_first(mut items: Vec<ResultItem>, text: &str) -> (Vec<ResultItem>, bool) {
+    let text = usage::normal_text(text);
+    if text.is_empty() || !"update all".starts_with(&text) {
+        return (items, false);
+    }
+    let command_at = |items: &[ResultItem], wanted: &[HostCommand]| {
+        items.iter().position(|item| {
+            matches!(&item.enter, Some(Choice { action: Action::Command(CommandId::Host(command)), .. })
+                if wanted.contains(command))
+        })
+    };
+    let Some(at) = command_at(&items, &[HostCommand::UpdateAll]) else {
+        return (items, false);
+    };
+    if at > 0 && text.starts_with("update") {
+        return (put_first(items, at), true);
+    }
+    let singles = [HostCommand::UpdateWinCraft, HostCommand::UpdateFleet];
+    match command_at(&items, &singles) {
+        Some(above) if above < at => {
+            let all = items.remove(at);
+            items.insert(above, all);
+            (items, above == 0)
+        }
+        _ => (items, false),
+    }
 }
 
 /// Where the router puts the id of the commands provider in a usage key.

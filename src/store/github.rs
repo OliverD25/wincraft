@@ -7,14 +7,17 @@ use crate::store::release_lookup::{self, CheckError};
 
 pub(crate) static RAW_BASE: Name =
     Name::new(|app| format!("https://raw.githubusercontent.com/{}/main", app.update_repo));
-pub(crate) static RELEASES_LATEST: Name = Name::new(|app| {
-    let releases = format!("https://api.github.com/repos/{}/releases", app.update_repo);
-    if app.pre_releases {
+pub(crate) static RELEASES_LATEST: Name = Name::new(releases_latest_of);
+
+/// Where GitHub's API names the newest release of an app.
+fn releases_latest_of(of: &App) -> String {
+    let releases = format!("https://api.github.com/repos/{}/releases", of.update_repo);
+    if of.pre_releases {
         format!("{releases}?per_page=10")
     } else {
         format!("{releases}/latest")
     }
-});
+}
 pub(crate) static RELEASES_BY_TAG: Name = Name::new(|app| {
     format!(
         "https://api.github.com/repos/{}/releases/tags/",
@@ -25,7 +28,9 @@ pub(crate) static USER_AGENT: Name = Name::new(App::user_agent);
 const TIMEOUT: Duration = Duration::from_secs(5);
 /// Points a test instance's update check at a local fake of the releases
 /// API. Ignored without `WINCRAFT_INSTANCE`.
-pub static RELEASES_ENV: Name = Name::new(|app| app.env("RELEASES_URL"));
+pub(crate) fn releases_env_of(of: &App) -> String {
+    of.env("RELEASES_URL")
+}
 
 pub(crate) static INDEX_ENV: Name = Name::new(|app| app.env("INDEX_URL"));
 
@@ -133,7 +138,12 @@ pub fn get_if_changed(url: &str, etag: Option<&str>) -> Result<Answer, CheckErro
 
 /// A test instance's fake releases API, when it names one.
 pub fn releases_override() -> Option<String> {
-    let url = std::env::var(&*RELEASES_ENV).ok()?;
+    releases_override_of(app())
+}
+
+/// The same for the releases of any app of ours.
+pub fn releases_override_of(of: &App) -> Option<String> {
+    let url = std::env::var(releases_env_of(of)).ok()?;
     (instance::is_test() && !url.trim().is_empty()).then(|| url.trim().to_string())
 }
 
@@ -167,9 +177,19 @@ pub struct Lookup {
 /// which the API's limit does not cover; so does a check whose API request
 /// was limited.
 pub fn latest_release(use_api: bool) -> Lookup {
+    latest_release_of(app(), use_api)
+}
+
+/// `latest_release` for any app of ours.
+pub fn latest_release_of(of: &App, use_api: bool) -> Lookup {
     let mut limited = None;
     if use_api {
-        match latest_by_api() {
+        let answer = if of.id == app().id {
+            latest_by_api()
+        } else {
+            other_latest_by_api(of)
+        };
+        match answer {
             Err(CheckError::Limited { wait }) => limited = Some(wait),
             result => {
                 return Lookup {
@@ -180,7 +200,7 @@ pub fn latest_release(use_api: bool) -> Lookup {
         }
     }
     log::info!("update check: asking the releases page instead of GitHub's API");
-    let result = release_lookup::latest_by_page().map_err(|err| {
+    let result = release_lookup::latest_by_page_of(of).map_err(|err| {
         log::info!("update check: the releases page did not answer either: {err}");
         match limited {
             Some(wait) => CheckError::Limited { wait },
@@ -206,6 +226,19 @@ fn latest_by_api() -> Result<Option<Release>, CheckError> {
         release_cache::resolve(answer, cached.as_ref(), &url).map_err(CheckError::Other)?;
     release_cache::apply_at(&path, change);
     Ok(release)
+}
+
+/// The newest release of the other app, asked in full each time: the kept
+/// answer (`release_cache`) is this app's own.
+fn other_latest_by_api(of: &App) -> Result<Option<Release>, CheckError> {
+    let url = releases_override_of(of).unwrap_or_else(|| releases_latest_of(of));
+    match get_if_changed(&url, None)? {
+        Answer::Fresh { body, .. } => parse_newest(&body).map_err(CheckError::Other),
+        Answer::NotFound => Ok(None),
+        Answer::NotModified => Err(CheckError::Other(
+            "GitHub answered 304 to a plain request".to_string(),
+        )),
+    }
 }
 
 /// One release by its tag, such as `v0.16.2`; None when there is no such

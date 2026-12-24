@@ -30,7 +30,8 @@ pub fn scene_select_update() -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PinnedUpdate {
     pub row: ResultItem,
-    /// What updates: "WinCraft", or "Fleet" when WinCraft has no update.
+    /// What updates: "WinCraft", "Fleet" when WinCraft has no update, or
+    /// "WinCraft and Fleet".
     pub name: &'static str,
     /// The command that updates it.
     pub command: HostCommand,
@@ -49,13 +50,54 @@ pub struct PinnedUpdate {
     pub found: u64,
     /// "Change hotkey…" of the Update WinCraft command, when it has one.
     pub shortcut: Option<Choice>,
+    /// The other app when the row updates both; the fields above are then
+    /// WinCraft's, but for the name and the command.
+    pub also: Option<Also>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Also {
+    pub name: &'static str,
+    pub tag: String,
+    pub version: String,
+    pub current: String,
 }
 
 /// The pinned row when it belongs on screen: a newer release is known,
 /// this copy can update itself, and the user did not hide that release. One
-/// row at a time: this app's own update comes before the other app's.
+/// row for everything: with a new version of both apps it updates both.
 pub fn pinned_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
-    own_update(snapshot).or_else(|| other_update(snapshot))
+    match (own_update(snapshot), other_update(snapshot)) {
+        (Some(own), Some(other)) => Some(both(snapshot, own, other)),
+        (own, other) => own.or(other),
+    }
+}
+
+fn both(snapshot: &UiSnapshot, own: PinnedUpdate, other: PinnedUpdate) -> PinnedUpdate {
+    let numbers = format!(
+        "{} {} \u{b7} {} {}",
+        own.name, own.version, other.name, other.version
+    );
+    let mut both = pinned(
+        snapshot,
+        PinnedUpdate {
+            name: "WinCraft and Fleet",
+            command: HostCommand::UpdateAll,
+            // WinCraft's alone, so they would not fit the row.
+            notes: String::new(),
+            downloaded: own.downloaded && other.downloaded,
+            also: Some(Also {
+                name: other.name,
+                tag: other.tag,
+                version: other.version,
+                current: other.current,
+            }),
+            ..own
+        },
+    );
+    both.row.title = format!("Update {}", both.name);
+    both.row.subtitle = numbers;
+    both
 }
 
 fn own_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
@@ -78,6 +120,7 @@ fn own_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
             downloaded: view.downloaded,
             found: view.last_check,
             shortcut: None,
+            also: None,
         },
     ))
 }
@@ -102,6 +145,7 @@ fn other_update(snapshot: &UiSnapshot) -> Option<PinnedUpdate> {
             downloaded: new.downloaded,
             found: new.found,
             shortcut: None,
+            also: None,
         },
     ))
 }
@@ -147,6 +191,14 @@ fn pinned(snapshot: &UiSnapshot, mut update: PinnedUpdate) -> PinnedUpdate {
 impl PinnedUpdate {
     /// What Update does, in the inspector under the versions.
     pub fn description(&self) -> String {
+        if let Some(also) = &self.also {
+            return format!(
+                "Updates {} first, then {app}, which restarts. \
+                 If a new version does not start properly, its old version comes back.",
+                also.name,
+                app = app().name
+            );
+        }
         let current = &self.current;
         if self.downloaded {
             format!(
@@ -161,6 +213,29 @@ impl PinnedUpdate {
                 self.version,
                 app = self.name
             )
+        }
+    }
+
+    /// The versions in the inspector, a line per app: its name when there is
+    /// more than one, the version now, the new one.
+    pub fn versions(&self) -> Vec<(&'static str, &str, &str)> {
+        match &self.also {
+            None => vec![("", &self.current, &self.version)],
+            Some(also) => vec![
+                (app().name, &self.current, &self.version),
+                (also.name, &also.current, &also.version),
+            ],
+        }
+    }
+
+    /// What Ctrl+Del hides: each app's update command and its release tag.
+    pub fn hides(&self) -> Vec<(HostCommand, String)> {
+        match &self.also {
+            None => vec![(self.command, self.tag.clone())],
+            Some(also) => vec![
+                (HostCommand::UpdateWinCraft, self.tag.clone()),
+                (HostCommand::UpdateFleet, also.tag.clone()),
+            ],
         }
     }
 
@@ -275,15 +350,7 @@ mod tests {
     #[test]
     fn fleets_update_has_the_row_when_wincraft_has_none() {
         let mut both = snapshot("");
-        both.other_update = Some(OtherUpdate {
-            name: "Fleet",
-            installed: "0.6.0".to_string(),
-            newer: Some(Newer {
-                tag: "v0.6.1".to_string(),
-                ..Newer::default()
-            }),
-        });
-        assert_eq!(pinned_update(&both).unwrap().name, "WinCraft");
+        both.other_update = Some(fleet_0_6_1());
         both.update.available = None;
         let fleet = pinned_update(&both).unwrap();
         assert_eq!(fleet.row.title, "Update Fleet to 0.6.1");
@@ -301,6 +368,62 @@ mod tests {
         both.other_update_hidden = false;
         both.other_update.as_mut().unwrap().newer = None;
         assert_eq!(pinned_update(&both), None, "Fleet is up to date");
+    }
+
+    fn fleet_0_6_1() -> OtherUpdate {
+        OtherUpdate {
+            name: "Fleet",
+            installed: "0.6.0".to_string(),
+            newer: Some(Newer {
+                tag: "v0.6.1".to_string(),
+                ..Newer::default()
+            }),
+        }
+    }
+
+    #[test]
+    fn a_new_version_of_both_apps_is_one_row_that_updates_both() {
+        let mut found = snapshot("- News of WinCraft");
+        found.other_update = Some(fleet_0_6_1());
+        let both = pinned_update(&found).unwrap();
+        assert_eq!(both.row.title, "Update WinCraft and Fleet");
+        assert_eq!(both.row.subtitle, "WinCraft 0.20.60 \u{b7} Fleet 0.6.1");
+        assert_eq!(both.row.badge.as_deref(), Some("New"));
+        assert_eq!(
+            both.row.enter.as_ref().map(|choice| &choice.action),
+            Some(&Action::Command(CommandId::Host(HostCommand::UpdateAll)))
+        );
+        assert_eq!(
+            both.description(),
+            "Updates Fleet first, then WinCraft, which restarts. \
+             If a new version does not start properly, its old version comes back."
+        );
+        assert_eq!(
+            both.versions(),
+            [
+                ("WinCraft", "0.20.59", "0.20.60"),
+                ("Fleet", "0.6.0", "0.6.1")
+            ]
+        );
+        assert!(both.news(4).is_empty());
+        assert_eq!(
+            both.hides(),
+            [
+                (HostCommand::UpdateWinCraft, "v0.20.60".to_string()),
+                (HostCommand::UpdateFleet, "v0.6.1".to_string())
+            ],
+            "Ctrl+Del hides both"
+        );
+
+        // A hidden version of one app: the row names only the other.
+        found.update.hidden = true;
+        let fleet = pinned_update(&found).unwrap();
+        assert_eq!((fleet.name, fleet.hides().len()), ("Fleet", 1));
+        found.update.hidden = false;
+        found.other_update_hidden = true;
+        assert_eq!(pinned_update(&found).unwrap().name, "WinCraft");
+        found.update.hidden = true;
+        assert_eq!(pinned_update(&found), None);
     }
 
     #[test]

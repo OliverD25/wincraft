@@ -89,6 +89,8 @@ pub mod tray;
 pub mod ui_bridge;
 pub mod uia;
 pub mod update;
+pub mod update_all;
+pub mod update_news;
 pub mod update_notice;
 pub mod update_stage;
 pub mod update_timing;

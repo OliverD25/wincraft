@@ -1,5 +1,6 @@
 use super::*;
 
+mod both_apps;
 mod fleet;
 pub(crate) mod list_off;
 mod step_back;
@@ -858,8 +859,8 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
     );
     assert_eq!(
         off.iter().filter(|entry| entry.group == "WinCraft").count(),
-        16,
-        "twelve commands and the detailed log's four"
+        17,
+        "thirteen commands and the detailed log's four"
     );
     set.enable(0);
     let on = set.palette_entries(&plugins(&set));
@@ -873,7 +874,7 @@ fn the_palette_lists_each_plugins_commands_dimmed_while_it_is_off() {
 }
 
 #[test]
-fn the_palette_has_one_update_command_whatever_is_known() {
+fn the_palette_has_one_update_command_for_each_app_and_one_for_both() {
     let data = Scratch::new("update-entries");
     let (log, keyboard) = (diary(), FakeKeys::default());
     let set = plugin_set(
@@ -886,12 +887,15 @@ fn the_palette_has_one_update_command_whatever_is_known() {
         .into_iter()
         .filter(|entry| entry.group == "WinCraft" && entry.label.contains("pdate"))
         .collect();
-    assert_eq!(updates.len(), 2);
-    assert_eq!(updates[1].label, "Update Fleet");
-    assert_eq!(updates[0].label, "Update WinCraft");
-    assert_eq!(updates[0].id, CommandId::Host(HostCommand::UpdateWinCraft));
+    let labels: Vec<&str> = updates.iter().map(|entry| entry.label.as_str()).collect();
+    assert_eq!(labels, ["Update all", "Update WinCraft", "Update Fleet"]);
     assert_eq!(
         updates[0].subtitle.as_deref(),
+        Some("Checks now and updates Fleet first, then WinCraft")
+    );
+    assert_eq!(updates[1].id, CommandId::Host(HostCommand::UpdateWinCraft));
+    assert_eq!(
+        updates[1].subtitle.as_deref(),
         Some("Checks now and installs a newer version at once")
     );
 }
@@ -1327,6 +1331,7 @@ fn test_host(
         reveal_line: String::new(),
         updates: Updates::default(),
         other_update: None,
+        all: update_all::All::default(),
         update_notice: None,
         autostart_note: None,
         shortcut_keys: Vec::new(),
@@ -2989,11 +2994,12 @@ fn update_now_with_a_known_release_downloads_without_a_check() {
         .expect("known from the last check's tag");
     assert_eq!(known.tag, "v99.0.0");
     assert_eq!(known.assets.len(), 2);
-    host.updates.newer = Some(release("v98.0.0"));
-    assert_eq!(
-        host.known_release().map(|r| r.tag).as_deref(),
-        Some("v98.0.0")
-    );
+    // Whatever knows the newest one wins, so no step in between is
+    // installed when a newer release came out since the last check.
+    for (newer, wanted) in [("v98.0.0", "v99.0.0"), ("v99.1.0", "v99.1.0")] {
+        host.updates.newer = Some(release(newer));
+        assert_eq!(host.known_release().map(|r| r.tag).as_deref(), Some(wanted));
+    }
 }
 
 #[test]

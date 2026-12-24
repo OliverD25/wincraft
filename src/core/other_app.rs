@@ -10,17 +10,19 @@
 
 use std::path::PathBuf;
 
-use windows_sys::Win32::Foundation::{CloseHandle, HWND};
+use windows_sys::core::BOOL;
+use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows_sys::Win32::System::Threading::{
     OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetWindowThreadProcessId, IsWindow,
+    EnumWindows, FindWindowW, GetWindowLongPtrW, GetWindowThreadProcessId, IsWindow,
+    IsWindowVisible, GWL_EXSTYLE, WS_EX_TOOLWINDOW,
 };
 
 use crate::apps::ALL;
 use crate::core::app::{app, App};
-use crate::core::{config, instance, wide};
+use crate::core::{config, instance, version_info, wide, windows_list};
 
 /// The apps of ours that this process is not.
 pub fn others() -> impl Iterator<Item = &'static App> {
@@ -71,6 +73,31 @@ pub fn pid_of(window: HWND) -> u32 {
         unsafe { GetWindowThreadProcessId(window, &mut pid) };
     }
     pid
+}
+
+/// The version of the exe `of` runs from now; None while it does not run.
+pub fn running_version(of: &App) -> Option<String> {
+    let pid = pid_of(host_window(of));
+    if pid == 0 {
+        return None;
+    }
+    version_info::string(&windows_list::exe_path(pid), "FileVersion")
+}
+
+/// Whether `of` has a window on the taskbar now: the user opened it. Its
+/// small panels are tool windows and do not count.
+pub fn shows_a_window(of: &App) -> bool {
+    unsafe extern "system" fn look(window: HWND, data: LPARAM) -> BOOL {
+        let search = unsafe { &mut *(data as *mut (u32, bool)) };
+        let tool = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW != 0;
+        search.1 = pid_of(window) == search.0 && !tool && unsafe { IsWindowVisible(window) } != 0;
+        BOOL::from(!search.1)
+    }
+    let mut search = (pid_of(host_window(of)), false);
+    if search.0 != 0 {
+        unsafe { EnumWindows(Some(look), &mut search as *mut (u32, bool) as LPARAM) };
+    }
+    search.1
 }
 
 /// The look at a process Windows does not let us wait on.

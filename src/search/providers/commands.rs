@@ -373,6 +373,37 @@ mod tests {
     }
 
     #[test]
+    fn typing_update_gives_update_all_first_whatever_was_picked_before() {
+        let commands = [
+            host_entry(HostCommand::UpdateAll, "WinCraft", "Update all"),
+            host_entry(HostCommand::UpdateWinCraft, "WinCraft", "Update WinCraft"),
+            host_entry(HostCommand::UpdateFleet, "WinCraft", "Update Fleet"),
+        ];
+        let context = Context {
+            commands: &commands,
+            ..crate::search::test_context()
+        };
+        let mut router = router();
+        let wanted = ["Update all", "Update WinCraft", "Update Fleet"];
+        let titles = |router: &mut crate::search::Router, prefix, text| {
+            let found = router.search(prefix, text, &context);
+            let titles = found.items.into_iter().map(|item| item.title);
+            titles.collect::<Vec<_>>()
+        };
+        for text in ["up", "upd", "update"] {
+            assert_eq!(titles(&mut router, None, text)[..3], wanted, "{text}");
+            assert_eq!(titles(&mut router, Some("!"), text), wanted, "{text}");
+        }
+        for _ in 0..5 {
+            router.record_pick("commands:host/updatefleet", None, "update", context.search);
+        }
+        let after = titles(&mut router, None, "update");
+        assert_eq!(after[0], "Update all");
+        assert_eq!(titles(&mut router, None, "update fleet")[0], "Update Fleet");
+        assert_eq!(titles(&mut router, None, "update w")[0], "Update WinCraft");
+    }
+
+    #[test]
     fn the_prefix_list_offers_the_bang() {
         let mut router = router();
         let help = router.search(Some("?"), "", &crate::search::test_context());

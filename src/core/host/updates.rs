@@ -1,5 +1,6 @@
 use super::*;
 use crate::core::app::app;
+use crate::core::update_news;
 use crate::core::update_notice::Stage;
 use crate::store::release_lookup::{self, CheckError};
 
@@ -16,6 +17,8 @@ pub(super) enum UpdateEvent {
     Verifying,
     /// The install of the other app ended; the error is for the user.
     OtherInstalled(Result<(), String>),
+    /// "Update all", or the notice for both apps.
+    All(super::update_all::Event),
 }
 
 /// The download's network, telling the host when the file is complete and
@@ -142,6 +145,8 @@ pub(super) struct AfterCheck {
     pub(super) answered: bool,
     /// The balloon that says a newer version is there, once per new tag.
     pub(super) notice: Option<String>,
+    /// That balloon is about this new tag, and not an answer to the user.
+    pub(super) announces: Option<String>,
     /// A click on that balloon installs it.
     pub(super) click_updates: bool,
     /// Read this version's notes again: the newest release is this one.
@@ -223,20 +228,17 @@ impl Updates {
                 self.status = UpdateStatus::Idle;
                 if config.latest != release.tag {
                     after.click_updates = self.blocked.is_none();
-                    after.notice = Some(format!(
-                        "{app} {} is available. Click here to {}.",
-                        release.tag.trim_start_matches(['v', 'V']),
-                        if after.click_updates {
-                            "update"
-                        } else {
-                            "read about it"
-                        },
-                        app = app().name
+                    after.notice = Some(update_news::one(
+                        app().name,
+                        &release.tag,
+                        after.click_updates,
                     ));
+                    after.announces = Some(release.tag.clone());
                     config.latest = release.tag.clone();
                 }
                 if report && auto_update {
                     after.click_updates = false;
+                    after.announces = None;
                     after.notice = Some(format!(
                         "Updating {app} to {}. It restarts when the new version is in place.",
                         release.tag.trim_start_matches(['v', 'V']),
@@ -312,8 +314,8 @@ impl Updates {
 }
 
 /// The tag to install without asking GitHub, when one newer than
-/// `current` is known: the last check's, the one downloaded ahead, or the
-/// newest GitHub named before. None means a check comes first.
+/// `current` is known: the newest of the last check's, the one downloaded
+/// ahead and the one GitHub named before. None means a check comes first.
 pub(super) fn known_tag(
     newer: Option<&str>,
     staged: Option<&str>,
@@ -323,7 +325,14 @@ pub(super) fn known_tag(
     [newer, staged, Some(latest)]
         .into_iter()
         .flatten()
-        .find(|tag| github::is_newer(tag, current))
+        .filter(|tag| github::is_newer(tag, current))
+        .reduce(|best, tag| {
+            if github::is_newer(tag, best) {
+                tag
+            } else {
+                best
+            }
+        })
         .map(str::to_string)
 }
 
@@ -366,13 +375,14 @@ impl Host {
         if let Some(reason) = &self.updates.blocked {
             log::info!("updates: {reason}");
         }
+        let by_all = self.all_after_a_start(flags);
         if let Some(from) = &flags.updated_from {
             log::info!(
                 "started by the update from {from}; it hears that this version is healthy in {} seconds",
                 update::HEALTHY_AFTER.as_secs()
             );
             self.updates.healthy_pending = Some(from.clone());
-            if !instance::is_test() {
+            if !instance::is_test() && !by_all {
                 self.show_updated_notice();
             }
             self.fetch_installed_notes();
@@ -401,7 +411,9 @@ impl Host {
             let text = format!("Update to {to} failed, kept {}", app().version);
             log::warn!("{text}; the log above says why");
             self.updates.failed = Some(text.clone());
-            self.update_notice(&text, BalloonClick::About);
+            if !by_all {
+                self.update_notice(&text, BalloonClick::About);
+            }
         }
         if flags.scene.update_notice {
             self.show_updated_notice();
@@ -471,7 +483,7 @@ Nothing is downloaded."
     /// by the same path as About's Update now; any other answer is said in a
     /// notice. `reopen` is where the user was.
     pub(super) fn update_asked(&mut self, reopen: Option<update::Reopen>) {
-        if self.updates.busy {
+        if self.updates.busy || self.all.on() {
             log::info!(
                 "update {app}: an update is already running",
                 app = app().name
@@ -498,19 +510,43 @@ Nothing is downloaded."
         self.check_for_updates(true);
     }
 
-    /// A newer release this WinCraft already knows of, so an update can
-    /// start without asking GitHub: the one the last check found, else the
-    /// one downloaded ahead, else the newest tag GitHub named before.
-    pub(super) fn known_release(&self) -> Option<Release> {
-        if let Some(release) = &self.updates.newer {
-            return Some(release.clone());
+    /// "Update Fleet": Fleet does it itself.
+    pub(super) fn update_fleet_asked(&mut self) {
+        if self.all.on() {
+            log::info!("update Fleet: Update all is already running");
+            return;
         }
+        if let Err(reason) = crate::core::other_update::start() {
+            self.update_notice(&reason, BalloonClick::Nothing);
+        }
+    }
+
+    /// The release downloaded ahead, as the folder has it now: "Update all"
+    /// of WinCraft puts one there for Fleet.
+    fn staged_now(&self) -> Option<String> {
+        match &self.updates.stage_dir {
+            Some(dir) => update_stage::staged_tag(dir),
+            None => self.updates.staged.clone(),
+        }
+    }
+
+    /// The newest release this WinCraft already knows of, so an update can
+    /// start without asking GitHub: from the last check, downloaded ahead,
+    /// or named by GitHub before.
+    pub(super) fn known_release(&self) -> Option<Release> {
+        let newer = self.updates.newer.as_ref();
         let tag = known_tag(
-            None,
-            self.updates.staged.as_deref(),
+            newer.map(|release| release.tag.as_str()),
+            self.staged_now().as_deref(),
             &self.config.updates.latest,
             app().version,
-        )?;
+        );
+        if let Some(release) =
+            newer.filter(|release| tag.as_ref().is_none_or(|tag| *tag == release.tag))
+        {
+            return Some(release.clone());
+        }
+        let tag = tag?;
         let page = release_lookup::page_url()?;
         let notes = release_lookup::kept_notes(&tag);
         Some(release_lookup::release_from_tag(
@@ -523,7 +559,8 @@ Nothing is downloaded."
     /// Downloads on its own thread; the swap and the restart follow in
     /// `downloaded`.
     pub(super) fn update_now(&mut self) {
-        if self.updates.busy {
+        if self.updates.busy || self.all.holds_updates() {
+            log::info!("an update is already running");
             return;
         }
         if let Some(reason) = self.updates.blocked.clone() {
@@ -537,7 +574,8 @@ Nothing is downloaded."
             self.check_for_updates(true);
             return;
         };
-        if self.updates.newer.is_none() {
+        self.updates.staged = self.staged_now();
+        if self.updates.newer.as_ref() != Some(&release) {
             log::info!(
                 "{} is already known, so the update starts without asking GitHub",
                 release.tag
@@ -629,6 +667,7 @@ Nothing is downloaded."
             self.updates.reopen = None;
             self.updates.status = UpdateStatus::Idle;
             self.end_progress();
+            self.own_part_ended(crate::core::update_all::End::Cancelled);
             return;
         }
         if let Err(err) = result {
@@ -684,7 +723,7 @@ Nothing is downloaded."
 
     /// On its own thread: GitHub can take seconds to answer, or never.
     pub(super) fn check_for_updates(&mut self, manual: bool) {
-        if self.updates.busy {
+        if self.updates.busy || self.all.holds_updates() {
             return;
         }
         if manual {
@@ -727,7 +766,7 @@ Nothing is downloaded."
 
     /// What the other app's own check found, for "Update Fleet".
     pub(super) fn look_at_the_other_update(&mut self) {
-        let now = crate::core::other_update::read();
+        let now = self.all.world.other(&self.known_of_fleet());
         if now != self.other_update {
             self.other_update = now;
             self.publish();
@@ -778,7 +817,7 @@ Nothing is downloaded."
             update::now_secs(),
             last,
             self.config.updates.check_daily,
-            self.updates.checking || self.updates.busy,
+            self.updates.checking || self.updates.busy || self.all.on(),
         );
         if due {
             log::info!("update check ({trigger:?})");
@@ -888,6 +927,9 @@ Nothing is downloaded."
     /// The update stopped: the panel says why and that this version stays,
     /// then fades.
     pub(super) fn update_failed(&mut self, reason: String) {
+        if self.own_part_failed(&reason) {
+            return;
+        }
         self.progress(Stage::Failed {
             reason,
             kept: app().version.to_string(),
@@ -911,6 +953,8 @@ Nothing is downloaded."
     /// release must never put a notice on the user's screen.
     pub(super) fn update_notice(&mut self, text: &str, click: BalloonClick) {
         log::info!("update notice: {text}");
+        #[cfg(test)]
+        super::update_all::SAID.with_borrow_mut(|said| said.push(text.to_string()));
         if !instance::is_test() {
             self.balloon_click = click;
             self.balloon(app().name, text);
@@ -943,6 +987,7 @@ Nothing is downloaded."
                     }
                 }
                 UpdateEvent::Downloaded(result) => self.downloaded(result),
+                UpdateEvent::All(event) => self.all_event(event),
                 UpdateEvent::InstalledNotes(notes) => self.updates.installed_notes = Some(notes),
                 UpdateEvent::Staged(tag, result) => self.staged(tag, result),
                 UpdateEvent::OtherInstalled(result) => {
@@ -960,7 +1005,11 @@ Nothing is downloaded."
         let now = update::now_secs();
         let failed = result.as_ref().err().cloned();
         let mut after = self.updates.checked(result, &mut self.config.updates, now);
-        if self.updates.panel && !after.update_now {
+        if self.all.on() {
+            // A check from before "Update all", which asked GitHub itself.
+            after.notice = None;
+            after.update_now = false;
+        } else if self.updates.panel && !after.update_now {
             match failed {
                 // The panel says it; a balloon too would say it twice.
                 Some(err) => {
@@ -977,7 +1026,13 @@ Nothing is downloaded."
         if after.reload_notes {
             self.updates.installed_notes = release_notes::load(app().version);
         }
-        if let Some(text) = after.notice {
+        let shared = after.notice.is_some()
+            && !after.update_now
+            && after
+                .announces
+                .as_deref()
+                .is_some_and(|tag| self.shares_news(tag));
+        if let Some(text) = after.notice.filter(|_| !shared) {
             let click = if after.click_updates {
                 BalloonClick::Update
             } else {
@@ -996,6 +1051,7 @@ Nothing is downloaded."
         if after.answered {
             self.save_config();
         }
+        self.news_after_a_check();
     }
 
     /// Downloads the newer release ahead, on its own thread, when About's
@@ -1003,6 +1059,9 @@ Nothing is downloaded."
     /// in a test instance without a fake releases API, and never installed
     /// from here: Update now still waits for the user.
     pub(super) fn stage_ahead(&mut self) {
+        if self.all.on() {
+            return;
+        }
         let (Some(release), Some(dir)) =
             (self.updates.newer.clone(), self.updates.stage_dir.clone())
         else {
