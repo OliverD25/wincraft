@@ -457,6 +457,7 @@ SMALL = [
     ("Notices", "When something fails, the notice says what you can do: \"Fleet cannot open … in the Claude app: it has no chat there. Open it where it runs.\""),
     ("WinCraft's palette", "\"cc\" and a space searches only the chats."),
     ("Settings", "The top line stays while you scroll and has a search box with \"2 of 45 settings and hotkeys\". The card has three settings: how long it holds a question, its width and its text size."),
+    ("A task with options", "A click on the picked option clears it (Fleet 0.18.1), and so does Enter or Space on it. Its tip says \"Click again to clear\". The end card then says \"You went through every step.\" when all steps are ticked, and it is gone when a step is open. A double-click only picks."),
     ("A PC that cannot draw the windows", "Windows' own message box says so at the start. There is nothing to draw."),
 ]
 BUILT = (
