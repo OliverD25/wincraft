@@ -313,7 +313,7 @@ pub(super) fn group(key: &str) -> Option<&'static str> {
         | token_mark::KEY
         | token_mark::COUNTS_KEY => Some(VIEW_GROUP),
         SERVERS_KEY => Some("Homelab"),
-        hook_link::KEY | projects::KEY => Some(hook_link::GROUP),
+        hook_link::KEY | hook_link::MOVE_KEY | projects::KEY => Some(hook_link::GROUP),
         codex_link::KEY => Some(codex_link::GROUP),
         _ => None,
     }

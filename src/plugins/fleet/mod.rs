@@ -36,6 +36,7 @@ pub mod icons;
 mod keep;
 mod keys;
 mod labels;
+mod link_notice;
 mod list;
 mod looked;
 mod marks;
@@ -429,6 +430,7 @@ pub struct Fleet {
     shared: Handle,
     home: tray_home::PluginSide,
     notice: notice::NoticeSide,
+    link: link_notice::LinkSide,
     /// Its settings files were replaced; the host reads them again.
     replaced: bool,
 }
@@ -652,6 +654,7 @@ impl WinCraftPlugin for Fleet {
 
     fn dynamic_fields(&self) -> Vec<DynamicField> {
         let mut fields = vec![hook_link::field(self.hold_s())];
+        fields.extend(hook_link::move_field());
         fields.extend(codex_link::field());
         fields.extend(copy::field());
         fields
@@ -660,6 +663,8 @@ impl WinCraftPlugin for Fleet {
     fn on_button(&mut self, key: &str) {
         if key == hook_link::KEY {
             hook_link::press(self.hold_s());
+        } else if key == hook_link::MOVE_KEY {
+            hook_link::press_move(self.hold_s());
         } else if key == codex_link::KEY {
             codex_link::press();
         }
@@ -703,6 +708,7 @@ impl WinCraftPlugin for Fleet {
         }
         self.start_tray(ctx.hwnd);
         self.notice_settings_changed();
+        self.link_start();
         measure::start();
         Ok(())
     }
@@ -803,6 +809,7 @@ impl WinCraftPlugin for Fleet {
         }
         self.on_tray_timer(msg, wparam);
         self.on_notice_message(msg, wparam);
+        self.on_link_message(msg, wparam);
         if msg == host::PLUGIN_POST && wparam == measure::POST_ID {
             measure::on_post(self);
         }
@@ -1009,6 +1016,7 @@ impl WinCraftPlugin for Fleet {
         }
         self.stop_tray();
         self.notice_stop();
+        self.link_stop();
         front::stop();
         monitor_keys::off("the plugin is off");
     }
@@ -1022,12 +1030,14 @@ fn has_quick_numbers() -> bool {
 
 /// The names Windows knows the deck's windows by, for `core::outside_names`.
 #[cfg(test)]
-pub(crate) fn outside_names() -> [&'static str; 4] {
+pub(crate) fn outside_names() -> [&'static str; 6] {
     [
         &notice::held_side::ANSWER_CLASS,
         &notice::side::LISTEN_CLASS,
         &notice::side::CARD_CLASS,
         &taskbar::APP_ID,
+        &link_notice::LISTEN_CLASS,
+        &link_notice::NOTICE_CLASS,
     ]
 }
 

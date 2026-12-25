@@ -1152,6 +1152,11 @@ When both are there:
   Claude Code** stops it for both. When that app was deleted, the row of the
   other says that the connection is broken, and **Connect to Claude Code**
   repairs it.
+- **When the connected program is gone, you are told.** Within about two minutes
+  a notice says "Claude's questions do not reach" the list, and its button
+  **Repair** connects the app that shows it. Nothing changes before your click.
+- **The Fleet app can take the connection over from WinCraft**: Settings →
+  **Chats** → **Move to Fleet**, there while WinCraft's connection works.
 - **A question is held once**: by Fleet while it runs, else by WinCraft with the
   switch on. With it off, the question goes to its chat. When
   Fleet crashes while it holds one, WinCraft's card shows it. When Fleet quits,

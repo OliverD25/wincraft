@@ -256,6 +256,18 @@ fn owner_in(text: &str) -> Option<&'static App> {
     found
 }
 
+/// The program of our hook in settings.json's text when it is not there.
+fn gone_in(text: &str, there: &dyn Fn(&Path) -> bool) -> Option<String> {
+    let root: Json = serde_json::from_str(config::strip_bom(text)).ok()?;
+    let found = hook_lists(&root)
+        .flat_map(|(_, groups)| commands(groups))
+        .filter(|command| is_ours(command))
+        .map(exe_of)
+        .find(|exe| !there(Path::new(exe)))
+        .map(str::to_string);
+    found
+}
+
 /// The command to connect with: this app's, unless the other app's hook is
 /// the one that is in and its exe is there.
 fn command_to_keep(root: &Json, command: &str, there: &dyn Fn(&Path) -> bool) -> String {
@@ -343,12 +355,28 @@ pub fn connect(
     hold_s: u64,
     there: &dyn Fn(&Path) -> bool,
 ) -> Result<Option<String>, String> {
-    let mut root = match text {
-        Some(text) => parse(text)?,
-        None => Json::object(),
-    };
+    let root = root_of(text)?;
     let command = command_to_keep(&root, command, there);
-    let command = command.as_str();
+    put(root, text, &command, hold_s)
+}
+
+/// `connect` with this app's own command, in place of the other app's
+/// too, whether that one works or not.
+pub fn take_over(text: Option<&str>, command: &str, hold_s: u64) -> Result<Option<String>, String> {
+    put(root_of(text)?, text, command, hold_s)
+}
+
+fn root_of(text: Option<&str>) -> Result<Json, String> {
+    text.map_or_else(|| Ok(Json::object()), parse)
+}
+
+/// Puts `command` in every event, once, in place of any of ours.
+fn put(
+    mut root: Json,
+    text: Option<&str>,
+    command: &str,
+    hold_s: u64,
+) -> Result<Option<String>, String> {
     let kept = owner(command);
     let is_kept = |hook: &str| kept.is_some_and(|app| is_owned_by(hook, app));
     let mut changed = false;
@@ -452,6 +480,12 @@ pub fn owner_of(path: &Path) -> Option<&'static App> {
     owner_in(&read(path).ok()??)
 }
 
+/// The program our hook in the settings file at `path` runs, when it is
+/// gone from its folder.
+pub fn gone_program(path: &Path) -> Option<String> {
+    gone_in(&read(path).ok()??, &|exe| exe.exists())
+}
+
 /// The backup next to the settings file, made once before the first
 /// change and then kept.
 pub fn backup_path(path: &Path) -> PathBuf {
@@ -474,8 +508,20 @@ pub fn connect_file(path: &Path, exe: &Path, hold_s: u64) -> Result<bool, String
     let text = read(path)?;
     let command = command_for(exe);
     let new = connect(text.as_deref(), &command, hold_s, &|exe| exe.exists())?;
+    write(path, text.as_deref(), new)
+}
+
+/// Makes the connection of the settings file at `path` the one of the exe
+/// at `exe`, whichever app's it was. Returns whether the file changed.
+pub fn take_over_file(path: &Path, exe: &Path, hold_s: u64) -> Result<bool, String> {
+    let text = read(path)?;
+    let new = take_over(text.as_deref(), &command_for(exe), hold_s)?;
+    write(path, text.as_deref(), new)
+}
+
+fn write(path: &Path, old: Option<&str>, new: Option<String>) -> Result<bool, String> {
     match new {
-        Some(new) => save(path, &new, text.is_some()).map(|()| true),
+        Some(new) => save(path, &new, old.is_some()).map(|()| true),
         None => Ok(false),
     }
 }

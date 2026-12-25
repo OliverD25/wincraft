@@ -24,9 +24,12 @@ The steps, in order:
                    holds the same question. Then the switch goes off again.
 8. Fleet quits     while it holds a question: Claude Code asks it itself, and
                    WinCraft has the open key again.
-9. only Fleet      it holds a question of its own hook.
-10. WinCraft second it starts with its list off; Fleet still holds.
-11. real PC        your own logon tasks, Run values, PATH, Start menu
+9. program gone    the hook names WinCraft's exe and that file is gone: Fleet
+                   says so, changes nothing by itself, and its button Repair
+                   connects Fleet. Agents may not press "Move to Fleet".
+10. only Fleet     it holds a question of its own hook.
+11. WinCraft second it starts with its list off; Fleet still holds.
+12. real PC        your own logon tasks, Run values, PATH, Start menu
                    shortcuts, Claude Code settings and running apps are as
                    they were.
 
@@ -34,8 +37,8 @@ Both are test instances with the same name (<APP>_INSTANCE=pairtest), so they
 find each other and never your own apps. They have their own LOCALAPPDATA,
 APPDATA, USERPROFILE and Claude Code settings in
 %LOCALAPPDATA%\Temp\two-apps-test. The hook events are made up; the answers
-are written the way the card writes them. No key or click is sent. Only
-processes whose exe is in that folder are ever stopped. Two tray icons and a
+are written the way the card writes them. No key is sent, and one click, as a
+message to the test copy's own notice. Only processes whose exe is in that folder are ever stopped. Two tray icons and a
 few cards show while it runs, about a minute.
 
 Exit code: 0 when every step passed, 1 at the first failure.
@@ -193,6 +196,38 @@ function Set-List([string]$Value) {
 }
 $fleetRuns = 'fleet: the list is off here, the other app runs'
 $fleetEnded = 'fleet: the list is off here, the other app does not run'
+
+# ------------------------------------------------------ the button of a notice
+Add-Type -Namespace PairTest -Name Win -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+delegate bool Each(IntPtr hwnd, IntPtr l);
+[DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr l);
+[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr hwnd, System.Text.StringBuilder text, int most);
+[DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+[DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+[DllImport("user32.dll")] static extern bool PostMessageW(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
+// The window of this process whose class has this word in its name.
+public static IntPtr Find(uint process, string word) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((hwnd, l) => {
+        uint pid; GetWindowThreadProcessId(hwnd, out pid);
+        var name = new System.Text.StringBuilder(256);
+        if (pid == process && GetClassNameW(hwnd, name, 256) > 0 && name.ToString().Contains(word)) { found = hwnd; return false; }
+        return true;
+    }, IntPtr.Zero);
+    return found;
+}
+// A click on the button at the right end of a notice (src/core/notice.rs: 500
+// wide with 16 of shadow on each side, the button 14 from the edge).
+public static void PressButton(IntPtr notice) {
+    SetThreadDpiAwarenessContext((IntPtr)(-4));
+    RECT r; GetWindowRect(notice, out r);
+    double scale = (r.R - r.L) / 532.0;
+    int x = (int)(r.R - r.L - (16 + 14 + 20) * scale), y = (r.B - r.T) / 2;
+    PostMessageW(notice, 0x0202, IntPtr.Zero, (IntPtr)((y << 16) | x));
+}
+'@
 
 # ------------------------------------------------- the entry and the events
 function Set-Owner([string]$App) {
@@ -406,8 +441,37 @@ try {
         Wait-Log 'wincraft' $fleetEnded
         'the question went to Claude Code, WinCraft has the open key again'
     }
-    Invoke-Step 'only Fleet' {
+    Invoke-Step 'program gone' {
         Stop-App 'wincraft'
+        $exe = Get-ExePath 'wincraft'
+        $file = Join-Path $claude 'settings.json'
+        $asBefore = Get-Content $file -Raw
+        Move-Item $exe "$exe.gone"
+        Start-App 'fleet'
+        Wait-Log 'fleet' 'the program of the Claude Code hook is gone' 45
+        $process = @(Get-Copies 'fleet')[0].ProcessId
+        Wait-Until 5 'the notice' { [PairTest.Win]::Find($process, 'LinkNotice') -ne [IntPtr]::Zero }
+        Assert ((Get-Content $file -Raw) -eq $asBefore) 'Fleet changed the settings by itself'
+        [PairTest.Win]::PressButton([PairTest.Win]::Find($process, 'LinkNotice'))
+        Wait-Until 10 'Repair to connect Fleet' { (Get-Content $file -Raw) -match 'fleet\.exe' }
+        $now = Get-Content $file -Raw
+        Assert ($now -notmatch 'wincraft\.exe') 'the old program is still in the settings'
+        Assert ((Get-Content "$file.fleet-backup" -Raw) -eq $asBefore) 'the backup is not the file of before'
+        Assert ([PairTest.Win]::Find($process, 'LinkNotice') -eq [IntPtr]::Zero) 'the notice stayed'
+        $asked = Start-Question 'fleet' 'toolu_repaired'
+        Assert-HeldBy 'fleet' 'toolu_repaired'
+        Complete-Question $asked 'fleet' 'toolu_repaired'
+        Move-Item "$exe.gone" $exe
+        Set-Owner 'wincraft'
+        $asBefore = Get-Content $file -Raw
+        $reply = Get-Output (Start-Copy 'fleet' 'setting press fleet./claude_code_connection') | ConvertFrom-Json
+        Assert ($reply.ok -eq $false) 'an agent may press "Move to Fleet"'
+        Assert ("$($reply | ConvertTo-Json -Depth 6 -Compress)" -match 'ask the user to press it') "the button is not there: $($reply | ConvertTo-Json -Depth 6 -Compress)"
+        Assert ((Get-Content $file -Raw) -eq $asBefore) 'an agent changed the settings'
+        Stop-App 'fleet'
+        'Fleet said so, Repair connected it and it held a question; an agent cannot move the connection'
+    }
+    Invoke-Step 'only Fleet' {
         Set-Owner 'fleet'
         Start-App 'fleet'
         $asked = Start-Question 'fleet' 'toolu_5'

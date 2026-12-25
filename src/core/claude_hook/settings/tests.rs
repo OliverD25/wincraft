@@ -137,6 +137,65 @@ fn a_hook_whose_exe_is_gone_is_broken_and_connect_puts_this_apps_in_its_place() 
     assert_eq!(disconnect(&new).unwrap().as_deref(), Some(ORIGINAL));
 }
 
+#[test]
+fn fleet_takes_over_a_working_connection_and_nothing_else_changes() {
+    let ours = connect(Some(ORIGINAL), &command(), HOLD).unwrap().unwrap();
+    as_app(&crate::FLEET, || {
+        let new = take_over(Some(&ours), &fleet_command(), 600)
+            .unwrap()
+            .unwrap();
+        assert_eq!(new, {
+            let long = connect(Some(&ours), &fleet_command(), 600);
+            long.unwrap()
+                .unwrap()
+                .replace(&json(&command()), &json(&fleet_command()))
+        });
+        assert_eq!(status(Some(&new), 600), Status::Connected);
+        assert_eq!(owner_in(&new).map(|app| app.id), Some("fleet"));
+        assert_eq!(take_over(Some(&new), &fleet_command(), 600).unwrap(), None);
+        assert_eq!(disconnect(&new).unwrap().as_deref(), Some(ORIGINAL));
+        assert!(take_over(Some("not json"), &fleet_command(), HOLD).is_err());
+    });
+}
+
+/// A command as it stands in the file.
+fn json(command: &str) -> String {
+    serde_json::to_string(command).unwrap()
+}
+
+#[test]
+fn a_taken_over_file_keeps_its_backup_and_names_a_program_that_is_gone() {
+    let dir = scratch("over");
+    let path = dir.join("settings.json");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(&path, ORIGINAL).unwrap();
+    assert_eq!(gone_program(&path), None, "no connection");
+    let wincraft = made_exe(&dir, "WinCraft/wincraft.exe");
+    assert_eq!(connect_file(&path, &wincraft, HOLD), Ok(true));
+    assert_eq!(gone_program(&path), None);
+    let before = std::fs::read_to_string(&path).unwrap();
+    let fleet = made_exe(&dir, "Fleet/fleet.exe");
+    as_app(&crate::FLEET, || {
+        assert_eq!(
+            connect_file(&path, &fleet, HOLD),
+            Ok(false),
+            "Connect keeps it"
+        );
+        assert_eq!(take_over_file(&path, &fleet, HOLD), Ok(true));
+        assert_eq!(std::fs::read_to_string(backup_path(&path)).unwrap(), before);
+    });
+    assert_eq!(owner_of(&path).map(|app| app.id), Some("fleet"));
+    std::fs::remove_file(&fleet).unwrap();
+    let gone = gone_program(&path).unwrap();
+    assert!(gone.ends_with("/Fleet/fleet.exe"), "{gone}");
+    // Repair in the other app.
+    assert_eq!(connect_file(&path, &wincraft, HOLD), Ok(true));
+    assert_eq!(gone_program(&path), None);
+    std::fs::write(&path, "not json").unwrap();
+    assert_eq!(gone_program(&path), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A WinCraft from before Fleet did not see Fleet's hook and added its own.
 #[test]
 fn two_connections_are_told_and_connect_keeps_one() {
