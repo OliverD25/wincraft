@@ -1,16 +1,18 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-25. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 127
+Next number: 129
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [125](#t125) | Try **Update all** in WinCraft | test | about 3 min |
+| [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
+| [128](#t128) | Connect Claude to Fleet itself, not through WinCraft | click | about 2 min |
+| [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
@@ -23,10 +25,48 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
+<a id="t127"></a>
+### 127. Report the false alarm on WinCraft to Microsoft (about 3 minutes)
+
+- **State:** Partly ready: step 5. Checked 2026-12-25: WinCraft is restored and runs.
+- **You do:** one report to Microsoft.
+- **Next:** step 5
+- **Kind:** click · **Added:** 2026-12-25 (PC)
+
+**Steps**
+
+- [x] 1-4. WinCraft restored (2026-12-25 14:13; the file matches the release, WinCraft runs, the sign-in task ran without an error).
+- [ ] 5. Open https://www.microsoft.com/wdsi/filesubmission, choose
+  **Home customer** and sign in. Pick the file
+  `%LOCALAPPDATA%\Programs\WinCraft\wincraft.exe`, choose **Incorrectly
+  detected as malware/malicious**, paste the text below, send it.
+  **You see:** a page with a submission number.
+
+```text
+False positive: Trojan:Win32/Bearfoos.A!ml on wincraft.exe 0.36.0.
+WinCraft is a free, open source (MIT) Windows tray app: https://github.com/OliverD25/wincraft
+The file is the public release v0.36.0, built by GitHub Actions from the public source.
+SHA-256: 9bae566b6281a6d49f7abf80c785f88a85917dad90e013d63f0a2c03c1ba3d70
+Detected 2026-12-25 with security intelligence 1.467.162.0, engine 1.1.26110.10.
+The app uses a keyboard hook for its hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
+```
+
+**Done when:** WinCraft runs again, its sign-in task works, and the report is sent.
+
+<details><summary>Background</summary>
+
+- **Why:** Defender's machine-learning check took WinCraft 0.36.0 for malware
+  at 09:56, 45 minutes after new Defender signatures arrived (1.467.162.0).
+  Only you may restore it: it is a security setting.
+- **Agent can check:** the file's SHA-256, the Start menu shortcut, and the
+  sign-in task with its last run time.
+
+</details>
+
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test on Fleet 0.18.0. Checked 2026-12-24: only step 15 is left.
+- **State:** Ready to test on Fleet 0.18.2. Checked 2026-12-24: only step 15 is left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -138,30 +178,71 @@ wrong.
 
 </details>
 
-<a id="t125"></a>
-### 125. Try Update all in WinCraft (about 3 minutes)
+<a id="t128"></a>
+### 128. Connect Claude to Fleet itself, not through WinCraft (about 2 minutes)
 
-- **State:** Ready to test. Checked 2026-12-24: both versions are public, this PC still has the old ones.
-- **You do:** update WinCraft once more by the old way, then update Fleet with the new command.
+- **State:** Ready. Checked 2026-12-25: Claude's six lines still start WinCraft's file.
+- **You do:** two clicks on one button in Fleet's settings.
 - **Next:** step 1
+- **Kind:** click · **Added:** 2026-12-25 (PC)
+
+**Steps**
+
+- [ ] 1. Answer every question card that is open now. New questions in the
+  next minute show only in Claude.
+- [ ] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**.
+  **You see:** a window with the title "Fleet settings".
+- [ ] 3. Click **Chats** in the side menu. Find the row **Claude Code hook**.
+  **You see:** the row says "Connected to Claude Code by WinCraft." and its
+  button is **Disconnect from Claude Code**.
+- [ ] 4. Click **Disconnect from Claude Code**.
+  **You see:** a notice, and the button is now **Connect to Claude Code**.
+- [ ] 5. Click **Connect to Claude Code**.
+  **You see:** the row says "Connected to Claude Code.", without "by WinCraft".
+- [ ] 6. Write "128 done" in the chat.
+
+**Done when:** the agent sees fleet.exe in all six lines, and the next question shows its card.
+
+<details><summary>Background</summary>
+
+- **Why:** you connected Claude in WinCraft before Fleet was an app of its own.
+  When Defender removed WinCraft on 2026-12-25, Fleet's answer cards stopped too.
+  One connection still serves both apps after this.
+- **Agent can check:** the hook lines in the user's Claude settings.json.
+
+</details>
+
+<a id="t125"></a>
+### 125. Try Update all, then clear a picked option (about 4 minutes)
+
+- **State:** Ready to test. Checked 2026-12-25: Fleet 0.18.2 is public, this PC has WinCraft 0.36.0 and Fleet 0.18.0.
+- **You do:** update Fleet with the new command **Update all**, then clear a picked option in Fleet.
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update wincraft", pick **Update WinCraft**, press `Enter`. You see: WinCraft starts again as 0.36.0. If a notice about Fleet shows, do not click it.
+- [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, with the badge "1 available". **Update WinCraft** and **Update Fleet** are still there.
 - [ ] 3. Pick **Update all**, press `Enter`. You see: a small panel shows the update of Fleet, and Fleet starts again. If its window was open, it opens again.
-- [ ] 4. Wait about half a minute. You see: one notice, "Updated: Fleet 0.18.0. WinCraft is up to date."
-- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.18.0)".
+- [ ] 4. Wait about half a minute. You see: one notice, "Updated: Fleet 0.18.2. WinCraft is up to date."
+- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.18.2)".
+- [ ] 6. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
+- [ ] 7. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
+
+**Options**
+
+- **Option A.** Only for practice in steps 6 and 7.
+- **Option B.** Only for practice.
 
 **Report:** tell this chat "125 done", or which step looked wrong.
 
-**Done when:** all 5 steps look right.
+**Done when:** all 7 steps look right.
 
 <details><summary>Background</summary>
 
 - **Not in this test:** both apps updated in one step. You see that with the next version of both apps. A script already tried it with test copies.
-- **If Fleet is already 0.18.0:** you clicked its notice. Then **Update all** has no badge, and steps 3 and 4 have nothing to show. Do step 5 only.
+- **If Fleet is already 0.18.2:** you clicked its notice. Then **Update all** has no badge, and steps 3 and 4 have nothing to show. Go on with step 5.
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
 
 </details>
@@ -169,7 +250,7 @@ wrong.
 <a id="t126"></a>
 ### 126. Do one task with the keyboard alone, and one with the mouse alone (about 8 minutes)
 
-- **State:** Ready to test on Fleet 0.18.0, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
+- **State:** Ready to test on Fleet 0.18.2, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
 - **You do:** go through two short practice parts in Fleet: Part A without the mouse, Part B without the keyboard.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
