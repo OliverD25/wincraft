@@ -18,6 +18,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SWP_NOZORDER, SW_HIDE, SW_SHOWNA, WM_TIMER,
 };
 
+use crate::core::off_taskbar;
 use crate::core::plugin_tray::OwnTray;
 use crate::core::traits::{PaletteCommand, Risk, WinCraftPlugin};
 use crate::core::tray::MenuItem;
@@ -466,21 +467,25 @@ pub(super) fn button_command() -> PaletteCommand {
 
 /// Gives the window the style the settings ask for: a tool window with no
 /// taskbar button and no Alt+Tab entry while it lives only in the tray, else
-/// its own taskbar button. Runs on every frame of the window and
-/// reads its real style, because winit writes its own style (with
-/// `WS_EX_APPWINDOW`) whenever one of its window flags changes, for example
-/// the pin. Only a style that really differs is set again: the window is
+/// its own taskbar button. Runs before the window is shown the first time, so
+/// no button comes and goes, and on every frame of it. It reads the real
+/// style, because winit writes its own whenever one of its window flags
+/// changes, for example the pin (`off_taskbar` holds the tray style then).
+/// Only a style that really differs is set again: a window on screen is
 /// hidden and shown once so the taskbar sees it, covered so that it does
-/// not show white. True when it was.
+/// not show white. True when it was. A test copy never has a button.
 pub(super) fn keep_style(shared: &mut Shared, hwnd: isize) -> bool {
     if hwnd == 0 {
         return false;
     }
-    let live = !shared.settings.taskbar_button;
+    let live = !shared.settings.taskbar_button || off_taskbar::quiet();
     let handle = hwnd as HWND;
     let style = unsafe { GetWindowLongPtrW(handle, GWL_EXSTYLE) } as u32;
     let plan = style_plan(shared.home.styled, hwnd, live, style);
     shared.home.styled = Some((hwnd, live));
+    if plan.taskbar && !live {
+        off_taskbar::keep(hwnd, false);
+    }
     if plan.lost {
         log::info!("Fleet: Windows lost the tray window style; put back");
     }
@@ -506,11 +511,15 @@ pub(super) fn keep_style(shared: &mut Shared, hwnd: isize) -> bool {
             );
         }
     }
+    if plan.taskbar && live {
+        off_taskbar::keep(hwnd, true);
+    }
     if plan.taskbar {
-        if live {
-            taskbar::release(hwnd);
-        } else {
+        // A test copy does the same work, so its times stay comparable.
+        if shared.settings.taskbar_button {
             taskbar::own_button(hwnd);
+        } else {
+            taskbar::release(hwnd);
         }
     }
     if visible {

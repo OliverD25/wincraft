@@ -58,6 +58,7 @@ fn run(
     router: Router,
     windows: Vec<(String, Box<dyn PluginWindow>)>,
 ) {
+    crate::core::off_taskbar::quiet_thread();
     // The palette is the root viewport because only the root exposes a Win32
     // handle, which the host needs for SetForegroundWindow and to switch off the
     // system frame. It starts hidden so the first press of the hotkey is instant.

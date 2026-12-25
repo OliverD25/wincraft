@@ -63,6 +63,7 @@ if (-not $OldExe) { $OldExe = Join-Path $repo "target\release\$exeName" }
 if (-not (Test-Path $OldExe)) { Write-Host "No $OldExe. Build it first: cargo build --release"; exit 1 }
 
 $root = Join-Path $env:LOCALAPPDATA "Temp\$App-update-test"
+. (Join-Path $PSScriptRoot 'taskbar-watch.ps1')
 $programs = Join-Path $root "Programs\$name"
 $installed = Join-Path $programs $exeName
 $data = Join-Path $root $name
@@ -350,6 +351,7 @@ $before = Get-RealPc
 $shell = [PowerShell]::Create().AddScript($serve).AddArgument($listener).AddArgument($server).AddArgument($base)
 $null = $shell.BeginInvoke()
 $failed = $false
+$watch = Start-TaskbarWatch $root
 Write-Host "$name $((Get-Item $OldExe).VersionInfo.ProductVersion) from $OldExe"
 try {
     Invoke-Step 'install' {
@@ -409,9 +411,11 @@ try {
     if (Test-Path $logFile) { Get-Content $logFile -Tail 15 | ForEach-Object { Write-Host "      $_" } }
 } finally {
     Get-Copies | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    $came = @(Stop-TaskbarWatch $watch)
     $listener.Stop()
     $shell.Dispose()
 }
+if (Test-TaskbarWatch $came) { $failed = $true }
 
 $after = Get-RealPc
 $changed = @($before.Keys | Where-Object { $before[$_] -ne $after[$_] })

@@ -21,6 +21,7 @@ use crate::ui::settings;
 
 use super::maximize;
 use super::place;
+use super::tray_home;
 use super::window::{viewport_id, DeckUi, TITLE};
 use super::Shared;
 
@@ -36,13 +37,13 @@ pub(super) fn main_frame(
     state: &Mutex<DeckUi>,
     palette: isize,
 ) -> Option<(bool, bool)> {
-    let (shared, mut state) = reveal::try_both(ctx, shared, state)?;
-    on_main_frame(ctx, &shared, &mut state, palette);
+    let (mut shared, mut state) = reveal::try_both(ctx, shared, state)?;
+    on_main_frame(ctx, &mut shared, &mut state, palette);
     (!shared.home.hidden).then_some((shared.settings.stay_on_top, shared.settings.mini))
 }
 
 /// Runs while the window may still be hidden.
-fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palette: isize) {
+fn on_main_frame(ctx: &egui::Context, shared: &mut Shared, state: &mut DeckUi, palette: isize) {
     if !shared.open || shared.home.hidden {
         return;
     }
@@ -69,7 +70,8 @@ fn on_main_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi, palet
     }
 }
 
-fn show_covered(ctx: &egui::Context, shared: &Shared, state: &DeckUi) {
+fn show_covered(ctx: &egui::Context, shared: &mut Shared, state: &DeckUi) {
+    tray_home::keep_style(shared, state.window);
     let how = maximize::show_how(shared.settings.mini, state.kept);
     reveal::show_covered(state.window, how);
     super::measure::shown(state.window);
@@ -85,7 +87,7 @@ fn show_covered(ctx: &egui::Context, shared: &Shared, state: &DeckUi) {
 /// 100 ms, so waiting for that frame is most of what an opening takes. True
 /// when it did: this frame was begun with the size from before that, so it
 /// draws nothing, and the next one is the first that counts.
-pub(super) fn first_frame(ctx: &egui::Context, shared: &Shared, state: &mut DeckUi) -> bool {
+pub(super) fn first_frame(ctx: &egui::Context, shared: &mut Shared, state: &mut DeckUi) -> bool {
     let found = state.window != 0;
     if state.reveal != Reveal::Hidden
         || state.reveal.on_main_frame(found, Instant::now()) != Step::Show

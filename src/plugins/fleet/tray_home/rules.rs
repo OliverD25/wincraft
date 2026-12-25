@@ -4,6 +4,8 @@
 
 use windows_sys::Win32::UI::WindowsAndMessaging::{WS_EX_APPWINDOW, WS_EX_TOOLWINDOW};
 
+use crate::core::off_taskbar;
+
 use crate::core::app::app;
 use crate::core::tray::MenuItem;
 
@@ -91,7 +93,7 @@ pub fn hides(shown: bool, in_front: bool, keep_open: bool) -> bool {
 /// Alt+Tab entry, and `WS_EX_APPWINDOW` would put both back.
 pub fn ex_style(current: u32, live_in_tray: bool) -> u32 {
     if live_in_tray {
-        (current | WS_EX_TOOLWINDOW) & !WS_EX_APPWINDOW
+        off_taskbar::without_button(current)
     } else {
         (current & !WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW
     }

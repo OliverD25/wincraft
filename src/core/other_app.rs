@@ -22,7 +22,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::apps::ALL;
 use crate::core::app::{app, App};
-use crate::core::{config, instance, version_info, wide, windows_list};
+use crate::core::{config, instance, off_taskbar, version_info, wide, windows_list};
 
 /// The apps of ours that this process is not.
 pub fn others() -> impl Iterator<Item = &'static App> {
@@ -84,13 +84,16 @@ pub fn running_version(of: &App) -> Option<String> {
     version_info::string(&windows_list::exe_path(pid), "FileVersion")
 }
 
-/// Whether `of` has a window on the taskbar now: the user opened it. Its
-/// small panels are tool windows and do not count.
+/// Whether `of` shows a window now that the user opened. Its small panels
+/// are tool windows and do not count; a window whose taskbar button the user
+/// switched off is one too, and does.
 pub fn shows_a_window(of: &App) -> bool {
     unsafe extern "system" fn look(window: HWND, data: LPARAM) -> BOOL {
         let search = unsafe { &mut *(data as *mut (u32, bool)) };
         let tool = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW != 0;
-        search.1 = pid_of(window) == search.0 && !tool && unsafe { IsWindowVisible(window) } != 0;
+        search.1 = pid_of(window) == search.0
+            && (!tool || off_taskbar::is_kept_off(window))
+            && unsafe { IsWindowVisible(window) } != 0;
         BOOL::from(!search.1)
     }
     let mut search = (pid_of(host_window(of)), false);

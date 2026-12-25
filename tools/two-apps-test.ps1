@@ -55,6 +55,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $From) { $From = Join-Path $repo 'target\release' }
 $root = Join-Path $env:LOCALAPPDATA 'Temp\two-apps-test'
+. (Join-Path $PSScriptRoot 'taskbar-watch.ps1')
 $claude = Join-Path $root 'Home\.claude'
 $names = @{ wincraft = 'WinCraft'; fleet = 'Fleet' }
 $openKeys = 'Win+Ctrl+Alt+Shift+F22'
@@ -274,6 +275,7 @@ Set-Content $path ((Get-Content $path -Raw) -replace '^\{', '{"theme": "paper", 
 
 $before = Get-RealPc
 $failed = $false
+$watch = Start-TaskbarWatch $root
 Write-Host "both exes from $From"
 try {
     Invoke-Step 'only WinCraft' {
@@ -438,7 +440,9 @@ try {
     }
 } finally {
     Get-Copies '' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    $came = @(Stop-TaskbarWatch $watch)
 }
+if (Test-TaskbarWatch $came) { $failed = $true }
 
 $after = Get-RealPc
 $changed = @($before.Keys | Where-Object { $before[$_] -ne $after[$_] })

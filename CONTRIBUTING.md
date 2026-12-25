@@ -723,6 +723,12 @@ it is a separate instance:
   `{"enabled": false}` for every plugin you are not testing: with no file, a
   plugin starts enabled with its defaults, and LayoutKeeper would then watch
   and restore your real windows.
+- **No window of a test instance comes to the taskbar or to Alt+Tab**, so
+  your own buttons never move while a test runs. The rule is in one place,
+  `src/core/off_taskbar.rs`, and holds from before a window shows. To look at
+  the button itself, set `WINCRAFT_TASKBAR=1` (`FLEET_TASKBAR` for Fleet). A
+  tool that starts test copies loads `tools\taskbar-watch.ps1` and fails when
+  one of their windows got a button.
 - **A test instance writes its detailed log to `detailed.<suffix>`** under
   its data folder, never into `detailed`, so it cannot touch yours.
 - **A test instance is read-only towards real windows.** Its LayoutKeeper

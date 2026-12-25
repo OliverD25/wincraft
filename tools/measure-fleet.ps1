@@ -16,8 +16,9 @@ It starts a test copy of the exe (FLEET_INSTANCE=measure) with its own
 settings and home folders in %LOCALAPPDATA%\Temp\measure-fleet and the chats
 of tools\measure-fleet-data.ps1. The copy runs a script in its own window
 (src\plugins\fleet\measure). No key or click is sent to Windows, the window
-never takes the keyboard, and it stands beside the monitors. Your own Fleet is
-not touched. It takes about 3 minutes; a tray icon comes and goes.
+never takes the keyboard, it stands beside the monitors, and it has no taskbar
+button: the tool fails when one came. Your own Fleet is not touched. It takes
+about 3 minutes; a tray icon comes and goes.
 
 The numbers are not reliable while the PC does something else; the tool looks
 for that at the start and at the end, and says so.
@@ -52,6 +53,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'measure-fleet-sums.ps1')
+. (Join-Path $PSScriptRoot 'taskbar-watch.ps1')
 if (-not $Exe) { $Exe = Join-Path $repo 'target\release\fleet.exe' }
 if (-not (Test-Path $Exe)) { Write-Host "There is no $Exe. Run: cargo build --release"; exit 1 }
 $Exe = (Resolve-Path $Exe).ProviderPath
@@ -290,6 +292,7 @@ $work = @{}
 $log = ''
 $failed = $false
 $timer = [Diagnostics.Stopwatch]::StartNew()
+$watch = Start-TaskbarWatch $root
 try {
     $words = if ($OnScreen) { 'first,corner' } else { 'first' }
     for ($run = 1; $run -le $starts; $run++) {
@@ -365,7 +368,9 @@ try {
     Write-Host "FAIL  $_"
 } finally {
     Get-Copies | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+    $came = @(Stop-TaskbarWatch $watch)
 }
+if (Test-TaskbarWatch $came) { $failed = $true }
 
 # --------------------------------------------------------------- the numbers
 foreach ($number in @(Get-Numbers $all)) { [void]$numbers.Add($number) }

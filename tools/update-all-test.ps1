@@ -60,6 +60,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Old) { $Old = Join-Path $repo 'target\release' }
 if (-not $New) { $New = Join-Path $repo 'target\next\release' }
 $root = Join-Path $env:LOCALAPPDATA 'Temp\update-all-test'
+. (Join-Path $PSScriptRoot 'taskbar-watch.ps1')
 $names = @{ wincraft = 'WinCraft'; fleet = 'Fleet' }
 
 function Get-Version([string]$Path) { (Get-Item $Path).VersionInfo.FileVersion }
@@ -351,6 +352,7 @@ $before = Get-RealPc
 $shell = [PowerShell]::Create().AddScript($serve).AddArgument($listener).AddArgument($server).AddArgument($asked).AddArgument($base)
 $null = $shell.BeginInvoke()
 $failed = $false
+$watch = Start-TaskbarWatch $root
 Write-Host "WinCraft $($from.wincraft) to $($to.wincraft), Fleet $($from.fleet) to $($to.fleet)"
 try {
     Invoke-Step 'updatenews' 'start' {
@@ -456,9 +458,11 @@ try {
     Write-Host "      asked: $(($asked | Select-Object -Last 12) -join ', ')"
 } finally {
     Get-Copies '' '' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    $came = @(Stop-TaskbarWatch $watch)
     $listener.Stop()
     $shell.Dispose()
 }
+if (Test-TaskbarWatch $came) { $failed = $true }
 
 $after = Get-RealPc
 $changed = @($before.Keys | Where-Object { $before[$_] -ne $after[$_] })

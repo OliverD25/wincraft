@@ -1,6 +1,6 @@
 {
   "about": "Fleet's limits for time and memory (docs/fleet/CONSTITUTION.md, principle 3 'Fast'). tools/fleet-limits.ps1 measures Fleet and checks every one of them, in the full check and before each release. A limit may only get stricter. Making one looser needs the creator's yes: then add \"looser\": \"<date and reason>\" to it.",
-  "counts": "Nine of ten times must stay within the limit. Memory and work while hidden are one number for each run.",
+  "counts": "Nine of ten times must stay within the limit. Memory and work while hidden are one number for each run. Since 2026-12-25 the measured window has no taskbar button; Fleet still does the same work for one, but the taskbar does not have to draw it.",
   "chats": 200,
   "limits": [
     { "name": "window.first", "max": 200, "unit": "ms", "from": "the creator, 2026-12-24: the window shows within 0.2 seconds" },

@@ -127,29 +127,32 @@ const NO_WINDOW: isize = 0x7fff_fff0;
 fn a_new_windows_first_frame_shows_it_covered_and_the_third_uncovers_it() {
     let (ctx, repaints) = counting_ctx();
     let bridge = crate::core::ui_bridge::create();
-    let shared = Shared {
+    let mut shared = Shared {
         open: true,
         ..Default::default()
     };
     let mut state = DeckUi::default();
-    assert!(!first_frame(&ctx, &shared, &mut state), "no window yet");
+    assert!(!first_frame(&ctx, &mut shared, &mut state), "no window yet");
     assert_eq!(state.reveal, Reveal::Hidden);
 
     state.window = NO_WINDOW;
-    assert!(first_frame(&ctx, &shared, &mut state), "it draws nothing");
+    assert!(
+        first_frame(&ctx, &mut shared, &mut state),
+        "it draws nothing"
+    );
     assert!(matches!(state.reveal, Reveal::Covered { .. }));
     assert!(asked(&repaints) > 0, "the frame that counts is asked for");
 
     // The first frame drawn in its place, still covered.
-    assert!(!first_frame(&ctx, &shared, &mut state));
+    assert!(!first_frame(&ctx, &mut shared, &mut state));
     on_window_frame(&ctx, &mut state, &bridge.to_host);
     assert_eq!(state.reveal, Reveal::Drawn);
 
     // That picture is on screen now, so the window may be seen.
-    assert!(!first_frame(&ctx, &shared, &mut state));
+    assert!(!first_frame(&ctx, &mut shared, &mut state));
     on_window_frame(&ctx, &mut state, &bridge.to_host);
     assert_eq!(state.reveal, Reveal::Shown);
-    assert!(!first_frame(&ctx, &shared, &mut state));
+    assert!(!first_frame(&ctx, &mut shared, &mut state));
 }
 
 #[test]
@@ -158,7 +161,7 @@ fn the_main_frame_does_not_show_again_what_the_first_frame_showed() {
     let shared = open_shared();
     let mut deck = DeckUi::default();
     deck.window = NO_WINDOW;
-    assert!(first_frame(&ctx, &shared.lock().unwrap(), &mut deck));
+    assert!(first_frame(&ctx, &mut shared.lock().unwrap(), &mut deck));
     let covered = deck.reveal;
     let state = Mutex::new(deck);
     assert!(main_frame(&ctx, &shared, &state, 0).is_some());
