@@ -529,3 +529,9 @@ Version `1798124392-7b05` of the artifact:
 - `Update Available Options.dc.html`: new drawing 1b·both, the row for both apps. The copy here was older
   than the live page, so it also takes over the live changes (row height, texts of the update check).
 - `About Updates.dc.html`: two new steps of the update panel for "Update all".
+
+## 2026-12-25 (the connection to Claude Code)
+
+Version `1798202037-bbe2` of the artifact:
+- `Fleet.dc.html`: new part 36f, the notice "Claude's questions do not reach Fleet" and the settings row
+  "Connection through WinCraft". Drawn after the app's own test pictures.

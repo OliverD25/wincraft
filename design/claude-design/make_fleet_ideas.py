@@ -18,6 +18,13 @@ header, cap = two["header"], nine["cap"]
 SHUT = FOLD.replace('style="flex:none"', 'style="flex:none;transform:rotate(-90deg)"')
 
 CSS = """
+.lkn{width:500px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--raised);line-height:20px}
+.lkn>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.lkn small{font-size:12px;line-height:16px;color:var(--text2)}
+.lkn b{font-size:14px;font-weight:400}
+.lkn div>span{font-size:12px;line-height:18px;color:var(--text2)}
+.lki{flex:none;width:28px;height:28px;border:1px solid var(--border);border-radius:6px;display:grid;place-items:center;color:var(--text2)}
+.lkb{flex:none;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:5px 12px;font-size:14px}
 .ix .gh2{height:30px}
 .ix .row{min-height:0;height:22px;padding:3px 10px 0 12px;align-items:flex-start}
 .ix .row.two{height:34px;min-height:0;padding:2px 10px 0 12px}
@@ -460,6 +467,22 @@ SMALL = [
     ("A task with options", "A click on the picked option clears it (Fleet 0.18.2), and so does Enter or Space on it. Its tip says \"Click again to clear\". The end card then says \"You went through every step.\" when all steps are ticked, and it is gone when a step is open. A double-click only picks."),
     ("A PC that cannot draw the windows", "Windows' own message box says so at the start. There is nothing to draw."),
 ]
+
+def link_notice(theme):
+    """The notice link_notice.rs paints: 500 px wide, it stays until a click."""
+    sign = ('<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 14.5 13.5H1.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'
+            '<path d="M8 6.3v3.4M8 11.3v.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>')
+    return (f'<div class="{theme} deck lkn"><span class="lki">{sign}</span><div><small>Fleet</small><b>Claude\'s questions do not reach Fleet</b>'
+            '<span>wincraft.exe is gone. Repair connects Fleet in its place.</span></div><span class="lkb">Repair</span></div>')
+
+
+def link_rows(theme):
+    row = lambda name, more, button: f'<div class="n9r" style="padding:8px 0"><span>{name}<small>{more}</small></span><span class="sbtn" style="flex:none">{button}</span></div>'
+    return (f'<div class="{theme} deck n9set" style="width:620px"><h4>Chats</h4><div class="n9hd">Claude Code</div>'
+            + row("Claude Code hook", "Connected to Claude Code by WinCraft. One connection serves Fleet and WinCraft, and Disconnect stops it for both.", "Disconnect from Claude Code")
+            + row("Connection through WinCraft", "Claude Code starts WinCraft, and WinCraft tells Fleet. Without WinCraft\'s program Fleet hears nothing.", "Move to Fleet") + "</div>")
+
+
 BUILT = (
     '<section data-part="idea-built"><h2>36. Built parts that had no drawing (as they are on 2026-12-24)</h2>'
     '<p>These parts were built straight from your words. This section brings the design in line with the app. The two photos are painted by Fleet itself with invented chats.</p>'
@@ -475,7 +498,12 @@ BUILT = (
     '<h3 style="margin-top:34px">36d. Sort and hide on the tab Tasks</h3><div class="side">' + cap("The tab Tasks (photo)", photo("tasks-dark", 460, "The tab Tasks with the button Sort and Hide project"))
     + "</div><p>The orders are Latest chat, Most ready tasks, Recently changed list, Oldest task first and Name A-Z. Hidden and old projects are in a closed line at the bottom, \"Old and hidden projects\".</p>"
     '<h3 style="margin-top:34px">36e. Small rules</h3><table class="ixt"><tr><th>Where</th><th>How it is built</th></tr>'
-    + "".join(f"<tr><td style='white-space:nowrap'>{a}</td><td>{b}</td></tr>" for a, b in SMALL) + "</table></section>")
+    + "".join(f"<tr><td style='white-space:nowrap'>{a}</td><td>{b}</td></tr>" for a, b in SMALL) + "</table>"
+    '<h3 style="margin-top:34px">36f. The connection to Claude Code (built 2026-12-25, for the next Fleet version)</h3><div class="side">'
+    + cap("The notice", link_notice("dark")) + cap("The same, light", link_notice("light")) + "</div>"
+    '<p>It comes when the program that Claude Code starts is gone, for example when an antivirus program took it away. It shows once and stays until you click it. "Repair" connects Fleet in its place. Nothing in your settings changes before that click.</p>'
+    '<div class="side">' + cap("Settings, Chats: two rows", link_rows("dark")) + cap("The same, light", link_rows("light")) + "</div>"
+    '<p>The second row is only in Fleet, and only while the connection goes through WinCraft. One connection still serves both apps after the move.</p></section>')
 
 SIZES = {"@two0@": "", "@two1@": "", "@one1@": ""}
 
