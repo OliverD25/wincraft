@@ -3,7 +3,7 @@
 Updated: 2026-12-25. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 128
+Next number: 129
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -11,6 +11,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
+| [128](#t128) | Connect Claude to Fleet itself, not through WinCraft | click | about 2 min |
 | [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
@@ -174,6 +175,40 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
+
+</details>
+
+<a id="t128"></a>
+### 128. Connect Claude to Fleet itself, not through WinCraft (about 2 minutes)
+
+- **State:** Ready. Checked 2026-12-25: Claude's six lines still start WinCraft's file.
+- **You do:** two clicks on one button in Fleet's settings.
+- **Next:** step 1
+- **Kind:** click · **Added:** 2026-12-25 (PC)
+
+**Steps**
+
+- [ ] 1. Answer every question card that is open now. New questions in the
+  next minute show only in Claude.
+- [ ] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**.
+  **You see:** a window with the title "Fleet settings".
+- [ ] 3. Click **Chats** in the side menu. Find the row **Claude Code hook**.
+  **You see:** the row says "Connected to Claude Code by WinCraft." and its
+  button is **Disconnect from Claude Code**.
+- [ ] 4. Click **Disconnect from Claude Code**.
+  **You see:** a notice, and the button is now **Connect to Claude Code**.
+- [ ] 5. Click **Connect to Claude Code**.
+  **You see:** the row says "Connected to Claude Code.", without "by WinCraft".
+- [ ] 6. Write "128 done" in the chat.
+
+**Done when:** the agent sees fleet.exe in all six lines, and the next question shows its card.
+
+<details><summary>Background</summary>
+
+- **Why:** you connected Claude in WinCraft before Fleet was an app of its own.
+  When Defender removed WinCraft on 2026-12-25, Fleet's answer cards stopped too.
+  One connection still serves both apps after this.
+- **Agent can check:** the hook lines in the user's Claude settings.json.
 
 </details>
 
