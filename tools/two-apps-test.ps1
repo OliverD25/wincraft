@@ -29,7 +29,10 @@ The steps, in order:
                    connects Fleet. Agents may not press "Move to Fleet".
 10. only Fleet     it holds a question of its own hook.
 11. WinCraft second it starts with its list off; Fleet still holds.
-12. real PC        your own logon tasks, Run values, PATH, Start menu
+12. updated Fleet  a Fleet that an update started says so itself, but not while
+                   WinCraft's "Update all" runs: then WinCraft says it. No
+                   program is replaced.
+13. real PC        your own logon tasks, Run values, PATH, Start menu
                    shortcuts, Claude Code settings and running apps are as
                    they were.
 
@@ -62,6 +65,8 @@ $root = Join-Path $env:LOCALAPPDATA 'Temp\two-apps-test'
 $claude = Join-Path $root 'Home\.claude'
 $names = @{ wincraft = 'WinCraft'; fleet = 'Fleet' }
 $openKeys = 'Win+Ctrl+Alt+Shift+F22'
+# Nobody answers there.
+$releases = 'http://127.0.0.1:9/'
 
 function Get-ExePath([string]$App) { Join-Path $root "Programs\$($names[$App])\$App.exe" }
 function Get-Holds([string]$App) { Join-Path $root "$($names[$App])\claude-hook\holds" }
@@ -131,8 +136,8 @@ function Start-Copy([string]$App, [string]$Arguments, [string]$Stdin) {
         "set LOCALAPPDATA=$root", "set APPDATA=$root\Roaming", "set USERPROFILE=$root\Home",
         "set CLAUDE_CONFIG_DIR=$claude", "set CODEX_HOME=$root\Home\.codex",
         'set WINCRAFT_INSTALL_DIR=', 'set FLEET_INSTALL_DIR=',
-        'set WINCRAFT_RELEASES_URL=http://127.0.0.1:9/', 'set FLEET_RELEASES_URL=http://127.0.0.1:9/',
-        'set WINCRAFT_RELEASES_PAGE_URL=http://127.0.0.1:9/', 'set FLEET_RELEASES_PAGE_URL=http://127.0.0.1:9/',
+        "set WINCRAFT_RELEASES_URL=$releases", "set FLEET_RELEASES_URL=$releases",
+        "set WINCRAFT_RELEASES_PAGE_URL=$releases", "set FLEET_RELEASES_PAGE_URL=$releases",
         "`"$(Get-ExePath $App)`" $Arguments <`"$from`" >`"$($run.Out)`" 2>&1",
         ">`"$($run.Code)`" echo %errorlevel%")
     $hidden = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
@@ -495,6 +500,30 @@ try {
         Assert ((Get-Log 'wincraft').Contains("registered $openKeys")) "WinCraft did not get $openKeys"
         Stop-App 'wincraft'
         "its list never started, Fleet held the question, and WinCraft got the open key when Fleet quit"
+    }
+    Invoke-Step 'updated Fleet' {
+        # A page that takes the call and never answers keeps "Update all" busy.
+        $silent = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback, 0)
+        $silent.Start()
+        try {
+            $script:releases = "http://127.0.0.1:$($silent.LocalEndpoint.Port)/"
+            Start-App 'wincraft'
+            Reset-Log
+            $null = Start-Copy 'fleet' '--hold-any-time --updated-from 0.0.1'
+            Wait-Log 'fleet' 'update notice: Updated to'
+            Stop-App 'fleet'
+            $reply = Get-Output (Start-Copy 'wincraft' 'cmd run wincraft.update-all') | ConvertFrom-Json
+            Assert $reply.ok "Update all said: $($reply | ConvertTo-Json -Compress -Depth 5)"
+            Wait-Log 'wincraft' 'update all: WinCraft'
+            Reset-Log
+            $null = Start-Copy 'fleet' '--hold-any-time --updated-from 0.0.1'
+            Wait-Log 'fleet' 'update notice: left to WinCraft, which runs Update all'
+            Wait-Log 'fleet' 'is running'
+            Assert (-not (Get-Log 'fleet').Contains('Updated to')) 'Fleet said it too'
+            Stop-App 'fleet'
+            Stop-App 'wincraft'
+        } finally { $silent.Stop() }
+        'it said so itself, and left it to WinCraft while Update all ran'
     }
 } catch {
     $failed = $true

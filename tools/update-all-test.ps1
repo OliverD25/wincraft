@@ -6,7 +6,8 @@ pages on this PC, and checks what became of both.
 .DESCRIPTION
 The steps:
 1. both new        Fleet runs in the tray. Fleet is updated first, then
-                   WinCraft, and one notice says so. Both run afterwards.
+                   WinCraft, and one notice says so: Fleet shows none of its
+                   own. Both run afterwards.
 2. none new        the notice says "up to date", both keep their processes.
 3. only Fleet      Fleet is updated, WinCraft keeps its process.
 4. Fleet damaged   Fleet's download does not match its checksum: Fleet stays as
@@ -201,6 +202,12 @@ function Get-Notices([string]$Pair, [string]$App) {
             ForEach-Object { $Matches[1] } | Where-Object { $_ -notmatch 'is now an app of its own' })
 }
 
+# Fleet after its part of a run: the notice at the end is WinCraft's alone.
+function Assert-FleetQuiet([string]$Pair) {
+    $said = @(Get-Notices $Pair 'fleet') -join ' | '
+    Assert ($said -eq 'left to WinCraft, which runs Update all') "Fleet's own notice: $said"
+}
+
 # ------------------------------------------------------------- the two apps
 function Start-App([string]$Pair, [string]$App) {
     Reset-Log $Pair
@@ -384,6 +391,7 @@ try {
             Assert ($ids -notcontains (Get-Id 'updateall' $app)) "$app did not restart"
         }
         Assert (-not (Test-Path (Join-Path (Split-Path (Get-ExePath 'updateall' 'fleet')) 'fleet.old.exe'))) 'the notice came before Fleet was sure to stay'
+        Assert-FleetQuiet 'updateall'
         'Fleet first, then WinCraft; one notice; both run'
     }
     Invoke-Step 'updateall' 'none new' {
@@ -402,6 +410,7 @@ try {
         Assert-Installed 'updateall' 'fleet' $New
         $null = Get-Id 'updateall' 'fleet'
         Assert ((Get-Id 'updateall' 'wincraft') -eq $own) 'WinCraft restarted'
+        Assert-FleetQuiet 'updateall'
         'Fleet is new and runs, WinCraft keeps its process'
     }
     Invoke-Step 'updateall' 'Fleet damaged' {

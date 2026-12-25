@@ -375,15 +375,24 @@ impl Host {
         if let Some(reason) = &self.updates.blocked {
             log::info!("updates: {reason}");
         }
-        let by_all = self.all_after_a_start(flags);
+        let mut by_all = self.all_after_a_start(flags);
+        let by_update = flags.updated_from.is_some() || flags.update_failed.is_some();
+        if by_update && !by_all && self.all.world.wincraft_says_it() {
+            log::info!("update notice: left to WinCraft, which runs Update all");
+            by_all = true;
+        }
         if let Some(from) = &flags.updated_from {
             log::info!(
                 "started by the update from {from}; it hears that this version is healthy in {} seconds",
                 update::HEALTHY_AFTER.as_secs()
             );
             self.updates.healthy_pending = Some(from.clone());
-            if !instance::is_test() && !by_all {
-                self.show_updated_notice();
+            if !by_all {
+                if instance::is_test() {
+                    log::info!("update notice: Updated to {}", app().version);
+                } else {
+                    self.show_updated_notice();
+                }
             }
             self.fetch_installed_notes();
             unsafe {

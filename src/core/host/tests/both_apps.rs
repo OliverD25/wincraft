@@ -100,6 +100,10 @@ impl World for Fake {
         self.note("tell WinCraft");
         true
     }
+
+    fn wincraft_says_it(&self) -> bool {
+        false
+    }
 }
 
 fn said() -> Vec<String> {

@@ -28,9 +28,18 @@ const GONE: WPARAM = 3;
 /// (`update_news`). WinCraft before 0.36.0 does not know it.
 const NEWS: WPARAM = 4;
 
+/// An update started it, and it asks whether "Update all" runs here: then
+/// this app says at the end what was updated, and the other one says nothing.
+const UPDATED: WPARAM = 5;
+
 /// The answers to `STARTED`; 0 is a version that does not know it.
 const BUSY: LRESULT = 1;
 const FREED: LRESULT = 2;
+/// The answer to `UPDATED` while "Update all" runs, or `BUSY`; else 0, as
+/// from a version that does not know it.
+const SAYS_IT: LRESULT = 3;
+/// How long a busy app is asked that.
+const SAYS_IT_FOR: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// How long Fleet waits for WinCraft to free the hotkeys, and how often it
 /// asks a busy one.
@@ -101,6 +110,35 @@ pub(super) fn say_hello() -> bool {
         }
         std::thread::sleep(HELLO_EVERY);
     }
+}
+
+/// Whether the other app runs "Update all" and says the end of it itself.
+/// False when it does not answer in time: two notices are better than none.
+pub(super) fn update_all_says_it(other: &App) -> bool {
+    let start = std::time::Instant::now();
+    while start.elapsed() < SAYS_IT_FOR {
+        let window = other_app::host_window(other);
+        if window.is_null() {
+            return false;
+        }
+        let mut answer = 0usize;
+        let sent = unsafe {
+            SendMessageTimeoutW(
+                window,
+                WM_APP_OTHER,
+                UPDATED,
+                0,
+                SMTO_ABORTIFHUNG,
+                SAYS_IT_FOR.as_millis() as u32,
+                &mut answer,
+            )
+        };
+        if sent == 0 || answer as LRESULT != BUSY {
+            return sent != 0 && answer as LRESULT == SAYS_IT;
+        }
+        std::thread::sleep(HELLO_EVERY);
+    }
+    false
 }
 
 /// Posts `NEWS` to the other app, which runs now. It is not waited for: the
@@ -228,6 +266,12 @@ pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
         with_host_or_later(hwnd, msg, wparam, lparam, Host::fleet_has_news);
         return 0;
     }
+    if wparam == UPDATED {
+        return HOST.with(|cell| match cell.try_borrow() {
+            Ok(host) => says_it(host.as_ref().is_some_and(|host| host.all.on())),
+            Err(_) => BUSY,
+        });
+    }
     if wparam != STARTED {
         return 0;
     }
@@ -243,6 +287,14 @@ pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
             with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_changed);
             BUSY
         }
+    }
+}
+
+fn says_it(all_runs: bool) -> LRESULT {
+    if all_runs {
+        SAYS_IT
+    } else {
+        0
     }
 }
 
@@ -312,6 +364,14 @@ mod tests {
         let answer = on_message(std::ptr::null_mut(), WM_APP_OTHER, STARTED, 0);
         assert_eq!(answer, BUSY);
         assert_eq!(on_message(std::ptr::null_mut(), WM_APP_OTHER, 9, 0), 0);
+    }
+
+    #[test]
+    fn an_updated_app_hears_that_update_all_says_it_only_while_it_runs() {
+        assert_eq!(says_it(true), SAYS_IT);
+        assert_eq!(says_it(false), 0);
+        let answer = on_message(std::ptr::null_mut(), WM_APP_OTHER, UPDATED, 0);
+        assert_eq!(answer, 0, "no host yet");
     }
 
     #[test]

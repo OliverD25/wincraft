@@ -57,6 +57,8 @@ pub(super) trait World {
     fn wincraft(&self) -> Option<String>;
     /// Fleet tells WinCraft to say its news; false when that did not work.
     fn tell_wincraft(&self) -> bool;
+    /// Whether WinCraft's "Update all" runs and says how it ended.
+    fn wincraft_says_it(&self) -> bool;
 }
 
 struct Real;
@@ -192,6 +194,10 @@ impl World for Real {
 
     fn tell_wincraft(&self) -> bool {
         update_news::wincraft_app().is_some_and(step_back::tell_news)
+    }
+
+    fn wincraft_says_it(&self) -> bool {
+        update_news::wincraft_app().is_some_and(step_back::update_all_says_it)
     }
 }
 
