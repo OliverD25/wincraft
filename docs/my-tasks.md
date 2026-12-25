@@ -215,17 +215,15 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-25: Fleet 0.18.2 is public, this PC has WinCraft 0.36.0 and Fleet 0.18.0.
-- **You do:** update Fleet with the new command **Update all**, then clear a picked option in Fleet.
-- **Next:** step 2
+- **State:** Ready to test. Checked 2026-12-25: this PC has WinCraft 0.36.0 and Fleet 0.18.2.
+- **You do:** run **Update all** once more, then clear a picked option in Fleet.
+- **Next:** step 5
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
-- [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, with the badge "1 available". **Update WinCraft** and **Update Fleet** are still there.
-- [ ] 3. Pick **Update all**, press `Enter`. You see: a small panel shows the update of Fleet, and Fleet starts again. If its window was open, it opens again.
-- [ ] 4. Wait about half a minute. You see: one notice, "Updated: Fleet 0.18.2. WinCraft is up to date."
+- [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
 - [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.18.2)".
 - [ ] 6. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
 - [ ] 7. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
