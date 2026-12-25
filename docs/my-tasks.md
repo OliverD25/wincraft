@@ -1,15 +1,16 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-24. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-25. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 127
+Next number: 128
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [127](#t127) | Restore WinCraft: Defender removed it by mistake | click | about 4 min |
 | [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
@@ -22,6 +23,53 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
+
+<a id="t127"></a>
+### 127. Restore WinCraft: Defender removed it by mistake (about 4 minutes)
+
+- **State:** Ready. Do this first, before 125. Checked 2026-12-25: the file, the shortcut and the sign-in task are gone.
+- **You do:** one restore in Windows Security, then one report to Microsoft.
+- **Next:** step 1
+- **Kind:** click · **Added:** 2026-12-25 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Win`, type "Windows Security", press `Enter`.
+  **You see:** the Windows Security window.
+- [ ] 2. Click **Virus & threat protection**, then **Protection history**.
+  **You see:** a list with `Trojan:Win32/Bearfoos.A!ml` on top, 2026-12-25, about 09:57.
+- [ ] 3. Open an entry of 09:56 or 09:57. Check that its file is
+  `...\Programs\WinCraft\wincraft.exe`. Click **Actions**, then **Restore**.
+  Do the same for any other WinCraft entry of that time.
+  Leave the entries of 03:30: they are a deleted test copy.
+- [ ] 4. Write "restored" in this chat.
+  **You see:** the agent checks the file and WinCraft is in the tray again.
+- [ ] 5. Open https://www.microsoft.com/wdsi/filesubmission, choose
+  **Home customer** and sign in. Pick the file
+  `%LOCALAPPDATA%\Programs\WinCraft\wincraft.exe`, choose **Incorrectly
+  detected as malware/malicious**, paste the text below, send it.
+  **You see:** a page with a submission number.
+
+```text
+False positive: Trojan:Win32/Bearfoos.A!ml on wincraft.exe 0.36.0.
+WinCraft is a free, open source (MIT) Windows tray app: https://github.com/OliverD25/wincraft
+The file is the public release v0.36.0, built by GitHub Actions from the public source.
+SHA-256: 9bae566b6281a6d49f7abf80c785f88a85917dad90e013d63f0a2c03c1ba3d70
+Detected 2026-12-25 with security intelligence 1.467.162.0, engine 1.1.26110.10.
+The app uses a keyboard hook for its hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
+```
+
+**Done when:** WinCraft runs again, its sign-in task works, and the report is sent.
+
+<details><summary>Background</summary>
+
+- **Why:** Defender's machine-learning check took WinCraft 0.36.0 for malware
+  at 09:56, 45 minutes after new Defender signatures arrived (1.467.162.0).
+  Only you may restore it: it is a security setting.
+- **Agent can check:** the file's SHA-256, the Start menu shortcut, and the
+  sign-in task with its last run time.
+
+</details>
 
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
