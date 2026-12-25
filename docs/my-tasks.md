@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [127](#t127) | Restore WinCraft: Defender removed it by mistake | click | about 4 min |
+| [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
@@ -25,25 +25,16 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 ## Open
 
 <a id="t127"></a>
-### 127. Restore WinCraft: Defender removed it by mistake (about 4 minutes)
+### 127. Report the false alarm on WinCraft to Microsoft (about 3 minutes)
 
-- **State:** Ready. Do this first, before 125. Checked 2026-12-25: the file, the shortcut and the sign-in task are gone.
-- **You do:** one restore in Windows Security, then one report to Microsoft.
-- **Next:** step 1
+- **State:** Partly ready: step 5. Checked 2026-12-25: WinCraft is restored and runs.
+- **You do:** one report to Microsoft.
+- **Next:** step 5
 - **Kind:** click · **Added:** 2026-12-25 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Win`, type "Windows Security", press `Enter`.
-  **You see:** the Windows Security window.
-- [ ] 2. Click **Virus & threat protection**, then **Protection history**.
-  **You see:** a list with `Trojan:Win32/Bearfoos.A!ml` on top, 2026-12-25, about 09:57.
-- [ ] 3. Open an entry of 09:56 or 09:57. Check that its file is
-  `...\Programs\WinCraft\wincraft.exe`. Click **Actions**, then **Restore**.
-  Do the same for any other WinCraft entry of that time.
-  Leave the entries of 03:30: they are a deleted test copy.
-- [ ] 4. Write "restored" in this chat.
-  **You see:** the agent checks the file and WinCraft is in the tray again.
+- [x] 1-4. WinCraft restored (2026-12-25 14:13; the file matches the release, WinCraft runs, the sign-in task ran without an error).
 - [ ] 5. Open https://www.microsoft.com/wdsi/filesubmission, choose
   **Home customer** and sign in. Pick the file
   `%LOCALAPPDATA%\Programs\WinCraft\wincraft.exe`, choose **Incorrectly
