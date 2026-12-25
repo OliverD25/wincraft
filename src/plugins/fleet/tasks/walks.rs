@@ -361,11 +361,10 @@ impl TasksUi {
         }
     }
 
+    /// Picks an option; the picked one is cleared.
     pub fn choose(&mut self, project: &Path, number: u32, choice: &str, now: u64) {
         let walk = self.walks.memory.walk_mut(project, number);
-        walk.choice = Some(choice.to_string());
-        walk.last = now;
-        walk.reported = None;
+        walk.choose(choice, now);
         self.walks.changed(project, number);
     }
 

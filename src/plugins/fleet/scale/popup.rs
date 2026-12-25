@@ -81,13 +81,21 @@ impl Tips for Response {
     }
 
     fn tip_ui(self, add: impl FnOnce(&mut Ui)) -> Self {
+        let ctx = &self.ctx;
+        let part = transform(ctx, self.layer_id);
         if !self.hovered() {
+            // egui keeps an open tooltip while the mouse is over the widget,
+            // but looks for the mouse where the widget is in its part, not
+            // in the window. So a tooltip stayed when the mouse went on.
+            let mouse = ctx.input(|i| i.pointer.hover_pos());
+            let over = mouse.is_some_and(|at| (part * self.rect).contains(at));
+            if part != TSTransform::IDENTITY && !over {
+                return self;
+            }
             return self.on_hover_ui(add);
         }
-        let ctx = &self.ctx;
         let id = Tooltip::next_tooltip_id(ctx, self.id);
         let layer = LayerId::new(Order::Tooltip, id);
-        let part = transform(ctx, self.layer_id);
         if part.scaling == 1.0 {
             ctx.set_transform_layer(layer, TSTransform::IDENTITY);
             return self.on_hover_ui(add);

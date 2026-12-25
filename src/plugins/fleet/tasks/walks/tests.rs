@@ -207,6 +207,23 @@ fn a_decision_and_a_report_are_kept_and_a_tick_clears_the_report() {
 }
 
 #[test]
+fn a_cleared_pick_does_not_come_back_after_a_restart() {
+    let (mut ui, project, dir) = on_disk("cleared");
+    let path = dir.join("fleet.tasks.json");
+    let saved = || {
+        let memory = progress::load(&path);
+        memory.walk(&project.path, 9).unwrap().choice.clone()
+    };
+    ui.choose(&project.path, 9, "Keep", 5);
+    finish(&mut ui);
+    assert_eq!(saved().as_deref(), Some("Keep"));
+    ui.choose(&project.path, 9, "Keep", 6);
+    finish(&mut ui);
+    assert_eq!(saved(), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn read_now_asks_for_a_read_at_the_next_frame() {
     let mut ui = TasksUi {
         asked: Some(Instant::now()),

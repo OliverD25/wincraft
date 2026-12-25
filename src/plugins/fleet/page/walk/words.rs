@@ -34,6 +34,7 @@ pub const YOU_WROTE: &str = "You wrote: ";
 pub const DONE_WHEN: &str = "Done when: ";
 pub const WHY: &str = "Why and history";
 pub const RECOMMENDED: &str = "recommended";
+pub const CLEAR_TIP: &str = "Click again to clear";
 pub const NOTE_HINT: &str = "What did you see instead?";
 pub const SAVE: &str = "Save and go on";
 pub const SEND: &str = "Send the report now";

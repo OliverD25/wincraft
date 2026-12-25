@@ -47,6 +47,7 @@ pub(super) enum Act {
     CopyText(String),
     /// Copies a line that names a task or a step, and opens the chat.
     Remark(remark::Of),
+    /// Picks this option, or clears it when it is the picked one.
     Choose(String),
     /// "Mark as done" of a task with no steps.
     Mark,
@@ -193,7 +194,13 @@ pub(super) fn perform(
         }
         Act::Choose(name) => {
             state.tasks.choose(path, number, &name, now);
-            state.page.walk.at = Some(Stop::End);
+            let walk = state.tasks.walk(path, number);
+            let picked = walk.is_some_and(|walk| walk.choice.is_some());
+            state.page.walk.at = Some(if picked {
+                Stop::End
+            } else {
+                Stop::Choice(name)
+            });
         }
         Act::Mark => {
             walk.marked = true;

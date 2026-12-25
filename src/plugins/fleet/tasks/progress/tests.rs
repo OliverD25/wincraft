@@ -150,6 +150,44 @@ fn a_decision_is_reported_by_its_option() {
     assert_eq!(report(3, &body, Some(&walk)), "3: Keep the old token");
 }
 
+#[test]
+fn a_picked_option_ends_with_one_full_stop() {
+    let picked = |name: &str| {
+        let walk = Walk {
+            choice: Some(name.into()),
+            ..Walk::default()
+        };
+        let body = body(&format!(
+            "- [x] 1. Read it.\n\n**Options**\n\n- **{name}**\n"
+        ));
+        report(35, &body, Some(&walk))
+    };
+    assert_eq!(picked("A. Go on"), "35 done. Picked: A. Go on.");
+    let quoted = "A. Call it \"Desktop\".";
+    assert_eq!(picked(quoted), format!("35 done. Picked: {quoted}"));
+    assert_eq!(picked("Ask \"why?\""), "35 done. Picked: Ask \"why?\"");
+    assert_eq!(picked("The \"old\""), "35 done. Picked: The \"old\".");
+}
+
+#[test]
+fn the_same_pick_again_clears_it_and_leaves_nothing_behind() {
+    let body = body(TASK);
+    let mut walk = Walk::default();
+    walk.choose("Keep", 5);
+    walk.reported = Some(6);
+    walk.choose("New", 7);
+    let now = (walk.choice.as_deref(), walk.last, walk.reported);
+    assert_eq!(now, (Some("New"), 7, None), "another one moves the pick");
+    walk.reported = Some(8);
+    walk.choose("New", 9);
+    assert_eq!(walk, Walk::default(), "the task is not begun");
+    walk.say(&body, "Open", Say::Done, 10);
+    let ticked = walk.clone();
+    walk.choose("Keep", 11);
+    walk.choose("Keep", 12);
+    assert_eq!(walk, ticked);
+}
+
 fn project(path: &str, raw: &str, numbers: &[u32]) -> Project {
     let text: String = numbers
         .iter()

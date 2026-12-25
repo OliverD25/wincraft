@@ -1030,7 +1030,8 @@ so you never lose the step you are on.
 - After the last step WinCraft Chats shows the report, for example "2 done", or the
   steps that look wrong with your notes. **Copy the report and open the
   chat** puts it on the clipboard. WinCraft Chats sends nothing by itself.
-- A decision shows its options; a task without steps has **Mark as done**.
+- A decision shows its options. A click picks one, and one more click on it
+  clears it. A task without steps has **Mark as done**.
 - `N` and `P` go to the next task and the one before, `Esc` goes one step
   back.
 

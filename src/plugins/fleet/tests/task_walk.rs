@@ -8,6 +8,7 @@ use egui::{vec2, Event, Key, Modifiers, Pos2};
 use super::deck::Deck;
 use super::screen::{Painted, Screen};
 use crate::core::config::ThemeChoice;
+use crate::plugins::fleet::measure::script::button;
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::tasks::parse;
 use crate::plugins::fleet::tasks::progress::Walk;
@@ -401,6 +402,76 @@ fn a_decision_is_picked_and_reported() {
     assert!(shows_right(&painted, "1: Two hundred a minute"));
     deck.key(Key::Enter);
     assert_eq!(clip(&deck), ["1: Two hundred a minute"]);
+}
+
+#[test]
+fn a_picked_option_is_cleared_by_a_click_or_a_key() {
+    const READY: &str = "Your answer is ready.";
+    let picked = |deck: &Deck| walk(deck, 1).choice;
+    let mut deck = on_tasks();
+    click(&mut deck, "1. Approve the new rate limit");
+    let before = walk(&deck, 1);
+    click(&mut deck, "Two hundred a minute");
+    assert_eq!(picked(&deck).as_deref(), Some("Two hundred a minute"));
+    let painted = click(&mut deck, "No limit");
+    assert_eq!(picked(&deck).as_deref(), Some("No limit"), "it moves");
+    assert!(shows_right(&painted, READY));
+    let tip = |deck: &mut Deck, words: &str| {
+        let at = right(&deck.settle(), words);
+        deck.frame(vec![Event::PointerMoved(at)]);
+        (0..20).for_each(|_| drop(deck.frame(Vec::new())));
+        deck.frame(Vec::new()).has("Click again to clear")
+    };
+    assert!(tip(&mut deck, "No limit"));
+    assert!(!tip(&mut deck, "Two hundred a minute"), "it is not picked");
+    let painted = click(&mut deck, "No limit");
+    assert_eq!(walk(&deck, 1), before, "as before the pick");
+    assert!(!painted.has(READY));
+
+    // The keys stay on the option, so the same key picks and clears.
+    deck.key(Key::Enter);
+    assert!(deck.settle().has(READY));
+    deck.key(Key::ArrowUp);
+    deck.key(Key::Space);
+    assert_eq!(picked(&deck), None);
+    assert!(!deck.settle().has(READY));
+}
+
+/// The page of a finished task whose steps come before its options.
+#[test]
+fn a_task_with_steps_and_options_can_be_reported_with_nothing_picked() {
+    let mut deck = on_lines("- [x] 1. Read the lines.\n\n**Options**\n\n- **A. The first.**\n");
+    let through = "You went through every step.";
+    assert!(shows_right(&deck.settle(), through));
+    let painted = click(&mut deck, "A. The first.");
+    assert!(shows_right(&painted, "done. Picked: A. The first."));
+    assert!(!painted.has("The first.."));
+    deck.key(Key::ArrowUp);
+    deck.key(Key::Enter);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, through) && !painted.has("Picked:"));
+}
+
+/// On the words, where it marks one of them too, and on the round button.
+#[test]
+fn a_double_click_on_an_option_picks_it() {
+    let words = |painted: &Painted| right(painted, "No limit");
+    let round = |painted: &Painted| {
+        let mut all = painted.rects.iter();
+        let found = all.find(|(text, _)| text.contains("No limit"));
+        found.expect("the option").1.left_center() - vec2(16.0, 0.0)
+    };
+    for place in [&words as &dyn Fn(&Painted) -> Pos2, &round] {
+        let mut deck = on_tasks();
+        let painted = click(&mut deck, "1. Approve the new rate limit");
+        let at = place(&painted);
+        deck.click(at);
+        // Two frames are 0.2 seconds here, so this is its second click.
+        deck.frame(button(at, true));
+        deck.frame(button(at, false));
+        deck.settle();
+        assert_eq!(walk(&deck, 1).choice.as_deref(), Some("No limit"));
+    }
 }
 
 #[test]

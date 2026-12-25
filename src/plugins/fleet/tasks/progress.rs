@@ -120,6 +120,19 @@ impl Walk {
         self.on = next_open(body, self, key).map(|step| step.key.clone());
         set
     }
+
+    /// Picks an option, or clears it when it is the picked one. A cleared
+    /// pick leaves nothing behind: a task with no tick is not begun then.
+    pub fn choose(&mut self, choice: &str, now: u64) {
+        self.reported = None;
+        if self.choice.as_deref() == Some(choice) {
+            self.choice = None;
+            self.last = self.said.values().map(|said| said.at).max().unwrap_or(0);
+        } else {
+            self.choice = Some(choice.to_string());
+            self.last = now;
+        }
+    }
 }
 
 /// The next open step after this one, else the first open one.
@@ -312,7 +325,7 @@ pub fn report(number: u32, body: &Body, walk: Option<&Walk>) -> String {
     };
     let open = of(|stand| *stand == Stand::Open);
     let wrong = of(|stand| matches!(stand, Stand::Wrong(..)));
-    let picked = picked.map(|choice| format!("Picked: {choice}."));
+    let picked = picked.map(|choice| full_stop(format!("Picked: {choice}")));
     if open.is_empty() && wrong.is_empty() {
         let end = picked.map_or(String::new(), |picked| format!(". {picked}"));
         return format!("{number} done{end}");
@@ -347,6 +360,15 @@ pub fn report(number: u32, body: &Body, walk: Option<&Walk>) -> String {
         .map(|part| format!(" {}", capital(part)))
         .collect();
     format!("{number}: {}{later}", parts[0])
+}
+
+/// An option's name may already end its sentence, also inside quotes.
+fn full_stop(mut text: String) -> String {
+    let words = text.trim_end_matches(['"', '\'', '\u{201d}', '\u{2019}', ')']);
+    if !words.ends_with(['.', '!', '?', '\u{2026}']) {
+        text.push('.');
+    }
+    text
 }
 
 fn capital(text: &str) -> String {

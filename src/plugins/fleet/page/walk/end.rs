@@ -7,6 +7,7 @@ use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
+use super::super::super::scale::Tips;
 use super::super::super::sizes;
 use super::super::super::tasks::steps::Choice;
 use super::super::buttons::{Button, Kind};
@@ -21,7 +22,7 @@ const LINE: f32 = 20.0;
 const RADIO: f32 = 16.0;
 const PAD: f32 = 6.0;
 
-/// An option of a decision; a click picks it.
+/// An option of a decision; a click picks it, and one more clears it.
 pub(super) fn option(
     ui: &mut Ui,
     choice: &Choice,
@@ -76,7 +77,13 @@ pub(super) fn option(
         return Some(Act::Link(url));
     }
     let choose = || Act::Choose(choice.name.clone());
-    response.clicked().then(choose)
+    // The second click of a double-click must not take the pick back.
+    let again = response.double_clicked() || response.triple_clicked();
+    let clicked = response.clicked() && !again;
+    if picked {
+        response.tip(words::CLEAR_TIP);
+    }
+    clicked.then(choose)
 }
 
 fn radio(ui: &Ui, row: Rect, picked: bool, tokens: &Tokens) {
