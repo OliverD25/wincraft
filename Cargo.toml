@@ -9,7 +9,7 @@ default-run = "wincraft"
 # Fleet's own version: build.rs stamps it into fleet.exe, and Fleet's releases
 # are tagged with it. `version` above is WinCraft's.
 [package.metadata.fleet]
-version = "0.18.1"
+version = "0.18.2"
 
 [dependencies]
 deck-engine = { path = "crates/deck-engine" }
