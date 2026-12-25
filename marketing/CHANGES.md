@@ -164,4 +164,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-24 | claude-deck | Fleet takes less memory: about 145 MB less while you use it with 200 chats, about 38 MB less with 30 | 9b45b1b7 | open
 - 2026-12-25 | claude-deck | in a task with options, a click on the picked option clears it, so a task can be reported with nothing picked | 176721f9 | open
 - 2026-12-25 | claude-deck | with the taskbar button switched off, it no longer shows for a moment when Fleet opens | 162e6e72 | open
-- 2026-12-25 | claude-deck | Fleet says when Claude's questions cannot reach it because the connected program is gone, and Repair fixes it with one click; a button in Settings moves the connection from WinCraft to Fleet | - | open
+- 2026-12-25 | claude-deck | Fleet says when Claude's questions cannot reach it because the connected program is gone, and Repair fixes it with one click; a button in Settings moves the connection from WinCraft to Fleet | f2f4d9e6 | open
