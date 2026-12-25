@@ -10,6 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
@@ -18,7 +19,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [125](#t125) | Try **Update all** in WinCraft | Fleet 0.18.1 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -26,7 +26,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test on Fleet 0.18.0. Checked 2026-12-24: only step 15 is left.
+- **State:** Ready to test on Fleet 0.18.2. Checked 2026-12-24: only step 15 is left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -139,10 +139,10 @@ wrong.
 </details>
 
 <a id="t125"></a>
-### 125. Try Update all in WinCraft (about 3 minutes)
+### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Wait: deploy Fleet 0.18.1. Checked 2026-12-25: this PC has WinCraft 0.36.0 and Fleet 0.18.0, so nothing is new now.
-- **You do:** update Fleet with the new command **Update all**.
+- **State:** Ready to test. Checked 2026-12-25: Fleet 0.18.2 is public, this PC has WinCraft 0.36.0 and Fleet 0.18.0.
+- **You do:** update Fleet with the new command **Update all**, then clear a picked option in Fleet.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -151,17 +151,24 @@ wrong.
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [ ] 2. Press `Alt+Space`, type "update". You see: **Update all** is the first result, with the badge "1 available". **Update WinCraft** and **Update Fleet** are still there.
 - [ ] 3. Pick **Update all**, press `Enter`. You see: a small panel shows the update of Fleet, and Fleet starts again. If its window was open, it opens again.
-- [ ] 4. Wait about half a minute. You see: one notice, "Updated: Fleet 0.18.1. WinCraft is up to date."
-- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.18.1)".
+- [ ] 4. Wait about half a minute. You see: one notice, "Updated: Fleet 0.18.2. WinCraft is up to date."
+- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.18.2)".
+- [ ] 6. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
+- [ ] 7. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
+
+**Options**
+
+- **Option A.** Only for practice in steps 6 and 7.
+- **Option B.** Only for practice.
 
 **Report:** tell this chat "125 done", or which step looked wrong.
 
-**Done when:** all 5 steps look right.
+**Done when:** all 7 steps look right.
 
 <details><summary>Background</summary>
 
 - **Not in this test:** both apps updated in one step. You see that with the next version of both apps. A script already tried it with test copies.
-- **If Fleet is already 0.18.1:** you clicked its notice. Then **Update all** has no badge, and steps 3 and 4 have nothing to show. Do step 5 only.
+- **If Fleet is already 0.18.2:** you clicked its notice. Then **Update all** has no badge, and steps 3 and 4 have nothing to show. Go on with step 5.
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
 
 </details>
@@ -169,7 +176,7 @@ wrong.
 <a id="t126"></a>
 ### 126. Do one task with the keyboard alone, and one with the mouse alone (about 8 minutes)
 
-- **State:** Ready to test on Fleet 0.18.0, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
+- **State:** Ready to test on Fleet 0.18.2, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
 - **You do:** go through two short practice parts in Fleet: Part A without the mouse, Part B without the keyboard.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
