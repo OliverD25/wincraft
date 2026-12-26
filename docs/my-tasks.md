@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [131](#t131) | Update both apps, then try the tabs, `Win+Alt+Z`, the task order and the blue line | test | about 10 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
@@ -22,16 +21,17 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Waits for |
 |---|---|---|
+| [131](#t131) | Update both apps once, then try the tabs, the right-click menu and four small things | WinCraft 0.39.0 and Fleet 0.21.0, in about an hour |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
 
 <a id="t131"></a>
-### 131. Try the tabs for chats, update both apps, then try three small things (about 10 minutes)
+### 131. Try the tabs for chats, update both apps, then try five small things (about 14 minutes)
 
-- **State:** Ready to test. Checked 2026-12-26: WinCraft 0.38.0 and Fleet 0.20.1 are public; this PC has WinCraft 0.37.0 and Fleet 0.20.0.
-- **You do:** open three tabs in Fleet, update both apps in one go, then try three more new things.
+- **State:** Wait: deploy WinCraft 0.39.0 and Fleet 0.21.0. Checked 2026-12-26: they are being released; this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
 
@@ -49,7 +49,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Part B. The update**
 
 - [ ] 4. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
-  **You see:** one notice, "Updated: WinCraft 0.38.0, Fleet 0.20.1". Not two notices.
+  **You see:** one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0". Not two notices. The notice stands at the bottom right of the screen.
 - [ ] 5. Look at Fleet after the update.
   **You see:** your three tabs are back, and the list of chats is there at once.
 
@@ -74,16 +74,27 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [ ] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
   **You see:** a blue line round that window. You can tell at a glance which window stays on top.
 
+**Part F. A right-click on a file**
+
+- [ ] 12. Right-click the name `target/practice-film.mp4` in this step and click **Open the containing folder**.
+  **You see:** File Explorer opens the folder, and the film is marked in it.
+- [ ] 13. Right-click `target/practice-film.mp4` in this step and pick KMPlayer under **Open with**.
+  **You see:** KMPlayer plays a short test picture with a tone, 8 seconds.
+- [ ] 14. Right-click `target/practice-film.mp4` in this step and click **Add an app to this list…**. Pick the program file of your film editor.
+  **You see:** the film opens in your editor.
+- [ ] 15. Right-click `target/practice-film.mp4` in this step once more. Then press `Esc`.
+  **You see:** your editor is the first app under **Open with**. A normal click on a film still opens your player.
+
 **Report:** "131 done", or the step that looked wrong and what you saw.
 
-**Done when:** all 11 steps look right.
+**Done when:** all 15 steps look right.
 
 <details><summary>Background</summary>
 
 - **Why:** two points of roadmap stage D14 'Tabs for chats' need your own try: three or more tabs with the keyboard alone, and seeing at a glance which window is on top.
 - **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
-- **Known, do not report:** WinCraft's own notices still stand at the bottom centre. They move to the bottom right with WinCraft's next version.
-- **Not in this version:** the right-click menu for a file in a step (**Open with**, **Open the containing folder**). It is being built.
+- **Changed 2026-12-26:** you chose to update once, when WinCraft 0.39.0 and Fleet 0.21.0 are both ready. Part F came with them.
+- **After the test:** an agent deletes the practice film.
 
 </details>
 
