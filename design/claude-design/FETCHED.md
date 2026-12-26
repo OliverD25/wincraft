@@ -535,3 +535,9 @@ Version `1798124392-7b05` of the artifact:
 Version `1798202037-bbe2` of the artifact:
 - `Fleet.dc.html`: new part 36f, the notice "Claude's questions do not reach Fleet" and the settings row
   "Connection through WinCraft". Drawn after the app's own test pictures.
+
+## 2026-12-26 (files in a step)
+
+Version `1798279602-b277` of the artifact:
+- `Fleet.dc.html`: new part 28g, a file or folder named in a task step is a link, and its box has the button
+  "Open". Drawn after the app's own test pictures.
