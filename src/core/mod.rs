@@ -77,6 +77,7 @@ pub mod session;
 pub mod settings_index;
 pub mod sha256;
 pub mod shortcuts;
+pub mod stay_back;
 pub mod strip_groups;
 pub mod taskbar;
 pub mod taskbar_number;

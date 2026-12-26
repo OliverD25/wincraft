@@ -281,6 +281,8 @@ static class DemoHost {
 }
 
 Set-Item -Path $(if ($fleet) { 'Env:FLEET_INSTANCE' } else { 'Env:WINCRAFT_INSTANCE' }) -Value 'sceneshot'
+# A picture needs the window in front.
+Set-Item -Path $(if ($fleet) { 'Env:FLEET_KEYBOARD' } else { 'Env:WINCRAFT_KEYBOARD' }) -Value '1'
 $env:LOCALAPPDATA = $scratch
 $process = Start-Process -FilePath $Exe -ArgumentList (@("--theme=$Mode") + $Scene | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -PassThru
 try {

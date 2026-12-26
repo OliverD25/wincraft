@@ -300,6 +300,10 @@ pub fn bring_to_front(hwnd: HWND) {
     if hwnd.is_null() {
         return;
     }
+    if stay_back::on() {
+        log::info!("read-only test instance: taking the keyboard for {hwnd:?} skipped");
+        return;
+    }
     let began = std::time::Instant::now();
     let ms = |began: std::time::Instant| began.elapsed().as_millis();
     let before = unsafe { GetForegroundWindow() };

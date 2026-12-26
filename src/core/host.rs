@@ -56,7 +56,7 @@ use crate::core::update::{self, Checked, Handover};
 use crate::core::update_notice::{self, UpdateNotice};
 use crate::core::{
     autostart, chord, chord_tip, config, hotkeys, install, instance, mask_key, release_notes,
-    taskbar, taskbar_number, theme, update_stage, update_timing, wide, window_place,
+    stay_back, taskbar, taskbar_number, theme, update_stage, update_timing, wide, window_place,
     window_snapshot,
 };
 use crate::search::{self, Router, SearchProvider};

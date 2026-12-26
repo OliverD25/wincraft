@@ -730,6 +730,10 @@ it is a separate instance:
   the button itself, set `WINCRAFT_TASKBAR=1` (`FLEET_TASKBAR` for Fleet). A
   tool that starts test copies loads `tools\taskbar-watch.ps1` and fails when
   one of their windows got a button.
+- **No window of a test instance takes the keyboard by itself**, so what you
+  type goes on into your own window. Click into the window to type there. The
+  rule is in `src/core/stay_back.rs`; to test the keyboard itself, set
+  `WINCRAFT_KEYBOARD=1` (`FLEET_KEYBOARD` for Fleet).
 - **A test instance writes its detailed log to `detailed.<suffix>`** under
   its data folder, never into `detailed`, so it cannot touch yours.
 - **A test instance is read-only towards real windows.** Its LayoutKeeper

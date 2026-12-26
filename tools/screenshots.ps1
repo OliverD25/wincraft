@@ -378,6 +378,8 @@ Write-KeeperSettings 'auto'
 
 $saved = @{ Instance = $env:WINCRAFT_INSTANCE; AppData = $env:LOCALAPPDATA }
 $env:WINCRAFT_INSTANCE = $Instance
+# A picture needs the window in front.
+$env:WINCRAFT_KEYBOARD = '1'
 $env:LOCALAPPDATA = $appdata
 
 $report = New-Object System.Collections.Generic.List[string]
@@ -647,6 +649,7 @@ finally {
         $report.Add("other WinCraft processes unchanged: $($othersAfter -join '; ')")
     }
     $env:WINCRAFT_INSTANCE = $saved.Instance
+    $env:WINCRAFT_KEYBOARD = $null
     $env:LOCALAPPDATA = $saved.AppData
     $report.Add("finished $(Get-Date -Format s), exit code $exitCode")
     [IO.File]::WriteAllLines((Join-Path $Out 'report.txt'), $report, $utf8)
