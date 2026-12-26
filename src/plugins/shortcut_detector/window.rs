@@ -188,7 +188,7 @@ impl PluginWindow for DetectorWindow {
             if state.window != 0 {
                 settings::sync_title_bar(state.window, tokens.dark);
                 if !std::mem::replace(&mut state.placed, true) {
-                    window_place::centre_on_cursor_monitor(state.window as HWND);
+                    window_place::centre_where_windows_open(state.window as HWND);
                 }
                 if !std::mem::replace(&mut state.focused, true) {
                     to_host.send(HostRequest::FocusWindow(state.window));

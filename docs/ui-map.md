@@ -116,6 +116,7 @@ Opened by: Settings window → **General** in the left list.
   - **Usage history**: row with a **Clear usage history** button.
 - **Show tips**: toggle. **Tips seen**: row with a **Show all tips again** button.
 - **Detailed log**: toggle, same as the tray item.
+- **Open on the main monitor**: toggle (off by default), under **Palette hotkey**. On: the palette, Settings, Quick access and WinCraft's other windows open on the main monitor of Windows, wherever the mouse is; off: on the monitor with the mouse. A strip opened from a taskbar button still opens at that button.
 - **Let agents change WinCraft**: toggle (on by default); lets the `wincraft` command change settings, hotkeys and plugins. Risky commands are always refused.
 - **wincraft command on PATH**: row with a button, **Add wincraft to PATH** or, when the WinCraft folder is already on your user PATH, **Remove wincraft from PATH**. Install and update never change the PATH.
 

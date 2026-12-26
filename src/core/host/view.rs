@@ -198,6 +198,7 @@ impl Host {
             version: app().version.to_string(),
             start_with_windows: self.config.start_with_windows,
             agent_door: self.config.agent_door,
+            open_on_main_monitor: self.config.open_on_main_monitor,
             autostart_note: self.autostart_note.clone(),
             theme: self.config.theme,
             mode: self.config.mode,

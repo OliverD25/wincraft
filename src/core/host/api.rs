@@ -276,10 +276,10 @@ pub fn registered_hotkeys() -> Vec<(String, String, Hotkey)> {
     })
 }
 
-pub(super) fn cursor_monitor() -> MonitorRect {
-    let mut point = POINT { x: 0, y: 0 };
-    unsafe { GetCursorPos(&mut point) };
-    let monitor = unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTOPRIMARY) };
+/// The monitor the palette opens on.
+pub(super) fn palette_monitor() -> MonitorRect {
+    let (x, y) = window_place::opening_point();
+    let monitor = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTOPRIMARY) };
     let mut info: MONITORINFO = unsafe { std::mem::zeroed() };
     info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
     if unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
@@ -463,7 +463,7 @@ pub(super) fn show_palette() {
     }
     search::actions::remember_front();
     let palette = with_host(|host| {
-        host.to_ui.send(UiCommand::ShowPalette(cursor_monitor()));
+        host.to_ui.send(UiCommand::ShowPalette(palette_monitor()));
         host.palette_hwnd
     });
     if let Some(hwnd) = palette {

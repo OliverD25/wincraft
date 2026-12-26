@@ -127,10 +127,9 @@ struct Monitor {
 }
 
 impl Monitor {
-    fn under_pointer() -> Option<Self> {
-        let mut point = POINT { x: 0, y: 0 };
-        unsafe { GetCursorPos(&mut point) };
-        Self::at(point)
+    fn windows_open_on() -> Option<Self> {
+        let (x, y) = crate::core::window_place::opening_point();
+        Self::at(POINT { x, y })
     }
 
     fn at(point: POINT) -> Option<Self> {

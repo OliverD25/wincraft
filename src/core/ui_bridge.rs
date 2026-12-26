@@ -226,6 +226,8 @@ pub enum HostSetting {
     /// General's "Let agents change WinCraft". Only the person can set it:
     /// the agent door refuses `wincraft.agent_door`.
     AgentDoor(bool),
+    /// General's "Open on the main monitor".
+    OpenOnMainMonitor(bool),
     /// "Show the chat list in WinCraft", on the list's own page.
     ChatList(bool),
 }
@@ -1028,6 +1030,7 @@ pub struct UiSnapshot {
     pub version: String,
     pub start_with_windows: bool,
     pub agent_door: bool,
+    pub open_on_main_monitor: bool,
     /// Set when this copy is not the installed one and so cannot change the
     /// logon task; shown in place of the setting's help text.
     pub autostart_note: Option<String>,

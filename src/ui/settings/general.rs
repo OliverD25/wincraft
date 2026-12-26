@@ -82,6 +82,9 @@ pub fn show(
                 }
             }
 
+            if app().only_plugin().is_none() {
+                main_monitor_row(ui, snapshot.open_on_main_monitor, to_host);
+            }
             agent_door_row(ui, snapshot.agent_door, to_host);
             super::path_row::row(ui);
 
@@ -372,6 +375,27 @@ fn usage_rows(
 
 /// How long "Done" shows after the button was clicked.
 const RESET_NOTE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// The switch for the monitor WinCraft's windows open on.
+fn main_monitor_row(ui: &mut egui::Ui, on: bool, to_host: &Arc<HostChannel>) {
+    let tokens = Tokens::get(ui.ctx());
+    settings_row(
+        ui,
+        "main-monitor",
+        RowText::new("Open on the main monitor").desc(
+            "The palette, Settings, Quick access and WinCraft's other windows open on the main monitor of Windows, wherever the mouse is.",
+            tokens.text_secondary,
+        ),
+        false,
+        |ui| {
+            let mut now = on;
+            if toggle::toggle(ui, &mut now).changed() {
+                let setting = HostSetting::OpenOnMainMonitor(now);
+                to_host.send(HostRequest::SetHostSetting(setting));
+            }
+        },
+    );
+}
 
 /// The switch for the `wincraft` command's agent door.
 fn agent_door_row(ui: &mut egui::Ui, on: bool, to_host: &Arc<HostChannel>) {

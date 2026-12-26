@@ -76,7 +76,7 @@ const MODES: [&str; 3] = ["system", "light", "dark"];
 
 /// WinCraft's own settings an agent reaches, as "wincraft.<key>". The
 /// door reads and sets them in `host::agent::target`.
-const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 8] = [
+const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 9] = [
     (
         "start_with_windows",
         "Start with Windows",
@@ -120,12 +120,21 @@ const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 8] = [
         FieldKind::Toggle,
     ),
     (
+        MAIN_MONITOR_KEY,
+        "Open on the main monitor",
+        "The palette, Settings, Quick access and WinCraft's other windows open on the main monitor of Windows, wherever the mouse is.",
+        FieldKind::Toggle,
+    ),
+    (
         CHAT_LIST_KEY,
         CHAT_LIST_LABEL,
         CHAT_LIST_HELP,
         FieldKind::Toggle,
     ),
 ];
+
+/// Only in WinCraft: Fleet has one window, and it opens where it was.
+const MAIN_MONITOR_KEY: &str = "open_on_main_monitor";
 
 /// Only in an app where the chat list is one tool of many. Its row is on
 /// that tool's page.
@@ -134,7 +143,7 @@ pub const CHAT_LIST_LABEL: &str = "Show the chat list in WinCraft";
 pub const CHAT_LIST_HELP: &str = "Fleet is the app for your chats now. Turn this on to have the list in WinCraft too, for example while Fleet is not installed. While Fleet runs, only Fleet shows the list.";
 
 fn has_host_setting(key: &str) -> bool {
-    key != CHAT_LIST_KEY || app().only_plugin().is_none()
+    ![CHAT_LIST_KEY, MAIN_MONITOR_KEY].contains(&key) || app().only_plugin().is_none()
 }
 
 /// The key of a setting the app itself owns, out of its full name. In Fleet

@@ -144,7 +144,7 @@ impl Arrange {
                 x: (button[0] + button[2]) / 2,
                 y: (button[1] + button[3]) / 2,
             }),
-            None => Monitor::under_pointer(),
+            None => Monitor::windows_open_on(),
         };
     }
 

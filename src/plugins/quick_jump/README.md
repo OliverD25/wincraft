@@ -195,7 +195,8 @@ mouse rests on the card. A wider screen gives wider cards, never more of
 them in a row. A title too long for its card ends with "…"; the mouse on
 the card shows all of it.
 
-It opens in the middle near the top of the monitor under the mouse. To open it where you
+It opens in the middle near the top of the monitor under the mouse, or of the main monitor when
+**Open on the main monitor** (Settings → General) is on. To open it where you
 last left it instead:
 
 1. Open WinCraft's Settings, click "Plugins", then click "QuickJump".

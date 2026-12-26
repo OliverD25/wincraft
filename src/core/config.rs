@@ -165,6 +165,10 @@ pub struct Config {
     /// such switch, so an off one is not written.
     #[serde(default, skip_serializing_if = "is_off")]
     pub chat_list_in_wincraft: bool,
+    /// "Open on the main monitor" (`core::window_place`). Fleet has no such
+    /// switch: its window opens where it was.
+    #[serde(default, skip_serializing_if = "is_off")]
+    pub open_on_main_monitor: bool,
 }
 
 fn is_off(switch: &bool) -> bool {
@@ -222,6 +226,7 @@ impl Default for Config {
             palette_spots: BTreeMap::new(),
             agent_door: true,
             chat_list_in_wincraft: false,
+            open_on_main_monitor: false,
         }
     }
 }

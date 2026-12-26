@@ -219,7 +219,7 @@ impl Host {
         }
         log::info!("the hotkey for \"{label}\" opens the palette on it");
         search::actions::remember_front();
-        self.to_ui.send(UiCommand::ShowPalette(cursor_monitor()));
+        self.to_ui.send(UiCommand::ShowPalette(palette_monitor()));
         self.to_ui
             .send(UiCommand::TypeInPalette(format!("!{label}")));
         bring_to_front(self.palette_hwnd);
@@ -468,6 +468,11 @@ impl Host {
             HostSetting::AgentDoor(on) => {
                 self.config.agent_door = on;
                 log::info!("agent door: {}", if on { "on" } else { "off" });
+            }
+            HostSetting::OpenOnMainMonitor(on) => {
+                self.config.open_on_main_monitor = on;
+                window_place::open_on_main(on);
+                log::info!("open on the main monitor: {on}");
             }
             HostSetting::ChatList(on) => {
                 self.config.chat_list_in_wincraft = on;

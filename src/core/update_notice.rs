@@ -13,9 +13,10 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 
 use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
-use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyWindow, GetCursorPos};
+use windows_sys::Win32::UI::WindowsAndMessaging::DestroyWindow;
 
 use crate::core::app::{app, Name};
+use crate::core::window_place;
 use crate::plugins::layout_keeper::notice::{Bar, BarKind, Content, Notice};
 
 pub static CLASS_NAME: Name = Name::new(|app| app.class("UpdateNotice"));
@@ -264,15 +265,14 @@ impl UpdateNotice {
         })
     }
 
-    /// The update panel at `stage`, on the monitor under the mouse.
+    /// The update panel at `stage`, on the monitor windows open on.
     pub fn show_stage(stage: Stage, target: HWND, message: u32) -> Result<Self, String> {
-        let mut near = POINT { x: 0, y: 0 };
-        unsafe { GetCursorPos(&mut near) };
+        let (x, y) = window_place::opening_point();
         let mut panel = Self {
             notice: Notice::create_clickable(&CLASS_NAME, target, message)?,
             since: unsafe { GetTickCount64() },
             kind: Kind::Update(stage),
-            near,
+            near: POINT { x, y },
         };
         panel.draw();
         Ok(panel)

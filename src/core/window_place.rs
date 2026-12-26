@@ -1,7 +1,9 @@
 //! Puts a plugin window on the screen: in the middle of the monitor under
-//! the mouse, or back where the user left it. Positions are physical pixels,
+//! the mouse (or of the main one, `open_on_main`), or back where the user left it. Positions are physical pixels,
 //! so winit corrects the size itself when the monitor has another scale; the
 //! window is then placed once more with its new size.
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -70,24 +72,55 @@ pub fn cursor() -> Option<(i32, i32)> {
     (unsafe { GetCursorPos(&mut point) } != 0).then_some((point.x, point.y))
 }
 
-/// Puts the window near the top of the monitor under the mouse
+/// "Open on the main monitor": windows open there, not under the mouse.
+static ON_MAIN: AtomicBool = AtomicBool::new(false);
+/// Windows' main monitor always begins here.
+const MAIN: (i32, i32) = (0, 0);
+
+/// From the setting, at the start and at each change.
+pub fn open_on_main(on: bool) {
+    ON_MAIN.store(on, Ordering::Relaxed);
+}
+
+/// Puts a new window that has no place of its own on the main monitor, when
+/// windows open there; else it stays where Windows put it.
+pub fn to_main_if_asked(hwnd: HWND) {
+    if ON_MAIN.load(Ordering::Relaxed) {
+        centre_where_windows_open(hwnd);
+    }
+}
+
+/// A point on the monitor WinCraft's windows open on.
+pub fn opening_point() -> (i32, i32) {
+    point_for(ON_MAIN.load(Ordering::Relaxed), cursor())
+}
+
+fn point_for(on_main: bool, mouse: Option<(i32, i32)>) -> (i32, i32) {
+    mouse.filter(|_| !on_main).unwrap_or(MAIN)
+}
+
+/// Whether a window may open again at `at`, where the user left it.
+pub fn may_open_at(at: (i32, i32)) -> bool {
+    if !ON_MAIN.load(Ordering::Relaxed) {
+        return true;
+    }
+    let area = |(x, y)| work_area_at(POINT { x, y });
+    area(at) == area(MAIN)
+}
+
+/// Puts the window near the top of the monitor windows open on
 /// (`near_top`).
-pub fn near_top_on_cursor_monitor(hwnd: HWND) {
-    let Some((x, y)) = cursor() else {
-        return;
-    };
+pub fn near_top_where_windows_open(hwnd: HWND) {
+    let (x, y) = opening_point();
     if let (Some(work), Some(size)) = (work_area_at(POINT { x, y }), size_of(hwnd)) {
         move_and_settle(hwnd, size, |size| near_top(work, size));
     }
 }
 
-/// Puts the window in the middle of the monitor under the mouse.
-pub fn centre_on_cursor_monitor(hwnd: HWND) {
-    let mut point = POINT { x: 0, y: 0 };
-    if unsafe { GetCursorPos(&mut point) } == 0 {
-        return;
-    }
-    if let (Some(work), Some(size)) = (work_area_at(point), size_of(hwnd)) {
+/// Puts the window in the middle of the monitor windows open on.
+pub fn centre_where_windows_open(hwnd: HWND) {
+    let (x, y) = opening_point();
+    if let (Some(work), Some(size)) = (work_area_at(POINT { x, y }), size_of(hwnd)) {
         move_and_settle(hwnd, size, |size| centred(work, size));
     }
 }
@@ -148,6 +181,14 @@ mod tests {
     use super::*;
 
     const WORK: Area = (0, 0, 1920, 1040);
+
+    #[test]
+    fn windows_open_under_the_mouse_or_on_the_main_monitor() {
+        assert_eq!(point_for(false, Some((-900, 40))), (-900, 40));
+        assert_eq!(point_for(true, Some((-900, 40))), MAIN);
+        // Windows does not say where the mouse is on a locked screen.
+        assert_eq!(point_for(false, None), MAIN);
+    }
 
     #[test]
     fn a_window_goes_in_the_middle_of_the_work_area() {
