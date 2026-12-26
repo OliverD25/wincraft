@@ -1,17 +1,18 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-25. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-26. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 129
+Next number: 130
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [129](#t129) | Update Fleet to 0.19.0, then open files from a step | test | about 3 min |
+| [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
-| [128](#t128) | Connect Claude to Fleet itself, not through WinCraft | click | about 2 min |
 | [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
@@ -24,6 +25,71 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
+
+<a id="t129"></a>
+### 129. Update Fleet to 0.19.0, then open files from a step (about 3 minutes)
+
+- **State:** Ready to test. Checked 2026-12-26: Fleet 0.19.0 is public; this PC still runs 0.18.2.
+- **You do:** update Fleet (WinCraft needs nothing), then open a folder, a text and a film from the steps below.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-26 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`.
+  **You see:** Fleet closes and opens again. If nothing new was found, wait a minute and try again.
+- [ ] 2. In Fleet press `Ctrl+2` and open this task 129.
+  **You see:** in the next steps the file names are underlined.
+- [ ] 3. Click the name `docs/screenshots` in this step.
+  **You see:** File Explorer opens this folder.
+- [ ] 4. Go back to Fleet. Click **Open** in the frame, beside `docs/roadmap.md`.
+  **You see:** VS Code opens the roadmap.
+- [ ] 5. Go back to Fleet and press `O`. This step names `target/practice-film.mp4`.
+  **You see:** your film player plays a short test picture with a tone, 8 seconds.
+- [ ] 6. After this, leave Fleet running for about a day. Hiding its window is fine.
+  **You see:** nothing special. An agent records Fleet's memory in this time.
+
+**Report:** "129 done", or which step looked wrong.
+
+**Done when:** steps 1 to 5 look right.
+
+<details><summary>Background</summary>
+
+- **Why:** a step named a film, and you could only copy its path and search for it. Nobody has tried this with a real film in the real window yet.
+- **Why step 6:** goal plan G1 'Fleet is fast and stays fast' needs one day on which Fleet's memory does not grow. The day on 0.18.2 failed, and 0.19.0 has the fix.
+- **After the test:** an agent deletes the practice film.
+
+</details>
+
+<a id="t128"></a>
+### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
+
+- **State:** Ready, after step 1 of task 129. Checked 2026-12-26: Claude's six lines still start WinCraft's file.
+- **You do:** one click in Fleet's settings.
+- **Next:** step 1
+- **Kind:** click · **Added:** 2026-12-25 (PC)
+
+**Steps**
+
+- [ ] 1. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**.
+  **You see:** a window with the title "Fleet settings".
+- [ ] 2. Click **Chats** in the side menu. Find the row **Connection through WinCraft**.
+  **You see:** its button is **Move to Fleet**.
+- [ ] 3. Click **Move to Fleet**.
+  **You see:** a message that starts with "Claude Code starts Fleet itself now." The row goes away.
+- [ ] 4. Write "128 done" in the chat.
+
+**Done when:** the agent sees fleet.exe in all six lines, and the next question shows its card.
+
+<details><summary>Background</summary>
+
+- **Why:** you connected Claude in WinCraft before Fleet was an app of its own.
+  When Defender removed WinCraft on 2026-12-25, Fleet's answer cards stopped too.
+  One connection still serves both apps after this.
+- **Changed 2026-12-26:** Fleet 0.19.0 does it with one click; before, it was Disconnect and then Connect.
+- **Agent can check:** the hook lines in the user's Claude settings.json.
+
+</details>
 
 <a id="t127"></a>
 ### 127. Report the false alarm on WinCraft to Microsoft (about 3 minutes)
@@ -66,7 +132,7 @@ The app uses a keyboard hook for its hotkeys, updates itself and starts at sign-
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Ready to test on Fleet 0.18.2. Checked 2026-12-24: only step 15 is left.
+- **State:** Ready to test on Fleet 0.18.2 or 0.19.0. Checked 2026-12-24: only step 15 is left.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -178,44 +244,10 @@ wrong.
 
 </details>
 
-<a id="t128"></a>
-### 128. Connect Claude to Fleet itself, not through WinCraft (about 2 minutes)
-
-- **State:** Ready. Checked 2026-12-25: Claude's six lines still start WinCraft's file.
-- **You do:** two clicks on one button in Fleet's settings.
-- **Next:** step 1
-- **Kind:** click · **Added:** 2026-12-25 (PC)
-
-**Steps**
-
-- [ ] 1. Answer every question card that is open now. New questions in the
-  next minute show only in Claude.
-- [ ] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**.
-  **You see:** a window with the title "Fleet settings".
-- [ ] 3. Click **Chats** in the side menu. Find the row **Claude Code hook**.
-  **You see:** the row says "Connected to Claude Code by WinCraft." and its
-  button is **Disconnect from Claude Code**.
-- [ ] 4. Click **Disconnect from Claude Code**.
-  **You see:** a notice, and the button is now **Connect to Claude Code**.
-- [ ] 5. Click **Connect to Claude Code**.
-  **You see:** the row says "Connected to Claude Code.", without "by WinCraft".
-- [ ] 6. Write "128 done" in the chat.
-
-**Done when:** the agent sees fleet.exe in all six lines, and the next question shows its card.
-
-<details><summary>Background</summary>
-
-- **Why:** you connected Claude in WinCraft before Fleet was an app of its own.
-  When Defender removed WinCraft on 2026-12-25, Fleet's answer cards stopped too.
-  One connection still serves both apps after this.
-- **Agent can check:** the hook lines in the user's Claude settings.json.
-
-</details>
-
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-25: this PC has WinCraft 0.36.0 and Fleet 0.18.2.
+- **State:** Ready to test. Checked 2026-12-25: this PC has WinCraft 0.36.0 and Fleet 0.18.2. Do step 1 of task 129 first.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 5
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -224,7 +256,7 @@ wrong.
 
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
-- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.18.2)".
+- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.19.0)".
 - [ ] 6. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
 - [ ] 7. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
 
@@ -248,7 +280,7 @@ wrong.
 <a id="t126"></a>
 ### 126. Do one task with the keyboard alone, and one with the mouse alone (about 8 minutes)
 
-- **State:** Ready to test on Fleet 0.18.2, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
+- **State:** Ready to test on Fleet 0.18.2 or 0.19.0, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
 - **You do:** go through two short practice parts in Fleet: Part A without the mouse, Part B without the keyboard.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-24 (PC)
