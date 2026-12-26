@@ -153,8 +153,15 @@ fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_
     assert_eq!(
         window::next_frame(&state, &none, NOW, false, 0),
         Duration::from_secs(1),
-        "before the first read"
+        "a PC without any chat"
     );
+    state.started = Some(std::time::Instant::now());
+    assert_eq!(
+        window::next_frame(&state, &none, NOW, false, 0),
+        Duration::from_millis(50),
+        "the first read is not in yet"
+    );
+    state.started = None;
     state.chats = sample();
     let slow = window::next_frame(&state, &none, NOW, false, 0);
     assert!(slow >= Duration::from_secs(1));

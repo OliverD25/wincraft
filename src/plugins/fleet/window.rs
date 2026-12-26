@@ -65,6 +65,11 @@ pub(super) const MIN_SIZE: [f32; 2] = [220.0, 90.0];
 const ASK_EVERY: Duration = claude_sessions::READ_EVERY;
 /// How often the list is built again from what was read.
 const BUILD_EVERY: Duration = Duration::from_secs(1);
+/// The same until the first read is in: a window opened right after a start
+/// would stay empty for the rest of a second. A PC without any chat has no
+/// first read to wait for, so this lasts `FIRST_FOR` at most.
+const FIRST_EVERY: Duration = Duration::from_millis(50);
+const FIRST_FOR: Duration = Duration::from_secs(10);
 /// How often the list looks which window is in front. `front_watch` wakes
 /// the window when another window comes to the front; this timer is for
 /// what it cannot see: the same window showing another chat, and a read

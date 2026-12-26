@@ -117,7 +117,7 @@ Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.m
 
 ## Stage D14: Tabs for chats
 
-Status: planned (added and planned 2026-12-26 on the creator's click, after a Q&A; the drawing was approved the same day)
+Status: planned (added and planned 2026-12-26 on the creator's click, after a Q&A; the drawing was approved the same day). Built and public in Fleet 0.20.0 since 2026-12-26; two points wait for the creator's own try
 Size: S
 Goal: the creator keeps several chats open in Fleet and goes between them with Ctrl+Tab, as in VS Code.
 Scope:
@@ -128,8 +128,8 @@ Scope:
 - a frame round Fleet and round any window that WinCraft keeps on top
 Done when:
 - the creator works with three or more tabs and goes between them with the keyboard alone
-- after a restart of Fleet the kept tabs are back in the same order
-- twenty tabs stay inside the limits of tools/fleet-limits.json
+- ✅ after a restart of Fleet the kept tabs are back in the same order (met 2026-12-26: `chat_tabs/tests/store.rs::the_kept_tabs_come_back_with_their_pages_and_the_picked_one`, in Fleet 0.20.0)
+- ✅ twenty tabs stay inside the limits of tools/fleet-limits.json (met 2026-12-26: the limits test opens twenty tabs first; Fleet 0.20.0 holds all 13 limits, Ctrl+Tab 24 ms of 50, memory 208 MB of 220)
 - the creator sees at a glance which window is always on top
 Links: plan [roadmap/stage-D14-chat-tabs.md](roadmap/stage-D14-chat-tabs.md), design [design.png](../design/fleet/chat-tabs/design.png)
 

@@ -24,7 +24,7 @@ use super::super::select;
 use super::super::store;
 use super::super::taskbar;
 use super::super::ID;
-use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY};
+use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY, FIRST_EVERY, FIRST_FOR};
 
 /// Builds the lines again when the chats, the arrangement or the view
 /// changed since they were built last, and looks which chats left the
@@ -164,12 +164,25 @@ pub(super) fn refresh(
         claude_windows::set_wanted(true);
         to_host.send(HostRequest::FleetRefresh);
     }
-    if state.built.is_some_and(|at| at.elapsed() < BUILD_EVERY) {
+    if state
+        .built
+        .is_some_and(|at| at.elapsed() < build_every(state))
+    {
         return;
     }
     reading::read(state, cold_ms, only_open);
     open_app::send_pending_clears(to_host);
     keep_place(state);
+}
+
+/// How often the list is built again from what was read.
+fn build_every(state: &DeckUi) -> Duration {
+    let young = |at: Instant| at.elapsed() < FIRST_FOR;
+    if state.chats.is_empty() && state.started.is_some_and(young) {
+        FIRST_EVERY
+    } else {
+        BUILD_EVERY
+    }
 }
 
 /// The id and name of the picked chat, when the Claude app can show it.
@@ -279,7 +292,7 @@ pub(in crate::plugins::fleet) fn next_frame(
     });
     // The first read takes a moment; look again soon until it is in.
     let mut wait = if state.chats.is_empty() {
-        BUILD_EVERY
+        build_every(state)
     } else {
         ASK_EVERY
     };
