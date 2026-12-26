@@ -79,7 +79,7 @@ ORDER = (
            cap("The tab Tasks: the menu of Sort", pic("order-menu", 460, "The menu of Sort with the part Tasks in a project"))))
 
 FILES = (
-    head("e", "A right-click on a file in a step (built 2026-12-26, for the next Fleet version)")
+    head("e", "A right-click on a file in a step (Fleet 0.21.0)")
     + "<p>A click opens the file as before. A right-click lets you choose another app, for example a film editor in place of the player. "
       "\"Add an app to this list…\" remembers your app for this kind of file, and it stands first from then on. Nothing changes in Windows.</p>"
     + side(cap("A film", pic("open-with-dark", 560, "The menu of a film with four apps")), cap("The same, light", pic("open-with-light", 560, "The menu in the light theme")))
@@ -87,7 +87,7 @@ FILES = (
     + "<p>It works on a name in every step, on its box and on its button Open. With the keyboard: the Menu key or Shift+F10.</p>")
 
 NOTICES = (
-    head("f", "Notices stand at the bottom right (Fleet 0.20.1, WinCraft's next version)")
+    head("f", "Notices stand at the bottom right (Fleet 0.20.1, WinCraft 0.39.0)")
     + "<p>A notice covered the text box you were typing in. Chat apps have their text box at the bottom centre, so the notices moved to the corner.</p>"
     + side(monitor("Before: over the text box", (80, 24, 140, 26, "text box", False), (60, 18, 130, 26, "notice", True)),
            monitor("Now: in the corner", (20, 24, 130, 26, "text box", False), (164, 18, 130, 26, "notice", True)),
@@ -95,9 +95,16 @@ NOTICES = (
            monitor("The text cursor is in the corner", (164, 18, 130, 26, "text box", False), (164, 137, 130, 26, "notice", True)))
     + "<p>The notice is 12 px from the edges of the monitor in front. A notice about an agent's change waits until you rest for 2 seconds, and 10 seconds at most.</p>")
 
-SECTION = ('<section data-part="built-1226"><h2>37. Tabs for chats, and five smaller things (built 2026-12-26)</h2>'
+BACK = (
+    head("g", "A large way back from a task (built 2026-12-26, for Fleet 0.21.1)")
+    + "<p>\"‹ All tasks\" was a small link. It is a button now: 38 px high, 16 px strong letters, words and border in the accent colour, with its key Esc. It is not filled, so Done stays the only filled button.</p>"
+    + side(cap("A task", pic("back-dark", 560, "A task with the large button All tasks at the top left")), cap("The same, light", pic("back-light", 560, "The button in the light theme")))
+    + side(cap("300 px wide: the links go under the buttons", pic("back-narrow", 300, "Both buttons side by side in a narrow window")))
+    + "<p>\"Next task ›\" with N has the same size in the plain look. The row stays at the top while a long task scrolls, with a thin line under it then. It grows with the text size of the page.</p>")
+
+SECTION = ('<section data-part="built-1226"><h2>37. Tabs for chats, and six smaller things (built 2026-12-26)</h2>'
            "<p>All of it comes from your words of that day. The pictures are painted by the app with invented chats, or come from the drawing you approved.</p>"
-           + TABS + TOP + CARDS + ORDER + FILES + NOTICES + "</section>")
+           + TABS + TOP + CARDS + ORDER + FILES + NOTICES + BACK + "</section>")
 
 if __name__ == "__main__":
     page = PAGE.read_text(encoding="utf8")

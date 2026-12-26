@@ -554,3 +554,8 @@ Version `1798306403-5d81` of the artifact:
 - `Fleet.dc.html`: new section 37: tabs, the blue line, `Win+Alt+Z`, the order of the tasks, the right-click menu
   of a file, the place of the notices. Made by `make_fleet_chattabs.py` (run after `ideas`, before `nav`) from
   `pictures/`: the app's own test pictures and parts of `design/fleet/chat-tabs/design.png`.
+
+## 2026-12-26 (the large way back from a task)
+
+Version `1798311635-6255` of the artifact:
+- `Fleet.dc.html`: new part 37g, the large button "‹ All tasks"; the titles of 37e and 37f name the released versions.
