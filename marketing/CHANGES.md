@@ -173,3 +173,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | claude-deck | files named in a task step open also when the project's docs folder is a link into another folder | 104435ca | open
 - 2026-12-26 | claude-deck | a blue line goes round the window while it stays on top | 0b9e5fc9 | open
 - 2026-12-26 | core | a window that WinCraft keeps on top has a blue line round it that follows the window | 0b9e5fc9 | open
+- 2026-12-26 | claude-deck | Fleet gives back what Windows held for every chat, link or file it opened | b777cd75 | open
