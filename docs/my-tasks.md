@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [129](#t129) | Open files from a step in Fleet 0.19.0 (step 2) | test | about 2 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Update WinCraft to 0.37.0 with **Update all**, then clear a picked option (step 5) | test | about 4 min |
@@ -26,40 +25,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
-
-<a id="t129"></a>
-### 129. Update Fleet to 0.19.0, then open files from a step (about 3 minutes)
-
-- **State:** Ready to test. Checked 2026-12-26: this PC has Fleet 0.19.0, so step 1 is done.
-- **You do:** open a folder, a text and a film from the steps below.
-- **Next:** step 2
-- **Kind:** test · **Added:** 2026-12-26 (PC)
-
-**Steps**
-
-- [x] 1. Fleet is updated to 0.19.0 (2026-12-26; the file has the public checksum).
-- [ ] 2. In Fleet press `Ctrl+2` and open this task 129.
-  **You see:** in the next steps the file names are underlined.
-- [ ] 3. Click the name `docs/screenshots` in this step.
-  **You see:** File Explorer opens this folder.
-- [ ] 4. Go back to Fleet. Click **Open** in the frame, beside `docs/roadmap.md`.
-  **You see:** VS Code opens the roadmap.
-- [ ] 5. Go back to Fleet and press `O`. This step names `target/practice-film.mp4`.
-  **You see:** your film player plays a short test picture with a tone, 8 seconds.
-- [ ] 6. After this, leave Fleet running for about a day. Hiding its window is fine.
-  **You see:** nothing special. An agent records Fleet's memory in this time.
-
-**Report:** "129 done", or which step looked wrong.
-
-**Done when:** steps 1 to 5 look right.
-
-<details><summary>Background</summary>
-
-- **Why:** a step named a film, and you could only copy its path and search for it. Nobody has tried this with a real film in the real window yet.
-- **Why step 6:** goal plan G1 'Fleet is fast and stays fast' needs one day on which Fleet's memory does not grow. The day on 0.18.2 failed, and 0.19.0 has the fix.
-- **After the test:** an agent deletes the practice film.
-
-</details>
 
 <a id="t128"></a>
 ### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
