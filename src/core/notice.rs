@@ -5,11 +5,13 @@
 //! sits above the taskbar, takes the mouse but never the keyboard, and its
 //! clock stops while the mouse rests on it. QuickJump, QuickActions and
 //! LayoutKeeper use it; the plugin keeps the clock and a hidden window that hears the mouse.
-//! `card` is the taller card that stays until answered; `listen` is a
+//! `card` is the taller card that stays until answered; `corner` says where
+//! all of them stand; `listen` is a
 //! hidden window any plugin can use to hear a notice's mouse; `quiet`
 //! says whether Windows asks apps to keep quiet now.
 
 pub mod card;
+pub mod corner;
 pub mod listen;
 pub mod quiet;
 
@@ -325,15 +327,20 @@ pub struct Notice {
 }
 
 impl Notice {
-    /// Shows `message` above the taskbar of the monitor in front; the
+    /// Shows `message` at the bottom right of the monitor in front; the
     /// mouse on it is reported to `target`. `class_name` is the plugin's
     /// own, so two plugins' notices never share a window class.
     pub fn show(message: &Message, class_name: &str, target: HWND) -> Option<Self> {
         let (work, scale) = taskbar_badges::work_area(taskbar_badges::front_monitor())?;
         let tokens = theme::current_tokens();
         let (canvas, button) = render(message, scale, &tokens);
-        let lift = ((24.0 - look::SHADOW) * scale).round() as i32;
-        let at = taskbar_badges::bottom_centre(work, (canvas.width, canvas.height), lift);
+        let at = corner::place(
+            work,
+            (canvas.width, canvas.height),
+            card::edges(scale),
+            &corner::others(),
+            corner::caret(),
+        );
         let window = Layered::create_with(class_name, notice_proc)
             .map_err(|reason| log::warn!("the {} notice could not be made: {reason}", message.app))
             .ok()?;
@@ -341,6 +348,7 @@ impl Notice {
         if !window.present(&canvas.into_image(), at) {
             return None;
         }
+        corner::mark(window.hwnd());
         window.show();
         Some(Self { window, button })
     }
@@ -353,6 +361,7 @@ impl Notice {
 
 impl Drop for Notice {
     fn drop(&mut self) {
+        corner::unmark(self.window.hwnd());
         self.window.destroy();
     }
 }

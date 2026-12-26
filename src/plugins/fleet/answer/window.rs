@@ -3,7 +3,7 @@
 //! the user gave it the keyboard (the hotkey, or a click on "Other"), the
 //! keys typed. Clicks never take the keyboard by themselves.
 
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY};
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
@@ -18,9 +18,9 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::card::{render, Look, Parts, View};
 use crate::core::canvas::Canvas;
 use crate::core::layered::Layered;
-use crate::core::notice::card::place;
+use crate::core::notice::card::{edges, place};
 use crate::core::notice::{
-    WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
+    corner, WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
     WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE, WM_APP_NOTICE_WHEEL,
 };
 use crate::core::theme;
@@ -37,6 +37,10 @@ pub struct AnswerWindow {
     scale: f32,
     work: [i32; 4],
     look: Look,
+    /// How far it stands above the corner, over the notices that were there
+    /// first. It keeps this place: a card does not move under the mouse.
+    lift: i32,
+    others: Vec<RECT>,
 }
 
 impl AnswerWindow {
@@ -56,10 +60,13 @@ impl AnswerWindow {
             scale,
             work,
             look: look.within(work[2] - work[0], scale),
+            lift: 0,
+            others: corner::others(),
         };
         if !card.redraw(view) {
             return None;
         }
+        corner::mark(card.window.hwnd());
         card.window.show();
         Some(card)
     }
@@ -75,11 +82,15 @@ impl AnswerWindow {
             Some(most),
         );
         self.parts = parts;
-        let at = place(
-            self.work,
-            (canvas.width, canvas.height),
-            self.look.drawn_at(self.scale),
-        );
+        let scale = self.look.drawn_at(self.scale);
+        let size = (canvas.width, canvas.height);
+        let mut at = place(self.work, size, scale);
+        if !self.others.is_empty() {
+            let others = std::mem::take(&mut self.others);
+            let free = corner::place(self.work, size, edges(scale), &others, None);
+            self.lift = at.y - free.y;
+        }
+        at.y = (at.y - self.lift).max(self.work[1]);
         self.window.present(&canvas.into_image(), at)
     }
 
@@ -100,6 +111,7 @@ impl AnswerWindow {
 
 impl Drop for AnswerWindow {
     fn drop(&mut self) {
+        corner::unmark(self.window.hwnd());
         self.window.destroy();
     }
 }

@@ -13,6 +13,10 @@ use super::Undo;
 pub(in crate::core::host) const JOIN_MS: u64 = 3_000;
 /// How often the host checks whether the notice is due to go.
 pub(in crate::core::host) const TICK_MS: u32 = 250;
+/// A notice of an agent's change is not urgent: while the user types it
+/// waits until they rested for `REST_MS`, but no longer than `LONGEST_MS`.
+const REST_MS: u64 = 2_000;
+const LONGEST_MS: u64 = 10_000;
 pub(crate) static CLASS_NAME: Name = Name::new(|app| app.class("AgentNotice"));
 
 /// The clock of an agent notice: a notice of a change stays until the
@@ -25,6 +29,12 @@ pub(in crate::core::host) fn clock_for(now: u64, undone: bool) -> Clock {
     } else {
         Clock::until_closed(now)
     }
+}
+
+/// Whether the notice that waits since `since` may show: the user's last
+/// key or mouse move was `idle_ms` ago.
+pub(in crate::core::host) fn may_show(now: u64, since: u64, idle_ms: u64) -> bool {
+    idle_ms >= REST_MS || now.saturating_sub(since) >= LONGEST_MS
 }
 
 /// The changes the notice on screen tells of.
@@ -44,6 +54,12 @@ struct Item {
 }
 
 impl Batch {
+    /// The notice of these changes still waits: the next change joins it
+    /// however late it comes, or the user would never see these.
+    pub fn keep_open(&mut self, now_ms: u64) {
+        self.last_ms = now_ms;
+    }
+
     /// Adds a change; one more than `JOIN_MS` after the last starts a new
     /// batch.
     pub fn add(&mut self, now_ms: u64, what: String, changes: Vec<Change>, undo: Option<Undo>) {
@@ -124,6 +140,8 @@ impl Batch {
 pub(in crate::core::host) struct AgentNotice {
     pub batch: Batch,
     pub shown: Option<(Notice, Clock)>,
+    /// Since when a notice of a change waits for the user to rest.
+    pub waits: Option<u64>,
 }
 
 pub(in crate::core::host) fn undone(text: &str) -> Message {
@@ -142,6 +160,25 @@ mod tests {
         assert!(!clock_for(0, false).expired(day), "the change notice stays");
         assert!(clock_for(0, true).expired(day), "Undone goes");
         assert!(!clock_for(0, true).expired(1000));
+    }
+
+    #[test]
+    fn a_change_notice_waits_while_the_user_types_but_not_for_long() {
+        assert!(may_show(5_000, 5_000, REST_MS), "the user rests");
+        assert!(!may_show(5_000, 5_000, 300));
+        assert!(!may_show(14_999, 5_000, 300));
+        assert!(may_show(15_000, 5_000, 300), "ten seconds are enough");
+    }
+
+    #[test]
+    fn a_change_joins_a_notice_that_still_waits() {
+        let mut batch = Batch::default();
+        batch.add(0, "set A".to_string(), change("setting"), setting("a"));
+        batch.keep_open(9_000);
+        batch.add(9_000, "set B".to_string(), change("setting"), setting("b"));
+        assert_eq!(batch.text(), "An agent changed 2 settings");
+        batch.add(18_000, "set C".to_string(), change("setting"), setting("c"));
+        assert_eq!(batch.text(), "An agent set C");
     }
 
     fn change(entity: &str) -> Vec<Change> {

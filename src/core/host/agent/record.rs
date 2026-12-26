@@ -33,11 +33,27 @@ impl Host {
         );
         reply["audit_id"] = json!(id);
         let now = clock::now_ms();
+        if self.agent_notice.waits.is_some() {
+            self.agent_notice.batch.keep_open(now);
+        }
         self.agent_notice
             .batch
             .add(now, done.what, done.changes, done.undo);
-        let message = self.agent_notice.batch.message();
-        self.show_agent_notice(&message, notice::clock_for(now, false));
+        self.agent_notice.waits.get_or_insert(now);
+        unsafe { SetTimer(self.hwnd, AGENT_NOTICE_TIMER, TICK_MS, None) };
+        self.show_waiting_change(now);
+    }
+
+    /// Shows the notice of the changes when the user does not type now.
+    fn show_waiting_change(&mut self, now: u64) {
+        let Some(since) = self.agent_notice.waits else {
+            return;
+        };
+        if notice::may_show(now, since, clock::input_idle_ms()) {
+            self.agent_notice.waits = None;
+            let message = self.agent_notice.batch.message();
+            self.show_agent_notice(&message, notice::clock_for(now, false));
+        }
     }
 
     /// One line in the audit log; its id, or None when it could not be
@@ -82,17 +98,16 @@ impl Host {
 
     fn close_agent_notice(&mut self) {
         self.agent_notice.shown = None;
-        unsafe { KillTimer(self.hwnd, AGENT_NOTICE_TIMER) };
+        if self.agent_notice.waits.is_none() {
+            unsafe { KillTimer(self.hwnd, AGENT_NOTICE_TIMER) };
+        }
     }
 
     pub(in crate::core::host) fn agent_notice_tick(&mut self) {
         let now = clock::now_ms();
-        if self
-            .agent_notice
-            .shown
-            .as_ref()
-            .is_none_or(|(_, clock)| clock.expired(now))
-        {
+        self.show_waiting_change(now);
+        let shown = self.agent_notice.shown.as_ref();
+        if self.agent_notice.waits.is_none() && shown.is_none_or(|(_, clock)| clock.expired(now)) {
             self.close_agent_notice();
         }
     }
@@ -116,6 +131,7 @@ impl Host {
         if !on_button || !self.agent_notice.batch.can_undo() {
             return;
         }
+        self.agent_notice.waits = None;
         let (undos, changes, text) = self.agent_notice.batch.take_undo();
         for step in &undos {
             undo(self, step);
