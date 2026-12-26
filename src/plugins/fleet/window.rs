@@ -187,6 +187,8 @@ pub(super) struct DeckUi {
     pub menu_at: Option<egui::Pos2>,
     pub menu_key_down: bool,
     pub(super) border: Option<Color32>,
+    /// The window is the one in front: the keyboard is in it.
+    pub(super) in_front: bool,
     pub(super) kept: Option<Place>,
     pub(super) started: Option<Instant>,
     pub(super) seen: Seen,
@@ -379,7 +381,7 @@ impl PluginWindow for DeckWindow {
             }
             state.quick.update.clone_from(&update);
             let tokens = Tokens::get(ui.ctx());
-            reveal::find_and_place(&mut state, palette, &tokens);
+            reveal::find_and_place(&mut state, palette, &tokens, on_top);
             if reveal::first_frame(ui.ctx(), &mut shared, &mut state) {
                 return;
             }
@@ -465,6 +467,7 @@ impl PluginWindow for DeckWindow {
                     clicked = hit;
                     parts::body(ui, rest, &lines, &look, &mut state, &to_host);
                 });
+            super::on_top::line(ui, &tokens, on_top, state.in_front, maximized);
             if !settings.mini && !maximized {
                 edges::resize(ui);
             }

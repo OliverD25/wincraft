@@ -120,6 +120,24 @@ fn the_frame_is_the_accent_only_while_the_window_has_the_keyboard() {
     }
 }
 
+#[test]
+fn a_window_that_stays_on_top_has_its_own_colour_with_and_without_the_keyboard() {
+    use crate::core::config::ThemeName;
+    use crate::plugins::fleet::on_top::border;
+    for theme in ThemeName::ALL {
+        for dark in [false, true] {
+            let tokens = Tokens::of(theme, dark);
+            let on_top = border(&tokens, true, false);
+            assert_eq!(border(&tokens, true, true), on_top);
+            for keyboard in [false, true] {
+                let usual = border(&tokens, false, keyboard);
+                assert_eq!(usual, frame_colour(&tokens, keyboard));
+                assert_ne!(on_top, usual, "{theme:?}, dark {dark}");
+            }
+        }
+    }
+}
+
 /// No window has this handle, so showing it changes nothing on screen.
 const NO_WINDOW: isize = 0x7fff_fff0;
 

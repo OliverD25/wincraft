@@ -51,6 +51,11 @@ palette opens.
 state at once. The notice with **Undo** still appears. A hotkey on one of
 these actions runs it without the palette.
 
+A window that **Window: Toggle Always on Top** keeps on top has a thin blue
+line round it, so you see which one it is. The line follows the window, lets
+every click through and goes when the window closes, is minimized or is no
+longer on top. It is back after WinCraft restarts.
+
 Always on top is about the window you were in. With no such window the
 line says "No window selected" and there is no switch. When Windows does
 not say how a setting is, the line says "State unknown".

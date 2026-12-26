@@ -15,6 +15,7 @@ mod geometry;
 mod inspect;
 mod lists;
 mod network;
+mod on_top;
 mod ports;
 mod states;
 mod system;
@@ -446,6 +447,7 @@ impl WinCraftPlugin for QuickActions {
         let system: Box<dyn System> = if instance::is_test() {
             Box::new(ReadOnly::new(live))
         } else {
+            on_top::start();
             Box::new(live)
         };
         self.awake_since.set(None);
@@ -556,6 +558,7 @@ impl WinCraftPlugin for QuickActions {
     }
 
     fn teardown(&mut self) {
+        on_top::stop();
         let engine = ENGINE.with(|cell| cell.borrow_mut().take());
         if let Some(mut engine) = engine {
             engine.stop();

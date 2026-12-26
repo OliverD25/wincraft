@@ -58,6 +58,25 @@ fn two_parts_pictures() {
     }
 }
 
+/// The line round the window while it stays on top, with the keyboard in it
+/// and without, and with the pin off.
+#[test]
+#[ignore]
+fn on_top_pictures() {
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    for (name, mode, pinned, in_front) in [
+        ("pinned", dark, true, false),
+        ("pinned-keyboard", dark, true, true),
+        ("pinned", light, true, true),
+        ("not-pinned", dark, false, false),
+    ] {
+        let mut deck = deck("parts", mode, Some([900.0, 420.0]));
+        deck.settings.stay_on_top = pinned;
+        deck.state.in_front = in_front;
+        save("on-top", name, mode, deck);
+    }
+}
+
 /// The header with its update button, wide and as narrow as the list gets.
 #[test]
 #[ignore]

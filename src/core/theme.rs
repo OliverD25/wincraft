@@ -658,6 +658,12 @@ impl Tokens {
         }
     }
 
+    /// The line round a window that stays on top. The same blue in every
+    /// theme: it stands next to other programs' windows, not in WinCraft's.
+    pub fn on_top(&self) -> Color32 {
+        hex(if self.dark { 0x6cb2f2 } else { 0x1f78c8 })
+    }
+
     /// A ground darker than the window, for an area set below the rest of
     /// a list (Fleet's cold chats). Worked out from `window_bg`, so
     /// every theme has one. Classic comes within a step of the design's

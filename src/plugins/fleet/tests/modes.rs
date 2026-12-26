@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 use super::*;
 use crate::plugins::fleet::fade::{self, Fade};
 use crate::plugins::fleet::mini::{self, Item};
+use crate::plugins::fleet::tests::deck::{sample, Deck};
+use crate::plugins::fleet::Settings;
 
 #[test]
 fn the_column_has_one_mark_per_chat_and_a_line_between_groups() {
@@ -178,4 +180,31 @@ fn focus_a_new_wait_or_the_setting_off_keep_it_solid() {
         at += Duration::from_millis(16);
     }
     assert_eq!(fade.alpha, fade::FADED, "seen once, it fades again later");
+}
+
+/// Both parts are drawn on layers of their own: the line once lay under
+/// them and showed at the left and the top only.
+#[test]
+fn the_line_of_a_window_on_top_goes_round_everything_in_it() {
+    for mini in [false, true] {
+        let mut deck = Deck::new(
+            sample(),
+            Settings {
+                stay_on_top: true,
+                mini,
+                ..Settings::default()
+            },
+        );
+        deck.screen.size = egui::vec2(if mini { 60.0 } else { 1200.0 }, 700.0);
+        let window = egui::Rect::from_min_size(egui::Pos2::ZERO, deck.screen.size);
+        let blue = deck.screen.tokens().on_top();
+        assert_eq!(deck.settle().top_line, (window, blue), "mini {mini}");
+        deck.state.in_front = true;
+        let accent = deck.screen.tokens().accent;
+        let inside = (window.shrink(1.0), accent);
+        assert_eq!(deck.settle().top_line, inside, "the keyboard, mini {mini}");
+        deck.settings.stay_on_top = false;
+        let (rect, _) = deck.settle().top_line;
+        assert!(rect != window && rect != window.shrink(1.0), "mini {mini}");
+    }
 }

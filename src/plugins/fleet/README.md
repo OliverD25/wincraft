@@ -80,6 +80,9 @@ button, is the three rows on WinCraft's dark tile with the gold line.
 - Focus frame: while WinCraft Chats has the keyboard, the thin line around the
   whole window is the accent colour; when another window has the keyboard
   it is the normal grey border. Mini mode's column does the same.
+- On-top line: while **Stay on top** is on, a blue line goes round the whole
+  window, also while you work in another window and in mini mode. The line of
+  the keyboard is then inside it.
 - Across monitors: `Win+Shift+←` and `Win+Shift+→` move WinCraft Chats to the
   monitor on the left or right, going round at the ends. Windows does not
   move a tray window on these keys, so while WinCraft Chats has the keyboard,

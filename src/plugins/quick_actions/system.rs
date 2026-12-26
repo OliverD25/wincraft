@@ -367,7 +367,10 @@ impl System for Live {
         let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
         unsafe { SetWindowPos(hwnd as HWND, after, 0, 0, 0, 0, flags) };
         match self.window(hwnd) {
-            Some(state) if state.topmost == on => Ok(()),
+            Some(state) if state.topmost == on => {
+                super::on_top::set(hwnd, on);
+                Ok(())
+            }
             _ => Err(refused()),
         }
     }

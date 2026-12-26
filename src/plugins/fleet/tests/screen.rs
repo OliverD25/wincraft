@@ -26,6 +26,8 @@ pub struct Painted {
     pub rects: Vec<(String, Rect)>,
     /// The filled boxes: a row that is picked, a field.
     pub boxes: Vec<(Rect, egui::Color32)>,
+    /// The outline of the box painted last, over everything before it.
+    pub top_line: (Rect, egui::Color32),
     /// How many corners the shapes of each of them have.
     pub corners: Vec<usize>,
     /// Where each picture (a mesh with a texture of its own, such as an
@@ -137,6 +139,7 @@ fn collect(shape: &Shape, clip: Rect, pixels: f32, seen: &mut Seen, out: &mut Pa
         Shape::Rect(filled) => {
             out.shapes += 1;
             out.boxes.push((filled.rect, filled.fill));
+            out.top_line = (filled.rect, filled.stroke.color);
         }
         _ => out.shapes += 1,
     }
@@ -192,6 +195,7 @@ impl Screen {
             texts: Vec::new(),
             rects: Vec::new(),
             boxes: Vec::new(),
+            top_line: (Rect::NOTHING, egui::Color32::TRANSPARENT),
             corners: Vec::new(),
             images: Vec::new(),
             cut: Vec::new(),
