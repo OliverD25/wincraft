@@ -547,3 +547,10 @@ Version `1798279602-b277` of the artifact:
 Version `1798290249-be26` of the artifact:
 - `WinCraft Handout.dc.html`: a new row "Open on the main monitor" under "Palette hotkey" in
   4.2 + 4.3 Settings · General. Edited in the artifact; this folder has no copy of that page.
+
+## 2026-12-26 (tabs for chats and five smaller things)
+
+Version `1798306403-5d81` of the artifact:
+- `Fleet.dc.html`: new section 37: tabs, the blue line, `Win+Alt+Z`, the order of the tasks, the right-click menu
+  of a file, the place of the notices. Made by `make_fleet_chattabs.py` (run after `ideas`, before `nav`) from
+  `pictures/`: the app's own test pictures and parts of `design/fleet/chat-tabs/design.png`.
