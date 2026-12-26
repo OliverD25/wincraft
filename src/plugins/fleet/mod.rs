@@ -57,6 +57,7 @@ mod note;
 mod notice;
 mod on_top;
 mod open_app;
+mod open_with;
 mod page;
 mod parts;
 mod place;

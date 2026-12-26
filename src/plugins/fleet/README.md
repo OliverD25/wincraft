@@ -881,6 +881,10 @@ key.
   step, as your click does: it changes that one box in the task file and
   WinCraft Chats' memory (`plugins\fleet.tasks.json`). WinCraft need not run for
   either.
+- `wincraft tasks apps <project> <number> <step>` lists the files a step
+  names and the apps under **Open with** for each. `wincraft tasks open
+  <project> <number> <step> --with "<app>" [--file <name>] [--dry-run]` opens
+  one with an app of that list, and with no other program.
 
 ## Stats
 
@@ -1042,6 +1046,17 @@ so you never lose the step you are on.
   `O`. A film, a sound and a PDF open in their own app, a folder in File
   Explorer, the rest in VS Code. A path that starts at a drive or a server
   is not the project's and stays text.
+- A right-click on such a file (its name in any step, its box or **Open**)
+  shows a menu; the Menu key and `Shift+F10` show it too. **Open the
+  containing folder** shows the file in File Explorer. Under **Open with** are the apps
+  that Windows offers for this kind of file, and first the ones you picked
+  there before. So a film opens in your player with a click, and in your film
+  editor from the menu. **Add an app to this list…** takes a program that
+  Windows does not offer: it opens the file and stands first from then on.
+  **Choose another app…** is Windows' own window; WinCraft Chats cannot see
+  what you pick there. The app that Windows opens such files with never
+  changes. A folder, a program and a script have no **Open with**. The picked
+  apps are kept in `%LOCALAPPDATA%\WinCraft\plugins\fleet.open_with.json`.
 - A tick changes the letter in that step's box in the file, and nothing
   else. When the list has no boxes, or an agent changed the step meanwhile,
   WinCraft Chats keeps the tick in its own memory only and says so.

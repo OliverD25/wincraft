@@ -10,7 +10,7 @@ use egui::{
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
-use super::super::super::scale::Tips;
+use super::super::super::scale::{self, Tips};
 use super::super::super::sizes;
 use super::super::super::tasks::progress::Stand;
 use super::super::super::tasks::steps::{Piece, Step};
@@ -84,7 +84,7 @@ pub(super) fn paragraph(
     }
     let size = vec2(ui.available_width(), laid.galley.size().y);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    laid.paint(ui, rect.min, id).map(Act::Link)
+    laid.paint(ui, rect.min, id)
 }
 
 /// The box of a step, to be clicked.
@@ -165,11 +165,11 @@ pub(super) fn through(
     let font = theme::regular(lines::SMALL);
     let when = lines::cut(&painter, &when, font, grey, width * 0.4);
     let room = width - INDENT - SIDE - when.size().x - 12.0 - spare;
-    let title = format!("{}{}", lead(step), pieces::plain(&step.words));
+    let line = format!("{}{}", lead(step), pieces::plain(&step.words));
     let font = theme::regular(SIZE);
     let title = match stand {
         Stand::Wrong(_, wrote) if !wrote.is_empty() => {
-            let mut job = text::job(&title, font.clone(), grey, Some(LINE));
+            let mut job = text::job(&line, font.clone(), grey, Some(LINE));
             let format = text::format(font, tokens.warning, Some(LINE));
             job.append(&format!("  {}{wrote}", words::YOU_WROTE), 0.0, format);
             job.wrap = egui::text::TextWrapping {
@@ -178,7 +178,7 @@ pub(super) fn through(
             };
             painter.layout_job(job)
         }
-        _ => lines::cut(&painter, &title, font, grey, room),
+        _ => lines::cut(&painter, &line, font, grey, room),
     };
     let height = title.size().y.max(LINE) + 2.0 * DONE_PAD;
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
@@ -193,7 +193,14 @@ pub(super) fn through(
     };
     let elided = title.elided;
     let left = rect.left() + INDENT;
-    select::text(&painter, pos2(left, top), title);
+    let from = pos2(left, top);
+    let menu = right_click(ui, Rect::from_min_size(from, title.size())).and_then(|at| {
+        let letter = title.cursor_from_pos(at - from).index.0;
+        let to = pieces::file_at(&line, &step.words, letter)?;
+        let by_key = false;
+        Some(Act::Menu { to, at, by_key })
+    });
+    select::text(&painter, from, title);
     let at = pos2(
         rect.right() - SIDE - when.size().x,
         first - when.size().y / 2.0,
@@ -215,8 +222,8 @@ pub(super) fn through(
     if ticked.clicked() {
         return Some(box_act(step, stand));
     }
-    if asked.is_some() {
-        return asked;
+    if asked.is_some() || menu.is_some() {
+        return asked.or(menu);
     }
     clicked.then(|| Act::On(Stop::Step(step.key.clone())))
 }
@@ -305,8 +312,8 @@ pub(super) fn open(
     if asked.is_some() {
         return asked;
     }
-    if let Some(url) = link {
-        return Some(Act::Link(url));
+    if link.is_some() {
+        return link;
     }
     let on = || Act::On(Stop::Step(step.key.clone()));
     response.clicked().then(on)
@@ -345,14 +352,23 @@ pub fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
     left > 0.0
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq)]
 enum Pressed {
     Copy,
     Open,
+    /// A right-click, and where.
+    Menu(Pos2),
+}
+
+/// Where the right-click of this frame was, when it was on `rect`.
+fn right_click(ui: &Ui, rect: Rect) -> Option<Pos2> {
+    let on_it = ui.input(|i| i.pointer.secondary_clicked()) && ui.rect_contains_pointer(rect);
+    let at = ui.input(|i| i.pointer.interact_pos())?;
+    on_it.then(|| scale::from_window(ui, at))
 }
 
 /// A command or a text in its box with a button; a file has a button Open
-/// too, and a click on its words opens it.
+/// too, a click on its words opens it, and a right-click opens its menu.
 fn boxed(
     ui: &mut Ui,
     words: &str,
@@ -381,6 +397,7 @@ fn boxed(
         if button.clicked() || words.clicked() {
             pressed = Some(Pressed::Open);
         }
+        pressed = right_click(ui, rect).map(Pressed::Menu).or(pressed);
     }
     pressed
 }
@@ -459,11 +476,21 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
         match boxed(ui, words, (&button, open.as_ref()), id, tokens) {
             Some(Pressed::Copy) => act = Some(Act::Copy(place, words.to_string())),
             Some(Pressed::Open) => act = Some(Act::Link(to)),
+            Some(Pressed::Menu(at)) => {
+                let by_key = false;
+                act = Some(Act::Menu { to, at, by_key });
+            }
+            None if walk.menu_for.as_ref() == Some(&to) => act = walk.menu_at(under(ui)),
             None => {}
         }
         ui.add_space(2.0);
     }
     act
+}
+
+/// Where a menu goes that the keyboard asked for: under what was drawn last.
+fn under(ui: &Ui) -> Pos2 {
+    ui.cursor().left_top()
 }
 
 /// The step the user is on. `chat`: there is a chat for the report.
@@ -517,6 +544,7 @@ pub(super) fn framed(
             // Only a command, in a box: the remark icon has its own line.
             ui.add_space(BIG_LINE);
         }
+        let under_title = under(ui);
         act = copies(ui, step, tokens, walk).or(act.take());
         if !step.see.is_empty() {
             ui.add_space(4.0);
@@ -529,8 +557,16 @@ pub(super) fn framed(
                 part,
             );
             act = see.or(act.take());
+            let menu_for = |piece: &Piece| {
+                walk.menu_for.is_some() && pieces::opened_by(piece) == walk.menu_for
+            };
+            if step.see.iter().any(menu_for) {
+                act = walk.menu_at(under(ui)).or(act.take());
+            }
             act = fences(ui, &step.see, tokens, walk).or(act.take());
         }
+        // A link in the title, or a file whose box has no button.
+        act = walk.menu_at(under_title).or(act.take());
         if noting {
             act = note::show(ui, face, chat, walk).or(act.take());
             return;

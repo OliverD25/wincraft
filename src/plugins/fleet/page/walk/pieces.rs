@@ -13,6 +13,7 @@ use crate::ui::widgets::text;
 use super::super::super::scale::{self, Tips};
 use super::super::super::tasks::steps::{self, Piece, Step};
 use super::super::select;
+use super::act::Act;
 
 /// How a text is drawn: its size, the height of its lines, its colour and
 /// that of its bold words.
@@ -31,6 +32,18 @@ pub enum To {
     Address(String),
     /// A file or a folder that is named as code.
     File(String),
+}
+
+impl To {
+    /// A web page. A task file can name anything, so no other address opens
+    /// as one.
+    pub fn is_web(&self) -> bool {
+        let To::Address(url) = self else {
+            return false;
+        };
+        let address = url.to_ascii_lowercase();
+        address.starts_with("https://") || address.starts_with("http://")
+    }
 }
 
 /// A text laid out, with its links by the characters they cover.
@@ -100,8 +113,8 @@ pub fn lay(
 }
 
 impl Laid {
-    /// Draws the text; what a link that was clicked opens.
-    pub fn paint(self, ui: &Ui, at: Pos2, id: Id) -> Option<To> {
+    /// Draws the text; what a click or a right-click on a link does.
+    pub(super) fn paint(self, ui: &Ui, at: Pos2, id: Id) -> Option<Act> {
         let rect = Rect::from_min_size(at, self.galley.size());
         select::text(ui.painter(), at, Arc::clone(&self.galley));
         if self.links.is_empty() {
@@ -116,7 +129,16 @@ impl Laid {
             .interact(rect, id, Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
             .tip(words);
-        response.clicked().then_some(to)
+        if response.clicked() {
+            return Some(Act::Link(to));
+        }
+        let by_key = false;
+        let menu = || Act::Menu {
+            to,
+            at: over,
+            by_key,
+        };
+        response.secondary_clicked().then(menu)
     }
 
     fn link_at(&self, over: Pos2, rect: Rect) -> Option<To> {
@@ -165,16 +187,36 @@ pub fn copies(step: &Step) -> Vec<&str> {
 pub fn opens(step: &Step) -> Vec<To> {
     let mut found: Vec<To> = Vec::new();
     for piece in step.words.iter().chain(&step.see) {
-        let to = match piece {
-            Piece::File(words) => To::File(words.clone()),
-            Piece::Link { url, .. } => To::Address(url.clone()),
-            _ => continue,
-        };
-        if !found.contains(&to) {
+        if let Some(to) = opened_by(piece).filter(|to| !found.contains(to)) {
             found.push(to);
         }
     }
     found
+}
+
+/// What a click on the piece opens.
+pub fn opened_by(piece: &Piece) -> Option<To> {
+    match piece {
+        Piece::File(words) => Some(To::File(words.clone())),
+        Piece::Link { url, .. } => Some(To::Address(url.clone())),
+        _ => None,
+    }
+}
+
+/// The file whose name is at this letter of `line`, the words on one line
+/// as a step that is through shows them. None for a web page.
+pub fn file_at(line: &str, words: &[Piece], letter: usize) -> Option<To> {
+    let mut after = 0;
+    for piece in words {
+        let name = plain(std::slice::from_ref(piece));
+        let at = after + line.get(after..)?.find(&name)?;
+        after = at + name.len();
+        let first = line[..at].chars().count();
+        if (first..first + name.chars().count()).contains(&letter) {
+            return opened_by(piece).filter(|to| !to.is_web());
+        }
+    }
+    None
 }
 
 /// What to do, without a text that stands in its own box right below it:
@@ -217,6 +259,46 @@ mod tests {
             words,
             see: vec![code("ok")],
             proof: None,
+        }
+    }
+
+    #[test]
+    fn only_web_pages_open() {
+        let is_web = |url: &str| To::Address(url.to_string()).is_web();
+        assert!(is_web("https://example.com/a?b=c") && is_web("HTTP://localhost:8080"));
+        for other in [
+            "file:///C:/x.exe",
+            "C:\\x.exe",
+            "claude://chat",
+            "",
+            "https",
+        ] {
+            assert!(!is_web(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_file_is_found_by_the_letter_under_the_mouse() {
+        let words = [
+            text("Cut "),
+            Piece::File("a/\u{444}.mp4".into()),
+            text(" and "),
+            Piece::Link {
+                words: "read".into(),
+                url: "https://example.com".into(),
+            },
+        ];
+        let line = format!("1. {}", plain(&words));
+        assert_eq!(line, "1. Cut a/\u{444}.mp4 and read");
+        let file = Some(To::File("a/\u{444}.mp4".into()));
+        for (letter, found) in [
+            (4, &None),
+            (7, &file),
+            (13, &file),
+            (14, &None),
+            (21, &None),
+        ] {
+            assert_eq!(&file_at(&line, &words, letter), found, "{letter}");
         }
     }
 

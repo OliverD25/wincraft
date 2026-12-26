@@ -87,7 +87,7 @@ pub fn show(ui: &mut egui::Ui, field: &FieldInfo) -> Option<Value> {
                 )
                 .clicked()
                 {
-                    if let Some(path) = browse_for_file() {
+                    if let Some(path) = browse_for_file(0, "All files\0*.*\0") {
                         changed = Some(Value::String(path));
                     }
                 }
@@ -126,11 +126,14 @@ fn number(value: f64) -> Option<Value> {
 
 /// The standard Windows open dialog. It is modal and runs its own message
 /// loop, which pauses this window until the user picks a file or cancels.
-fn browse_for_file() -> Option<String> {
+/// `owner`: the window it belongs to, 0 for none; `filter`: names and
+/// patterns, each with a NUL behind it.
+pub fn browse_for_file(owner: isize, filter: &str) -> Option<String> {
     let mut buffer = vec![0u16; 1024];
-    let filter = wide("All files\0*.*\0");
+    let filter = wide(filter);
     let mut dialog: OPENFILENAMEW = unsafe { std::mem::zeroed() };
     dialog.lStructSize = std::mem::size_of::<OPENFILENAMEW>() as u32;
+    dialog.hwndOwner = owner as _;
     dialog.lpstrFilter = filter.as_ptr();
     dialog.lpstrFile = buffer.as_mut_ptr();
     dialog.nMaxFile = buffer.len() as u32;

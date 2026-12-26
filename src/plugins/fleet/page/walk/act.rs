@@ -1,5 +1,9 @@
 //! What a click or a key on the Tasks page does.
 
+use std::path::PathBuf;
+
+use egui::Pos2;
+
 use crate::core::claude_app;
 use crate::core::claude_app::prompt::{self, Place};
 use crate::core::clipboard;
@@ -8,6 +12,7 @@ use crate::core::ui_bridge::HostChannel;
 use super::super::super::chat_tabs;
 use super::super::super::keep;
 use super::super::super::open_app::{self, OpenWay};
+use super::super::super::open_with::{Pick, Target};
 use super::super::super::tasks::progress::{self, Stand};
 use super::super::super::tasks::read::Project;
 use super::super::super::tasks::steps::Body;
@@ -56,6 +61,14 @@ pub(super) enum Act {
     /// Copies the report and opens the chat.
     Report,
     Link(To),
+    /// Opens the menu of a file at this place; `by_key`: the Menu key asked.
+    Menu {
+        to: To,
+        at: Pos2,
+        by_key: bool,
+    },
+    /// What was picked in that menu.
+    Picked(Pick, Target),
 }
 
 pub(super) fn perform(
@@ -90,17 +103,11 @@ pub(super) fn perform(
             return;
         }
         Act::Link(to) => {
-            let file = match &to {
-                To::Address(url) if is_web(url) => {
-                    #[cfg(test)]
-                    walk.links.push(url.clone());
-                    claude_app::open_link(url);
-                    return;
-                }
-                To::Address(url) => files::by_link(&project.file, path, url),
-                To::File(words) => files::by_code(&project.file, path, words),
-            };
-            if let Some((file, line)) = file {
+            if let (true, To::Address(url)) = (to.is_web(), &to) {
+                #[cfg(test)]
+                walk.links.push(url.clone());
+                claude_app::open_link(url);
+            } else if let Some((file, line)) = file_of(&to, project) {
                 #[cfg(test)]
                 state.page.opened.push((file.clone(), line));
                 open::linked(&file, line);
@@ -109,6 +116,13 @@ pub(super) fn perform(
             }
             return;
         }
+        Act::Menu { to, at, by_key } => {
+            if let Some(file) = file_of(&to, project) {
+                state.open_with.open(file, at, by_key);
+            }
+            return;
+        }
+        Act::Picked(pick, target) => return picked(pick, &target, state),
         Act::On(Stop::Step(step)) => {
             walk.next_copy = 0;
             walk.next_open = 0;
@@ -228,6 +242,40 @@ pub(super) fn perform(
     }
 }
 
+/// The file or folder of the project that a link or a code names.
+fn file_of(to: &To, project: &Project) -> Option<(PathBuf, usize)> {
+    match to {
+        To::Address(_) if to.is_web() => None,
+        To::Address(url) => files::by_link(&project.file, &project.path, url),
+        To::File(words) => files::by_code(&project.file, &project.path, words),
+    }
+}
+
+/// Does what was picked in the menu of a file.
+fn picked(pick: Pick, target: &Target, state: &mut DeckUi) {
+    match pick {
+        Pick::Open => {
+            #[cfg(test)]
+            state.page.opened.push((target.file.clone(), target.line));
+            open::linked(&target.file, target.line);
+        }
+        Pick::With(app) => state.open_with.with(app, target),
+        Pick::Other => state.open_with.other(target, state.window),
+        Pick::Add => state.open_with.add(target, state.window),
+        Pick::Containing => {
+            #[cfg(test)]
+            state
+                .open_with
+                .started
+                .push((Pick::Containing, target.file.clone()));
+            open::containing_folder(&target.file);
+        }
+        Pick::CopyPath => {
+            copy(state, &target.file.to_string_lossy());
+        }
+    }
+}
+
 fn say(state: &mut DeckUi, shown: &Shown, number: u32, step: String, say: Say, now: u64) {
     chat_tabs::worked(state);
     state.tasks.say(&shown.project, number, &step, say, now);
@@ -317,30 +365,4 @@ pub fn copy(state: &mut DeckUi, words: &str) -> bool {
         log::warn!("Fleet: could not open the clipboard");
     }
     copied
-}
-
-/// A task file can name anything, so only a web page or a file of the
-/// project opens.
-fn is_web(url: &str) -> bool {
-    let address = url.to_ascii_lowercase();
-    address.starts_with("https://") || address.starts_with("http://")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_web_pages_open() {
-        assert!(is_web("https://example.com/a?b=c") && is_web("HTTP://localhost:8080"));
-        for other in [
-            "file:///C:/x.exe",
-            "C:\\x.exe",
-            "claude://chat",
-            "",
-            "https",
-        ] {
-            assert!(!is_web(other), "{other}");
-        }
-    }
 }

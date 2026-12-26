@@ -33,7 +33,7 @@ pub(in crate::plugins::fleet) use step::still_copied;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use egui::{vec2, Margin, Rect, ScrollArea, Ui, UiBuilder};
+use egui::{vec2, Margin, Pos2, Rect, ScrollArea, Ui, UiBuilder};
 
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
@@ -49,6 +49,7 @@ use super::{lines, select, shown_chat, Page};
 
 pub(super) use act::copy;
 pub(in crate::plugins::fleet) use act::copy_for_chat;
+use act::Act;
 
 /// The page's text is no wider than this, so it stays easy to read.
 const WIDEST: f32 = 812.0;
@@ -114,6 +115,8 @@ pub struct WalkUi {
     next_copy: usize,
     /// The file or link the key O opens next.
     next_open: usize,
+    /// The file of the framed step whose menu the keyboard asked for.
+    menu_for: Option<pieces::To>,
     /// The text of a box that belongs to no step, and when it was copied.
     copied_text: Option<(String, f64)>,
     /// What the remark icon copied last, and when.
@@ -247,7 +250,15 @@ impl WalkUi {
         self.copied = None;
         self.next_copy = 0;
         self.next_open = 0;
+        self.menu_for = None;
         self.ticked = None;
+    }
+
+    /// Opens the menu the keyboard asked for at `at`.
+    fn menu_at(&mut self, at: Pos2) -> Option<Act> {
+        let to = self.menu_for.take()?;
+        let by_key = true;
+        Some(Act::Menu { to, at, by_key })
     }
 
     /// Notes the stop the keys are on; whether to scroll to it. Only a new
@@ -418,9 +429,21 @@ pub(in crate::plugins::fleet) fn show(
             });
         });
     super::super::sizes::scrolled(&part, drawn);
-    if let Some(act) = act {
-        let at = ui.input(|i| i.time);
-        act::perform(act, &shown, (look.now, at), state, to_host);
+    // Its step is not in the frame any more.
+    state.page.walk.menu_for = None;
+    let time = ui.input(|i| i.time);
+    if matches!(act, Some(Act::Menu { .. })) {
+        // The menu of a marked text has the click when both are there.
+        if let Some(menu) = act.take_if(|_| !select::has_menu(ui.ctx())) {
+            act::perform(menu, &shown, (look.now, time), state, to_host);
+        }
+        act = None;
+        ui.ctx().request_repaint();
+    }
+    let picked = state.open_with.show(&part, look.tokens);
+    let picked = picked.map(|(pick, target)| Act::Picked(pick, target));
+    if let Some(act) = picked.or(act) {
+        act::perform(act, &shown, (look.now, time), state, to_host);
         ui.ctx().request_repaint();
     }
 }

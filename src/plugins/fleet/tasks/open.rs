@@ -41,6 +41,53 @@ pub fn linked(file: &Path, line: usize) {
     }
 }
 
+/// The path as Windows' own windows take it. A name in a task is written
+/// with `/` and `..`, and a folder with a `/` at its end.
+pub fn whole(file: &Path) -> PathBuf {
+    let file = std::path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
+    file.components().collect()
+}
+
+/// Opens the folder a file or a folder is in, with it selected. When it is
+/// gone meanwhile, only the folder opens.
+pub fn containing_folder(file: &Path) {
+    if cfg!(test) {
+        return;
+    }
+    match shown_in(file) {
+        Some(Shown::Selected) => select(file),
+        Some(Shown::Folder(folder)) => by_default(folder),
+        None => log::warn!("Fleet: the folder of {} is gone", file.display()),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Shown<'a> {
+    Selected,
+    Folder(&'a Path),
+}
+
+fn shown_in(file: &Path) -> Option<Shown<'_>> {
+    if file.exists() {
+        return Some(Shown::Selected);
+    }
+    let folder = file.parent().filter(|folder| folder.is_dir());
+    folder.map(Shown::Folder)
+}
+
+/// Starts File Explorer as a program and not through the shell, which may
+/// keep handles for each opening (`core::shell_open`): both handles of a
+/// started program are closed here.
+fn select(file: &Path) {
+    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let started = Command::new(Path::new(&windows).join("explorer.exe"))
+        .raw_arg(format!("/select,\"{}\"", file.display()))
+        .spawn();
+    if let Err(err) = started {
+        log::warn!("Fleet: cannot show {}: {err}", file.display());
+    }
+}
+
 /// VS Code plays a film without its sound, or not at all.
 const PLAYED: [&str; 13] = [
     "mp4", "m4v", "mov", "mkv", "webm", "avi", "mp3", "wav", "m4a", "ogg", "flac", "aac", "pdf",
@@ -102,6 +149,29 @@ pub fn chat(state: &DeckUi, (id, title): &(String, String), to_host: &HostChanne
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_is_gone_shows_its_folder() {
+        let folder = std::env::temp_dir().join(format!("fleet-gone-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("a.mp4");
+        assert_eq!(shown_in(&file), Some(Shown::Folder(&folder)));
+        std::fs::write(&file, "x").unwrap();
+        assert_eq!(shown_in(&file), Some(Shown::Selected));
+        assert_eq!(shown_in(&folder), Some(Shown::Selected), "in its parent");
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(shown_in(&file), None);
+    }
+
+    #[test]
+    fn a_path_is_written_as_windows_writes_it() {
+        let written = |path: &str| whole(Path::new(path)).to_string_lossy().into_owned();
+        assert_eq!(
+            written("C:\\shop\\docs/../clips/a.mp4"),
+            r"C:\shop\clips\a.mp4"
+        );
+        assert_eq!(written("C:\\shop\\clips/"), r"C:\shop\clips");
+    }
 
     #[test]
     fn without_vs_code_nothing_runs() {

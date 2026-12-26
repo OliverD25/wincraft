@@ -90,6 +90,11 @@ fn change<R>(ctx: &Context, with: impl FnOnce(&mut Selecting) -> R) -> R {
     ctx.data_mut(|data| with(data.get_temp_mut_or_default(Id::NULL)))
 }
 
+/// Whether the menu of a marked text shows.
+pub fn has_menu(ctx: &Context) -> bool {
+    change(ctx, |now| now.menu.is_some())
+}
+
 /// Draws a text that can be marked, in the order the texts are read.
 pub fn text(painter: &Painter, at: Pos2, galley: Arc<Galley>) {
     if galley.is_empty() {

@@ -3,8 +3,10 @@
 //! opens a task, continues, or presses what the keys are on. Space ticks
 //! the step and goes on, on a ticked step it takes the tick back. W opens
 //! the note, C copies (again: the next text), O opens a file or a link of
-//! the step (again: the next one), R copies a line about the step or the task for a remark in the chat, N and P open the next and the
-//! task before, F5 reads the lists again. Esc goes from the task to the
+//! the step (again: the next one), the Menu key or Shift+F10 opens the menu
+//! of that file, R copies a line about the step or the task for a remark in
+//! the chat, N and P open the next and the task before, F5 reads the lists
+//! again. Esc goes from the task to the
 //! list, and from the list to the left. Left and Right go to the page
 //! beside it. A key held down ticks only once.
 
@@ -15,6 +17,7 @@ use crate::core::ui_bridge::HostChannel;
 use super::super::super::keys::step;
 use super::super::super::tasks::progress::{self, Stand};
 use super::super::super::window::DeckUi;
+use super::super::super::{chat_tabs, keys};
 use super::super::keys::{go, turn, LINE, SCREEN};
 use super::act::{perform, Act};
 use super::remark::Of;
@@ -53,6 +56,10 @@ pub(in crate::plugins::fleet) fn keys(
     if !over && turn(ui, state) {
         return;
     }
+    // With tabs over the page they read the Menu key, for their own menu too.
+    if (over || !chat_tabs::shows(state)) && keys::menu_pressed(ui, state) {
+        file_menu(state, now);
+    }
     let pressed = |key: Key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
     let walk = &mut state.page.walk;
     if pressed(Key::PageDown) {
@@ -77,6 +84,27 @@ pub(in crate::plugins::fleet) fn keys(
         perform(act, &shown, (now, at), state, to_host);
         ui.ctx().request_repaint();
     }
+}
+
+/// Asks for the menu of the file the key O opens next; a web page has none.
+/// False when the keys are on no step that names a file.
+pub(in crate::plugins::fleet) fn file_menu(state: &mut DeckUi, now: u64) -> bool {
+    state.page.walk.menu_for = next_file(state, now);
+    state.page.walk.menu_for.is_some()
+}
+
+fn next_file(state: &mut DeckUi, now: u64) -> Option<pieces::To> {
+    let shown = super::shown(state, now)?;
+    let Stop::Step(key) = place(state, &shown)? else {
+        return None;
+    };
+    let body = state.tasks.body(&shown.project, shown.number?)?;
+    let step = body.steps().find(|step| step.key == key)?;
+    let mut all = pieces::opens(step);
+    let next = state.page.walk.next_open;
+    let next = if next < all.len() { next } else { 0 };
+    all.rotate_left(next);
+    all.into_iter().find(|to| !to.is_web())
 }
 
 /// Where the keys are: the place they were moved to, else the framed step.

@@ -11,8 +11,8 @@ use windows_sys::Win32::Graphics::Gdi::{
 use windows_sys::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
 use windows_sys::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows_sys::Win32::UI::Shell::{
-    ILFree, SHGetFileInfoW, SHParseDisplayName, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON,
-    SHGFI_PIDL,
+    ILFree, SHDefExtractIconW, SHGetFileInfoW, SHParseDisplayName, SHFILEINFOW, SHGFI_ICON,
+    SHGFI_LARGEICON, SHGFI_PIDL,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DestroyIcon, GetClassLongPtrW, GetIconInfo, SendMessageTimeoutW, GCLP_HICON, GCLP_HICONSM,
@@ -75,15 +75,7 @@ impl IconCache {
 
     pub fn get(&mut self, ctx: &egui::Context, icon: &IconRef) -> Option<TextureHandle> {
         while let Ok((key, pixels)) = self.done.try_recv() {
-            let texture = pixels.map(|pixels| {
-                let image =
-                    ColorImage::from_rgba_unmultiplied([pixels.side, pixels.side], &pixels.rgba);
-                let options = TextureOptions {
-                    mipmap_mode: Some(egui::TextureFilter::Linear),
-                    ..TextureOptions::LINEAR
-                };
-                ctx.load_texture("palette-icon", image, options)
-            });
+            let texture = pixels.map(|pixels| texture(ctx, "palette-icon", &pixels));
             self.textures.insert(key, texture);
         }
         if !self.textures.contains_key(icon) {
@@ -93,6 +85,29 @@ impl IconCache {
         }
         self.textures.get(icon).cloned().flatten()
     }
+}
+
+/// The picture as egui draws it, sharp also when it is drawn smaller.
+pub fn texture(ctx: &egui::Context, name: &str, pixels: &Pixels) -> TextureHandle {
+    let image = ColorImage::from_rgba_unmultiplied([pixels.side, pixels.side], &pixels.rgba);
+    let options = TextureOptions {
+        mipmap_mode: Some(egui::TextureFilter::Linear),
+        ..TextureOptions::LINEAR
+    };
+    ctx.load_texture(name, image, options)
+}
+
+/// The icon at a place in a program or icon file, 32 px as `load` gives it.
+pub fn from_file(file: &str, index: i32) -> Option<Pixels> {
+    let mut icon: HICON = std::ptr::null_mut();
+    let small = std::ptr::null_mut();
+    let hr = unsafe { SHDefExtractIconW(wide(file).as_ptr(), index, 0, &mut icon, small, 32) };
+    if hr != 0 || icon.is_null() {
+        return None;
+    }
+    let pixels = icon_pixels(icon);
+    unsafe { DestroyIcon(icon) };
+    pixels
 }
 
 /// The picture for a row's icon, read now on the calling thread, which

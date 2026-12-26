@@ -73,8 +73,8 @@ pub(super) fn option(
     let link = more.and_then(|more| more.paint(ui, below, id));
     let stop = Stop::Choice(choice.name.clone());
     mark(ui, rect, &stop, face, walk);
-    if let Some(url) = link {
-        return Some(Act::Link(url));
+    if link.is_some() {
+        return link;
     }
     let choose = || Act::Choose(choice.name.clone());
     // The second click of a double-click must not take the pick back.

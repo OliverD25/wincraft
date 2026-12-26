@@ -4,8 +4,8 @@
 //! Tab goes one on. Esc and a window that loses the keyboard close it
 //! without a switch. Ctrl+W closes the picked tab, Ctrl+Shift+T opens the
 //! one closed last again, Ctrl+Shift+PgUp and PgDn move the picked one, and
-//! Shift+F10 opens its menu while the right part has the keyboard. T in the
-//! list is in `keys`.
+//! Shift+F10 opens its menu while the right part has the keyboard, or that
+//! of the file the keys are on (`page::walk`). T in the list is in `keys`.
 //!
 //! They are read and taken before anything is drawn, so no other part of the
 //! window sees them. None acts without the right part.
@@ -14,7 +14,10 @@ use std::time::Duration;
 
 use egui::{Event, Key, Modifiers, Ui};
 
+use crate::core::clock;
+
 use super::super::keys;
+use super::super::page::{self, Page};
 use super::super::window::DeckUi;
 
 /// Ctrl is held for this long before the list shows, in seconds.
@@ -119,6 +122,11 @@ pub fn frame(ui: &Ui, state: &mut DeckUi) {
     if state.chat_tabs.switch.is_some() {
         hold(ui, state);
     } else if state.page.focused && has_tabs && keys::menu_pressed(ui, state) {
+        let on_file =
+            page::on(state) == Page::Tasks && page::walk::keys::file_menu(state, clock::now_ms());
+        if on_file {
+            return;
+        }
         state.chat_tabs.menu_for = Some(state.chat_tabs.slot()).filter(|slot| *slot != 0);
     }
 }

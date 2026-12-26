@@ -178,3 +178,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | claude-deck | Win+Alt+Z goes to the card of a chat that needs you, from any program; the card shows the keys, and with no card Fleet opens on Waits for you | 90e6fcf8 | open
 - 2026-12-26 | claude-deck | the open chats are tabs over the right part, as in VS Code: a preview, Ctrl+Tab to the tab used before, and each tab keeps its page, its task and its place | e4ab2535 | open
 - 2026-12-26 | claude-deck | a list opened in the first seconds after a start is there at once; it could stay empty for almost a second | 49b0ceae | open
+- 2026-12-26 | claude-deck | a right-click on a file that a task step names opens the folder it is in, or the file with another app, such as your film editor; the apps you pick stay on top of the list | HASH | open

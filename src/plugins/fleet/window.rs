@@ -245,6 +245,8 @@ pub(super) struct DeckUi {
     pub(super) page: super::page::PageUi,
     /// The open chats as tabs over the right part.
     pub(super) chat_tabs: super::chat_tabs::ChatTabs,
+    /// The right-click menu of a file that a task's step names.
+    pub(super) open_with: super::open_with::OpenWith,
     /// The keys of both rows of tabs, and the digits they show.
     pub(super) tab_keys: super::tab_keys::TabKeys,
     /// The sub-sessions that are not in Fleet, and the page Sessions.
