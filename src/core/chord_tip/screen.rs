@@ -8,12 +8,12 @@ use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST};
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, KillTimer, SetTimer};
+use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use crate::core::app::Name;
 use crate::core::layered::Layered;
 use crate::core::panel_look as look;
-use crate::core::{instance, theme};
+use crate::core::{instance, theme, window_place};
 use crate::ui::taskbar_badges;
 
 use super::draw::{self, Picture};
@@ -42,11 +42,10 @@ thread_local! {
     static TIP: RefCell<Option<Tip>> = const { RefCell::new(None) };
 }
 
-/// The monitor with the mouse pointer: its work area and scale.
-fn pointer_monitor() -> Option<([i32; 4], f32)> {
-    let mut point = POINT { x: 0, y: 0 };
-    unsafe { GetCursorPos(&mut point) };
-    let monitor = unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) };
+/// The monitor windows open on: its work area and scale.
+fn tip_monitor() -> Option<([i32; 4], f32)> {
+    let (x, y) = window_place::opening_point();
+    let monitor = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) };
     taskbar_badges::work_area(monitor)
 }
 
@@ -55,7 +54,7 @@ fn pointer_monitor() -> Option<([i32; 4], f32)> {
 /// of another chord goes.
 pub fn show(owner: isize, content: Content, wait: Duration) {
     take_down();
-    let Some((work, scale)) = pointer_monitor() else {
+    let Some((work, scale)) = tip_monitor() else {
         return;
     };
     let timer = unsafe { SetTimer(std::ptr::null_mut(), 0, TICK_MS, Some(tick_proc)) };

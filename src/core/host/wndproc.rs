@@ -510,11 +510,11 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                 host.publish();
                 if let Some(prompt) = requests.prompt {
                     host.to_ui
-                        .send(UiCommand::ShowPrompt(prompt, cursor_monitor()));
+                        .send(UiCommand::ShowPrompt(prompt, palette_monitor()));
                     palette = Some(host.palette_hwnd);
                 } else if let Some(text) = requests.palette_text {
                     search::actions::remember_front();
-                    host.to_ui.send(UiCommand::ShowPalette(cursor_monitor()));
+                    host.to_ui.send(UiCommand::ShowPalette(palette_monitor()));
                     host.to_ui.send(UiCommand::TypeInPalette(text));
                     host.palette_opened();
                     palette = Some(host.palette_hwnd);

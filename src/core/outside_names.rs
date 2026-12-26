@@ -307,6 +307,7 @@ fn names_of_the_commands_and_settings() {
             "wincraft.download_updates_ahead",
             "wincraft.detailed_log",
             "wincraft.agent_door",
+            "wincraft.open_on_main_monitor",
             "wincraft.chat_list_in_wincraft",
         ]
     );

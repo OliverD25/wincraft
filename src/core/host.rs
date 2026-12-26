@@ -22,12 +22,12 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, SetFocus, 
 use windows_sys::Win32::UI::Shell::{ShellExecuteW, NIN_BALLOONUSERCLICK};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow, DispatchMessageW,
-    GetCursorPos, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, IsWindowVisible,
-    KillTimer, PostMessageW, PostQuitMessage, RegisterClassW, RegisterShellHookWindow,
-    RegisterWindowMessageW, SetForegroundWindow, SetTimer, TranslateMessage, ENDSESSION_CLOSEAPP,
-    ENDSESSION_CRITICAL, ENDSESSION_LOGOFF, MSG, PBT_APMRESUMEAUTOMATIC, SPI_SETHIGHCONTRAST,
-    SW_SHOWNORMAL, WM_APP, WM_CONTEXTMENU, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY,
-    WM_LBUTTONUP, WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER,
+    GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, IsWindowVisible, KillTimer,
+    PostMessageW, PostQuitMessage, RegisterClassW, RegisterShellHookWindow, RegisterWindowMessageW,
+    SetForegroundWindow, SetTimer, TranslateMessage, ENDSESSION_CLOSEAPP, ENDSESSION_CRITICAL,
+    ENDSESSION_LOGOFF, MSG, PBT_APMRESUMEAUTOMATIC, SPI_SETHIGHCONTRAST, SW_SHOWNORMAL, WM_APP,
+    WM_CONTEXTMENU, WM_DESTROY, WM_DISPLAYCHANGE, WM_ENDSESSION, WM_HOTKEY, WM_LBUTTONUP,
+    WM_POWERBROADCAST, WM_QUERYENDSESSION, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER,
     WM_WTSSESSION_CHANGE, WNDCLASSW, WS_OVERLAPPED,
 };
 
@@ -56,7 +56,8 @@ use crate::core::update::{self, Checked, Handover};
 use crate::core::update_notice::{self, UpdateNotice};
 use crate::core::{
     autostart, chord, chord_tip, config, hotkeys, install, instance, mask_key, release_notes,
-    taskbar, taskbar_number, theme, update_stage, update_timing, wide, window_snapshot,
+    taskbar, taskbar_number, theme, update_stage, update_timing, wide, window_place,
+    window_snapshot,
 };
 use crate::search::{self, Router, SearchProvider};
 use crate::store::github::{self, Release};
@@ -462,6 +463,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         Ordering::Relaxed,
     );
     theme::set_current(config.theme, config.mode);
+    window_place::open_on_main(config.open_on_main_monitor);
     let hinstance = unsafe { GetModuleHandleW(std::ptr::null()) };
 
     let class_name = wide(&instance::name(CLASS_NAME));

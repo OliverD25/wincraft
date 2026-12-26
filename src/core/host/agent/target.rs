@@ -94,6 +94,7 @@ impl Host {
             "download_updates_ahead" => json!(self.config.updates.download_ahead),
             "detailed_log" => json!(crate::core::detailed::on()),
             "agent_door" => json!(self.config.agent_door),
+            "open_on_main_monitor" => json!(self.config.open_on_main_monitor),
             "chat_list_in_wincraft" => json!(self.config.chat_list_in_wincraft),
             _ => return None,
         })
@@ -107,6 +108,7 @@ impl Host {
             ("check_updates", Some(on)) => HostSetting::CheckUpdatesDaily(on),
             ("download_updates_ahead", Some(on)) => HostSetting::DownloadUpdatesAhead(on),
             ("detailed_log", Some(on)) => HostSetting::DetailedLog(on),
+            ("open_on_main_monitor", Some(on)) => HostSetting::OpenOnMainMonitor(on),
             ("chat_list_in_wincraft", Some(true)) if !self.plugins.list_is_on() => {
                 return Err(format!(
                     "{} is off: run wincraft plugin on fleet, then set it again",

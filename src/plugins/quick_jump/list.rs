@@ -306,22 +306,31 @@ fn reveal_step(ctx: &egui::Context, shared: &Shared, state: &mut ListUi, palette
 }
 
 /// Puts a freshly opened Quick access in the middle near the top of the
-/// monitor under the mouse, or where the user left it when the setting
+/// monitor windows open on, or where the user left it when the setting
 /// says so.
 fn put_in_place(shared: &Shared, window: isize) {
     let hwnd = window as HWND;
-    match spot::place(!shared.keep_spot, shared.spot) {
-        Place::Centre => window_place::near_top_on_cursor_monitor(hwnd),
+    match place(shared) {
+        Place::Centre => window_place::near_top_where_windows_open(hwnd),
         Place::At(x, y) => window_place::place_at(hwnd, (x, y)),
     }
 }
 
-/// A point on the monitor Quick access opens on: under the mouse, or the
+/// A point on the monitor Quick access opens on: `opening_point`, or the
 /// spot the user left it at.
 fn opens_at(shared: &Shared) -> (i32, i32) {
-    match spot::place(!shared.keep_spot, shared.spot) {
-        Place::Centre => window_place::cursor().unwrap_or((0, 0)),
+    match place(shared) {
+        Place::Centre => window_place::opening_point(),
         Place::At(x, y) => (x, y),
+    }
+}
+
+/// A spot on another monitor does not count while windows open on the main
+/// one.
+fn place(shared: &Shared) -> Place {
+    match spot::place(!shared.keep_spot, shared.spot) {
+        Place::At(x, y) if !window_place::may_open_at((x, y)) => Place::Centre,
+        place => place,
     }
 }
 

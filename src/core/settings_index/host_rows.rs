@@ -26,7 +26,10 @@ impl HostRow {
     pub fn is_in(&self, app: &App) -> bool {
         let of_the_palette = self.section == SEARCH
             || ["palette-hotkey", "show-tips", "show-tips-again"].contains(&self.anchor);
-        has_page(app, self.page) && (app.has_palette || !of_the_palette)
+        let of_many_tools = self.anchor == "main-monitor";
+        has_page(app, self.page)
+            && (app.has_palette || !of_the_palette)
+            && (app.only_plugin().is_none() || !of_many_tools)
     }
 
     pub fn entry(&self) -> Entry {
@@ -122,6 +125,9 @@ pub const HOST_ROWS: &[HostRow] = &[
     row(General, "", "palette-hotkey", "wincraft.palette", Hotkey,
         "Palette hotkey",
         "The keys that open the palette."),
+    row(General, "", "main-monitor", "wincraft.open_on_main_monitor", Setting,
+        "Open on the main monitor",
+        "The palette, Settings, Quick access and WinCraft's other windows open on the main monitor of Windows, wherever the mouse is."),
     row(General, "", "agent-door", "wincraft.agent_door", Setting,
         "Let agents change WinCraft",
         "Agents and AI chats can change WinCraft's settings, hotkeys and plugins with the wincraft command."),

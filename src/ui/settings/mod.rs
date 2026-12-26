@@ -30,6 +30,7 @@ use crate::core::hotkeys;
 use crate::core::settings_index::has_page;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest, LayoutSnapshot, Page, UiSnapshot};
+use crate::core::window_place;
 use crate::ui::widgets::hotkey_dialog::{self, Dialog, Editor, Outcome, Target};
 use crate::ui::widgets::{focus, row, text, theme_tile};
 
@@ -559,6 +560,7 @@ impl Settings {
 
             if *window == 0 {
                 *window = find_window(&super::SETTINGS_TITLE, palette_hwnd);
+                window_place::to_main_if_asked(*window as HWND);
             }
             if *raise && *window != 0 {
                 *raise = false;

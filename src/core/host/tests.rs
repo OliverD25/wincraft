@@ -2699,6 +2699,26 @@ fn download_ahead_is_kept_only_in_the_installed_copy_and_goes_when_switched_off(
 }
 
 #[test]
+fn open_on_the_main_monitor_is_kept_and_reaches_the_windows() {
+    let data = Scratch::new("main-monitor");
+    let (log, keyboard) = (diary(), FakeKeys::default());
+    let (mut host, _ui) = test_host(
+        vec![fake("fake_a", "Fake A", "Win+Alt+F1", &log)],
+        &keyboard,
+        &data,
+    );
+    assert!(!host.snapshot().open_on_main_monitor, "off until asked for");
+    for on in [true, false] {
+        host.handle_request(HostRequest::SetHostSetting(HostSetting::OpenOnMainMonitor(
+            on,
+        )));
+        assert_eq!(Config::load_in(&data.0).open_on_main_monitor, on);
+        assert_eq!(host.snapshot().open_on_main_monitor, on);
+        assert!(!on || crate::core::window_place::opening_point() == (0, 0));
+    }
+}
+
+#[test]
 fn the_detailed_log_commands_are_in_the_palette_and_deleting_asks_twice() {
     let data = Scratch::new("detailed-entries");
     let (log, keyboard) = (diary(), FakeKeys::default());
