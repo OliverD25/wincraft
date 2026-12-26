@@ -7,7 +7,7 @@ word. No end date: the plan is active until its points are met. -->
 
 > **🟡 Active** · **5 of 7 tasks done** · `███████░░░` 71%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
-> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes are fixed in Fleet 0.19.0, public since 2026-12-26. Left: a new day on 0.19.0 (Q22) and the user's tests (tasks 125 and 126).
+> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Left: a new day on 0.20.0 (Q22) and the user's tests (tasks 125 and 126).
 > **Blocked by:** the new day starts when the user's PC runs Fleet 0.19.0
 > Made 2026-12-24 in a Q&A with the user · updated 2026-12-26 · [roadmap](../roadmap.md)
 
@@ -20,7 +20,7 @@ Marks: ✅ done · 🟡 in progress · ⬜ not started · ⛔ waits · ✖ dropp
 | ✅ | One file holds Fleet's limits for time and memory, with numbers from real measurements | 2026-12-24: `tools/fleet-limits.json`, measured with `tools/measure-fleet.ps1` |
 | ✅ | A test checks every limit before each release, and a release that breaks one stops | 2026-12-24: `tools/fleet-limits.ps1` in `check.ps1` and `release-fleet.ps1`; a dry run with a limit broken on purpose said that a real run would stop |
 | ✅ | Fleet stays within all limits with 200 chats | 2026-12-24: the release script measured the published Fleet 0.18.0; first opening 114 ms, keys and clicks 14 to 31 ms, 204 MB |
-| ⬜ | Fleet's memory does not grow over a whole day of real use on the user's PC | Q22: `tools/watch-fleet-memory.ps1` records it. Fleet 0.17.0 grew by about 4 MB an hour and 0.18.2 by about 5. The three causes found on 2026-12-26 are fixed in 0.19.0; a new day must show it |
+| ⬜ | Fleet's memory does not grow over a whole day of real use on the user's PC | Q22: `tools/watch-fleet-memory.ps1` records it. Fleet 0.17.0 grew by about 4 MB an hour and 0.18.2 by about 5. The three causes found on 2026-12-26 are fixed in 0.19.0. It still grew by about 9 MB an hour while the user opened many chats; the fourth cause is fixed in 0.20.0, and a new day must show it |
 | ⬜ | Update all works, the design shows what is built, and one task was done by keyboard alone and one by mouse alone | Q18, Q23, Q24 |
 
 ## Tasks
