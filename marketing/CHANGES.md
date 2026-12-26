@@ -171,3 +171,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | core | WinCraft's memory no longer grows from drawn letters and short background jobs while it runs for days | fd4d66a3 | open
 - 2026-12-26 | core | a switch in Settings keeps the palette, Settings and WinCraft's other windows on the main monitor, wherever the mouse is | 109fab5d | open
 - 2026-12-26 | claude-deck | files named in a task step open also when the project's docs folder is a link into another folder | 104435ca | open
+- 2026-12-26 | claude-deck | a blue line goes round the window while it stays on top | 0b9e5fc9 | open
+- 2026-12-26 | core | a window that WinCraft keeps on top has a blue line round it that follows the window | 0b9e5fc9 | open
