@@ -7,7 +7,7 @@ word. No end date: the plan is active until its points are met. -->
 
 > **🟡 Active** · **5 of 7 tasks done** · `███████░░░` 71%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
-> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Left: a new day on 0.20.0 (Q22) and the user's tests (tasks 125 and 126).
+> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Fleet 0.20.1 also shows its list at once when it opens right after a start: that took up to 0.93 seconds, and the limit is 0.2. Left: a new day on 0.20.1 (Q22) and the user's tests (tasks 125 and 126).
 > **Blocked by:** the new day starts when the user's PC runs Fleet 0.19.0
 > Made 2026-12-24 in a Q&A with the user · updated 2026-12-26 · [roadmap](../roadmap.md)
 
