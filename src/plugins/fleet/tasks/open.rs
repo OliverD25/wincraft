@@ -8,11 +8,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
-use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
+use crate::core::shell_open;
 use crate::core::ui_bridge::HostChannel;
-use crate::core::wide;
 
 use super::super::open_app;
 use super::super::window::DeckUi;
@@ -71,23 +69,10 @@ fn in_code(file: &Path, line: usize) -> bool {
 }
 
 fn by_default(file: &Path) {
-    let verb = wide("open");
-    let target = wide(&file.to_string_lossy());
-    let result = unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            verb.as_ptr(),
-            target.as_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    if result as usize <= 32 {
+    if let Err(code) = shell_open::open(&file.to_string_lossy(), None) {
         log::warn!(
-            "Fleet: Windows could not open {} (code {})",
-            file.display(),
-            result as usize
+            "Fleet: Windows could not open {} (code {code})",
+            file.display()
         );
     }
 }

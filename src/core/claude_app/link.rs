@@ -6,13 +6,10 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-
 pub use deck_engine::claude::chat_link;
 
 use super::{app_windows, poll, HOME_TITLE};
-use crate::core::{instance, wide, window_actions, windows_list};
+use crate::core::{instance, shell_open, window_actions, windows_list};
 
 /// How long the home window gets to show before it is brought forward.
 const FORWARD_WAIT: Duration = Duration::from_secs(3);
@@ -106,26 +103,13 @@ pub fn open_link(link: &str) -> bool {
         return true;
     }
     log::info!("Fleet: opening {link}");
-    let verb = wide("open");
-    let target = wide(link);
-    let result = unsafe {
-        ShellExecuteW(
-            std::ptr::null_mut(),
-            verb.as_ptr(),
-            target.as_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            SW_SHOWNORMAL,
-        )
-    };
-    if result as usize <= 32 {
-        log::warn!(
-            "Fleet: Windows could not open {link} (code {})",
-            result as usize
-        );
-        return false;
+    match shell_open::open(link, None) {
+        Ok(()) => true,
+        Err(code) => {
+            log::warn!("Fleet: Windows could not open {link} (code {code})");
+            false
+        }
     }
-    true
 }
 
 /// Brings the window titled "Claude Home" forward once it shows, and notes

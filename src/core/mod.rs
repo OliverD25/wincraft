@@ -76,6 +76,7 @@ pub mod server_mark;
 pub mod session;
 pub mod settings_index;
 pub mod sha256;
+pub mod shell_open;
 pub mod shortcuts;
 pub mod stay_back;
 pub mod strip_groups;

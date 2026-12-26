@@ -13,7 +13,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::virtual_desktops::Pinner;
 use crate::core::window_actions::activate;
-use crate::core::{clipboard, host, instance, monitors, wide};
+use crate::core::{clipboard, host, instance, monitors, shell_open, wide};
 use crate::search::Action;
 
 /// The window in front just before the palette opened: where a paste goes.
@@ -37,7 +37,7 @@ pub fn front_before_palette() -> HWND {
 /// the host window, which the clipboard needs as its owner.
 pub fn perform(action: &Action, owner: HWND) {
     match action {
-        Action::Open(path) => shell_execute("open", &path.to_string_lossy(), None),
+        Action::Open(path) => open_by_windows(&path.to_string_lossy()),
         Action::Reveal(path) => reveal(path),
         Action::Activate(hwnd) => activate(*hwnd as HWND),
         Action::Copy(text) => {
@@ -47,7 +47,7 @@ pub fn perform(action: &Action, owner: HWND) {
         }
         Action::OpenUrl(url) => {
             if url.starts_with("https://") || url.starts_with("http://") {
-                shell_execute("open", url, None);
+                open_by_windows(url);
             } else {
                 log::warn!("refused to open {url:?}: not an http address");
             }
@@ -174,6 +174,12 @@ fn paste(owner: HWND, text: &str) {
     }
 }
 
+fn open_by_windows(target: &str) {
+    if let Err(code) = shell_open::open(target, None) {
+        log::warn!("could not open {target} (ShellExecute {code})");
+    }
+}
+
 fn shell_execute(verb: &str, file: &str, parameters: Option<&str>) {
     let parameters = parameters.map(wide);
     let result = unsafe {
@@ -198,7 +204,7 @@ fn shell_execute(verb: &str, file: &str, parameters: Option<&str>) {
 /// parent, so it is simply opened.
 fn reveal(path: &Path) {
     if path.parent().is_none() {
-        shell_execute("open", &path.to_string_lossy(), None);
+        open_by_windows(&path.to_string_lossy());
         return;
     }
     let target = path.to_string_lossy();
