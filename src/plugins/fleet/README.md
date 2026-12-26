@@ -212,7 +212,9 @@ How WinCraft tells each status:
   `Ctrl` for the pages at the right. `Alt+PgDn` and `Alt+PgUp` go round the
   tabs, and `Alt+1` to `Alt+6` open one at once, in the order on screen
   (from the number row, not the number pad). `Ctrl+PgDn` and `Ctrl+PgUp` go
-  round the pages, and the keyboard stays where it is. Hold `Alt` or `Ctrl`
+  round the pages, and the keyboard stays where it is. `Ctrl+Tab` goes round
+  the open chats, and in a window without the right part round the tabs at
+  the top. Hold `Alt` or `Ctrl`
   alone for half a second, and the tabs show their numbers.
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
@@ -224,7 +226,9 @@ How WinCraft tells each status:
 - `Esc` gives the keyboard back to the window that was in front when you
   pressed `Win+Alt+X`. It closes nothing. While you rename a group, drag a
   line or have a menu open, `Esc` first ends that.
-- `Ctrl+W` does what the header's minimise button does: with **Live in the
+- `Ctrl+W` closes the picked tab of the right part (see "The open chats as
+  tabs"). With no tab open, and in a window without the right part, it does
+  what the header's minimise button does: with **Live in the
   tray (no taskbar button)** on it hides WinCraft Chats to the tray; with it off
   it minimises the window. It works on every tab and in mini mode. While a
   rename, a drag or a menu is open it does nothing.
@@ -321,7 +325,7 @@ amber dot after its name, and the tray tooltip adds ", 4 new replies".
   replies count as seen.
 - **Only unseen** hides the replies you have seen. **Mark all seen** counts
   every reply as seen, without opening the chats.
-- Keys: `Ctrl+Tab` or `Alt+PgDn` switches tabs; `↑` `↓` move over group lines, block lines
+- Keys: `Alt+PgDn` switches tabs; `↑` `↓` move over group lines, block lines
   and replies; `Space` or `→` opens a reply and `←` closes it; on a block or
   group line `→` unfolds and `←` folds (on a block line `←` collapses the
   chat, `Space` is the arrow); `Enter` opens the chat; `Home` and
@@ -470,9 +474,9 @@ dashed row with its state, its text and the button **Add**, which does what
 
 Find a chat by typing instead of looking for it. On the **Chats** tab,
 press `Ctrl+F`, click the small magnifier after the tabs, or just
-type a letter: a box opens under the tabs with that letter in it. `N` and
-the digits `0`–`9` keep their jobs (a jump), so for a word that
-starts with N press `Ctrl+F` first. The list then shows only the chats
+type a letter: a box opens under the tabs with that letter in it. `N`, `K`, `T` and
+the digits `0`–`9` keep their jobs, so for a word that
+starts with one of them press `Ctrl+F` first. The list then shows only the chats
 whose name, note, project folder or group name holds the text; case does
 not matter, and the text can be anywhere in a word. A group whose name
 matches shows whole. Groups and Cold chats keep their fold and count only
@@ -871,7 +875,7 @@ key.
 
 ## Stats
 
-The **Stats** tab (the last tab; `Ctrl+Tab` reaches it) shows how many
+The **Stats** tab (the last tab; `Alt+PgUp` on **Chats** reaches it) shows how many
 tokens your Claude Code chats used. **Today** and **7 days** pick the time
 (`Left` and `Right` do the same). Under them:
 
@@ -1082,6 +1086,37 @@ A file that is not there leaves its part out. A part that cannot be read
 says so and has a button to open its file; the page never guesses a number.
 When the repository has worktrees, the copy with the latest `Updated:` date
 is shown.
+
+## The open chats as tabs
+
+Over the right part is a row of tabs, one for each open chat, as in VS Code.
+A chat you pick in the list shows in the **preview**, the last tab, with its
+name in italics, and the next chat you pick takes its place. To keep it,
+double-click its tab or press `T` in the list. It also stays when you work in
+it: you tick a step, write a note, choose another page or move the tab. A
+middle click on a chat in the list opens it in a tab that stays and leaves the
+Claude app alone.
+
+- `Ctrl+Tab` goes to the tab you used before; `Ctrl+Shift+Tab` goes the other
+  way round. Keep `Ctrl` down and a list shows; each `Tab` goes one on, `Esc`
+  leaves it.
+- `Ctrl+W`, a middle click or the cross closes a tab, and the one used before
+  it shows. `Ctrl+Shift+T` opens the last closed one again, up to 10.
+- Drag a tab to move it, or press `Ctrl+Shift+PgUp` or `Ctrl+Shift+PgDn`.
+- A right-click has all of it. The button at the end lists all tabs.
+- A click on a tab only shows its page. `Enter` opens the chat.
+
+Each tab keeps its page, its task and step and how far it was scrolled.
+At most 20 are open: one more closes the one you did not use for longest. The
+tabs that stay are saved in a small file of their own and are back after a restart; the preview is not. When a chat is
+archived or deleted, its tab closes. A tab that does not show costs nothing:
+nothing is read for it. A project of the Claude app and a chat on a server
+show in the preview only. Mini mode and a window without the right part have
+no tabs.
+
+Agents: `wincraft tabs list`, `wincraft tabs open <chat>` and `wincraft tabs
+close <chat>`, the last two with `--dry-run`. A tab that an agent opens is not
+picked, and the window does not come to the front.
 
 ## Updating the Fleet app
 

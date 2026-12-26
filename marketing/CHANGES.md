@@ -171,3 +171,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | core | WinCraft's memory no longer grows from drawn letters and short background jobs while it runs for days | fd4d66a3 | open
 - 2026-12-26 | core | a switch in Settings keeps the palette, Settings and WinCraft's other windows on the main monitor, wherever the mouse is | 109fab5d | open
 - 2026-12-26 | claude-deck | files named in a task step open also when the project's docs folder is a link into another folder | 104435ca | open
+- 2026-12-26 | claude-deck | the open chats are tabs over the right part, as in VS Code: a preview, Ctrl+Tab to the tab used before, and each tab keeps its page, its task and its place | e4ab2535 | open
