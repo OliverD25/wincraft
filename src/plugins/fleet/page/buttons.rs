@@ -19,6 +19,9 @@ use super::words;
 
 pub const HEIGHT: f32 = 26.0;
 pub const SMALL_HEIGHT: f32 = 22.0;
+/// The way back and the next task, at the top of a task.
+pub const LARGE_HEIGHT: f32 = 38.0;
+const LARGE: f32 = 16.0;
 const PAD: f32 = 14.0;
 const SMALL_PAD: f32 = 8.0;
 const KEY_GAP: f32 = 8.0;
@@ -44,6 +47,8 @@ pub struct Button<'a> {
     pub kind: Kind,
     /// 22 high with small letters.
     pub small: bool,
+    /// 38 high with large letters.
+    pub large: bool,
     /// Strong letters, as the main button has them.
     pub strong: bool,
 }
@@ -55,6 +60,7 @@ impl<'a> Button<'a> {
             key,
             kind,
             small: false,
+            large: false,
             strong: kind == Kind::Main,
         }
     }
@@ -63,6 +69,14 @@ impl<'a> Button<'a> {
         Self {
             small: true,
             ..Self::new(words, key, Kind::Plain)
+        }
+    }
+
+    pub fn large(words: &'a str, key: &'a str, kind: Kind) -> Self {
+        Self {
+            large: true,
+            strong: true,
+            ..Self::new(words, key, kind)
         }
     }
 
@@ -76,14 +90,20 @@ impl<'a> Button<'a> {
     }
 
     fn laid(&self, painter: &Painter, colour: Color32) -> (Arc<Galley>, Option<Arc<Galley>>) {
+        let size = if self.large { LARGE } else { lines::SIZE };
         let font = match (self.small, self.strong) {
             (true, _) => theme::regular(lines::SMALL),
-            (false, true) => theme::semibold(lines::SIZE),
-            (false, false) => theme::regular(lines::SIZE),
+            (false, true) => theme::semibold(size),
+            (false, false) => theme::regular(size),
         };
         let words = lines::cut(painter, self.words, font, colour, 400.0);
         let key = (!self.key.is_empty()).then(|| {
-            let font = theme::regular(lines::SMALL);
+            let small = if self.large {
+                lines::SIZE
+            } else {
+                lines::SMALL
+            };
+            let font = theme::regular(small);
             lines::cut(painter, self.key, font, colour.gamma_multiply(0.75), 100.0)
         });
         (words, key)
@@ -94,6 +114,8 @@ impl<'a> Button<'a> {
         let key = key.map_or(0.0, |key| KEY_GAP + key.size().x);
         let (pad, height) = if self.small {
             (SMALL_PAD, SMALL_HEIGHT)
+        } else if self.large {
+            (PAD, LARGE_HEIGHT)
         } else {
             (PAD, HEIGHT)
         };

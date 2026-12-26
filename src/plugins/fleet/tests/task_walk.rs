@@ -610,6 +610,50 @@ fn the_stats_page_shows_the_age_and_opens_a_task_on_the_page() {
     assert!(deck.state.page.opened.is_empty(), "not in VS Code");
 }
 
+#[test]
+fn the_way_back_is_a_large_button_that_stays_while_the_task_scrolls() {
+    let mut deck = on_phone();
+    deck.screen = Screen::sized(ThemeChoice::Dark, vec2(BESIDE, 420.0));
+    let before = deck.settle();
+    let back = right(&before, ALL);
+    let step = "4. Pull the list down.";
+    let stood = right(&before, step);
+    deck.key(Key::PageDown);
+    let painted = deck.settle();
+    assert_eq!(right(&painted, ALL), back, "it stays where it was");
+    let moved = |painted: &Painted| {
+        let mut all = painted.rects.iter();
+        all.all(|(text, rect)| !text.contains(step) || rect.center().y < stood.y - 100.0)
+    };
+    assert!(moved(&painted), "the task went up");
+    // Above the words, and still on the button.
+    deck.click(back - vec2(0.0, 15.0));
+    let painted = deck.settle();
+    assert!(!painted.has(ALL) && painted.has("Check with the agent"));
+}
+
+#[test]
+fn the_row_over_a_task_has_room_in_a_narrow_page() {
+    for width in [BESIDE, 1100.0, 760.0, NARROW] {
+        let mut deck = scene(width);
+        deck.state.news.tab = Tab::Tasks;
+        crate::plugins::fleet::page::walk::open_from_tab(&mut deck.state, &path(), 2);
+        let painted = deck.settle();
+        let place = |words: &str| {
+            let mut all = painted.rects.iter().rev();
+            let found = all.find(|(text, _)| text.contains(words));
+            found.unwrap_or_else(|| panic!("{words:?} at {width}")).1
+        };
+        let parts = [ALL, "Next task", "Open the file"].map(place);
+        for (at, one) in parts.iter().enumerate() {
+            assert!(one.right() < width, "part {at} at {width}: {one:?}");
+            let over = |other: &&egui::Rect| other.expand(4.0).intersects(*one);
+            let others = parts[at + 1..].iter().filter(over).count();
+            assert_eq!(others, 0, "part {at} at {width}: {parts:?}");
+        }
+    }
+}
+
 /// The page on a task 2 with these lines under its heading.
 fn on_lines(lines: &str) -> Deck {
     let mut deck = on_tasks();

@@ -20,7 +20,7 @@ pub(super) const PHONE: &str = "2. Test the forecast on the phone";
 pub(super) const COLOURS: &str = "3. Look at the new map colours";
 
 fn scene(name: &str, percent: u32) -> Deck {
-    sized(name, percent, [1100.0, 1300.0])
+    sized(name, percent, [1100.0, 1400.0])
 }
 
 fn sized(name: &str, percent: u32, size: [f32; 2]) -> Deck {
@@ -482,7 +482,7 @@ fn the_scroll_bar_and_the_wheel_leave_the_mark() {
     assert!(words.starts_with("3. Open page 3"));
     let top = |deck: &mut Deck| at_right(&deck.settle(), "3. Open page 3").top();
     let before = top(&mut deck);
-    drag(&mut deck, pos2(1097.0, 160.0), pos2(1097.0, 340.0));
+    drag(&mut deck, pos2(1097.0, 250.0), pos2(1097.0, 430.0));
     let after = top(&mut deck);
     assert!(after < before - 100.0, "it scrolls: {before} {after}");
     assert_eq!(copied(&mut deck), words);

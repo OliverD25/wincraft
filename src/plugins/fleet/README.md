@@ -826,7 +826,8 @@ key.
   (test, click, decision, ...) at the right.
 - A click on a task (or `Enter`) opens it on the page **Tasks** of the right
   part, step by step. In a window with no right part it opens over the
-  list, and **‹ All tasks** goes back.
+  list. The button **‹ All tasks** goes back; it stays at the top while
+  the task scrolls.
 - **Old and hidden projects (3)**: a folded group at the bottom of the tab
   (closed until you click it). A project goes there by itself when it has
   no open chat and its task list has not changed for 14 days or more, and

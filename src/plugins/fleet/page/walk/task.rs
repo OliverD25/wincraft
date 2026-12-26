@@ -13,14 +13,17 @@ use super::super::super::tasks::progress::{self, Counts, Stand, Walk};
 use super::super::super::tasks::steps::{Block, Body, Piece};
 use super::super::super::tasks::tick::Ticked;
 use super::super::super::tasks::{parse, HIDE_TASK, OPEN_CHAT, OPEN_FILE};
+use super::super::buttons::{self, Button, Kind};
 use super::super::view::Task;
-use super::super::{buttons, lines, rows, select};
+use super::super::{lines, rows, select};
 use super::act::Act;
 use super::end::{self, End};
 use super::step::{self, paragraph, quiet_face, INDENT, SIDE};
-use super::{mark, remark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
+use super::{mark, mark_on_top, remark, small, words, DeckUi, Face, Shown, Stop, WalkUi};
 
 const LINK_LINE: f32 = 20.0;
+/// Between the parts of the row over a task.
+const GAP: f32 = 16.0;
 const TITLE: f32 = 18.0;
 const TITLE_LINE: f32 = 26.0;
 const BAR: f32 = 4.0;
@@ -123,10 +126,6 @@ pub(super) fn show(
     let ended = open.ended(walk.marked);
     settle_keys(&open, ended.is_some(), shown.chat, walk);
     let tokens = face.tokens;
-    // In a scope: they take one line or more, and the ids of what follows
-    // must not change with that.
-    let mut act = ui.scope(|ui| links(ui, &open, shown, face, walk)).inner;
-    ui.add_space(6.0);
     let font = theme::semibold(TITLE);
     let line = (TITLE_LINE, 3);
     let (width, top) = (ui.available_width(), ui.cursor().top());
@@ -136,7 +135,7 @@ pub(super) fn show(
         lines::wrapped(ui, &open.row.words, font, tokens.text_primary, line);
     });
     let at = (right, top + TITLE_LINE / 2.0);
-    act = remark::icon(ui, at, (number, None), walk, tokens).or(act);
+    let mut act = remark::icon(ui, at, (number, None), walk, tokens);
     ui.add_space(2.0);
     small(ui, &state_line(&open, face.look.now), tokens);
     if open.counts.total > 0 {
@@ -207,71 +206,87 @@ fn settle_keys(open: &Opened, ended: bool, chat: bool, walk: &mut WalkUi) {
     };
 }
 
-/// "‹ All tasks  Esc" at the left, and the links to the file, the chat and
-/// the next task at the right, or under it where there is no room.
-fn links(ui: &mut Ui, open: &Opened, shown: &Shown, face: &Face, walk: &mut WalkUi) -> Option<Act> {
+/// The row over a task, which stays while the task scrolls: the way back
+/// at the left, the next task at the right, and the links to the file and
+/// the chat between them, or under them where there is no room.
+pub(super) fn head(
+    ui: &mut Ui,
+    shown: &Shown,
+    number: u32,
+    face: &Face,
+    state: &mut DeckUi,
+) -> Option<Act> {
+    let open = opened(shown, number, state)?;
+    let walk = &mut state.page.walk;
     let tokens = face.tokens;
     let width = ui.available_width();
-    let line = |ui: &mut Ui| {
-        let size = vec2(width, LINK_LINE);
+    let line = |ui: &mut Ui, height: f32| {
+        let size = vec2(width, height);
         ui.allocate_exact_size(size, Sense::hover()).0
     };
-    let mut right = vec![(OPEN_FILE, Some(Stop::File))];
-    if shown.chat {
-        right.push((OPEN_CHAT, Some(Stop::Chat)));
-    }
-    if open.next {
-        right.push((words::NEXT_LINK, None));
-    }
-    let painter = ui.painter().clone();
-    let wide = |words: &str| buttons::link_width(&painter, words);
-    let gap = wide(" \u{b7} ") + 8.0;
-    let all: f32 = right.iter().map(|(words, _)| wide(words) + gap).sum();
-    let left = wide(words::ALL) + 8.0 + wide(words::ALL_KEY);
-    let first = line(ui);
     let base = ui.id();
     let id = |name: &str| base.with(("fleet-walk-link", name));
-    let at = first.left_center();
-    let back = buttons::link(ui, (at, false), words::ALL, tokens.accent, id(words::ALL));
-    let mut act = back.clicked().then_some(Act::All);
-    let font = theme::regular(lines::SMALL);
-    let grey = tokens.text_secondary;
-    let put = |ui: &Ui, words: &str, x: f32, y: f32| {
-        let words = lines::cut(ui.painter(), words, font.clone(), grey, 200.0);
-        let at = pos2(x, y - words.size().y / 2.0);
-        ui.painter().galley(at, words, egui::Color32::PLACEHOLDER);
-    };
-    let key = first.left() + wide(words::ALL) + 8.0;
-    put(ui, words::ALL_KEY, key, first.center().y);
-    let beside = left + 16.0 + all - gap <= width;
-    let ids: Vec<_> = right.iter().map(|(words, _)| id(words)).collect();
-    let (y, mut x) = if beside {
-        (first.center().y, first.right() - (all - gap))
+    let first = line(ui, buttons::LARGE_HEIGHT);
+    let back = Button::large(words::ALL, words::ALL_KEY, Kind::Accent);
+    let mut left = first.left() + back.size(ui.painter()).x + GAP;
+    let pressed = back.put(ui, first.min, id(words::ALL), tokens);
+    let mut act = pressed.clicked().then_some(Act::All);
+
+    let mut right = first.right();
+    let mut under = None;
+    if open.next {
+        let next = Button::large(words::NEXT_LINK, words::NEXT_KEY, Kind::Plain);
+        let wide = next.size(ui.painter()).x;
+        let at = if left + wide <= right {
+            right -= wide + GAP;
+            pos2(right + GAP, first.top())
+        } else {
+            ui.add_space(6.0);
+            let second = line(ui, buttons::LARGE_HEIGHT);
+            left = second.left() + wide + GAP;
+            under = Some(second);
+            second.min
+        };
+        let pressed = next.put(ui, at, id(words::NEXT_LINK), tokens);
+        act = pressed.clicked().then_some(Act::Next(true)).or(act);
+    }
+
+    let mut links = vec![(OPEN_FILE, Stop::File)];
+    if shown.chat {
+        links.push((OPEN_CHAT, Stop::Chat));
+    }
+    let wide = |words: &str| buttons::link_width(ui.painter(), words);
+    let widths: Vec<f32> = links.iter().map(|(words, _)| wide(words)).collect();
+    let all = widths.iter().sum::<f32>() + GAP * (widths.len() - 1) as f32;
+    let beside = under.unwrap_or(first);
+    let (mut x, mut y) = if left + all <= right {
+        (right - all, beside.center().y)
     } else {
-        let second = line(ui);
-        (second.center().y, second.left())
+        ui.add_space(6.0);
+        let own = line(ui, LINK_LINE);
+        (own.left(), own.center().y)
     };
-    let mut y = y;
-    for (index, (words, stop)) in right.into_iter().enumerate() {
-        if index > 0 && x + wide(words) > first.right() + 0.5 {
-            // Not even a line of their own has room for all of them.
-            let next = line(ui);
-            (y, x) = (next.center().y, next.left());
-        } else if index > 0 {
-            put(ui, " \u{b7} ", x - gap + 4.0, y);
+    for ((words, stop), wide) in links.into_iter().zip(widths) {
+        if x + wide > first.right() + 0.5 && x > first.left() {
+            // Not even a line of their own has room for both.
+            let own = line(ui, LINK_LINE);
+            (x, y) = (own.left(), own.center().y);
         }
-        let response = buttons::link(ui, (pos2(x, y), false), words, grey, ids[index]);
-        if let Some(stop) = &stop {
-            mark(ui, response.rect, stop, face, walk);
-        }
-        if response.clicked() {
+        let link = buttons::link(
+            ui,
+            (pos2(x, y), false),
+            words,
+            tokens.text_secondary,
+            id(words),
+        );
+        mark_on_top(ui, link.rect, &stop, face, walk);
+        if link.clicked() {
             act = Some(match stop {
-                Some(Stop::File) => Act::File,
-                Some(_) => Act::Chat,
-                None => Act::Next(true),
+                Stop::File => Act::File,
+                _ => Act::Chat,
             });
         }
-        x += wide(words) + gap;
+        x += wide + GAP;
     }
     act
 }

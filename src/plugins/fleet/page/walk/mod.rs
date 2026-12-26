@@ -59,6 +59,10 @@ const PAD_LEAST: f32 = 12.0;
 const NARROW: f32 = 420.0;
 const TOP: f32 = 16.0;
 const BOTTOM: f32 = 24.0;
+/// Between the row over a task and the task.
+const UNDER_HEAD: f32 = 10.0;
+/// More than any task is high.
+const TO_THE_TOP: f32 = -100_000.0;
 
 /// What the arrow keys stop on.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -392,7 +396,6 @@ pub(in crate::plugins::fleet) fn show(
         keys: state.page.focused || over(state),
         reading: state.tasks.reading(),
     };
-    let down = std::mem::take(&mut state.page.walk.scroll);
     let tab = state.chat_tabs.slot();
     let name = ("fleet-walk", &shown.project.path, shown.number, tab);
     let mut part = ui.new_child(UiBuilder::new().id_salt(name).max_rect(below));
@@ -402,12 +405,30 @@ pub(in crate::plugins::fleet) fn show(
     } else {
         PAD
     };
-    let margin = Margin {
+    let mut margin = Margin {
         left: sides as i8,
         right: sides as i8,
         top: TOP as i8,
         bottom: BOTTOM as i8,
     };
+    let mut top = None;
+    if let Some(number) = shown.number {
+        let mut head = part.new_child(UiBuilder::new().id_salt("head").max_rect(below));
+        head.spacing_mut().item_spacing = vec2(0.0, 0.0);
+        let row = egui::Frame::NONE
+            .inner_margin(margin)
+            .show(&mut head, |ui| {
+                ui.set_max_width(ui.available_width().min(WIDEST));
+                task::head(ui, &shown, number, &face, state)
+            });
+        top = row.inner;
+        // The task goes on under the row.
+        let bottom = row.response.rect.bottom() - BOTTOM + UNDER_HEAD;
+        part.advance_cursor_after_rect(below.with_max_y(bottom));
+        margin.top = 0;
+    }
+    let edge = part.cursor().top();
+    let down = std::mem::take(&mut state.page.walk.scroll);
     let mut act = None;
     let drawn = ScrollArea::vertical()
         .id_salt(name)
@@ -428,7 +449,12 @@ pub(in crate::plugins::fleet) fn show(
                 page.inner
             });
         });
+    if top_line(shown.number, drawn.state.offset.y) {
+        let line = theme::line(part.ctx(), look.tokens.border);
+        part.painter().hline(below.x_range(), edge, line);
+    }
     super::super::sizes::scrolled(&part, drawn);
+    act = top.or(act);
     // Its step is not in the frame any more.
     state.page.walk.menu_for = None;
     let time = ui.input(|i| i.time);
@@ -448,6 +474,11 @@ pub(in crate::plugins::fleet) fn show(
     }
 }
 
+/// A line under the row over a task, while a part of the task is behind it.
+fn top_line(number: Option<u32>, offset: f32) -> bool {
+    number.is_some() && offset > 0.5
+}
+
 /// The words of a project with no task list.
 fn nothing(state: &DeckUi) -> String {
     let folder = shown_chat(state).and_then(|chat| chat.folder);
@@ -464,6 +495,20 @@ fn mark(ui: &Ui, rect: Rect, stop: &Stop, face: &Face, walk: &mut WalkUi) {
     super::super::sizes::framed(ui, rect);
     if walk.arrives(stop) {
         ui.scroll_to_rect(rect.expand(8.0), None);
+    }
+    if face.keys {
+        super::buttons::ring(ui, rect, face.tokens);
+    }
+}
+
+/// The same for a stop in the row over a task. The row is always in view;
+/// what is scrolled is the task, to its beginning.
+fn mark_on_top(ui: &Ui, rect: Rect, stop: &Stop, face: &Face, walk: &mut WalkUi) {
+    if walk.at.as_ref() != Some(stop) {
+        return;
+    }
+    if walk.arrives(stop) {
+        walk.scroll = TO_THE_TOP;
     }
     if face.keys {
         super::buttons::ring(ui, rect, face.tokens);
