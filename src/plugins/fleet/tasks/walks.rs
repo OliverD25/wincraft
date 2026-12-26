@@ -32,6 +32,9 @@ pub enum Say {
     Open,
 }
 
+/// A task's body with the time of its file and the files it was marked with.
+type Kept = (SystemTime, Arc<Files>, Arc<Body>);
+
 /// The walks' part of `TasksUi`.
 #[derive(Default)]
 pub struct Walks {
@@ -45,7 +48,7 @@ pub struct Walks {
     seen: Option<SystemTime>,
     /// Goes up with each change here: what was read before it is old.
     changes: u64,
-    bodies: HashMap<(PathBuf, u32), (SystemTime, Arc<Files>, Arc<Body>)>,
+    bodies: HashMap<(PathBuf, u32), Kept>,
     work: Arc<Mutex<Work>>,
 }
 
