@@ -78,7 +78,7 @@ pub(in crate::plugins::fleet) fn body(
     state.tasks.tick(
         &roots,
         &look.settings.hidden,
-        look.settings.tasks_sort,
+        (look.settings.tasks_sort, look.settings.tasks_order),
         move || {
             ctx.request_repaint_of(super::super::window::viewport_id());
         },

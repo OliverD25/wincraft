@@ -28,6 +28,7 @@
 //! - `draw`, `draw_old`, `keys`: the tab; `draw_old` is the folded group
 //!   at the bottom and the hide buttons.
 //! - `sort`: the order of the projects and the "Sort:" button.
+//! - `order`: the order of the tasks inside a project.
 //! - `files`: the files of the project that a task names.
 //! - `open`: Open the file and Open the project's chat.
 //! - `steps`: one task's text as steps, options and text (pure).
@@ -44,6 +45,7 @@ pub mod files;
 pub mod hide;
 mod keys;
 pub(super) mod open;
+pub mod order;
 pub mod parse;
 pub mod progress;
 pub mod read;
@@ -65,6 +67,7 @@ use super::demo;
 pub(super) use draw::{hide_task, show};
 use hide::{Group, Hidden};
 pub(super) use keys::keys;
+use order::Order;
 use read::Project;
 use sort::Sort;
 
@@ -158,6 +161,9 @@ pub struct TasksUi {
     /// seen in it.
     pub sort: Sort,
     seen_sort: Sort,
+    /// How the tasks inside a project are ordered, in the same way.
+    pub order: Order,
+    seen_order: Order,
     /// The bottom group is unfolded.
     pub group_open: bool,
     /// The projects whose hidden tasks are listed.
@@ -179,12 +185,16 @@ impl TasksUi {
         &mut self,
         roots: &[String],
         hidden: &Hidden,
-        sort: Sort,
+        (sort, order): (Sort, Order),
         wake: impl Fn() + Send + 'static,
     ) {
         if self.seen_sort != sort {
             self.seen_sort = sort;
             self.sort = sort;
+        }
+        if self.seen_order != order {
+            self.seen_order = order;
+            self.order = order;
         }
         if self.seen != *hidden {
             self.seen = hidden.clone();
@@ -318,11 +328,13 @@ impl TasksUi {
             .listed()
             .into_iter()
             .map(|project| {
-                let (hidden, visible): (Vec<_>, Vec<_>) = project
+                let (mut hidden, mut visible): (Vec<_>, Vec<_>) = project
                     .tasks
                     .iter()
                     .cloned()
                     .partition(|task| self.hidden.is_task_hidden(&project.path, task));
+                self.order.apply(&mut visible, |task| task);
+                self.order.apply(&mut hidden, |task| task);
                 View {
                     group: self.hidden.group(project, now),
                     old: hide::is_old(project.chat.is_some(), project.modified, now),

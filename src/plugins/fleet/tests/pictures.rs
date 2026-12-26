@@ -454,6 +454,7 @@ fn page(mode: ThemeChoice) {
             hover: None,
             scroll: 0.0,
             follow: false,
+            keys: "Win+Alt+Z",
         };
         let look = Look {
             width: DEFAULT_WIDTH,

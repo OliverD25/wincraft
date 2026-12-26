@@ -199,6 +199,8 @@ pub(super) struct DeckUi {
     pub(super) keyboard_coming: Option<Instant>,
     /// The hotkey opened the window: select the row it should.
     select_on_open: bool,
+    /// Waits for you was asked for: its first chat gets the keys.
+    pub first_wait: bool,
     /// The window in front when the list last looked, once chats are in.
     pub(super) front_seen: Option<isize>,
     /// The row the window in front named when the list last looked.
@@ -308,13 +310,19 @@ impl PluginWindow for DeckWindow {
                 state.focus_wanted = !after_update;
                 state.no_keyboard = after_update;
             }
+            let waits = std::mem::take(&mut shared.waits_wanted);
+            if waits {
+                state.news.tab = super::news::Tab::Waits;
+                state.first_wait = true;
+                state.keyboard = true;
+            }
             if let Some(id) = shared.pick_wanted.take() {
                 state.selected = Some(Pick::Chat(id));
                 state.scroll_to_selected = true;
             }
             if let Some(before) = by_hotkey.filter(|_| !in_front) {
                 state.before = Some(before).filter(|hwnd| *hwnd != state.window);
-                state.select_on_open = true;
+                state.select_on_open = !waits;
                 state.keyboard = true;
                 state.keyboard_coming = Some(Instant::now());
             }

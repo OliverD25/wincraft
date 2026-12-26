@@ -21,6 +21,7 @@ use crate::core::claude_sessions;
 use crate::core::config::{self, PluginConfig};
 
 use super::hide::{self, Group, Hidden};
+use super::order::Order;
 use super::read::{self, Project};
 use super::sort::{self, Sort};
 use super::View;
@@ -47,7 +48,7 @@ impl Verb {
 }
 
 /// The chats and task lists read now, and what the user hid.
-pub(super) fn read_all() -> (Vec<Project>, Hidden, Sort) {
+pub(super) fn read_all() -> (Vec<Project>, Hidden, (Sort, Order)) {
     claude_sessions::read_now();
     let sessions = claude_sessions::sessions_where(|_| true);
     let settings = PluginConfig::load_in(&config::data_dir(), super::super::ID).settings;
@@ -64,13 +65,15 @@ pub(super) fn read_all() -> (Vec<Project>, Hidden, Sort) {
         text(hide::TASKS_KEY),
     );
     let projects = read::read(&sessions, &roots, &mut read::Cache::default());
-    (projects, hidden, Sort::read(&settings))
+    let orders = (Sort::read(&settings), Order::read(&settings));
+    (projects, hidden, orders)
 }
 
 /// Reads the chats and the task lists now and answers.
-pub fn list(project: Option<&str>, sort: Option<Sort>) -> Value {
+pub fn list(project: Option<&str>, (sort, order): (Option<Sort>, Option<Order>)) -> Value {
     let (projects, hidden, saved) = read_all();
-    answer(&projects, &hidden, project, sort.unwrap_or(saved))
+    let orders = (sort.unwrap_or(saved.0), order.unwrap_or(saved.1));
+    answer(&projects, &hidden, project, orders)
 }
 
 /// The project named by its folder name (any case) or its folder path.
@@ -190,8 +193,14 @@ pub(super) fn prepare(
 
 /// The reply for these projects, only the one named when `project` is
 /// set (its folder name, any case). The projects come in the order
-/// `sort` gives, with the old and hidden ones at the end, as on the tab.
-pub fn answer(projects: &[Project], hidden: &Hidden, project: Option<&str>, sort: Sort) -> Value {
+/// `sort` gives, with the old and hidden ones at the end, as on the tab;
+/// the tasks of each come in `order`.
+pub fn answer(
+    projects: &[Project],
+    hidden: &Hidden,
+    project: Option<&str>,
+    (sort, order): (Sort, Order),
+) -> Value {
     let now = SystemTime::now();
     let mut views: Vec<View> = projects
         .iter()
@@ -231,12 +240,15 @@ pub fn answer(projects: &[Project], hidden: &Hidden, project: Option<&str>, sort
             "ready": ready,
             "waiting": waiting,
             "sort": sort.word(),
-            "projects": chosen.iter().map(|p| project_json(p, hidden, now)).collect::<Vec<_>>(),
+            "order": order.word(),
+            "projects": chosen.iter().map(|p| project_json(p, hidden, order, now)).collect::<Vec<_>>(),
         }),
     )
 }
 
-fn project_json(project: &Project, hidden: &Hidden, now: SystemTime) -> Value {
+fn project_json(project: &Project, hidden: &Hidden, order: Order, now: SystemTime) -> Value {
+    let mut tasks: Vec<&super::parse::Task> = project.tasks.iter().collect();
+    order.apply(&mut tasks, |task| task);
     json!({
         "old": hide::is_old(project.chat.is_some(), project.modified, now),
         "hidden": hidden.group(project, now) == Group::Bottom { hidden: true },
@@ -247,7 +259,7 @@ fn project_json(project: &Project, hidden: &Hidden, now: SystemTime) -> Value {
         "file": project.file.display().to_string(),
         "ready": project.ready(),
         "waiting": project.waiting(),
-        "tasks": project.tasks.iter().map(|task| json!({
+        "tasks": tasks.iter().map(|task| json!({
             "number": task.number,
             "title": task.title,
             "kind": task.kind,

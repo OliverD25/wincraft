@@ -8,9 +8,11 @@ use egui::Event;
 use super::deck::{sample, Deck};
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::clock;
+use crate::core::traits::PluginWindow;
 use crate::plugins::fleet::answer::held::{held, Board, End, Handle};
 use crate::plugins::fleet::answer::IN_APP_BUTTON;
 use crate::plugins::fleet::news::Tab;
+use crate::plugins::fleet::window::DeckWindow;
 use crate::plugins::fleet::Settings;
 
 fn scratch(name: &str) -> PathBuf {
@@ -179,4 +181,40 @@ fn the_card_names_the_place_the_chat_runs_in() {
     assert_eq!(in_app(place(&held)), "Answer in the app");
     held.chat = Some("terminal/abc".into());
     assert_eq!(in_app(place(&held)), "Answer in the terminal");
+}
+
+#[test]
+fn the_cards_hotkey_shows_what_waits_with_its_first_chat_picked() {
+    let shared = std::sync::Arc::new(std::sync::Mutex::new(crate::plugins::fleet::Shared {
+        open: true,
+        by_hotkey: Some(5),
+        waits_wanted: true,
+        keep_open: true,
+        ..Default::default()
+    }));
+    let state = std::sync::Arc::new(std::sync::Mutex::new(Default::default()));
+    let mut window = DeckWindow::new(shared.clone(), std::sync::Arc::clone(&state));
+    window.open();
+    {
+        let state = state.lock().unwrap();
+        assert_eq!(state.news.tab, Tab::Waits);
+        assert!(state.first_wait && state.keyboard);
+    }
+    assert!(!shared.lock().unwrap().waits_wanted, "asked for once");
+
+    let mut deck = Deck::new(sample(), Settings::default());
+    deck.state.news.tab = Tab::Waits;
+    deck.state.selected = None;
+    deck.state.first_wait = true;
+    deck.settle();
+    let first = deck
+        .state
+        .waits
+        .lines
+        .first()
+        .expect("a chat waits")
+        .clone();
+    let picks = crate::plugins::fleet::keys::picks(&[first]);
+    assert_eq!(deck.state.selected.as_ref(), picks.first());
+    assert!(!deck.state.first_wait, "later the user moves freely");
 }

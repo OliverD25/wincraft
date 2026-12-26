@@ -266,6 +266,16 @@ fn all() -> Vec<SettingField> {
             ]),
         },
         SettingField {
+            key: tasks::order::KEY,
+            label: tasks::order::LABEL,
+            help: tasks::order::HELP,
+            kind: FieldKind::Choice(&[
+                tasks::order::AS_FILE,
+                tasks::order::OLDEST,
+                tasks::order::NEWEST,
+            ]),
+        },
+        SettingField {
             key: tasks::hide::PROJECTS_KEY,
             label: tasks::hide::PROJECTS_LABEL,
             help: tasks::hide::PROJECTS_HELP,

@@ -127,8 +127,8 @@ pub const VERBS: [Verb; 30] = [
     },
     Verb {
         name: "tasks.list",
-        usage: "wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>]",
-        summary: "The tasks that wait for you in each project's docs/my-tasks.md, ready and waiting, as Fleet's Tasks tab shows them, in the saved Sort order unless --sort says one. Only reads; runs in the terminal, WinCraft need not be running",
+        usage: "wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>] [--order <file|oldest|newest>]",
+        summary: "The tasks that wait for you in each project's docs/my-tasks.md, ready and waiting, as Fleet's Tasks tab shows them, in the saved Sort order unless --sort says one, and the tasks of each in the saved order unless --order says one. Only reads; runs in the terminal, WinCraft need not be running",
         risk: Risk::Low,
         changes: false,
     },

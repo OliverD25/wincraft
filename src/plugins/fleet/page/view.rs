@@ -285,10 +285,11 @@ fn tasks_of(chat: &Chat, tasks: &mut TasksUi, now: u64) -> Tasks {
 }
 
 /// The open tasks of a project without the hidden ones, ready first, each
-/// in the file's order.
+/// in the chosen order.
 pub fn rows(project: &Project, tasks: &mut TasksUi, now: u64) -> Vec<Task> {
     let shown = |task: &&tasks::parse::Task| !tasks.hidden.is_task_hidden(&project.path, task);
-    let shown: Vec<&tasks::parse::Task> = project.tasks.iter().filter(shown).collect();
+    let mut shown: Vec<&tasks::parse::Task> = project.tasks.iter().filter(shown).collect();
+    tasks.order.apply(&mut shown, |task| task);
     let row = |task: &tasks::parse::Task| {
         let (title, minutes) = tasks::parse::title_and_minutes(&task.title);
         let body = tasks.body(project, task.number);

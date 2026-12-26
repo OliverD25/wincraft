@@ -6,6 +6,7 @@ use egui::{pos2, vec2, Rect, Sense, StrokeKind, Ui};
 use crate::core::theme;
 
 use super::super::super::scale::Tips;
+use super::super::super::tasks::order::{self, Order};
 use super::super::super::tasks::progress;
 use super::super::super::tasks::steps::Body;
 use super::super::buttons::{self, Button, Kind};
@@ -50,7 +51,10 @@ pub(super) fn show(ui: &mut Ui, shown: &Shown, face: &Face, state: &mut DeckUi) 
         small(ui, page_words::NO_TASKS, face.tokens);
         return act;
     }
-    small(ui, &page_words::split(&shown.rows), face.tokens);
+    if order(ui, shown, state.tasks.order, face) {
+        act = Some(Act::Order);
+    }
+    let walk = &mut state.page.walk;
     if let Some(next) = next {
         ui.add_space(14.0);
         if card(ui, &next, face, walk) {
@@ -77,6 +81,29 @@ pub(super) fn show(ui: &mut Ui, shown: &Shown, face: &Face, state: &mut DeckUi) 
         }
     }
     act
+}
+
+/// How many tasks are ready and wait, and at the right the button with
+/// their order; whether it was clicked.
+fn order(ui: &mut Ui, shown: &Shown, now: Order, face: &Face) -> bool {
+    let words = page_words::split(&shown.rows);
+    if shown.rows.len() < 2 {
+        small(ui, &words, face.tokens);
+        return false;
+    }
+    let button = Button::small(now.label(), order::SWITCH_KEY);
+    let wide = button.size(ui.painter()).x;
+    let size = vec2(ui.available_width(), buttons::SMALL_HEIGHT);
+    let line = ui.allocate_exact_size(size, Sense::hover()).0;
+    let painter = ui.painter().clone();
+    let font = theme::regular(lines::SMALL);
+    let room = line.width() - wide - GAP;
+    let words = lines::cut(&painter, &words, font, face.tokens.text_secondary, room);
+    let y = line.center().y - words.size().y / 2.0;
+    select::text(&painter, pos2(line.left(), y), words);
+    let at = pos2(line.right() - wide, line.top());
+    let button = button.put(ui, at, ui.id().with("fleet-order"), face.tokens);
+    button.tip(now.explain()).clicked()
 }
 
 fn to_continue(shown: &Shown, face: &Face, state: &mut DeckUi) -> Option<Continue> {

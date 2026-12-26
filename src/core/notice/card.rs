@@ -34,6 +34,8 @@ pub struct Card {
     pub button: &'static str,
     /// Words at the bottom left that do something of their own.
     pub link: Option<String>,
+    /// The keys that do what the button does, left of it.
+    pub keys: Option<String>,
 }
 
 /// The part of the card a click was on.
@@ -274,8 +276,21 @@ pub fn render(card: &Card, scale: f32, tokens: &Tokens, hover: bool) -> (Canvas,
         (button.x + px(BUTTON_PAD)).round() as i32,
         (button.y + (button.h - label_h as f32) / 2.0).round() as i32,
     ));
+    let mut free = button.x - px(8.0);
+    if let Some(keys) = card.keys.as_deref() {
+        let (w, h) = fonts.measure(keys, SMALL);
+        free -= w as f32;
+        runs.push(fonts.run(
+            keys,
+            SMALL,
+            tokens.text_secondary,
+            free.round() as i32,
+            (button.y + (button.h - h as f32) / 2.0).round() as i32,
+        ));
+        free -= px(12.0);
+    }
     let link = card.link.as_deref().map(|words| {
-        let room = (button.x - px(8.0) - left).max(px(40.0)).round() as i32;
+        let room = (free - left).max(px(40.0)).round() as i32;
         let words = fonts.fit(words, SMALL, room);
         let (w, h) = fonts.measure(&words, SMALL);
         let at_y = button.y + (button.h - h as f32) / 2.0;

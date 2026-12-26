@@ -298,12 +298,14 @@ fn the_command_opens_the_newest_wait_which_then_shows_no_card() {
 #[test]
 fn the_card_has_the_design_words_and_draws_its_marks() {
     let asks = &waiting(&[chat("a", Mark::AsksYou, LATER, None)])[0];
-    let made = card(asks, 2);
+    let made = card(asks, 2, "Win+Alt+Z");
+    assert_eq!(made.keys.as_deref(), Some("Win+Alt+Z"));
     assert_eq!(made.app, "WinCraft Chats");
     assert_eq!(made.button, "Open");
     assert_eq!(made.title, "Chat a asks you");
     assert_eq!(made.link.as_deref(), Some("2 more chats need you"));
-    assert_eq!(card(asks, 0).link, None);
+    assert_eq!(card(asks, 0, "").link, None);
+    assert_eq!(card(asks, 0, "").keys, None, "no hotkey set");
     let tokens = Tokens::of(ThemeName::ALL[0], true);
     for paint in [asks_mark as MarkFn, approval_mark as MarkFn] {
         let mut canvas = Canvas::new(28, 28);

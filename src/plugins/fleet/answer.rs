@@ -44,8 +44,9 @@ pub const COMMAND: &str = "Fleet: Answer on the card";
 pub const ACTION: u32 = 6;
 pub const COMMAND_ID: u32 = 7;
 
-/// The hotkey that gives the card the keyboard. `Win+Alt+U` was "Free" in
-/// `wincraft.exe --hotkey-verdict` on 2026-12-15.
+/// The hotkey that gives the card the keyboard: three keys for one hand.
+/// The user's choice on 2026-12-26; before, it was `Win+Alt+U`. "Free" in
+/// `wincraft.exe --hotkey-verdict` on that day.
 pub fn hotkey() -> HotkeyAction {
     HotkeyAction {
         id: ACTION,
@@ -53,7 +54,7 @@ pub fn hotkey() -> HotkeyAction {
         label: COMMAND,
         default: Hotkey {
             modifiers: MOD_NOREPEAT | MOD_WIN | MOD_ALT,
-            vk: u32::from(b'U'),
+            vk: u32::from(b'Z'),
         },
     }
 }
@@ -64,7 +65,7 @@ pub fn command() -> PaletteCommand {
         name: "answer-on-card",
         risk: Risk::Medium,
         label: COMMAND,
-        hint: "The keyboard goes to the question or approval on the card",
+        hint: "The keyboard goes to the card. With no card: what waits for you",
         words: "answer question approval reply keyboard card",
         confirm: "",
         list: false,

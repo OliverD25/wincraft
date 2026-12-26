@@ -239,6 +239,25 @@ fn tasks_list_takes_a_sort_word() {
 }
 
 #[test]
+fn tasks_list_takes_an_order_of_tasks() {
+    use crate::plugins::fleet::tasks::order::Order;
+    let order_of = |words: &[&str]| match parse(&args(words)).unwrap().unwrap().cli {
+        Cli::Tasks { order, .. } => order,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(order_of(&["tasks", "list"]), None);
+    let newest = ["tasks", "list", "--order", "newest", "--sort", "name"];
+    assert_eq!(order_of(&newest), Some(Order::Newest));
+    assert_eq!(
+        order_of(&["tasks", "list", "--order=oldest"]),
+        Some(Order::Oldest)
+    );
+    assert!(parse(&args(&["tasks", "list", "--order", "name"]))
+        .unwrap()
+        .is_err());
+}
+
+#[test]
 fn setting_find_sends_all_the_words_and_needs_at_least_one() {
     let request = door(&["setting", "find", "dark", "mode", "--json"]);
     assert_eq!(request.action, "setting.find");

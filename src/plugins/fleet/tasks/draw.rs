@@ -80,7 +80,8 @@ pub(in crate::plugins::fleet) fn show(
         tasks.group_open,
     );
     state.tasks.picks = picks(&views, &shown);
-    sort::row(ui, tokens, &mut state.tasks.sort, to_host);
+    let orders = (&mut state.tasks.sort, &mut state.tasks.order);
+    sort::row(ui, tokens, orders, to_host);
     let mut act = None;
     let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)

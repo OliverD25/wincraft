@@ -11,7 +11,7 @@ use super::super::super::tasks::progress::{self, Stand};
 use super::super::super::tasks::read::Project;
 use super::super::super::tasks::steps::Body;
 use super::super::super::tasks::walks::Say;
-use super::super::super::tasks::{files, hide_task, open};
+use super::super::super::tasks::{files, hide_task, open, sort};
 use super::super::super::window::DeckUi;
 use super::super::shown_chat;
 use super::pieces::To;
@@ -25,6 +25,8 @@ pub(super) enum Act {
     /// The next task, or the one before.
     Next(bool),
     Read,
+    /// The next order of the tasks.
+    Order,
     Check,
     File,
     Chat,
@@ -73,6 +75,13 @@ pub(super) fn perform(
             return;
         }
         Act::Read => return state.tasks.read_now(),
+        Act::Order => {
+            state.tasks.order = state.tasks.order.next();
+            sort::save_order(state.tasks.order, to_host);
+            // The task the keys are on may be far away now.
+            walk.drawn = None;
+            return;
+        }
         Act::Check => {
             if copy(state, super::words::COMMAND) {
                 chat(state, Some(project), to_host);

@@ -129,6 +129,9 @@ fn press(ui: &Ui, state: &mut DeckUi, shown: &Shown) -> Option<Act> {
             }
         }
     }
+    if shown.number.is_none() && shown.rows.len() > 1 && fresh(ui, Key::S) {
+        return Some(Act::Order);
+    }
     if fresh(ui, Key::R) {
         return remark(state, shown).map(Act::Remark);
     }

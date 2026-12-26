@@ -29,7 +29,6 @@ const HUSH_MS: u64 = 15_000;
 /// One notch of the mouse wheel, and how far it scrolls the card.
 const WHEEL_DELTA: f32 = 120.0;
 const WHEEL_PX: f32 = 48.0;
-pub(in crate::plugins::fleet) const NO_CARD: &str = "Fleet: no question waits on the card.";
 
 /// The chat's name and its key, when an agent lists it; a terminal chat is
 /// named by its folder.
@@ -205,7 +204,7 @@ impl Fleet {
             .collect()
     }
 
-    fn view<'a>(&mut self, held: &'a Held) -> View<'a> {
+    fn view<'a>(&mut self, held: &'a Held, keys: &'a str) -> View<'a> {
         // Another question, or the next step of one, starts at the top.
         let step = (held.id.clone(), held.step());
         if self.notice.answer_step.as_ref() != Some(&step) {
@@ -219,6 +218,7 @@ impl Fleet {
             hover: self.notice.answer_hover,
             scroll: self.notice.answer_scroll,
             follow: std::mem::take(&mut self.notice.answer_follow),
+            keys,
         }
     }
 
@@ -242,7 +242,8 @@ impl Fleet {
         let Some(target) = self.notice.listener.as_ref().map(Listener::hwnd) else {
             return;
         };
-        let view = self.view(held);
+        let keys = self.notice.keys.clone();
+        let view = self.view(held, &keys);
         let look = self.card_look();
         self.notice.answer =
             AnswerWindow::show(&view, look, &instance::name(&ANSWER_CLASS), target);
@@ -254,7 +255,8 @@ impl Fleet {
     }
 
     fn redraw_answer(&mut self, held: &Held) {
-        let view = self.view(held);
+        let keys = self.notice.keys.clone();
+        let view = self.view(held, &keys);
         if let Some(card) = self.notice.answer.as_mut() {
             card.redraw(&view);
         }
@@ -449,11 +451,12 @@ impl Fleet {
         }
     }
 
-    /// The hotkey and palette command "Fleet: Answer on the card".
+    /// The hotkey and palette command "Fleet: Answer on the card". With no
+    /// question on the card it goes on to whatever else waits.
     pub(in crate::plugins::fleet) fn answer_on_card(&mut self) {
         self.answer_look();
         if self.notice.answer.is_none() {
-            host::notify(app().list_name, &app().list_words(NO_CARD));
+            self.take_plain();
             return;
         }
         self.take_keyboard();

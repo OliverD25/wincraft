@@ -133,6 +133,13 @@ pub struct View<'a> {
     pub scroll: f32,
     /// Scroll so the part the keys are on shows (after a key).
     pub follow: bool,
+    /// The hotkey that gives the card the keyboard; empty for none.
+    pub keys: &'a str,
+}
+
+/// What the card says until it has the keyboard.
+pub fn take_line(keys: &str) -> String {
+    format!("{keys}: answer with the keyboard")
 }
 
 /// The keys line while the card has the keyboard.
@@ -460,6 +467,9 @@ fn footer(pen: &mut Pen, view: &View) {
     let tokens = pen.tokens;
     if view.keyboard {
         pen.para(&keys_line(view.held), SMALL, tokens.text_secondary, 2);
+        pen.y += pen.px(4.0);
+    } else if !view.keys.is_empty() {
+        pen.para(&take_line(view.keys), SMALL, tokens.text_secondary, 1);
         pen.y += pen.px(4.0);
     }
     let place = super::place(view.held);

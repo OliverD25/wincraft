@@ -19,6 +19,7 @@ use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as Favorites
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
 use crate::plugins::fleet::tasks::cli_steps as task_steps;
+use crate::plugins::fleet::tasks::order::Order;
 use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
@@ -61,6 +62,8 @@ pub enum Cli {
         project: Option<String>,
         /// `tasks list --sort`: None takes the saved setting.
         sort: Option<Sort>,
+        /// `tasks list --order`, in the same way.
+        order: Option<Order>,
         number: Option<u32>,
         dry_run: bool,
         actor: String,
@@ -112,6 +115,16 @@ fn sort_word(word: &str) -> Result<Sort, Usage> {
     })
 }
 
+fn order_word(word: &str) -> Result<Order, Usage> {
+    Order::from_word(word).ok_or_else(|| {
+        let words: Vec<&str> = Order::ALL.iter().map(|order| order.word()).collect();
+        usage(
+            &format!("\"{word}\" is not an order of tasks"),
+            &format!("wincraft tasks list --order <{}>", words.join("|")),
+        )
+    })
+}
+
 fn unknown_command(words: &[String]) -> Usage {
     usage(
         &format!("unknown command \"{}\"", words.join(" ")),
@@ -130,6 +143,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut goal = None;
     let mut project = None;
     let mut sort = None;
+    let mut order = None;
     let mut say = None;
     let mut words: Vec<String> = Vec::new();
     let mut rest = args.iter();
@@ -180,6 +194,14 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             other if other.starts_with("--sort=") => {
                 sort = Some(sort_word(&other["--sort=".len()..])?)
             }
+            "--order" => {
+                order = Some(order_word(
+                    rest.next().map(String::as_str).unwrap_or_default(),
+                )?)
+            }
+            other if other.starts_with("--order=") => {
+                order = Some(order_word(&other["--order=".len()..])?)
+            }
             other if other.starts_with("--") => {
                 return Err(usage(&format!("unknown flag {other}"), "wincraft help"))
             }
@@ -198,7 +220,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             .join(" ");
         Cli::Help((!topic.is_empty()).then_some(topic))
     } else {
-        door_or_describe(&words, word, dry_run, goal, project, sort, say)?
+        door_or_describe(&words, word, dry_run, goal, project, (sort, order), say)?
     };
     Ok(Parsed { cli, json })
 }
@@ -209,7 +231,7 @@ fn door_or_describe(
     dry_run: bool,
     goal: Option<String>,
     project: Option<String>,
-    sort: Option<Sort>,
+    (sort, order): (Option<Sort>, Option<Order>),
     say: Option<Say>,
 ) -> Result<Cli, Usage> {
     let request = |action: &str, target: Option<String>, value: Option<Value>| {
@@ -284,6 +306,7 @@ fn door_or_describe(
                     named
                 },
                 sort,
+                order,
                 number,
                 dry_run,
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
@@ -454,6 +477,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             project,
             number,
             sort: _,
+            order: _,
             dry_run,
             actor,
         } => answer(
@@ -466,8 +490,13 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             ),
             as_json,
         ),
-        Cli::Tasks { project, sort, .. } => {
-            let reply = crate::plugins::fleet::tasks::cli::list(project.as_deref(), sort);
+        Cli::Tasks {
+            project,
+            sort,
+            order,
+            ..
+        } => {
+            let reply = crate::plugins::fleet::tasks::cli::list(project.as_deref(), (sort, order));
             if as_json || reply["ok"] != json!(true) {
                 answer(&reply, as_json)
             } else {

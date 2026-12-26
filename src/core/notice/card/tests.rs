@@ -13,6 +13,7 @@ fn card(detail: Option<&str>, link: Option<&str>) -> Card {
         detail: detail.map(str::to_string),
         button: "Open",
         link: link.map(str::to_string),
+        keys: Some("Win+Alt+Shift+Z".to_string()),
     }
 }
 

@@ -174,3 +174,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | claude-deck | a blue line goes round the window while it stays on top | 0b9e5fc9 | open
 - 2026-12-26 | core | a window that WinCraft keeps on top has a blue line round it that follows the window | 0b9e5fc9 | open
 - 2026-12-26 | claude-deck | Fleet gives back what Windows held for every chat, link or file it opened | b777cd75 | open
+- 2026-12-26 | claude-deck | tasks go from old to new or from new to old with one click or the key S, on the Tasks page and the Tasks tab | HASH | open
+- 2026-12-26 | claude-deck | Win+Alt+Z goes to the card of a chat that needs you, from any program; the card shows the keys, and with no card Fleet opens on Waits for you | HASH | open

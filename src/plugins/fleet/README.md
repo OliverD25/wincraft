@@ -778,9 +778,11 @@ below), with either setting.
   WinCraft cannot tell (the main window titled "Claude") lets every held
   question go.
 - The same controls unfold under the chat's row in **Waits for you**.
-- `Win+Alt+U` (**WinCraft Chats: Answer on the card**) gives the card the
+- `Win+Alt+Z` (**WinCraft Chats: Answer on the card**; both cards show the
+  keys) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
-  sends, a letter starts **Other**, `Esc` gives the keyboard back.
+  sends, a letter starts **Other**, `Esc` gives the keyboard back. With the
+  small card it opens the chat; with no card it opens **Waits for you**.
 - No hold, and the chat asks in the app at once as before: when the
   chat's window, or a Claude app window that may show it, is in front
   (the app greys a held question out, so it could not be answered
@@ -858,8 +860,12 @@ key.
   first), **Most ready tasks**, **Recently changed list**, **Oldest task
   first** (by the Added date) or **Name A-Z**. Each item in the menu says
   what it does. The old and hidden group stays at the bottom. The choice
-  is the setting **Sort tasks by**.
-- Agents: `wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>]` gives the same as JSON,
+  is the setting **Sort tasks by**. The same menu has the order of the
+  tasks inside a project: **As in the file** (default), **Oldest first** or
+  **Newest first** (by the Added date, then the number; ready tasks stay on
+  top). The button at the top of the Tasks page (`S`) changes it too; the
+  setting is **Order of the tasks**.
+- Agents: `wincraft tasks list [--project <name>] [--sort <latest-chat|ready|changed|oldest|name>] [--order <file|oldest|newest>]` gives the same as JSON,
   with `old`, `hidden` and `hidden_tasks` per project and `hidden` per
   task; it still lists everything. `wincraft tasks hide <project>
   [<number>] [--dry-run]` and `wincraft tasks show <project> [<number>]

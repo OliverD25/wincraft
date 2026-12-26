@@ -305,6 +305,12 @@ pub fn keys(
     if state.news.tab == super::news::Tab::Waits {
         // "Recently handled" comes after the server chats that wait.
         super::handled::last(&mut picks, &state.waits.order);
+        // A server's chat is known only once it was drawn.
+        if let Some(first) = picks.first().filter(|_| state.first_wait) {
+            state.selected = Some(first.clone());
+            state.scroll_to_selected = true;
+            state.first_wait = false;
+        }
     }
     let by_digit = pressed
         .digit

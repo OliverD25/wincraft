@@ -8,9 +8,11 @@ use egui::{vec2, Event, Key, Modifiers, Pos2};
 use super::deck::Deck;
 use super::screen::{Painted, Screen};
 use crate::core::config::ThemeChoice;
+use crate::core::ui_bridge::HostRequest;
 use crate::plugins::fleet::measure::script::button;
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::tasks::files;
+use crate::plugins::fleet::tasks::order;
 use crate::plugins::fleet::tasks::parse;
 use crate::plugins::fleet::tasks::progress::Walk;
 use crate::plugins::fleet::window::Pick;
@@ -98,6 +100,54 @@ fn type_words(deck: &mut Deck, words: &str) {
 fn clip(deck: &Deck) -> Vec<&str> {
     let clip = deck.state.page.walk.clip.iter();
     clip.map(String::as_str).collect()
+}
+
+#[test]
+fn the_tasks_turn_round_with_a_click_or_a_key_and_next_follows() {
+    /// The numbers of the tasks at the right, top to bottom.
+    fn numbers(painted: &Painted) -> Vec<u32> {
+        let rows = painted.rects.iter().filter(|(_, rect)| rect.left() > 361.0);
+        let mut rows: Vec<_> = rows
+            .filter_map(|(text, rect)| Some((text.split_once(". ")?.0.parse().ok()?, rect.top())))
+            .collect();
+        rows.sort_by(|a, b| a.1.total_cmp(&b.1));
+        rows.into_iter().map(|(number, _)| number).collect()
+    }
+    let mut deck = on_tasks();
+    let painted = deck.settle();
+    let file = numbers(&painted);
+    assert_eq!(file.len(), 8, "{:?}", painted.texts);
+    let ready = deck.state.tasks.listed();
+    let ready = ready.iter().find(|p| p.path == path()).expect("it").ready();
+    let by_age = |down: bool| {
+        let mut parts = [file[..ready].to_vec(), file[ready..].to_vec()];
+        for part in &mut parts {
+            part.sort_unstable();
+            if down {
+                part.reverse();
+            }
+        }
+        parts.concat()
+    };
+    let painted = click(&mut deck, order::AS_FILE);
+    assert!(shows_right(&painted, order::OLDEST));
+    assert_eq!(numbers(&painted), by_age(false));
+    deck.key(Key::S);
+    let painted = deck.settle();
+    assert!(shows_right(&painted, order::NEWEST));
+    assert_eq!(numbers(&painted), by_age(true));
+    let sent = deck.requests();
+    let saved = sent.iter().filter_map(|request| match request {
+        HostRequest::SetSetting { key, value, .. } if key == order::KEY => value.as_str(),
+        _ => None,
+    });
+    assert_eq!(saved.collect::<Vec<_>>(), [order::OLDEST, order::NEWEST]);
+
+    let [first, second] = [by_age(true)[0], by_age(true)[1]];
+    click(&mut deck, &format!("{first}. "));
+    assert_eq!(deck.state.page.walk.open.get(&path()), Some(&first));
+    deck.key(Key::N);
+    assert_eq!(deck.state.page.walk.open.get(&path()), Some(&second));
 }
 
 #[test]

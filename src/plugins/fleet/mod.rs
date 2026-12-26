@@ -253,6 +253,8 @@ pub struct Settings {
     pub hidden: tasks::hide::Hidden,
     /// How the Tasks tab orders its projects.
     pub tasks_sort: tasks::sort::Sort,
+    /// How the tasks inside a project are ordered.
+    pub tasks_order: tasks::order::Order,
     /// The favorite chats in their order.
     pub favorites: Vec<String>,
     /// The Claude app's projects show in the list.
@@ -296,6 +298,7 @@ impl Default for Settings {
             task_folders: Vec::new(),
             hidden: tasks::hide::Hidden::default(),
             tasks_sort: tasks::sort::Sort::default(),
+            tasks_order: tasks::order::Order::default(),
             favorites: Vec::new(),
             projects: false,
         }
@@ -392,6 +395,7 @@ impl Settings {
                 text(tasks::hide::TASKS_KEY),
             ),
             tasks_sort: tasks::sort::Sort::read(settings),
+            tasks_order: tasks::order::Order::read(settings),
             favorites: favorites::read(settings),
             projects: flag(projects::KEY, defaults.projects),
         }
@@ -418,6 +422,8 @@ pub struct Shared {
     pub picked: Option<(String, String)>,
     /// The next `open` picks this chat (the card's "more" words).
     pub pick_wanted: Option<String>,
+    /// The next `open` shows Waits for you with its first chat picked.
+    pub waits_wanted: bool,
     /// The next `open` brings the window back after an update.
     pub after_update: bool,
     /// The window asks whether to copy from WinCraft (`copy`).
@@ -622,6 +628,7 @@ impl WinCraftPlugin for Fleet {
         defaults[RIGHT_KEY] = Value::Bool(true);
         defaults[projects::KEY] = Value::Bool(false);
         defaults[ONE_LINE_KEY] = Value::Bool(false);
+        defaults[tasks::order::KEY] = Value::from(tasks::order::AS_FILE);
         defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
         defaults[sizes::LIST_KEY] = Value::from(sizes::LIST_START);
         defaults[sizes::PAGE_KEY] = Value::from(sizes::PAGE_START);
@@ -802,6 +809,7 @@ impl WinCraftPlugin for Fleet {
                 .unwrap_or_default()
         };
         token_mark::set_keys(&text(ACTION_TOKEN_MARK), &text(ACTION_TOKEN_COUNTS));
+        self.notice.keys = text(answer::ACTION);
     }
 
     fn on_windows_message(&mut self, msg: u32, wparam: usize, _lparam: isize) {

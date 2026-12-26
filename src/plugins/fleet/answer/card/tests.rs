@@ -29,6 +29,7 @@ fn view(held: &Held) -> View<'_> {
         hover: None,
         scroll: 0.0,
         follow: false,
+        keys: "",
     }
 }
 
@@ -324,4 +325,68 @@ fn the_width_is_cut_to_the_work_area() {
     let cut = wide.within(1000, 1.0);
     assert!(cut.width < 1000 && cut.width > 700, "{cut:?}");
     assert_eq!(Look::default().within(3840, 1.0), Look::default());
+}
+
+#[test]
+fn the_card_names_the_keys_until_it_has_the_keyboard() {
+    let tokens = Tokens::of(ThemeName::ALL[0], false);
+    let held = question_held(false, 1);
+    let height = |keys: &str, keyboard: bool| {
+        let view = View {
+            keys,
+            keyboard,
+            ..view(&held)
+        };
+        render(&view, 1.0, base_look(), &tokens, None).0.height
+    };
+    let bare = height("", false);
+    assert!(height("Win+Alt+Z", false) > bare, "a line names the keys");
+    assert_eq!(height("Win+Alt+Z", true), height("", true));
+    assert_eq!(
+        take_line("Win+Alt+Z"),
+        "Win+Alt+Z: answer with the keyboard"
+    );
+}
+
+/// Both cards to look at: `cargo test card_pictures -- --ignored`, into
+/// `target/shots/card`.
+#[test]
+#[ignore]
+fn card_pictures() {
+    use crate::core::notice::card as plain;
+    use crate::plugins::fleet::tests::canvas::save_card;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots/card");
+    for dark in [false, true] {
+        let mode = if dark { "dark" } else { "light" };
+        let tokens = Tokens::of(ThemeName::Classic, dark);
+        let held = question_held(false, 1);
+        let look = Look {
+            width: DEFAULT_WIDTH,
+            text: DEFAULT_TEXT,
+        };
+        for keyboard in [false, true] {
+            let view = View {
+                keys: "Win+Alt+Z",
+                keyboard,
+                ..view(&held)
+            };
+            let image = render(&view, 1.75, look, &tokens, None).0.into_image();
+            let name = format!("answer-{keyboard}-{mode}.png");
+            save_card(&folder.join(name), &image, tokens.window_bg);
+        }
+        for more in [None, Some("2 more chats need you".to_string())] {
+            let card = plain::Card {
+                app: "Fleet",
+                mark: None,
+                title: "Shop website asks you".to_string(),
+                detail: Some("Which colour should the button have?".to_string()),
+                button: "Open",
+                keys: Some("Win+Alt+Z".to_string()),
+                link: more,
+            };
+            let name = format!("plain-{}-{mode}.png", card.link.is_some());
+            let image = plain::render(&card, 1.75, &tokens, false).0.into_image();
+            save_card(&folder.join(name), &image, tokens.window_bg);
+        }
+    }
 }

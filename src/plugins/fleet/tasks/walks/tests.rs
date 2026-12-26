@@ -3,7 +3,6 @@ use std::time::{Duration, Instant};
 use super::super::hide::Hidden;
 use super::super::parse;
 use super::super::progress::{counts, current, stand};
-use super::super::sort::Sort;
 use super::*;
 
 const LIST: &str = "### 1. First\r\n\r\n- [x] 1. Set up\r\n- [ ] 2. Open\r\n- [ ] 3. Look\r\n\
@@ -36,7 +35,7 @@ fn on_disk(name: &str) -> (TasksUi, Project, PathBuf) {
 }
 
 fn frame(ui: &mut TasksUi) {
-    ui.tick(&[], &Hidden::default(), Sort::default(), || {});
+    ui.tick(&[], &Hidden::default(), Default::default(), || {});
 }
 
 /// Frames until the writing thread is through.

@@ -367,8 +367,8 @@ pub(super) fn approval_mark(canvas: &mut Canvas, square: Area, tokens: &Tokens) 
     );
 }
 
-/// The card for a wait, with this many others waiting.
-pub fn card(wait: &Waiting, others: usize) -> Card {
+/// The card for a wait, with this many others waiting. `keys` open it.
+pub fn card(wait: &Waiting, others: usize, keys: &str) -> Card {
     Card {
         app: app().list_name,
         mark: Some(if wait.approval {
@@ -380,6 +380,7 @@ pub fn card(wait: &Waiting, others: usize) -> Card {
         detail: wait.text.clone(),
         button: "Open",
         link: more_text(others),
+        keys: Some(keys.to_string()).filter(|keys| !keys.is_empty()),
     }
 }
 

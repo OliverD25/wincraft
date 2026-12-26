@@ -4,7 +4,9 @@
 use std::sync::Mutex;
 
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, KillTimer, SetTimer, WM_TIMER,
+};
 
 use crate::core::agents::engine;
 use crate::core::app::{app, Name};
@@ -24,7 +26,7 @@ use super::super::select::waits;
 use super::super::servers;
 use super::super::window::{self, DeckUi};
 use super::super::{may_activate, Fleet};
-use super::{card, collect, run_command, unanswered, Look, Rules, Step, Waiting, Way};
+use super::{card, collect, run_command, unanswered, Look, Rules, Step, Waiting, Way, NONE_WAITS};
 
 const TIMER_ID: usize = 0xC1A0_DEC4;
 pub(super) const POST_ID: usize = 0xC1A0_DEC4;
@@ -54,6 +56,8 @@ pub(in crate::plugins::fleet) struct NoticeSide {
     /// The answer card has the keyboard, and the window that had it.
     pub(super) keyboard: bool,
     pub(super) keyboard_before: isize,
+    /// The keys of "Answer on the card", as both cards name them.
+    pub(in crate::plugins::fleet) keys: String,
     /// Chats answered from the card: no plain card for them until this
     /// time, while their mark clears.
     pub(super) hushed: Vec<(String, u64)>,
@@ -242,8 +246,11 @@ impl Fleet {
         let Some(target) = self.notice.listener.as_ref().map(Listener::hwnd) else {
             return;
         };
-        self.notice.card =
-            CardNotice::show(card(wait, others), &instance::name(&CARD_CLASS), target);
+        self.notice.card = CardNotice::show(
+            card(wait, others, &self.notice.keys),
+            &instance::name(&CARD_CLASS),
+            target,
+        );
         log::info!("Fleet: card for \"{}\" ({others} more)", wait.title);
     }
 
@@ -291,6 +298,32 @@ impl Fleet {
             | Heard::Focus(_)
             | Heard::Wheel(_) => {}
         }
+    }
+
+    /// The hotkey of the cards while no question is held: opens the chat on
+    /// the plain card, else shows what waits, else says that nothing does.
+    pub(super) fn take_plain(&mut self) {
+        let shown = self.notice.rules.shown().cloned();
+        if let Some(wait) = shown.filter(|_| self.notice.card.is_some()) {
+            self.close_card();
+            open(&wait);
+            return;
+        }
+        let waits = match self.home.state.lock() {
+            Ok(state) => !waiting_now(&state).is_empty(),
+            Err(_) => false,
+        };
+        if !waits {
+            host::notify(app().list_name, &app().list_words(NONE_WAITS));
+            return;
+        }
+        let before = unsafe { GetForegroundWindow() } as isize;
+        if let Ok(mut shared) = self.shared.lock() {
+            shared.by_hotkey = Some(before);
+            shared.waits_wanted = true;
+            shared.keep_open = true;
+        }
+        self.open();
     }
 
     /// Opens Fleet with this chat picked.
