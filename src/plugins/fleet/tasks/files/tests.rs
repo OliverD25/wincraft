@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::windows::process::CommandExt;
 
 use super::super::parse;
 use super::*;
@@ -103,4 +104,37 @@ fn only_codes_like_a_path_are_looked_for_and_only_those_there_count() {
     );
     let there: Vec<String> = there(&named, &list, &repo).into_iter().collect();
     assert_eq!(there, ["README.md", "clips/a.mp4"]);
+}
+
+/// A chat's folder with no repository of its own: `docs` in it is a link to
+/// the `docs` of the repository one folder deeper.
+#[test]
+fn files_beside_a_linked_docs_folder_are_found_in_the_repository_it_leads_to() {
+    let (place, repo, _) = place("linked");
+    let outer = place.0.join("outer");
+    fs::create_dir_all(&outer).unwrap();
+    let link = outer.join("docs");
+    let mklink = std::process::Command::new("cmd")
+        .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
+        .args(["/c", "mklink", "/J"])
+        .args([&link, &repo.join("docs")])
+        .output()
+        .unwrap();
+    assert!(mklink.status.success(), "{mklink:?}");
+    let list = link.join("my-tasks.md");
+
+    let code = by_code(&list, &outer, "clips/a.mp4").expect("a code").0;
+    assert!(code.ends_with("p/clips/a.mp4"), "{code:?}");
+    assert!(!code.to_string_lossy().starts_with(r"\\?"), "{code:?}");
+    assert!(by_code(&list, &outer, "_io/sheet.pdf").is_some());
+    assert!(by_code(&list, &outer, "clips/none.mp4").is_none());
+    for url in ["../clips/a%20b.mp4", "../README.md", "plan.md"] {
+        let found = by_link(&list, &outer, url).expect(url).0;
+        assert!(found.is_file(), "{found:?}");
+    }
+    let named = Files::from(["clips/a.mp4".to_string(), "clips/none.mp4".to_string()]);
+    let there: Vec<String> = there(&named, &list, &outer).into_iter().collect();
+    assert_eq!(there, ["clips/a.mp4"]);
+    // The link first, so that taking the folder away leaves its target alone.
+    fs::remove_dir(&link).unwrap();
 }
