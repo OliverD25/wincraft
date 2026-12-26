@@ -29,6 +29,8 @@ const LONGEST_SETTLE: Duration = Duration::from_secs(30);
 /// How long a phase waits for the tool to read the memory.
 const HOLD: Duration = Duration::from_millis(800);
 const REOPENED: usize = 10;
+/// As many as the right part can hold: everything after is measured with them.
+const TABS: usize = 20;
 const KEYS: usize = 50;
 const CLICKS: usize = 30;
 const WHEELS: usize = 20;
@@ -249,6 +251,7 @@ impl Run<'_> {
             self.open("window.again");
             std::thread::sleep(Duration::from_millis(200));
         }
+        self.open_tabs();
         for at in 0..KEYS {
             let key = if there(at) {
                 Key::ArrowDown
@@ -258,10 +261,41 @@ impl Run<'_> {
             self.key("key.down", (key, Modifiers::NONE), Effect::Picked);
         }
         self.clicks();
+        self.round_the_tabs();
         self.typing();
         self.scroll("scroll.list", pos2(200.0, 500.0));
         self.tabs_and_pages();
         self.changes();
+    }
+
+    /// Gives the first chats of the list a tab each, and goes back to the top.
+    fn open_tabs(&mut self) {
+        // A row may be the name of a group, which has no tab.
+        for _ in 0..3 * TABS {
+            if self.open_now() == TABS {
+                break;
+            }
+            self.quietly(press(Key::ArrowDown, Modifiers::NONE));
+            self.quietly(release(Key::ArrowDown));
+            self.quietly(press(Key::T, Modifiers::NONE));
+            self.quietly(release(Key::T));
+        }
+        self.quietly(press(Key::Home, Modifiers::NONE));
+        self.quietly(release(Key::Home));
+        self.write(&json!({"fact": "tabs", "open": self.open_now()}));
+    }
+
+    fn open_now(&self) -> usize {
+        let state = self.meter.state.lock();
+        state.map_or(0, |state| state.chat_tabs.row.count())
+    }
+
+    /// Ctrl+Tab: the other tab shows when Ctrl is let go.
+    fn round_the_tabs(&mut self) {
+        for _ in 0..WHEELS {
+            self.quietly(press(Key::Tab, CTRL));
+            self.measured("key.open-tab", release(Key::Tab), Effect::Picked);
+        }
     }
 
     /// The rows in view: the name of a chat and the middle of it.

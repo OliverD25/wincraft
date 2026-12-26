@@ -402,11 +402,14 @@ $numbers = @($numbers | Sort-Object { $names.IndexOf($_.name) })
 
 $busy += @(Get-Busy | Where-Object { $_ -notin $busy })
 $window = $all | Where-Object { $_.fact -eq 'window' } | Select-Object -Last 1
+$tabs = $all | Where-Object { $_.fact -eq 'tabs' } | Select-Object -Last 1
+if ($tabs) { Write-Host "measured with $($tabs.open) open tabs" }
 $system = Get-CimInstance Win32_OperatingSystem
 $result = [ordered]@{
     measured = (Get-Date).ToString('yyyy-MM-dd HH:mm')
     exe = [ordered]@{ version = (Get-Item $Exe).VersionInfo.ProductVersion; sha256 = Get-Sha256 $Exe }
     chats = $size[0]
+    tabs = $tabs.open
     reliable = -not $busy -and -not $failed
     busy = @($busy)
     window = [ordered]@{ width = $window.width; height = $window.height; scale = $window.scale; on_screen = [bool]$OnScreen }

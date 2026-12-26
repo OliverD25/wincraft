@@ -8,6 +8,7 @@
     { "name": "key.down", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "click.chat", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "key.tab", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "key.open-tab", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds. Since 2026-12-26 all of it is measured with twenty open tabs" },
     { "name": "key.page", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "key.search", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "scroll.list", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },

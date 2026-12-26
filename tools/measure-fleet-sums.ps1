@@ -11,6 +11,7 @@ $measureWords = [ordered]@{
     'key.down'           = 'Down or Up in the list'
     'click.chat'         = 'A click picks a chat'
     'key.tab'            = 'Another tab at the top'
+    'key.open-tab'       = 'Ctrl+Tab to another open chat'
     'key.page'           = 'Another page at the right'
     'key.search'         = 'A letter in the search box'
     'scroll.list'        = 'The wheel over the list'
