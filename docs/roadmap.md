@@ -4,7 +4,7 @@ Project: WinCraft
 Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
 Notion card: none
 Board: none
-Updated: 2026-12-24
+Updated: 2026-12-26
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -114,6 +114,24 @@ Done when:
 - ✅ the switch brings WinCraft's list back with everything that was in it (met 2026-12-23: tools/two-apps-test.ps1, steps "list on" and "killed, list on", with the real programs; src/core/host/tests/list_off.rs)
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
+
+## Stage D14: Tabs for chats
+
+Status: planned (added and planned 2026-12-26 on the creator's click, after a Q&A; the drawing was approved the same day)
+Size: S
+Goal: the creator keeps several chats open in Fleet and goes between them with Ctrl+Tab, as in VS Code.
+Scope:
+- a row of tabs over the right part, one tab for each chat
+- a preview tab for a pick, so the row does not fill by itself
+- Ctrl+Tab with the tab used last first, Ctrl+W and Ctrl+Shift+T
+- the tabs are back after a restart
+- a frame round Fleet and round any window that WinCraft keeps on top
+Done when:
+- the creator works with three or more tabs and goes between them with the keyboard alone
+- after a restart of Fleet the kept tabs are back in the same order
+- twenty tabs stay inside the limits of tools/fleet-limits.json
+- the creator sees at a glance which window is always on top
+Links: plan [roadmap/stage-D14-chat-tabs.md](roadmap/stage-D14-chat-tabs.md), design [design.png](../design/fleet/chat-tabs/design.png)
 
 ## Stage D7: Your own plugins
 
