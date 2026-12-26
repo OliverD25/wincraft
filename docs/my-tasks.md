@@ -10,6 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [131](#t131) | Try the tabs, update both apps, then the right-click menu and four small things | test | about 15 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
@@ -21,16 +22,15 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Waits for |
 |---|---|---|
-| [131](#t131) | Update both apps once, then try the tabs, the right-click menu and four small things | WinCraft 0.39.0 and Fleet 0.21.0, in about an hour |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
 
 <a id="t131"></a>
-### 131. Try the tabs for chats, update both apps, then try five small things (about 14 minutes)
+### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
 
-- **State:** Wait: deploy WinCraft 0.39.0 and Fleet 0.21.0. Checked 2026-12-26: they are being released; this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **State:** Ready to test. Checked 2026-12-26: WinCraft 0.39.0 and Fleet 0.21.0 are public; this PC has WinCraft 0.38.0 and Fleet 0.20.1.
 - **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
@@ -77,17 +77,19 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Part F. A right-click on a file**
 
 - [ ] 12. Right-click the name `target/practice-film.mp4` in this step and click **Open the containing folder**.
-  **You see:** File Explorer opens the folder, and the film is marked in it.
+  **You see:** File Explorer opens the folder, and the film is selected in it.
 - [ ] 13. Right-click `target/practice-film.mp4` in this step and pick KMPlayer under **Open with**.
   **You see:** KMPlayer plays a short test picture with a tone, 8 seconds.
 - [ ] 14. Right-click `target/practice-film.mp4` in this step and click **Add an app to this list…**. Pick the program file of your film editor.
   **You see:** the film opens in your editor.
 - [ ] 15. Right-click `target/practice-film.mp4` in this step once more. Then press `Esc`.
   **You see:** your editor is the first app under **Open with**. A normal click on a film still opens your player.
+- [ ] 16. Right-click `target/practice-film.mp4` in this step and click **Choose another app…**. Pick any app and open the film once.
+  **You see:** Windows' own window with a list of apps, then the film in the app you picked. Your default player did not change.
 
 **Report:** "131 done", or the step that looked wrong and what you saw.
 
-**Done when:** all 15 steps look right.
+**Done when:** all 16 steps look right.
 
 <details><summary>Background</summary>
 
@@ -284,7 +286,7 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test, after step 4 of task 131. Checked 2026-12-26: this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **State:** Ready to test, after step 4 of task 131. Checked 2026-12-26: this PC has WinCraft 0.38.0 and Fleet 0.20.1.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
