@@ -541,3 +541,9 @@ Version `1798202037-bbe2` of the artifact:
 Version `1798279602-b277` of the artifact:
 - `Fleet.dc.html`: new part 28g, a file or folder named in a task step is a link, and its box has the button
   "Open". Drawn after the app's own test pictures.
+
+## 2026-12-26 (Open on the main monitor)
+
+Version `1798290249-be26` of the artifact:
+- `WinCraft Handout.dc.html`: a new row "Open on the main monitor" under "Palette hotkey" in
+  4.2 + 4.3 Settings · General. Edited in the artifact; this folder has no copy of that page.
