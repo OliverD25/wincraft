@@ -3,13 +3,14 @@
 Updated: 2026-12-26. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 131
+Next number: 132
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [131](#t131) | Update both apps, then try the tabs, `Win+Alt+Z`, the task order and the blue line | test | about 10 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
@@ -25,6 +26,66 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
+
+<a id="t131"></a>
+### 131. Try the tabs for chats, update both apps, then try three small things (about 10 minutes)
+
+- **State:** Ready to test. Checked 2026-12-26: WinCraft 0.38.0 and Fleet 0.20.1 are public; this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **You do:** open three tabs in Fleet, update both apps in one go, then try three more new things.
+- **Next:** Part A, step 1
+- **Kind:** test · **Added:** 2026-12-26 (PC)
+
+**Steps**
+
+**Part A. Tabs for chats, with the keyboard alone**
+
+- [ ] 1. Press `Win+Alt+X`. Move to a chat with the arrow keys and press `T`. Do this for three chats.
+  **You see:** three tabs over the right part of Fleet, one for each chat.
+- [ ] 2. Hold `Ctrl` and press `Tab` a few times. Then let go of `Ctrl`.
+  **You see:** the list "Open tabs, last used first". Letting go opens the marked chat.
+- [ ] 3. Press `Ctrl+W`, then `Ctrl+Shift+T`.
+  **You see:** the tab closes, then it comes back.
+
+**Part B. The update**
+
+- [ ] 4. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
+  **You see:** one notice, "Updated: WinCraft 0.38.0, Fleet 0.20.1". Not two notices.
+- [ ] 5. Look at Fleet after the update.
+  **You see:** your three tabs are back, and the list of chats is there at once.
+
+**Part C. Win+Alt+Z goes to the question**
+
+- [ ] 6. Copy this line, send it in any chat of the Claude app, then click into another program at once: `Test: ask me 2 short questions in one AskUserQuestion call: color and size.`
+  **You see:** after some seconds Fleet's card, with the line "Win+Alt+Z: answer with the keyboard".
+- [ ] 7. Press `Win+Alt+Z`. Pick an answer with a number key and press `Enter`. Do the same for the second question.
+  **You see:** Claude gets both answers, and you did not touch the mouse.
+- [ ] 8. When no card shows, press `Win+Alt+Z` again.
+  **You see:** Fleet opens on **Waits for you**. If no chat waits, a message says "no chat needs you now".
+
+**Part D. The order of the tasks**
+
+- [ ] 9. In Fleet click a WinCraft chat and press `Ctrl+2`. If one task is open, press `Esc` to see all tasks. Press `S` three times.
+  **You see:** the button at the right goes to **Oldest first**, then **Newest first**, then **As in the file**, and the tasks change their order.
+
+**Part E. The blue line of a window that stays on top**
+
+- [ ] 10. In Fleet press `Ctrl+T`. Press it again to switch it off.
+  **You see:** a blue line round Fleet's window, then no blue line.
+- [ ] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
+  **You see:** a blue line round that window. You can tell at a glance which window stays on top.
+
+**Report:** "131 done", or the step that looked wrong and what you saw.
+
+**Done when:** all 11 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** two points of roadmap stage D14 'Tabs for chats' need your own try: three or more tabs with the keyboard alone, and seeing at a glance which window is on top.
+- **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
+- **Known, do not report:** WinCraft's own notices still stand at the bottom centre. They move to the bottom right with WinCraft's next version.
+- **Not in this version:** the right-click menu for a file in a step (**Open with**, **Open the containing folder**). It is being built.
+
+</details>
 
 <a id="t128"></a>
 ### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
@@ -212,7 +273,7 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test, best after WinCraft 0.38.0 and Fleet 0.20.1 are public. Checked 2026-12-26: this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **State:** Ready to test, after step 4 of task 131. Checked 2026-12-26: this PC has WinCraft 0.37.0 and Fleet 0.20.0.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
