@@ -3,7 +3,7 @@
 use egui::{pos2, vec2, Atom, Button, Color32, Id, Rect, Response, TextureHandle, Ui};
 
 use super::super::menu_keys;
-use super::{App, Kind};
+use super::{App, Kind, MOST};
 use crate::core::theme::Tokens;
 use crate::ui::widgets::text;
 
@@ -18,6 +18,18 @@ pub const COPY_PATH: &str = "Copy the path";
 const ICON: f32 = 16.0;
 /// A longer name of an app is cut: the menu must fit a narrow window.
 const LONGEST: usize = 40;
+
+/// The height of one row, and of everything else in the menu together.
+const ROW: f32 = 46.0;
+const REST: f32 = 360.0;
+/// Even the lowest window shows this many apps.
+const FEWEST: usize = 2;
+
+/// How many apps the menu shows in a window this high. The ones the user
+/// picked stand first, and "Choose another app" has the rest.
+pub fn fit(height: f32) -> usize {
+    (((height - REST) / ROW) as usize).clamp(FEWEST, MOST)
+}
 
 /// What the user picked.
 #[derive(Clone, Debug, PartialEq, Eq)]

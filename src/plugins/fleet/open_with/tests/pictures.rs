@@ -17,6 +17,8 @@ fn open_with_pictures() {
         ("film", dark, wide, "clips/first.mp4"),
         ("film", light, wide, "clips/first.mp4"),
         ("film", dark, [420.0, 800.0], "clips/first.mp4"),
+        ("many", dark, [1463.0, 1598.0], "clips/first.mp4"),
+        ("low", dark, [1100.0, 560.0], "clips/first.mp4"),
         ("looking", light, wide, "clips/first.mp4"),
         ("through", dark, wide, "clips/first.mp4"),
         ("script", dark, wide, "tools/go.ps1"),
@@ -41,6 +43,9 @@ fn open_with_pictures() {
         }
         if scene == "film" {
             deck.state.open_with.put("mp4", film_apps());
+        }
+        if matches!(scene, "many" | "low") {
+            deck.state.open_with.put("mp4", many_apps());
         }
         let painted = deck.settle();
         let mut all = painted.rects.iter().rev();

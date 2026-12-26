@@ -51,6 +51,11 @@ fn film_apps() -> Vec<Found> {
     apps
 }
 
+fn many_apps() -> Vec<Found> {
+    let one = |n: usize| found(&format!("Player {n}"), [90, 110, 150]);
+    (1..=super::MOST).map(one).collect()
+}
+
 const STEP: &str = "- [ ] 1. Cut `clips/first.mp4` and read [the plan](plan.md).\n  \
     You see: [the page](https://example.com/a).\n\
     - [ ] 2. Run `tools/go.ps1`, then look into `clips/`.\n";

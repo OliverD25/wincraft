@@ -12,6 +12,7 @@ use windows_sys::Win32::Foundation::{HWND, POINT};
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY};
 use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWLP_USERDATA};
 
+use super::corner;
 use crate::core::app;
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::layered::{Layered, Run};
@@ -315,14 +316,16 @@ pub fn render(card: &Card, scale: f32, tokens: &Tokens, hover: bool) -> (Canvas,
     )
 }
 
-/// Where a card `size` big goes: at the bottom right of `work`, `EDGE`
-/// logical pixels from its edges; the picture's shadow room is outside.
+/// How far a picture stands from the edges of the work area, and how wide
+/// its shadow room is: the card itself is `EDGE` logical pixels away.
+pub fn edges(scale: f32) -> (i32, i32) {
+    let whole = |points: f32| (points * scale).round() as i32;
+    (whole(EDGE - look::SHADOW), whole(look::SHADOW))
+}
+
+/// Where a card `size` big goes: at the bottom right of `work`.
 pub fn place(work: [i32; 4], size: (i32, i32), scale: f32) -> POINT {
-    let inset = ((EDGE - look::SHADOW) * scale).round() as i32;
-    POINT {
-        x: work[2] - size.0 - inset,
-        y: work[3] - size.1 - inset,
-    }
+    corner::place(work, size, edges(scale), &[], None)
 }
 
 /// The card on screen; dropping it takes it away.
@@ -345,7 +348,8 @@ impl CardNotice {
         let (work, scale) = taskbar_badges::work_area(monitor)?;
         let tokens = theme::current_tokens();
         let (canvas, parts) = render(&card, scale, &tokens, false);
-        let at = place(work, (canvas.width, canvas.height), scale);
+        let size = (canvas.width, canvas.height);
+        let at = corner::place(work, size, edges(scale), &corner::others(), None);
         let window = Layered::create_with(class_name, super::notice_proc)
             .map_err(|reason| log::warn!("the {} card could not be made: {reason}", card.app))
             .ok()?;
@@ -353,6 +357,7 @@ impl CardNotice {
         if !window.present(&canvas.into_image(), at) {
             return None;
         }
+        corner::mark(window.hwnd());
         window.show();
         Some(Self {
             window,
@@ -383,6 +388,7 @@ impl CardNotice {
 
 impl Drop for CardNotice {
     fn drop(&mut self) {
+        corner::unmark(self.window.hwnd());
         self.window.destroy();
     }
 }

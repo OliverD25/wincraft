@@ -48,14 +48,16 @@ fn merged(chosen: &[&str], offered: &[&str]) -> Vec<String> {
 }
 
 #[test]
-fn the_users_apps_come_first_none_twice_and_at_most_six() {
+fn the_users_apps_come_first_none_twice_and_not_too_many() {
     assert_eq!(merged(&["C"], &["A", "B", "C"]), ["C", "A", "B"]);
     assert_eq!(merged(&["Own", "B"], &["A", "B"]), ["Own", "B", "A"]);
     assert_eq!(merged(&["Gone", "A"], &["A"]), ["A"], "it was removed");
     assert_eq!(merged(&[], &["A", "a", "B", "A"]), ["A", "B"]);
-    let many = merged(&["Own"], &["A", "B", "C", "D", "E", "F", "G"]);
+    let letters: Vec<String> = (0..MOST).map(|n| format!("App {n}")).collect();
+    let letters: Vec<&str> = letters.iter().map(String::as_str).collect();
+    let many = merged(&["Own"], &letters);
     assert_eq!(many.len(), MOST);
-    assert_eq!(many[..2], ["Own", "A"]);
+    assert_eq!(many[..2], ["Own", "App 0"]);
 
     // An update of a Store app moved its program.
     let before = App {
@@ -106,10 +108,12 @@ fn an_app_is_remembered_for_its_file_type() {
     store::remember(&path, "txt", &app("Notes"));
     assert_eq!(names("mp4"), ["a", "B"], "the last one first, none twice");
     assert_eq!(names("txt"), ["Notes"]);
-    for name in ["C", "D", "E", "F", "G", "H"] {
+    let many: Vec<String> = (0..MOST).map(|n| format!("App {n}")).collect();
+    for name in &many {
         store::remember(&path, "mp4", &app(name));
     }
-    assert_eq!(names("mp4"), ["H", "G", "F", "E", "D", "C"]);
+    let newest: Vec<String> = many.into_iter().rev().collect();
+    assert_eq!(names("mp4"), newest, "the oldest ones are gone");
     std::fs::write(&path, "{broken").unwrap();
     assert!(names("mp4").is_empty());
     let _ = std::fs::remove_file(&path);

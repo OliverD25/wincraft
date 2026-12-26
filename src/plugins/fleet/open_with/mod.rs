@@ -35,8 +35,9 @@ use apps::Found;
 pub use kind::Kind;
 pub use menu::Pick;
 
-/// The menu shows at most this many apps.
-pub const MOST: usize = 6;
+/// The menu shows at most this many apps; a low window shows fewer
+/// (`menu::fit`).
+pub const MOST: usize = 12;
 /// Windows did not answer: the next menu asks again.
 const ASK_AGAIN: Duration = Duration::from_secs(10);
 
@@ -153,6 +154,8 @@ impl OpenWith {
         };
         let names: Option<Vec<App>> =
             apps.map(|apps| apps.iter().map(|(app, _)| app.clone()).collect());
+        let fit = menu::fit(ui.ctx().content_rect().height());
+        let names = names.map(|names: Vec<App>| names.into_iter().take(fit).collect::<Vec<App>>());
         let rows = menu::rows(&open.target.kind, names.as_deref());
         let icon = |app: &App| {
             let (_, icon) = apps?.iter().find(|(one, _)| one == app)?;

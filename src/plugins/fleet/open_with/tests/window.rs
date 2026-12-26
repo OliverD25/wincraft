@@ -232,3 +232,23 @@ fn with_tabs_over_the_page_the_key_is_for_the_file() {
     let painted = deck.settle();
     assert!(painted.has("Close all"), "the list names no file");
 }
+
+#[test]
+fn the_menu_with_many_apps_fits_the_window() {
+    for (size, shown) in [([1463.0, 1598.0], 12), ([1100.0, 560.0], 4)] {
+        let (mut deck, _folder) = on_task("many", ThemeChoice::Dark, size);
+        deck.settle();
+        walk::open(&mut deck.state, "C:\\code\\weather-api".as_ref(), 2);
+        deck.state.open_with.put("mp4", many_apps());
+        let boxed = at(&deck.settle(), "clips/first.mp4");
+        deck.right_click(boxed);
+        let painted = deck.settle();
+        let apps = painted.texts.iter().filter(|t| t.starts_with("Player "));
+        assert_eq!(apps.count(), shown, "in a window of {size:?}");
+        let menu = [CONTAINING, OTHER, COPY_PATH].map(|words| at(&painted, words).y);
+        assert!(
+            menu.iter().all(|y| *y > 12.0 && *y < size[1] - 12.0),
+            "{size:?}: {menu:?}"
+        );
+    }
+}
