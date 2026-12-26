@@ -3,17 +3,17 @@
 Updated: 2026-12-26. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 131
+Next number: 132
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [129](#t129) | Open files from a step in Fleet 0.19.0 (step 2) | test | about 2 min |
+| [131](#t131) | Update both apps, then try the tabs, `Win+Alt+Z`, the task order and the blue line | test | about 10 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
-| [125](#t125) | Update WinCraft to 0.37.0 with **Update all**, then clear a picked option (step 5) | test | about 4 min |
+| [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
@@ -27,37 +27,63 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
-<a id="t129"></a>
-### 129. Update Fleet to 0.19.0, then open files from a step (about 3 minutes)
+<a id="t131"></a>
+### 131. Try the tabs for chats, update both apps, then try three small things (about 10 minutes)
 
-- **State:** Ready to test. Checked 2026-12-26: this PC has Fleet 0.19.0, so step 1 is done.
-- **You do:** open a folder, a text and a film from the steps below.
-- **Next:** step 2
+- **State:** Ready to test. Checked 2026-12-26: WinCraft 0.38.0 and Fleet 0.20.1 are public; this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **You do:** open three tabs in Fleet, update both apps in one go, then try three more new things.
+- **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
 
 **Steps**
 
-- [x] 1. Fleet is updated to 0.19.0 (2026-12-26; the file has the public checksum).
-- [ ] 2. In Fleet press `Ctrl+2` and open this task 129.
-  **You see:** in the next steps the file names are underlined.
-- [ ] 3. Click the name `docs/screenshots` in this step.
-  **You see:** File Explorer opens this folder.
-- [ ] 4. Go back to Fleet. Click **Open** in the frame, beside `docs/roadmap.md`.
-  **You see:** VS Code opens the roadmap.
-- [ ] 5. Go back to Fleet and press `O`. This step names `target/practice-film.mp4`.
-  **You see:** your film player plays a short test picture with a tone, 8 seconds.
-- [ ] 6. After this, leave Fleet running for about a day. Hiding its window is fine.
-  **You see:** nothing special. An agent records Fleet's memory in this time.
+**Part A. Tabs for chats, with the keyboard alone**
 
-**Report:** "129 done", or which step looked wrong.
+- [ ] 1. Press `Win+Alt+X`. Move to a chat with the arrow keys and press `T`. Do this for three chats.
+  **You see:** three tabs over the right part of Fleet, one for each chat.
+- [ ] 2. Hold `Ctrl` and press `Tab` a few times. Then let go of `Ctrl`.
+  **You see:** the list "Open tabs, last used first". Letting go opens the marked chat.
+- [ ] 3. Press `Ctrl+W`, then `Ctrl+Shift+T`.
+  **You see:** the tab closes, then it comes back.
 
-**Done when:** steps 1 to 5 look right.
+**Part B. The update**
+
+- [ ] 4. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
+  **You see:** one notice, "Updated: WinCraft 0.38.0, Fleet 0.20.1". Not two notices.
+- [ ] 5. Look at Fleet after the update.
+  **You see:** your three tabs are back, and the list of chats is there at once.
+
+**Part C. Win+Alt+Z goes to the question**
+
+- [ ] 6. Copy this line, send it in any chat of the Claude app, then click into another program at once: `Test: ask me 2 short questions in one AskUserQuestion call: color and size.`
+  **You see:** after some seconds Fleet's card, with the line "Win+Alt+Z: answer with the keyboard".
+- [ ] 7. Press `Win+Alt+Z`. Pick an answer with a number key and press `Enter`. Do the same for the second question.
+  **You see:** Claude gets both answers, and you did not touch the mouse.
+- [ ] 8. When no card shows, press `Win+Alt+Z` again.
+  **You see:** Fleet opens on **Waits for you**. If no chat waits, a message says "no chat needs you now".
+
+**Part D. The order of the tasks**
+
+- [ ] 9. In Fleet click a WinCraft chat and press `Ctrl+2`. If one task is open, press `Esc` to see all tasks. Press `S` three times.
+  **You see:** the button at the right goes to **Oldest first**, then **Newest first**, then **As in the file**, and the tasks change their order.
+
+**Part E. The blue line of a window that stays on top**
+
+- [ ] 10. In Fleet press `Ctrl+T`. Press it again to switch it off.
+  **You see:** a blue line round Fleet's window, then no blue line.
+- [ ] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
+  **You see:** a blue line round that window. You can tell at a glance which window stays on top.
+
+**Report:** "131 done", or the step that looked wrong and what you saw.
+
+**Done when:** all 11 steps look right.
 
 <details><summary>Background</summary>
 
-- **Why:** a step named a film, and you could only copy its path and search for it. Nobody has tried this with a real film in the real window yet.
-- **Why step 6:** goal plan G1 'Fleet is fast and stays fast' needs one day on which Fleet's memory does not grow. The day on 0.18.2 failed, and 0.19.0 has the fix.
-- **After the test:** an agent deletes the practice film.
+- **Why:** two points of roadmap stage D14 'Tabs for chats' need your own try: three or more tabs with the keyboard alone, and seeing at a glance which window is on top.
+- **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
+- **Known, do not report:** WinCraft's own notices still stand at the bottom centre. They move to the bottom right with WinCraft's next version.
+- **Not in this version:** the right-click menu for a file in a step (**Open with**, **Open the containing folder**). It is being built.
 
 </details>
 
@@ -247,17 +273,17 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-26: this PC has WinCraft 0.36.0 and Fleet 0.19.0; WinCraft 0.37.0 is public.
-- **You do:** update WinCraft to 0.37.0 with **Update all** (Fleet is new already), then clear a picked option in Fleet.
-- **Next:** step 5
+- **State:** Ready to test, after step 4 of task 131. Checked 2026-12-26: this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **You do:** run **Update all** once more, then clear a picked option in Fleet.
+- **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
-- [ ] 5. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: WinCraft restarts, and a notice says "Updated: WinCraft 0.37.0. Fleet is up to date."
-- [ ] 6. Do the same once more. You see: a notice, "WinCraft and Fleet are up to date (0.37.0 and 0.19.0)".
+- [x] 5. The update ran on 2026-12-26 18:25: one step brought WinCraft 0.37.0 and Fleet 0.20.0 (both logs).
+- [ ] 6. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: a notice, "WinCraft and Fleet are up to date", with both version numbers. If a newer version is out, it installs that first; then do this step once more.
 - [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
 - [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
 
@@ -281,7 +307,7 @@ wrong.
 <a id="t130"></a>
 ### 130. See the palette open on the main monitor (about 1 minute)
 
-- **State:** Ready to test, after step 5 of task 125. Checked 2026-12-26: WinCraft 0.37.0 is public; this PC still runs 0.36.0.
+- **State:** Ready to test. Checked 2026-12-26: this PC has WinCraft 0.37.0, and an agent turned the switch on at 18:26.
 - **You do:** check one switch, then open the palette with the mouse on the other monitor.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
