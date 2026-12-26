@@ -5,6 +5,7 @@ use crate::core::claude_app::prompt::{self, Place};
 use crate::core::clipboard;
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::super::chat_tabs;
 use super::super::super::keep;
 use super::super::super::open_app::{self, OpenWay};
 use super::super::super::tasks::progress::{self, Stand};
@@ -199,6 +200,7 @@ pub(super) fn perform(
             }
         }
         Act::Choose(name) => {
+            chat_tabs::worked(state);
             state.tasks.choose(path, number, &name, now);
             let walk = state.tasks.walk(path, number);
             let picked = walk.is_some_and(|walk| walk.choice.is_some());
@@ -218,6 +220,7 @@ pub(super) fn perform(
 }
 
 fn say(state: &mut DeckUi, shown: &Shown, number: u32, step: String, say: Say, now: u64) {
+    chat_tabs::worked(state);
     state.tasks.say(&shown.project, number, &step, say, now);
     let walk = &mut state.page.walk;
     walk.ticked = Some(step);

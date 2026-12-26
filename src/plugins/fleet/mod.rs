@@ -11,6 +11,7 @@ mod again;
 mod answer;
 mod brand;
 mod by_agent;
+mod chat_tabs;
 mod codex_link;
 mod context;
 mod copy;
@@ -86,6 +87,8 @@ mod window;
 mod window_sign;
 
 use std::sync::{Arc, Mutex};
+
+pub use chat_tabs::door as tabs_door;
 
 use deck_engine::list::{arrange, cold, emit, listed};
 

@@ -261,7 +261,7 @@ fn a_project_with_no_goal_has_a_flag_at_the_pages_name() {
         deck.state.page.page = Page::Stats;
         let painted = deck.settle();
         let mut names = painted.rects.iter();
-        let name = names.find(|(text, rect)| text == "Roadmap" && rect.top() < 120.0);
+        let name = names.find(|(text, rect)| text == "Roadmap" && rect.top() < 150.0);
         let place = name.expect("the name").1.center();
         let tip = deck.rest(place, 12);
         (painted.shapes, tip)

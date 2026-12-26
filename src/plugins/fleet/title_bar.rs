@@ -9,6 +9,7 @@
 
 use egui::{pos2, vec2, Rect, Ui};
 
+use super::chat_tabs;
 use super::find;
 use super::header::{self, Click};
 use super::model::Mark;
@@ -56,6 +57,7 @@ pub(super) fn show(
 ) -> (Option<Click>, Rect) {
     state.sizes.agree(look.settings);
     tab_keys::frame(ui, state);
+    chat_tabs::keys::frame(ui, state);
     let height = |state: &DeckUi| {
         with_tabs(ui, full.width(), look, state).unwrap_or(header::HEIGHT) + full.top()
     };

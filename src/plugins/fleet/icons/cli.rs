@@ -207,6 +207,11 @@ pub(in crate::plugins::fleet) fn connect(state: &Arc<Mutex<DeckUi>>) {
     }
 }
 
+/// The state of Fleet's window, while the tool is on.
+pub(in crate::plugins::fleet) fn live() -> Option<Arc<Mutex<DeckUi>>> {
+    LIVE.lock().ok().and_then(|live| live.as_ref()?.upgrade())
+}
+
 /// Fleet is off: the door changes the file.
 pub(in crate::plugins::fleet) fn disconnect() {
     if let Ok(mut live) = LIVE.lock() {
@@ -214,7 +219,7 @@ pub(in crate::plugins::fleet) fn disconnect() {
     }
 }
 
-fn known_from_sessions() -> Vec<Known> {
+pub(in crate::plugins::fleet) fn known_from_sessions() -> Vec<Known> {
     engine()
         .find(|_| true, now_ms())
         .into_iter()
@@ -228,8 +233,7 @@ fn known_from_sessions() -> Vec<Known> {
 /// Runs `work` on the list as Fleet has it, and writes it when
 /// `change` says so. None when the list cannot be written.
 fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> Option<R> {
-    let live = LIVE.lock().ok().and_then(|live| live.as_ref()?.upgrade());
-    if let Some(state) = live {
+    if let Some(state) = live() {
         let mut state = state.lock().ok()?;
         if state.written.is_some() {
             let known: Vec<Known> = state

@@ -129,6 +129,15 @@ pub struct WalkUi {
     pub links: Vec<String>,
 }
 
+/// Where the user is on the page, for a tab that does not show: the project
+/// with its open task, the step the keys are on, and a note that was begun.
+pub(in crate::plugins::fleet) struct Place {
+    of: (PathBuf, Option<u32>),
+    at: Option<Stop>,
+    drawn: Option<Stop>,
+    note: Option<Note>,
+}
+
 /// What the page shows: a project with its tasks, one of them open or not.
 struct Shown {
     project: Project,
@@ -169,6 +178,50 @@ impl WalkUi {
         self.from_tab = None;
     }
 
+    /// Notes in `place` where the user is now.
+    pub fn note_place(&self, place: &mut Option<Place>) {
+        let Some(of) = &self.seen else {
+            return;
+        };
+        let known = place.as_ref();
+        if known.is_some_and(|p| p.of == *of && p.at == self.at && p.drawn == self.drawn) {
+            return;
+        }
+        *place = Some(Place {
+            of: of.clone(),
+            at: self.at.clone(),
+            drawn: self.drawn.clone(),
+            note: None,
+        });
+    }
+
+    /// The tab of `place` goes: its note goes along.
+    pub fn take_note(&mut self, place: &mut Place) {
+        if self.seen.as_ref() == Some(&place.of) {
+            place.note = self.note.take();
+        }
+    }
+
+    /// Another tab shows: the page is where its user left it, or starts
+    /// afresh.
+    pub fn put(&mut self, place: Option<&mut Place>) {
+        self.leave_task();
+        self.at = None;
+        self.seen = None;
+        let Some(place) = place else {
+            return;
+        };
+        let (project, number) = &place.of;
+        match number {
+            Some(number) => self.open.insert(project.clone(), *number),
+            None => self.open.remove(project),
+        };
+        self.at = place.at.clone();
+        self.drawn = place.drawn.clone();
+        self.note = place.note.take();
+        self.seen = Some(place.of.clone());
+    }
+
     /// Starts afresh when another project or task shows.
     fn settle(&mut self, shown: &Shown) {
         let now = (shown.project.path.clone(), shown.number);
@@ -182,6 +235,11 @@ impl WalkUi {
             _ => None,
         };
         self.seen = Some(now);
+        self.leave_task();
+    }
+
+    /// Forgets what is only about the task that showed.
+    fn leave_task(&mut self) {
         self.drawn = None;
         self.note = None;
         self.why = false;
@@ -324,7 +382,8 @@ pub(in crate::plugins::fleet) fn show(
         reading: state.tasks.reading(),
     };
     let down = std::mem::take(&mut state.page.walk.scroll);
-    let name = ("fleet-walk", &shown.project.path, shown.number);
+    let tab = state.chat_tabs.slot();
+    let name = ("fleet-walk", &shown.project.path, shown.number, tab);
     let mut part = ui.new_child(UiBuilder::new().id_salt(name).max_rect(below));
     part.set_clip_rect(below.intersect(ui.clip_rect()));
     let sides = if below.width() < NARROW {

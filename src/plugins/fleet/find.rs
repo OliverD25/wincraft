@@ -204,12 +204,12 @@ pub fn matches(lines: &[Line]) -> Vec<Pick> {
 }
 
 /// The letter that opens the box with itself in it: a letter typed with
-/// no Ctrl or Alt, not N (which adds a note) and not K (which keeps the
-/// chat).
+/// no Ctrl or Alt, not N (which adds a note), not K (which keeps the
+/// chat) and not T (which keeps it in a tab).
 pub fn opening_letter(text: &str) -> Option<char> {
     let mut chars = text.chars();
     let first = chars.next()?;
-    let opens = first.is_alphabetic() && !matches!(first, 'n' | 'N' | 'k' | 'K');
+    let opens = first.is_alphabetic() && !matches!(first, 'n' | 'N' | 'k' | 'K' | 't' | 'T');
     opens.then_some(first)
 }
 

@@ -14,6 +14,8 @@ pub struct Screen {
     pub ctx: egui::Context,
     time: f64,
     pub size: egui::Vec2,
+    /// The window has the keyboard.
+    pub focused: bool,
     /// Paints each frame, for a picture of it.
     pub canvas: Option<Canvas>,
 }
@@ -151,6 +153,7 @@ impl Screen {
             ctx,
             time: 1.0,
             size: vec2(WIDTH, HEIGHT),
+            focused: true,
             canvas: None,
         }
     }
@@ -179,7 +182,7 @@ impl Screen {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), self.size)),
             time: Some(self.time),
             events,
-            focused: true,
+            focused: self.focused,
             ..Default::default()
         };
         let mut output = self.ctx.run_ui(input, |ui| draw(ui));

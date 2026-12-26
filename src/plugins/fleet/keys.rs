@@ -8,7 +8,8 @@
 //! Alt+Down move the picked chat or group (a favorite only inside
 //! Favorites),
 //! F2 renames the picked group, N opens the picked chat's note box, K
-//! keeps the picked chat always listed (or stops keeping it),
+//! keeps the picked chat always listed (or stops keeping it), T opens it in
+//! a tab of the right part that stays (`chat_tabs`),
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
@@ -27,6 +28,7 @@ use crate::core::clipboard;
 use crate::core::quick_pins;
 use crate::core::ui_bridge::HostChannel;
 
+use super::chat_tabs;
 use super::drop::{self, kinds, Placed};
 use super::edit;
 use super::family;
@@ -55,6 +57,7 @@ struct Pressed {
     rename: bool,
     note: bool,
     keep: bool,
+    tab: bool,
     copy: bool,
     menu: bool,
     home: bool,
@@ -106,7 +109,8 @@ fn ctrl_pressed_once(events: &[egui::Event], wanted: Key) -> bool {
 }
 
 /// Ctrl+W was pressed this frame (not with Shift or Alt). It is read
-/// before the tabs, so it works on every tab and in mini mode.
+/// before the tabs, so it works on every tab and in mini mode. While a chat
+/// has a tab over the right part, it closes that instead (`chat_tabs`).
 pub fn hide_pressed(events: &[egui::Event]) -> bool {
     ctrl_pressed(events, Key::W)
 }
@@ -118,8 +122,8 @@ pub fn pin_pressed(events: &[egui::Event]) -> bool {
     ctrl_pressed(events, Key::T)
 }
 
-/// A menu, a rename, a note box, an answer, a note about a task's step or
-/// a drag has the keys.
+/// A menu, a rename, a note box, an answer, a note about a task's step, a
+/// drag or the list of Ctrl+Tab has the keys.
 pub fn busy(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     menu_was_open
         || egui::Popup::is_any_open(ui.ctx())
@@ -128,6 +132,7 @@ pub fn busy(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
         || state.answer_typing
         || state.page.walk.typing()
         || state.drag.is_some()
+        || state.chat_tabs.holds_keys()
 }
 
 /// Ctrl+T this frame, unless something else has the keys.
@@ -236,7 +241,8 @@ pub fn step_round<T: PartialEq + Copy>(all: &[T], current: T, back: bool) -> Opt
     all.get(next % all.len()).copied()
 }
 
-fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
+/// The Menu key or Shift+F10 was pressed this frame.
+pub fn menu_pressed(ui: &Ui, state: &mut DeckUi) -> bool {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_APPS};
     // egui has no Menu key, so its state is read from Windows. It is the
     // state of this thread's keys, so only a focused window acts on it.
@@ -247,29 +253,35 @@ fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
         let shift_f10 = i.events.iter().any(|event| {
             matches!(event, egui::Event::Key { key: Key::F10, pressed: true, modifiers, .. } if modifiers.shift)
         });
-        Pressed {
-            down: i.key_pressed(Key::ArrowDown),
-            up: i.key_pressed(Key::ArrowUp),
-            enter: i.key_pressed(Key::Enter) && !i.modifiers.command,
-            space: i.key_pressed(Key::Space) && !i.modifiers.any(),
-            show_in_app: i.key_pressed(Key::Enter) && i.modifiers.command,
-            alt: i.modifiers.alt,
-            rename: i.key_pressed(Key::F2),
-            note: i.key_pressed(Key::N) && !i.modifiers.any(),
-            keep: i.key_pressed(Key::K) && !i.modifiers.any(),
-            copy: i.events.iter().any(|e| matches!(e, egui::Event::Copy)),
-            menu: (menu_pressed && i.focused) || shift_f10,
-            home: i.key_pressed(Key::Home),
-            end: i.key_pressed(Key::End),
-            left: i.key_pressed(Key::ArrowLeft),
-            right: i.key_pressed(Key::ArrowRight),
-            digit: (!i.modifiers.any())
-                .then(|| NUMBER_KEYS.iter().position(|key| i.key_pressed(*key)))
-                .flatten(),
-            esc: i.key_pressed(Key::Escape),
-            mini: i.modifiers.command && i.key_pressed(Key::M),
-            quick: i.modifiers.command && i.key_pressed(Key::Comma),
-        }
+        (menu_pressed && i.focused) || shift_f10
+    })
+}
+
+fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
+    let menu = menu_pressed(ui, state);
+    ui.ctx().input(|i| Pressed {
+        down: i.key_pressed(Key::ArrowDown),
+        up: i.key_pressed(Key::ArrowUp),
+        enter: i.key_pressed(Key::Enter) && !i.modifiers.command,
+        space: i.key_pressed(Key::Space) && !i.modifiers.any(),
+        show_in_app: i.key_pressed(Key::Enter) && i.modifiers.command,
+        alt: i.modifiers.alt,
+        rename: i.key_pressed(Key::F2),
+        note: i.key_pressed(Key::N) && !i.modifiers.any(),
+        keep: i.key_pressed(Key::K) && !i.modifiers.any(),
+        tab: i.key_pressed(Key::T) && !i.modifiers.any(),
+        copy: i.events.iter().any(|e| matches!(e, egui::Event::Copy)),
+        menu,
+        home: i.key_pressed(Key::Home),
+        end: i.key_pressed(Key::End),
+        left: i.key_pressed(Key::ArrowLeft),
+        right: i.key_pressed(Key::ArrowRight),
+        digit: (!i.modifiers.any())
+            .then(|| NUMBER_KEYS.iter().position(|key| i.key_pressed(*key)))
+            .flatten(),
+        esc: i.key_pressed(Key::Escape),
+        mini: i.modifiers.command && i.key_pressed(Key::M),
+        quick: i.modifiers.command && i.key_pressed(Key::Comma),
     })
 }
 
@@ -338,7 +350,13 @@ pub fn keys(
         state.selected = Some(next);
         state.scroll_to_selected = true;
     }
+    if pressed.tab {
+        chat_tabs::stay_picked(state);
+    }
     let Some(picked) = state.selected.clone().filter(|pick| picks.contains(pick)) else {
+        if pressed.enter {
+            chat_tabs::open_picked(state, to_host);
+        }
         return asked;
     };
     if pressed.left || pressed.right {

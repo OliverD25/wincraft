@@ -81,6 +81,7 @@ pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi, to_host: 
         return;
     };
     let focused = state.page.focused;
+    let tab = state.chat_tabs.slot();
     let page = &mut state.page.roadmap;
     let picked = page.picked.as_ref().filter(|(own, ..)| *own == of);
     let picked = picked.map(|(_, track, id)| (*track, id.as_str()));
@@ -100,7 +101,7 @@ pub fn show(ui: &mut Ui, below: Rect, look: &Look, state: &mut DeckUi, to_host: 
     };
     let to_points = std::mem::take(&mut page.scroll_to_points);
     let down = std::mem::take(&mut page.scroll);
-    let name = ("fleet-roadmap", &of);
+    let name = ("fleet-roadmap", &of, tab);
     let mut part = ui.new_child(UiBuilder::new().id_salt(name).max_rect(below));
     part.set_clip_rect(below.intersect(ui.clip_rect()));
     let sides = if below.width() < NARROW {

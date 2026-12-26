@@ -150,8 +150,7 @@ pub fn frame(ui: &Ui, state: &mut DeckUi) {
     ui.ctx().request_repaint();
 }
 
-/// Turns to a tab at the top, and the keyboard goes to the list as with
-/// Ctrl+Tab.
+/// Turns to a tab at the top, and the keyboard goes to the list.
 fn top(state: &mut DeckUi, to: To) {
     let tabs = news::keys::tabs(state.servers.is_on());
     let next = match to {

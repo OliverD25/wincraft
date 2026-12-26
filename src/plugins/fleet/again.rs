@@ -25,6 +25,7 @@ pub struct Stands {
     task: Option<tasks::Pick>,
     news: Option<String>,
     page: page::Stands,
+    tabs: (u64, Option<(usize, bool)>),
 }
 
 impl Stands {
@@ -37,6 +38,7 @@ impl Stands {
             task: state.tasks.selected.clone(),
             news: state.news.selected.clone(),
             page: page::Stands::of(state),
+            tabs: state.chat_tabs.stands(),
         }
     }
 

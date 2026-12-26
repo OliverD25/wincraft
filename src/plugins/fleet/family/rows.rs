@@ -253,6 +253,8 @@ pub fn sub(
     sizes::picked(ui, card, selected, &mut state.scroll_to_selected);
     if response.clicked() {
         state.selected = Some(pick);
+    } else if response.middle_clicked() {
+        super::super::chat_tabs::open_to_stay(state, key.0);
     }
     let right = card.right() - 7.0;
     let ends = (right, card.center().y);

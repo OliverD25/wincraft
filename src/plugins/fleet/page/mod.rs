@@ -103,6 +103,26 @@ pub(super) enum Page {
     Roadmap,
 }
 
+impl Page {
+    /// Its name in a file.
+    pub fn word(self) -> &'static str {
+        match self {
+            Page::Stats => "stats",
+            Page::Tasks => "tasks",
+            Page::Sessions => "sessions",
+            Page::Roadmap => "roadmap",
+        }
+    }
+
+    /// The page of a file's word: Stats for one that nobody knows.
+    pub fn of_word(word: &str) -> Page {
+        let all = PAGES.into_iter().map(|(page, ..)| page);
+        all.into_iter()
+            .find(|page| page.word() == word)
+            .unwrap_or_default()
+    }
+}
+
 /// The pages with their names and tooltips.
 const PAGES: [(Page, &str, &str); 4] = [
     (Page::Stats, words::STATS, words::STATS_TIP),
@@ -238,7 +258,8 @@ impl PageUi {
             self.picked_at = at;
             self.looked = false;
             self.stats = None;
-            self.control = None;
+            // With the keyboard at the right Enter opens the chat at once.
+            self.control = self.focused.then_some(Control::Open);
         }
     }
 
@@ -312,17 +333,13 @@ enum Act {
     Desk,
 }
 
-/// One frame of the right part, in the whole of `ui`.
-pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
-    let full = ui.max_rect();
-    ui.painter().rect_filled(full, 0.0, look.tokens.window_bg);
+/// Turns the right part to the picked row. Whether that is a project of the
+/// Claude app. A second time in a frame it changes nothing.
+pub(super) fn take_pick(ui: &Ui, state: &mut DeckUi) -> bool {
     let at = ui.input(|i| i.time);
     state.page.at = at;
     if projects::page::follow(state) {
-        if !projects::page::show(ui, look, state) {
-            middle(ui, full, words::PICK, look.tokens);
-        }
-        return;
+        return true;
     }
     let target = state.selected.as_ref();
     let target = target.and_then(|pick| state.servers.target(pick));
@@ -332,6 +349,33 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     if another || clicked_chat(ui, state) {
         state.page.walk.follow_chat();
     }
+    false
+}
+
+/// The name of a picked chat that runs on a server, and the server.
+pub(super) fn away<'a>(state: &'a DeckUi, id: &str) -> Option<(&'a str, &'a str)> {
+    let away = state.page.away.as_ref().filter(|away| away.id == id)?;
+    Some((&away.title, &away.server))
+}
+
+/// The last tab was closed: the right part is as with no chat picked.
+pub(super) fn show_nothing(state: &mut DeckUi) {
+    state.page.chat = None;
+    state.page.control = None;
+    projects::page::leave(state);
+}
+
+/// One frame of the right part, in the whole of `ui`.
+pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
+    let full = ui.max_rect();
+    ui.painter().rect_filled(full, 0.0, look.tokens.window_bg);
+    if take_pick(ui, state) {
+        if !projects::page::show(ui, look, state) {
+            middle(ui, full, words::PICK, look.tokens);
+        }
+        return;
+    }
+    let at = state.page.at;
     let names = Rect::from_min_size(
         pos2(full.left(), full.top() + TITLE_ROW),
         vec2(full.width(), NAMES),

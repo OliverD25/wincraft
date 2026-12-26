@@ -234,6 +234,8 @@ pub(super) struct DeckUi {
     /// The two parts of the window, and the page in the right one.
     pub(super) parts: parts::PartsUi,
     pub(super) page: super::page::PageUi,
+    /// The open chats as tabs over the right part.
+    pub(super) chat_tabs: super::chat_tabs::ChatTabs,
     /// The keys of both rows of tabs, and the digits they show.
     pub(super) tab_keys: super::tab_keys::TabKeys,
     /// The sub-sessions that are not in Fleet, and the page Sessions.
@@ -394,6 +396,7 @@ impl PluginWindow for DeckWindow {
             state.projects.tick(shared.settings.projects, wake);
             state.servers.cold.set(shared.settings.cold_ms());
             let times = (shared.settings.cold_ms(), shared.settings.only_open);
+            super::chat_tabs::load(&mut state);
             refresh(&mut state, &to_host, times);
             super::favorites::frame(&mut state, &mut shared.settings, &to_host);
             let settings = shared.settings.clone();
@@ -426,6 +429,7 @@ impl PluginWindow for DeckWindow {
             let mut chosen = None;
             if settings.mini || copy_asks {
                 state.page.let_go();
+                state.chat_tabs.let_go();
                 state.tab_keys = super::tab_keys::TabKeys::default();
             }
             egui::CentralPanel::default()
@@ -529,6 +533,7 @@ impl PluginWindow for DeckWindow {
             }
             super::icons::picker::show(ui.ctx(), &mut state, &tokens, settings.mini);
             commit(&mut state);
+            super::chat_tabs::save_soon(ui.ctx(), &mut state);
             shared.picked = picked_chat(&lines, &state);
             match clicked {
                 Some(Click::OnlyOpen) => {

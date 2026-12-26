@@ -161,6 +161,13 @@ impl Stay {
         });
         let areas = noted::<Scrolled>(ctx);
         let mut areas = areas.iter().filter(|area| area.layer == layer);
+        let over = |at: &Pos2| {
+            let place = old.inverse() * *at;
+            areas.clone().any(|area| area.inner.contains(place))
+        };
+        // Over the tabs or the names of the pages it is on nothing that
+        // scrolls.
+        let pointer = pointer.filter(over);
         let area = match pointer {
             Some(at) => areas.find(|area| area.inner.contains(old.inverse() * at)),
             None => areas.max_by(|a, b| a.inner.area().total_cmp(&b.inner.area())),
