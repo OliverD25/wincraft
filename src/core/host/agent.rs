@@ -13,6 +13,7 @@ use crate::core::registry::{CommandEntry, SettingEntry, CHAT_LIST_KEY};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
+pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
 
 mod find;
 mod hotkey;
@@ -23,6 +24,7 @@ mod parity;
 mod pins;
 mod record;
 mod settings;
+mod tabs;
 pub(super) mod target;
 #[cfg(test)]
 mod tests;
@@ -150,10 +152,22 @@ pub(super) trait Target {
         _who: &str,
         _emoji: &str,
     ) -> Result<IconPlan, (String, String)> {
-        Err((
-            app().list_words("Fleet's list is not reachable here"),
-            "run it against the running WinCraft".to_string(),
-        ))
+        Err(no_list())
+    }
+    /// The open tabs of Fleet's right part.
+    fn chat_tabs(&self) -> Result<Value, (String, String)> {
+        Err(no_list())
+    }
+    /// The chat `wincraft tabs open|close` names, and how it stands.
+    fn chat_tab_plan(&self, _who: &str) -> Result<TabPlan, (String, String)> {
+        Err(no_list())
+    }
+    /// Opens or closes the tab of a chat; false when that is out of reach.
+    fn set_chat_tab(&mut self, _id: &str, _open: bool) -> bool {
+        false
+    }
+    fn chat_tab(&self, _id: &str) -> Option<TabStand> {
+        None
     }
     /// Gives a chat or group its emoji (None removes it); false when the
     /// list could not be written.
@@ -164,6 +178,13 @@ pub(super) trait Target {
     fn deck_icon(&self, _kind: IconKind, _id: &str) -> Option<String> {
         None
     }
+}
+
+fn no_list() -> (String, String) {
+    (
+        app().list_words("Fleet's list is not reachable here"),
+        "run it against the running WinCraft".to_string(),
+    )
 }
 
 /// How to put a change back, for the notice's Undo.
@@ -186,6 +207,10 @@ pub(super) enum Undo {
         kind: IconKind,
         id: String,
         from: Option<String>,
+    },
+    Tab {
+        id: String,
+        open: bool,
     },
 }
 
@@ -214,7 +239,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 17] = [
+pub(super) const ACTIONS: [&str; 20] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -232,6 +257,9 @@ pub(super) const ACTIONS: [&str; 17] = [
     "pins.remove",
     "chats.icon",
     "groups.icon",
+    "tabs.list",
+    "tabs.open",
+    "tabs.close",
 ];
 
 pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
@@ -262,6 +290,8 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "pins.remove" => pins::pins_remove(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
+        "tabs.list" => tabs::tabs_list(target),
+        "tabs.open" | "tabs.close" => tabs::tabs_set(target, request, action == "tabs.open"),
         _ => Outcome::reply(agent_door::failed(
             action,
             &format!("unknown action \"{action}\""),
@@ -505,6 +535,11 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
         Undo::Icon { kind, id, from } => {
             if !target.set_deck_icon(*kind, id, from.as_deref()) {
                 log::warn!("agent undo of the icon of {id}: the list could not be written");
+            }
+        }
+        Undo::Tab { id, open } => {
+            if !target.set_chat_tab(id, *open) {
+                log::warn!("agent undo of the tab of {id}: the tabs are out of reach");
             }
         }
     }

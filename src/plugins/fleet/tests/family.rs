@@ -13,7 +13,6 @@ use egui::{Key, Modifiers};
 use super::deck::Deck;
 use super::screen::Screen;
 use super::*;
-use crate::core::claude_windows;
 use crate::core::config::ThemeChoice;
 use crate::core::ui_bridge::{ArrangeAction, HostRequest};
 use crate::plugins::fleet::family::{self, Stop};
@@ -368,9 +367,8 @@ fn they_give_no_news_and_their_words_are_read_while_they_show() {
     family::leave_out(&mut deck.state, false);
     assert!(deck.state.family.left_out.is_empty(), "all are in the list");
 
-    let read = |deck: &Deck, id: &str| {
-        family::rows_shown(&deck.state, deck.settings.mini).contains(id)
-    };
+    let read =
+        |deck: &Deck, id: &str| family::rows_shown(&deck.state, deck.settings.mini).contains(id);
     assert!(!read(&deck, "search"));
     deck.state.saved.outside_open = ["shop".to_string()].into();
     deck.settle();

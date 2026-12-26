@@ -15,6 +15,7 @@ use crate::core::monitors;
 use crate::core::theme;
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 
+use super::chat_tabs;
 use super::keys::{self, Asked};
 use super::maximize;
 use super::model::Line;
@@ -142,17 +143,20 @@ pub(super) fn body(
     let parts = split(rest, list);
     let [(_, left), (_, right)] = parts[..] else {
         state.page.let_go();
+        state.chat_tabs.let_go();
         list_part(ui, rest, lines, look, state, to_host);
         sizes::after(ui, state, &parts, look.tokens, to_host);
         return;
     };
     state.page.shown = true;
     page::keys::arrived(ui, state);
+    let factor = state.sizes.factor(Part::Page);
+    let page = chat_tabs::below(state, right, factor);
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
     if let Some(at) = pressed {
         if left.contains(at) {
             state.page.focused = false;
-        } else if right.contains(at) {
+        } else if page.contains(at) {
             page::keys::pressed(ui, state);
         }
     }
@@ -163,9 +167,8 @@ pub(super) fn body(
         news::draw::TABS * state.sizes.factor(Part::List)
     };
     state.parts.rows = Some(left.with_min_y(left.top() + tabs));
-    let factor = state.sizes.factor(Part::Page);
     scale::show(ui, Part::Page.name(), right, factor, |ui| {
-        page::show(ui, look, state, to_host);
+        chat_tabs::right_part(ui, look, state, to_host);
     });
     line(ui, rest, left.right(), look, state, to_host);
     sizes::after(ui, state, &parts, look.tokens, to_host);
@@ -306,7 +309,7 @@ pub(super) fn keys(
     }
     if state.page.shown && !mini && !keys::busy(ui, state, menu_was_open) {
         let (other, to_list) = ui.input(|i| {
-            let list = i.modifiers.command && (i.key_pressed(Key::Tab) || i.key_pressed(Key::F));
+            let list = i.modifiers.command && i.key_pressed(Key::F);
             (i.key_pressed(Key::F6), list)
         });
         if other {

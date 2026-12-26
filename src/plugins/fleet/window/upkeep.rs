@@ -124,6 +124,7 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
     claude_windows::publish(Vec::new());
     claude_windows::set_rows(Default::default());
     commit(state);
+    super::super::chat_tabs::save_now(state);
     *state = DeckUi {
         kept: state.kept,
         saved: std::mem::take(&mut state.saved),
@@ -134,6 +135,7 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
         news: state.news.carry(),
         handled: std::mem::take(&mut state.handled),
         parts: std::mem::take(&mut state.parts),
+        chat_tabs: state.chat_tabs.carry(),
         favorites: super::super::favorites::Favs {
             quick: std::mem::take(&mut state.favorites.quick),
             ..Default::default()

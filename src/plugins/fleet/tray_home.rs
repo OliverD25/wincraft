@@ -383,10 +383,12 @@ pub(super) fn hide(shared: &mut Shared, state: &mut DeckUi) {
     }
     window::keep_place(state);
     window::commit(state);
+    super::chat_tabs::save_now(state);
     unsafe { ShowWindow(state.window as HWND, SW_HIDE) };
     front::stop();
     shared.home.hidden = true;
     state.page.let_go();
+    state.chat_tabs.let_go();
     log::info!("Fleet: hidden in the tray");
 }
 

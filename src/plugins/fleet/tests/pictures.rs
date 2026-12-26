@@ -373,6 +373,27 @@ fn task_walk_pictures() {
     }
 }
 
+/// The order of the tasks: the button on the page, and the menu of "Sort:".
+#[test]
+#[ignore]
+fn task_order_pictures() {
+    for (mode, size) in [
+        (ThemeChoice::Dark, [1200.0, 800.0]),
+        (ThemeChoice::Light, [760.0, 800.0]),
+    ] {
+        let mut deck = deck("parts", mode, Some(size));
+        walked(&mut deck, "list");
+        deck.key(egui::Key::S);
+        deck.key(egui::Key::S);
+        save("task-order", "page", mode, deck);
+    }
+    let mut deck = deck("tasks", ThemeChoice::Dark, None);
+    deck.screen.canvas.get_or_insert_with(|| Canvas::new(1.0));
+    let at = deck.settle().at("Latest chat");
+    deck.click(at);
+    save("task-order", "menu", ThemeChoice::Dark, deck);
+}
+
 /// A step that names two files and a command, wide and narrow.
 #[test]
 #[ignore]

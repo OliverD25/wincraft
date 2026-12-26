@@ -522,6 +522,9 @@ fn chat_line(
         state.drag = Some(Pick::Chat(lead.to_string()));
         state.selected = Some(pick.clone());
     }
+    if response.middle_clicked() && !line.stand_in {
+        super::chat_tabs::open_to_stay(state, &line.chat.id);
+    }
     if response.clicked() && on_cross {
         note::remove(&mut state.saved, &line.chat.id);
     } else if response.double_clicked() && on_chip {

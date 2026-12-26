@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 30] = [
+pub const VERBS: [Verb; 33] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -221,6 +221,27 @@ pub const VERBS: [Verb; 30] = [
         usage: "wincraft groups icon <group> <emoji> [--dry-run]",
         summary: "Give a group in Fleet an emoji icon; its chats show it faded until they get their own; \"\" removes it. <group> is its id (g1) or name. Its notice has Undo",
         risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "tabs.list",
+        usage: "wincraft tabs list",
+        summary: "Fleet's open tabs, left to right: chat, name, project, page, preview, picked",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "tabs.open",
+        usage: "wincraft tabs open <chat> [--dry-run]",
+        summary: "Open a chat in a tab of Fleet that stays. <chat> is its id (local_...) or name. The tab is not picked and the window stays where it is. With 20 open, the one not used for longest closes",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "tabs.close",
+        usage: "wincraft tabs close <chat> [--dry-run]",
+        summary: "Close the tab of a chat in Fleet; the chat goes on",
+        risk: Risk::Low,
         changes: true,
     },
     Verb {

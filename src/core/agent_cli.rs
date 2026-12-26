@@ -24,7 +24,7 @@ use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 14] = [
+const NOUNS: [&str; 15] = [
     "describe",
     "cmd",
     "setting",
@@ -36,6 +36,7 @@ const NOUNS: [&str; 14] = [
     "pins",
     "chats",
     "groups",
+    "tabs",
     "help",
     "--help",
     "-h",
@@ -346,6 +347,15 @@ fn door_or_describe(
             let (who, emoji) = deck_icons::words(kind, &words[2..])?;
             request(kind.action(), Some(who), Some(json!(emoji)))
         }
+        ("tabs", "list") => request("tabs.list", None, None),
+        ("tabs", "open" | "close") => request(
+            &format!("tabs.{verb}"),
+            Some(
+                rest_from(2)
+                    .ok_or_else(|| needs("the chat", &format!("wincraft tabs {verb} local_abc")))?,
+            ),
+            None,
+        ),
         ("setting", "list") => request("setting.list", word(2), None),
         ("setting", "find") => request(
             "setting.find",

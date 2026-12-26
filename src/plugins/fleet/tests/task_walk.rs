@@ -220,7 +220,13 @@ fn a_task_of_the_tab_opens_at_the_right_under_its_projects_name() {
     assert!(row.x < 360.0);
     let painted = deck.click(row);
     assert!(shows_right(&painted, ALL) && shows_right(&painted, "weather-api"));
-    assert!(!shows_right(&painted, "Choose the forecast storage"));
+    // The chat of the list keeps its tab, and the page is not about it.
+    let titled = |painted: &Painted| {
+        let words = "Choose the forecast storage";
+        let mut all = painted.rects.iter();
+        all.any(|(text, rect)| text == words && rect.left() > 361.0 && rect.top() > 80.0)
+    };
+    assert!(!titled(&painted));
     assert!(deck.state.page.focused);
     // The next task is picked in the list too.
     deck.key(Key::N);
@@ -233,10 +239,10 @@ fn a_task_of_the_tab_opens_at_the_right_under_its_projects_name() {
     // A chat picked again: the page is about it, also when it is the same.
     deck.state.news.tab = Tab::Chats;
     let painted = deck.settle();
-    assert!(!shows_right(&painted, "Choose the forecast storage"));
+    assert!(!titled(&painted));
     deck.click(painted.at("Choose the forecast storage"));
     let painted = deck.settle();
-    assert!(shows_right(&painted, "Choose the forecast storage"));
+    assert!(titled(&painted));
 }
 
 #[test]

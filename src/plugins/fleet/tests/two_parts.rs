@@ -207,9 +207,12 @@ fn f6_goes_to_the_page_and_esc_comes_back() {
     assert!(!deck.state.page.focused, "F6 goes back too");
     deck.key(Key::F6);
     let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+    let tab = deck.state.news.tab;
     deck.key_with(Key::Tab, ctrl);
-    assert!(!deck.state.page.focused);
-    assert_eq!(deck.state.news.tab, Tab::Waits, "Ctrl+Tab is the list's");
+    assert!(deck.state.page.focused, "Ctrl+Tab is the open tabs'");
+    assert_eq!(deck.state.news.tab, tab);
+    deck.key_with(Key::F, ctrl);
+    assert!(!deck.state.page.focused, "Ctrl+F is the list's");
 
     let mut narrow = wide(sample(), 500.0);
     narrow.settle();

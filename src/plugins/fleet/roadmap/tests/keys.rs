@@ -31,7 +31,7 @@ fn number(deck: &mut Deck, key: Key) -> (Page, bool) {
 fn name(deck: &mut Deck) -> Option<egui::Pos2> {
     let painted = deck.settle();
     let mut rects = painted.rects.iter();
-    let found = rects.find(|(text, rect)| text == "Roadmap" && rect.top() < 120.0);
+    let found = rects.find(|(text, rect)| text == "Roadmap" && rect.top() < 150.0);
     found.map(|(_, rect)| rect.center())
 }
 

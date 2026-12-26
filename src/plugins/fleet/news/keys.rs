@@ -1,6 +1,7 @@
-//! The keyboard on the tabs (design sections 13 and 14). Ctrl+Tab and
-//! Ctrl+Shift+Tab go round Chats, Waits for you, Tasks, News, Servers (while a
-//! server is listed) and Stats on any tab; Waits for you has the keys of
+//! The keyboard on the tabs (design sections 13 and 14). In a window without
+//! the right part Ctrl+Tab and Ctrl+Shift+Tab go round Chats, Waits for you,
+//! Tasks, News, Servers (while a server is listed) and Stats on any tab; with
+//! it they go round the open chats (`chat_tabs`). Waits for you has the keys of
 //! the Chats tab, and Delete takes the picked row out of "Recently
 //! handled"; on Stats, Left and Right pick Today or
 //! 7 days; the Servers tab's own keys are in `servers::tab`. On News:
@@ -63,7 +64,8 @@ pub(in crate::plugins::fleet) fn keys(
             ..Asked::default()
         };
     }
-    if let Some(back) = switch_pressed(ui).filter(|_| !busy) {
+    let right_part = state.page.shown && !mini;
+    if let Some(back) = switch_pressed(ui).filter(|_| !busy && !right_part) {
         let tabs = tabs(state.servers.is_on());
         state.news.tab = keys::step_round(tabs, state.news.tab, back).unwrap_or_default();
         state.keyboard = true;

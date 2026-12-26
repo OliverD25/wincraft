@@ -24,6 +24,7 @@ pub(super) struct Fake {
     list_off: Option<&'static App>,
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
+    pub(super) tabs: Vec<String>,
 }
 
 fn command(name: &str, risk: Risk, id: CommandId, list: bool) -> CommandEntry {
@@ -150,6 +151,7 @@ pub(super) fn fake() -> Fake {
         run_by: None,
         list_off: None,
         icons: BTreeMap::new(),
+        tabs: Vec::new(),
     }
 }
 
@@ -256,6 +258,34 @@ impl Target for Fake {
             None => self.icons.remove(&key),
         };
         true
+    }
+    fn chat_tabs(&self) -> Result<Value, (String, String)> {
+        Ok(json!({ "tabs": self.tabs }))
+    }
+    fn chat_tab_plan(&self, who: &str) -> Result<TabPlan, (String, String)> {
+        if who == "nobody" {
+            return Err(("no chat".into(), "use the id".into()));
+        }
+        Ok(TabPlan {
+            id: who.to_string(),
+            name: format!("Chat {who}"),
+            from: self.chat_tab(who).unwrap(),
+        })
+    }
+    fn set_chat_tab(&mut self, id: &str, open: bool) -> bool {
+        self.tabs.retain(|tab| tab != id);
+        if open && !self.deaf {
+            self.tabs.push(id.to_string());
+        }
+        true
+    }
+    fn chat_tab(&self, id: &str) -> Option<TabStand> {
+        let open = self.tabs.iter().any(|tab| tab == id);
+        Some(if open {
+            TabStand::Open
+        } else {
+            TabStand::Closed
+        })
     }
     fn deck_icon(&self, kind: IconKind, id: &str) -> Option<String> {
         self.icons.get(&format!("{}:{id}", kind.entity())).cloned()

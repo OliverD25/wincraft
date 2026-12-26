@@ -33,6 +33,20 @@ pub fn popup(
     items: &[Item],
     context: &Context,
 ) -> Option<Choice> {
+    popup_of(response, open, by_key, at, |ui| {
+        menu::show(ui, items, context)
+    })
+}
+
+/// The same menu with rows of its own, which `show` draws; it says what was
+/// picked.
+pub fn popup_of<T>(
+    response: &Response,
+    open: bool,
+    by_key: bool,
+    at: Pos2,
+    show: impl FnOnce(&mut Ui) -> Option<T>,
+) -> Option<T> {
     if open {
         opened(&response.ctx, by_key);
     }
@@ -44,7 +58,7 @@ pub fn popup(
         .at_position(at)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
     scale::menu(popup, response.layer_id, Rect::from_pos(at), |ui| {
-        chosen = menu::show(ui, items, context);
+        chosen = show(ui);
         if chosen.is_some() {
             ui.close();
         }
@@ -98,10 +112,13 @@ pub fn next_row(at: Option<usize>, count: usize, down: bool) -> Option<usize> {
 /// that are greyed out are skipped.
 pub fn walk(ui: &Ui, rows: &[Response]) {
     let rows: Vec<&Response> = rows.iter().filter(|row| row.enabled()).collect();
-    let first = ui
-        .ctx()
-        .data_mut(|data| data.remove_temp::<bool>(first_row_id()))
-        .unwrap_or(false);
+    // A menu is laid out once with every row greyed out, to learn its size:
+    // the row waits for the next time.
+    let first = !rows.is_empty()
+        && ui
+            .ctx()
+            .data_mut(|data| data.remove_temp::<bool>(first_row_id()))
+            .unwrap_or(false);
     let (down, up, arrow, other) = ui.input(|i| {
         let plain = !i.modifiers.any();
         let pressed = |key| plain && i.key_pressed(key);

@@ -34,12 +34,17 @@ const WIDEST: f32 = 640.0;
 
 /// The project or thread the page is about: the one picked, also while a
 /// group is picked after it, and none after a chat.
-fn key(state: &DeckUi) -> Option<String> {
+pub fn key(state: &DeckUi) -> Option<String> {
     match &state.selected {
         Some(Pick::Space(key)) => Some(key.clone()),
         Some(Pick::Chat(_) | Pick::Sub { .. }) => None,
         _ => state.projects.page.clone(),
     }
+}
+
+/// The page is about none any more.
+pub fn leave(state: &mut DeckUi) {
+    state.projects.page = None;
 }
 
 /// The page is about a project or a thread now. A task opened on the Tasks

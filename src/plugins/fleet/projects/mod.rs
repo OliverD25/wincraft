@@ -107,7 +107,7 @@ pub(super) fn pick_of(line: &SpaceLine) -> Option<Pick> {
 }
 
 /// The row picked by `key`, also while its group is folded.
-fn find(state: &DeckUi, key: &str) -> Option<SpaceLine> {
+pub(super) fn find(state: &DeckUi, key: &str) -> Option<SpaceLine> {
     let Some(Spaces::Found(spaces)) = state.projects.found.as_deref() else {
         return None;
     };
