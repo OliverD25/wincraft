@@ -62,6 +62,7 @@ pub mod package;
 pub mod panel_look;
 pub mod path_command;
 pub mod plugin_tray;
+pub mod pool_threads;
 pub mod processes;
 pub mod quick_pins;
 pub mod quit;

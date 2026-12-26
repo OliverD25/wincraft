@@ -334,6 +334,7 @@ pub fn run(this: &'static App) {
             com as u32
         );
     }
+    crate::core::pool_threads::keep_ready();
     host::run(config, plugins::load_active_plugins(), flags);
     if com >= 0 {
         unsafe { CoUninitialize() };
