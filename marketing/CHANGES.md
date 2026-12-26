@@ -169,3 +169,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | claude-deck | a file or folder that a task step names opens with a click or with O: a film in its player, a folder in File Explorer | 3334f4e5 | open
 - 2026-12-26 | claude-deck | Fleet's memory no longer grows while it runs for days: the store of drawn letters has a limit, and threads are used again | 4a847be9 | open
 - 2026-12-26 | core | WinCraft's memory no longer grows from drawn letters and short background jobs while it runs for days | fd4d66a3 | open
+- 2026-12-26 | core | a switch in Settings keeps the palette, Settings and WinCraft's other windows on the main monitor, wherever the mouse is | 109fab5d | open
