@@ -458,7 +458,8 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   thread that ever started in a program with a window, also after the thread
   ended. A thread for each small read made Fleet grow by 3 MB a minute. Work
   that runs as long as the app, or that changes its own thread (a lower
-  priority), still gets a thread of its own.
+  priority), still gets a thread of its own. Windows' own pool threads are
+  kept by `src/core/pool_threads.rs` for the same reason.
 - **No new crates without discussing it first.** WinCraft depends on
   `windows-sys`, `serde`, `serde_json`, `log`, `eframe`/`egui`,
   `egui_commonmark`, `ureq`, `winit` and `raw-window-handle`, and that is

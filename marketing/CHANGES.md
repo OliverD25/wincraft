@@ -167,3 +167,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-25 | claude-deck | Fleet says when Claude's questions cannot reach it because the connected program is gone, and Repair fixes it with one click; a button in Settings moves the connection from WinCraft to Fleet | f2f4d9e6 | open
 - 2026-12-25 | updates | "Update all" shows one notice at the end, also when only Fleet was new; before, Fleet showed one of its own too | cb2f1f77 | open
 - 2026-12-26 | claude-deck | a file or folder that a task step names opens with a click or with O: a film in its player, a folder in File Explorer | 3334f4e5 | open
+- 2026-12-26 | claude-deck | Fleet's memory no longer grows while it runs for days: the store of drawn letters has a limit, and threads are used again | 4a847be9 | open
