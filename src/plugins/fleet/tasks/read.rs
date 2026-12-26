@@ -17,6 +17,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use crate::core::claude_sessions::Session;
 
+use super::files::{self, Files};
 use super::parse::{self, Task};
 
 const FILE: &str = "docs\\my-tasks.md";
@@ -48,6 +49,8 @@ pub struct Project {
     pub chat: Option<(String, String)>,
     /// When that chat was last active; 0 with no chat.
     pub chat_at: u64,
+    /// The codes of its tasks that name a file or a folder of the project.
+    pub files: Arc<Files>,
 }
 
 impl Project {
@@ -65,6 +68,8 @@ impl Project {
 struct Listed {
     tasks: Arc<Vec<Task>>,
     checked: Option<String>,
+    /// The codes that are written like a path.
+    named: Arc<Files>,
 }
 
 /// What is kept between two reads.
@@ -128,6 +133,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
                 name: name_of(&repo),
                 chat_at: chats.get(&at).map_or(0, |(at, _, _)| *at),
                 chat: chats.remove(&at).map(|(_, id, title)| (id, title)),
+                files: Arc::new(files::there(&listed.named, &file, &repo)),
                 path: repo,
                 file,
                 modified,
@@ -255,6 +261,7 @@ fn tasks_of(file: &Path, modified: SystemTime, cache: &mut Cache) -> Option<List
     let tasks = parse::tasks(&text);
     let listed = Listed {
         checked: parse::checked(&text, &tasks),
+        named: Arc::new(files::named(&tasks)),
         tasks: Arc::new(tasks),
     };
     cache

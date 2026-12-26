@@ -112,6 +112,8 @@ pub struct WalkUi {
     copied: Option<(usize, f64)>,
     /// The copy the key C takes next.
     next_copy: usize,
+    /// The file or link the key O opens next.
+    next_open: usize,
     /// The text of a box that belongs to no step, and when it was copied.
     copied_text: Option<(String, f64)>,
     /// What the remark icon copied last, and when.
@@ -186,6 +188,7 @@ impl WalkUi {
         self.marked = false;
         self.copied = None;
         self.next_copy = 0;
+        self.next_open = 0;
         self.ticked = None;
     }
 

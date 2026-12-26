@@ -25,6 +25,7 @@ fn on_disk(name: &str) -> (Project, PathBuf, PathBuf) {
         checked: Some("2026-12-22".into()),
         chat: None,
         chat_at: 0,
+        files: Arc::default(),
     };
     (project, dir.join("fleet.tasks.json"), dir)
 }

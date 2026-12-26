@@ -362,7 +362,7 @@ fn marked(pieces: &[Piece]) -> String {
         match piece {
             Piece::Text(words) => text.push_str(words),
             Piece::Bold(words) => text.push_str(&format!("**{words}**")),
-            Piece::Code(words) => text.push_str(&format!("`{words}`")),
+            Piece::Code(words) | Piece::File(words) => text.push_str(&format!("`{words}`")),
             Piece::Fence(words) => text.push_str(&format!("\n```\n{words}\n```\n")),
             Piece::Link { words, url } if words == url => text.push_str(url),
             Piece::Link { words, url } => text.push_str(&format!("[{words}]({url})")),

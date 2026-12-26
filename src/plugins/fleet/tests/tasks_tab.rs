@@ -27,6 +27,7 @@ fn project(name: &str, text: &str) -> Project {
         tasks: Arc::new(tasks(text)),
         chat: None,
         chat_at: 0,
+        files: std::sync::Arc::default(),
     }
 }
 

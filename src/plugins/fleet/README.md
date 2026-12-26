@@ -1024,6 +1024,11 @@ so you never lose the step you are on.
   triple-click the paragraph, and `Esc` takes the mark away. A click still
   picks a step, ticks a box or opens a link. The titles in the list and the
   page **Stats** can be marked too.
+- A file or a folder of the project that a step names, as a link or as code
+  (`clips/first.mp4`), opens with a click, with **Open** in its box, or with
+  `O`. A film, a sound and a PDF open in their own app, a folder in File
+  Explorer, the rest in VS Code. A path that starts at a drive or a server
+  is not the project's and stays text.
 - A tick changes the letter in that step's box in the file, and nothing
   else. When the list has no boxes, or an agent changed the step meanwhile,
   WinCraft Chats keeps the tick in its own memory only and says so.

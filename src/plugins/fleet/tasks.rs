@@ -28,6 +28,7 @@
 //! - `draw`, `draw_old`, `keys`: the tab; `draw_old` is the folded group
 //!   at the bottom and the hide buttons.
 //! - `sort`: the order of the projects and the "Sort:" button.
+//! - `files`: the files of the project that a task names.
 //! - `open`: Open the file and Open the project's chat.
 //! - `steps`: one task's text as steps, options and text (pure).
 //! - `progress`: what the user did in each task, and the report.
@@ -39,6 +40,7 @@ pub mod cli;
 pub mod cli_steps;
 mod draw;
 mod draw_old;
+pub mod files;
 pub mod hide;
 mod keys;
 pub(super) mod open;

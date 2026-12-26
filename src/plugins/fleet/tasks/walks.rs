@@ -16,6 +16,7 @@ use std::time::SystemTime;
 use crate::core::renamed;
 
 use super::super::demo;
+use super::files::Files;
 use super::progress::{self, Memory, Stand, Walk};
 use super::read::Project;
 use super::steps::{self, Block, Body, Step};
@@ -44,7 +45,7 @@ pub struct Walks {
     seen: Option<SystemTime>,
     /// Goes up with each change here: what was read before it is old.
     changes: u64,
-    bodies: HashMap<(PathBuf, u32), (SystemTime, Arc<Body>)>,
+    bodies: HashMap<(PathBuf, u32), (SystemTime, Arc<Files>, Arc<Body>)>,
     work: Arc<Mutex<Work>>,
 }
 
@@ -277,19 +278,30 @@ impl TasksUi {
     /// A task's body, read once per version of its file.
     pub fn body(&mut self, project: &Project, number: u32) -> Option<Arc<Body>> {
         let at = (project.file.clone(), number);
-        let old = self.walks.bodies.get(&at);
-        if let Some((modified, body)) = old {
+        let old = self.walks.bodies.get_mut(&at);
+        if let Some((modified, files, body)) = old {
             if *modified == project.modified {
+                if *files != project.files {
+                    Arc::make_mut(body).mark_files(&project.files);
+                    *files = Arc::clone(&project.files);
+                }
                 return Some(Arc::clone(body));
             }
         }
-        let old = old.map(|(_, body)| Arc::clone(body));
+        let old = self.walks.bodies.get(&at);
+        let old = old.map(|(_, _, body)| Arc::clone(body));
         let task = project.tasks.iter().find(|task| task.number == number)?;
-        let body = Arc::new(steps::read(&task.raw, task.line));
+        let mut body = steps::read(&task.raw, task.line);
+        body.mark_files(&project.files);
+        let body = Arc::new(body);
         if let Some(old) = old {
             self.go_on(&project.path, number, &old, &body);
         }
-        let kept = (project.modified, Arc::clone(&body));
+        let kept = (
+            project.modified,
+            Arc::clone(&project.files),
+            Arc::clone(&body),
+        );
         self.walks.bodies.insert(at, kept);
         Some(body)
     }
@@ -339,7 +351,7 @@ impl TasksUi {
             return;
         }
         let at = (project.file.clone(), number);
-        if let Some((_, body)) = self.walks.bodies.get_mut(&at) {
+        if let Some((_, _, body)) = self.walks.bodies.get_mut(&at) {
             with_box(body, key, on);
         }
         if self.walks.store().is_some() {

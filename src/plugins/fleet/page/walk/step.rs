@@ -17,7 +17,7 @@ use super::super::super::tasks::steps::{Piece, Step};
 use super::super::buttons::{Button, Kind};
 use super::super::{lines, select};
 use super::act::Act;
-use super::pieces::{self, lay};
+use super::pieces::{self, lay, To};
 use super::{note, remark, words, Face, Stop, WalkUi};
 
 /// The room at both sides of a step, as the frame has it.
@@ -62,7 +62,7 @@ fn lead(step: &Step) -> String {
     }
 }
 
-/// Text over the width of `ui`; the address of a link that was clicked.
+/// Text over the width of `ui`; a link that was clicked.
 pub(super) fn paragraph(
     ui: &mut Ui,
     lead: (&str, bool),
@@ -328,7 +328,7 @@ pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens, walk: &WalkU
             super::words::COPY
         };
         let id = ui.id().with(("fleet-walk-fence", place, words));
-        if boxed(ui, words, &Button::small(label, ""), id, tokens) {
+        if boxed(ui, words, (&Button::small(label, ""), None), id, tokens) == Some(Pressed::Copy) {
             act = Some(Act::CopyText(words.to_string()));
         }
     }
@@ -345,15 +345,44 @@ pub fn still_copied(ui: &Ui, since: Option<f64>, at: f64) -> bool {
     left > 0.0
 }
 
-/// A command or a text in its box with a button; true when it was clicked.
-fn boxed(ui: &mut Ui, words: &str, button: &Button, id: Id, tokens: &Tokens) -> bool {
-    let size = button.size(ui.painter());
+#[derive(PartialEq, Eq)]
+enum Pressed {
+    Copy,
+    Open,
+}
+
+/// A command or a text in its box with a button; a file has a button Open
+/// too, and a click on its words opens it.
+fn boxed(
+    ui: &mut Ui,
+    words: &str,
+    (copy, open): (&Button, Option<&Button>),
+    id: Id,
+    tokens: &Tokens,
+) -> Option<Pressed> {
+    let size = copy.size(ui.painter());
+    let open = open.map(|open| (open, open.size(ui.painter()).x + 6.0));
+    let side = size.x + open.map_or(0.0, |(_, width)| width) + 8.0;
     let width = ui.available_width();
-    let code = Code::lay(ui, words, width, size.x + 8.0, tokens);
+    let code = Code::lay(ui, words, width, side, tokens);
     let (rect, _) = ui.allocate_exact_size(vec2(width, code.height), Sense::hover());
-    code.paint(ui, rect);
+    let shown = code.paint(ui, rect);
     let at = pos2(rect.right() - 8.0 - size.x, rect.top() + CODE_PAD.y);
-    button.put(ui, at, id, tokens).clicked()
+    let mut pressed = copy
+        .put(ui, at, id, tokens)
+        .clicked()
+        .then_some(Pressed::Copy);
+    if let Some((open, width)) = open {
+        let at = at - vec2(width, 0.0);
+        let button = open.put(ui, at, id.with("open"), tokens);
+        let words = ui
+            .interact(shown, id.with("words"), Sense::click())
+            .on_hover_cursor(CursorIcon::PointingHand);
+        if button.clicked() || words.clicked() {
+            pressed = Some(Pressed::Open);
+        }
+    }
+    pressed
 }
 
 /// A command or a text in its box, laid out.
@@ -381,7 +410,8 @@ impl Code {
         }
     }
 
-    fn paint(self, ui: &Ui, rect: Rect) {
+    /// Draws it; where its words are.
+    fn paint(self, ui: &Ui, rect: Rect) -> Rect {
         let painter = ui.painter();
         painter.rect_filled(rect, 4.0, self.tokens.sunken_bg());
         let line = theme::line(ui.ctx(), self.tokens.border);
@@ -389,11 +419,13 @@ impl Code {
         let size = self.words.size();
         let at = pos2(rect.left() + CODE_PAD.x, rect.center().y - size.y / 2.0);
         select::text(painter, at, self.words);
+        Rect::from_min_size(at, size)
     }
 }
 
 /// The buttons Copy of the step the user is on: one for each command or
-/// text. The key C is on the one it copies next.
+/// text, and Open for a file. The key C is on the one it copies next, and O
+/// on the one it opens next.
 fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Option<Act> {
     let all = pieces::copies(step);
     if walk.next_copy >= all.len() {
@@ -403,6 +435,10 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
     let copied = walk
         .copied
         .filter(|(_, since)| still_copied(ui, Some(*since), at));
+    let opens = pieces::opens(step);
+    if walk.next_open >= opens.len() {
+        walk.next_open = 0;
+    }
     let mut act = None;
     for (place, words) in all.into_iter().enumerate() {
         ui.add_space(8.0);
@@ -414,8 +450,16 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
             _ => Button::small(super::words::COPY, ""),
         };
         let id = id(ui, step, "copy").with(place);
-        if boxed(ui, words, &button, id, tokens) {
-            act = Some(Act::Copy(place, words.to_string()));
+        let to = To::File(words.to_string());
+        let open = opens.iter().position(|one| *one == to).map(|place| {
+            let next = place == walk.next_open;
+            let key = if next { super::words::OPEN_KEY } else { "" };
+            Button::small(super::words::OPEN, key)
+        });
+        match boxed(ui, words, (&button, open.as_ref()), id, tokens) {
+            Some(Pressed::Copy) => act = Some(Act::Copy(place, words.to_string())),
+            Some(Pressed::Open) => act = Some(Act::Link(to)),
+            None => {}
         }
         ui.add_space(2.0);
     }

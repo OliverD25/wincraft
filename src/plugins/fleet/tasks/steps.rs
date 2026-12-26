@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use super::files::Files;
 use super::hide::title_hash;
 use lines::{Item, Kind, Part};
 
@@ -19,6 +20,8 @@ pub enum Piece {
     Bold(String),
     /// `code` in a line: it can be copied.
     Code(String),
+    /// A code that names a file or a folder of the project: it opens too.
+    File(String),
     /// A fenced block: it can be copied as a whole.
     Fence(String),
     Link {
@@ -93,6 +96,52 @@ impl Body {
             Block::Choice(choice) => Some(choice),
             _ => None,
         })
+    }
+
+    pub fn each_text(&self, mut look: impl FnMut(&[Piece])) {
+        for block in &self.blocks {
+            match block {
+                Block::Heading(_) => {}
+                Block::Text(words) => look(words),
+                Block::Step(step) => {
+                    look(&step.words);
+                    look(&step.see);
+                }
+                Block::Choice(choice) => look(&choice.words),
+            }
+        }
+        look(&self.done_when);
+        self.why.iter().for_each(|words| look(words));
+    }
+
+    /// Tells the codes that name a file from the others.
+    pub fn mark_files(&mut self, files: &Files) {
+        let mark = |pieces: &mut Vec<Piece>| {
+            for piece in pieces {
+                match piece {
+                    Piece::Code(words) if files.contains(words) => {
+                        *piece = Piece::File(std::mem::take(words));
+                    }
+                    Piece::File(words) if !files.contains(words) => {
+                        *piece = Piece::Code(std::mem::take(words));
+                    }
+                    _ => {}
+                }
+            }
+        };
+        for block in &mut self.blocks {
+            match block {
+                Block::Heading(_) => {}
+                Block::Text(words) => mark(words),
+                Block::Step(step) => {
+                    mark(&mut step.words);
+                    mark(&mut step.see);
+                }
+                Block::Choice(choice) => mark(&mut choice.words),
+            }
+        }
+        mark(&mut self.done_when);
+        self.why.iter_mut().for_each(mark);
     }
 }
 
@@ -356,7 +405,9 @@ pub fn plain(pieces: &[Piece]) -> String {
     let mut text = String::new();
     for piece in pieces {
         match piece {
-            Piece::Text(words) | Piece::Bold(words) | Piece::Code(words) => text.push_str(words),
+            Piece::Text(words) | Piece::Bold(words) | Piece::Code(words) | Piece::File(words) => {
+                text.push_str(words)
+            }
             Piece::Link { words, .. } => text.push_str(words),
             Piece::Fence(words) => {
                 text.push('\n');
@@ -486,7 +537,7 @@ pub fn copies(step: &Step) -> Vec<&str> {
     pieces
         .filter_map(|piece| match piece {
             Piece::Code(text) if !is_keys(text) => Some(text.as_str()),
-            Piece::Fence(text) => Some(text.as_str()),
+            Piece::Fence(text) | Piece::File(text) => Some(text.as_str()),
             _ => None,
         })
         .collect()

@@ -223,6 +223,7 @@ fn project(name: &str, text: &str, chat: bool) -> Project {
         tasks: Arc::new(parse_tasks(text)),
         chat: chat.then(|| ("id".to_string(), "Chat".to_string())),
         chat_at: 0,
+        files: Arc::default(),
     }
 }
 

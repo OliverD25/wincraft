@@ -24,10 +24,19 @@ pub struct Face {
     pub strong: Color32,
 }
 
+/// What a click on a link opens.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum To {
+    /// A web page, or a file from the folder of the task list.
+    Address(String),
+    /// A file or a folder that is named as code.
+    File(String),
+}
+
 /// A text laid out, with its links by the characters they cover.
 pub struct Laid {
     pub galley: Arc<Galley>,
-    links: Vec<(Range<usize>, String)>,
+    links: Vec<(Range<usize>, To)>,
 }
 
 const CODE_DROP: f32 = 2.0;
@@ -53,19 +62,24 @@ pub fn lay(
         let (words, format) = match piece {
             Piece::Text(words) => (words, plain.clone()),
             Piece::Bold(words) => (words, bold.clone()),
-            Piece::Code(words) => {
+            Piece::Code(words) | Piece::File(words) => {
                 let mono = theme::mono(face.size - 1.0);
                 // The code font sits higher in its line than the text beside it.
                 let line = Some(face.line - CODE_DROP);
                 let mut format = text::format(mono, face.strong, line);
                 format.background = tokens.sunken_bg();
+                if matches!(piece, Piece::File(_)) {
+                    format.color = tokens.accent;
+                    format.underline = Stroke::new(1.0, tokens.accent);
+                    links.push((at..at + words.chars().count(), To::File(words.clone())));
+                }
                 (words, format)
             }
             Piece::Link { words, url } => {
                 let mut format = plain.clone();
                 format.color = tokens.accent;
                 format.underline = Stroke::new(1.0, tokens.accent);
-                links.push((at..at + words.chars().count(), url.clone()));
+                links.push((at..at + words.chars().count(), To::Address(url.clone())));
                 (words, format)
             }
             Piece::Fence(_) => continue,
@@ -86,8 +100,8 @@ pub fn lay(
 }
 
 impl Laid {
-    /// Draws the text; the address of a link that was clicked.
-    pub fn paint(self, ui: &Ui, at: Pos2, id: Id) -> Option<String> {
+    /// Draws the text; what a link that was clicked opens.
+    pub fn paint(self, ui: &Ui, at: Pos2, id: Id) -> Option<To> {
         let rect = Rect::from_min_size(at, self.galley.size());
         select::text(ui.painter(), at, Arc::clone(&self.galley));
         if self.links.is_empty() {
@@ -96,22 +110,23 @@ impl Laid {
         // Only the links take clicks: a click beside them picks the step.
         let over = ui.input(|i| i.pointer.latest_pos())?;
         let over = scale::from_window(ui, over);
-        let url = self.link_at(over, rect)?;
+        let to = self.link_at(over, rect)?;
+        let (To::Address(words) | To::File(words)) = &to;
         let response = ui
             .interact(rect, id, Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
-            .tip(&url);
-        response.clicked().then_some(url)
+            .tip(words);
+        response.clicked().then_some(to)
     }
 
-    fn link_at(&self, over: Pos2, rect: Rect) -> Option<String> {
+    fn link_at(&self, over: Pos2, rect: Rect) -> Option<To> {
         if !rect.contains(over) {
             return None;
         }
         let at = self.galley.cursor_from_pos(over - rect.min);
         let mut links = self.links.iter();
-        let (_, url) = links.find(|(letters, _)| letters.contains(&at.index.0))?;
-        Some(url.clone())
+        let (_, to) = links.find(|(letters, _)| letters.contains(&at.index.0))?;
+        Some(to.clone())
     }
 }
 
@@ -135,12 +150,28 @@ pub fn copies(step: &Step) -> Vec<&str> {
     let typed = |words: &str| {
         step.words
             .iter()
-            .any(|piece| matches!(piece, Piece::Code(code) | Piece::Fence(code) if code == words))
+            .any(|piece| matches!(piece, Piece::Code(code) | Piece::Fence(code) | Piece::File(code) if code == words))
     };
     let mut found: Vec<&str> = Vec::new();
     for words in steps::copies(step) {
         if typed(words) && !found.contains(&words) {
             found.push(words);
+        }
+    }
+    found
+}
+
+/// What the key O opens in a step, each once: its files and links.
+pub fn opens(step: &Step) -> Vec<To> {
+    let mut found: Vec<To> = Vec::new();
+    for piece in step.words.iter().chain(&step.see) {
+        let to = match piece {
+            Piece::File(words) => To::File(words.clone()),
+            Piece::Link { url, .. } => To::Address(url.clone()),
+            _ => continue,
+        };
+        if !found.contains(&to) {
+            found.push(to);
         }
     }
     found

@@ -1,7 +1,5 @@
 //! What a click or a key on the Tasks page does.
 
-use std::path::{Component, Path, PathBuf};
-
 use crate::core::claude_app;
 use crate::core::claude_app::prompt::{self, Place};
 use crate::core::clipboard;
@@ -13,9 +11,10 @@ use super::super::super::tasks::progress::{self, Stand};
 use super::super::super::tasks::read::Project;
 use super::super::super::tasks::steps::Body;
 use super::super::super::tasks::walks::Say;
-use super::super::super::tasks::{hide_task, open};
+use super::super::super::tasks::{files, hide_task, open};
 use super::super::super::window::DeckUi;
 use super::super::shown_chat;
+use super::pieces::To;
 use super::{remark, Note, Shown, Stop};
 
 pub(super) enum Act {
@@ -53,7 +52,7 @@ pub(super) enum Act {
     Mark,
     /// Copies the report and opens the chat.
     Report,
-    Link(String),
+    Link(To),
 }
 
 pub(super) fn perform(
@@ -80,22 +79,29 @@ pub(super) fn perform(
             }
             return;
         }
-        Act::Link(url) => {
-            if is_web(&url) {
-                #[cfg(test)]
-                walk.links.push(url.clone());
-                claude_app::open_link(&url);
-            } else if let Some((file, line)) = linked_file(&project.file, &url) {
+        Act::Link(to) => {
+            let file = match &to {
+                To::Address(url) if is_web(url) => {
+                    #[cfg(test)]
+                    walk.links.push(url.clone());
+                    claude_app::open_link(url);
+                    return;
+                }
+                To::Address(url) => files::by_link(&project.file, path, url),
+                To::File(words) => files::by_code(&project.file, path, words),
+            };
+            if let Some((file, line)) = file {
                 #[cfg(test)]
                 state.page.opened.push((file.clone(), line));
                 open::linked(&file, line);
             } else {
-                log::warn!("Fleet: {url:?} is no web address and no file of the project");
+                log::warn!("Fleet: {to:?} is no web address and no file of the project");
             }
             return;
         }
         Act::On(Stop::Step(step)) => {
             walk.next_copy = 0;
+            walk.next_open = 0;
             walk.copied = None;
             walk.at = Some(Stop::Step(step.clone()));
             if let Some(number) = shown.number {
@@ -218,6 +224,7 @@ fn say(state: &mut DeckUi, shown: &Shown, number: u32, step: String, say: Say, n
     walk.at = None;
     walk.note = None;
     walk.next_copy = 0;
+    walk.next_open = 0;
     walk.copied = None;
 }
 
@@ -307,23 +314,6 @@ fn is_web(url: &str) -> bool {
     address.starts_with("https://") || address.starts_with("http://")
 }
 
-/// The file a link names, from the folder of the task list, and its line:
-/// "../src/main.rs:12". None when there is no such file, and for a path
-/// that starts at a drive or a server, which is not the project's.
-fn linked_file(list: &Path, url: &str) -> Option<(PathBuf, usize)> {
-    let path = url.split('#').next().unwrap_or_default();
-    let (path, line) = match path.rsplit_once(':') {
-        Some((path, line)) => (path, line.parse().ok()?),
-        None => (path, 1),
-    };
-    let inside = |part: Component| !matches!(part, Component::Prefix(_) | Component::RootDir);
-    if path.is_empty() || !Path::new(path).components().all(inside) {
-        return None;
-    }
-    let file = list.parent()?.join(path);
-    file.is_file().then_some((file, line))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -339,31 +329,6 @@ mod tests {
             "https",
         ] {
             assert!(!is_web(other), "{other}");
-        }
-    }
-    #[test]
-    fn a_file_opens_from_the_folder_of_the_task_list() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let list = root.join("docs").join("my-tasks.md");
-        let file = |url: &str| linked_file(&list, url);
-        assert_eq!(file("ui-map.md"), Some((root.join("docs/ui-map.md"), 1)));
-        let (main, line) = file("../src/main.rs:12").expect("the file");
-        assert!(main.is_file() && line == 12);
-        assert!(file("../README.md#install").is_some());
-        for other in [
-            "",
-            "#t7",
-            "nothing-here.md",
-            "../src",
-            "C:/Windows/notepad.exe",
-            "C:Cargo.toml",
-            "//server/share/a.md",
-            "\\\\server\\share\\a.md",
-            "/Windows/notepad.exe",
-            "file:///C:/Windows/notepad.exe",
-            "claude://chat",
-        ] {
-            assert_eq!(file(other), None, "{other}");
         }
     }
 }

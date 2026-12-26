@@ -202,6 +202,7 @@ fn project(path: &str, raw: &str, numbers: &[u32]) -> Project {
         checked: None,
         chat: None,
         chat_at: 0,
+        files: Arc::default(),
     }
 }
 

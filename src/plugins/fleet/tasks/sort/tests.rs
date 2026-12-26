@@ -23,6 +23,7 @@ fn project(name: &str, tasks: &str, chat_at: u64, changed_days_ago: u64) -> Proj
         tasks: Arc::new(parse_tasks(tasks)),
         chat: (chat_at > 0).then(|| ("id".to_string(), "Chat".to_string())),
         chat_at,
+        files: Arc::default(),
     }
 }
 

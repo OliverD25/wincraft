@@ -24,25 +24,34 @@ pub fn file(file: &Path, line: usize) {
     }
 }
 
-/// Opens a file that a task links to. With no VS Code only a file to read
-/// opens: Windows would run a script or a program.
+/// Opens a file or a folder that a task names. A film, a sound and a PDF
+/// open in their own app, a folder in File Explorer, the rest in VS Code.
+/// With no VS Code only a file to read opens: Windows would run a script or
+/// a program.
 pub fn linked(file: &Path, line: usize) {
-    if cfg!(test) || in_code(file, line) {
+    if cfg!(test) {
         return;
     }
-    if is_read(file) {
+    let own_app = file.is_dir() || is_one_of(file, &PLAYED);
+    if !own_app && in_code(file, line) {
+        return;
+    }
+    if own_app || is_one_of(file, &READ) {
         by_default(file);
     } else {
         log::warn!("Fleet: {} needs VS Code to open", file.display());
     }
 }
 
-fn is_read(file: &Path) -> bool {
-    const READ: [&str; 9] = [
-        "md", "txt", "pdf", "png", "jpg", "jpeg", "gif", "webp", "csv",
-    ];
+/// VS Code plays a film without its sound, or not at all.
+const PLAYED: [&str; 13] = [
+    "mp4", "m4v", "mov", "mkv", "webm", "avi", "mp3", "wav", "m4a", "ogg", "flac", "aac", "pdf",
+];
+const READ: [&str; 8] = ["md", "txt", "png", "jpg", "jpeg", "gif", "webp", "csv"];
+
+fn is_one_of(file: &Path, kinds: &[&str]) -> bool {
     let kind = file.extension().and_then(|kind| kind.to_str());
-    kind.is_some_and(|kind| READ.iter().any(|read| kind.eq_ignore_ascii_case(read)))
+    kind.is_some_and(|kind| kinds.iter().any(|one| kind.eq_ignore_ascii_case(one)))
 }
 
 /// Whether VS Code was started with the file.
@@ -112,10 +121,15 @@ mod tests {
     #[test]
     fn without_vs_code_nothing_runs() {
         for read in ["a.md", "B.PNG", "docs/a.b.txt"] {
-            assert!(is_read(Path::new(read)), "{read}");
+            assert!(is_one_of(Path::new(read), &READ), "{read}");
         }
+        assert!(is_one_of(Path::new("clips/a.b.MP4"), &PLAYED));
         for runs in ["a.exe", "a.bat", "a.js", "a.ps1", "a.md.lnk", "md", "a"] {
-            assert!(!is_read(Path::new(runs)), "{runs}");
+            let runs = Path::new(runs);
+            assert!(
+                !is_one_of(runs, &READ) && !is_one_of(runs, &PLAYED),
+                "{runs:?}"
+            );
         }
     }
 }

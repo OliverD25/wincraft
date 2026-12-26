@@ -148,6 +148,7 @@ pub fn parsed(more: bool) -> Vec<super::super::tasks::read::Project> {
             tasks: std::sync::Arc::new(parse::tasks(&text(&tasks))),
             chat: None,
             chat_at: 0,
+            files: std::sync::Arc::default(),
         }
     };
     lists(more).into_iter().map(project).collect()

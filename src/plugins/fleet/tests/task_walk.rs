@@ -10,6 +10,7 @@ use super::screen::{Painted, Screen};
 use crate::core::config::ThemeChoice;
 use crate::plugins::fleet::measure::script::button;
 use crate::plugins::fleet::news::Tab;
+use crate::plugins::fleet::tasks::files;
 use crate::plugins::fleet::tasks::parse;
 use crate::plugins::fleet::tasks::progress::Walk;
 use crate::plugins::fleet::window::Pick;
@@ -626,4 +627,58 @@ fn a_command_between_the_steps_has_its_own_copy_button() {
     assert_eq!(clip(&deck), ["mkdir x"]);
     assert!(shows_right(&painted, "Copied"));
     assert_eq!(walk(&deck, 2).last, 0, "a copy ticks nothing");
+}
+
+/// A file of the project is opened by a click on its name and by O, both in
+/// the text and in its box; a command beside it is only copied.
+#[test]
+fn a_file_named_in_a_step_opens() {
+    let root = std::env::temp_dir().join(format!("fleet-step-files-{}", std::process::id()));
+    for file in ["docs/my-tasks.md", "clips/first.mp4", "clips/second.mp4"] {
+        let file = root.join(file);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, "x").unwrap();
+    }
+    let mut deck = on_lines("- [ ] 1. `clips/first.mp4` or `clips/second.mp4`, then `cargo test`.");
+    let project = deck.state.tasks.project_of("C:\\code\\weather-api");
+    let mut project = project.cloned().expect("the project");
+    assert!(!shows_right(&deck.settle(), "Open O"));
+    project.file = root.join("docs").join("my-tasks.md");
+    project.files =
+        files::there(&files::named(&project.tasks), &project.file, &project.path).into();
+    deck.state.tasks.set_projects(vec![project]);
+    let opened = |deck: &Deck| -> Vec<String> {
+        let opened = deck.state.page.opened.iter();
+        let name = |file: &PathBuf| file.file_name().unwrap().to_string_lossy().into_owned();
+        opened.map(|(file, _)| name(file)).collect()
+    };
+    let painted = deck.settle();
+    let buttons = |painted: &Painted, words: &str| {
+        let all = painted.rects.iter();
+        all.filter(|(text, _)| text == words).count()
+    };
+    assert_eq!(buttons(&painted, "Open"), 2, "{:?}", painted.texts);
+    let line = painted
+        .rects
+        .iter()
+        .find(|(text, _)| text.starts_with("1. clips/first"));
+    deck.click(line.expect("the step").1.left_center() + vec2(60.0, 0.0));
+    assert_eq!(opened(&deck), ["first.mp4"]);
+    for _ in 0..3 {
+        deck.key(Key::O);
+        deck.settle();
+    }
+    assert_eq!(opened(&deck)[1..], ["first.mp4", "second.mp4", "first.mp4"]);
+    let painted = deck.settle();
+    let boxed = painted
+        .rects
+        .iter()
+        .find(|(text, _)| text == "clips/second.mp4");
+    deck.click(boxed.expect("the box").1.center());
+    let painted = deck.settle();
+    let button = painted.rects.iter().find(|(text, _)| text == "Open");
+    deck.click(button.expect("the button").1.center());
+    assert_eq!(opened(&deck)[4..], ["second.mp4", "first.mp4"]);
+    assert_eq!(walk(&deck, 2).said.len(), 0, "nothing is ticked");
+    let _ = std::fs::remove_dir_all(&root);
 }

@@ -354,6 +354,42 @@ fn task_walk_pictures() {
     }
 }
 
+/// A step that names two files and a command, wide and narrow.
+#[test]
+#[ignore]
+fn step_file_pictures() {
+    const STEP: &str = "### 2. Watch the two films (about 3 minutes)\n\n- **State:** Ready\n\n\
+        - [ ] 1. Play the two films one after the other. Files: \
+        `clips/tests/labelled/first-round.mp4`, `clips/tests/labelled/second-round.mp4`. \
+        Then run `cargo test`.\n  You see: the same film as in [the plan](plan.md).\n\
+        - [ ] 2. Open `clips/tests/` and count the files.\n";
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    for (mode, size) in [
+        (dark, [1100.0, 800.0]),
+        (light, [1100.0, 800.0]),
+        (dark, [420.0, 800.0]),
+    ] {
+        let mut deck = deck("parts", mode, Some(size));
+        let project = deck.state.tasks.project_of("C:\\code\\weather-api");
+        let mut project = project.cloned().expect("the project");
+        project.tasks = crate::plugins::fleet::tasks::parse::tasks(STEP).into();
+        project.files = crate::plugins::fleet::tasks::files::named(&project.tasks).into();
+        project.modified += std::time::Duration::from_secs(1);
+        deck.state.tasks.set_projects(vec![project]);
+        let canvas = &mut deck.screen.canvas;
+        canvas.get_or_insert_with(|| Canvas::new(1.0));
+        deck.settle();
+        let path = Path::new("C:\\code\\weather-api");
+        if size[0] < 600.0 {
+            walk::open_from_tab(&mut deck.state, path, 2);
+            deck.state.news.tab = Tab::Tasks;
+        } else {
+            walk::open(&mut deck.state, path, 2);
+        }
+        save("step-files", "step", mode, deck);
+    }
+}
+
 /// The scale of the product page's pictures: 150 %.
 const PAGE: f32 = 1.5;
 

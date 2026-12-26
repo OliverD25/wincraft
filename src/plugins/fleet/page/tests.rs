@@ -82,6 +82,7 @@ fn project(path: &str, tasks: Vec<Task>) -> Project {
         tasks: Arc::new(tasks),
         chat: None,
         chat_at: 0,
+        files: Arc::default(),
     }
 }
 

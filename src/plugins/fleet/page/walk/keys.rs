@@ -2,8 +2,8 @@
 //! over the tasks, or over the steps and what stands around them. Enter
 //! opens a task, continues, or presses what the keys are on. Space ticks
 //! the step and goes on, on a ticked step it takes the tick back. W opens
-//! the note, C copies (again: the next text), R copies a line about the
-//! step or the task for a remark in the chat, N and P open the next and the
+//! the note, C copies (again: the next text), O opens a file or a link of
+//! the step (again: the next one), R copies a line about the step or the task for a remark in the chat, N and P open the next and the
 //! task before, F5 reads the lists again. Esc goes from the task to the
 //! list, and from the list to the left. Left and Right go to the page
 //! beside it. A key held down ticks only once.
@@ -133,12 +133,13 @@ fn press(ui: &Ui, state: &mut DeckUi, shown: &Shown) -> Option<Act> {
         return remark(state, shown).map(Act::Remark);
     }
     let (wrong, copy) = (fresh(ui, Key::W), fresh(ui, Key::C));
-    if !(enter || space || wrong || copy) {
+    let open = fresh(ui, Key::O);
+    if !(enter || space || wrong || copy || open) {
         return None;
     }
     let place = place(state, shown)?;
     if let Stop::Step(key) = &place {
-        return on_step(state, shown, key, (space, wrong, copy));
+        return on_step(state, shown, key, (space, wrong, copy, open));
     }
     if !(enter || space) {
         return None;
@@ -176,7 +177,7 @@ fn on_step(
     state: &mut DeckUi,
     shown: &Shown,
     key: &str,
-    (space, wrong, copy): (bool, bool, bool),
+    (space, wrong, copy, open): (bool, bool, bool, bool),
 ) -> Option<Act> {
     let number = shown.number?;
     let body = state.tasks.body(&shown.project, number)?;
@@ -191,6 +192,13 @@ fn on_step(
     }
     if wrong {
         return Some(Act::Wrong(key));
+    }
+    if open {
+        let mut all = pieces::opens(step);
+        let next = &mut state.page.walk.next_open;
+        let place = if *next < all.len() { *next } else { 0 };
+        *next = place + 1;
+        return (place < all.len()).then(|| Act::Link(all.swap_remove(place)));
     }
     let all = pieces::copies(step);
     let next = state.page.walk.next_copy;

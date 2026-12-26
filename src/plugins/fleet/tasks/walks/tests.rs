@@ -19,6 +19,7 @@ fn project(file: &Path, text: &str, version: u64) -> Project {
         checked: None,
         chat: None,
         chat_at: 0,
+        files: Arc::default(),
     }
 }
 
