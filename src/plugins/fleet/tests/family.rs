@@ -369,8 +369,7 @@ fn they_give_no_news_and_their_words_are_read_while_they_show() {
     assert!(deck.state.family.left_out.is_empty(), "all are in the list");
 
     let read = |deck: &Deck, id: &str| {
-        family::read_words(&deck.state, deck.settings.mini);
-        claude_windows::is_row(id)
+        family::rows_shown(&deck.state, deck.settings.mini).contains(id)
     };
     assert!(!read(&deck, "search"));
     deck.state.saved.outside_open = ["shop".to_string()].into();
@@ -379,7 +378,6 @@ fn they_give_no_news_and_their_words_are_read_while_they_show() {
     deck.state.saved.outside_open.clear();
     deck.settle();
     assert!(!read(&deck, "search"));
-    claude_windows::set_rows(Default::default());
 }
 
 #[test]

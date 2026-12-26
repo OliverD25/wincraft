@@ -163,6 +163,11 @@ pub(super) fn missing(state: &DeckUi) -> usize {
 /// Has the last words read of the sub-sessions whose rows show now. Without
 /// this only chats of the last day have them.
 pub(super) fn read_words(state: &DeckUi, mini: bool) {
+    claude_windows::set_rows(rows_shown(state, mini));
+}
+
+/// The sub-sessions whose rows show now, in the list and on the page.
+pub(super) fn rows_shown(state: &DeckUi, mini: bool) -> BTreeSet<String> {
     let mut rows = BTreeSet::new();
     if !mini {
         rows.extend(state.cache.lines.iter().filter_map(|line| match line {
@@ -172,7 +177,7 @@ pub(super) fn read_words(state: &DeckUi, mini: bool) {
         let page = state.family.rows.iter().filter(|_| state.page.shown);
         rows.extend(page.cloned());
     }
-    claude_windows::set_rows(rows);
+    rows
 }
 
 /// The page does not show now.
