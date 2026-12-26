@@ -3,17 +3,18 @@
 Updated: 2026-12-26. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 130
+Next number: 131
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [129](#t129) | Update Fleet to 0.19.0, then open files from a step | test | about 3 min |
+| [129](#t129) | Open files from a step in Fleet 0.19.0 (step 2) | test | about 2 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
-| [125](#t125) | Try **Update all**, then clear a picked option | test | about 4 min |
+| [125](#t125) | Update WinCraft to 0.37.0 with **Update all**, then clear a picked option (step 5) | test | about 4 min |
+| [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
@@ -29,15 +30,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t129"></a>
 ### 129. Update Fleet to 0.19.0, then open files from a step (about 3 minutes)
 
-- **State:** Ready to test. Checked 2026-12-26: Fleet 0.19.0 is public; this PC still runs 0.18.2.
-- **You do:** update Fleet (WinCraft needs nothing), then open a folder, a text and a film from the steps below.
-- **Next:** step 1
+- **State:** Ready to test. Checked 2026-12-26: this PC has Fleet 0.19.0, so step 1 is done.
+- **You do:** open a folder, a text and a film from the steps below.
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-26 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`.
-  **You see:** Fleet closes and opens again. If nothing new was found, wait a minute and try again.
+- [x] 1. Fleet is updated to 0.19.0 (2026-12-26; the file has the public checksum).
 - [ ] 2. In Fleet press `Ctrl+2` and open this task 129.
   **You see:** in the next steps the file names are underlined.
 - [ ] 3. Click the name `docs/screenshots` in this step.
@@ -64,7 +64,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t128"></a>
 ### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
 
-- **State:** Ready, after step 1 of task 129. Checked 2026-12-26: Claude's six lines still start WinCraft's file.
+- **State:** Ready. Checked 2026-12-26: Claude's six lines still start WinCraft's file.
 - **You do:** one click in Fleet's settings.
 - **Next:** step 1
 - **Kind:** click · **Added:** 2026-12-25 (PC)
@@ -247,8 +247,8 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-25: this PC has WinCraft 0.36.0 and Fleet 0.18.2. Do step 1 of task 129 first.
-- **You do:** run **Update all** once more, then clear a picked option in Fleet.
+- **State:** Ready to test. Checked 2026-12-26: this PC has WinCraft 0.36.0 and Fleet 0.19.0; WinCraft 0.37.0 is public.
+- **You do:** update WinCraft to 0.37.0 with **Update all** (Fleet is new already), then clear a picked option in Fleet.
 - **Next:** step 5
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -256,24 +256,52 @@ wrong.
 
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
-- [ ] 5. Press `Alt+Space`, type "update", press `Enter` once more. You see: a notice, "WinCraft and Fleet are up to date (0.36.0 and 0.19.0)".
-- [ ] 6. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
-- [ ] 7. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
+- [ ] 5. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: WinCraft restarts, and a notice says "Updated: WinCraft 0.37.0. Fleet is up to date."
+- [ ] 6. Do the same once more. You see: a notice, "WinCraft and Fleet are up to date (0.37.0 and 0.19.0)".
+- [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
+- [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
 
 **Options**
 
-- **Option A.** Only for practice in steps 6 and 7.
+- **Option A.** Only for practice in steps 7 and 8.
 - **Option B.** Only for practice.
 
 **Report:** tell this chat "125 done", or which step looked wrong.
 
-**Done when:** all 7 steps look right.
+**Done when:** all 8 steps look right.
 
 <details><summary>Background</summary>
 
 - **Not in this test:** both apps updated in one step. You see that with the next version of both apps. A script already tried it with test copies.
-- **If Fleet is already 0.18.2:** you clicked its notice. Then **Update all** has no badge, and steps 3 and 4 have nothing to show. Go on with step 5.
+- **Changed 2026-12-26:** step 5 was split in two, because WinCraft 0.37.0 came out.
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
+
+</details>
+
+<a id="t130"></a>
+### 130. See the palette open on the main monitor (about 1 minute)
+
+- **State:** Ready to test, after step 5 of task 125. Checked 2026-12-26: WinCraft 0.37.0 is public; this PC still runs 0.36.0.
+- **You do:** check one switch, then open the palette with the mouse on the other monitor.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-26 (PC)
+
+**Steps**
+
+- [ ] 1. Right-click WinCraft's icon in the tray (next to the clock), click **Settings…**, then **General**. Look at the row **Open on the main monitor**, under **Palette hotkey**.
+  **You see:** the switch is on. If it is off, click it.
+- [ ] 2. Move the mouse to the left monitor and press `Alt+Space`.
+  **You see:** the palette opens on the big monitor in the middle, not on the left one. Press `Esc`.
+
+**Report:** "130 done", or where the palette opened.
+
+**Done when:** the palette opens on the main monitor while the mouse is on the other one.
+
+<details><summary>Background</summary>
+
+- **Why:** you wanted WinCraft's windows on the main monitor. Until 0.37.0 they opened where the mouse was.
+- **Not changed:** a strip that you open from a taskbar button still opens at that button. Fleet has no such switch.
+- **An agent may turn the switch on** right after your update.
 
 </details>
 
