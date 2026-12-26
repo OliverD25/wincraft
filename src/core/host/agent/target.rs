@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
 };
 
-use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, Target};
+use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, TabPlan, TabStand, Target};
 use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
 use crate::core::app::app;
@@ -32,6 +32,7 @@ use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest, HostSetting, ShortcutChange};
 use crate::plugins::fleet::icons::cli as deck_icons;
+use crate::plugins::fleet::tabs_door;
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 
@@ -393,5 +394,21 @@ impl Target for Host {
 
     fn deck_icon(&self, kind: IconKind, id: &str) -> Option<String> {
         deck_icons::door_read(kind, id)
+    }
+
+    fn chat_tabs(&self) -> Result<Value, (String, String)> {
+        tabs_door::door_list()
+    }
+
+    fn chat_tab_plan(&self, who: &str) -> Result<TabPlan, (String, String)> {
+        tabs_door::door_plan(who)
+    }
+
+    fn set_chat_tab(&mut self, id: &str, open: bool) -> bool {
+        tabs_door::door_set(id, open)
+    }
+
+    fn chat_tab(&self, id: &str) -> Option<TabStand> {
+        tabs_door::door_read(id)
     }
 }
