@@ -314,7 +314,10 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
         }
         if verb.name.starts_with("tasks.") {
             // Runs in the terminal's own process.
-            let is_tasks = matches!(parsed.cli, Cli::Tasks { .. } | Cli::TaskSteps { .. });
+            let is_tasks = matches!(
+                parsed.cli,
+                Cli::Tasks { .. } | Cli::TaskSteps { .. } | Cli::TaskFiles { .. }
+            );
             assert!(is_tasks, "{}", verb.name);
             continue;
         }

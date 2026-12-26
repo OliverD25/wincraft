@@ -28,7 +28,7 @@ use super::walks::Say;
 
 pub const STEPS: &str = "tasks.steps";
 pub const TICK: &str = "tasks.tick";
-const LIST_HINT: &str = "wincraft tasks list --project <name> shows its tasks";
+pub(super) const LIST_HINT: &str = "wincraft tasks list --project <name> shows its tasks";
 
 /// What was typed after `wincraft tasks steps|tick`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,7 +102,7 @@ pub fn run(ask: &Ask, actor: &str) -> Value {
             let said = (step.as_str(), say.clone());
             let mut reply = change(&store, project, task, said, ask.dry_run, now);
             if reply["ok"] == json!(true) && !ask.dry_run {
-                audit(&mut reply, ask, step, say, actor, now);
+                audit(&mut reply, TICK, inputs(ask, step, say), actor, now);
             }
             reply
         }
@@ -177,30 +177,35 @@ pub(super) fn change(
     reply
 }
 
-fn audit(reply: &mut Value, ask: &Ask, step: &str, say: &Say, actor: &str, now: u64) {
-    let changes: Vec<Change> = serde_json::from_value(reply["changes"].clone()).unwrap_or_default();
-    if changes.is_empty() {
-        return;
-    }
+fn inputs(ask: &Ask, step: &str, say: &Say) -> Value {
     let (said, note) = match say {
         Say::Done => ("done", None),
         Say::Open => ("open", None),
         Say::Wrong(note) => ("wrong", Some(note)),
     };
+    json!({
+        "project": ask.project,
+        "number": ask.number,
+        "step": step,
+        "say": said,
+        "note": note,
+    })
+}
+
+/// Writes the audit line of a change that was made in this process.
+pub(super) fn audit(reply: &mut Value, action: &str, inputs: Value, actor: &str, now: u64) {
+    let changes: Vec<Change> = serde_json::from_value(reply["changes"].clone()).unwrap_or_default();
+    if changes.is_empty() {
+        return;
+    }
     let id = agent_audit::id_at(now);
     let line = agent_audit::line(&Entry {
         id: &id,
         time: &clock::local_iso(std::time::SystemTime::now()),
         actor,
         door: "cli",
-        action: TICK,
-        inputs: json!({
-            "project": ask.project,
-            "number": ask.number,
-            "step": step,
-            "say": said,
-            "note": note,
-        }),
+        action,
+        inputs,
         changes: &changes,
         verify: serde_json::from_value(reply["verify"].clone()).ok(),
     });
@@ -212,7 +217,10 @@ fn audit(reply: &mut Value, ask: &Ask, step: &str, say: &Say, actor: &str, now: 
 
 /// The step an agent means: its number, its name as `tasks steps` gives it
 /// ("Part B step 1"), or how its words begin.
-fn step_of<'a>(body: &'a Body, wanted: &str) -> Result<(String, &'a Step), (String, String)> {
+pub(super) fn step_of<'a>(
+    body: &'a Body,
+    wanted: &str,
+) -> Result<(String, &'a Step), (String, String)> {
     let named: Vec<(String, &Step)> = progress::in_parts(body)
         .into_iter()
         .map(|(part, step)| (progress::step_name(&part, step), step))

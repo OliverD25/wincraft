@@ -35,9 +35,11 @@
 //! - `progress`: what the user did in each task, and the report.
 //! - `tick`: changes one box in a task file.
 //! - `walks`: the three above as the window uses them.
-//! - `cli`: `wincraft tasks list`; `cli_steps`: `tasks steps` and `tick`.
+//! - `cli`: `wincraft tasks list`; `cli_steps`: `tasks steps` and `tick`;
+//!   `cli_files`: `tasks apps` and `open`.
 
 pub mod cli;
+pub mod cli_files;
 pub mod cli_steps;
 mod draw;
 mod draw_old;

@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 33] = [
+pub const VERBS: [Verb; 35] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -158,6 +158,20 @@ pub const VERBS: [Verb; 33] = [
         usage: "wincraft tasks tick <project> <number> <step> [--open|--wrong \"<note>\"] [--dry-run]",
         summary: "Tick a step of a task, as a click in Fleet does; --wrong says it looks wrong, --open takes it back. Changes the one box in the project's docs/my-tasks.md (a step with no box is only remembered) and Fleet's memory. <step> is its number, its name from tasks steps (Part B step 1) or how its words begin. Runs in the terminal, WinCraft need not be running; --open undoes it",
         risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "tasks.apps",
+        usage: "wincraft tasks apps <project> <number> <step> [--file <name>]",
+        summary: "The files and folders that a step of a task names, each with its path and the apps of its menu Open with in Fleet: those the user chose there, then the ones Windows offers, at most 6. None for a folder, a program or a script. Only reads; runs in the terminal, WinCraft need not be running",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "tasks.open",
+        usage: "wincraft tasks open <project> <number> <step> --with \"<app>\" [--file <name>] [--dry-run]",
+        summary: "Open a file that a step names with an app, as the menu Open with in Fleet does. <app> is a name from tasks apps, never a path to a program; --file says which file when the step names more than one. The app starts on the user's screen, so there is no undo. Runs in the terminal, WinCraft need not be running",
+        risk: Risk::Medium,
         changes: true,
     },
     Verb {

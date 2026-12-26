@@ -18,6 +18,7 @@ use crate::core::quick_pins::link;
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
+use crate::plugins::fleet::tasks::cli_files as task_files;
 use crate::plugins::fleet::tasks::cli_steps as task_steps;
 use crate::plugins::fleet::tasks::order::Order;
 use crate::plugins::fleet::tasks::sort::Sort;
@@ -73,6 +74,12 @@ pub enum Cli {
     /// `tick` changes the task file and Fleet's memory of the task.
     TaskSteps {
         ask: task_steps::Ask,
+        actor: String,
+    },
+    /// `tasks apps|open`, done in this process: `apps` only reads; `open`
+    /// starts an app of its list with a file that a step names.
+    TaskFiles {
+        ask: task_files::Ask,
         actor: String,
     },
     /// Done in this process: `list` only reads; the changes send the new
@@ -146,6 +153,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut sort = None;
     let mut order = None;
     let mut say = None;
+    let (mut file, mut with) = (None, None);
     let mut words: Vec<String> = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -187,6 +195,28 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             other if other.starts_with("--wrong=") => {
                 say = Some(Say::Wrong(other["--wrong=".len()..].to_string()))
             }
+            "--file" => {
+                file = Some(rest.next().cloned().ok_or_else(|| {
+                    usage(
+                        "--file needs the file's name in the step",
+                        "wincraft tasks apps wincraft 107 2 --file clips/first.mp4",
+                    )
+                })?)
+            }
+            other if other.starts_with("--file=") => {
+                file = Some(other["--file=".len()..].to_string())
+            }
+            "--with" => {
+                with = Some(rest.next().cloned().ok_or_else(|| {
+                    usage(
+                        "--with needs an app of the list",
+                        "wincraft tasks open wincraft 107 2 --with \"Notepad\"",
+                    )
+                })?)
+            }
+            other if other.starts_with("--with=") => {
+                with = Some(other["--with=".len()..].to_string())
+            }
             "--sort" => {
                 sort = Some(sort_word(
                     rest.next().map(String::as_str).unwrap_or_default(),
@@ -221,7 +251,15 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             .join(" ");
         Cli::Help((!topic.is_empty()).then_some(topic))
     } else {
-        door_or_describe(&words, word, dry_run, goal, project, (sort, order), say)?
+        door_or_describe(
+            &words,
+            word,
+            dry_run,
+            goal,
+            project,
+            (sort, order),
+            (say, file, with),
+        )?
     };
     Ok(Parsed { cli, json })
 }
@@ -233,7 +271,7 @@ fn door_or_describe(
     goal: Option<String>,
     project: Option<String>,
     (sort, order): (Option<Sort>, Option<Order>),
-    say: Option<Say>,
+    (say, file, with): (Option<Say>, Option<String>, Option<String>),
 ) -> Result<Cli, Usage> {
     let request = |action: &str, target: Option<String>, value: Option<Value>| {
         Cli::Door(Request {
@@ -315,6 +353,10 @@ fn door_or_describe(
         }
         ("tasks", "steps" | "tick") => Cli::TaskSteps {
             ask: task_steps::words(&words[1..], say, dry_run)?,
+            actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
+        },
+        ("tasks", "apps" | "open") => Cli::TaskFiles {
+            ask: task_files::words(&words[1..], (file, with), dry_run)?,
             actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
         },
         ("favorites", "list" | "add" | "remove" | "move") => {
@@ -522,6 +564,14 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                 answer(&reply, as_json)
             } else {
                 (task_steps::plain(&reply["data"]), Exit::Done)
+            }
+        }
+        Cli::TaskFiles { ask, actor } => {
+            let reply = task_files::run(&ask, &actor);
+            if as_json || reply["ok"] != json!(true) || ask.with.is_some() {
+                answer(&reply, as_json)
+            } else {
+                (task_files::plain(&reply["data"]), Exit::Done)
             }
         }
         Cli::Favorites {

@@ -218,6 +218,42 @@ fn tasks_tick_takes_a_step_and_what_is_said_about_it() {
 }
 
 #[test]
+fn tasks_open_takes_a_step_a_file_and_an_app() {
+    let ask = |words: &[&str]| match parse(&args(words)).unwrap().map(|parsed| parsed.cli) {
+        Ok(Cli::TaskFiles { ask, .. }) => Ok(ask),
+        Ok(other) => panic!("{other:?}"),
+        Err((message, _)) => Err(message),
+    };
+    let apps = ask(&["tasks", "apps", "x", "107", "Part", "B", "1"]).unwrap();
+    assert_eq!((apps.number, apps.step.as_str()), (107, "Part B 1"));
+    assert_eq!((apps.file, apps.with), (None, None));
+    let open = ask(&[
+        "tasks",
+        "open",
+        "x",
+        "1",
+        "2",
+        "--file=a.mp4",
+        "--with",
+        "Film Cutter",
+        "--dry-run",
+    ])
+    .unwrap();
+    assert_eq!(open.with.as_deref(), Some("Film Cutter"));
+    assert_eq!(open.file.as_deref(), Some("a.mp4"));
+    assert!(open.dry_run);
+    for wrong in [
+        &["tasks", "open", "x", "1", "2"][..],
+        &["tasks", "open", "x", "1", "2", "--with"],
+        &["tasks", "open", "x", "1", "--with", "a"],
+        &["tasks", "apps", "x", "two", "1"],
+        &["tasks", "apps", "x"],
+    ] {
+        assert!(ask(wrong).is_err(), "{wrong:?}");
+    }
+}
+
+#[test]
 fn tasks_list_takes_a_sort_word() {
     let sort_of = |words: &[&str]| match parse(&args(words)).unwrap().unwrap().cli {
         Cli::Tasks { sort, .. } => sort,
