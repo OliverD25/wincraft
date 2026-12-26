@@ -83,12 +83,10 @@ fn show_link_then(link: &str, id: &str, finished: impl FnOnce() + Send + 'static
     }
     note_home(0, id);
     let id = id.to_string();
-    let spawned = std::thread::Builder::new()
-        .name("claude-home-forward".into())
-        .spawn(move || {
-            bring_home_forward(&id);
-            finished();
-        });
+    let spawned = deck_engine::workers::run(move || {
+        bring_home_forward(&id);
+        finished();
+    });
     if let Err(err) = spawned {
         log::warn!("could not start the claude-home-forward thread: {err}");
     }

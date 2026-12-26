@@ -146,24 +146,22 @@ pub fn show(console: Console, not_found: impl FnOnce() + Send + 'static) {
         );
         return;
     }
-    let started = std::thread::Builder::new()
-        .name("terminal-window".into())
-        .spawn(move || {
-            let window = match ask(console.process.pid) {
-                0 => window_of(&console),
-                window => window,
-            };
-            log::info!(
-                "Fleet: the terminal of process {} is window {window:#x}",
-                console.process.pid
-            );
-            if window == 0 {
-                return not_found();
-            }
-            if unsafe { GetForegroundWindow() } as isize != window {
-                window_actions::activate(window as HWND);
-            }
-        });
+    let started = deck_engine::workers::run(move || {
+        let window = match ask(console.process.pid) {
+            0 => window_of(&console),
+            window => window,
+        };
+        log::info!(
+            "Fleet: the terminal of process {} is window {window:#x}",
+            console.process.pid
+        );
+        if window == 0 {
+            return not_found();
+        }
+        if unsafe { GetForegroundWindow() } as isize != window {
+            window_actions::activate(window as HWND);
+        }
+    });
     if let Err(err) = started {
         log::warn!("could not start the terminal-window thread: {err}");
     }

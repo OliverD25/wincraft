@@ -107,7 +107,7 @@ pub fn select(window: isize) {
     let marker = format!("{} {}", app().name, std::process::id());
     let (send, done) = mpsc::channel();
     // UI Automation waits for the terminal's own process, which may hang.
-    let started = std::thread::Builder::new().spawn(move || {
+    let started = deck_engine::workers::run(move || {
         let _ = send.send(find(window, &marker, &marked));
     });
     if started.is_err() {

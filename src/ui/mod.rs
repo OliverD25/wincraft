@@ -1,6 +1,7 @@
 pub(crate) mod arrange;
 pub(crate) mod dwm_thumbs;
 pub use deck_engine::fuzzy;
+mod letters;
 mod palette;
 pub(crate) mod peek;
 pub(crate) mod reveal;
@@ -94,6 +95,7 @@ fn run(
             // each of its parts instead.
             cc.egui_ctx
                 .options_mut(|options| options.zoom_with_keyboard = false);
+            letters::keep_small(&cc.egui_ctx);
             theme::install_fonts(&cc.egui_ctx);
             theme::apply(&cc.egui_ctx, snapshot.theme, snapshot.mode);
             let palette_hwnd = report_palette_window(cc, &to_host);

@@ -9,7 +9,9 @@
 //! where the post arrives.
 //!
 //! The hooks are put in and taken out on their own thread, which runs the
-//! message loop Windows calls them from.
+//! message loop Windows calls them from. It is a thread of the pool: some
+//! hooks come and go with every change of the window in front, and each new
+//! thread would cost memory for good (`deck_engine::workers`).
 
 use std::cell::Cell;
 use std::sync::mpsc;
@@ -49,15 +51,16 @@ unsafe extern "system" fn watchdog(_: HWND, _: u32, _: usize, _: u32) {
     }
 }
 
-/// A running hook thread. `stop` ends it; dropping it without `stop` ends
-/// it too.
+/// A thread with hooks in. `stop` takes them out; dropping it without
+/// `stop` does too.
 pub struct HookThread {
     thread_id: u32,
-    thread: Option<std::thread::JoinHandle<()>>,
+    /// Hears nothing until the hooks are out, then that nobody sends.
+    out: Option<mpsc::Receiver<()>>,
 }
 
 impl HookThread {
-    /// Starts a thread named `name` with `hooks` in, each a hook kind
+    /// Puts `hooks` in on a thread, called `name` in the log, each a hook kind
     /// (`WH_KEYBOARD_LL`, `WH_MOUSE_LL`) and its procedure. The first must go
     /// in; the others are put in when Windows allows. None when the thread
     /// could not start or Windows refused the first hook.
@@ -66,34 +69,32 @@ impl HookThread {
         hooks: Vec<(WINDOWS_HOOK_ID, HOOKPROC)>,
     ) -> Option<HookThread> {
         let (ready, answer) = mpsc::channel();
-        let thread = std::thread::Builder::new()
-            .name(name.to_string())
-            .spawn(move || run(name, hooks, ready))
-            .ok()?;
-        match answer.recv() {
-            Ok(Some(thread_id)) => Some(HookThread {
-                thread_id,
-                thread: Some(thread),
-            }),
-            _ => {
-                let _ = thread.join();
-                None
-            }
-        }
+        let (running, out) = mpsc::channel::<()>();
+        deck_engine::workers::run(move || {
+            // Dropped when the hooks are out, also after a panic.
+            let _running = running;
+            run(name, hooks, ready);
+        })
+        .ok()?;
+        let thread_id = answer.recv().ok().flatten()?;
+        Some(HookThread {
+            thread_id,
+            out: Some(out),
+        })
     }
 
-    /// Takes the hooks out and waits for the thread to end. The hook
+    /// Takes the hooks out and waits until they are. The hook
     /// procedures must not wait for anything the caller holds meanwhile.
     pub fn stop(mut self) {
         self.end();
     }
 
     fn end(&mut self) {
-        let Some(thread) = self.thread.take() else {
+        let Some(out) = self.out.take() else {
             return;
         };
         unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) };
-        let _ = thread.join();
+        let _ = out.recv();
     }
 }
 
@@ -112,6 +113,8 @@ fn run(
     // Makes the thread's message queue, so `stop` can always reach it.
     unsafe { PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE) };
     THREAD_NAME.with(|cell| cell.set(name));
+    // The thread may have had hooks before.
+    LAST_TICK.with(|cell| cell.set(None));
     let timer = unsafe {
         SetTimer(
             std::ptr::null_mut(),
@@ -122,19 +125,19 @@ fn run(
     };
     let module = unsafe { GetModuleHandleW(std::ptr::null()) };
     let mut handles = Vec::new();
+    let mut refused = false;
     for (index, (kind, procedure)) in hooks.into_iter().enumerate() {
         let handle = unsafe { SetWindowsHookExW(kind, procedure, module, 0) };
-        if handle.is_null() {
-            if index == 0 {
-                let _ = ready.send(None);
-                return;
-            }
-            continue;
+        if !handle.is_null() {
+            handles.push(handle);
+        } else if index == 0 {
+            refused = true;
+            break;
         }
-        handles.push(handle);
     }
-    let _ = ready.send(Some(unsafe { GetCurrentThreadId() }));
-    while unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) } > 0 {
+    let thread = unsafe { GetCurrentThreadId() };
+    let _ = ready.send((!refused).then_some(thread));
+    while !refused && unsafe { GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) } > 0 {
         unsafe { DispatchMessageW(&msg) };
     }
     for handle in handles {
@@ -161,8 +164,23 @@ mod tests {
         let thread = HookThread::start("test hook", vec![(WH_KEYBOARD_LL, Some(pass))])
             .expect("Windows refused a pass-through keyboard hook");
         assert_ne!(thread.thread_id, 0);
-        // Returns only once the thread has taken the hook out and ended.
+        // Returns only once the thread has taken the hook out.
         thread.stop();
+    }
+
+    #[test]
+    fn hooks_that_come_and_go_start_no_new_threads() {
+        let hooks = || vec![(WH_KEYBOARD_LL, Some(pass as _))];
+        let mut threads = std::collections::BTreeSet::new();
+        for _ in 0..30 {
+            let thread = HookThread::start("test hook", hooks()).expect("the hook");
+            threads.insert(thread.thread_id);
+            thread.stop();
+            // The thread is back in the pool a moment after its hooks are out.
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        // Other tests use the pool at the same time.
+        assert!(threads.len() < 15, "{} threads for 30 hooks", threads.len());
     }
 
     #[test]

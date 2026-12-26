@@ -58,16 +58,14 @@ pub fn clear_if_still(ours: u32) -> bool {
     cleared
 }
 
-/// `clear_if_still` after `seconds`, on a thread of its own.
+/// `clear_if_still` after `seconds`, on a thread that waits meanwhile.
 pub fn clear_later(ours: u32, seconds: u64) {
-    let started = std::thread::Builder::new()
-        .name("clipboard-clear".to_string())
-        .spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(seconds));
-            if clear_if_still(ours) {
-                log::info!("cleared a secret from the clipboard");
-            }
-        });
+    let started = deck_engine::workers::run(move || {
+        std::thread::sleep(std::time::Duration::from_secs(seconds));
+        if clear_if_still(ours) {
+            log::info!("cleared a secret from the clipboard");
+        }
+    });
     if started.is_err() {
         log::warn!("could not start the thread that clears the clipboard");
     }

@@ -613,42 +613,40 @@ Nothing is downloaded."
         let hwnd = self.hwnd as isize;
         let dir = install::dir();
         let local_fake = github::releases_override().is_some();
-        let started = std::thread::Builder::new()
-            .name("wincraft-update-download".to_string())
-            .spawn(move || {
-                let post = |event: UpdateEvent| {
-                    if tx.send(event).is_ok() {
-                        unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
-                    }
-                };
-                let mut shown = None;
-                let mut progress = |done: u64, total: Option<u64>| {
-                    if cancel.load(Ordering::Relaxed) {
-                        return false;
-                    }
-                    let percent = total
-                        .filter(|total| *total > 0)
-                        .map(|total| (done.saturating_mul(100) / total).min(100) as u8);
-                    if shown != Some(percent) {
-                        shown = Some(percent);
-                        post(UpdateEvent::Progress(percent));
-                    }
-                    true
-                };
-                // Downloaded ahead: seconds instead of the whole download.
-                if let Some(path) = update_stage::take(&dir, &release.tag) {
-                    log::info!("{} was downloaded ahead and still matches", release.tag);
-                    post(UpdateEvent::Downloaded(Ok(path)));
-                    return;
+        let started = deck_engine::workers::run(move || {
+            let post = |event: UpdateEvent| {
+                if tx.send(event).is_ok() {
+                    unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
                 }
-                let complete = || post(UpdateEvent::Verifying);
-                let web = Announced {
-                    web: &update::Web,
-                    complete: &complete,
-                };
-                let result = update::download(&release, &dir, &web, local_fake, &mut progress);
-                post(UpdateEvent::Downloaded(result));
-            });
+            };
+            let mut shown = None;
+            let mut progress = |done: u64, total: Option<u64>| {
+                if cancel.load(Ordering::Relaxed) {
+                    return false;
+                }
+                let percent = total
+                    .filter(|total| *total > 0)
+                    .map(|total| (done.saturating_mul(100) / total).min(100) as u8);
+                if shown != Some(percent) {
+                    shown = Some(percent);
+                    post(UpdateEvent::Progress(percent));
+                }
+                true
+            };
+            // Downloaded ahead: seconds instead of the whole download.
+            if let Some(path) = update_stage::take(&dir, &release.tag) {
+                log::info!("{} was downloaded ahead and still matches", release.tag);
+                post(UpdateEvent::Downloaded(Ok(path)));
+                return;
+            }
+            let complete = || post(UpdateEvent::Verifying);
+            let web = Announced {
+                web: &update::Web,
+                complete: &complete,
+            };
+            let result = update::download(&release, &dir, &web, local_fake, &mut progress);
+            post(UpdateEvent::Downloaded(result));
+        });
         if let Err(err) = started {
             log::warn!("could not start the download: {err}");
             self.updates.busy = false;
@@ -759,14 +757,12 @@ Nothing is downloaded."
         self.updates.last_try = now;
         let tx = self.updates.tx.clone();
         let hwnd = self.hwnd as isize;
-        let started = std::thread::Builder::new()
-            .name("wincraft-update-check".to_string())
-            .spawn(move || {
-                let asked = update::check(app().version, use_api);
-                if tx.send(UpdateEvent::Checked(asked)).is_ok() {
-                    unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
-                }
-            });
+        let started = deck_engine::workers::run(move || {
+            let asked = update::check(app().version, use_api);
+            if tx.send(UpdateEvent::Checked(asked)).is_ok() {
+                unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
+            }
+        });
         if let Err(err) = started {
             log::warn!("could not start the update check: {err}");
             self.updates.checking = false;
@@ -878,24 +874,22 @@ Nothing is downloaded."
         self.updates.api_budget.spend(now);
         let tx = self.updates.tx.clone();
         let hwnd = self.hwnd as isize;
-        let started = std::thread::Builder::new()
-            .name("wincraft-release-notes".to_string())
-            .spawn(
-                move || match github::release_by_tag(&format!("v{version}")) {
-                    Ok(Some(release)) => {
-                        release_notes::store(&release.tag, &release.notes);
-                        if !release.notes.trim().is_empty()
-                            && tx.send(UpdateEvent::InstalledNotes(release.notes)).is_ok()
-                        {
-                            unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
-                        }
+        let started = deck_engine::workers::run(move || {
+            match github::release_by_tag(&format!("v{version}")) {
+                Ok(Some(release)) => {
+                    release_notes::store(&release.tag, &release.notes);
+                    if !release.notes.trim().is_empty()
+                        && tx.send(UpdateEvent::InstalledNotes(release.notes)).is_ok()
+                    {
+                        unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
                     }
-                    Ok(None) => log::info!("no release notes are published for v{version}"),
-                    Err(err) => {
-                        log::info!("the release notes of v{version} could not be fetched: {err}")
-                    }
-                },
-            );
+                }
+                Ok(None) => log::info!("no release notes are published for v{version}"),
+                Err(err) => {
+                    log::info!("the release notes of v{version} could not be fetched: {err}")
+                }
+            }
+        });
         if let Err(err) = started {
             log::warn!("could not start the release notes fetch: {err}");
         }
@@ -1090,18 +1084,16 @@ Nothing is downloaded."
         let tx = self.updates.tx.clone();
         let hwnd = self.hwnd as isize;
         let local_fake = github::releases_override().is_some();
-        let started = std::thread::Builder::new()
-            .name("wincraft-update-ahead".to_string())
-            .spawn(move || {
-                let result = if update_stage::metered_now() {
-                    Err("the connection is metered".to_string())
-                } else {
-                    update_stage::stage(&release, &dir, &update::Web, local_fake)
-                };
-                if tx.send(UpdateEvent::Staged(release.tag, result)).is_ok() {
-                    unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
-                }
-            });
+        let started = deck_engine::workers::run(move || {
+            let result = if update_stage::metered_now() {
+                Err("the connection is metered".to_string())
+            } else {
+                update_stage::stage(&release, &dir, &update::Web, local_fake)
+            };
+            if tx.send(UpdateEvent::Staged(release.tag, result)).is_ok() {
+                unsafe { PostMessageW(hwnd as HWND, WM_APP_UPDATE, 0, 0) };
+            }
+        });
         if let Err(err) = started {
             log::warn!("could not start the download ahead: {err}");
             self.updates.staging = false;
