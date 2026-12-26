@@ -12,7 +12,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|---|
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
-| [125](#t125) | Update WinCraft to 0.37.0 with **Update all**, then clear a picked option (step 5) | test | about 4 min |
+| [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 | [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
@@ -212,17 +212,17 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-26: this PC has WinCraft 0.36.0 and Fleet 0.19.0; WinCraft 0.37.0 is public.
-- **You do:** update WinCraft to 0.37.0 with **Update all** (Fleet is new already), then clear a picked option in Fleet.
-- **Next:** step 5
+- **State:** Ready to test, best after WinCraft 0.38.0 and Fleet 0.20.1 are public. Checked 2026-12-26: this PC has WinCraft 0.37.0 and Fleet 0.20.0.
+- **You do:** run **Update all** once more, then clear a picked option in Fleet.
+- **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
-- [ ] 5. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: WinCraft restarts, and a notice says "Updated: WinCraft 0.37.0. Fleet is up to date."
-- [ ] 6. Do the same once more. You see: a notice, "WinCraft and Fleet are up to date (0.37.0 and 0.19.0)".
+- [x] 5. The update ran on 2026-12-26 18:25: one step brought WinCraft 0.37.0 and Fleet 0.20.0 (both logs).
+- [ ] 6. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: a notice, "WinCraft and Fleet are up to date", with both version numbers. If a newer version is out, it installs that first; then do this step once more.
 - [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
 - [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
 
@@ -246,7 +246,7 @@ wrong.
 <a id="t130"></a>
 ### 130. See the palette open on the main monitor (about 1 minute)
 
-- **State:** Ready to test, after step 5 of task 125. Checked 2026-12-26: WinCraft 0.37.0 is public; this PC still runs 0.36.0.
+- **State:** Ready to test. Checked 2026-12-26: this PC has WinCraft 0.37.0, and an agent turned the switch on at 18:26.
 - **You do:** check one switch, then open the palette with the mouse on the other monitor.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
