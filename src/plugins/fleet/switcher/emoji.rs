@@ -13,7 +13,7 @@ pub type Key = (String, u32);
 /// None: Windows cannot draw it.
 type Kept = HashMap<Key, Option<Arc<Bitmap>>>;
 
-/// About 4 KB each at 175%.
+/// About 6 KB each at 175%.
 const MOST: usize = 200;
 
 static KEPT: LazyLock<Mutex<Kept>> = LazyLock::new(Mutex::default);

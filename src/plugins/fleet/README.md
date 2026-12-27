@@ -1208,7 +1208,8 @@ the English and the Ukrainian keyboard layout.
   the middle of the monitor you work on. Each tap moves the mark down.
 - `Shift` with the key, or `↑`, goes back up. `↓`, `PgUp` `PgDn`, `Home` and
   `End` move too. The mouse marks a row, its wheel scrolls, a click opens.
-- `Esc` before you let go: nothing happens.
+- `Esc` before you let go: nothing happens, and the list goes. The same when
+  the PC is locked while you hold the key.
 
 The list has the sessions of this PC that you were in, the last one first. It
 shows 12 of them, and more scroll. Sub-sessions are there when you were in

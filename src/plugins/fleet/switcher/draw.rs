@@ -19,6 +19,9 @@ use super::super::model::Mark;
 use super::emoji::{self, Key};
 use super::walk::Walk;
 
+/// The list is this much larger than the box of the quick jump: one reads it
+/// at a glance, from any program. Every size here and there grows with it.
+const LARGER: f32 = 1.25;
 const WIDTH: f32 = 640.0;
 /// Round the rows, and the line with the keys.
 const PAD: f32 = 6.0;
@@ -53,7 +56,7 @@ pub fn keys_line(held: &str) -> String {
 
 /// How many rows fit into a work area so high, in its own pixels.
 pub fn fits(high: i32, scale: f32, most: usize) -> usize {
-    let room = high as f32 / scale - 2.0 * SIDE - 2.0 * PAD - FOOT;
+    let room = high as f32 / (scale * LARGER) - 2.0 * SIDE - 2.0 * PAD - FOOT;
     ((room / LINE).floor().max(1.0) as usize).min(most)
 }
 
@@ -74,6 +77,7 @@ pub fn empty_panel(size: (i32, i32), tokens: &Tokens, scale: f32) -> (Canvas, Ar
 
 /// What stays the same while the list is open.
 pub struct Painter {
+    /// With `LARGER` in it.
     scale: f32,
     tokens: Tokens,
     fonts: Fonts,
@@ -96,6 +100,7 @@ impl Painter {
         held: &str,
         app: &'static str,
     ) -> Painter {
+        let scale = scale * LARGER;
         let most = wide as f32 / scale - 2.0 * SIDE;
         let width = WIDTH.min(most.max(1.0)) * scale;
         let high = (rows as f32 * LINE + 2.0 * PAD + FOOT) * scale;
@@ -150,6 +155,8 @@ impl Painter {
         self.missing.clear();
         let mut canvas = self.panel.clone();
         let mut runs = Vec::new();
+        // Of all rows, so nothing moves sideways while they scroll.
+        let icons = rows.iter().any(|row| row.icon.is_some());
         let shown = rows.iter().enumerate().skip(walk.first).take(walk.fits);
         for (place, (at, row)) in shown.enumerate() {
             let area = self.row_area(place);
@@ -159,7 +166,7 @@ impl Painter {
                 canvas.fill(area, radius, self.tokens.selection_bg);
                 canvas.outline(area, radius, line, self.tokens.accent);
             }
-            self.row(&mut canvas, &mut runs, area, (row, now));
+            self.row(&mut canvas, &mut runs, area, (row, icons, now));
         }
         self.thumb(&mut canvas, walk);
         self.foot(&mut runs);
@@ -167,8 +174,8 @@ impl Painter {
         canvas
     }
 
-    fn row(&mut self, canvas: &mut Canvas, runs: &mut Vec<Run>, area: Area, of: (&Row, u64)) {
-        let (row, now) = of;
+    fn row(&mut self, canvas: &mut Canvas, runs: &mut Vec<Run>, area: Area, of: (&Row, bool, u64)) {
+        let (row, icons, now) = of;
         let middle = area.y + area.h / 2.0;
         let mut x = area.x + self.px(IN);
         let square = Rect::from_min_size(Pos2::ZERO, vec2(marks::SIZE, marks::SIZE));
@@ -180,6 +187,9 @@ impl Painter {
         x += self.px(marks::SIZE + GAP);
         if let Some((emoji, faded)) = &row.icon {
             self.icon(canvas, (x, middle), emoji, *faded);
+        }
+        // Its place stays empty without one, so all names start on one line.
+        if icons {
             x += self.px(EM + EMOJI_GAP);
         }
         let grey = self.tokens.text_secondary;

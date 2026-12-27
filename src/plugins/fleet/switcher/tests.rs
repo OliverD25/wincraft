@@ -17,6 +17,7 @@ use crate::plugins::fleet::demo;
 use crate::plugins::fleet::model::Mark;
 
 mod pictures;
+mod real;
 
 const NOW: u64 = 1_700_000_000_000;
 const HOUR: u64 = 3_600_000;
@@ -40,8 +41,8 @@ fn opened(count: usize, in_front: bool, taps: usize, after: u64) -> (usize, bool
     for _ in 0..taps {
         assert_eq!(walk.step(Step::Next), None);
     }
-    walk.look(true, NOW + after);
-    assert_eq!(walk.look(false, NOW + after), Look::End(End::Open));
+    walk.look(Keys::Down, NOW + after);
+    assert_eq!(walk.look(Keys::Up, NOW + after), Look::End(End::Open));
     (walk.marked, walk.is_shown())
 }
 
@@ -57,9 +58,9 @@ fn one_tap_is_the_session_before_and_two_the_one_before_that() {
 #[test]
 fn the_list_shows_once_after_the_wait() {
     let mut walk = Walk::new(5, true, 12, NOW);
-    assert_eq!(walk.look(true, NOW + WAIT_MS - 1), Look::Nothing);
-    assert_eq!(walk.look(true, NOW + WAIT_MS), Look::Show);
-    assert_eq!(walk.look(true, NOW + WAIT_MS + 10), Look::Nothing);
+    assert_eq!(walk.look(Keys::Down, NOW + WAIT_MS - 1), Look::Nothing);
+    assert_eq!(walk.look(Keys::Down, NOW + WAIT_MS), Look::Show);
+    assert_eq!(walk.look(Keys::Down, NOW + WAIT_MS + 10), Look::Nothing);
     assert!(walk.is_shown());
 }
 
@@ -141,6 +142,33 @@ fn any_keys_work_and_what_is_held_is_what_the_user_holds() {
             assert!(!others[..at].iter().any(|two| hotkeys::same(*one, *two)));
         }
     }
+}
+
+#[test]
+fn a_locked_pc_opens_nothing_with_and_without_the_list() {
+    for after in [20, 900] {
+        let mut walk = Walk::new(5, true, 12, NOW);
+        walk.look(Keys::Down, NOW + after - 10);
+        assert_eq!(walk.look(Keys::Gone, NOW + after), Look::End(End::Nothing));
+    }
+}
+
+#[test]
+fn the_message_of_a_lock_takes_the_list_away() {
+    let mut fleet = Fleet::default();
+    let rows = demo_rows();
+    fleet.switcher.open = Some(Open {
+        walk: Walk::new(rows.len(), true, 12, NOW),
+        rows,
+        hold: hold("Alt+`"),
+        in_front: true,
+        list: None,
+        old: true,
+    });
+    fleet.on_switch_message(WM_TIMER, 1);
+    assert!(fleet.switcher.open.is_some(), "a timer of another part");
+    fleet.on_switch_message(WM_WTSSESSION_CHANGE, 7);
+    assert!(fleet.switcher.open.is_none());
 }
 
 /// Rows from the invented chats, the first of which stands in front.
@@ -234,10 +262,68 @@ fn an_icon_is_drawn_once_and_the_picture_does_not_wait_for_it() {
     assert!(without.into_image().pixels != with.into_image().pixels);
 }
 
+/// Where the first name of the picture starts: its colour is the text's own.
+fn starts(painter: &mut Painter, row: &Row, others: &[Row]) -> i32 {
+    let mut rows = vec![row.clone()];
+    rows.extend(others.iter().cloned());
+    let mut walk = Walk::new(rows.len(), true, rows.len(), NOW);
+    walk.mark(rows.len() - 1);
+    let canvas = painter.draw(&rows, &walk, NOW);
+    let rows = 0..canvas.height;
+    let of_row = rows.filter(|y| painter.hit((canvas.width / 2, *y), &walk) == Some(0));
+    let lines: Vec<i32> = of_row.collect();
+    let white = |x: i32| {
+        let mut line = lines.iter().map(|y| canvas.pixel(x, *y));
+        line.any(|pixel| pixel.to_le_bytes()[..3].iter().all(|part| *part > 200))
+    };
+    (0..canvas.width).find(|x| white(*x)).expect("a name")
+}
+
+#[test]
+fn names_start_on_one_line_and_without_any_icon_there_is_no_gap() {
+    let tokens = Tokens::of(ThemeName::Classic, true);
+    // No other test has this size, so the icons are not drawn here.
+    let mut painter = Painter::new(2, (1463, 1.1), tokens, "Alt", "Fleet");
+    let row = |icon: Option<&str>| Row {
+        id: "a".into(),
+        title: "Here".into(),
+        project: String::new(),
+        mark: Mark::Working,
+        icon: icon.map(|icon| (icon.to_string(), false)),
+        at: Some(NOW),
+        window: None,
+    };
+    let with = starts(&mut painter, &row(Some("\u{1f697}")), &[row(None)]);
+    let without = starts(&mut painter, &row(None), &[row(Some("\u{1f697}"))]);
+    let none = starts(&mut painter, &row(None), &[row(None)]);
+    assert_eq!(with, without);
+    assert!(with - none > 20, "{with} {none}");
+}
+
+#[test]
+fn it_is_800_wide_and_never_wider_than_the_monitor() {
+    let tokens = Tokens::of(ThemeName::Classic, true);
+    let wide = |monitor: i32, scale: f32| {
+        let mut painter = Painter::new(3, (monitor, scale), tokens, "Alt", "Fleet");
+        let rows = demo_rows();
+        let walk = Walk::new(rows.len(), true, 3, NOW);
+        let canvas = painter.draw(&rows, &walk, NOW);
+        let on = |x: &i32| painter.hit((*x, canvas.height / 3), &walk).is_some();
+        (canvas.width, (0..canvas.width).filter(on).count())
+    };
+    // Without the room round the rows.
+    assert_eq!(wide(1463, 1.0).1, 785);
+    assert_eq!(wide(2560, 1.75).1, 1373);
+    for (monitor, scale) in [(700, 1.0), (1080, 1.75), (300, 1.0)] {
+        assert!(wide(monitor, scale).0 <= monitor, "{monitor}");
+    }
+}
+
 #[test]
 fn a_low_monitor_has_fewer_rows() {
     assert_eq!(fits(1598, 1.0, 12), 12);
-    assert_eq!(fits(300, 1.0, 12), 7);
+    assert_eq!(fits(300, 1.0, 12), 5);
+    assert_eq!(fits(768, 1.25, 12), 12);
     assert_eq!(fits(10, 1.0, 12), 1);
 }
 

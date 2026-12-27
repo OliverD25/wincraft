@@ -129,6 +129,17 @@ pub enum End {
     Nothing,
 }
 
+/// The held keys, at one look.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Keys {
+    Down,
+    /// The user let go.
+    Up,
+    /// Esc is down, or the keyboard went to another desktop (the PC was
+    /// locked): nobody chose the marked session.
+    Gone,
+}
+
 /// What a look at the keyboard means.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Look {
@@ -201,9 +212,11 @@ impl Walk {
         std::mem::replace(&mut self.first, to) != to
     }
 
-    pub fn look(&mut self, held: bool, now: u64) -> Look {
-        if !held {
+    pub fn look(&mut self, keys: Keys, now: u64) -> Look {
+        if keys == Keys::Up {
             Look::End(End::Open)
+        } else if keys == Keys::Gone {
+            Look::End(End::Nothing)
         } else if !self.shown && now.saturating_sub(self.pressed) >= WAIT_MS {
             self.shown = true;
             Look::Show

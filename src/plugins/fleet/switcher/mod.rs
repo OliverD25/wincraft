@@ -27,7 +27,9 @@ use deck_engine::list::model::group_name;
 use deck_engine::list::visits::Visit;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_WIN, VK_ESCAPE};
-use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    KillTimer, SetTimer, WM_TIMER, WM_WTSSESSION_CHANGE,
+};
 
 use crate::core::app::{app, Name};
 use crate::core::clock::now_ms;
@@ -40,7 +42,7 @@ use super::window::DeckUi;
 use super::Fleet;
 use draw::Row;
 use list::List;
-use walk::{End, Hold, Look, Step, Walk};
+use walk::{End, Hold, Keys, Look, Step, Walk};
 
 pub const LABEL: &str = "Switch between sessions";
 pub const ACTION: u32 = 8;
@@ -111,6 +113,18 @@ fn rows(state: &DeckUi, visits: &[Visit], current: Option<&str>) -> Vec<Row> {
             window: chat.window.map(isize::from),
         })
         .collect()
+}
+
+fn keys_now(hold: Hold) -> Keys {
+    let held = hold.is_held(key_state::modifiers_now());
+    // Windows keeps Ctrl+Esc for itself and tells no hotkey of it.
+    if key_state::key_down(VK_ESCAPE) || !key_state::is_ours() {
+        Keys::Gone
+    } else if held {
+        Keys::Down
+    } else {
+        Keys::Up
+    }
 }
 
 impl Fleet {
@@ -191,6 +205,10 @@ impl Fleet {
         if msg == WM_TIMER && wparam == TIMER_ID {
             self.switch_look();
         }
+        if msg == WM_WTSSESSION_CHANGE {
+            // The PC was locked, or another user came.
+            self.switch_end(End::Nothing);
+        }
         if msg == host::PLUGIN_POST && wparam == POST_ID {
             for what in list::heard() {
                 self.switch_heard(what);
@@ -210,13 +228,7 @@ impl Fleet {
             unsafe { KillTimer(self.home_hwnd() as HWND, TIMER_ID) };
             return;
         };
-        // Windows keeps Ctrl+Esc for itself and tells no hotkey of it.
-        if key_state::key_down(VK_ESCAPE) {
-            self.switch_end(End::Nothing);
-            return;
-        }
-        let held = open.hold.is_held(key_state::modifiers_now());
-        let look = open.walk.look(held, now_ms());
+        let look = open.walk.look(keys_now(open.hold), now_ms());
         if let Look::End(end) = look {
             self.switch_end(end);
             return;
