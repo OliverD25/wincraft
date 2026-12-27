@@ -211,7 +211,9 @@ How WinCraft tells each status:
   With none waiting a short line says so.
 - `F11` gives the window the whole monitor, over the taskbar, and `F11`
   again brings back the size, the place and the maximized state from
-  before. The title row stays; `Esc` does not leave full screen. It works
+  before. An app that comes to the front on the same monitor shows over it,
+  and with it the taskbar. The title row stays; `Esc` does not leave full
+  screen. It works
   while a text field has the keyboard, and not in mini mode. After a hide
   to the tray it is still full screen; after a restart it has its old size.
 - `0` to `9` pick the chat that holds that Quick access number: the same
@@ -1048,9 +1050,10 @@ so you never lose the step you are on.
   copies `/my-tasks` and opens the project's chat, where you paste it.
 - **Continue** goes back to the task and the step you left, also after a
   restart.
-- In a task the step you are on has a frame. `Space` ticks it and goes on,
-  `W` says it looks wrong and takes a note, `C` copies the command or the
-  text to type. A click on a box takes a tick back.
+- In a task the step you are on has a frame. `Enter` or `Space` ticks it and
+  goes on, `W` says it looks wrong and takes a note, `C` copies the command
+  or the text to type. On a ticked step `Enter` or `Space` takes the tick
+  back, as a click on its box does.
 - The speech bubble at a task or a step (`R`) copies a line that names it and
   opens the project's chat. Paste it there with `Ctrl+V` and write your
   remark after it. Nothing is sent, and the task does not change.

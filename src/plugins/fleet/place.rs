@@ -110,6 +110,13 @@ fn dpi_of_monitor(place: Place) -> u32 {
     dpi_x
 }
 
+/// `place` as a rectangle for a window that is on its monitor already.
+pub fn rect_now(hwnd: isize, place: Place) -> [i32; 4] {
+    let dpi_now = unsafe { GetDpiForWindow(hwnd as HWND) };
+    let (width, height) = size_now(place, dpi_of_monitor(place), dpi_now);
+    [place.x, place.y, place.x + width, place.y + height]
+}
+
 /// Gives Fleet's own window its kept place, moved just enough to stay
 /// on a monitor that is still there, and its kept size scaled to the DPI
 /// it has there. It moves first: on a monitor with another scale Windows

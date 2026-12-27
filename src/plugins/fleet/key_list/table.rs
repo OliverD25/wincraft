@@ -154,10 +154,10 @@ pub const TABLE: &[Entry] = table! {
         ["F5"] "Read the task lists again";
         ["Esc"] "Back to the list";
     Task:
-        ["Space"] "Tick the step and go on, or take the tick back";
+        ["Enter", "Space"] "Tick the step and go on, or take the tick back";
         ["\u{2191}", "\u{2193}"] "The step above or below";
         ["Home", "End"] "The first or the last step";
-        ["Enter"] "Press the button the keys are on";
+        ["Enter", "Space"] "On a button: press it";
         ["W"] "Write what is wrong with the step";
         ["C"] "Copy the text of the step; again: the next one";
         ["O"] "Open a file or a link of the step; again: the next one";

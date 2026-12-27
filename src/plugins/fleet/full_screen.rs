@@ -3,6 +3,12 @@
 //! Fullscreen: winit writes the whole window style for that, which drops the
 //! tray style (`tray_home::keep_style`). The kept place (`place`) is not
 //! written while it lasts, so a restart starts in the old size.
+//!
+//! Windows lowers the taskbar only for a full window that has a taskbar
+//! button, and Fleet's has none. So it is put on top while it is full, and
+//! goes behind an app that comes to the front on the same monitor. Each
+//! change of the size is one step: hiding the window for it, or a smaller
+//! size on the way, let the app behind show for a moment.
 
 use egui::{Key, Ui};
 use windows_sys::Win32::Foundation::HWND;
@@ -11,18 +17,18 @@ use windows_sys::Win32::Graphics::Dwm::{
     DWMWCP_DONOTROUND,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    IsIconic, SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
+    IsIconic, SetWindowPos, HWND_NOTOPMOST, HWND_TOPMOST, SET_WINDOW_POS_FLAGS, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
 };
 
 use crate::core::monitors::{self, Rect};
 use crate::core::window_place;
-use crate::ui::reveal::cover;
 
 use super::maximize;
 use super::place::{self, Place};
-use super::reveal::covered_again;
 use super::window::{keep_place, DeckUi};
 
+mod level;
 mod shell;
 
 /// What the window had before it covered its monitor.
@@ -30,6 +36,8 @@ mod shell;
 pub(super) struct Full {
     back: Place,
     maximized: bool,
+    /// It is on top only because it is full, not by the pin.
+    raised: bool,
 }
 
 /// F11 with no other key; a key held down counts once.
@@ -59,16 +67,30 @@ fn enter(state: &mut DeckUi) {
     // The size it gets back, before it is gone.
     keep_place(state);
     let maximized = maximize::is(state.window);
-    // Covered, so that the sizes on the way do not flash.
-    cover(state.window);
-    covered_again(state);
-    maximize::restore(state.window);
-    let Some(back) = place::read(state.window) else {
-        maximize::set(state, maximized);
+    let now = if maximized {
+        state.kept
+    } else {
+        place::read(state.window)
+    };
+    let screens = monitors::screens();
+    let at = monitors::screen_of(state.window as HWND, &screens);
+    let (Some(back), Some(at)) = (now, at) else {
         return;
     };
-    state.full = Some(Full { back, maximized });
-    fill(state.window);
+    let raised = !level::is_on_top(state.window);
+    state.full = Some(Full {
+        back: Place {
+            maximized: false,
+            ..back
+        },
+        maximized,
+        raised,
+    });
+    if maximized {
+        maximize::forget(state.window);
+    }
+    let level = if raised { Some(HWND_TOPMOST) } else { None };
+    put(state.window, screens[at].rect, level, SWP_FRAMECHANGED);
     bare(state.window);
     shell::mark(state.window, true);
     log::info!("Fleet: full screen");
@@ -83,18 +105,28 @@ pub(super) fn leave(state: &mut DeckUi) {
     if state.window == 0 {
         return;
     }
-    cover(state.window);
-    covered_again(state);
     let back = here(full.back, state.window);
     shell::mark(state.window, false);
     // The border and the round corners are set again (`reveal`).
     state.border = None;
-    place::apply(state.window, back);
+    let rect = place::rect_now(state.window, back);
     if full.maximized {
-        maximize::set(state, true);
+        if full.raised {
+            level::lower(state.window);
+        }
+        maximize::from_full(state.window, rect);
+        // The kept place never changed: it still says "maximized".
     } else {
-        keep_place(state);
+        let level = if full.raised {
+            Some(HWND_NOTOPMOST)
+        } else {
+            None
+        };
+        put(state.window, rect, level, 0);
+        // Inside the work area, when the monitors changed meanwhile.
+        place::apply(state.window, back);
     }
+    keep_place(state);
     log::info!("Fleet: full screen ended");
 }
 
@@ -107,15 +139,16 @@ fn here(back: Place, window: isize) -> Place {
     })
 }
 
-/// One frame while full screen: Windows may have moved the window to
+/// One frame while full screen; `pinned` is "Stay on top". Windows may have moved the window to
 /// another monitor (Win+Shift+arrow, a monitor gone) or maximized it; it
 /// covers the monitor it is on then.
-pub(super) fn frame(state: &mut DeckUi) {
+pub(super) fn frame(state: &mut DeckUi, pinned: bool) {
     let window = state.window as HWND;
     if state.full.is_none() || state.window == 0 || unsafe { IsIconic(window) } != 0 {
         return;
     }
     maximize::restore(state.window);
+    level::keep(state, pinned);
     let screens = monitors::screens();
     let Some(screen) = monitors::screen_of(window, &screens).map(|at| screens[at].rect) else {
         return;
@@ -125,25 +158,24 @@ pub(super) fn frame(state: &mut DeckUi) {
     }
 }
 
-fn fill(window: isize) {
-    let screens = monitors::screens();
-    if let Some(at) = monitors::screen_of(window as HWND, &screens) {
-        over(window, screens[at].rect);
-    }
-}
-
 /// Puts the window over `monitor`, whole.
 pub(super) fn over(window: isize, monitor: Rect) {
-    let [left, top, right, bottom] = monitor;
+    put(window, monitor, None, 0);
+}
+
+/// The size, the place and the level in one step.
+fn put(window: isize, rect: Rect, level: Option<HWND>, more: SET_WINDOW_POS_FLAGS) {
+    let [left, top, right, bottom] = rect;
+    let keep = if level.is_none() { SWP_NOZORDER } else { 0 };
     unsafe {
         SetWindowPos(
             window as HWND,
-            std::ptr::null_mut(),
+            level.unwrap_or(std::ptr::null_mut()),
             left,
             top,
             right - left,
             bottom - top,
-            SWP_NOZORDER | SWP_NOACTIVATE,
+            SWP_NOACTIVATE | keep | more,
         )
     };
 }
@@ -179,6 +211,7 @@ pub(super) fn pretend(state: &mut DeckUi) {
     state.full = Some(Full {
         back,
         maximized: false,
+        raised: false,
     });
 }
 

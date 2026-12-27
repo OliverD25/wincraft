@@ -27,7 +27,7 @@ fn with_no_window_nothing_happens() {
     enter(&mut state);
     assert!(state.full.is_none());
     leave(&mut state);
-    frame(&mut state);
+    frame(&mut state, false);
     assert!(state.full.is_none() && state.kept.is_none());
 }
 
@@ -45,6 +45,7 @@ fn the_kept_place_is_not_written_while_the_window_covers_its_monitor() {
     state.full = Some(Full {
         back,
         maximized: false,
+        raised: true,
     });
     state.kept = Some(back);
     keep_place(&mut state);
@@ -65,6 +66,20 @@ fn after_a_hide_it_is_shown_as_it_is_and_not_maximized() {
     let full = Full {
         back,
         maximized: true,
+        raised: true,
     };
     assert_eq!(maximize::show_how(false, Some(back), Some(full)), SW_SHOW);
+}
+
+#[test]
+fn it_is_over_the_taskbar_until_another_app_comes_forward_on_its_monitor() {
+    use level::{step, Step};
+    assert_eq!(step(false, false, false), Step::Raise);
+    assert_eq!(step(true, false, false), Step::Nothing);
+    assert_eq!(step(true, false, true), Step::Behind);
+    assert_eq!(step(false, false, true), Step::Nothing, "it is behind");
+    assert_eq!(step(false, false, false), Step::Raise, "in front again");
+    // "Stay on top" holds it there, also over that app and after F11.
+    assert_eq!(step(true, true, true), Step::Pinned);
+    assert_eq!(step(false, true, true), Step::Nothing);
 }
