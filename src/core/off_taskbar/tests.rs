@@ -1,6 +1,6 @@
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, UnhookWindowsHookEx, WS_EX_ACCEPTFILES, WS_OVERLAPPEDWINDOW,
-    WS_POPUP,
+    CreateWindowExW, DestroyWindow, SendMessageW, UnhookWindowsHookEx, WS_EX_ACCEPTFILES,
+    WS_OVERLAPPEDWINDOW, WS_POPUP,
 };
 
 use super::*;
@@ -55,6 +55,48 @@ fn a_window_that_is_kept_off_refuses_a_button_until_it_is_let_go() {
     write(window, WS_EX_APPWINDOW);
     assert_eq!(ex_style(window) & BUTTON, WS_EX_APPWINDOW);
     unsafe { DestroyWindow(window) };
+}
+
+/// The size of a maximized window, as Windows asks the window for it.
+fn maximized(window: HWND) -> MINMAXINFO {
+    let mut info: MINMAXINFO = unsafe { std::mem::zeroed() };
+    let frame = -8;
+    (info.ptMaxPosition.x, info.ptMaxPosition.y) = (frame, frame);
+    (info.ptMaxSize.x, info.ptMaxSize.y) = (9000, 9000);
+    let at = &mut info as *mut MINMAXINFO as LPARAM;
+    unsafe { SendMessageW(window, WM_GETMINMAXINFO, 0, at) };
+    info
+}
+
+#[test]
+fn a_maximized_window_that_is_kept_off_leaves_the_taskbar_free() {
+    let window = window(WS_EX_APPWINDOW);
+    assert_eq!(maximized(window).ptMaxSize.y, 9000, "Windows' own answer");
+    keep(window as isize, true);
+    let screens = monitors::screens();
+    let at = monitors::screen_of(window, &screens).expect("a monitor");
+    let [left, top, right, bottom] = screens[at].work;
+    let size = maximized(window).ptMaxSize;
+    assert_eq!((size.x, size.y), (right - left + 16, bottom - top + 16));
+    unsafe { DestroyWindow(window) };
+}
+
+#[test]
+fn it_ends_beside_a_taskbar_on_any_edge_and_monitor() {
+    let ask = |rect, work| {
+        let mut info: MINMAXINFO = unsafe { std::mem::zeroed() };
+        (info.ptMaxPosition.x, info.ptMaxPosition.y) = (-12, -12);
+        (info.ptMaxTrackSize.x, info.ptMaxTrackSize.y) = (2000, 2000);
+        beside_taskbar(&mut info, rect, work);
+        let (place, size, most) = (info.ptMaxPosition, info.ptMaxSize, info.ptMaxTrackSize);
+        assert!(most.x >= size.x && most.y >= size.y);
+        [place.x, place.y, size.x, size.y]
+    };
+    let upright = [3840, 0, 6400, 2880];
+    assert_eq!(ask(upright, [3840, 0, 6400, 2796]), [-12, -12, 2584, 2820]);
+    assert_eq!(ask(upright, [3840, 84, 6400, 2880]), [-12, 72, 2584, 2820]);
+    assert_eq!(ask(upright, [3924, 0, 6400, 2880]), [72, -12, 2500, 2904]);
+    assert_eq!(ask(upright, upright), [-12, -12, 2584, 2904], "none there");
 }
 
 /// The hook of a test instance, on this test's own thread.

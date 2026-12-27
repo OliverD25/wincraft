@@ -102,7 +102,7 @@ fn lower(folder: Option<&str>) -> Option<String> {
 }
 
 /// The row of an archived chat: only its record is known.
-fn archived_chat(record: &ChatRecord, times: (u64, u64)) -> Chat {
+pub(crate) fn archived_chat(record: &ChatRecord, times: (u64, u64)) -> Chat {
     let rests = Activity {
         doing: Some(Doing::Idle),
         ..Activity::default()

@@ -71,7 +71,7 @@ use view::{Given, Key, View};
 const NUMBERS: f32 = 320.0;
 const BESIDE: f32 = 720.0;
 /// A pick is read after it rested this long, in seconds.
-const RESTS: f64 = 0.15;
+pub(super) const RESTS: f64 = 0.15;
 const COUNTING_EVERY: Duration = Duration::from_millis(500);
 /// The reader looks at a file every 2 seconds.
 const READ_AFTER: Duration = Duration::from_secs(3);
@@ -356,6 +356,16 @@ pub(super) fn take_pick(ui: &Ui, state: &mut DeckUi) -> bool {
 pub(super) fn away<'a>(state: &'a DeckUi, id: &str) -> Option<(&'a str, &'a str)> {
     let away = state.page.away.as_ref().filter(|away| away.id == id)?;
     Some((&away.title, &away.server))
+}
+
+/// The chat about to be picked runs on a server. For a pick whose row was
+/// not drawn: the drawn rows say it themselves (`take_pick`).
+pub(super) fn runs_on(state: &mut DeckUi, id: &str, target: &super::servers::Target) {
+    state.page.away = Some(Away {
+        id: id.to_string(),
+        title: target.title.clone(),
+        server: target.server.clone(),
+    });
 }
 
 /// The last tab was closed: the right part is as with no chat picked.

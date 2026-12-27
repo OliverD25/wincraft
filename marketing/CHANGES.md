@@ -182,4 +182,10 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-26 | core | notices stand at the bottom right and no longer over the text box of a chat app; the one after an agent's change waits while you type | d6a94ec1 | open
 - 2026-12-26 | claude-deck | the way back from a task to the list is a large button that stays in view while the task scrolls | 6acbc174 | open
 - 2026-12-27 | claude-deck | a chat you moved to the top level in the Claude app stands on its own in Fleet too, no longer under the chat that started it | 19ccd220 | open
-- 2026-12-27 | claude-deck | less memory: changing the text size or opening many pages no longer adds up to 60 MB that never came back | 15f0de0c | open
+- 2026-12-27 | claude-deck | less memory: changing the text size or opening many pages no longer adds about 40 MB that never came back | 15f0de0c | open
+- 2026-12-27 | claude-deck | Ctrl+P jumps to any session by a few letters, also hidden, archived and server ones; Enter shows it, Ctrl+Enter opens it | 51bef986 | open
+- 2026-12-27 | claude-deck | F1 lists all keys, those of the place you are in first, and typing finds one | 85fec9b6 | open
+- 2026-12-27 | claude-deck | F8 and Shift+F8 show the next and the previous session that waits for you | 53e5958e | open
+- 2026-12-27 | claude-deck | F11 covers the whole monitor, the taskbar too, and gives the old size back | 713aa707 | open
+- 2026-12-27 | claude-deck | Ctrl+Right goes to the right part and Ctrl+Left back to the list; F6 still works | 3efaa4cc | open
+- 2026-12-27 | claude-deck | a maximized window leaves the taskbar free, also with Stay on top | 193e6f1a | open

@@ -5,6 +5,9 @@
 //! is too late: the button came for a moment and moved all others. So the
 //! window itself refuses that part of the style (`WM_STYLECHANGING`).
 //!
+//! Windows lets a window with no taskbar button cover the taskbar when it is
+//! maximized. One that is kept off here ends beside it, as any other.
+//!
 //! A test instance does this to every window it makes: it runs beside the
 //! user's own apps, and nothing of it may move their taskbar (Principle 1).
 
@@ -16,12 +19,14 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetPropW, GetWindowLongPtrW, RemovePropW, SetPropW, SetWindowLongPtrW,
-    SetWindowsHookExW, CBT_CREATEWNDW, CREATESTRUCTW, GWL_EXSTYLE, HCBT_CREATEWND, STYLESTRUCT,
-    WH_CBT, WM_CREATE, WM_NCDESTROY, WM_STYLECHANGING, WS_CHILD, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    SetWindowsHookExW, CBT_CREATEWNDW, CREATESTRUCTW, GWL_EXSTYLE, HCBT_CREATEWND, MINMAXINFO,
+    STYLESTRUCT, WH_CBT, WM_CREATE, WM_GETMINMAXINFO, WM_NCDESTROY, WM_STYLECHANGING, WS_CHILD,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
 use crate::core::app::Name;
 use crate::core::instance;
+use crate::core::monitors::{self, Rect};
 
 const SUBCLASS_ID: usize = 0x5743_5442;
 
@@ -90,6 +95,21 @@ fn guard(window: HWND) {
     unsafe { SetPropW(window, MARK, 1 as _) };
 }
 
+/// The maximized size on `screen` without its taskbar. The frame of a
+/// maximized window stands past the edges, on each side by as much as Windows
+/// put into the place.
+fn beside_taskbar(info: &mut MINMAXINFO, screen: Rect, work: Rect) {
+    let ([left, top, ..], [w_left, w_top, w_right, w_bottom]) = (screen, work);
+    let frame = (-info.ptMaxPosition.x, -info.ptMaxPosition.y);
+    info.ptMaxPosition.x = w_left - left - frame.0;
+    info.ptMaxPosition.y = w_top - top - frame.1;
+    info.ptMaxSize.x = w_right - w_left + 2 * frame.0;
+    info.ptMaxSize.y = w_bottom - w_top + 2 * frame.1;
+    // Windows cuts the size to this one, made for the primary monitor.
+    info.ptMaxTrackSize.x = info.ptMaxTrackSize.x.max(info.ptMaxSize.x);
+    info.ptMaxTrackSize.y = info.ptMaxTrackSize.y.max(info.ptMaxSize.y);
+}
+
 unsafe extern "system" fn proc(
     hwnd: HWND,
     message: u32,
@@ -107,6 +127,18 @@ unsafe extern "system" fn proc(
             let result = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
             let style = unsafe { &mut *(lparam as *mut STYLESTRUCT) };
             style.styleNew = without_button(style.styleNew);
+            return result;
+        }
+        WM_GETMINMAXINFO if lparam != 0 => {
+            let result = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
+            let screens = monitors::screens();
+            if let Some(at) = monitors::screen_of(hwnd, &screens) {
+                beside_taskbar(
+                    unsafe { &mut *(lparam as *mut MINMAXINFO) },
+                    screens[at].rect,
+                    screens[at].work,
+                );
+            }
             return result;
         }
         WM_NCDESTROY => unsafe {

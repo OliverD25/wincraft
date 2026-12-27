@@ -11,6 +11,7 @@ use crate::core::ui_bridge::{HostChannel, HostRequest};
 use crate::core::{host, instance};
 
 use super::fade;
+use super::full_screen;
 use super::maximize;
 use super::mini;
 use super::model::Line;
@@ -35,6 +36,9 @@ pub(super) fn min_size(mini: bool, factor: f32) -> [f32; 2] {
 pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, lines: &[Line]) {
     if state.window == 0 {
         return;
+    }
+    if mini {
+        full_screen::leave(state);
     }
     let factor = state.sizes.factor(Part::List);
     let top = mini::counted(state.news.count) + no_windows::mini_room(state.cache.all_shown);
@@ -132,7 +136,7 @@ pub(super) fn fade_step(ctx: &egui::Context, state: &mut DeckUi, on: bool) -> Op
     let waiting = &state.cache.waiting_ids;
     let seen = fade::Seen {
         // Over the whole screen it is the app in use, not a list beside it.
-        on: on && !maximize::is(state.window),
+        on: on && state.full.is_none() && !maximize::is(state.window),
         mouse_in,
         focused,
         new_wait: select::new_wait(&state.waiting_before, waiting),

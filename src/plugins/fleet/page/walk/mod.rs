@@ -287,6 +287,12 @@ pub(in crate::plugins::fleet) fn over(state: &DeckUi) -> bool {
         && open.is_some_and(|path| walk.open.contains_key(path))
 }
 
+/// Whether the Tasks page shows one task, not the list of them.
+pub(in crate::plugins::fleet) fn has_open(state: &DeckUi) -> bool {
+    let project = project(state);
+    project.is_some_and(|project| state.page.walk.open.contains_key(&project.path))
+}
+
 /// Whether the right part is about a project opened on the Tasks tab.
 pub(in crate::plugins::fleet) fn is_from_tab(state: &DeckUi) -> bool {
     state.page.walk.is_from_tab()

@@ -19,6 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
 
 use super::by_agent::{self, Agents};
 use super::header::{self, Click};
+use super::overlay::Which;
 use super::quick_view;
 use super::scale::Tips;
 use super::window::DeckUi;
@@ -26,6 +27,10 @@ use super::{Settings, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
 
 pub const TIP: &str = "Quick settings";
 pub const ALL: &str = "All settings\u{2026}";
+/// The row that opens the quick jump (`jump`).
+pub const FIND: &str = "Find a session (Ctrl+P)";
+/// The row that opens the list of all keys (`key_list`).
+pub const KEYS: &str = "All keys (F1)";
 /// The key that opens the menu, as the docs and the tooltip name it.
 pub const KEY: &str = "Ctrl+,";
 
@@ -130,6 +135,8 @@ pub enum Pick {
     TokenStyle(super::token_mark::Style),
     TokenCounts(super::token_mark::Counts),
     All,
+    /// "Find a session" or "All keys": a box over the window.
+    Over(Which),
     /// "Update to 0.6.0".
     Update,
     /// "Open the Fleet app" or "Install the Fleet app".
@@ -141,7 +148,10 @@ pub enum Pick {
 impl Pick {
     /// The settings leave the menu open, so several can be changed.
     fn ends_the_menu(self) -> bool {
-        matches!(self, Pick::All | Pick::Update | Pick::FleetApp)
+        matches!(
+            self,
+            Pick::All | Pick::Over(_) | Pick::Update | Pick::FleetApp
+        )
     }
 }
 
@@ -239,6 +249,12 @@ fn rows(
         }
     }
     ui.separator();
+    let boxes = [(FIND, Which::Jump), (KEYS, Which::Keys)];
+    for (label, which) in boxes.into_iter().filter(|_| !settings.mini) {
+        if ui.button(label).clicked() {
+            picked = Some(Pick::Over(which));
+        }
+    }
     if ui.button(ALL).clicked() {
         picked = Some(Pick::All);
     }
@@ -292,6 +308,10 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
     let picked = shown.and_then(|shown| shown.inner);
     if picked.is_some_and(Pick::ends_the_menu) {
         egui::Popup::close_id(ui.ctx(), popup_id());
+    }
+    if let Some(Pick::Over(which)) = picked {
+        state.over.ask(which);
+        ui.ctx().request_repaint();
     }
     picked
 }
@@ -383,7 +403,8 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
             )));
             return None;
         }
-        Pick::Agent(_) => return None,
+        // `show` opens it.
+        Pick::Agent(_) | Pick::Over(_) => return None,
         Pick::Flip(at) => TOGGLES.get(at)?,
         Pick::View(_)
         | Pick::Mark(_)
@@ -413,6 +434,8 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::config::ThemeChoice;
+    use crate::plugins::fleet::tests::screen::Screen;
 
     #[test]
     fn each_row_flips_its_own_setting_and_nothing_else() {
@@ -518,5 +541,32 @@ mod tests {
         );
         let far = Rect::from_min_size(pos2(1880.0, 50.0), vec2(30.0, 300.0));
         assert_eq!(beside_at(far, size, Some(1920.0), 6.0), pos2(1574.0, 50.0));
+    }
+
+    /// The boxes lie over the full window, and mini mode has none.
+    #[test]
+    fn the_rows_of_the_boxes_are_not_in_mini_modes_menu() {
+        for mini in [false, true] {
+            let settings = Settings {
+                mini,
+                ..Settings::default()
+            };
+            let mut screen = Screen::sized(ThemeChoice::Dark, vec2(400.0, 900.0));
+            let painted = screen.settle(&mut |ui: &mut Ui| {
+                let below = &mut false;
+                let below = mini.then_some(below);
+                rows(
+                    ui,
+                    &settings,
+                    &Agents::default(),
+                    (None, None, false),
+                    below,
+                );
+            });
+            assert!(painted.has(ALL));
+            for row in [FIND, KEYS] {
+                assert_eq!(painted.has(row), !mini, "{row}");
+            }
+        }
     }
 }

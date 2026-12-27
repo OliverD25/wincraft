@@ -2,13 +2,18 @@
 //! which chats match, and how well. Only names, notes, projects, groups and
 //! emoji are matched, never the text of a chat.
 
+use std::collections::HashSet;
+
 use crate::agent::AgentChat;
 use crate::chats::{Activity, Doing, WindowRef};
 use crate::engine::Engine;
 use crate::fuzzy;
+use crate::list::arrange::hidden_chats;
 use crate::list::icons;
 use crate::list::keep;
-use crate::list::model::{self, Archived, Away, Chat, Line, Mark, View};
+use crate::list::kin::archived_chat;
+use crate::list::model::{self, stand_in, Archived, Away, Chat, Line, Mark, View};
+use crate::list::outside::Attic;
 use crate::list::store::Saved;
 use crate::snapshot::with_window;
 
@@ -86,6 +91,59 @@ pub fn from_chats(chats: &[Chat], archived: &Archived, view: &View, now: u64) ->
     searched(&model::lines(chats, archived, &everything(view), now))
 }
 
+/// A chat that has no line, or whose line is not known here.
+fn without_line(chat: &Chat, saved: &Saved) -> Searched {
+    let id = chat.id.key();
+    Searched {
+        id: chat.id.to_string(),
+        title: chat.title.clone(),
+        note: saved.notes.get(id).cloned(),
+        icon: saved.icons.get(id).cloned(),
+        project: chat.folder.as_deref().map(model::group_name),
+        group: String::new(),
+        mark: chat.mark,
+        since: chat.since,
+        window: chat.window,
+        away: chat.away,
+        kept: saved.kept.contains_key(id),
+        can_keep: chat.terminal.is_none(),
+        server: None,
+    }
+}
+
+/// The chats that `from_chats` leaves out because the user hid them, or a
+/// chat above them.
+pub fn from_hidden(chats: &[Chat], saved: &Saved) -> Vec<Searched> {
+    let hidden = hidden_chats(chats, &saved.hidden);
+    let chats = chats.iter().enumerate();
+    chats
+        .filter(|(at, _)| hidden.contains(at))
+        .map(|(_, chat)| without_line(chat, saved))
+        .collect()
+}
+
+/// The archived chats that are still known and not among `chats`: those that
+/// came from another chat, and those that a chat came from.
+pub fn from_archived(
+    chats: &[Chat],
+    (attic, archived): (&Attic, &Archived),
+    saved: &Saved,
+    times: (u64, u64),
+) -> Vec<Searched> {
+    let there: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
+    let subs = attic.values().map(|record| archived_chat(record, times));
+    let parents = archived.iter().filter(|(id, _)| !attic.contains_key(*id));
+    let parents = parents.map(|(id, title)| Chat {
+        title: title.clone(),
+        away: Some(Away::Archived),
+        ..stand_in(archived, id, None, 0)
+    });
+    subs.chain(parents)
+        .filter(|chat| !chat.title.is_empty() && !there.contains(chat.id.key()))
+        .map(|chat| without_line(&chat, saved))
+        .collect()
+}
+
 /// The chats on one server that are not hidden. `group` is the name the
 /// list gives the server.
 pub fn from_server(chats: &[Chat], (server, group): (&str, &str), saved: &Saved) -> Vec<Searched> {
@@ -93,22 +151,15 @@ pub fn from_server(chats: &[Chat], (server, group): (&str, &str), saved: &Saved)
         .iter()
         .filter(|chat| !saved.hidden.contains(chat.id.key()))
         .map(|chat| Searched {
-            id: chat.id.to_string(),
-            title: chat.title.clone(),
-            note: saved.notes.get(chat.id.key()).cloned(),
-            icon: saved.icons.get(chat.id.key()).cloned(),
-            project: chat.folder.as_deref().map(model::group_name),
             group: group.to_string(),
-            mark: chat.mark,
-            since: chat.since,
             window: None,
             away: None,
-            kept: saved.kept.contains_key(chat.id.key()),
             can_keep: true,
             server: Some(ServerAt {
                 name: server.to_string(),
                 folder: chat.folder.clone(),
             }),
+            ..without_line(chat, saved)
         })
         .collect()
 }

@@ -205,6 +205,15 @@ How WinCraft tells each status:
   folded group or under a folded chat, the folded line is selected; it
   does not unfold by itself.
 - `Up` and `Down` move, `Home` and `End` go to the first and the last line.
+- `F8` shows the next session that waits for you, and `Shift+F8` the one
+  before: the chats of **Waits for you**, in that tab's order, round at the
+  ends. It works from every tab and from both parts, and only picks the row.
+  With none waiting a short line says so.
+- `F11` gives the window the whole monitor, over the taskbar, and `F11`
+  again brings back the size, the place and the maximized state from
+  before. The title row stays; `Esc` does not leave full screen. It works
+  while a text field has the keyboard, and not in mini mode. After a hide
+  to the tray it is still full screen; after a restart it has its old size.
 - `0` to `9` pick the chat that holds that Quick access number: the same
   chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
   does nothing. Forks and chats without a number use the arrows, `Home`,
@@ -221,6 +230,8 @@ How WinCraft tells each status:
   the open chats, and in a window without the right part round the tabs at
   the top. Hold `Alt` or `Ctrl`
   alone for half a second, and the tabs show their numbers.
+- `Ctrl+P` finds any session and shows it. See "The quick jump".
+- `F1` lists all these keys in the window. See "All keys".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -978,8 +989,12 @@ right; `Ctrl`+click and the arrow keys only show it. `Enter` opens the picked
 chat. This is the same on every tab, at every width and in mini mode. If you
 prefer two clicks, set **Open a chat with** to **Double-click**: then one
 click only shows the chat, everywhere. `Ctrl+E` or the header button hides
-the right part, `F6` goes to the other part, and the line between them can be
-dragged.
+the right part, and the line between them can be dragged.
+
+`Ctrl+→` gives the keyboard to the right part, and `Ctrl+←` gives it back to the
+list. When the right part is hidden, `Ctrl+→` shows it first. `F6` goes to the
+other part, and `Esc` comes back to the list. While you type, `Ctrl+→` and
+`Ctrl+←` go one word on, as in every text field.
 
 Its pages are **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`), for a chat with
 sub-sessions or with other chats in its project folder **Sessions**
@@ -1004,7 +1019,7 @@ you.
 - **Notion: Open the desk**, at the top after the branch and the model, opens
   the project's Notion desk (its task board) in the browser; resting the mouse
   on it shows the whole address. With less room it says only **Notion**. From
-  the keyboard: `F6`, `↑`, `Enter`. It is there when the project's `.claude/notion-desk.json` has
+  the keyboard: `Ctrl+→`, `↑`, `Enter`. It is there when the project's `.claude/notion-desk.json` has
   the address as `board`. A chat in a worktree uses the worktree's own file,
   else the one of the main folder. Only an `https` address of notion.so or
   notion.com is taken, and WinCraft never contacts Notion itself.
@@ -1144,6 +1159,57 @@ no tabs.
 Agents: `wincraft tabs list`, `wincraft tabs open <chat>` and `wincraft tabs
 close <chat>`, the last two with `--dry-run`. A tab that an agent opens is not
 picked, and the window does not come to the front.
+
+## The quick jump
+
+`Ctrl+P` opens a box with all your sessions, as VS Code does for files. It
+works on every tab and in both parts of the window. Type a part of the name,
+the note, the project or the group; the letters of a word may have others
+between them, as behind `cc` in the palette.
+
+- `Enter` or a click shows the session at the right, in its tab or in the
+  preview. The list marks its row, if it has one.
+- `Ctrl+Enter` opens the chat instead, as `Enter` does in the list.
+- A middle click opens the session in a tab that stays.
+- `↑` `↓`, `PgUp` `PgDn`, `Home` and `End` move. `Esc`, `Ctrl+P` again or a
+  click beside the box closes it, and the keyboard goes back to where it was.
+
+With nothing typed the sessions you used last come first. The mark stands on
+the one before the one you look at, so `Ctrl+P` and `Enter` go back to it, and
+the same again returns.
+
+The box finds every session WinCraft Chats knows: also those in folded groups,
+cold ones, and sub-sessions that are not in the list. After them come the
+hidden ones, the archived ones that are still known, and those on your
+servers, each with a small grey word. Showing a session changes nothing in the
+list: it stays hidden, folded or left out. A session on a server or an archived
+one has no page here, so `Enter` opens it, and the line at the bottom of the box
+says so.
+
+For the mouse the quick settings (the gear) have the row **Find a session
+(Ctrl+P)**. The box does not open while you rename, write a note or an answer,
+or drag, and not in mini mode.
+
+## All keys
+
+`F1` opens a box with every key of the window, in groups. Open are the keys of
+the page or the part you are in, those of the open chats as tabs and those
+that work everywhere. Every other page or part is one line with its number of
+keys, such as "The page Roadmap · 7 keys". At the end are the hotkeys that
+work from any app, with the keys you gave them; in a low window they are one
+line too. Each time the box opens, the lines are folded again.
+
+- `↑` `↓` go over the folded lines and mark one. `→` unfolds it, `←` folds it,
+  and `Enter` or a click does either.
+- `PgUp` `PgDn`, `Home` and `End` scroll.
+- Type to leave only the keys that have your words, in all groups. Nothing is
+  folded then; with the field empty the folds are back.
+- `Esc`, `F1` again or a click beside the box closes it, and the keyboard goes
+  back to where it was.
+
+It works while you type in a field too, and what you wrote there stays. The
+quick settings (the gear) have the row **All keys (F1)** for the mouse. Mini
+mode has no such box.
 
 ## Updating the Fleet app
 

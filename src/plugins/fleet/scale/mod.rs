@@ -46,12 +46,35 @@ pub fn show<R>(
     factor: f32,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> R {
-    let ctx = ui.ctx().clone();
     let layer = layer(ui, name);
+    ui.ctx().set_sublayer(ui.layer_id(), layer);
+    on_layer(ui, (name, layer), rect, factor, add)
+}
+
+/// The same over everything else in the window, also for the mouse: nothing
+/// under `rect` is hovered, clicked or scrolled.
+pub fn show_over<R>(
+    ui: &mut Ui,
+    name: &str,
+    rect: Rect,
+    factor: f32,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let layer = LayerId::new(Order::Tooltip, Id::new(("fleet-over", name)));
+    on_layer(ui, (name, layer), rect, factor, add)
+}
+
+fn on_layer<R>(
+    ui: &Ui,
+    (name, layer): (&str, LayerId),
+    rect: Rect,
+    factor: f32,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let ctx = ui.ctx().clone();
     let to_window = to_window(&ctx, rect, factor);
     // On egui's own fine grid, as every place of a layout has to be.
     let own = (to_window.inverse() * rect).round_ui();
-    ctx.set_sublayer(ui.layer_id(), layer);
     ctx.set_transform_layer(layer, to_window);
     if AreaState::load(&ctx, layer.id).is_none() {
         // egui draws an area unseen the first time.

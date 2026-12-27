@@ -147,6 +147,8 @@ impl Cache {
 pub(super) struct DeckUi {
     pub window: isize,
     pub(super) placed: bool,
+    /// While F11 has the window over the whole monitor (`full_screen`).
+    pub(super) full: Option<super::full_screen::Full>,
     pub(super) focus_wanted: bool,
     /// The window comes back after an update: its first show does not take
     /// the keyboard.
@@ -245,6 +247,9 @@ pub(super) struct DeckUi {
     pub(super) page: super::page::PageUi,
     /// The open chats as tabs over the right part.
     pub(super) chat_tabs: super::chat_tabs::ChatTabs,
+    /// The quick jump or the list of keys, while it is open over the window.
+    pub(super) over: super::overlay::Overlay,
+    pub(super) hotkeys: super::key_list::Hotkeys,
     /// The right-click menu of a file that a task's step names.
     pub(super) open_with: super::open_with::OpenWith,
     /// The keys of both rows of tabs, and the digits they show.
@@ -394,9 +399,11 @@ impl PluginWindow for DeckWindow {
                 super::monitor_keys::off("Fleet is hidden");
                 state.looked = super::looked::Looked::default();
                 state.page.let_go();
+                state.over.close();
                 return;
             }
             state.quick.update.clone_from(&update);
+            state.hotkeys = Arc::clone(&shared.hotkeys);
             let tokens = Tokens::get(ui.ctx());
             reveal::find_and_place(&mut state, palette, &tokens, on_top);
             if reveal::first_frame(ui.ctx(), &mut shared, &mut state) {
@@ -434,11 +441,14 @@ impl PluginWindow for DeckWindow {
             keep_min_size(ui.ctx(), &mut state, settings.mini);
             switch_mode(ui.ctx(), &mut state, settings.mini, &lines);
             super::monitors::frame(ui.ctx(), &mut state);
+            super::full_screen::frame(&mut state);
             super::looked::frame(&mut state, &to_host);
             let clock = mark_clock(&state, settings.animate);
             let shares = Arc::clone(&state.stats.rows);
             let menu_was_open = egui::Popup::is_any_open(ui.ctx());
-            let maximized = maximize::is(state.window);
+            let full_screen = state.full.is_some();
+            // The maximize button then shows, and does, the way back.
+            let maximized = full_screen || maximize::is(state.window);
             let two_parts = state.page.shown;
             let stands = Stands::of(&state);
             let mut clicked = None;
@@ -447,6 +457,7 @@ impl PluginWindow for DeckWindow {
             if settings.mini || copy_asks {
                 state.page.let_go();
                 state.chat_tabs.let_go();
+                state.over.close();
                 state.tab_keys = super::tab_keys::TabKeys::default();
             }
             egui::CentralPanel::default()
@@ -470,6 +481,7 @@ impl PluginWindow for DeckWindow {
                     }
                     let window = header::Window {
                         maximized,
+                        full_screen,
                         two_parts,
                         tabs: None,
                     };
@@ -481,12 +493,16 @@ impl PluginWindow for DeckWindow {
                         chosen = super::copy::page::show(ui, full.with_min_y(below), &tokens);
                         return;
                     }
-                    let (hit, rest) =
-                        super::title_bar::show(ui, full, &counts, &look, &mut state, window);
+                    let (hit, rest) = super::title_bar::show(
+                        ui, full, &counts, &look, &mut state, &to_host, window,
+                    );
                     clicked = hit;
                     parts::body(ui, rest, &lines, &look, &mut state, &to_host);
+                    super::overlay::show(ui, &look, &mut state, &to_host);
                 });
-            super::on_top::line(ui, &tokens, on_top, state.in_front, maximized);
+            if !full_screen {
+                super::on_top::line(ui, &tokens, on_top, state.in_front, maximized);
+            }
             if !settings.mini && !maximized {
                 edges::resize(ui);
             }
@@ -519,6 +535,9 @@ impl PluginWindow for DeckWindow {
                     (now, settings.mini),
                 )
             };
+            if !copy_asks {
+                super::full_screen::keys(ui, &mut state, settings.mini);
+            }
             if asked.give_back {
                 give_back(&mut state, &to_host);
             }
@@ -584,7 +603,11 @@ impl PluginWindow for DeckWindow {
                         .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                 }
                 Some(Click::Maximize) => {
-                    maximize::set(&mut state, !maximized);
+                    if state.full.is_some() {
+                        super::full_screen::leave(&mut state);
+                    } else {
+                        maximize::set(&mut state, !maximized);
+                    }
                     ui.ctx().request_repaint();
                 }
                 Some(Click::Update) => to_host.send(HostRequest::UpdateFromWindow),

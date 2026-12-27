@@ -50,7 +50,8 @@ pub struct TabKeys {
     held: Option<Held>,
     /// The digits show on this row.
     shows: Option<Row>,
-    /// The right part is asked for, for it does not show.
+    /// The right part is asked for, for it does not show. Ctrl+Right asks
+    /// for it here too.
     pub wants_right: bool,
 }
 

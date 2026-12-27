@@ -174,3 +174,14 @@ fn the_magnifier_and_the_tips_work_in_the_bar() {
     let name = crate::core::app::app().list_name;
     assert!(named.has(name), "the icon says whose list it is");
 }
+
+#[test]
+fn over_the_whole_monitor_the_bar_does_not_move_the_window() {
+    let mut deck = window(800.0, 100);
+    deck.settle();
+    let at = pos2(500.0, 8.0);
+    assert!(drags(&mut deck, at), "a plain window moves by its bar");
+    crate::plugins::fleet::full_screen::pretend(&mut deck.state);
+    deck.settle();
+    assert!(!drags(&mut deck, at));
+}
