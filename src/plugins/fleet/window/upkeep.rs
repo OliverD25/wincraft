@@ -230,7 +230,7 @@ pub(in crate::plugins::fleet) fn listed_where(
 /// Saves the window's place and size when they changed; never the
 /// column's or the maximized one, so the full place comes back after mini mode.
 pub(in crate::plugins::fleet) fn keep_place(state: &mut DeckUi) {
-    if state.mini_on == Some(true) {
+    if state.mini_on == Some(true) || state.full.is_some() {
         return;
     }
     let maximized = maximize::is(state.window);

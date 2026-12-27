@@ -237,7 +237,7 @@ fn line(ui: &mut Ui, rest: Rect, x: f32, look: &Look, state: &mut DeckUi, to_hos
 /// wide enough for it, or hides it. Says what the setting is then.
 pub(super) fn toggle(ctx: &egui::Context, state: &mut DeckUi) -> bool {
     let on = !state.page.shown;
-    if maximize::is(state.window) {
+    if maximize::is(state.window) || state.full.is_some() {
         return on;
     }
     if on {

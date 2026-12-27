@@ -28,6 +28,7 @@ mod find;
 mod fork;
 mod forks;
 mod front;
+mod full_screen;
 mod handled;
 mod handled_rows;
 mod header;
