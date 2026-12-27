@@ -1,16 +1,17 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-26. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-27. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 132
+Next number: 133
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [131](#t131) | Try the tabs, update both apps, then the right-click menu and four small things | test | about 15 min |
+| [132](#t132) | Update Fleet, then try the large button **All tasks** and look at a moved chat | test | about 3 min |
+| [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
@@ -27,10 +28,42 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Open
 
+<a id="t132"></a>
+### 132. Update Fleet, then try the large button "All tasks" (about 3 minutes)
+
+- **State:** Ready to test. Checked 2026-12-27: Fleet 0.21.1 is public; this PC has Fleet 0.21.0. WinCraft 0.39.0 is the newest and needs nothing.
+- **You do:** update Fleet, go back from a task with the new button, and look at one chat in the list.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-27 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
+  **You see:** one notice at the bottom right, "Updated: Fleet 0.21.1. WinCraft is up to date."
+- [ ] 2. In Fleet open this task 132. Look at the top left of the task.
+  **You see:** a large button with an orange border, **‹ All tasks**, with `Esc` in it. **Next task ›** at the right is as high, but plain.
+- [ ] 3. Open a longer task, for example task 131, and scroll down with the mouse wheel.
+  **You see:** both buttons stay at the top, with a thin line under them.
+- [ ] 4. Click **‹ All tasks**.
+  **You see:** the list of your tasks.
+- [ ] 5. In the list at the left look for the chat that you moved to the top level in the Claude app.
+  **You see:** it stands on its own, and no longer under the other chat.
+
+**Report:** "132 done", or which step looked wrong.
+
+**Done when:** all 5 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you wrote on 2026-12-26 that the link back to all tasks was too small. The moved chat was a fault that you found.
+- **Not in it yet:** the keys `Ctrl+P`, `Ctrl` with the arrows, `F1`, `F8` and `F11`. They come with Fleet 0.22.0.
+
+</details>
+
 <a id="t131"></a>
 ### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
 
-- **State:** Ready to test. Checked 2026-12-26: WinCraft 0.39.0 and Fleet 0.21.0 are public; this PC has WinCraft 0.38.0 and Fleet 0.20.1.
+- **State:** Ready to test. Checked 2026-12-27: this PC has WinCraft 0.39.0 and Fleet 0.21.0, so step 4 is done.
 - **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
@@ -48,9 +81,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part B. The update**
 
-- [ ] 4. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
-  **You see:** one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0". Not two notices. The notice stands at the bottom right of the screen.
-- [ ] 5. Look at Fleet after the update.
+- [x] 4. The update ran on 2026-12-26 21:14: one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0" (the log).
+- [ ] 5. Do step 1 of [task 132](#t132), the update to Fleet 0.21.1. Then look at Fleet.
   **You see:** your three tabs are back, and the list of chats is there at once.
 
 **Part C. Win+Alt+Z goes to the question**
@@ -286,7 +318,7 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test, after step 4 of task 131. Checked 2026-12-26: this PC has WinCraft 0.38.0 and Fleet 0.20.1.
+- **State:** Ready to test, after step 1 of task 132. Checked 2026-12-27: this PC has WinCraft 0.39.0 and Fleet 0.21.0.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
