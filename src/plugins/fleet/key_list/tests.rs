@@ -16,7 +16,7 @@ use crate::plugins::fleet::tests::deck::{sample, Deck};
 use crate::plugins::fleet::tests::pictures::{deck as scene, walked};
 use crate::plugins::fleet::tests::screen::{Painted, Screen};
 use crate::plugins::fleet::window::Pick;
-use crate::plugins::fleet::{quick, Settings};
+use crate::plugins::fleet::{jump, quick, Settings};
 
 const CTRL: Modifiers = Modifiers {
     ctrl: true,
@@ -207,34 +207,44 @@ fn the_two_boxes_change_places_and_mini_mode_has_none() {
 /// The menu of the gear is drawn beside this deck, so the row is clicked on
 /// the menu alone and the box is looked at in the deck.
 #[test]
-fn the_row_in_the_quick_settings_opens_it() {
-    let mut deck = deck(1463.0, 900.0);
-    let settings = Settings::default();
-    let tokens = deck.screen.tokens();
-    let mut screen = Screen::sized(ThemeChoice::Dark, vec2(500.0, 900.0));
-    deck.state.quick.by_key = true;
-    let state = &mut deck.state;
-    let mut frame = |events: Vec<Event>| {
-        screen.frame(events, |ui: &mut Ui| {
-            quick::show(ui, state, &settings, &tokens);
-        })
-    };
-    let mut painted = frame(Vec::new());
-    for _ in 0..4 {
-        painted = frame(Vec::new());
+fn the_rows_in_the_quick_settings_open_the_boxes() {
+    let rows = [
+        (quick::FIND, Which::Jump, jump::HINT),
+        (quick::KEYS, Which::Keys, HINT),
+    ];
+    for (row, which, hint) in rows {
+        let mut deck = deck(1463.0, 900.0);
+        let settings = Settings::default();
+        let tokens = deck.screen.tokens();
+        let mut screen = Screen::sized(ThemeChoice::Dark, vec2(500.0, 900.0));
+        deck.state.quick.by_key = true;
+        let state = &mut deck.state;
+        let mut frame = |events: Vec<Event>| {
+            screen.frame(events, |ui: &mut Ui| {
+                quick::show(ui, state, &settings, &tokens);
+            })
+        };
+        let mut painted = frame(Vec::new());
+        for _ in 0..4 {
+            painted = frame(Vec::new());
+        }
+        let at = painted.at(row);
+        assert!(painted.at(quick::FIND).y < painted.at(quick::KEYS).y);
+        frame(vec![Event::PointerMoved(at)]);
+        for pressed in [true, false] {
+            frame(vec![Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+        let painted = frame(Vec::new());
+        assert!(!painted.has(row), "the menu is closed");
+        let painted = deck.frame(Vec::new());
+        assert_eq!(deck.state.over.which(), Some(which));
+        assert!(painted.has(hint));
+        deck.key(Key::Escape);
+        assert_eq!(deck.state.over.which(), None);
     }
-    let at = painted.at(quick::KEYS);
-    frame(vec![Event::PointerMoved(at)]);
-    for pressed in [true, false] {
-        frame(vec![Event::PointerButton {
-            pos: at,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: Modifiers::NONE,
-        }]);
-    }
-    let painted = frame(Vec::new());
-    assert!(!painted.has(quick::KEYS), "the menu is closed");
-    let painted = deck.frame(Vec::new());
-    assert!(open(&deck) && painted.has(HINT));
 }

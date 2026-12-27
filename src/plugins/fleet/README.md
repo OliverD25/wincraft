@@ -1186,8 +1186,9 @@ list: it stays hidden, folded or left out. A session on a server or an archived
 one has no page here, so `Enter` opens it, and the line at the bottom of the box
 says so.
 
-The box does not open while you rename, write a note or an answer, or drag,
-and not in mini mode.
+For the mouse the quick settings (the gear) have the row **Find a session
+(Ctrl+P)**. The box does not open while you rename, write a note or an answer,
+or drag, and not in mini mode.
 
 ## All keys
 
