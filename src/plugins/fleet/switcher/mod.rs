@@ -293,6 +293,12 @@ impl Fleet {
             ..
         } = open;
         drop(list);
+        log::info!(
+            "Fleet: the list of sessions ended: {end:?}, row {} of {}, shown: {}",
+            walk.marked + 1,
+            rows.len(),
+            walk.is_shown()
+        );
         if end == End::Open {
             self.switch_open(&rows[walk.marked], in_front && walk.marked == 0);
         }
