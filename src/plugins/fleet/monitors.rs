@@ -32,6 +32,7 @@ use crate::core::monitors::{self, Rect, Screen};
 use crate::core::{config, instance, key_state, renamed, window_place};
 use crate::ui::reveal::cover;
 
+use super::full_screen;
 use super::maximize;
 use super::monitor_keys;
 use super::place::{self, Place};
@@ -307,13 +308,14 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
     let tray_window = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW;
     monitor_keys::take_sizes(tray_window != 0 && !mini);
     if let Some(maximized) = monitor_keys::take_size() {
+        full_screen::leave(state);
         maximize::set(state, maximized);
         ctx.request_repaint();
     }
     let step = monitor_keys::take_step();
     let moved = KEY_MOVE.lock().ok().and_then(|mut slot| slot.take());
     let maximized = maximize::is(state.window);
-    let steady = shown && !maximized;
+    let steady = shown && !maximized && state.full.is_none();
     if let Some(step) = step {
         let side = if step < 0 { "left" } else { "right" };
         if !shown {
@@ -334,6 +336,11 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
             return;
         }
         log::info!("Fleet: the keys move it to the monitor on the {side}");
+        if state.full.is_some() {
+            // It covers that monitor; the old size follows on the way back.
+            full_screen::over(state.window, screens[to].rect);
+            return;
+        }
         if !maximized {
             go_to(state, &screens, from, to, before);
             return;

@@ -358,6 +358,16 @@ pub(super) fn away<'a>(state: &'a DeckUi, id: &str) -> Option<(&'a str, &'a str)
     Some((&away.title, &away.server))
 }
 
+/// The chat about to be picked runs on a server. For a pick whose row was
+/// not drawn: the drawn rows say it themselves (`take_pick`).
+pub(super) fn runs_on(state: &mut DeckUi, id: &str, target: &super::servers::Target) {
+    state.page.away = Some(Away {
+        id: id.to_string(),
+        title: target.title.clone(),
+        server: target.server.clone(),
+    });
+}
+
 /// The last tab was closed: the right part is as with no chat picked.
 pub(super) fn show_nothing(state: &mut DeckUi) {
     state.page.chat = None;

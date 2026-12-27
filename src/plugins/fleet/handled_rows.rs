@@ -22,7 +22,7 @@ use super::scale::Tips;
 use super::sections::{group_rule, GROUP_GAP, GROUP_NAME, HEADER};
 use super::servers::draw::{draw_rows, lines_of, short_lines, GAP};
 use super::servers::view::ServerLine;
-use super::servers::HostView;
+use super::servers::{HostView, Target};
 use super::waits::{flat, server_chats, tagged};
 use super::window::{DeckUi, Pick};
 
@@ -47,7 +47,20 @@ pub(super) fn track(state: &mut DeckUi, fold_cold: bool, now: u64) {
         Vec::new()
     };
     let servers = server_chats(short_lines(state, &views, (fold_cold, now)));
-    state.waits.servers = servers.len();
+    state.waits.servers = servers
+        .iter()
+        .filter_map(|line| match line {
+            ServerLine::Chat { chat, server, .. } => {
+                let target = Target {
+                    server: server.clone(),
+                    folder: chat.folder.clone(),
+                    title: chat.title.clone(),
+                };
+                Some((chat.id.to_string(), target))
+            }
+            _ => None,
+        })
+        .collect();
     // Nothing is read yet: every chat would seem to have left.
     if state.chats.is_empty() {
         return;

@@ -53,7 +53,8 @@ pub const UPDATE_KEY: &str = "Ctrl+U";
 pub const ONE_LINE_KEYS: &str = "Ctrl+L";
 const UPDATE_SHORT: &str = "Update";
 pub const MINIMIZE_TIP: &str = "Minimize";
-pub const MAXIMIZE_TIP: &str = "Maximize";
+pub const MAXIMIZE_TIP: &str = "Maximize (F11: full screen)";
+pub const LEAVE_FULL_TIP: &str = "Leave full screen (F11)";
 pub const RESTORE_TIP: &str = "Restore";
 
 /// The update button and its row in the quick settings.
@@ -82,6 +83,8 @@ pub enum Click {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Window {
     pub maximized: bool,
+    /// It covers the whole monitor (F11): no drag moves it then.
+    pub full_screen: bool,
     /// The right part shows.
     pub two_parts: bool,
     /// Where the tabs end that stand after the icon, drawn by the caller;
@@ -100,6 +103,7 @@ pub fn show(
     quick: &mut Quick,
     Window {
         maximized,
+        full_screen,
         two_parts,
         tabs,
     }: Window,
@@ -112,7 +116,8 @@ pub fn show(
         theme::line(ui.ctx(), tokens.border),
     );
     let drag = ui.interact(rect, ui.id().with("fleet-header"), Sense::click_and_drag());
-    if drag.drag_started() && (maximized || !super::edges::pressed_on_edge(ui.ctx())) {
+    let moves = maximized || !super::edges::pressed_on_edge(ui.ctx());
+    if drag.drag_started() && !full_screen && moves {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
     let middle = rect.center().y;
@@ -288,7 +293,11 @@ pub fn show(
         clicked = Some(Click::Minimize);
     }
 
-    let tip = if maximized { RESTORE_TIP } else { MAXIMIZE_TIP };
+    let tip = match (full_screen, maximized) {
+        (true, _) => LEAVE_FULL_TIP,
+        (false, true) => RESTORE_TIP,
+        (false, false) => MAXIMIZE_TIP,
+    };
     let maximize_response = ui
         .interact(maximize, ui.id().with("fleet-maximize"), Sense::click())
         .tip(tip);

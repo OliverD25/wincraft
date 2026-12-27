@@ -528,6 +528,28 @@ fn it_leaves_what_is_written_alone() {
 }
 
 #[test]
+fn f8_waits_for_the_box_and_f11_goes_through_it() {
+    let mut deck = deck();
+    show(&mut deck, "a1");
+    jump(&mut deck);
+    deck.key(Key::F8);
+    assert!(open(&deck));
+    assert_eq!(shown(&deck), Some("a1"));
+    let seen = |deck: &Deck, key: Key| deck.screen.ctx.input(|i| i.key_pressed(key));
+    for (key, passes) in [(Key::F11, true), (Key::F8, false)] {
+        deck.frame(vec![Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        }]);
+        assert_eq!(seen(&deck, key), passes, "{key:?}");
+    }
+    assert!(open(&deck));
+}
+
+#[test]
 fn it_does_nothing_in_mini_mode() {
     let mut deck = deck();
     deck.settings.mini = true;

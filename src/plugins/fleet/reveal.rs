@@ -74,7 +74,7 @@ fn on_main_frame(ctx: &egui::Context, shared: &mut Shared, state: &mut DeckUi, p
 
 fn show_covered(ctx: &egui::Context, shared: &mut Shared, state: &DeckUi) {
     tray_home::keep_style(shared, state.window);
-    let how = maximize::show_how(shared.settings.mini, state.kept);
+    let how = maximize::show_how(shared.settings.mini, state.kept, state.full);
     reveal::show_covered(state.window, how);
     super::measure::shown(state.window);
     // winit hides a window it thinks is hidden whenever one of its
@@ -148,6 +148,7 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
         state.window = 0;
         state.placed = false;
         state.border = None;
+        state.full = None;
         state.reveal = Reveal::Hidden;
     }
     if state.window == 0 {
@@ -161,7 +162,8 @@ pub(super) fn find_and_place(state: &mut DeckUi, palette: isize, tokens: &Tokens
     let has_keyboard = unsafe { GetForegroundWindow() } == state.window as HWND;
     state.in_front = has_keyboard;
     let border = on_top::border(tokens, pinned, has_keyboard);
-    if state.border != Some(border) {
+    // A window over the whole monitor has no border (`full_screen`).
+    if state.full.is_none() && state.border != Some(border) {
         state.border = Some(border);
         dwm_thumbs::round_corners(state.window as HWND, theme::colorref(border));
     }

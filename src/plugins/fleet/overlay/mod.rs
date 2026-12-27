@@ -241,21 +241,23 @@ pub(super) fn frame(ui: &Ui, look: &Look, state: &mut DeckUi, to_host: &HostChan
     }
 }
 
-/// The keys and the letters of this frame, out of its input.
+/// The keys and the letters of this frame, out of its input. F11 stays: it
+/// is about the window itself (`full_screen`).
 fn take_keys(ui: &Ui) -> Vec<Event> {
     ui.input_mut(|i| {
         let (keys, rest) = std::mem::take(&mut i.events)
             .into_iter()
             .partition(|event| {
-                matches!(
-                    event,
-                    Event::Key { .. }
-                        | Event::Text(_)
-                        | Event::Copy
-                        | Event::Cut
-                        | Event::Paste(_)
-                        | Event::Ime(_)
-                )
+                !matches!(event, Event::Key { key: Key::F11, .. })
+                    && matches!(
+                        event,
+                        Event::Key { .. }
+                            | Event::Text(_)
+                            | Event::Copy
+                            | Event::Cut
+                            | Event::Paste(_)
+                            | Event::Ime(_)
+                    )
             });
         i.events = rest;
         keys

@@ -209,6 +209,7 @@ fn window_frame(
             }
             let window = header::Window {
                 two_parts: state.page.shown,
+                full_screen: state.full.is_some(),
                 ..Default::default()
             };
             let rest;

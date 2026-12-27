@@ -201,6 +201,7 @@ mod menu_keys;
 mod modes;
 mod more_rows;
 mod news;
+mod next_wait;
 mod no_windows;
 mod note;
 mod one_line;

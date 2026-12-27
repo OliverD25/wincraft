@@ -10,6 +10,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::core::monitors::{self, Rect, Screen};
 
+use super::full_screen::Full;
 use super::place::Place;
 use super::window::{keep_place, DeckUi};
 
@@ -50,8 +51,9 @@ pub(super) fn restore(window: isize) {
 }
 
 /// How the window comes on screen: as it was left.
-pub(super) fn show_how(mini: bool, kept: Option<Place>) -> SHOW_WINDOW_CMD {
-    if !mini && kept.is_some_and(|kept| kept.maximized) {
+pub(super) fn show_how(mini: bool, kept: Option<Place>, full: Option<Full>) -> SHOW_WINDOW_CMD {
+    // A window over the whole monitor keeps that size while hidden.
+    if !mini && full.is_none() && kept.is_some_and(|kept| kept.maximized) {
         SW_SHOWMAXIMIZED
     } else {
         SW_SHOW
@@ -131,10 +133,10 @@ mod tests {
             maximized: true,
             ..BEFORE
         });
-        assert_eq!(show_how(false, big), SW_SHOWMAXIMIZED);
-        assert_eq!(show_how(true, big), SW_SHOW);
-        assert_eq!(show_how(false, Some(BEFORE)), SW_SHOW);
-        assert_eq!(show_how(false, None), SW_SHOW);
+        assert_eq!(show_how(false, big, None), SW_SHOWMAXIMIZED);
+        assert_eq!(show_how(true, big, None), SW_SHOW);
+        assert_eq!(show_how(false, Some(BEFORE), None), SW_SHOW);
+        assert_eq!(show_how(false, None, None), SW_SHOW);
     }
 
     #[test]
