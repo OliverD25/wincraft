@@ -3,7 +3,7 @@
 Updated: 2026-12-27. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 134
+Next number: 135
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -22,6 +22,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Waits for |
 |---|---|---|
+| [134](#t134) | Try the session switcher and `Ctrl+Enter` on the card | Fleet 0.23.0, not before 2026-12-28 at 22:50 |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
@@ -30,7 +31,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Partly ready: steps 8 and 9. Steps 7 and 10 wait for Fleet 0.23.0. Checked 2026-12-27: this PC has Fleet 0.22.1; there `F11` makes the screen dark for about a second.
+- **State:** Partly ready: steps 8 and 9. Step 7 waits for Fleet 0.23.0. Checked 2026-12-27: this PC has Fleet 0.22.1; there `F11` makes the screen dark for about a second.
 - **You do:** try the key `Enter` on a step now; try `F11` again with Fleet 0.23.0.
 - **Next:** step 8
 - **Kind:** test · **Added:** 2026-12-27 (PC)
@@ -55,12 +56,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [ ] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
   **You see:** the first press takes the tick back, the second one sets it again.
 
-- [ ] 10. Wait for Fleet 0.23.0. In any chat write "ask me a simple question like blue or yellow, in one minute". Then press `Win+Alt+X` and `F11` with Fleet on the main monitor, and wait.
-  **You see:** the card with the question shows, also while Fleet covers the monitor. Press `F11` again at the end.
-
 **Report:** "133 done", or which step looked wrong.
 
-**Done when:** all 10 steps look right.
+**Done when:** all 9 steps look right.
 
 <details><summary>Background</summary>
 
@@ -69,6 +67,46 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
 - **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
 - **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Proven the same day: Windows takes a window of exactly the monitor's size for a full-screen game. The fix makes Fleet one pixel larger.
+
+</details>
+
+<a id="t134"></a>
+### 134. Try the session switcher and the new key on the card (about 5 minutes)
+
+- **State:** Wait: deploy Fleet 0.23.0. It comes after the memory test, not before 2026-12-28 at 22:50. Checked 2026-12-27: it is built and not released; `Alt` with that key is free on this PC.
+- **You do:** set one key, then switch between sessions with it.
+- **Next:** step 1
+- **Kind:** test · **Added:** 2026-12-27 (PC)
+
+**Steps**
+
+- [ ] 1. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
+  **You see:** the notice "Updated: Fleet 0.23.0. ...".
+- [ ] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**, then **Hotkeys** in the left list.
+  **You see:** a row **Switch between sessions** with no key.
+- [ ] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
+  **You see:** the row shows the new key.
+- [ ] 4. Open two or three chats in the Claude app, one after the other. Wait half a minute.
+- [ ] 5. Hold `Alt`, tap the key above `Tab` once, quickly, and let go of `Alt`.
+  **You see:** the chat you were in before opens in the Claude app. No list flashes up.
+- [ ] 6. Hold `Alt` and tap the same key twice. Look at the list, then let go of `Alt`.
+  **You see:** a list of your sessions, the last one first. The framed session opens when you let go.
+- [ ] 7. Hold `Alt`, tap the key once, wait for the list, and press `Esc`.
+  **You see:** the list closes and nothing opens.
+- [ ] 8. In any chat write "ask me a simple question like blue or yellow". When the card shows, press `Win+Alt+Z`, then `Ctrl+Enter`.
+  **You see:** the card shows `Ctrl+Enter` beside **Answer in the app**. The chat comes to the front with the question.
+- [ ] 9. Put Fleet on the main monitor and press `F11`. Write the same request in a chat on another monitor.
+  **You see:** the card with the question shows, also while Fleet covers the main monitor. Press `F11` in Fleet at the end.
+
+**Report:** "134 done", or which step looked wrong.
+
+**Done when:** all 9 steps look right.
+
+<details><summary>Background</summary>
+
+- **Why:** you asked for a key that goes through Fleet's sessions as `Alt+Tab` goes through windows, and for a way from the card to the chat with the keyboard.
+- **Not proven before:** opening a session by letting go of the key. On the test copy of 2026-12-27 the log shows no chosen session. So steps 5 and 6 matter most.
+- **Good to know:** a chat that you open inside the Claude app counts after some seconds, because the app writes it down late. `Shift` goes back up in the list.
 
 </details>
 
