@@ -8,6 +8,10 @@
 //! graphics driver keeps copies (seen on 2026-12-26). A picture of `SIDE`
 //! never takes more than 17 MB.
 //!
+//! Its last doubling, from 8 MB to 17, costs about 30 MB in all, because the
+//! driver keeps what it was given (measured on 2026-12-27). So the picture
+//! starts again before that.
+//!
 //! egui may start the picture again while one window is drawn inside another,
 //! as a menu is. The outer window has its letters laid out by then, and would
 //! show others in their place. So it starts again here, a little earlier and
@@ -20,8 +24,13 @@ use egui::{Context, FullOutput, RawInput};
 const SIDE: usize = 2048;
 /// egui starts the picture again when its side changes. Nobody sees this.
 const OTHER_SIDE: usize = SIDE - 16;
-/// How full it may get here; egui's own rule is 0.8.
-const FULL: f32 = 0.6;
+/// How full it may get here; egui's own rule is 0.8. The picture doubles at a
+/// half, and the letters of one more window in a new size need about 0.14.
+const FULL: f32 = 0.36;
+/// How full it may get for `APART` seconds after a start. Letters so large
+/// that one window passes `FULL` would start it again for every frame.
+const FULL_SOON: f32 = 0.6;
+const APART: f64 = 5.0;
 
 /// For every window of `ctx`. They share the picture, and egui starts it
 /// again when two windows name different sizes, so none may be left out.
@@ -30,6 +39,7 @@ pub fn keep_small(ctx: &Context) {
         side: SIDE,
         drawing: 0,
         drawn: false,
+        began: f64::NEG_INFINITY,
     });
 }
 
@@ -39,6 +49,8 @@ struct Small {
     drawing: usize,
     /// There is a picture since the first window.
     drawn: bool,
+    /// When it last started again here, in egui's seconds.
+    began: f64,
 }
 
 impl egui::Plugin for Small {
@@ -47,9 +59,15 @@ impl egui::Plugin for Small {
     }
 
     fn input_hook(&mut self, ctx: &Context, input: &mut RawInput) {
-        let between = self.drawing == 0;
-        if between && self.drawn && ctx.fonts(|fonts| fonts.font_atlas_fill_ratio()) > FULL {
+        let now = input.time.unwrap_or_else(|| ctx.input(|i| i.time));
+        let full = match now - self.began < APART {
+            true => FULL_SOON,
+            false => FULL,
+        };
+        let between = self.drawing == 0 && self.drawn;
+        if between && ctx.fonts(|fonts| fonts.font_atlas_fill_ratio()) > full {
             self.side = SIDE + OTHER_SIDE - self.side;
+            self.began = now;
             log::info!("the picture of letters is full and starts again");
         }
         self.drawing += 1;
@@ -68,9 +86,14 @@ mod tests {
     use egui::{Ui, ViewportId};
 
     fn draw(ctx: &Context, id: ViewportId, inside: &mut dyn FnMut(&mut Ui)) {
+        draw_at(ctx, id, None, inside);
+    }
+
+    fn draw_at(ctx: &Context, id: ViewportId, time: Option<f64>, inside: &mut dyn FnMut(&mut Ui)) {
         // What a graphics card says.
         let mut input = RawInput {
             viewport_id: id,
+            time,
             max_texture_side: Some(32 * 1024),
             ..RawInput::default()
         };
@@ -109,6 +132,42 @@ mod tests {
             again > 0,
             "the picture never got full, so this shows nothing"
         );
+    }
+
+    #[test]
+    fn new_letters_now_and_then_never_bring_the_last_doubling() {
+        let ctx = Context::default();
+        keep_small(&ctx);
+        let (mut highest, mut again, mut before) = (0, 0, SIDE);
+        for step in 0..400 {
+            let time = Some(f64::from(step));
+            draw_at(&ctx, ViewportId::ROOT, time, &mut |ui| {
+                letters(ui, 10.0 + step as f32 * 0.05);
+            });
+            let [wide, high] = size(&ctx);
+            highest = highest.max(high);
+            again += usize::from(wide != before);
+            before = wide;
+        }
+        assert_eq!(highest, SIDE / 2);
+        assert!(again > 1, "it started again {again} times");
+    }
+
+    #[test]
+    fn large_letters_do_not_start_it_again_each_frame() {
+        let ctx = Context::default();
+        keep_small(&ctx);
+        let (mut again, mut before) = (0, SIDE);
+        for step in 0..240 {
+            let time = Some(f64::from(step) / 60.0);
+            draw_at(&ctx, ViewportId::ROOT, time, &mut |ui| letters(ui, 150.0));
+            let full = ctx.fonts(|fonts| fonts.font_atlas_fill_ratio());
+            assert!(full > FULL && full < FULL_SOON, "{full}: another size");
+            let wide = size(&ctx)[0];
+            again += usize::from(wide != before);
+            before = wide;
+        }
+        assert_eq!(again, 1, "in four seconds");
     }
 
     #[test]
