@@ -51,6 +51,13 @@ $scratch = Join-Path ([IO.Path]::GetTempPath()) "wincraft-check\$PID"
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 $covTarget = if ($env:WINCRAFT_COV_TARGET) { $env:WINCRAFT_COV_TARGET } else { 'target/cov' }
 
+# Cargo never removes old incremental files, the ones that make the next build
+# faster: one worktree had 386 GB of them on 2026-12-28. What no build wrote
+# to for a day goes; Cargo makes it again when it needs it.
+Get-ChildItem 'target/debug/incremental', "$covTarget/debug/incremental", 'target/release/incremental' -Directory -ErrorAction SilentlyContinue |
+    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } |
+    Remove-Item -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+
 $total = [Diagnostics.Stopwatch]::StartNew()
 $failed = $false
 
