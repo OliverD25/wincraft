@@ -88,7 +88,7 @@ pub const TABLE: &[Entry] = table! {
         ["Ctrl+\u{2192}"] "To the right part; a hidden one shows first";
         ["Ctrl+\u{2190}"] "Back to the list";
         ["F6"] "To the other part of the window";
-        ["F8", "Shift+F8"] "Show the next session that waits for you, or the one before";
+        ["F8", "Shift+F8"] "The next session that waits for you, or the one before";
         ["Alt+1\u{2013}6"] "Open a tab at the top";
         ["Alt+PgDn", "PgUp"] "The next tab at the top, or the one before";
         ["Ctrl+1\u{2013}4"] "Open Stats, Tasks, Sessions or Roadmap at the right";

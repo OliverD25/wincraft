@@ -138,7 +138,7 @@ fn row(
     }
     right -= AGE + GAP;
     if one.open {
-        right -= tag(painter, right, middle, OPEN, tokens) + GAP;
+        right -= tag(painter, right, middle, marked, tokens) + GAP;
     }
     if let Some(word) = one.kind.word() {
         let word = lines::cut(painter, word, small(), grey, line.width() * 0.2);
@@ -177,13 +177,19 @@ fn row(
     put(painter, x, middle, project);
 }
 
-/// A small outlined word that ends at `right`; its width.
-fn tag(painter: &Painter, right: f32, middle: f32, word: &str, tokens: &Tokens) -> f32 {
-    let job = text::job(word, theme::regular(SMALL), tokens.text_secondary, None);
+/// "open" in a small frame that ends at `right`; its width.
+fn tag(painter: &Painter, right: f32, middle: f32, marked: bool, tokens: &Tokens) -> f32 {
+    let job = text::job(OPEN, theme::regular(SMALL), tokens.text_secondary, None);
     let word = painter.layout_job(job);
     let size = vec2(word.size().x + 2.0 * TAG_PAD, TAG_HIGH);
     let frame = Rect::from_min_size(pos2(right - size.x, middle - size.y / 2.0), size);
-    let line = theme::line(painter.ctx(), tokens.border);
+    // The usual frame is lost on the marked row's own colour.
+    let colour = if marked {
+        tokens.text_disabled
+    } else {
+        tokens.border
+    };
+    let line = theme::line(painter.ctx(), colour);
     painter.rect_stroke(frame, 3.0, line, StrokeKind::Inside);
     put(painter, frame.left() + TAG_PAD, middle, word);
     size.x
