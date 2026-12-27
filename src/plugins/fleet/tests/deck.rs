@@ -14,7 +14,7 @@ use crate::plugins::fleet::again::Stands;
 use crate::plugins::fleet::header::{self, Click};
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{self, DeckUi};
-use crate::plugins::fleet::{keys, mini, on_top, parts, title_bar, Settings};
+use crate::plugins::fleet::{keys, mini, on_top, overlay, parts, title_bar, Settings};
 
 pub struct Deck {
     pub screen: Screen,
@@ -212,8 +212,9 @@ fn window_frame(
                 ..Default::default()
             };
             let rest;
-            (hit, rest) = title_bar::show(ui, full, &counts, &look, state, window);
+            (hit, rest) = title_bar::show(ui, full, &counts, &look, state, &bridge.to_host, window);
             parts::body(ui, rest, &lines, &look, state, &bridge.to_host);
+            overlay::show(ui, &look, state, &bridge.to_host);
         });
     let pinned = settings.stay_on_top;
     on_top::line(ui, &tokens, pinned, state.in_front, false);

@@ -27,7 +27,7 @@ use super::window::{DeckUi, Pick};
 use super::Settings;
 
 pub use deck_engine::view::find::*;
-pub(super) use draw::{field, icon, marked, no_match, ICON_ROOM, ROOM};
+pub(super) use draw::{field, icon, loupe, marked, no_match, ICON_ROOM, ROOM};
 
 pub const PLACEHOLDER: &str = "Search chats";
 pub const TIP: &str = "Search chats (Ctrl+F)";

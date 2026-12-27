@@ -236,7 +236,7 @@ pub(super) fn as_mini(deck: &mut Deck) {
 }
 
 /// What the user did on the Tasks page before the picture.
-pub(super) fn walked(deck: &mut Deck, scene: &str) {
+pub(in crate::plugins::fleet) fn walked(deck: &mut Deck, scene: &str) {
     use egui::{Event, Key};
     let weather = Path::new("C:\\code\\weather-api");
     let canvas = &mut deck.screen.canvas;

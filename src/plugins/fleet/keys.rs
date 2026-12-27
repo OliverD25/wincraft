@@ -123,7 +123,7 @@ pub fn pin_pressed(events: &[egui::Event]) -> bool {
 }
 
 /// A menu, a rename, a note box, an answer, a note about a task's step, a
-/// drag or the list of Ctrl+Tab has the keys.
+/// drag, the list of Ctrl+Tab or a box over the window has the keys.
 pub fn busy(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
     menu_was_open
         || egui::Popup::is_any_open(ui.ctx())
@@ -133,6 +133,7 @@ pub fn busy(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> bool {
         || state.page.walk.typing()
         || state.drag.is_some()
         || state.chat_tabs.holds_keys()
+        || state.over.is_open()
 }
 
 /// Ctrl+T this frame, unless something else has the keys.

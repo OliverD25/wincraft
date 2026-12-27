@@ -197,6 +197,30 @@ impl Deck {
         !self.servers.is_empty()
     }
 
+    /// A server that answered with these chats; nothing reaches ssh.
+    #[cfg(test)]
+    pub fn answered(server: &str, chats: Vec<crate::plugins::fleet::model::Chat>) -> Self {
+        struct Fake;
+        impl Runner for Fake {
+            fn run(&self, _host: &str, _script: &str) -> Result<String, String> {
+                Ok("NOW 100\nCPU 34\nMEM 1000 390\nDONE\n".to_string())
+            }
+        }
+        let mut deck = Self::with_runner(Arc::new(Fake));
+        deck.tick(&[server.to_string()], Arc::new(|| {}));
+        for _ in 0..250 {
+            if deck.views()[0].1.checked.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        if let Some(poller) = &deck.poller {
+            let mut views = poller.views.lock().expect("the views");
+            views.get_mut(server).expect("it answered").chats = chats;
+        }
+        deck
+    }
+
     #[cfg(test)]
     pub fn is_reading(&self) -> bool {
         self.poller.is_some()

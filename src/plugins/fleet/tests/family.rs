@@ -54,7 +54,7 @@ fn other(chat: Chat) -> Chat {
 }
 
 /// The chats of the drawing.
-pub(super) fn garden() -> Vec<Chat> {
+pub(in crate::plugins::fleet) fn garden() -> Vec<Chat> {
     let mut shop = named("shop", "Garden shop", "", 4 * MIN);
     shop.mark = Mark::Working;
     shop.text = Some("Merging the photo page".into());

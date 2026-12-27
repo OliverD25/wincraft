@@ -77,7 +77,7 @@ pub fn marked(
 }
 
 /// The magnifier, 14 px, with its middle at `at`.
-fn loupe(painter: &Painter, at: Pos2, colour: Color32) {
+pub fn loupe(painter: &Painter, at: Pos2, colour: Color32) {
     let scale = LOUPE / 16.0;
     let point = |x: f32, y: f32| pos2(at.x + (x - 8.0) * scale, at.y + (y - 8.0) * scale);
     let stroke = Stroke::new(1.6, colour);

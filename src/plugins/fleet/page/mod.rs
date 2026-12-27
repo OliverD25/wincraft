@@ -71,7 +71,7 @@ use view::{Given, Key, View};
 const NUMBERS: f32 = 320.0;
 const BESIDE: f32 = 720.0;
 /// A pick is read after it rested this long, in seconds.
-const RESTS: f64 = 0.15;
+pub(super) const RESTS: f64 = 0.15;
 const COUNTING_EVERY: Duration = Duration::from_millis(500);
 /// The reader looks at a file every 2 seconds.
 const READ_AFTER: Duration = Duration::from_secs(3);

@@ -9,12 +9,15 @@
 
 use egui::{pos2, vec2, Rect, Ui};
 
+use crate::core::ui_bridge::HostChannel;
+
 use super::chat_tabs;
 use super::find;
 use super::header::{self, Click};
 use super::model::Mark;
 use super::news::draw::Strip;
 use super::news::Tab;
+use super::overlay;
 use super::parts;
 use super::rows::Look;
 use super::scale;
@@ -53,11 +56,13 @@ pub(super) fn show(
     counts: &[(Mark, usize)],
     look: &Look,
     state: &mut DeckUi,
+    to_host: &HostChannel,
     window: header::Window,
 ) -> (Option<Click>, Rect) {
     state.sizes.agree(look.settings);
     tab_keys::frame(ui, state);
     chat_tabs::keys::frame(ui, state);
+    overlay::frame(ui, look, state, to_host);
     let height = |state: &DeckUi| {
         with_tabs(ui, full.width(), look, state).unwrap_or(header::HEIGHT) + full.top()
     };

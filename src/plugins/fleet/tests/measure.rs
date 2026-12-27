@@ -72,6 +72,12 @@ fn an_effect_counts_when_it_is_in_the_picture() {
     assert!(!shows(Effect::Typed, &before, &typed(1)), "not drawn yet");
     assert!(shows(Effect::Typed, &before, &typed(2)));
     assert!(!shows(Effect::Tab, &before, &typed(2)), "another effect");
+    let boxed = Look {
+        boxed: true,
+        ..typed(2)
+    };
+    assert!(shows(Effect::Boxed, &before, &boxed));
+    assert!(!shows(Effect::Boxed, &boxed, &typed(3)), "it closed");
     let tab = Look {
         tab: Tab::Stats,
         picture: 2,
@@ -137,6 +143,15 @@ fn the_scripts_events_do_what_they_are_for() {
     assert_eq!(deck.state.find.text, "");
     key(&mut deck, Key::Escape, Modifiers::NONE);
     assert!(!deck.state.find.open);
+
+    key(&mut deck, Key::P, CTRL);
+    assert!(deck.state.over.is_open());
+    deck.frame(vec![Event::Text("a".into())]);
+    assert_eq!(deck.state.over.text(), Some("a"));
+    key(&mut deck, Key::Backspace, Modifiers::NONE);
+    assert_eq!(deck.state.over.text(), Some(""));
+    key(&mut deck, Key::Escape, Modifiers::NONE);
+    assert!(!deck.state.over.is_open());
 
     let Event::MouseWheel { delta, .. } = wheel(true)[0] else {
         panic!("a wheel");

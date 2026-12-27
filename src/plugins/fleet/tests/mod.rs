@@ -226,3 +226,5 @@ mod text_size;
 mod title_bar;
 mod two_parts;
 mod waits;
+
+pub(in crate::plugins::fleet) use family::garden;

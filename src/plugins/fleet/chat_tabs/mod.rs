@@ -51,6 +51,8 @@ pub const HEIGHT: f32 = 34.0;
 const COMES_S: f64 = 10.0;
 /// The file is written when nothing changed for this long.
 const RESTS: Duration = Duration::from_millis(500);
+/// So many chats that were shown before are remembered.
+const LEFT: usize = 30;
 
 #[derive(Default)]
 pub struct ChatTabs {
@@ -67,6 +69,11 @@ pub struct ChatTabs {
     revealed: Option<(u64, usize, u32)>,
     /// Since when a saved tab waits for its chat.
     waits: Option<f64>,
+    /// The chats that were shown, the last one first, without the one that
+    /// shows now, and since when that one does. The preview forgets what it
+    /// showed before, so the row alone cannot tell.
+    left: Vec<String>,
+    since: f64,
     /// Where the tabs are saved; None until the file was read, and in tests.
     file: Option<PathBuf>,
     written: store::Saved,
@@ -212,7 +219,7 @@ fn is_there(state: &DeckUi, of: &Of) -> bool {
 
 /// A chat of this PC that is in the list: only that can have a tab that
 /// stays. The page of a chat on a server says no more than where it runs.
-fn is_listed(state: &DeckUi, id: &str) -> bool {
+pub fn is_listed(state: &DeckUi, id: &str) -> bool {
     state.chats.iter().any(|chat| chat.id == id)
 }
 
@@ -225,6 +232,7 @@ fn follow(ui: &Ui, state: &mut DeckUi) {
     if now.as_ref() == picked.map(|tab| &tab.of) {
         return;
     }
+    remember(state, ui.input(|i| i.time));
     leave(state);
     let Some(of) = now else {
         state.chat_tabs.row.unpick();
@@ -244,6 +252,67 @@ fn follow(ui: &Ui, state: &mut DeckUi) {
     if !row.show(of, state.page.page) {
         state.page.walk.put(None);
     }
+}
+
+/// Another chat shows from now on. The one before counts as shown when it
+/// rested there, not when an arrow key only passed it.
+fn remember(state: &mut DeckUi, now: f64) {
+    let tabs = &mut state.chat_tabs;
+    let rested = now - std::mem::replace(&mut tabs.since, now) >= page::RESTS;
+    let Some(Of::Chat(id)) = tabs.row.picked().map(|tab| tab.of.clone()) else {
+        return;
+    };
+    if rested {
+        tabs.left.retain(|left| *left != id);
+        tabs.left.insert(0, id);
+        tabs.left.truncate(LEFT);
+    }
+}
+
+/// The chat the right part shows now.
+pub fn shown_now(state: &DeckUi) -> Option<&str> {
+    let tab = state.chat_tabs.row.picked().filter(|_| state.page.shown)?;
+    match &tab.of {
+        Of::Chat(id) => Some(id),
+        Of::Space(_) => None,
+    }
+}
+
+/// The chats in the order they were used, the last one first: the one that
+/// shows now, those shown before it, then the other tabs by Ctrl+Tab's order.
+pub fn used(state: &DeckUi) -> Vec<String> {
+    let tabs = &state.chat_tabs;
+    let round = tabs
+        .row
+        .round()
+        .iter()
+        .filter_map(|slot| tabs.row.get(*slot));
+    let round = round.filter_map(|tab| match &tab.of {
+        Of::Chat(id) => Some(id.as_str()),
+        Of::Space(_) => None,
+    });
+    let mut used: Vec<String> = Vec::new();
+    let left = tabs.left.iter().map(String::as_str);
+    for id in shown_now(state).into_iter().chain(left).chain(round) {
+        if !used.iter().any(|one| one == id) {
+            used.push(id.to_string());
+        }
+    }
+    used
+}
+
+/// Whether the chat has a tab, the preview too.
+pub fn has_tab(state: &DeckUi, id: &str) -> bool {
+    let mut all = state.chat_tabs.row.all();
+    all.any(|tab| matches!(&tab.of, Of::Chat(of) if of == id))
+}
+
+/// Shows a chat of this PC in its tab, else in the preview, also one the list
+/// has no row for. Nothing in the list is unfolded, unhidden or added.
+pub fn show_chat(state: &mut DeckUi, id: &str) {
+    state.selected = Some(row_of(state, id));
+    state.scroll_to_selected = true;
+    state.page.walk.follow_chat();
 }
 
 /// The picked tab does not show any more. Its record is of the last frame;
@@ -337,7 +406,7 @@ fn go(state: &mut DeckUi, slot: u64) {
     };
     let pick = match &of {
         Of::Space(key) => Pick::Space(key.clone()),
-        Of::Chat(id) => row_of(state, id),
+        Of::Chat(id) => return show_chat(state, id),
     };
     state.selected = Some(pick);
     state.scroll_to_selected = true;

@@ -28,6 +28,8 @@ pub enum Effect {
     Tab,
     Page,
     Typed,
+    /// A box shows over the window (`overlay`).
+    Boxed,
     /// The texts moved up or down.
     Moved,
     /// The row of a chat has the name of this change.
@@ -44,7 +46,9 @@ pub struct Look {
     pub picked: Option<Pick>,
     pub tab: Tab,
     pub page: Page,
+    /// In the search box, or in the box over the window.
     pub typed: String,
+    pub boxed: bool,
     pub changed: u32,
     /// Its texts and boxes with their places, as one number.
     pub picture: u64,
@@ -64,6 +68,7 @@ pub fn shows(effect: Effect, before: &Look, now: &Look) -> bool {
         Effect::Tab => new && before.tab != now.tab,
         Effect::Page => new && before.page != now.page,
         Effect::Typed => new && before.typed != now.typed,
+        Effect::Boxed => new && now.boxed && !before.boxed,
         Effect::Moved => moved(&before.heights, &now.heights),
         Effect::Changed(change) => now.changed >= change,
         Effect::Frame => true,
@@ -245,7 +250,8 @@ impl Meter {
             picked: state.selected.clone(),
             tab: state.news.tab,
             page: state.page.page,
-            typed: state.find.text.clone(),
+            typed: state.over.text().unwrap_or(&state.find.text).to_string(),
+            boxed: state.over.is_open(),
             changed: changed.max().unwrap_or(0),
             ..Look::default()
         }

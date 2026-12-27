@@ -26,6 +26,8 @@ pub struct Stands {
     news: Option<String>,
     page: page::Stands,
     tabs: (u64, Option<(usize, bool)>),
+    /// A box is open over the window.
+    over: bool,
 }
 
 impl Stands {
@@ -39,6 +41,7 @@ impl Stands {
             news: state.news.selected.clone(),
             page: page::Stands::of(state),
             tabs: state.chat_tabs.stands(),
+            over: state.over.is_open(),
         }
     }
 

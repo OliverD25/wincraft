@@ -309,7 +309,7 @@ pub(super) fn keys(
     menu_was_open: bool,
     (now, mini): (u64, bool),
 ) -> Asked {
-    if !mini && state.page.walk.typing() {
+    if state.over.is_open() || !mini && state.page.walk.typing() {
         return Asked::default();
     }
     if let Some(asked) = keys::part_asked(ui) {

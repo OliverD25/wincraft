@@ -245,6 +245,8 @@ pub(super) struct DeckUi {
     pub(super) page: super::page::PageUi,
     /// The open chats as tabs over the right part.
     pub(super) chat_tabs: super::chat_tabs::ChatTabs,
+    /// The quick jump, while it is open over the window.
+    pub(super) over: super::overlay::Overlay,
     /// The right-click menu of a file that a task's step names.
     pub(super) open_with: super::open_with::OpenWith,
     /// The keys of both rows of tabs, and the digits they show.
@@ -394,6 +396,7 @@ impl PluginWindow for DeckWindow {
                 super::monitor_keys::off("Fleet is hidden");
                 state.looked = super::looked::Looked::default();
                 state.page.let_go();
+                state.over.close();
                 return;
             }
             state.quick.update.clone_from(&update);
@@ -447,6 +450,7 @@ impl PluginWindow for DeckWindow {
             if settings.mini || copy_asks {
                 state.page.let_go();
                 state.chat_tabs.let_go();
+                state.over.close();
                 state.tab_keys = super::tab_keys::TabKeys::default();
             }
             egui::CentralPanel::default()
@@ -481,10 +485,12 @@ impl PluginWindow for DeckWindow {
                         chosen = super::copy::page::show(ui, full.with_min_y(below), &tokens);
                         return;
                     }
-                    let (hit, rest) =
-                        super::title_bar::show(ui, full, &counts, &look, &mut state, window);
+                    let (hit, rest) = super::title_bar::show(
+                        ui, full, &counts, &look, &mut state, &to_host, window,
+                    );
                     clicked = hit;
                     parts::body(ui, rest, &lines, &look, &mut state, &to_host);
+                    super::overlay::show(ui, &look, &mut state, &to_host);
                 });
             super::on_top::line(ui, &tokens, on_top, state.in_front, maximized);
             if !settings.mini && !maximized {

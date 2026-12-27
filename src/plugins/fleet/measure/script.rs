@@ -263,6 +263,7 @@ impl Run<'_> {
         self.clicks();
         self.round_the_tabs();
         self.typing();
+        self.jumps();
         self.scroll("scroll.list", pos2(200.0, 500.0));
         self.tabs_and_pages();
         self.changes();
@@ -346,6 +347,27 @@ impl Run<'_> {
                 (Key::Backspace, Modifiers::NONE),
                 Effect::Typed,
             );
+        }
+        self.quietly(press(Key::Escape, Modifiers::NONE));
+        self.quietly(release(Key::Escape));
+    }
+
+    /// Ctrl+P: the box with all sessions, and letters typed in it.
+    fn jumps(&mut self) {
+        for _ in 0..WHEELS {
+            self.key("key.jump", (Key::P, CTRL), Effect::Boxed);
+            self.quietly(press(Key::Escape, Modifiers::NONE));
+            self.quietly(release(Key::Escape));
+        }
+        self.quietly(press(Key::P, CTRL));
+        self.quietly(release(Key::P));
+        for letter in TYPED.chars() {
+            let events = vec![Event::Text(letter.to_string())];
+            self.measured("key.jump-letter", events, Effect::Typed);
+        }
+        for _ in TYPED.chars() {
+            let back = (Key::Backspace, Modifiers::NONE);
+            self.key("key.jump-letter", back, Effect::Typed);
         }
         self.quietly(press(Key::Escape, Modifiers::NONE));
         self.quietly(release(Key::Escape));

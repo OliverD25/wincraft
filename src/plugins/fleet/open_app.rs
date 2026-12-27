@@ -498,8 +498,9 @@ mod tests {
     fn a_waiting_notice_is_handed_over_once() {
         PENDING.lock().unwrap().push("one".to_string());
         let first = PENDING.lock().map(|mut p| std::mem::take(&mut *p)).unwrap();
-        assert_eq!(first, ["one"]);
-        assert!(PENDING.lock().unwrap().is_empty());
+        // Tests of the window add theirs at the same time.
+        assert!(first.contains(&"one".to_string()));
+        assert!(!PENDING.lock().unwrap().contains(&"one".to_string()));
     }
 
     #[test]
