@@ -349,18 +349,18 @@ wrong.
 
 - **State:** Ready to test on Fleet 0.18.2 or 0.19.0, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
 - **You do:** go through two short practice parts in Fleet: Part A without the mouse, Part B without the keyboard.
-- **Next:** Part A, step 1
+- **Next:** Part A, step 5
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
 **Steps**
 
 **Part A. Only the keyboard**
 
-- [ ] 1. Press `Win+Alt+X`, move to a WinCraft chat with the arrow keys, press `Ctrl+2`. You see: your WinCraft tasks at the right.
-- [ ] 2. Move to this task with the arrow keys and press `Enter`. You see: this task, with a frame around the first step.
-- [ ] 3. Press `Space` until steps 1, 2 and 3 have a tick. You see: after each press the frame goes to the next open step.
-- [ ] 4. Move back to step 3 with `Arrow up` and press `Space`. You see: the tick is gone. Press `Space` again. You see: it is back.
-- [ ] 5. Press `C`. You see: **Copied** at a text to copy, such as `practice text`.
+- [x] 1. Press `Win+Alt+X`, move to a WinCraft chat with the arrow keys, press `Ctrl+2`. You see: your WinCraft tasks at the right.
+- [x] 2. Move to this task with the arrow keys and press `Enter`. You see: this task, with a frame around the first step.
+- [x] 3. Press `Space` until steps 1, 2 and 3 have a tick. You see: after each press the frame goes to the next open step.
+- [x] 4. Move back to step 3 with `Arrow up` and press `Space`. You see: the tick is gone. Press `Space` again. You see: it is back.
+- [ ] 5. Copy this text with a key: `practice text`. Press the letter `C` on the keyboard once, without `Ctrl`. You see: the button **Copy** beside "practice text" says **Copied** for a moment. Nothing else happens.
 - [ ] 6. Press `W`, type "only a test", press `Esc`. You see: the field closes, and the step is not marked as wrong.
 
 **Part B. Only the mouse**
