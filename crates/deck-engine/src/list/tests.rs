@@ -32,6 +32,7 @@ fn chat(id: &str, folder: Option<&str>, created: u64) -> Chat {
         terminal: None,
         news: false,
         job_on: None,
+        focused_at: None,
         context: None,
     }
 }
@@ -99,3 +100,4 @@ mod listed;
 mod outside;
 mod spaces;
 mod store;
+mod visits;

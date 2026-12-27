@@ -130,6 +130,7 @@ pub fn ready_chats(
             terminal: None,
             news: false,
             job_on: None,
+            focused_at: None,
             context: None,
         });
     }
@@ -233,6 +234,7 @@ pub fn chat(
         terminal: None,
         news: false,
         job_on: None,
+        focused_at: None,
         // The server's own settings are not read: its compaction point
         // follows the model alone.
         context: crate::plugins::fleet::context::fill(&turn.context, None, None),

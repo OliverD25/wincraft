@@ -18,6 +18,7 @@ pub mod spaces;
 pub mod status;
 pub mod store;
 mod tree;
+pub mod visits;
 
 #[cfg(test)]
 mod tests;

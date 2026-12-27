@@ -46,6 +46,17 @@ pub fn shown_for(id: &str, chats: &[Chat], saved: &Saved) -> Option<(String, boo
     shown(id, &by_id, saved)
 }
 
+/// `shown_for` of several chats: the chats are looked through once.
+pub fn shown_for_each<'a>(
+    ids: impl IntoIterator<Item = &'a str>,
+    chats: &[Chat],
+    saved: &Saved,
+) -> Vec<Option<(String, bool)>> {
+    let by_id: HashMap<&str, &Chat> = chats.iter().map(|chat| (chat.id.key(), chat)).collect();
+    let ids = ids.into_iter();
+    ids.map(|id| shown(id, &by_id, saved)).collect()
+}
+
 fn shown(id: &str, by_id: &HashMap<&str, &Chat>, saved: &Saved) -> Option<(String, bool)> {
     if let Some(own) = saved.icons.get(id) {
         return Some((own.clone(), false));

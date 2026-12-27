@@ -36,6 +36,7 @@ fn chat(id: &str, folder: &str, mark: Mark) -> Chat {
         terminal: None,
         news: false,
         job_on: None,
+        focused_at: None,
         context: None,
     }
 }

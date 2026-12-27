@@ -252,6 +252,7 @@ fn row(
         }),
         news: false,
         job_on: None,
+        focused_at: None,
         context: None,
     };
     match (&record.server, end) {

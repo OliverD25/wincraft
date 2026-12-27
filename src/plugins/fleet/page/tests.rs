@@ -49,6 +49,7 @@ pub(super) fn chat(folder: &str) -> Chat {
         terminal: None,
         news: false,
         job_on: None,
+        focused_at: None,
         context: Some(Fill {
             tokens: 318_000,
             limit: 500_000,
