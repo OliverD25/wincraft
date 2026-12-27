@@ -11,7 +11,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [133](#t133) | Try the five new keys of Fleet (the update is done) | test | about 5 min |
-| [132](#t132) | After the update: try the large button **All tasks** and look at a moved chat | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
@@ -33,7 +32,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **State:** Ready to test. Checked 2026-12-27: this PC has Fleet 0.22.0, so step 1 is done.
 - **You do:** try each new key once.
-- **Next:** step 2
+- **Next:** step 7
 - **Kind:** test · **Added:** 2026-12-27 (PC)
 
 **Steps**
@@ -47,7 +46,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   **You see:** the session you looked at before.
 - [x] 5. Press `F1`, then type "tab".
   **You see:** the list of all keys, first those for the place where you are. Typing leaves only the keys that match. Press `Esc` until the list is closed.
-- [ ] 6. Press `F8`.
+- [x] 6. Press `F8`.
   **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
 - [ ] 7. Press `F11`, then `F11` again.
   **You see:** Fleet covers the whole monitor, the taskbar too. Then it is back at its old size and place.
@@ -61,37 +60,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **Why:** you asked for a better key than `F6`, for a quick jump as in VS Code, and for a good use of the F keys.
 - **Also new:** the gear menu of Fleet has the rows **Find a session (Ctrl+P)** and **All keys (F1)**.
 - **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
-
-</details>
-
-<a id="t132"></a>
-### 132. Update Fleet, then try the large button "All tasks" (about 3 minutes)
-
-- **State:** Ready to test. Checked 2026-12-27: this PC has Fleet 0.22.0, which holds all of this.
-- **You do:** update Fleet, go back from a task with the new button, and look at one chat in the list.
-- **Next:** step 2
-- **Kind:** test · **Added:** 2026-12-27 (PC)
-
-**Steps**
-
-- [x] 1. Fleet 0.22.0 is on this PC since 2026-12-27 21:18 (the log).
-- [ ] 2. In Fleet open this task 132. Look at the top left of the task.
-  **You see:** a large button with an orange border, **‹ All tasks**, with `Esc` in it. **Next task ›** at the right is as high, but plain.
-- [ ] 3. Open a longer task, for example task 131, and scroll down with the mouse wheel.
-  **You see:** both buttons stay at the top, with a thin line under them.
-- [ ] 4. Click **‹ All tasks**.
-  **You see:** the list of your tasks.
-- [ ] 5. In the list at the left look for the chat that you moved to the top level in the Claude app.
-  **You see:** it stands on its own, and no longer under the other chat.
-
-**Report:** "132 done", or which step looked wrong.
-
-**Done when:** all 5 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you wrote on 2026-12-26 that the link back to all tasks was too small. The moved chat was a fault that you found.
-- **Came with Fleet 0.21.1.** The new keys of Fleet 0.22.0 are in task 133.
 
 </details>
 
