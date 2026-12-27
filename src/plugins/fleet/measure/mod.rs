@@ -99,7 +99,12 @@ enum Ask {
     Begin,
     Show,
     Hide,
+    /// The list of the switcher, drawn and not shown.
+    Switch,
 }
+
+/// How long the host thread took for `Ask::Switch`, in milliseconds.
+static SWITCHED: Mutex<Option<Vec<f64>>> = Mutex::new(None);
 
 static ASK: AtomicU8 = AtomicU8::new(Ask::Nothing as u8);
 
@@ -144,6 +149,12 @@ pub(super) fn on_post(fleet: &mut Fleet) {
                 shared.home.hide_wanted = true;
             }
             fleet.open();
+        }
+        what if what == Ask::Switch as u8 => {
+            let took = fleet.switch_measured();
+            if let Ok(mut switched) = SWITCHED.lock() {
+                *switched = Some(took);
+            }
         }
         _ => {}
     }

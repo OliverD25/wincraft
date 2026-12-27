@@ -9,6 +9,7 @@ use std::time::Duration;
 pub use deck_engine::claude::chat_link;
 
 use super::{app_windows, poll, HOME_TITLE};
+use crate::core::clock::now_ms;
 use crate::core::{instance, shell_open, window_actions, windows_list};
 
 /// How long the home window gets to show before it is brought forward.
@@ -20,6 +21,14 @@ const FORWARD_STEP: Duration = Duration::from_millis(150);
 /// shows, so this is the only way to know which chat it holds; a chat the
 /// user picks inside the app later is not seen.
 static HOME_CHAT: Mutex<Option<(isize, String)>> = Mutex::new(None);
+
+/// The chat a link last had the main window show, and when (Unix ms).
+static LINKED: Mutex<Option<(String, u64)>> = Mutex::new(None);
+
+/// The chat a link last had the main window show, and when (Unix ms).
+pub fn linked() -> Option<(String, u64)> {
+    LINKED.lock().ok().and_then(|linked| linked.clone())
+}
 
 /// The main window and the chat a link last showed in it. The window is 0
 /// until it was found.
@@ -79,6 +88,9 @@ fn show_link_then(link: &str, id: &str, finished: impl FnOnce() + Send + 'static
         return false;
     }
     note_home(0, id);
+    if let Ok(mut linked) = LINKED.lock() {
+        *linked = Some((id.to_string(), now_ms()));
+    }
     let id = id.to_string();
     let spawned = deck_engine::workers::run(move || {
         bring_home_forward(&id);

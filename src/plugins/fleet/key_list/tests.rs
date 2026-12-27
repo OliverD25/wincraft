@@ -149,6 +149,21 @@ fn the_hotkeys_stand_at_the_end_as_the_user_set_them() {
 }
 
 #[test]
+fn the_keys_of_the_switcher_stand_there_only_when_it_has_a_key() {
+    let mut deck = deck(1463.0, 1598.0);
+    let of_switcher = |deck: &Deck| {
+        let list = KeyList::new(&deck.state);
+        let rows = list.rows.iter();
+        rows.filter(|row| row.does.starts_with("While you switch"))
+            .count()
+    };
+    assert_eq!(of_switcher(&deck), 0);
+    let hotkey = (switcher::LABEL.to_string(), "Alt+`".to_string());
+    deck.state.hotkeys = [hotkey].into();
+    assert_eq!(of_switcher(&deck), 3);
+}
+
+#[test]
 fn there_are_two_columns_only_where_there_is_room() {
     let columns = |painted: &Painted| {
         let mut left: Vec<i32> = groups(painted)

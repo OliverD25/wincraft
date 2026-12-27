@@ -27,6 +27,7 @@ use super::overlay::{Act, Content};
 use super::page::{self, walk, Page};
 use super::projects;
 use super::rows::Look;
+use super::switcher;
 use super::window::DeckUi;
 use draw::Item;
 use folds::Folds;
@@ -88,19 +89,27 @@ impl KeyList {
         };
         let folds = Folds::new(others.clone().filter(|place| !is_open(place)));
         let mut rows = Vec::new();
-        for place in here.iter().copied().chain(others) {
-            let of_place = TABLE.iter().filter(|entry| entry.place == place);
-            rows.extend(of_place.map(|entry| Row {
+        let of_table = |place: Place| {
+            let of_place = TABLE.iter().filter(move |entry| entry.place == place);
+            of_place.map(move |entry| Row {
                 place,
                 keys: entry.keys.iter().map(|key| key.to_string()).collect(),
                 does: entry.does.to_string(),
-            }));
+            })
+        };
+        let inside = here.iter().copied().chain(others);
+        for place in inside.filter(|place| *place != Place::Outside) {
+            rows.extend(of_table(place));
         }
         rows.extend(state.hotkeys.iter().map(|(does, keys)| Row {
             place: Place::Outside,
             keys: vec![keys.clone()],
             does: does.clone(),
         }));
+        let mut hotkeys = state.hotkeys.iter();
+        if hotkeys.any(|(does, _)| does == switcher::LABEL) {
+            rows.extend(of_table(Place::Outside));
+        }
         KeyList {
             rows,
             here,

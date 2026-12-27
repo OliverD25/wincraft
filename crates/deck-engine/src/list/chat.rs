@@ -43,6 +43,8 @@ pub struct Chat {
     /// For Server job: the servers its jobs run on, for the hover panel's
     /// "job on home2".
     pub job_on: Option<String>,
+    /// When the agent's own app last had the chat in front, as it told.
+    pub focused_at: Option<u64>,
     /// How full its context is, for the context ring; None when not known.
     pub context: Option<Fill>,
     /// A kept chat its app archived or no longer has.
@@ -128,6 +130,7 @@ impl Chat {
             terminal: None,
             news: false,
             job_on: None,
+            focused_at: None,
             context: None,
             away: None,
             server: None,
@@ -166,6 +169,7 @@ pub fn stand_in(archived: &Archived, id: &str, folder: Option<String>, created: 
         terminal: None,
         news: false,
         job_on: None,
+        focused_at: None,
         context: None,
         away: None,
         server: None,

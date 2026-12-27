@@ -11,7 +11,7 @@ use egui::{pos2, vec2, Event, Key, Modifiers, MouseWheelUnit, PointerButton, Pos
 use serde_json::json;
 
 use super::meter::{Answer, Effect, Meter};
-use super::{ask, go_on_file, own_times, Ask, Plan};
+use super::{ask, go_on_file, own_times, Ask, Plan, SWITCHED};
 
 /// Ctrl as Windows' keyboards have it.
 pub const CTRL: Modifiers = Modifiers {
@@ -264,6 +264,7 @@ impl Run<'_> {
         self.round_the_tabs();
         self.typing();
         self.jumps();
+        self.switches();
         self.scroll("scroll.list", pos2(200.0, 500.0));
         self.tabs_and_pages();
         self.changes();
@@ -371,6 +372,34 @@ impl Run<'_> {
         }
         self.quietly(press(Key::Escape, Modifiers::NONE));
         self.quietly(release(Key::Escape));
+    }
+
+    /// The list of the switcher, and a tap in it. The host thread draws it,
+    /// so the time from the post to its answer counts too.
+    fn switches(&mut self) {
+        for _ in 0..WHEELS {
+            let asked = Instant::now();
+            ask(Ask::Switch);
+            let took = loop {
+                let took = SWITCHED.lock().ok().and_then(|mut took| took.take());
+                if took.is_some() || asked.elapsed() > LONGEST {
+                    break took;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            };
+            let waited = asked.elapsed().as_secs_f64() * 1000.0;
+            let took = took.unwrap_or_default();
+            // The press alone waited for the thread.
+            let post = (waited - took.iter().sum::<f64>()).max(0.0);
+            if took.is_empty() {
+                self.write(&json!({"name": "key.switch", "of": "", "missed": true}));
+            }
+            for (at, ms) in took.iter().enumerate() {
+                let ms = if at == 0 { ms + post } else { *ms };
+                self.write(&json!({"name": "key.switch", "of": "", "ms": ms}));
+            }
+            self.rest();
+        }
     }
 
     /// Turns the wheel over a place, down and back up. What fits its part

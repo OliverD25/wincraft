@@ -235,6 +235,8 @@ How WinCraft tells each status:
   the top. Hold `Alt` or `Ctrl`
   alone for half a second, and the tabs show their numbers.
 - `Ctrl+P` finds any session and shows it. See "The quick jump".
+- **Switch between sessions**, a hotkey you set yourself, goes to the session
+  you were in before, from any program. See "Switch between sessions".
 - `F1` lists all these keys in the window. See "All keys".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
@@ -1198,6 +1200,59 @@ says so.
 For the mouse the quick settings (the gear) have the row **Find a session
 (Ctrl+P)**. The box does not open while you rename, write a note or an answer,
 or drag, and not in mini mode.
+
+## Switch between sessions
+
+Like `Alt+Tab`, but for your sessions, and from any program. Give the command
+**Switch between sessions** a key in Settings → Hotkeys. It has none at first.
+Good keys are `Alt` and the key above `Tab` (`` Alt+` ``): that key works with
+the English and the Ukrainian keyboard layout.
+
+- Hold `Alt`, tap the key and let go: the session you were in before opens,
+  ready to type. Two taps open the one before that.
+- Keep `Alt` down for longer than about 0.15 seconds, and the list shows in
+  the middle of the monitor you work on. Each tap moves the mark down.
+- `Shift` with the key, or `↑`, goes back up. `↓`, `PgUp` `PgDn`, `Home` and
+  `End` move too. The mouse marks a row, its wheel scrolls, a click opens.
+- `Esc` before you let go: nothing happens, and the list goes. The same when
+  the PC is locked while you hold the key.
+
+The list has the sessions of this PC that you were in, the last one first. It
+shows 12 of them, and more scroll. Sub-sessions are there when you were in
+them. Hidden sessions, those marked **Not needed**, archived ones and those
+on a server are not. A session in a terminal opens its terminal. While a
+session is in front, the mark starts on the second row, else on the first.
+
+The key you hold is the one of your hotkey, so other keys work as well. With a
+key alone, such as `F9`, each press goes to the session before, with no list.
+The other keys belong to WinCraft Chats only while you hold the key. If
+another program has one of them, that one does not work in the list. With
+`Win` as the held key that is so for `↑` `↓` and some more, because Windows
+has them; the taps and the mouse work. With `Ctrl`, `Esc` closes the list and
+Windows opens Start, because `Ctrl+Esc` is a Windows key.
+
+How WinCraft Chats knows the order:
+
+- The Claude app writes down which session it had in front, 1 to about 30
+  seconds late. WinCraft Chats adds what it sees itself: which window came to
+  the front, and which session it had the app show.
+- So the order is exact for sessions in a window of their own, in a terminal,
+  and for those you opened with WinCraft Chats. A session you pick inside the
+  main window of the Claude app counts once the app wrote it down.
+- Of several sessions in the tabs of one terminal window, WinCraft Chats takes
+  the one you were in last, else the one that was active last.
+- The notes are session ids and times, no names and no text, in a file beside
+  the list's own on this PC. WinCraft Chats keeps them only while the command
+  has a key.
+
+There is no keyboard hook. The list never takes the keyboard from the program
+you are in, and `Alt` alone does not open that program's menu bar after it.
+
+Not tested yet: a window that runs as administrator in front, and a game in
+full screen. Windows tells WinCraft Chats of the key also over an
+administrator's window, but it may hide from it that `Alt` is still down; then
+one tap goes to the session before, with no list. A game that takes the whole
+screen can cover the list, and some games switch such keys off.
 
 ## All keys
 

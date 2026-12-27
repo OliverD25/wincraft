@@ -81,13 +81,16 @@ fn window_classes_of_the_plugins() {
 
 #[test]
 fn names_of_the_deck() {
-    let [answer, listen, notice, app_id, link_listen, link] = fleet::outside_names();
+    let [answer, listen, notice, app_id, link_listen, link, switch, switch_listen] =
+        fleet::outside_names();
     same(answer, "WinCraftFleetAnswer");
     same(listen, "WinCraftFleetNoticeListen");
     same(notice, "WinCraftFleetNotice");
     same(app_id, "WinCraft.Fleet");
     same(link_listen, "WinCraftFleetLinkListen");
     same(link, "WinCraftFleetLinkNotice");
+    same(switch, "WinCraftFleetSwitch");
+    same(switch_listen, "WinCraftFleetSwitchListen");
 }
 
 #[test]

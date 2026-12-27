@@ -13,6 +13,7 @@
     { "name": "key.search", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "key.jump", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "key.jump-letter", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
+    { "name": "key.switch", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds. The list is on the screen after the 0.15 seconds a quick tap has" },
     { "name": "scroll.list", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "scroll.page", "max": 50, "unit": "ms", "from": "the creator, 2026-12-24: a key or click answers within 0.05 seconds" },
     { "name": "hidden.cpu", "max": 350, "unit": "ms/min", "from": "measured 2026-12-24 with 0.18.0: 234 and 281 (0.17.1 had 515 and 609), and a reserve. The creator wants almost no work while hidden" },

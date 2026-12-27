@@ -16,7 +16,7 @@
 //! - `sessions`: what can be found, and in what order.
 //! - `draw`: the rows.
 
-mod draw;
+pub mod draw;
 mod sessions;
 #[cfg(test)]
 mod tests;
@@ -48,7 +48,7 @@ const KEYS_NONE: &str = "Esc close";
 
 const WIDTH: f32 = 640.0;
 /// So many rows show; more scroll.
-const ROWS: usize = 12;
+pub const ROWS: usize = 12;
 
 pub struct Jump {
     /// In the order they are listed in while nothing is typed.

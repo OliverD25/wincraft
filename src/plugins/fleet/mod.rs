@@ -83,6 +83,7 @@ mod sizes;
 mod stats;
 mod status;
 mod store;
+mod switcher;
 mod tab_keys;
 mod taskbar;
 pub mod tasks;
@@ -122,6 +123,7 @@ const ACTION_TOKEN_MARK: u32 = 3;
 const ACTION_TOKEN_COUNTS: u32 = 4;
 // 5 and 6 are the card's (`notice`, `answer`).
 const ACTION_ONE_LINE: u32 = 7;
+// 8 is the switcher's (`switcher`).
 /// The palette command that lists the servers to open a terminal on.
 const COMMAND_TERMINAL: u32 = 1;
 /// The palette command that opens the window with its quick settings.
@@ -449,6 +451,7 @@ pub struct Fleet {
     home: tray_home::PluginSide,
     notice: notice::NoticeSide,
     link: link_notice::LinkSide,
+    switcher: switcher::Switcher,
     /// Its settings files were replaced; the host reads them again.
     replaced: bool,
 }
@@ -772,6 +775,7 @@ impl WinCraftPlugin for Fleet {
                 label: "Fleet: one line for each chat",
                 default: Hotkey::NONE,
             },
+            switcher::hotkey(),
         ];
         for action in &mut actions {
             action.label = app().list_label(action.label);
@@ -806,6 +810,7 @@ impl WinCraftPlugin for Fleet {
             ACTION_TOKEN_MARK => token_mark::run(&self.shared, token_mark::Asked::Flip),
             ACTION_TOKEN_COUNTS => token_mark::run(&self.shared, token_mark::Asked::Counts),
             ACTION_ONE_LINE => self.flip_one_line(),
+            switcher::ACTION => self.switch_pressed(),
             notice::ACTION => self.open_waiting(),
             answer::ACTION => self.answer_on_card(),
             _ => {}
@@ -821,6 +826,7 @@ impl WinCraftPlugin for Fleet {
         };
         token_mark::set_keys(&text(ACTION_TOKEN_MARK), &text(ACTION_TOKEN_COUNTS));
         self.notice.keys = text(answer::ACTION);
+        self.switch_keys(&text(switcher::ACTION));
         let actions = self.hotkey_actions().into_iter();
         let named = actions.map(|action| (action.label.to_string(), text(action.id)));
         if let Ok(mut shared) = self.shared.lock() {
@@ -835,6 +841,7 @@ impl WinCraftPlugin for Fleet {
         self.on_tray_timer(msg, wparam);
         self.on_notice_message(msg, wparam);
         self.on_link_message(msg, wparam);
+        self.on_switch_message(msg, wparam);
         if msg == host::PLUGIN_POST && wparam == measure::POST_ID {
             measure::on_post(self);
         }
@@ -1039,6 +1046,7 @@ impl WinCraftPlugin for Fleet {
         if let Ok(mut shared) = self.shared.lock() {
             shared.open = false;
         }
+        self.switch_stop();
         self.stop_tray();
         self.notice_stop();
         self.link_stop();
@@ -1055,7 +1063,7 @@ fn has_quick_numbers() -> bool {
 
 /// The names Windows knows the deck's windows by, for `core::outside_names`.
 #[cfg(test)]
-pub(crate) fn outside_names() -> [&'static str; 6] {
+pub(crate) fn outside_names() -> [&'static str; 8] {
     [
         &notice::held_side::ANSWER_CLASS,
         &notice::side::LISTEN_CLASS,
@@ -1063,6 +1071,8 @@ pub(crate) fn outside_names() -> [&'static str; 6] {
         &taskbar::APP_ID,
         &link_notice::LISTEN_CLASS,
         &link_notice::NOTICE_CLASS,
+        &switcher::LIST_CLASS,
+        &switcher::LISTEN_CLASS,
     ]
 }
 

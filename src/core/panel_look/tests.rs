@@ -29,6 +29,24 @@ fn the_shadow_margin_follows_the_scale() {
     assert_eq!((area.w, area.h), (336.0, 236.0));
 }
 
+/// There was a strip as clear as the page between the two.
+#[test]
+fn right_under_the_panel_is_its_shadow() {
+    for (tokens, scale) in [(Tokens::light(), 1.0), (Tokens::dark(), 1.75)] {
+        let mut canvas = Canvas::new(300, 200);
+        let area = panel(&mut canvas, &tokens, scale);
+        let bottom = area.bottom() as i32;
+        let below = |down: i32| canvas.pixel(150, bottom + down);
+        for down in 0..(3.0 * scale) as i32 {
+            assert_eq!(below(down) & 0x00FF_FFFF, 0, "black, {down} below");
+            assert!(below(down) >> 24 >= 45, "{down} below");
+        }
+        assert!(below(12) >> 24 < below(0) >> 24, "it fades");
+        let inside = area.y as i32 + 3;
+        assert_eq!(canvas.pixel(150, inside), canvas.pixel(150, 100));
+    }
+}
+
 #[test]
 fn a_keycap_takes_its_colours_from_the_theme() {
     let tokens = Tokens::dark();

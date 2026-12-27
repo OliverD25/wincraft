@@ -117,7 +117,10 @@ impl Drop for AnswerWindow {
     }
 }
 
-unsafe extern "system" fn answer_proc(
+/// Posts what the mouse and the keys do to the window kept in the window's
+/// own data. A click never takes the keyboard. The list of the switcher
+/// (`switcher`) hears its mouse with it too.
+pub(in crate::plugins::fleet) unsafe extern "system" fn answer_proc(
     hwnd: HWND,
     msg: u32,
     wparam: WPARAM,

@@ -11,9 +11,10 @@ use std::collections::HashMap;
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_CONTROL, MOD_SHIFT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindowLongPtrW, RegisterClassW,
-    SetWindowLongPtrW, GWLP_USERDATA, HWND_MESSAGE, WNDCLASSW,
+    SetWindowLongPtrW, GWLP_USERDATA, HWND_MESSAGE, WM_HOTKEY, WNDCLASSW,
 };
 
 use super::{
@@ -82,6 +83,16 @@ pub fn heard(msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<Heard> {
             Some(Heard::Move(point.x, point.y))
         }
         WM_APP_NOTICE_KEY => Some(Heard::Key(wparam as u32, KeyState::of(lparam))),
+        // A plugin can give this window hotkeys of its own for a moment.
+        WM_HOTKEY => {
+            let (held, key) = (lparam as u32 & 0xFFFF, lparam as u32 >> 16);
+            let with = KeyState {
+                shift: held & MOD_SHIFT != 0,
+                ctrl: held & MOD_CONTROL != 0,
+                again: false,
+            };
+            Some(Heard::Key(key, with))
+        }
         WM_APP_NOTICE_CHAR => char::from_u32(wparam as u32).map(Heard::Char),
         WM_APP_NOTICE_FOCUS => Some(Heard::Focus(wparam != 0)),
         WM_APP_NOTICE_WHEEL => Some(Heard::Wheel(wparam as i32)),
@@ -207,6 +218,10 @@ mod tests {
             Some(Heard::Char('é'))
         );
         assert_eq!(heard(WM_APP_NOTICE_FOCUS, 0, 0), Some(Heard::Focus(false)));
+        assert_eq!(
+            heard(WM_HOTKEY, 1, (0x26 << 16) | MOD_SHIFT as isize | 1),
+            Some(Heard::Key(0x26, true))
+        );
         queue(7, Heard::Hover(true));
         queue(8, Heard::Click(1, 2));
         queue(7, Heard::Click(3, 4));

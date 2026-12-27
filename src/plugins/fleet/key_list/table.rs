@@ -21,7 +21,8 @@ pub enum Place {
     Task,
     SessionsPage,
     RoadmapPage,
-    /// Fleet's hotkeys, which the user can change: not in the table.
+    /// Fleet's hotkeys, which the user can change: not in the table. What is
+    /// in it are the keys while the list of `switcher` shows.
     Outside,
 }
 
@@ -221,4 +222,8 @@ pub const TABLE: &[Entry] = table! {
         ["Esc"] "Give the keyboard back to the window before";
     StatsTab:
         ["\u{2190}", "\u{2192}"] "Today, or 7 days";
+    Outside:
+        ["Shift"] "While you switch between sessions: a tap goes back up";
+        ["\u{2191}", "\u{2193}"] "While you switch: the session above or below";
+        ["Esc"] "While you switch: close the list and open nothing";
 };

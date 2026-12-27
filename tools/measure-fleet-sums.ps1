@@ -16,6 +16,7 @@ $measureWords = [ordered]@{
     'key.search'         = 'A letter in the search box'
     'key.jump'           = 'Ctrl+P shows all sessions'
     'key.jump-letter'    = 'A letter in the box of Ctrl+P'
+    'key.switch'         = 'Switch between sessions: the list, and a tap in it'
     'scroll.list'        = 'The wheel over the list'
     'scroll.page'        = 'The wheel over the page Roadmap'
     'frame.first'        = 'One frame: list and page, right after opening'

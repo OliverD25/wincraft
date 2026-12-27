@@ -323,7 +323,10 @@ fn draw(factories: &Factories, emoji: &str, pixels: u32) -> Result<Bitmap, Strin
         *mut *mut c_void,
     ) -> HRESULT;
     let props = RenderTargetProperties {
-        kind: 0,
+        // 1: by the processor. The graphics card would cost about 150 MB of
+        // memory and 600 handles (measured in a test of the switcher,
+        // 2026-12-27) for a few small pictures.
+        kind: 1,
         pixel_format: PixelFormat {
             format: DXGI_FORMAT_B8G8R8A8_UNORM,
             alpha_mode: D2D1_ALPHA_MODE_PREMULTIPLIED,
