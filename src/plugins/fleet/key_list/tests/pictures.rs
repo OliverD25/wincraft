@@ -14,6 +14,7 @@ fn keys_pictures() {
         ("keys-list", dark, tall),
         ("keys-task", light, tall),
         ("keys-narrow", dark, [800.0, 700.0]),
+        ("keys-unfolded", dark, tall),
     ] {
         let mut deck = scene("parts", mode, Some(size));
         let canvas = &mut deck.screen.canvas;
@@ -30,6 +31,12 @@ fn keys_pictures() {
         }
         deck.settle();
         deck.key(Key::F1);
+        if name == "keys-unfolded" {
+            deck.key(Key::ArrowDown);
+            deck.key(Key::ArrowDown);
+            deck.key(Key::ArrowDown);
+            deck.key(Key::Enter);
+        }
         save("jump", name, mode, deck);
     }
 }

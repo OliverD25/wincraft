@@ -1,6 +1,7 @@
 //! The list of keys: the table against the keys the source handles
 //! (`source`), and the box in the whole window. The pictures are at the end.
 
+mod folds;
 mod pictures;
 mod source;
 
@@ -37,11 +38,12 @@ fn open(deck: &Deck) -> bool {
     deck.state.over.which() == Some(Which::Keys)
 }
 
-/// The groups in the box, as they are drawn.
+/// The groups in the box, as they are drawn, folded or not.
 fn groups(painted: &Painted) -> Vec<(&'static str, Rect)> {
     let title = |text: &str| {
         let mut all = Place::ALL.into_iter().map(Place::title);
-        all.find(|title| *title == text)
+        let name = text.split(" \u{b7} ").next().unwrap_or(text);
+        all.find(|title| *title == name)
     };
     let rects = painted.rects.iter();
     rects
@@ -151,7 +153,8 @@ fn there_are_two_columns_only_where_there_is_room() {
     let columns = |painted: &Painted| {
         let mut left: Vec<i32> = groups(painted)
             .iter()
-            .map(|(_, rect)| rect.left() as i32)
+            // A line that folds has its name after the arrow.
+            .map(|(_, rect)| rect.left() as i32 / 100)
             .collect();
         left.sort_unstable();
         left.dedup();
@@ -163,29 +166,6 @@ fn there_are_two_columns_only_where_there_is_room() {
     assert_eq!(columns(&painted), 1);
     assert!(painted.smallest >= 11.99);
     assert!(painted.has(KEYS));
-}
-
-#[test]
-fn a_long_list_scrolls_with_the_keys() {
-    let mut deck = deck(800.0, 700.0);
-    let painted = deck.key(Key::F1);
-    assert!(!painted.has(Place::Outside.title()));
-    let painted = deck.key(Key::End);
-    assert!(painted.has(Place::Outside.title()));
-    assert!(!painted.has(Place::List.title()));
-    let painted = deck.key(Key::Home);
-    assert!(painted.has(Place::List.title()));
-    let second = |painted: &Painted| {
-        let title = Place::Everywhere.title();
-        let all = groups(painted);
-        let found = all.iter().find(|(one, _)| *one == title);
-        found.expect("the second group").1.top()
-    };
-    let before = second(&painted);
-    let painted = deck.key(Key::ArrowDown);
-    assert_eq!(second(&painted), before - STEP);
-    let painted = deck.key(Key::ArrowUp);
-    assert_eq!(second(&painted), before);
 }
 
 #[test]

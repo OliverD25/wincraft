@@ -129,6 +129,14 @@ impl Overlay {
     }
 
     #[cfg(test)]
+    pub fn key_list(&self) -> Option<&KeyList> {
+        match &self.open.as_ref()?.shows {
+            Shows::Keys(list) => Some(list),
+            Shows::Jump(_) => None,
+        }
+    }
+
+    #[cfg(test)]
     pub fn jump(&self) -> Option<&Jump> {
         match &self.open.as_ref()?.shows {
             Shows::Jump(jump) => Some(jump),
@@ -291,16 +299,20 @@ fn read(ui: &Ui, events: Vec<Event>, open: &mut Open, (look, state): (&Look, &De
         if key == Key::Escape {
             return Then::Closes(None);
         }
-        let ours = matches!(
-            key,
-            Key::ArrowUp
-                | Key::ArrowDown
-                | Key::PageUp
-                | Key::PageDown
-                | Key::Home
-                | Key::End
-                | Key::Enter
-        );
+        // In an empty field they have nothing to do.
+        let sides = matches!(key, Key::ArrowLeft | Key::ArrowRight);
+        let sides = sides && open.text.is_empty() && !held.command;
+        let ours = sides
+            || matches!(
+                key,
+                Key::ArrowUp
+                    | Key::ArrowDown
+                    | Key::PageUp
+                    | Key::PageDown
+                    | Key::Home
+                    | Key::End
+                    | Key::Enter
+            );
         if !ours || held.shift || held.alt {
             open.typed.push(event);
         } else if !open.typed.is_empty() {

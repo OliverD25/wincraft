@@ -1192,12 +1192,20 @@ or drag, and not in mini mode.
 
 ## All keys
 
-`F1` opens a box with every key of the window, in groups. The keys of the
-page or the part you are in come first, then the others, and at the end the
-hotkeys that work from any app, with the keys you gave them. Type to leave
-only the lines that have your words. `↑` `↓`, `PgUp` `PgDn`, `Home` and
-`End` scroll. `Esc`, `F1` again or a click beside the box closes it, and the
-keyboard goes back to where it was.
+`F1` opens a box with every key of the window, in groups. Open are the keys of
+the page or the part you are in, those of the open chats as tabs and those
+that work everywhere. Every other page or part is one line with its number of
+keys, such as "The page Roadmap · 7 keys". At the end are the hotkeys that
+work from any app, with the keys you gave them; in a low window they are one
+line too. Each time the box opens, the lines are folded again.
+
+- `↑` `↓` go over the folded lines and mark one. `→` unfolds it, `←` folds it,
+  and `Enter` or a click does either.
+- `PgUp` `PgDn`, `Home` and `End` scroll.
+- Type to leave only the keys that have your words, in all groups. Nothing is
+  folded then; with the field empty the folds are back.
+- `Esc`, `F1` again or a click beside the box closes it, and the keyboard goes
+  back to where it was.
 
 It works while you type in a field too, and what you wrote there stays. The
 quick settings (the gear) have the row **All keys (F1)** for the mouse. Mini

@@ -388,10 +388,12 @@ Opened by: `Ctrl+P` in WinCraft Chats' window, on every tab and from both parts;
 
 ## WinCraft Chats: the list of all keys
 Opened by: `F1` in WinCraft Chats' window, also while a text field has the keyboard; or **All keys (F1)** in the quick settings menu (the header's gear). Not in mini mode, and not while a drag or a menu is open.
-- A box at the top middle of the window: a field that says **Search the keys**, the keys in groups, and the line "↑ ↓ scroll · Esc or F1 close". Two columns, or one in a narrow window.
+- A box at the top middle of the window: a field that says **Search the keys**, the keys in groups, and the line "↑ ↓ choose · Enter unfold or fold · PgUp PgDn scroll · Esc or F1 close" ("↑ ↓ PgUp PgDn scroll · Esc or F1 close" while something is typed). Two columns, or one in a narrow window. A group keeps its column until the box closes.
 - The group of the page or the part that has the keyboard is first, with its name in the accent colour and **you are here**. The groups: **Everywhere in the window**, **The open chats as tabs**, **The list of chats**, **The search in the list**, **The page Stats**, **The page Tasks**, **An open task**, **The page Sessions**, **The page Roadmap**, **The tab Tasks**, **The tab News**, **The tab Servers**, **The tab Stats**, and last **From any app**: the hotkeys with the keys as you set them (those with no keys are left out).
-- Typing leaves the lines that have all the words. With nothing found: No key matches “{text}”.
-- `↑` `↓` `Page Up` `Page Down` `Home` `End` scroll. `Esc`, `F1` or a click beside the box closes it.
+- Open when the box opens: the group of the page or the part that has the keyboard, **The open chats as tabs** and **Everywhere in the window**; **From any app** too where it has room. Every other group is one folded line with a small arrow: its name and "· {n} keys", such as "The page Roadmap · 7 keys". Each opening starts folded again.
+- `↑` `↓` go over the folded lines and mark one; `→` unfolds it, `←` folds it, `Enter` or a click does either, and the box scrolls to it. `Page Up` `Page Down` `Home` `End` scroll.
+- Typing leaves the keys that have all the words, open under their group's name; with the field empty the folds are back. With nothing found: No key matches “{text}”.
+- `Esc`, `F1` or a click beside the box closes it.
 
 ## WinCraft Chats: the Tasks page
 Opened by: **Tasks** in the row of pages under the picked chat's name (the right part of WinCraft Chats' window); a click on a task on the page **Stats**; or a click or `Enter` on a task on the **Tasks** tab at the left. From a chat it shows the tasks of the picked chat's project, and it follows the pick; from the **Tasks** tab it shows that task's project, with the project's name on top, until you pick a chat again. Each project keeps its open task, and each task keeps your step, also over a restart of WinCraft Chats.
