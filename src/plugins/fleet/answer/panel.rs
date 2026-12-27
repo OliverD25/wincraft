@@ -7,7 +7,7 @@ use egui::{Color32, RichText, Ui};
 
 use super::super::scale::Tips;
 use super::approval::{Approval, DENY, RISKY_LINE};
-use super::card::OTHER_EMPTY;
+use super::card::{IN_APP_KEY, OTHER_EMPTY};
 use super::form::{Done, Form};
 use super::held::{countdown, Asked, Held, Press};
 use super::IN_APP_BUTTON;
@@ -25,13 +25,16 @@ pub struct Drawn {
     pub done: Option<Done>,
     /// The "Other" field has the keyboard: the list's keys stay off.
     pub typing: bool,
+    /// A control of the panel has the keyboard.
+    pub focused: bool,
 }
 
-/// Draws the panel for `held`, `now` in Unix ms.
-pub fn show(ui: &mut Ui, held: &mut Held, tokens: &Tokens, now: u64) -> Drawn {
+/// Draws the panel for `held`, `now` in Unix ms. `keyed`: Ctrl+Enter is
+/// for this panel now, and its link says so.
+pub fn show(ui: &mut Ui, held: &mut Held, tokens: &Tokens, now: u64, keyed: bool) -> Drawn {
     let mut drawn = Drawn::default();
     let id = ui.id().with(("cd-answer", held.id.as_str()));
-    egui::Frame::NONE
+    let frame = egui::Frame::NONE
         .fill(tokens.panel_bg)
         .stroke(egui::Stroke::new(1.0, tokens.border))
         .corner_radius(f32::from(tokens.radius_row))
@@ -45,11 +48,16 @@ pub fn show(ui: &mut Ui, held: &mut Held, tokens: &Tokens, now: u64) -> Drawn {
                 Asked::Question(form) => question(ui, form, tokens, id, &mut drawn),
                 Asked::Approval(approval) => approve(ui, approval, tokens),
             };
-            let press = footer(ui, tokens, place, (ends, now), press);
+            let press = footer(ui, tokens, place, (ends, now), keyed, press);
             if let Some(press) = press {
                 drawn.done = Some(held.press(press));
             }
         });
+    let rect = frame.response.rect;
+    drawn.focused = ui
+        .memory(|memory| memory.focused())
+        .and_then(|id| ui.ctx().read_response(id))
+        .is_some_and(|response| rect.contains(response.rect.center()));
     ui.ctx()
         .request_repaint_after(std::time::Duration::from_millis(500));
     drawn
@@ -118,7 +126,8 @@ fn question(
         form.click_other();
         form.set_other(&text);
     }
-    if field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && form.can_next() {
+    let entered = ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.command);
+    if field.lost_focus() && entered && form.can_next() {
         press = Some(Press::Next);
     }
     ui.horizontal(|ui| {
@@ -191,21 +200,49 @@ fn footer(
     tokens: &Tokens,
     place: &str,
     (ends, now): (u64, u64),
+    keyed: bool,
     press: Option<Press>,
 ) -> Option<Press> {
     let mut press = press;
     let line = countdown(place, ends, now);
+    let link = super::in_app(place);
+    let wide = |text: &str| {
+        let font = egui::FontId::proportional(SMALL);
+        let galley = ui
+            .painter()
+            .layout_no_wrap(text.to_string(), font, tokens.accent);
+        galley.size().x
+    };
+    let key_w = if keyed { wide(IN_APP_KEY) + 8.0 } else { 0.0 };
+    let one_row = wide(&line) + wide(&link) + key_w + 24.0 <= ui.available_width();
+    let mut link_row = |ui: &mut Ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if keyed {
+                ui.label(small(IN_APP_KEY, tokens.text_secondary));
+            }
+            let button = egui::Button::new(small(&link, tokens.accent)).frame(false);
+            let response = ui.add(button);
+            if response.has_focus() {
+                ui.painter().rect_stroke(
+                    response.rect.expand(2.0),
+                    f32::from(tokens.radius_row),
+                    egui::Stroke::new(2.0, tokens.focus_ring),
+                    egui::StrokeKind::Outside,
+                );
+            }
+            if response.clicked() {
+                press = Some(Press::InApp);
+            }
+        });
+    };
     ui.horizontal(|ui| {
         ui.label(small(&line, tokens.text_secondary));
-        if IN_APP_BUTTON {
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let link =
-                    egui::Button::new(small(&super::in_app(place), tokens.accent)).frame(false);
-                if ui.add(link).clicked() {
-                    press = Some(Press::InApp);
-                }
-            });
+        if IN_APP_BUTTON && one_row {
+            link_row(ui);
         }
     });
+    if IN_APP_BUTTON && !one_row {
+        ui.horizontal(|ui| link_row(ui));
+    }
     press
 }

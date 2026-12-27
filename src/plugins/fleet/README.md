@@ -797,6 +797,10 @@ below), with either setting.
   WinCraft cannot tell (the main window titled "Claude") lets every held
   question go.
 - The same controls unfold under the chat's row in **Waits for you**.
+- `Ctrl+Enter` is **Answer in the app** from the keyboard: the question
+  goes to the chat and the chat opens. On the card it works from every
+  place, also from **Other**; in **Waits for you** it is for the picked
+  row or the control that has the keyboard. The link shows the key then.
 - `Win+Alt+Z` (**WinCraft Chats: Answer on the card**; both cards show the
   keys) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`

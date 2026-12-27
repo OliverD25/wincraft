@@ -30,8 +30,9 @@ fn first_key(place: Place) -> &'static str {
 }
 
 /// The lines that fold, in the order the keys go over them.
-const LINES: [Place; 10] = [
+const LINES: [Place; 11] = [
     Place::Search,
+    Place::Answer,
     Place::StatsPage,
     Place::TasksPage,
     Place::Task,
@@ -121,8 +122,8 @@ fn from_every_place_it_all_fits_when_it_opens() {
     let mut task = scene("parts", ThemeChoice::Dark, Some([TALL.0, TALL.1]));
     walked(&mut task, "task");
     check(&mut task, Place::Task);
-    // The three others are never the place itself.
-    assert_eq!(seen.len(), Place::ALL.len() - 3, "{seen:?}");
+    // The four others are never the place itself.
+    assert_eq!(seen.len(), Place::ALL.len() - 4, "{seen:?}");
 }
 
 #[test]
@@ -136,7 +137,10 @@ fn the_keys_mark_a_line_and_fold_it() {
         assert!(list(&deck).folds.is_marked(place), "{place:?}");
     }
     deck.key(Key::ArrowDown);
-    assert!(list(&deck).folds.is_marked(LINES[9]), "it stops at the end");
+    assert!(
+        list(&deck).folds.is_marked(LINES[10]),
+        "it stops at the end"
+    );
     for _ in 0..4 {
         deck.key(Key::ArrowUp);
     }

@@ -76,11 +76,12 @@ impl Approval {
     }
 
     /// A key while the card has the keyboard: 1 Allow once, 2 Deny, Tab
-    /// and the arrows move, Enter presses.
+    /// and the arrows move, Enter presses, Ctrl+Enter answers in the app.
     pub fn key(&mut self, key: Key) -> Done {
         match key {
             Key::Digit(1) => self.click_allow(),
             Key::Digit(2) => self.click_deny(),
+            Key::InApp if self.in_app => Done::Reply(Reply::PASS),
             Key::Tab | Key::Down | Key::BackTab | Key::Up => {
                 let stops = self.stops();
                 let by: isize = if matches!(key, Key::Tab | Key::Down) {

@@ -90,6 +90,8 @@ pub enum Key {
     Down,
     Enter,
     Backspace,
+    /// Ctrl+Enter: "Answer in the app", from every place on the card.
+    InApp,
     Char(char),
 }
 
@@ -334,6 +336,13 @@ impl Form {
 
     /// A key while the card has the keyboard.
     pub fn key(&mut self, key: Key) -> Done {
+        if key == Key::InApp {
+            return if self.in_app {
+                Done::Reply(Reply::PASS)
+            } else {
+                Done::Nothing
+            };
+        }
         if self.focus == Focus::Other {
             match key {
                 Key::Char(c) => {

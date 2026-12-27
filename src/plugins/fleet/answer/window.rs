@@ -7,7 +7,7 @@ use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM}
 use windows_sys::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTOPRIMARY};
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_SHIFT,
+    GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT, VK_CONTROL, VK_SHIFT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DefWindowProcW, GetForegroundWindow, GetWindowLongPtrW, PostMessageW, SetWindowLongPtrW,
@@ -19,6 +19,7 @@ use super::card::{render, Look, Parts, View};
 use crate::core::canvas::Canvas;
 use crate::core::layered::Layered;
 use crate::core::notice::card::{edges, place};
+use crate::core::notice::listen::{KEY_AGAIN, KEY_CTRL, KEY_SHIFT};
 use crate::core::notice::{
     corner, WM_APP_NOTICE_CHAR, WM_APP_NOTICE_CLICK, WM_APP_NOTICE_FOCUS, WM_APP_NOTICE_HOVER,
     WM_APP_NOTICE_KEY, WM_APP_NOTICE_MOVE, WM_APP_NOTICE_WHEEL,
@@ -149,8 +150,19 @@ unsafe extern "system" fn answer_proc(
             0
         }
         WM_KEYDOWN => {
-            let shift = unsafe { GetKeyState(i32::from(VK_SHIFT)) } < 0;
-            post(WM_APP_NOTICE_KEY, wparam, isize::from(shift));
+            let down = |key: u16| unsafe { GetKeyState(i32::from(key)) } < 0;
+            let mut with = 0;
+            if down(VK_SHIFT) {
+                with |= KEY_SHIFT;
+            }
+            if down(VK_CONTROL) {
+                with |= KEY_CTRL;
+            }
+            // Bit 30: the key was down before this message.
+            if lparam & (1 << 30) != 0 {
+                with |= KEY_AGAIN;
+            }
+            post(WM_APP_NOTICE_KEY, wparam, with);
             0
         }
         WM_MOUSEWHEEL => {

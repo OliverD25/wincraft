@@ -10,6 +10,9 @@ use super::super::table::{Place, TABLE};
 
 /// The files with keys of the window, and the places they are for.
 const PLACES: &[(&str, &[Place])] = &[
+    ("answer/form.rs", &[Place::Answer]),
+    ("answer/panel.rs", &[Place::Answer]),
+    ("answer/tab.rs", &[Place::Answer]),
     ("chat_tabs/keys.rs", &[Place::OpenTabs]),
     ("family/keys.rs", &[Place::SessionsPage]),
     ("find.rs", &[Place::Everywhere, Place::Search]),
@@ -42,11 +45,6 @@ const PLACES: &[(&str, &[Place])] = &[
 /// The files whose keys are not in the table, and why.
 const OTHERS: &[(&str, &str)] = &[
     (
-        "answer/form.rs",
-        "the notice card, a window with its own keys on it",
-    ),
-    ("answer/panel.rs", "the same card"),
-    (
         "copy/page.rs",
         "the page of the first start, before the list",
     ),
@@ -76,6 +74,7 @@ const OTHERS: &[(&str, &str)] = &[
 
 /// Keys of the files in `PLACES` that need no line, and why.
 const KEYS: &[(&str, &str, &str)] = &[
+    ("answer/form.rs", "Backspace", "edits the typed words"),
     ("chat_tabs/keys.rs", "Escape", "leaves the list of Ctrl+Tab"),
     (
         "overlay/mod.rs",
@@ -214,6 +213,10 @@ fn every_line_of_the_table_has_a_key_that_is_handled() {
             .filter_map(|file| handled.get(file))
             .flatten()
             .collect();
+        // The card reads the digits as Windows key codes, not as egui's.
+        if entry.place == Place::Answer && entry.keys == ["1\u{2013}9"] {
+            continue;
+        }
         for name in names(entry.keys) {
             // Ctrl+C comes to egui as the command to copy, and Equals and
             // Plus are one key.

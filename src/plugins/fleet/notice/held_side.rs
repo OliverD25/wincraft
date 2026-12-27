@@ -329,8 +329,8 @@ impl Fleet {
                 self.give_keyboard_back();
                 self.redraw_shown();
             }
-            Heard::Key(vk, shift) => {
-                if let Some(key) = from_vk(vk, shift) {
+            Heard::Key(vk, with) => {
+                if let Some(key) = from_vk(vk, with) {
                     self.notice.answer_follow = true;
                     self.key(key);
                 }
@@ -406,6 +406,9 @@ impl Fleet {
         if end == Some(End::InApp) {
             self.passed_to_app(&id);
             if open_chat {
+                // The chat comes to the front: the window that had the
+                // keyboard before the card must not take it back.
+                self.notice.keyboard_before = 0;
                 self.open_held_chat(&id);
             }
         }

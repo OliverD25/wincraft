@@ -127,6 +127,47 @@ fn the_card_grows_with_the_keys_line_and_the_options() {
 }
 
 #[test]
+fn the_link_shows_its_key_only_with_the_keyboard() {
+    let held = question_held(false, 1);
+    let without = parts(&view(&held));
+    assert!(!without.texts.iter().any(|text| text == IN_APP_KEY));
+    let keyed = View {
+        keyboard: true,
+        ..view(&held)
+    };
+    assert!(parts(&keyed).texts.iter().any(|text| text == IN_APP_KEY));
+}
+
+#[test]
+fn the_keys_line_fits_two_lines_at_every_size() {
+    let tokens = Tokens::of(ThemeName::ALL[0], true);
+    for held in [question_held(false, 1), approval_held("git status")] {
+        for width in [super::super::MIN_WIDTH, DEFAULT_WIDTH] {
+            for text in super::super::MIN_TEXT..=super::super::MAX_TEXT {
+                let look = Look { width, text };
+                let keyed = View {
+                    keyboard: true,
+                    ..view(&held)
+                };
+                let (_, parts) = render(&keyed, 1.0, look, &tokens, None);
+                let cut = parts
+                    .texts
+                    .iter()
+                    .find(|line| line.ends_with('\u{2026}') && line.contains("Esc"));
+                assert!(cut.is_none(), "{width} {text}: {cut:?}");
+                let lines = parts.texts.iter();
+                let ends = lines.filter(|line| line.contains("Esc") || line.ends_with("back"));
+                assert!(ends.count() >= 1, "{width} {text}: {:?}", parts.texts);
+                assert!(
+                    parts.texts.iter().any(|line| line.contains("Ctrl+Enter")),
+                    "{width} {text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn an_approval_has_allow_once_and_deny() {
     let held = approval_held("git status");
     let parts = parts(&view(&held));
@@ -372,6 +413,45 @@ fn card_pictures() {
             };
             let image = render(&view, 1.75, look, &tokens, None).0.into_image();
             let name = format!("answer-{keyboard}-{mode}.png");
+            save_card(&folder.join(name), &image, tokens.window_bg);
+        }
+        let narrow = Look {
+            width: super::super::MIN_WIDTH,
+            text: super::super::MAX_TEXT,
+        };
+        for (name, held, focus, look) in [
+            (
+                "keys-option",
+                question_held(false, 1),
+                Focus::Option(1),
+                look,
+            ),
+            ("keys-link", question_held(false, 1), Focus::InApp, look),
+            (
+                "keys-approval",
+                approval_held("git status"),
+                Focus::Allow,
+                look,
+            ),
+            (
+                "keys-approval-link",
+                approval_held("git status"),
+                Focus::InApp,
+                look,
+            ),
+            ("keys-narrow", question_held(false, 1), Focus::InApp, narrow),
+        ] {
+            let mut held = held;
+            match &mut held.asked {
+                Asked::Question(form) => form.focus = focus,
+                Asked::Approval(approval) => approval.focus = focus,
+            }
+            let view = View {
+                keyboard: true,
+                ..view(&held)
+            };
+            let image = render(&view, 1.75, look, &tokens, None).0.into_image();
+            let name = format!("{name}-{mode}.png");
             save_card(&folder.join(name), &image, tokens.window_bg);
         }
         for more in [None, Some("2 more chats need you".to_string())] {

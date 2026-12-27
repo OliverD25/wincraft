@@ -3,16 +3,20 @@
 
 use std::path::PathBuf;
 
-use egui::Event;
+use egui::{Event, Key, Modifiers};
 
 use super::deck::{sample, Deck};
+use super::pictures::paint;
+use super::screen::Screen;
 use crate::core::claude_hold::{self, Reply, Request};
 use crate::core::clock;
+use crate::core::config::ThemeChoice;
 use crate::core::traits::PluginWindow;
+use crate::core::ui_bridge::{ArrangeAction, HostRequest};
 use crate::plugins::fleet::answer::held::{held, Board, End, Handle};
 use crate::plugins::fleet::answer::IN_APP_BUTTON;
 use crate::plugins::fleet::news::Tab;
-use crate::plugins::fleet::window::DeckWindow;
+use crate::plugins::fleet::window::{DeckWindow, Pick};
 use crate::plugins::fleet::Settings;
 
 fn scratch(name: &str) -> PathBuf {
@@ -171,6 +175,118 @@ fn a_risky_approval_asks_allow_anyway_and_answer_in_the_app_passes() {
         );
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+const CTRL: Modifiers = Modifiers {
+    ctrl: true,
+    command: true,
+    ..Modifiers::NONE
+};
+
+/// How many times the host was asked to bring the chat's window forward.
+fn brought(deck: &Deck) -> usize {
+    std::iter::from_fn(|| deck.bridge.host_rx.try_recv().ok())
+        .filter(|request| {
+            matches!(
+                request,
+                HostRequest::Arrange {
+                    action: ArrangeAction::Activate(4321),
+                    ..
+                }
+            )
+        })
+        .count()
+}
+
+/// `held_deck` where chat a2 has a window of its own.
+fn windowed(dir: &std::path::Path, request: Request) -> Deck {
+    let mut deck = held_deck(dir, request);
+    let chat = deck.state.chats.iter_mut().find(|chat| chat.id == "a2");
+    chat.expect("a2").window = Some(4321.into());
+    deck
+}
+
+#[test]
+fn ctrl_enter_on_the_picked_row_answers_in_the_app_once_and_opens_the_chat() {
+    if !IN_APP_BUTTON {
+        return;
+    }
+    let dir = scratch("chord");
+    let mut deck = windowed(&dir, question("k1", false));
+    deck.state.selected = Some(Pick::Chat("a2".into()));
+    let painted = deck.settle();
+    assert!(painted.has("Ctrl+Enter"), "{:?}", painted.texts);
+    brought(&deck);
+    deck.key_with(Key::Enter, CTRL);
+    assert_eq!(end(&deck, "k1"), Some(End::InApp));
+    assert_eq!(
+        claude_hold::take_reply(&dir, "k1").map(|taken| taken.reply),
+        Some(Reply::PASS)
+    );
+    assert_eq!(brought(&deck), 1, "opened once, not by the row too");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ctrl_enter_in_the_panel_never_sends_or_picks() {
+    if !IN_APP_BUTTON {
+        return;
+    }
+    let dir = scratch("chord-field");
+    let mut deck = windowed(&dir, question("k2", true));
+    let painted = deck.settle();
+    deck.click(painted.at("Blue"));
+    let painted = deck.settle();
+    deck.click(painted.at("Other: type your own answer"));
+    deck.frame(vec![Event::Text("k".into())]);
+    deck.settle();
+    assert!(deck.state.answer_typing);
+    brought(&deck);
+    deck.key_with(Key::Enter, CTRL);
+    assert_eq!(end(&deck, "k2"), Some(End::InApp), "not sent");
+    assert_eq!(
+        claude_hold::take_reply(&dir, "k2").map(|taken| taken.reply),
+        Some(Reply::PASS)
+    );
+    assert_eq!(brought(&deck), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_click_on_the_link_opens_the_chat_too_and_another_row_keeps_its_key() {
+    if !IN_APP_BUTTON {
+        return;
+    }
+    let dir = scratch("link-opens");
+    let mut deck = windowed(&dir, question("k3", false));
+    deck.state.selected = Some(Pick::Chat("b1".into()));
+    let painted = deck.settle();
+    assert!(!painted.has("Ctrl+Enter"), "the key is not for this panel");
+    deck.key_with(Key::Enter, CTRL);
+    assert_eq!(end(&deck, "k3"), None);
+    let painted = deck.settle();
+    brought(&deck);
+    deck.click(painted.at("Answer in the app"));
+    assert_eq!(end(&deck, "k3"), Some(End::InApp));
+    assert_eq!(brought(&deck), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The panel with its key: `cargo test panel_pictures -- --ignored`, into
+/// `target/shots/card`.
+#[test]
+#[ignore]
+fn panel_pictures() {
+    for (mode, name) in [(ThemeChoice::Dark, "dark"), (ThemeChoice::Light, "light")] {
+        let dir = scratch(&format!("picture-{name}"));
+        let mut deck = held_deck(&dir, question("p9", false));
+        deck.screen = Screen::sized(mode, egui::vec2(560.0, 700.0));
+        deck.state.selected = Some(Pick::Chat("a2".into()));
+        let file = format!("target/shots/card/waits-panel-{name}.png");
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+        paint(&file, 1.0, deck);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 #[test]

@@ -13,7 +13,7 @@ use super::{DEFAULT_TEXT, DEFAULT_WIDTH, IN_APP_BUTTON};
 use crate::core::app::app;
 use crate::core::canvas::{Area, Canvas, Fonts, Weight};
 use crate::core::notice::card::{
-    header, header_height, BUTTON_H, MARK, PAD_BOTTOM, PAD_TOP, PAD_X,
+    header, header_height, wrap, BUTTON_H, MARK, PAD_BOTTOM, PAD_TOP, PAD_X,
 };
 use crate::core::panel_look as look;
 use crate::core::theme::Tokens;
@@ -142,22 +142,36 @@ pub fn take_line(keys: &str) -> String {
     format!("{keys}: answer with the keyboard")
 }
 
-/// The keys line while the card has the keyboard.
+/// The key of "Answer in the app".
+pub const IN_APP_KEY: &str = "Ctrl+Enter";
+
+/// The keys line while the card has the keyboard, where there is room.
+#[cfg(test)]
 pub fn keys_line(held: &Held) -> String {
+    let [full, ..] = keys_lines(held);
+    full
+}
+
+/// The keys line, then shorter words for a narrow card with large text,
+/// where the line must still fit two lines.
+fn keys_lines(held: &Held) -> [String; 3] {
     match &held.asked {
         Asked::Question(form) => {
             let count = form.question().map_or(0, |q| q.options.len());
             let multi = form.question().is_some_and(|q| q.multi);
-            format!(
-                "Keys: 1-{count} {}, {} your own words, Tab moves, Enter sends, Esc gives the keyboard back",
-                if multi { "tick" } else { "pick" },
-                count + 1
-            )
+            let pick = if multi { "tick" } else { "pick" };
+            let own = count + 1;
+            [
+                format!("Keys: 1-{count} {pick}, {own} your own words, Tab moves, Enter sends, {IN_APP_KEY} opens the chat, Esc gives the keyboard back"),
+                format!("1-{count} {pick}, {own} own words, Tab moves, Enter sends, {IN_APP_KEY} opens the chat, Esc leaves"),
+                format!("1-{count} {pick}, Enter sends, {IN_APP_KEY} chat, Esc back"),
+            ]
         }
-        Asked::Approval(_) => {
-            "Keys: 1 Allow once, 2 Deny, Tab moves, Enter presses, Esc gives the keyboard back"
-                .to_string()
-        }
+        Asked::Approval(_) => [
+            format!("Keys: 1 Allow once, 2 Deny, Tab moves, Enter presses, {IN_APP_KEY} opens the chat, Esc gives the keyboard back"),
+            format!("1 Allow once, 2 Deny, Enter presses, {IN_APP_KEY} opens the chat, Esc leaves"),
+            format!("1 Allow, 2 Deny, {IN_APP_KEY} chat, Esc back"),
+        ],
     }
 }
 
@@ -466,7 +480,11 @@ fn approve_buttons(pen: &mut Pen, approval: &Approval, view: &View) {
 fn footer(pen: &mut Pen, view: &View) {
     let tokens = pen.tokens;
     if view.keyboard {
-        pen.para(&keys_line(view.held), SMALL, tokens.text_secondary, 2);
+        let room = (pen.right - pen.left).round() as i32;
+        let [full, shorter, shortest] = keys_lines(view.held);
+        let fits = |line: &String| wrap(pen.fonts, line, SMALL, room, 3).len() <= 2;
+        let line = [full, shorter].into_iter().find(fits).unwrap_or(shortest);
+        pen.para(&line, SMALL, tokens.text_secondary, 2);
         pen.y += pen.px(4.0);
     } else if !view.keys.is_empty() {
         pen.para(&take_line(view.keys), SMALL, tokens.text_secondary, 1);
@@ -479,20 +497,44 @@ fn footer(pen: &mut Pen, view: &View) {
     if IN_APP_BUTTON {
         let link = super::in_app(place);
         let (w, h) = pen.fonts.measure(&link, SMALL);
+        let key_w = if view.keyboard {
+            pen.fonts.measure(IN_APP_KEY, SMALL).0 as f32 + pen.px(8.0)
+        } else {
+            0.0
+        };
+        let width = w as f32 + key_w;
+        // A narrow card with large text: the link goes under the countdown.
+        let taken = pen.fonts.measure(&line, SMALL).0 as f32 + pen.px(12.0);
+        if taken + width > pen.right - pen.left {
+            pen.y += pen.line(SMALL) + pen.px(6.0);
+        }
+        let y = pen.y;
         let hit = Hit::Press(Press::InApp);
         let colour = if view.hover == Some(hit) || view.held.focus() == Focus::InApp {
             tokens.accent_hover
         } else {
             tokens.accent
         };
-        let x = pen.right - w as f32;
+        let x = pen.right - width;
         pen.text(&link, SMALL, colour, x, y);
+        if view.keyboard {
+            let at = x + w as f32 + pen.px(8.0);
+            pen.text(IN_APP_KEY, SMALL, tokens.text_secondary, at, y);
+        }
         let area = Area::new(
             x - pen.px(4.0),
             y - pen.px(4.0),
-            w as f32 + pen.px(8.0),
+            width + pen.px(8.0),
             h as f32 + pen.px(8.0),
         );
+        if view.keyboard && view.held.focus() == Focus::InApp {
+            pen.canvas.outline(
+                area,
+                pen.px(4.0),
+                look::border(tokens, pen.scale) * 2.0,
+                tokens.focus_ring,
+            );
+        }
         pen.areas.push((area, hit));
     }
     pen.y += pen.line(SMALL) + pen.px(10.0);

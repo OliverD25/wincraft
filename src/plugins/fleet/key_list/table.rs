@@ -10,6 +10,8 @@ pub enum Place {
     OpenTabs,
     List,
     Search,
+    /// The answer card, and a held question in Waits for you.
+    Answer,
     TasksTab,
     NewsTab,
     ServersTab,
@@ -25,11 +27,12 @@ pub enum Place {
 
 impl Place {
     /// In the order of the box.
-    pub const ALL: [Place; 14] = [
+    pub const ALL: [Place; 15] = [
         Place::Everywhere,
         Place::OpenTabs,
         Place::List,
         Place::Search,
+        Place::Answer,
         Place::StatsPage,
         Place::TasksPage,
         Place::Task,
@@ -48,6 +51,7 @@ impl Place {
             Place::OpenTabs => "The open chats as tabs",
             Place::List => "The list of chats",
             Place::Search => "The search in the list",
+            Place::Answer => "A question on the card or in Waits for you",
             Place::TasksTab => "The tab Tasks",
             Place::NewsTab => "The tab News",
             Place::ServersTab => "The tab Servers",
@@ -135,6 +139,14 @@ pub const TABLE: &[Entry] = table! {
         ["Enter"] "Open the picked chat";
         ["Ctrl+F"] "Select what is typed";
         ["Esc"] "Clear and close the search";
+    Answer:
+        ["Ctrl+Enter"] "Answer in the app: the question goes there and the chat opens";
+        ["1\u{2013}9"] "On the card: pick or tick; the number after the options: your own words";
+        ["\u{2191}", "\u{2193}"] "On the card: the control above or below";
+        ["Tab", "Shift+Tab"] "The next control, or the one before";
+        ["Space"] "Tick the option";
+        ["Enter"] "Send, or press the button";
+        ["Esc"] "On the card: give the keyboard back";
     StatsPage:
         ["\u{2191}", "\u{2193}"] "The button or the task above or below";
         ["Home", "End"] "The first or the last one";

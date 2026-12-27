@@ -186,6 +186,8 @@ pub(super) struct DeckUi {
     pub answers: super::answer::held::Handle,
     /// An answer's "Other" field has the keyboard: the list's keys wait.
     pub answer_typing: bool,
+    /// The held question whose control has the keyboard in Waits for you.
+    pub answer_focus: Option<String>,
     /// A rename or a note ended this frame: its Enter or Esc is not the
     /// list's.
     pub renamed: bool,

@@ -22,6 +22,29 @@ use super::{
 };
 use crate::core::{host, wide};
 
+/// What goes with a key: the bits of `WM_APP_NOTICE_KEY`'s `lparam`.
+pub const KEY_SHIFT: isize = 1;
+pub const KEY_CTRL: isize = 2;
+/// The key is held down: Windows says it again.
+pub const KEY_AGAIN: isize = 4;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KeyState {
+    pub shift: bool,
+    pub ctrl: bool,
+    pub again: bool,
+}
+
+impl KeyState {
+    fn of(bits: isize) -> Self {
+        Self {
+            shift: bits & KEY_SHIFT != 0,
+            ctrl: bits & KEY_CTRL != 0,
+            again: bits & KEY_AGAIN != 0,
+        }
+    }
+}
+
 /// What a notice heard.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heard {
@@ -31,8 +54,8 @@ pub enum Heard {
     Click(i32, i32),
     /// The mouse moved to this point (a card that tracks it).
     Move(i32, i32),
-    /// A key went down on a card with the keyboard; true with Shift.
-    Key(u32, bool),
+    /// A key went down on a card with the keyboard.
+    Key(u32, KeyState),
     /// A character typed on a card with the keyboard.
     Char(char),
     /// The card got (true) or lost the keyboard.
@@ -58,7 +81,7 @@ pub fn heard(msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<Heard> {
             let point = super::click_point(lparam);
             Some(Heard::Move(point.x, point.y))
         }
-        WM_APP_NOTICE_KEY => Some(Heard::Key(wparam as u32, lparam != 0)),
+        WM_APP_NOTICE_KEY => Some(Heard::Key(wparam as u32, KeyState::of(lparam))),
         WM_APP_NOTICE_CHAR => char::from_u32(wparam as u32).map(Heard::Char),
         WM_APP_NOTICE_FOCUS => Some(Heard::Focus(wparam != 0)),
         WM_APP_NOTICE_WHEEL => Some(Heard::Wheel(wparam as i32)),
@@ -171,7 +194,13 @@ mod tests {
         );
         assert_eq!(
             heard(WM_APP_NOTICE_KEY, 0x0D, 1),
-            Some(Heard::Key(0x0D, true))
+            Some(Heard::Key(
+                0x0D,
+                KeyState {
+                    shift: true,
+                    ..KeyState::default()
+                }
+            ))
         );
         assert_eq!(
             heard(WM_APP_NOTICE_CHAR, 'é' as usize, 0),
