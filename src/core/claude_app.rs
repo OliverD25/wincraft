@@ -265,6 +265,12 @@ fn is_app_window(hwnd: HWND) -> bool {
         .ends_with(PROGRAM)
 }
 
+/// Whether this is the app's main window, which shows one chat after another.
+pub fn is_main_window(hwnd: isize) -> bool {
+    let hwnd = hwnd as HWND;
+    windows_list::window_text(hwnd) == HOME_TITLE && is_app_window(hwnd)
+}
+
 /// The visible top-level windows of the app (`claude.exe`), those with the
 /// app's window class first.
 pub(crate) fn app_windows() -> Vec<HWND> {
@@ -392,7 +398,9 @@ mod keys;
 mod link;
 mod menu;
 pub mod prompt;
-pub use link::{chat_link, home_chat, open_link, show_chat, show_chat_then, show_page_then};
+pub use link::{
+    chat_link, home_chat, linked, open_link, show_chat, show_chat_then, show_page_then,
+};
 pub use menu::rename_chat;
 
 #[cfg(test)]

@@ -3,6 +3,8 @@
 //! and text runs in their own colours, drawn one over the other. Sizes are
 //! physical pixels; the caller scales by the monitor's DPI.
 
+pub mod shapes;
+
 use egui::Color32;
 use windows_sys::Win32::Foundation::SIZE;
 use windows_sys::Win32::Graphics::Gdi::{
@@ -144,6 +146,31 @@ impl Canvas {
                 *below = (mix(24) << 24) | (mix(16) << 16) | (mix(8) << 8) | mix(0);
             }
         }
+    }
+
+    /// The same picture at a larger size: the column and the row in its
+    /// middle are drawn over and over, what is around them stays.
+    pub fn stretched(&self, (width, height): (i32, i32)) -> Canvas {
+        let from = |at: i32, small: i32, large: i32| {
+            let middle = small / 2;
+            let more = large - small;
+            if at < middle {
+                at
+            } else {
+                (at - more).max(middle)
+            }
+        };
+        let mut large = Canvas::new(width.max(self.width), height.max(self.height));
+        let columns: Vec<usize> = (0..large.width)
+            .map(|x| from(x, self.width, large.width) as usize)
+            .collect();
+        for (y, row) in large.pixels.chunks_exact_mut(columns.len()).enumerate() {
+            let source = (from(y as i32, self.height, height.max(self.height)) * self.width) as usize;
+            for (pixel, column) in row.iter_mut().zip(&columns) {
+                *pixel = self.pixels[source + column];
+            }
+        }
+        large
     }
 
     /// The pixels a shape can touch, clipped to the canvas.
