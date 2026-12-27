@@ -26,7 +26,7 @@ use deck_engine::list::icons;
 use deck_engine::list::model::group_name;
 use deck_engine::list::visits::Visit;
 use windows_sys::Win32::Foundation::HWND;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_WIN};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_WIN, VK_ESCAPE};
 use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_TIMER};
 
 use crate::core::app::{app, Name};
@@ -210,6 +210,11 @@ impl Fleet {
             unsafe { KillTimer(self.home_hwnd() as HWND, TIMER_ID) };
             return;
         };
+        // Windows keeps Ctrl+Esc for itself and tells no hotkey of it.
+        if key_state::key_down(VK_ESCAPE) {
+            self.switch_end(End::Nothing);
+            return;
+        }
         let held = open.hold.is_held(key_state::modifiers_now());
         let look = open.walk.look(held, now_ms());
         if let Look::End(end) = look {

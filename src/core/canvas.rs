@@ -165,7 +165,8 @@ impl Canvas {
             .map(|x| from(x, self.width, large.width) as usize)
             .collect();
         for (y, row) in large.pixels.chunks_exact_mut(columns.len()).enumerate() {
-            let source = (from(y as i32, self.height, height.max(self.height)) * self.width) as usize;
+            let source =
+                (from(y as i32, self.height, height.max(self.height)) * self.width) as usize;
             for (pixel, column) in row.iter_mut().zip(&columns) {
                 *pixel = self.pixels[source + column];
             }

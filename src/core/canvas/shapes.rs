@@ -86,7 +86,7 @@ impl Canvas {
     /// from (x, y), at `opacity`.
     pub fn bitmap(&mut self, rgba: &[u8], width: usize, (x, y): (i32, i32), opacity: f32) {
         let opacity = opacity.clamp(0.0, 1.0);
-        for (at, pixel) in rgba.chunks_exact(4).enumerate() {
+        for (at, pixel) in rgba.as_chunks::<4>().0.iter().enumerate() {
             let (px, py) = (x + (at % width) as i32, y + (at / width) as i32);
             if px < 0 || py < 0 || px >= self.width || py >= self.height || pixel[3] == 0 {
                 continue;

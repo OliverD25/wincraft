@@ -1221,7 +1221,8 @@ key alone, such as `F9`, each press goes to the session before, with no list.
 The other keys belong to WinCraft Chats only while you hold the key. If
 another program has one of them, that one does not work in the list. With
 `Win` as the held key that is so for `↑` `↓` and some more, because Windows
-has them; the taps and the mouse work.
+has them; the taps and the mouse work. With `Ctrl`, `Esc` closes the list and
+Windows opens Start, because `Ctrl+Esc` is a Windows key.
 
 How WinCraft Chats knows the order:
 
