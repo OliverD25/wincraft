@@ -213,7 +213,9 @@ How WinCraft tells each status:
   again brings back the size, the place and the maximized state from
   before. An app that comes to the front on the same monitor shows over it,
   and with it the taskbar. The title row stays; `Esc` does not leave full
-  screen. It works
+  screen. The window is one pixel larger than the monitor then: at exactly
+  its size the graphics driver takes it for a game, and the screen goes
+  dark for a moment. It works
   while a text field has the keyboard, and not in mini mode. After a hide
   to the tray it is still full screen; after a restart it has its old size.
 - `0` to `9` pick the chat that holds that Quick access number: the same

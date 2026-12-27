@@ -338,7 +338,7 @@ pub(super) fn frame(ctx: &egui::Context, state: &mut DeckUi) {
         log::info!("Fleet: the keys move it to the monitor on the {side}");
         if state.full.is_some() {
             // It covers that monitor; the old size follows on the way back.
-            full_screen::over(state.window, screens[to].rect);
+            full_screen::over(state.window, to, &screens);
             return;
         }
         if !maximized {

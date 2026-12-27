@@ -9,6 +9,11 @@
 //! goes behind an app that comes to the front on the same monitor. Each
 //! change of the size is one step: hiding the window for it, or a smaller
 //! size on the way, let the app behind show for a moment.
+//!
+//! It is one pixel larger than the monitor (`cover`). The graphics driver
+//! takes an OpenGL window of exactly the monitor's size for a full-screen
+//! game and switches the monitor to it: the screen was dark for up to 1.3 s
+//! at each F11 in 0.22.1.
 
 use egui::{Key, Ui};
 use windows_sys::Win32::Foundation::HWND;
@@ -21,7 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
 };
 
-use crate::core::monitors::{self, Rect};
+use crate::core::monitors::{self, Rect, Screen};
 use crate::core::window_place;
 
 use super::maximize;
@@ -90,7 +95,7 @@ fn enter(state: &mut DeckUi) {
         maximize::forget(state.window);
     }
     let level = if raised { Some(HWND_TOPMOST) } else { None };
-    put(state.window, screens[at].rect, level, SWP_FRAMECHANGED);
+    put(state.window, cover(at, &screens), level, SWP_FRAMECHANGED);
     bare(state.window);
     shell::mark(state.window, true);
     log::info!("Fleet: full screen");
@@ -150,17 +155,42 @@ pub(super) fn frame(state: &mut DeckUi, pinned: bool) {
     maximize::restore(state.window);
     level::keep(state, pinned);
     let screens = monitors::screens();
-    let Some(screen) = monitors::screen_of(window, &screens).map(|at| screens[at].rect) else {
+    let Some(at) = monitors::screen_of(window, &screens) else {
         return;
     };
-    if window_place::rect(window).is_some_and(|now| now != screen) {
-        over(state.window, screen);
+    if window_place::rect(window).is_some_and(|now| now != cover(at, &screens)) {
+        over(state.window, at, &screens);
     }
 }
 
-/// Puts the window over `monitor`, whole.
-pub(super) fn over(window: isize, monitor: Rect) {
-    put(window, monitor, None, 0);
+/// Puts the window over the whole monitor `at`.
+pub(super) fn over(window: isize, at: usize, screens: &[Screen]) {
+    put(window, cover(at, screens), None, 0);
+}
+
+fn cover(at: usize, screens: &[Screen]) -> Rect {
+    let all: Vec<Rect> = screens.iter().map(|screen| screen.rect).collect();
+    beyond(at, &all)
+}
+
+/// The monitor and one pixel more, at an edge where no other monitor would
+/// show it. With monitors at every edge it is one pixel less at the bottom.
+fn beyond(at: usize, monitors: &[Rect]) -> Rect {
+    let [left, top, right, bottom] = monitors[at];
+    let larger = [
+        [left, top, right, bottom + 1],
+        [left, top, right + 1, bottom],
+        [left - 1, top, right, bottom],
+        [left, top - 1, right, bottom],
+    ];
+    let is_free = |rect: &Rect| {
+        let mut others = monitors.iter().enumerate().filter(|(i, _)| *i != at);
+        !others.any(|(_, other)| {
+            rect[0] < other[2] && other[0] < rect[2] && rect[1] < other[3] && other[1] < rect[3]
+        })
+    };
+    let free = larger.into_iter().find(is_free);
+    free.unwrap_or([left, top, right, bottom - 1])
 }
 
 /// The size, the place and the level in one step.

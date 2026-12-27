@@ -83,3 +83,24 @@ fn it_is_over_the_taskbar_until_another_app_comes_forward_on_its_monitor() {
     assert_eq!(step(true, true, true), Step::Pinned);
     assert_eq!(step(false, true, true), Step::Nothing);
 }
+
+#[test]
+fn it_never_has_exactly_the_size_of_a_monitor() {
+    // Three monitors in a row: the pixel goes to the bottom of each.
+    let row = [
+        [-1920, 0, 0, 1080],
+        [0, 0, 3840, 2160],
+        [3840, 0, 6400, 2880],
+    ];
+    assert_eq!(beyond(0, &row), [-1920, 0, 0, 1081]);
+    assert_eq!(beyond(1, &row), [0, 0, 3840, 2161]);
+    assert_eq!(beyond(2, &row), [3840, 0, 6400, 2881]);
+    let mut around = vec![[0, 0, 100, 100], [0, 100, 100, 200]];
+    assert_eq!(beyond(0, &around), [0, 0, 101, 100], "one is under it");
+    around.push([100, 0, 200, 100]);
+    assert_eq!(beyond(0, &around), [-1, 0, 100, 100]);
+    around.push([-100, 0, 0, 100]);
+    assert_eq!(beyond(0, &around), [0, -1, 100, 100]);
+    around.push([0, -100, 100, 0]);
+    assert_eq!(beyond(0, &around), [0, 0, 100, 99], "one at every edge");
+}
