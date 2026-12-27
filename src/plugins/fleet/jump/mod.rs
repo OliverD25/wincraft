@@ -191,7 +191,7 @@ impl Content for Jump {
         None
     }
 
-    fn height(&mut self, room: Vec2) -> f32 {
+    fn height(&mut self, _ui: &Ui, _look: &Look, room: Vec2) -> f32 {
         let fits = ((room.y / draw::LINE).floor() as usize).clamp(1, ROWS);
         self.fits = fits.min(self.found.len()).max(1);
         self.fits as f32 * draw::LINE

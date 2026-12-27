@@ -18,6 +18,7 @@ use egui::{Context, Event, FocusDirection, Id, Key, Modifiers, PointerState, Ui}
 use crate::core::ui_bridge::HostChannel;
 
 use super::jump::Jump;
+use super::key_list::KeyList;
 use super::keys;
 use super::rows::Look;
 use super::scale;
@@ -29,6 +30,7 @@ pub use lit::{job, lit};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Which {
     Jump,
+    Keys,
 }
 
 /// What a key or a click in a box asks of the window. The box closes.
@@ -51,31 +53,35 @@ pub trait Content {
     /// A key that is not for the field, with or without Ctrl.
     fn key(&mut self, key: Key, ctrl: bool) -> Option<Act>;
     /// How high it is in `room`: so wide, and at most so high.
-    fn height(&mut self, room: egui::Vec2) -> f32;
+    fn height(&mut self, ui: &Ui, look: &Look, room: egui::Vec2) -> f32;
     fn show(&mut self, ui: &mut Ui, look: &Look) -> Option<Act>;
     fn foot(&self) -> &'static str;
 }
 
 enum Shows {
     Jump(Jump),
+    Keys(KeyList),
 }
 
 impl Shows {
     fn new(which: Which, look: &Look, state: &DeckUi) -> Self {
         match which {
             Which::Jump => Shows::Jump(Jump::new(look, state)),
+            Which::Keys => Shows::Keys(KeyList::new(state)),
         }
     }
 
     fn which(&self) -> Which {
         match self {
             Shows::Jump(_) => Which::Jump,
+            Shows::Keys(_) => Which::Keys,
         }
     }
 
     fn content(&mut self) -> &mut dyn Content {
         match self {
             Shows::Jump(jump) => jump,
+            Shows::Keys(list) => list,
         }
     }
 }
@@ -97,32 +103,42 @@ struct Open {
 
 /// The open box, if one is. A closed one keeps nothing.
 #[derive(Default)]
-pub struct Overlay(Option<Box<Open>>);
+pub struct Overlay {
+    open: Option<Box<Open>>,
+    /// A click asked for this box: it opens in the next frame.
+    asked: Option<Which>,
+}
 
 impl Overlay {
     pub fn is_open(&self) -> bool {
-        self.0.is_some()
+        self.open.is_some()
     }
 
     pub fn close(&mut self) {
-        self.0 = None;
+        self.open = None;
+    }
+
+    /// Opens a box from a click, once the menu with it is closed.
+    pub fn ask(&mut self, which: Which) {
+        self.asked = Some(which);
     }
 
     #[cfg(test)]
     pub fn which(&self) -> Option<Which> {
-        self.0.as_ref().map(|open| open.shows.which())
+        self.open.as_ref().map(|open| open.shows.which())
     }
 
     #[cfg(test)]
     pub fn jump(&self) -> Option<&Jump> {
-        match &self.0.as_ref()?.shows {
+        match &self.open.as_ref()?.shows {
             Shows::Jump(jump) => Some(jump),
+            Shows::Keys(_) => None,
         }
     }
 
     /// What is typed in the open box.
     pub fn text(&self) -> Option<&str> {
-        self.0.as_ref().map(|open| open.text.as_str())
+        self.open.as_ref().map(|open| open.text.as_str())
     }
 }
 
@@ -146,6 +162,7 @@ fn opens(event: &Event) -> Option<Which> {
     match key {
         _ if repeat || held.shift || held.alt => None,
         Key::P if held.command => Some(Which::Jump),
+        Key::F1 if !held.command => Some(Which::Keys),
         _ => None,
     }
 }
@@ -153,6 +170,12 @@ fn opens(event: &Event) -> Option<Which> {
 fn may_open(ui: &Ui, state: &DeckUi, which: Which) -> bool {
     match which {
         Which::Jump => !keys::busy(ui, state, false),
+        // Also while a name or a note is being written: it goes on after.
+        Which::Keys => {
+            !egui::Popup::is_any_open(ui.ctx())
+                && state.drag.is_none()
+                && !state.chat_tabs.holds_keys()
+        }
     }
 }
 
@@ -171,32 +194,37 @@ fn focus(ctx: &Context, id: Option<Id>) {
 /// The keys of one frame, before it is drawn. Not called in mini mode.
 pub(super) fn frame(ui: &Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
     let mut opened = false;
+    let clicked = state.over.asked.take();
     if !state.over.is_open() {
-        let which = ui.input(|i| i.events.iter().find_map(opens));
+        let which = clicked.or_else(|| ui.input(|i| i.events.iter().find_map(opens)));
         let Some(which) = which.filter(|which| may_open(ui, state, *which)) else {
             return;
         };
         opened = true;
-        state.over.0 = Some(Box::new(Open {
+        state.over.open = Some(Box::new(Open {
             shows: Shows::new(which, look, state),
             text: String::new(),
             fresh: true,
             typed: Vec::new(),
             later: Vec::new(),
             pointer: None,
-            back: ui.memory(|memory| memory.focused()),
+            // The menu that was clicked is gone.
+            back: ui
+                .memory(|memory| memory.focused())
+                .filter(|_| clicked.is_none()),
         }));
     }
-    let Some(mut open) = state.over.0.take() else {
+    let Some(mut open) = state.over.open.take() else {
         return;
     };
     let mut keys = take_keys(ui);
     if opened {
         let at = keys.iter().position(|event| opens(event).is_some());
-        keys.drain(..=at.unwrap_or(0));
+        keys.drain(..at.map_or(0, |at| at + 1));
     }
-    let Shows::Jump(jump) = &mut open.shows;
-    jump.follow(look, state);
+    if let Shows::Jump(jump) = &mut open.shows {
+        jump.follow(look, state);
+    }
     let mut events = std::mem::take(&mut open.later);
     events.append(&mut keys);
     match read(ui, events, &mut open, (look, state)) {
@@ -207,7 +235,7 @@ pub(super) fn frame(ui: &Ui, look: &Look, state: &mut DeckUi, to_host: &HostChan
             } else {
                 ui.memory_mut(|memory| memory.move_focus(FocusDirection::None));
             }
-            state.over.0 = Some(open);
+            state.over.open = Some(open);
         }
         Then::Closes(act) => close(ui, open.back, act, state, to_host),
     }
@@ -288,7 +316,7 @@ fn read(ui: &Ui, events: Vec<Event>, open: &mut Open, (look, state): (&Look, &De
 
 /// Draws the open box over all that was drawn in `ui`.
 pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
-    let Some(mut open) = state.over.0.take() else {
+    let Some(mut open) = state.over.open.take() else {
         return;
     };
     if let Some(pointer) = open.pointer.take() {
@@ -300,7 +328,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         draw::show(ui, look, &mut open)
     });
     match then {
-        Then::Stays => state.over.0 = Some(open),
+        Then::Stays => state.over.open = Some(open),
         Then::Closes(act) => {
             close(ui, open.back, act, state, to_host);
             ui.ctx().request_repaint();

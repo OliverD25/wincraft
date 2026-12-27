@@ -50,7 +50,7 @@ pub fn show(ui: &mut Ui, look: &Look, open: &mut Open) -> Then {
     }
     let most = full.bottom() - SIDE - top.bottom() - 2.0 * PAD - FOOT;
     let inner = vec2(width - 2.0 * PAD, most.max(1.0));
-    let high = content.height(inner).min(inner.y);
+    let high = content.height(ui, look, inner).min(inner.y);
     let body = Rect::from_min_size(
         pos2(top.left() + PAD, top.bottom() + PAD),
         vec2(inner.x, high),

@@ -245,8 +245,9 @@ pub(super) struct DeckUi {
     pub(super) page: super::page::PageUi,
     /// The open chats as tabs over the right part.
     pub(super) chat_tabs: super::chat_tabs::ChatTabs,
-    /// The quick jump, while it is open over the window.
+    /// The quick jump or the list of keys, while it is open over the window.
     pub(super) over: super::overlay::Overlay,
+    pub(super) hotkeys: super::key_list::Hotkeys,
     /// The right-click menu of a file that a task's step names.
     pub(super) open_with: super::open_with::OpenWith,
     /// The keys of both rows of tabs, and the digits they show.
@@ -400,6 +401,7 @@ impl PluginWindow for DeckWindow {
                 return;
             }
             state.quick.update.clone_from(&update);
+            state.hotkeys = Arc::clone(&shared.hotkeys);
             let tokens = Tokens::get(ui.ctx());
             reveal::find_and_place(&mut state, palette, &tokens, on_top);
             if reveal::first_frame(ui.ctx(), &mut shared, &mut state) {

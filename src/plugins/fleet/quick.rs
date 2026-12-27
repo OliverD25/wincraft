@@ -19,6 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOW;
 
 use super::by_agent::{self, Agents};
 use super::header::{self, Click};
+use super::overlay::Which;
 use super::quick_view;
 use super::scale::Tips;
 use super::window::DeckUi;
@@ -26,6 +27,8 @@ use super::{Settings, ID, MINI_KEY, ONLY_OPEN_KEY, STAY_ON_TOP_KEY};
 
 pub const TIP: &str = "Quick settings";
 pub const ALL: &str = "All settings\u{2026}";
+/// The row that opens the list of all keys (`key_list`).
+pub const KEYS: &str = "All keys (F1)";
 /// The key that opens the menu, as the docs and the tooltip name it.
 pub const KEY: &str = "Ctrl+,";
 
@@ -130,6 +133,7 @@ pub enum Pick {
     TokenStyle(super::token_mark::Style),
     TokenCounts(super::token_mark::Counts),
     All,
+    Keys,
     /// "Update to 0.6.0".
     Update,
     /// "Open the Fleet app" or "Install the Fleet app".
@@ -141,7 +145,7 @@ pub enum Pick {
 impl Pick {
     /// The settings leave the menu open, so several can be changed.
     fn ends_the_menu(self) -> bool {
-        matches!(self, Pick::All | Pick::Update | Pick::FleetApp)
+        matches!(self, Pick::All | Pick::Keys | Pick::Update | Pick::FleetApp)
     }
 }
 
@@ -239,6 +243,9 @@ fn rows(
         }
     }
     ui.separator();
+    if !settings.mini && ui.button(KEYS).clicked() {
+        picked = Some(Pick::Keys);
+    }
     if ui.button(ALL).clicked() {
         picked = Some(Pick::All);
     }
@@ -292,6 +299,10 @@ pub fn show(ui: &mut Ui, state: &mut DeckUi, settings: &Settings, tokens: &Token
     let picked = shown.and_then(|shown| shown.inner);
     if picked.is_some_and(Pick::ends_the_menu) {
         egui::Popup::close_id(ui.ctx(), popup_id());
+    }
+    if picked == Some(Pick::Keys) {
+        state.over.ask(Which::Keys);
+        ui.ctx().request_repaint();
     }
     picked
 }
@@ -383,7 +394,8 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
             )));
             return None;
         }
-        Pick::Agent(_) => return None,
+        // `show` opens it.
+        Pick::Agent(_) | Pick::Keys => return None,
         Pick::Flip(at) => TOGGLES.get(at)?,
         Pick::View(_)
         | Pick::Mark(_)

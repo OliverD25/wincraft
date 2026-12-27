@@ -10,7 +10,7 @@ use crate::core::config::ThemeChoice;
 use crate::core::other_install;
 use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest};
 use crate::plugins::fleet::header::Click;
-use crate::plugins::fleet::quick::{self, Pick, ALL};
+use crate::plugins::fleet::quick::{self, Pick, ALL, KEYS};
 use crate::plugins::fleet::quick_view::{self, VIEW};
 use crate::plugins::fleet::side_menu;
 use crate::plugins::fleet::window::DeckUi;
@@ -241,7 +241,7 @@ fn wincrafts_menu_ends_with_the_way_to_the_fleet_app_and_all_settings() {
         };
         let menu = menu_texts(false);
         assert!(
-            menu.ends_with(&[label.to_string(), ALL.to_string()]),
+            menu.ends_with(&[label.to_string(), KEYS.to_string(), ALL.to_string()]),
             "{menu:?}"
         );
         as_app(&crate::FLEET, || {

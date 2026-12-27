@@ -222,6 +222,7 @@ How WinCraft tells each status:
   the top. Hold `Alt` or `Ctrl`
   alone for half a second, and the tabs show their numbers.
 - `Ctrl+P` finds any session and shows it. See "The quick jump".
+- `F1` lists all these keys in the window. See "All keys".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
 - `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
@@ -1178,6 +1179,19 @@ says so.
 
 The box does not open while you rename, write a note or an answer, or drag,
 and not in mini mode.
+
+## All keys
+
+`F1` opens a box with every key of the window, in groups. The keys of the
+page or the part you are in come first, then the others, and at the end the
+hotkeys that work from any app, with the keys you gave them. Type to leave
+only the lines that have your words. `↑` `↓`, `PgUp` `PgDn`, `Home` and
+`End` scroll. `Esc`, `F1` again or a click beside the box closes it, and the
+keyboard goes back to where it was.
+
+It works while you type in a field too, and what you wrote there stays. The
+quick settings (the gear) have the row **All keys (F1)** for the mouse. Mini
+mode has no such box.
 
 ## Updating the Fleet app
 

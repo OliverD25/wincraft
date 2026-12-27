@@ -36,6 +36,7 @@ mod hover;
 pub mod icons;
 mod jump;
 mod keep;
+mod key_list;
 mod keys;
 mod labels;
 mod link_notice;
@@ -434,6 +435,8 @@ pub struct Shared {
     pub after_update: bool,
     /// The window asks whether to copy from WinCraft (`copy`).
     pub copy_asks: bool,
+    /// The hotkeys as the user set them, for the list of keys.
+    pub hotkeys: key_list::Hotkeys,
 }
 
 pub type Handle = Arc<Mutex<Shared>>;
@@ -816,6 +819,11 @@ impl WinCraftPlugin for Fleet {
         };
         token_mark::set_keys(&text(ACTION_TOKEN_MARK), &text(ACTION_TOKEN_COUNTS));
         self.notice.keys = text(answer::ACTION);
+        let actions = self.hotkey_actions().into_iter();
+        let named = actions.map(|action| (action.label.to_string(), text(action.id)));
+        if let Ok(mut shared) = self.shared.lock() {
+            shared.hotkeys = named.filter(|(_, keys)| !keys.is_empty()).collect();
+        }
     }
 
     fn on_windows_message(&mut self, msg: u32, wparam: usize, _lparam: isize) {
