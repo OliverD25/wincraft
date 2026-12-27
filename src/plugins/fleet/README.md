@@ -40,6 +40,8 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   tree lines. Click the small arrow to fold a chat's forks; folded, it shows
   the most urgent status of the family. When the chat a fork came from was
   archived, a grey stand-in keeps the tree whole.
+  A chat that you moved to the top level in the Claude app stands on its own
+  here too.
 - Click a group's header to fold it. A thin line runs above each group but
   the first. Chats idle for longer than **Cold after (hours)** (48 hours
   unless you change it) go into **Cold chats** at the end. Rest the mouse on

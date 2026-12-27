@@ -14,7 +14,7 @@ impl Session {
             branch: lineage.branch.clone(),
             model: lineage.model.clone(),
             parent: lineage.parent().map(|parent| ChatId::new(AGENT, parent)),
-            started: lineage.forked_from.is_none() && lineage.spawned_from.is_some(),
+            started: lineage.forked_from.is_none() && lineage.parent().is_some(),
             created: lineage.created,
             archived: self.archived,
             last_activity: self.last_activity,

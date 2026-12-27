@@ -91,6 +91,8 @@ struct SessionFile {
     #[serde(default)]
     spawned_from: Option<SpawnedFrom>,
     #[serde(default)]
+    lineage_detached: Option<bool>,
+    #[serde(default)]
     created_at: Option<f64>,
     #[serde(default)]
     last_focused_at: Option<f64>,
@@ -135,6 +137,7 @@ pub fn parse(text: &str) -> Option<Session> {
         model: field("model").as_str().map(str::to_string),
         forked_from_session_id: field("forkedFromSessionId").as_str().map(str::to_string),
         spawned_from: lineage::spawned_from(&field("spawnedFrom")),
+        lineage_detached: field("lineageDetached").as_bool(),
         created_at: number("createdAt"),
         last_focused_at: number("lastFocusedAt"),
         interrupted_awaiting_person: value.get("interruptedAwaitingPerson").cloned(),
@@ -161,6 +164,7 @@ fn from_file(file: SessionFile) -> Session {
         model: lineage::text(file.model),
         forked_from: lineage::text(file.forked_from_session_id),
         spawned_from: lineage::text(file.spawned_from.and_then(|from| from.session_id)),
+        detached: file.lineage_detached.unwrap_or(false),
         created: millis(file.created_at),
         last_focused: millis(file.last_focused_at),
         interrupted: file

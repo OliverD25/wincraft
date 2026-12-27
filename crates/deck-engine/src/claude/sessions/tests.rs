@@ -93,6 +93,34 @@ fn odd_lineage_fields_fall_back_and_read_what_they_can() {
 }
 
 #[test]
+fn a_chat_moved_to_the_top_level_has_no_parent() {
+    let both = |text: &str| {
+        let session = parse_fast(text).expect("parses");
+        assert_eq!(parse(text), Some(session.clone()), "{text}");
+        session.record()
+    };
+    let spawned = |mark: &str| {
+        both(&format!(
+            r#"{{"sessionId": "local_2", "spawnedFrom": {{"sessionId": "local_1"}}{mark}}}"#
+        ))
+    };
+    let moved = spawned(r#", "lineageDetached": true, "lineageDetachedBy": "user""#);
+    assert_eq!((moved.parent, moved.started), (None, false));
+    for mark in [
+        "",
+        r#", "lineageDetached": false"#,
+        r#", "lineageDetached": null"#,
+        r#", "lineageDetached": "odd""#,
+    ] {
+        let stays = spawned(mark);
+        assert_eq!(stays.parent, Some("local_1".into()), "{mark}");
+        assert!(stays.started, "{mark}");
+    }
+    let fork = FORK.replacen('{', r#"{"lineageDetached": true,"#, 1);
+    assert_eq!(both(&fork).parent, None);
+}
+
+#[test]
 fn missing_or_odd_fields_mean_no_value_not_a_failure() {
     let session = parse_fast(r#"{"title": "Only a title"}"#).expect("parses");
     assert_eq!(session.title, "Only a title");

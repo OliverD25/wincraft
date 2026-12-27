@@ -17,6 +17,9 @@ pub struct Lineage {
     pub forked_from: Option<String>,
     /// The `sessionId` of the chat that started this one as a side chat.
     pub spawned_from: Option<String>,
+    /// The user moved the chat out from under its parent in the Claude app.
+    /// The file keeps the two ids above after that.
+    pub detached: bool,
     /// Unix milliseconds.
     pub created: Option<u64>,
     pub last_focused: Option<u64>,
@@ -25,8 +28,11 @@ pub struct Lineage {
 
 impl Lineage {
     /// The chat this one hangs under: the fork's source, else the chat that
-    /// started it.
+    /// started it. None for a chat the user moved to the top level.
     pub fn parent(&self) -> Option<&str> {
+        if self.detached {
+            return None;
+        }
         self.forked_from.as_deref().or(self.spawned_from.as_deref())
     }
 
