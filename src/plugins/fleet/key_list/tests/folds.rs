@@ -182,6 +182,9 @@ fn a_click_on_a_line_unfolds_it_and_another_folds_it() {
 fn the_keyboard_alone_reaches_every_key() {
     for (width, height) in [TALL, (800.0, 700.0), (420.0, 420.0)] {
         let mut deck = deck(width, height);
+        let mut hotkeys = deck.state.hotkeys.to_vec();
+        hotkeys.push((switcher::LABEL.to_string(), "Alt+`".to_string()));
+        deck.state.hotkeys = hotkeys.into();
         deck.key(Key::F1);
         let mut lines = LINES.to_vec();
         if list(&deck).folds.can_fold(Place::Outside) {

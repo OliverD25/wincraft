@@ -40,7 +40,8 @@ fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
             "token_counts",
             "open_waiting",
             "answer_on_card",
-            "one_line"
+            "one_line",
+            "switch"
         ]
     );
     let answer = hotkeys[5].default;
@@ -48,6 +49,8 @@ fn the_plugin_answers_the_host_with_its_hotkeys_tray_entry_and_window() {
     assert_eq!(hotkeys[4].default, crate::core::traits::Hotkey::NONE);
     assert_eq!(hotkeys[0].default.vk, u32::from(b'X'));
     assert_eq!(hotkeys[1].default, crate::core::traits::Hotkey::NONE);
+    assert_eq!(hotkeys[7].label, "Switch between sessions");
+    assert_eq!(hotkeys[7].default, crate::core::traits::Hotkey::NONE);
     let tray = deck.tray_actions();
     assert_eq!(tray.len(), 1);
     assert_eq!(tray[0].label, "WinCraft Chats");

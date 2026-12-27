@@ -206,6 +206,10 @@ fn every_line_of_the_table_has_a_key_that_is_handled() {
         if entry.keys[0].starts_with("Win+") {
             continue;
         }
+        // Windows tells of these as of hotkeys (`switcher::walk`).
+        if entry.place == Place::Outside {
+            continue;
+        }
         let files = PLACES.iter().filter(|(_, at)| at.contains(&entry.place));
         // What all pages have, and the menu key, are read in shared places.
         let shared = ["page/keys.rs", "keys.rs"];

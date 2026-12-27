@@ -109,25 +109,35 @@ pub(super) fn open(wait: &Waiting) {
         return;
     }
     match &wait.way {
-        Way::App(window) => match open_app::open_way(*window, &wait.id) {
-            OpenWay::Window(hwnd) => {
+        Way::App(window) => open_here(*window, &wait.id, &wait.title),
+        Way::Server { server, folder } => servers::open_terminal(server, folder.as_deref()),
+    }
+}
+
+/// Opens a chat of this PC from the host thread, as Enter on its row does.
+/// A test copy only says so.
+pub(in crate::plugins::fleet) fn open_here(window: Option<isize>, id: &str, title: &str) {
+    if instance::is_test() {
+        log::info!("read-only test instance: opening \"{title}\" skipped");
+        return;
+    }
+    match open_app::open_way(window, id) {
+        OpenWay::Window(hwnd) => {
+            if may_activate(hwnd, &claude_windows::latest(), false) {
+                window_actions::activate(hwnd as HWND);
+            }
+        }
+        way => {
+            // This thread got the hotkey or the click, so Windows lets
+            // it bring the window forward at once; the tab comes after.
+            let known = window.filter(|_| way == OpenWay::Terminal);
+            if let Some(hwnd) = known {
                 if may_activate(hwnd, &claude_windows::latest(), false) {
                     window_actions::activate(hwnd as HWND);
                 }
             }
-            way => {
-                // This thread got the hotkey or the click, so Windows lets
-                // it bring the window forward at once; the tab comes after.
-                let known = window.filter(|_| way == OpenWay::Terminal);
-                if let Some(hwnd) = known {
-                    if may_activate(hwnd, &claude_windows::latest(), false) {
-                        window_actions::activate(hwnd as HWND);
-                    }
-                }
-                open_app::open_without_window(&wait.id, &wait.title);
-            }
-        },
-        Way::Server { server, folder } => servers::open_terminal(server, folder.as_deref()),
+            open_app::open_without_window(id, title);
+        }
     }
 }
 

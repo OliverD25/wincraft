@@ -21,16 +21,16 @@ pub const LINE: f32 = 30.0;
 /// The mark on a session that has a tab.
 pub const OPEN: &str = "open";
 
-const IN: f32 = 10.0;
-const GAP: f32 = 7.0;
-const PART: f32 = 10.0;
-const NAME: f32 = 14.0;
-const SMALL: f32 = 12.0;
-const AGE: f32 = 44.0;
+pub const IN: f32 = 10.0;
+pub const GAP: f32 = 7.0;
+pub const PART: f32 = 10.0;
+pub const NAME: f32 = 14.0;
+pub const SMALL: f32 = 12.0;
+pub const AGE: f32 = 44.0;
 const TAG_PAD: f32 = 5.0;
 const TAG_HIGH: f32 = 17.0;
 /// The name has the most room when the project does not fit after it.
-const NAME_PART: f32 = 0.7;
+pub const NAME_PART: f32 = 0.7;
 
 /// "No session matches “zeta”."
 pub fn none(text: &str) -> String {
