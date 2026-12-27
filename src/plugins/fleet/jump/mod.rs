@@ -33,7 +33,7 @@ use super::chat_tabs;
 use super::keep::{self, Away};
 use super::model::Line;
 use super::open_app;
-use super::overlay::{Act, Content};
+use super::overlay::{lit, Act, Content};
 use super::rows::Look;
 use super::servers;
 use super::window::DeckUi;
@@ -129,6 +129,8 @@ impl Jump {
         };
         let mut all = found(usual);
         all.extend(found(others));
+        // Letters scattered over a name are a weak match: those come last.
+        all.sort_by_key(|at| !in_one_piece(&self.sessions[*at].chat, &self.text));
         self.found = all;
     }
 
@@ -154,6 +156,18 @@ impl Jump {
     fn marked(&self) -> Option<&Session> {
         self.at().map(|at| &self.sessions[self.found[at]])
     }
+}
+
+/// Something typed stands in the name, the note, the project or the group.
+fn in_one_piece(chat: &Searched, typed: &str) -> bool {
+    let fields = [
+        Some(&chat.title),
+        chat.note.as_ref(),
+        chat.project.as_ref(),
+        Some(&chat.group),
+    ];
+    let mut fields = fields.into_iter().flatten();
+    fields.any(|field| !lit(field, typed).is_empty())
 }
 
 impl Content for Jump {

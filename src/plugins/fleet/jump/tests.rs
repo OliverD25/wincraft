@@ -418,6 +418,21 @@ fn it_fits_a_narrow_window_and_no_text_is_too_small() {
 }
 
 #[test]
+fn scattered_letters_come_after_every_word_that_stands_there() {
+    let mut deck = deck();
+    let usual = deck.state.chats.iter_mut().find(|chat| chat.id == *"a1");
+    usual.expect("a sample chat").title = "Spare invoices, new gate".to_string();
+    let hidden = deck.state.chats.iter_mut().find(|chat| chat.id == *"h");
+    hidden.expect("a sample chat").title = "Spring cleaning".to_string();
+    jump(&mut deck);
+    write(&mut deck, "spring");
+    let found = listed(&deck);
+    let place = |id: &str| found.iter().position(|one| one == id);
+    let (scattered, whole) = (place("a1"), place("h"));
+    assert!(whole.is_some() && whole < scattered, "{found:?}");
+}
+
+#[test]
 fn the_letters_that_match_are_told() {
     use crate::plugins::fleet::overlay::lit;
     assert_eq!(lit("Fix the cache", "cache"), vec![8..13]);
