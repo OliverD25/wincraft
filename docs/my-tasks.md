@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [133](#t133) | Try the five new keys of Fleet (the update is done) | test | about 5 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
@@ -22,6 +21,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Waits for |
 |---|---|---|
+| [133](#t133) | Try `F11` again, and `Enter` on a task step | Fleet 0.22.1, tonight |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
@@ -30,8 +30,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Ready to test. Checked 2026-12-27: this PC has Fleet 0.22.0, so step 1 is done.
-- **You do:** try each new key once.
+- **State:** Wait: deploy Fleet 0.22.1. Checked 2026-12-27: steps 1-6 are done. In step 7 you found a fault, and its fix comes with this version.
+- **You do:** update Fleet, then try `F11` again and the key `Enter` on a step.
 - **Next:** step 7
 - **Kind:** test · **Added:** 2026-12-27 (PC)
 
@@ -48,18 +48,23 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   **You see:** the list of all keys, first those for the place where you are. Typing leaves only the keys that match. Press `Esc` until the list is closed.
 - [x] 6. Press `F8`.
   **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
-- [ ] 7. Press `F11`, then `F11` again.
-  **You see:** Fleet covers the whole monitor, the taskbar too. Then it is back at its old size and place.
+- [ ] 7. After the update to Fleet 0.22.1, press `F11`, then `F11` again.
+  **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up. Then Fleet is back at its old size and place.
+- [ ] 8. In Fleet open this task and press `Enter` on this step.
+  **You see:** the step gets its tick, and the frame goes to the next step.
+- [ ] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
+  **You see:** the first press takes the tick back, the second one sets it again.
 
 **Report:** "133 done", or which step looked wrong.
 
-**Done when:** all 7 steps look right.
+**Done when:** all 9 steps look right.
 
 <details><summary>Background</summary>
 
 - **Why:** you asked for a better key than `F6`, for a quick jump as in VS Code, and for a good use of the F keys.
 - **Also new:** the gear menu of Fleet has the rows **Find a session (Ctrl+P)** and **All keys (F1)**.
 - **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
+- **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
 
 </details>
 
