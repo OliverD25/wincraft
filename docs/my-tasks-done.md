@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 126. Do one task with the keyboard alone, and one with the mouse alone (added 2026-12-24, done 2026-12-27): works, all 10 steps ticked in Fleet; step 5, the key C, was not clear and was written again.
 - 129. Update Fleet to 0.19.0, then open files from a step (added 2026-12-26, done 2026-12-26): works on Fleet 0.19.0; the user wants to choose the app with a right-click too.
 - 123. Try the new keys for Fleet's tabs (added 2026-12-24, done 2026-12-24): works on Fleet 0.17.0: Ctrl and Alt with Page Down, Page Up and numbers, and the numbers while a key is held.
 - 124. Try the goal card, the stage strip and "No goal now" in Fleet (added 2026-12-24, done 2026-12-24): works on Fleet 0.17.0; "Plan a goal" copied the command, and it started this project's first goal plan.

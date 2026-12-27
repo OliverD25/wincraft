@@ -5,10 +5,10 @@ refresh the box, the task rows and the Now line when a task changes. The
 goal, the done-when points and "Not in this plan" change only by the user's
 word. No end date: the plan is active until its points are met. -->
 
-> **🟡 Active** · **5 of 7 tasks done** · `███████░░░` 71%
+> **🟡 Active** · **6 of 7 tasks done** · `█████████░` 86%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
-> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Fleet 0.20.1 also shows its list at once when it opens right after a start: that took up to 0.93 seconds, and the limit is 0.2. The day on 0.21.0 failed too: 246 to 334 MB in 22 hours, flat while nobody used Fleet, in steps of 15 to 30 MB when they did. The fifth cause: the picture of drawn letters doubled, and the graphics driver kept each copy. That is fixed for 0.22.0. Left: a new day on 0.22.0 (Q22) and the user's tests (tasks 125 and 126).
-> **Blocked by:** the new day starts when the user's PC runs Fleet 0.22.0
+> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Fleet 0.20.1 also shows its list at once when it opens right after a start: that took up to 0.93 seconds, and the limit is 0.2. The day on 0.21.0 failed too: 246 to 334 MB in 22 hours, flat while nobody used Fleet, in steps of 15 to 30 MB when they did. The fifth cause: the picture of drawn letters doubled, and the graphics driver kept each copy. That is fixed for 0.22.0. Left: only a new day on 0.22.0 (Q22).
+> **Blocked by:** the new day on Fleet 0.22.0, which the user's PC runs since 2026-12-27 21:18
 > Made 2026-12-24 in a Q&A with the user · updated 2026-12-27 · [roadmap](../roadmap.md)
 
 Marks: ✅ done · 🟡 in progress · ⬜ not started · ⛔ waits · ✖ dropped.
@@ -21,7 +21,7 @@ Marks: ✅ done · 🟡 in progress · ⬜ not started · ⛔ waits · ✖ dropp
 | ✅ | A test checks every limit before each release, and a release that breaks one stops | 2026-12-24: `tools/fleet-limits.ps1` in `check.ps1` and `release-fleet.ps1`; a dry run with a limit broken on purpose said that a real run would stop |
 | ✅ | Fleet stays within all limits with 200 chats | 2026-12-24: the release script measured the published Fleet 0.18.0; first opening 114 ms, keys and clicks 14 to 31 ms, 204 MB |
 | ⬜ | Fleet's memory does not grow over a whole day of real use on the user's PC | Q22: `tools/watch-fleet-memory.ps1` records it. Fleet 0.17.0 grew by about 4 MB an hour and 0.18.2 by about 5. The three causes found on 2026-12-26 are fixed in 0.19.0. It still grew by about 9 MB an hour while the user opened many chats; the fourth cause is fixed in 0.20.0, and a new day must show it |
-| ⬜ | Update all works, the design shows what is built, and one task was done by keyboard alone and one by mouse alone | Q18, Q23, Q24 |
+| ✅ | Update all works, the design shows what is built, and one task was done by keyboard alone and one by mouse alone | 2026-12-27: Update all updated both apps with one notice (2026-12-26 21:15, the log); the design artifact shows all that is built in Fleet, up to section 38 (task Q23; older rows of other WinCraft pages are not part of it); the user did test 126 |
 
 ## Tasks
 
@@ -37,7 +37,7 @@ In the order agents take them. Details of each task:
 | ✅ | **Q21** Make the slow places fast, with 200 chats | D6 'Fast' | within all limits with 200 chats | M | done 2026-12-24, in Fleet 0.18.0 |
 | 🟡 | **Q22** Bring the memory down, set its limit, measure a whole day | D6 'Fast' | within all limits with 200 chats | M | held by WinCraft-Fleet since 2026-12-24; the memory is down and has its limit, the whole day is left |
 | ✅ | **Q23** Bring the design artifact up to date with the built Fleet | D13 'More in one view' | none | M | done 2026-12-24 |
-| ⛔ | **Q24** Prepare the test: one task by keyboard alone, one by mouse alone | D10 'Work through your tasks in Fleet' | a task with the keyboard alone, and with the mouse alone | S | waits: [task 126 one task by keyboard, one by mouse](../my-tasks.md) |
+| ✅ | **Q24** Prepare the test: one task by keyboard alone, one by mouse alone | D10 'Work through your tasks in Fleet' | a task with the keyboard alone, and with the mouse alone | S | done 2026-12-27: the user passed task 126 |
 
 ## Stage points this plan should tick
 
@@ -45,7 +45,7 @@ In the order agents take them. Details of each task:
 - Stage D6 'Fast': "a test checks every limit before each release" · ticked 2026-12-24
 - Stage D6 'Fast': "Fleet stays within all limits with 200 chats" · ticked 2026-12-24, and the stage is done
 - Stage D13 'More in one view': "Fleet still meets its limits for time and memory" · ticked 2026-12-24, and the stage is done
-- Stage D10 'Work through your tasks in Fleet': "a task is done from the first step to the report with the keyboard alone, and with the mouse alone" · not yet
+- Stage D10 'Work through your tasks in Fleet': "a task is done from the first step to the report with the keyboard alone, and with the mouse alone" · ticked 2026-12-27, and the stage is done
 
 ## Not in this plan
 
@@ -65,7 +65,7 @@ In the order agents take them. Details of each task:
 
 ## Waits for you
 
-- [126 One task with the keyboard alone, one with the mouse alone](../my-tasks.md) · blocks Q24
+Nothing now.
 
 ## Result
 
@@ -75,5 +75,6 @@ Not closed yet.
 <summary>History (click to open)</summary>
 
 - 2026-12-24 · made: 7 tasks from stages D6, D10 and D13, and one small feature with no stage
+- 2026-12-27 · Q24 done, the fifth point met; only the memory day (Q22) is left
 
 </details>

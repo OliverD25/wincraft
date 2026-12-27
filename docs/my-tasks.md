@@ -10,14 +10,13 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [133](#t133) | Update Fleet, then try the five new keys | test | about 5 min |
+| [133](#t133) | Try the five new keys of Fleet (the update is done) | test | about 5 min |
 | [132](#t132) | After the update: try the large button **All tasks** and look at a moved chat | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
-| [126](#t126) | One task with the keyboard alone, one with the mouse alone | test | about 8 min |
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 
 ## Waiting
@@ -32,15 +31,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Ready to test. Checked 2026-12-27: Fleet 0.22.0 is public; this PC has Fleet 0.21.0. WinCraft 0.39.0 is the newest and needs nothing.
-- **You do:** update Fleet, then try each new key once.
-- **Next:** step 1
+- **State:** Ready to test. Checked 2026-12-27: this PC has Fleet 0.22.0, so step 1 is done.
+- **You do:** try each new key once.
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-27 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
-  **You see:** one notice at the bottom right, "Updated: Fleet 0.22.0. WinCraft is up to date."
+- [x] 1. The update ran on 2026-12-27 21:18: one notice, "Updated: Fleet 0.22.0. WinCraft is up to date." (the log).
 - [ ] 2. Press `Win+Alt+X`, then `Ctrl+→`, then `Ctrl+←`.
   **You see:** the keyboard goes to the right part of Fleet, then back to the list of chats.
 - [ ] 3. Press `Ctrl+P`, type a few letters of a session's name, press `Enter`.
@@ -69,15 +67,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t132"></a>
 ### 132. Update Fleet, then try the large button "All tasks" (about 3 minutes)
 
-- **State:** Ready to test, after step 1 of task 133. Checked 2026-12-27: Fleet 0.22.0 is public and holds all of this; this PC has Fleet 0.21.0.
+- **State:** Ready to test. Checked 2026-12-27: this PC has Fleet 0.22.0, which holds all of this.
 - **You do:** update Fleet, go back from a task with the new button, and look at one chat in the list.
-- **Next:** step 1
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-27 (PC)
 
 **Steps**
 
-- [ ] 1. Do step 1 of [task 133](#t133), the update. It brings this button too.
-  **You see:** the notice names Fleet 0.22.0.
+- [x] 1. Fleet 0.22.0 is on this PC since 2026-12-27 21:18 (the log).
 - [ ] 2. In Fleet open this task 132. Look at the top left of the task.
   **You see:** a large button with an orange border, **‹ All tasks**, with `Esc` in it. **Next task ›** at the right is as high, but plain.
 - [ ] 3. Open a longer task, for example task 131, and scroll down with the mouse wheel.
@@ -101,7 +98,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t131"></a>
 ### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
 
-- **State:** Ready to test. Checked 2026-12-27: this PC has WinCraft 0.39.0 and Fleet 0.21.0, so step 4 is done.
+- **State:** Ready to test. Checked 2026-12-27: this PC has WinCraft 0.39.0 and Fleet 0.22.0, so step 4 is done.
 - **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
@@ -120,8 +117,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Part B. The update**
 
 - [x] 4. The update ran on 2026-12-26 21:14: one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0" (the log).
-- [ ] 5. Do step 1 of [task 133](#t133), the update to Fleet 0.22.0. Then look at Fleet.
-  **You see:** your three tabs are back, and the list of chats is there at once.
+- [ ] 5. Look at Fleet. It was updated on 2026-12-27 at 21:18.
+  **You see:** the tabs that you had open before this update are there.
 
 **Part C. Win+Alt+Z goes to the question**
 
@@ -356,7 +353,7 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test, after step 1 of task 133. Checked 2026-12-27: this PC has WinCraft 0.39.0 and Fleet 0.21.0.
+- **State:** Ready to test. Checked 2026-12-27: this PC has WinCraft 0.39.0 and Fleet 0.22.0, the newest ones.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -411,42 +408,6 @@ wrong.
 - **Why:** you wanted WinCraft's windows on the main monitor. Until 0.37.0 they opened where the mouse was.
 - **Not changed:** a strip that you open from a taskbar button still opens at that button. Fleet has no such switch.
 - **An agent may turn the switch on** right after your update.
-
-</details>
-
-<a id="t126"></a>
-### 126. Do one task with the keyboard alone, and one with the mouse alone (about 8 minutes)
-
-- **State:** Ready to test on Fleet 0.18.2 or 0.19.0, best after task 125. Checked 2026-12-24: all keys and buttons below are in it.
-- **You do:** go through two short practice parts in Fleet: Part A without the mouse, Part B without the keyboard.
-- **Next:** Part A, step 5
-- **Kind:** test · **Added:** 2026-12-24 (PC)
-
-**Steps**
-
-**Part A. Only the keyboard**
-
-- [x] 1. Press `Win+Alt+X`, move to a WinCraft chat with the arrow keys, press `Ctrl+2`. You see: your WinCraft tasks at the right.
-- [x] 2. Move to this task with the arrow keys and press `Enter`. You see: this task, with a frame around the first step.
-- [x] 3. Press `Space` until steps 1, 2 and 3 have a tick. You see: after each press the frame goes to the next open step.
-- [x] 4. Move back to step 3 with `Arrow up` and press `Space`. You see: the tick is gone. Press `Space` again. You see: it is back.
-- [ ] 5. Copy this text with a key: `practice text`. Press the letter `C` on the keyboard once, without `Ctrl`. You see: the button **Copy** beside "practice text" says **Copied** for a moment. Nothing else happens.
-- [ ] 6. Press `W`, type "only a test", press `Esc`. You see: the field closes, and the step is not marked as wrong.
-
-**Part B. Only the mouse**
-
-- [ ] 7. Click the box of this step. You see: the step gets a tick.
-- [ ] 8. Click **All tasks** at the top, then click this task again. You see: it opens at the step you were at.
-- [ ] 9. Click **Done** in the frame. You see: this step gets a tick, and the frame goes to step 10.
-- [ ] 10. Click **Done**. You see: the card **You went through every step.** Click **Copy the report and open the chat** on it. You see: the chat opens. Now you may use the keyboard: press `Ctrl+V` and `Enter`.
-
-**Report:** the text that Fleet copied, "126 done", or which step looked wrong.
-
-**Done when:** all 10 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** this is the last open point of roadmap stage D10 'Work through your tasks in Fleet', and it belongs to goal plan G1 'Fleet is fast and stays fast'.
 
 </details>
 

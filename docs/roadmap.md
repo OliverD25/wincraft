@@ -1,10 +1,10 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app); D10 waits for one task done with the keyboard alone and one with the mouse alone
+Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app)
 Notion card: none
 Board: none
-Updated: 2026-12-26
+Updated: 2026-12-27
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -16,7 +16,7 @@ agent-ready on 2026-12-15.
 
 ## Goal plans
 
-1. 🟡 **G1 'Fleet is fast and stays fast'** · made 2026-12-24 · 5 of 7 tasks done · Goal: Fleet answers at once, also with 200 chats, and a test before each release keeps it so · [plan](goal-plans/2026-12-24-g1-fleet-is-fast.md)
+1. 🟡 **G1 'Fleet is fast and stays fast'** · made 2026-12-24 · 6 of 7 tasks done · Goal: Fleet answers at once, also with 200 chats, and a test before each release keeps it so · [plan](goal-plans/2026-12-24-g1-fleet-is-fast.md)
 
 # Track 1: Agent-first
 
@@ -78,24 +78,6 @@ Each stage's plan is adjusted after the stage before it is done, before its
 first task (the creator, 2026-12-22). How Fleet and WinCraft relate:
 [fleet/relation.md](fleet/relation.md). Fleet has its own
 constitution, adopted 2026-12-22: [fleet/CONSTITUTION.md](fleet/CONSTITUTION.md).
-
-## Stage D10: Work through your tasks in Fleet
-
-Status: built, waits for its last point (planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1; text size, remark button and Ctrl+1/Ctrl+2 in 0.35.0 and 0.9.0)
-Size: M
-Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
-Scope:
-- a second page in the right part, Tasks: all tasks of the project, and one task with its steps
-- ticks by mouse and keyboard, kept in the task file and in Fleet
-- a note for a step that looks wrong, and a report for the project's chat at the end
-- how old the list is, an icon that reads it again, and a button that asks an agent to check it
-- the same for agents, by command
-Done when:
-- a task is done from the first step to the report with the keyboard alone, and with the mouse alone
-- ✅ after a restart of Fleet, Continue opens the same step (met 2026-12-23: the creator's test 119, step 4; Fleet was restarted at 01:56 between the ticks)
-- ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
-- ✅ the creator did three real tasks in Fleet without opening VS Code (met 2026-12-23: my-tasks 113, 119 and 107)
-Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ## Stage D11: One chat app
 
@@ -165,6 +147,24 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D10: Work through your tasks in Fleet
+
+Status: done 2026-12-27 (all 4 points ticked; planned 2026-12-22 on the creator's word, after a Q&A; released in WinCraft 0.33.1 and Fleet 0.7.1; text size, remark button and Ctrl+1/Ctrl+2 in 0.35.0 and 0.9.0)
+Size: M
+Goal: the creator does a project's tasks step by step in Fleet and always knows the step they are on.
+Scope:
+- a second page in the right part, Tasks: all tasks of the project, and one task with its steps
+- ticks by mouse and keyboard, kept in the task file and in Fleet
+- a note for a step that looks wrong, and a report for the project's chat at the end
+- how old the list is, an icon that reads it again, and a button that asks an agent to check it
+- the same for agents, by command
+Done when:
+- ✅ a task is done from the first step to the report with the keyboard alone, and with the mouse alone (met 2026-12-27: the creator's test 126, all 10 steps)
+- ✅ after a restart of Fleet, Continue opens the same step (met 2026-12-23: the creator's test 119, step 4; Fleet was restarted at 01:56 between the ticks)
+- ✅ a tick changes one box of the task file and nothing else, also when an agent changed the file meanwhile (met 2026-12-22: the tests in src/plugins/fleet/tasks/tick/tests.rs)
+- ✅ the creator did three real tasks in Fleet without opening VS Code (met 2026-12-23: my-tasks 113, 119 and 107)
+Links: plan [roadmap/stage-D10-task-walk.md](roadmap/stage-D10-task-walk.md), design [design.png](../design/fleet/task-walk/design.png), [Fleet's constitution](fleet/CONSTITUTION.md)
 
 ### Stage D6: Fast
 
