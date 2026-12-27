@@ -279,25 +279,31 @@ fn enter_on_the_tab_opens_the_task_and_esc_comes_back_step_by_step() {
 }
 
 #[test]
-fn space_ticks_and_goes_on_and_takes_a_tick_back() {
+fn enter_and_space_tick_and_go_on_and_take_a_tick_back() {
+    for key in [Key::Enter, Key::Space] {
+        ticks_and_takes_back(key);
+    }
+}
+
+fn ticks_and_takes_back(key: Key) {
     let mut deck = on_phone();
-    deck.key(Key::Space);
+    deck.key(key);
     assert_eq!(said(&mut deck), ["4"]);
     let painted = deck.settle();
     assert!(shows_right(&painted, "4 of 9 done"));
     assert!(shows_right(&painted, "you, "), "{:?}", painted.texts);
     assert!(shows_right(&painted, "Copy"), "step 5 is in the frame");
-    deck.key(Key::Space);
+    deck.key(key);
     assert_eq!(said(&mut deck), ["4", "5"]);
     deck.key(Key::ArrowUp);
     let painted = deck.settle();
     assert!(shows_right(&painted, "Take the tick back"));
-    deck.key(Key::Space);
+    deck.key(key);
     assert_eq!(said(&mut deck), ["4"]);
     let painted = deck.settle();
     assert!(shows_right(&painted, "Copy"), "it stays on step 5");
     let held = Event::Key {
-        key: Key::Space,
+        key,
         physical_key: None,
         pressed: true,
         repeat: false,
@@ -307,6 +313,27 @@ fn space_ticks_and_goes_on_and_takes_a_tick_back() {
         deck.frame(vec![held.clone()]);
     }
     assert_eq!(said(&mut deck), ["4", "5"], "a key held down ticks once");
+}
+
+#[test]
+fn enter_that_opens_a_task_or_ticks_its_last_step_does_nothing_more() {
+    let mut deck = on_phone();
+    deck.key(Key::Escape);
+    assert!(!deck.settle().has(ALL), "the list of tasks");
+    deck.key(Key::Enter);
+    assert!(deck.settle().has(ALL), "the task is open");
+    assert!(said(&mut deck).is_empty(), "and nothing is ticked");
+    let mut presses = 0;
+    while !shows_right(&deck.settle(), "9 of 9 done") {
+        deck.key(Key::Enter);
+        presses += 1;
+        assert!(presses < 10, "{:?}", said(&mut deck));
+    }
+    assert!(
+        deck.asked.is_empty(),
+        "no report was sent: {}",
+        deck.asked.len()
+    );
 }
 
 #[test]
@@ -331,7 +358,11 @@ fn the_mouse_ticks_a_box_and_picks_a_step() {
     deck.key(Key::Space);
     assert_eq!(said(&mut deck), ["6"], "a click on a step picks it");
     click(&mut deck, "Done");
-    assert_eq!(said(&mut deck).len(), 2, "the button does what Space does");
+    assert_eq!(
+        said(&mut deck).len(),
+        2,
+        "the button does what the key does"
+    );
 }
 
 #[test]

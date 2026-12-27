@@ -1,7 +1,8 @@
 //! The keyboard while the Tasks page has it. Up and Down, Home and End move
 //! over the tasks, or over the steps and what stands around them. Enter
-//! opens a task, continues, or presses what the keys are on. Space ticks
-//! the step and goes on, on a ticked step it takes the tick back. W opens
+//! opens a task, continues, or presses what the keys are on. On a step it
+//! ticks it and goes on, and on a ticked one it takes the tick back; Space
+//! does the same (the user, 2026-12-27). W opens
 //! the note, C copies (again: the next text), O opens a file or a link of
 //! the step (again: the next one), the Menu key or Shift+F10 opens the menu
 //! of that file, R copies a line about the step or the task for a remark in
@@ -170,7 +171,7 @@ fn press(ui: &Ui, state: &mut DeckUi, shown: &Shown) -> Option<Act> {
     }
     let place = place(state, shown)?;
     if let Stop::Step(key) = &place {
-        return on_step(state, shown, key, (space, wrong, copy, open));
+        return on_step(state, shown, key, (enter || space, wrong, copy, open));
     }
     if !(enter || space) {
         return None;
@@ -208,13 +209,13 @@ fn on_step(
     state: &mut DeckUi,
     shown: &Shown,
     key: &str,
-    (space, wrong, copy, open): (bool, bool, bool, bool),
+    (tick, wrong, copy, open): (bool, bool, bool, bool),
 ) -> Option<Act> {
     let number = shown.number?;
     let body = state.tasks.body(&shown.project, number)?;
     let step = body.steps().find(|step| step.key == key)?;
     let key = key.to_string();
-    if space {
+    if tick {
         let walk = state.tasks.walk(&shown.project.path, number);
         return Some(match progress::stand(step, walk) {
             Stand::Yours(_) | Stand::Agent => Act::Undo(key),

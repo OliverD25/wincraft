@@ -259,11 +259,11 @@ fn a_step_under_the_mouse_stays_while_its_lines_wrap() {
 
 #[test]
 fn the_framed_step_stays_in_view() {
-    let mut deck = task(Some([900.0, 500.0]));
+    let mut deck = task(Some([900.0, 700.0]));
     let seen = |painted: &Painted, deck: &Deck| {
         let rect = place(painted, STEP, true);
         assert!(
-            rect.top() > 80.0 && rect.bottom() < 500.0,
+            rect.top() > 80.0 && rect.bottom() < 700.0,
             "{rect:?} at {:?}",
             sizes(deck)
         );

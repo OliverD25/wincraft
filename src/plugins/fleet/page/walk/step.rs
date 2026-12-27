@@ -609,7 +609,7 @@ fn buttons(ui: &mut Ui, step: &Step, stand: &Stand, tokens: &Tokens) -> Option<A
         } else {
             (words::DONE, Kind::Main)
         };
-        if Button::new(words, words::SPACE, kind)
+        if Button::new(words, words::ENTER, kind)
             .add(ui, tokens)
             .clicked()
         {

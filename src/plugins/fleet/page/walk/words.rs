@@ -23,7 +23,6 @@ pub const CONTINUE: &str = "Continue";
 pub const ENTER: &str = "Enter";
 pub const DONE: &str = "Done";
 pub const UNDO: &str = "Take the tick back";
-pub const SPACE: &str = "Space";
 pub const WRONG: &str = "Looks wrong";
 pub const WRONG_KEY: &str = "W";
 pub const COPY: &str = "Copy";
