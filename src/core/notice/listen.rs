@@ -220,7 +220,13 @@ mod tests {
         assert_eq!(heard(WM_APP_NOTICE_FOCUS, 0, 0), Some(Heard::Focus(false)));
         assert_eq!(
             heard(WM_HOTKEY, 1, (0x26 << 16) | MOD_SHIFT as isize | 1),
-            Some(Heard::Key(0x26, true))
+            Some(Heard::Key(
+                0x26,
+                KeyState {
+                    shift: true,
+                    ..KeyState::default()
+                }
+            ))
         );
         queue(7, Heard::Hover(true));
         queue(8, Heard::Click(1, 2));
