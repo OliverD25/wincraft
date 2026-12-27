@@ -30,7 +30,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Partly ready: steps 8 and 9. Step 7 waits for Fleet 0.23.0. Checked 2026-12-27: this PC has Fleet 0.22.1; there `F11` makes the screen dark for about a second.
+- **State:** Partly ready: steps 8 and 9. Steps 7 and 10 wait for Fleet 0.23.0. Checked 2026-12-27: this PC has Fleet 0.22.1; there `F11` makes the screen dark for about a second.
 - **You do:** try the key `Enter` on a step now; try `F11` again with Fleet 0.23.0.
 - **Next:** step 8
 - **Kind:** test · **Added:** 2026-12-27 (PC)
@@ -55,9 +55,12 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [ ] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
   **You see:** the first press takes the tick back, the second one sets it again.
 
+- [ ] 10. Wait for Fleet 0.23.0. In any chat write "ask me a simple question like blue or yellow, in one minute". Then press `Win+Alt+X` and `F11` with Fleet on the main monitor, and wait.
+  **You see:** the card with the question shows, also while Fleet covers the monitor. Press `F11` again at the end.
+
 **Report:** "133 done", or which step looked wrong.
 
-**Done when:** all 9 steps look right.
+**Done when:** all 10 steps look right.
 
 <details><summary>Background</summary>
 
