@@ -978,8 +978,12 @@ right; `Ctrl`+click and the arrow keys only show it. `Enter` opens the picked
 chat. This is the same on every tab, at every width and in mini mode. If you
 prefer two clicks, set **Open a chat with** to **Double-click**: then one
 click only shows the chat, everywhere. `Ctrl+E` or the header button hides
-the right part, `F6` goes to the other part, and the line between them can be
-dragged.
+the right part, and the line between them can be dragged.
+
+`Ctrl+→` gives the keyboard to the right part, and `Ctrl+←` gives it back to the
+list. When the right part is hidden, `Ctrl+→` shows it first. `F6` goes to the
+other part, and `Esc` comes back to the list. While you type, `Ctrl+→` and
+`Ctrl+←` go one word on, as in every text field.
 
 Its pages are **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`), for a chat with
 sub-sessions or with other chats in its project folder **Sessions**
@@ -1004,7 +1008,7 @@ you.
 - **Notion: Open the desk**, at the top after the branch and the model, opens
   the project's Notion desk (its task board) in the browser; resting the mouse
   on it shows the whole address. With less room it says only **Notion**. From
-  the keyboard: `F6`, `↑`, `Enter`. It is there when the project's `.claude/notion-desk.json` has
+  the keyboard: `Ctrl+→`, `↑`, `Enter`. It is there when the project's `.claude/notion-desk.json` has
   the address as `board`. A chat in a worktree uses the worktree's own file,
   else the one of the main folder. Only an `https` address of notion.so or
   notion.com is taken, and WinCraft never contacts Notion itself.

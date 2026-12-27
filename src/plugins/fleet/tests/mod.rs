@@ -206,6 +206,7 @@ mod note;
 mod one_line;
 mod one_line_key;
 mod page_numbers;
+mod part_keys;
 pub(in crate::plugins::fleet) mod pictures;
 mod plugin;
 mod projects;

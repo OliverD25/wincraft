@@ -13,8 +13,8 @@
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
-//! shows or hides the right part (`parts`), Ctrl+L switches One line for
-//! each chat. The keys of the tabs are in `tab_keys`.
+//! shows or hides the right part, Ctrl+Right and Ctrl+Left go to it and back
+//! (`parts`), Ctrl+L switches One line for each chat. The keys of the tabs are in `tab_keys`.
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
 //! Enter on one opens a terminal there. On the line of the sub-sessions that
@@ -165,6 +165,29 @@ pub fn page_asked(ui: &Ui, state: &DeckUi, menu_was_open: bool) -> Option<Page> 
         .into_iter()
         .find(|(key, _)| pressed(*key))
         .map(|(_, page)| page)
+}
+
+/// Ctrl+Right (true) or Ctrl+Left (false) this frame, and whether the key was
+/// held down for it: the part of the window that gets the keyboard. None in a
+/// text field, where these keys go one word on.
+pub fn part_asked(ui: &Ui) -> Option<(bool, bool)> {
+    if ui.ctx().text_edit_focused() {
+        return None;
+    }
+    ui.ctx().input(|i| {
+        i.events.iter().find_map(|event| match event {
+            egui::Event::Key {
+                key: key @ (Key::ArrowRight | Key::ArrowLeft),
+                pressed: true,
+                repeat,
+                modifiers,
+                ..
+            } if modifiers.command && !modifiers.shift && !modifiers.alt => {
+                Some((*key == Key::ArrowRight, *repeat))
+            }
+            _ => None,
+        })
+    })
 }
 
 /// Ctrl+L this frame, read the same way: "One line for each chat" on or off.

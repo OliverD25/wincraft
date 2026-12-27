@@ -4,8 +4,9 @@
 //! window is at least 800 points wide, never in mini mode. Its header
 //! button and Ctrl+E switch it; in a narrow window they also make the
 //! window wide enough, and hiding gives the old width back. The picked chat
-//! is at the right, also when a click opened it. F6 takes the keyboard to
-//! the other part, Esc back to the list.
+//! is at the right, also when a click opened it. Ctrl+Right takes the
+//! keyboard to the right part (and shows it first), Ctrl+Left back to the
+//! list; F6 takes it to the other part, Esc back to the list.
 
 use egui::{pos2, CursorIcon, Key, Rect, Response, Sense, Ui, UiBuilder};
 use serde_json::Value;
@@ -286,6 +287,19 @@ fn narrow_again(now: Place, from: Place, to: Place) -> Place {
     }
 }
 
+/// Ctrl+Right or Ctrl+Left: the keyboard goes to that part. The right part
+/// is shown first, and gets the keyboard once it is there.
+fn to_part(ui: &Ui, state: &mut DeckUi, (right, repeat): (bool, bool)) {
+    if state.page.shown {
+        if state.page.focused != right {
+            page::keys::go(ui, state, right);
+        }
+    } else if right && !repeat {
+        state.page.coming = Some(ui.input(|i| i.time));
+        state.tab_keys.wants_right = true;
+    }
+}
+
 /// The keys of one frame: the page's while it has them, else the list's.
 pub(super) fn keys(
     ui: &Ui,
@@ -296,6 +310,13 @@ pub(super) fn keys(
     (now, mini): (u64, bool),
 ) -> Asked {
     if !mini && state.page.walk.typing() {
+        return Asked::default();
+    }
+    if let Some(asked) = keys::part_asked(ui) {
+        if !mini && !keys::busy(ui, state, menu_was_open) {
+            to_part(ui, state, asked);
+        }
+        // Never also what the plain arrow does.
         return Asked::default();
     }
     let page = keys::page_asked(ui, state, menu_was_open);

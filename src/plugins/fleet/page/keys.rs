@@ -1,9 +1,9 @@
-//! The keyboard while the right part has it (F6). Up and Down go through
+//! The keyboard while the right part has it (Ctrl+Right or F6). Up and Down go through
 //! its controls: the branch, the project's Notion desk, Open the chat
-//! (where F6 starts), the tasks and Show all; past the last one Down
+//! (where they start), the tasks and Show all; past the last one Down
 //! scrolls on. Home and End go to the first and the last,
-//! Page Up and Page Down scroll, Enter or Space presses, and Esc comes back
-//! to the list. Left and Right go to the page beside it, and F5 reads the
+//! Page Up and Page Down scroll, Enter or Space presses, and Ctrl+Left or
+//! Esc comes back to the list. Left and Right go to the page beside it, and F5 reads the
 //! task lists again. Ctrl+1 to Ctrl+4 pick a page from anywhere in the
 //! window. Ctrl+W, Ctrl+M and Ctrl+, do what they do in the list. The
 //! pages Tasks, Sessions and Roadmap have keys of their own (`walk::keys`,
