@@ -21,6 +21,7 @@ use super::model::{Archived, Chat, Line, View};
 use super::rows::Look;
 use super::servers::aliases::group_name;
 use super::servers::view::ServerLine;
+use super::servers::Target;
 use super::window::{empty_words, DeckUi, Pick};
 
 pub const TAB: &str = "Waits for you";
@@ -38,8 +39,9 @@ pub struct Waits {
     /// Every line of the Chats tab with nothing folded, for the PC chats
     /// of "Recently handled".
     pub open: Vec<Line>,
-    /// How many server chats wait, as looked at last (`handled_rows::track`).
-    pub servers: usize,
+    /// The server chats that wait, in the tab's order, as looked at last
+    /// (`handled_rows::track`).
+    pub servers: Vec<(String, Target)>,
     /// The PC rows of "Recently handled", and the chats they were made for.
     pub handled: Arc<Vec<Line>>,
     pub handled_for: Vec<String>,
@@ -103,7 +105,7 @@ pub fn tagged(line: ServerLine) -> Option<ServerLine> {
 /// The tab's count: every chat that waits; "Recently handled" is not
 /// counted.
 pub fn count(state: &DeckUi) -> usize {
-    state.waits.lines.len() + state.waits.servers
+    state.waits.lines.len() + state.waits.servers.len()
 }
 
 /// Draws the tab: the chats as the Chats tab draws them, then "Recently

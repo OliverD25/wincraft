@@ -205,6 +205,10 @@ How WinCraft tells each status:
   folded group or under a folded chat, the folded line is selected; it
   does not unfold by itself.
 - `Up` and `Down` move, `Home` and `End` go to the first and the last line.
+- `F8` shows the next session that waits for you, and `Shift+F8` the one
+  before: the chats of **Waits for you**, in that tab's order, round at the
+  ends. It works from every tab and from both parts, and only picks the row.
+  With none waiting a short line says so.
 - `0` to `9` pick the chat that holds that Quick access number: the same
   chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
   does nothing. Forks and chats without a number use the arrows, `Home`,

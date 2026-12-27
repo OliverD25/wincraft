@@ -52,6 +52,7 @@ mod monitor_keys;
 mod monitors;
 mod motion;
 mod news;
+mod next_wait;
 mod no_windows;
 mod note;
 mod notice;

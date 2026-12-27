@@ -20,6 +20,7 @@ use super::keys::{self, Asked};
 use super::maximize;
 use super::model::Line;
 use super::news;
+use super::next_wait;
 use super::page;
 use super::place::{self, Place};
 use super::projects;
@@ -298,6 +299,7 @@ pub(super) fn keys(
     if !mini && state.page.walk.typing() {
         return Asked::default();
     }
+    next_wait::keys(ui, state, menu_was_open, mini);
     let page = keys::page_asked(ui, state, menu_was_open);
     if page.is_some() && !mini && projects::page::is_on(state) {
         // A project has no Stats page and no Tasks page.
