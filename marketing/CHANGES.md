@@ -191,3 +191,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-27 | claude-deck | a maximized window leaves the taskbar free, also with Stay on top | 193e6f1a | open
 - 2026-12-27 | claude-deck | Enter ticks the step you are on, and takes a tick back, as Space does | 42163692 | open
 - 2026-12-27 | claude-deck | F11 covers the taskbar also without Stay on top, and nothing flashes | c03a517e | open
+- 2026-12-27 | claude-deck | Ctrl+Enter on the answer card opens the chat, and the card shows the key | 77e55fb1 | open
