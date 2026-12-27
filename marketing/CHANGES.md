@@ -188,3 +188,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-27 | claude-deck | F8 and Shift+F8 show the next and the previous session that waits for you | 53e5958e | open
 - 2026-12-27 | claude-deck | F11 covers the whole monitor, the taskbar too, and gives the old size back | 713aa707 | open
 - 2026-12-27 | claude-deck | Ctrl+Right goes to the right part and Ctrl+Left back to the list; F6 still works | 3efaa4cc | open
+- 2026-12-27 | claude-deck | a maximized window leaves the taskbar free, also with Stay on top | 193e6f1a | open
