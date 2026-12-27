@@ -49,7 +49,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - [x] 6. Press `F8`.
   **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
 - [ ] 7. Wait for Fleet 0.23.0. Then press `Win+Alt+X`, `F11`, and `F11` again.
-  **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up, and the screen does not go dark. Then Fleet is back at its old size and place.
+  **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up, the screen does not go dark, and no NVIDIA message appears. Then Fleet is back at its old size and place.
 - [ ] 8. In Fleet open this task and press `Enter` on this step.
   **You see:** the step gets its tick, and the frame goes to the next step.
 - [ ] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
@@ -65,7 +65,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **Also new:** the gear menu of Fleet has the rows **Find a session (Ctrl+P)** and **All keys (F1)**.
 - **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
 - **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
-- **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Likely the graphics driver switches the monitor to its mode for full-screen games.
+- **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Proven the same day: Windows takes a window of exactly the monitor's size for a full-screen game. The fix makes Fleet one pixel larger.
 
 </details>
 
