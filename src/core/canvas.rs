@@ -231,15 +231,28 @@ impl Canvas {
         }
     }
 
-    /// A soft shadow below a box, fading out over `blur`.
-    pub fn shadow(&mut self, area: Area, radius: f32, blur: f32, colour: Color32) {
+    /// The soft shadow of `caster`, which falls
+    /// `lower` than the box: full right below it, fading out over `blur`.
+    /// Nothing is drawn under the box itself, which can be see-through.
+    pub fn shadow(
+        &mut self,
+        caster: Area,
+        radius: f32,
+        (lower, blur): (f32, f32),
+        colour: Color32,
+    ) {
+        let area = Area {
+            y: caster.y + lower,
+            ..caster
+        };
         let (left, top, right, bottom) = self.span(area, blur);
         for y in top..bottom {
             for x in left..right {
-                let distance = area.distance(x as f32 + 0.5, y as f32 + 0.5, radius);
-                if distance <= 0.0 {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                if caster.distance(px, py, radius) <= 0.0 {
                     continue;
                 }
+                let distance = area.distance(px, py, radius).max(0.0);
                 let fade = (1.0 - distance / blur.max(1.0)).clamp(0.0, 1.0);
                 self.blend(x, y, colour, fade * fade);
             }
@@ -490,9 +503,10 @@ mod tests {
     #[test]
     fn a_shadow_fades() {
         let mut shadowed = Canvas::new(30, 30);
-        shadowed.shadow(Area::new(10.0, 10.0, 10.0, 10.0), 2.0, 8.0, RED);
+        shadowed.shadow(Area::new(10.0, 10.0, 10.0, 10.0), 2.0, (3.0, 8.0), RED);
         assert!(alpha(shadowed.pixel(9, 15)) > alpha(shadowed.pixel(4, 15)));
         assert_eq!(alpha(shadowed.pixel(15, 15)), 0, "nothing under the box");
+        assert_eq!(alpha(shadowed.pixel(15, 21)), 255, "full right below it");
     }
 
     #[test]

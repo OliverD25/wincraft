@@ -23,11 +23,10 @@ pub fn panel(canvas: &mut Canvas, tokens: &Tokens, scale: f32) -> Area {
     );
     let radius = f32::from(tokens.radius_window) * scale;
     if tokens.shadows {
-        let shadow = Area::new(area.x, area.y + 4.0 * scale, area.w, area.h);
         canvas.shadow(
-            shadow,
+            area,
             radius,
-            margin,
+            (4.0 * scale, margin),
             theme::with_alpha(Color32::BLACK, if tokens.dark { 0.45 } else { 0.18 }),
         );
     }
