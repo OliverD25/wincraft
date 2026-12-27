@@ -39,13 +39,13 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Steps**
 
 - [x] 1. The update ran on 2026-12-27 21:18: one notice, "Updated: Fleet 0.22.0. WinCraft is up to date." (the log).
-- [ ] 2. Press `Win+Alt+X`, then `Ctrl+→`, then `Ctrl+←`.
+- [x] 2. Press `Win+Alt+X`, then `Ctrl+→`, then `Ctrl+←`.
   **You see:** the keyboard goes to the right part of Fleet, then back to the list of chats.
-- [ ] 3. Press `Ctrl+P`, type a few letters of a session's name, press `Enter`.
+- [x] 3. Press `Ctrl+P`, type a few letters of a session's name, press `Enter`.
   **You see:** a box with matching sessions. `Enter` shows the picked session at the right.
-- [ ] 4. Press `Ctrl+P`, then `Enter` with nothing typed.
+- [x] 4. Press `Ctrl+P`, then `Enter` with nothing typed.
   **You see:** the session you looked at before.
-- [ ] 5. Press `F1`, then type "tab".
+- [x] 5. Press `F1`, then type "tab".
   **You see:** the list of all keys, first those for the place where you are. Typing leaves only the keys that match. Press `Esc` until the list is closed.
 - [ ] 6. Press `F8`.
   **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
