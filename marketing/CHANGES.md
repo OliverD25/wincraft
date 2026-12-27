@@ -193,3 +193,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-27 | claude-deck | F11 covers the taskbar also without Stay on top, and nothing flashes | c03a517e | open
 - 2026-12-27 | claude-deck | Ctrl+Enter on the answer card opens the chat, and the card shows the key | 77e55fb1 | open
 - 2026-12-27 | claude-deck | F11 no longer makes the screen dark for a moment | 81504f1f | open
+- 2026-12-27 | claude-deck | Question cards also show while Fleet itself is full screen on the main monitor | 033d1882 | open
