@@ -755,7 +755,7 @@ server. The × closes the card; the mark and the tray count stay.
   bottom left says "1 more chat needs you" or "3 more chats need you"; a
   click there opens WinCraft Chats with the chat that waited longest picked.
 - Each question shows once. No card when the chat's window is in front,
-  while Windows asks for quiet (a full-screen app or game, presentation
+  while Windows asks for quiet (another full-screen app or a game, presentation
   mode, quiet time, or notifications off in Windows settings), or for a
   wait that began before WinCraft started.
 - The card goes when the chat no longer waits or its window comes to the

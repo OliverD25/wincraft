@@ -27,6 +27,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::core::monitors::{self, Rect, Screen};
+use crate::core::notice::quiet;
 use crate::core::window_place;
 
 use super::maximize;
@@ -98,6 +99,7 @@ fn enter(state: &mut DeckUi) {
     put(state.window, cover(at, &screens), level, SWP_FRAMECHANGED);
     bare(state.window);
     shell::mark(state.window, true);
+    quiet::own_full(state.window);
     log::info!("Fleet: full screen");
 }
 
@@ -112,6 +114,7 @@ pub(super) fn leave(state: &mut DeckUi) {
     }
     let back = here(full.back, state.window);
     shell::mark(state.window, false);
+    quiet::own_full(0);
     // The border and the round corners are set again (`reveal`).
     state.border = None;
     let rect = place::rect_now(state.window, back);

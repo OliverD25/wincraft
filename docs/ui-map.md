@@ -462,7 +462,7 @@ Shown by itself (only while **Notify when a chat needs you** is on, Settings →
 - A click on the "more" words: opens WinCraft Chats with the chat that has waited longest of the others picked; the card closes.
 - ×: closes the card; the chat keeps its mark and the tray count.
 - The card stays until it is clicked or closed, until the chat no longer waits, or until the chat's own window comes to the front. While the mouse rests on it, it gets an amber rim and nothing changes under it.
-- No card: when the chat's own window is in front, for a question that already had a card, while Windows asks for quiet (a full-screen app or game, presentation mode, quiet time, or Settings → System → Notifications off), for a wait that began before WinCraft started (or in its first 10 seconds), and while WinCraft Chats reads no chats (its window closed with **Live in the tray (no taskbar button)** off).
+- No card: when the chat's own window is in front, for a question that already had a card, while Windows asks for quiet (another full-screen app or a game, presentation mode, quiet time, or Settings → System → Notifications off), for a wait that began before WinCraft started (or in its first 10 seconds), and while WinCraft Chats reads no chats (its window closed with **Live in the tray (no taskbar button)** off).
 - Keyboard: `Win+Alt+Z` (**WinCraft Chats: Answer on the card**) opens the chat, as **Open** does. Also the palette command and hotkey **WinCraft Chats: Open the chat that needs you** (no keys until you set some, Settings → Hotkeys).
 
 ### The answer card (a held question or approval)
