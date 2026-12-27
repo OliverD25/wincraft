@@ -559,3 +559,8 @@ Version `1798306403-5d81` of the artifact:
 
 Version `1798311635-6255` of the artifact:
 - `Fleet.dc.html`: new part 37g, the large button "‹ All tasks"; the titles of 37e and 37f name the released versions.
+
+## 2026-12-27 (new keys)
+
+Version `1798398771-00ca` of the artifact:
+- `Fleet.dc.html`: new section 38: the quick jump `Ctrl+P`, the list of keys `F1`, `Ctrl` with the arrows, `F8`, `F11`.

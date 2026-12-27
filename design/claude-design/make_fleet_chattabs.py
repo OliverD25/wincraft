@@ -1,4 +1,4 @@
-"""Puts section 37 into Fleet.dc.html: what was built on 2026-12-26.
+"""Puts sections 37 and 38 into Fleet.dc.html: what was built on 2026-12-26 and 27.
 
 The pictures were painted by the app's own tests with invented chats, or are
 parts of the approved drawing design/fleet/chat-tabs/design.png. Run from the
@@ -26,8 +26,8 @@ def side(*parts):
     return '<div class="side" style="margin-bottom:16px">' + "".join(parts) + "</div>"
 
 
-def head(letter, words, first=False):
-    return f'<h3 style="margin-top:{26 if first else 34}px">37{letter}. {words}</h3>'
+def head(letter, words, first=False, part=37):
+    return f'<h3 style="margin-top:{26 if first else 34}px">{part}{letter}. {words}</h3>'
 
 
 def monitor(words, *boxes):
@@ -106,8 +106,32 @@ SECTION = ('<section data-part="built-1226"><h2>37. Tabs for chats, and six smal
            "<p>All of it comes from your words of that day. The pictures are painted by the app with invented chats, or come from the drawing you approved.</p>"
            + TABS + TOP + CARDS + ORDER + FILES + NOTICES + BACK + "</section>")
 
+KEYS = (
+    head("a", "Ctrl+P jumps to any session", True, 38)
+    + "<p>A box at the top middle over the window, 640 px wide, less in a narrow window, with at most 12 rows. Before you type it lists the sessions, last used first; the one before the one you see is marked, so Ctrl+P and Enter go back to it. "
+      "It finds hidden, archived and server chats too; the small grey word at the right says what they are.</p>"
+    + side(cap("Just opened", pic("jump-empty", 1000, "The box with twelve sessions over Fleet")))
+    + side(cap("After typing \"photo\"", pic("jump-typed", 640, "Five sessions that match, the letters in the accent colour")), cap("The same, light", pic("jump-light", 640, "The box in the light theme")))
+    + "<p>Enter shows the session in Fleet. Ctrl+Enter opens it in the Claude app. For a server chat Enter opens a terminal there. Matches whose letters are far apart stand last. The row \"Find a session (Ctrl+P)\" in the quick settings opens the box too.</p>"
+    + head("b", "F1 lists all keys", part=38)
+    + "<p>The keys for the place where you are come first, with \"you are here\". The keys for the tabs, the whole window and any app are open too. Every other page is one line that unfolds. On a tall monitor all of it fits without scrolling.</p>"
+    + side(cap("From the list of chats", pic("keys-folded", 1000, "The list of keys with ten folded pages")))
+    + side(cap("One page unfolded with Enter", pic("keys-unfolded", 640, "The keys of the page Tasks unfolded")), cap("From an open task, light", pic("keys-light", 640, "The list of keys in the light theme")))
+    + "<p>Typing filters the keys, folded ones too. The row \"All keys (F1)\" in the quick settings opens the list as well.</p>"
+    + head("c", "The other new keys", part=38)
+    + '<table class="ixt"><tr><th>Keys</th><th>What happens</th></tr>'
+    + "".join(f"<tr><td style='white-space:nowrap'>{a}</td><td>{b}</td></tr>" for a, b in (
+        ("Ctrl+→, Ctrl+←", "To the right part, and back to the list. F6 still goes to the other part."),
+        ("F8, Shift+F8", "The next session that waits for you, and the one before. With none waiting, \"No session waits for you\" shows at the top right for a moment, in the look of \"Copied\"."),
+        ("F11", "Covers the whole monitor, and back. Square corners, no border and no blue line; the title row stays. The maximize button then says \"Leave full screen (F11)\"."),
+    )) + "</table>")
+
+SECTION += ('<section data-part="built-1227"><h2>38. New keys (built 2026-12-27, Fleet 0.22.0)</h2>'
+            "<p>You asked for a better key than F6, for a quick jump as in VS Code, and for a good use of the F keys. The pictures are painted by the app with invented chats.</p>"
+            + KEYS + "</section>")
+
 if __name__ == "__main__":
     page = PAGE.read_text(encoding="utf8")
-    page = re.sub(r'<section data-part="built-1226">.*?</section>', "", page, flags=re.S)
+    page = re.sub(r'<section data-part="built-122[67]">.*?</section>', "", page, flags=re.S)
     rules = page.rfind("<section", 0, page.index("<h2>Rules"))
     PAGE.write_text(page[:rules] + SECTION + page[rules:], encoding="utf8", newline="\n")
