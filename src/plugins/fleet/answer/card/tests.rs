@@ -139,6 +139,47 @@ fn the_link_shows_its_key_only_with_the_keyboard() {
 }
 
 #[test]
+fn the_keys_line_is_one_row_at_the_normal_size() {
+    let tokens = Tokens::of(ThemeName::ALL[0], true);
+    for held in [
+        question_held(false, 1),
+        question_held(true, 1),
+        approval_held("git status"),
+    ] {
+        let keyed = View {
+            keyboard: true,
+            ..view(&held)
+        };
+        let (_, parts) = render(&keyed, 1.0, Look::default(), &tokens, None);
+        let line = keys_line(&held);
+        assert!(parts.texts.contains(&line), "{:?}", parts.texts);
+    }
+}
+
+#[test]
+fn the_links_frame_ends_where_the_options_and_buttons_end() {
+    let tokens = Tokens::of(ThemeName::ALL[0], true);
+    for (held, under) in [
+        (question_held(false, 1), Press::Option(0)),
+        (approval_held("git status"), Press::Allow),
+    ] {
+        for keyboard in [false, true] {
+            let view = View {
+                keyboard,
+                ..view(&held)
+            };
+            let (_, parts) = render(&view, 1.75, Look::default(), &tokens, None);
+            let link = parts.area(Hit::Press(Press::InApp)).expect("the link");
+            let under = parts.area(Hit::Press(under)).expect("a row or button");
+            assert!(
+                (link.right() - under.right()).abs() < 0.5,
+                "{link:?} {under:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn the_keys_line_fits_two_lines_at_every_size() {
     let tokens = Tokens::of(ThemeName::ALL[0], true);
     for held in [question_held(false, 1), approval_held("git status")] {
@@ -159,7 +200,7 @@ fn the_keys_line_fits_two_lines_at_every_size() {
                 let ends = lines.filter(|line| line.contains("Esc") || line.ends_with("back"));
                 assert!(ends.count() >= 1, "{width} {text}: {:?}", parts.texts);
                 assert!(
-                    parts.texts.iter().any(|line| line.contains("Ctrl+Enter")),
+                    parts.texts.iter().any(|line| line == IN_APP_KEY),
                     "{width} {text}"
                 );
             }

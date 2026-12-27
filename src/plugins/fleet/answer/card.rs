@@ -162,15 +162,16 @@ fn keys_lines(held: &Held) -> [String; 3] {
             let pick = if multi { "tick" } else { "pick" };
             let own = count + 1;
             [
-                format!("Keys: 1-{count} {pick}, {own} your own words, Tab moves, Enter sends, {IN_APP_KEY} opens the chat, Esc gives the keyboard back"),
-                format!("1-{count} {pick}, {own} own words, Tab moves, Enter sends, {IN_APP_KEY} opens the chat, Esc leaves"),
-                format!("1-{count} {pick}, Enter sends, {IN_APP_KEY} chat, Esc back"),
+                format!("Keys: 1-{count} {pick}, {own} your own words, Tab moves, Enter sends, Esc gives the keyboard back"),
+                format!("1-{count} {pick}, {own} own words, Tab moves, Enter sends, Esc leaves"),
+                format!("1-{count} {pick}, Enter sends, Esc back"),
             ]
         }
         Asked::Approval(_) => [
-            format!("Keys: 1 Allow once, 2 Deny, Tab moves, Enter presses, {IN_APP_KEY} opens the chat, Esc gives the keyboard back"),
-            format!("1 Allow once, 2 Deny, Enter presses, {IN_APP_KEY} opens the chat, Esc leaves"),
-            format!("1 Allow, 2 Deny, {IN_APP_KEY} chat, Esc back"),
+            "Keys: 1 Allow once, 2 Deny, Tab moves, Enter presses, Esc gives the keyboard back"
+                .to_string(),
+            "1 Allow once, 2 Deny, Tab moves, Enter presses, Esc leaves".to_string(),
+            "1 Allow, 2 Deny, Esc back".to_string(),
         ],
     }
 }
@@ -482,10 +483,15 @@ fn footer(pen: &mut Pen, view: &View) {
     if view.keyboard {
         let room = (pen.right - pen.left).round() as i32;
         let [full, shorter, shortest] = keys_lines(view.held);
-        let fits = |line: &String| wrap(pen.fonts, line, SMALL, room, 3).len() <= 2;
+        // Two rows at most, and no word alone on the second.
+        let fits = |line: &String| {
+            let rows = wrap(pen.fonts, line, SMALL, room, 3);
+            rows.len() == 1 || rows.len() == 2 && rows[1].contains(' ')
+        };
         let line = [full, shorter].into_iter().find(fits).unwrap_or(shortest);
         pen.para(&line, SMALL, tokens.text_secondary, 2);
-        pen.y += pen.px(4.0);
+        // Room for the link's focus frame under the line.
+        pen.y += pen.px(8.0);
     } else if !view.keys.is_empty() {
         pen.para(&take_line(view.keys), SMALL, tokens.text_secondary, 1);
         pen.y += pen.px(4.0);
@@ -503,8 +509,11 @@ fn footer(pen: &mut Pen, view: &View) {
             0.0
         };
         let width = w as f32 + key_w;
+        // The focus frame's padding: inside the card's right edge, so the
+        // frame ends where the options and buttons do.
+        let pad = pen.px(4.0);
         // A narrow card with large text: the link goes under the countdown.
-        let taken = pen.fonts.measure(&line, SMALL).0 as f32 + pen.px(12.0);
+        let taken = pen.fonts.measure(&line, SMALL).0 as f32 + pen.px(12.0) + pad;
         if taken + width > pen.right - pen.left {
             pen.y += pen.line(SMALL) + pen.px(6.0);
         }
@@ -515,18 +524,13 @@ fn footer(pen: &mut Pen, view: &View) {
         } else {
             tokens.accent
         };
-        let x = pen.right - width;
+        let x = pen.right - pad - width;
         pen.text(&link, SMALL, colour, x, y);
         if view.keyboard {
             let at = x + w as f32 + pen.px(8.0);
             pen.text(IN_APP_KEY, SMALL, tokens.text_secondary, at, y);
         }
-        let area = Area::new(
-            x - pen.px(4.0),
-            y - pen.px(4.0),
-            width + pen.px(8.0),
-            h as f32 + pen.px(8.0),
-        );
+        let area = Area::new(x - pad, y - pad, width + 2.0 * pad, h as f32 + 2.0 * pad);
         if view.keyboard && view.held.focus() == Focus::InApp {
             pen.canvas.outline(
                 area,
