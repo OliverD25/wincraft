@@ -3,9 +3,11 @@
 //! (`place`) holds the same size with the mark "maximized", so it comes
 //! back this way after a restart. Mini mode is never maximized.
 
-use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    IsZoomed, ShowWindow, SHOW_WINDOW_CMD, SW_MAXIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWMAXIMIZED,
+    GetWindowLongPtrW, IsZoomed, SetWindowLongPtrW, SetWindowPlacement, ShowWindow, GWL_EXSTYLE,
+    GWL_STYLE, SHOW_WINDOW_CMD, SW_MAXIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWMAXIMIZED,
+    WINDOWPLACEMENT, WS_EX_TOOLWINDOW, WS_MAXIMIZE,
 };
 
 use crate::core::monitors::{self, Rect, Screen};
@@ -48,6 +50,48 @@ pub(super) fn restore(window: isize) {
     if is(window) {
         unsafe { ShowWindow(window as HWND, SW_RESTORE) };
     }
+}
+
+/// The window is no longer maximized and keeps its size, so that the next
+/// size comes in one step. `SW_RESTORE` shows the small one on the way.
+pub(super) fn forget(window: isize) {
+    let handle = window as HWND;
+    unsafe {
+        let style = GetWindowLongPtrW(handle, GWL_STYLE);
+        SetWindowLongPtrW(handle, GWL_STYLE, style & !(WS_MAXIMIZE as isize));
+    }
+}
+
+/// Maximized again in one step, with `own` as the size it gets back later.
+/// `ShowWindow` would need that size on screen first.
+pub(super) fn from_full(window: isize, own: Rect) {
+    let handle = window as HWND;
+    let [mut left, mut top, mut right, mut bottom] = own;
+    let tool = unsafe { GetWindowLongPtrW(handle, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW != 0;
+    let screens = monitors::screens();
+    if let (false, Some(at)) = (tool, monitors::screen_of(handle, &screens)) {
+        // For a window with a taskbar button Windows counts this from the
+        // work area.
+        let (dx, dy) = (
+            screens[at].work[0] - screens[at].rect[0],
+            screens[at].work[1] - screens[at].rect[1],
+        );
+        (left, right) = (left - dx, right - dx);
+        (top, bottom) = (top - dy, bottom - dy);
+    }
+    let mut placement: WINDOWPLACEMENT = unsafe { std::mem::zeroed() };
+    placement.length = std::mem::size_of::<WINDOWPLACEMENT>() as u32;
+    placement.showCmd = SW_SHOWMAXIMIZED as u32;
+    // Windows' own place for it; zero would be kept as one of ours.
+    placement.ptMaxPosition = POINT { x: -1, y: -1 };
+    placement.ptMinPosition = POINT { x: -1, y: -1 };
+    placement.rcNormalPosition = RECT {
+        left,
+        top,
+        right,
+        bottom,
+    };
+    unsafe { SetWindowPlacement(handle, &placement) };
 }
 
 /// How the window comes on screen: as it was left.

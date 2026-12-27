@@ -441,7 +441,7 @@ impl PluginWindow for DeckWindow {
             keep_min_size(ui.ctx(), &mut state, settings.mini);
             switch_mode(ui.ctx(), &mut state, settings.mini, &lines);
             super::monitors::frame(ui.ctx(), &mut state);
-            super::full_screen::frame(&mut state);
+            super::full_screen::frame(&mut state, on_top);
             super::looked::frame(&mut state, &to_host);
             let clock = mark_clock(&state, settings.animate);
             let shares = Arc::clone(&state.stats.rows);
