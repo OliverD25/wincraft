@@ -10,8 +10,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [134](#t134) | Update Fleet, then try the session switcher and `Ctrl+Enter` on the card | test | about 5 min |
-| [133](#t133) | After that update: `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
+| [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | test | about 5 min |
+| [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
@@ -31,8 +31,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Ready to test. Checked 2026-12-28: Fleet 0.23.0 is public, with no dark screen at `F11`. This PC has Fleet 0.22.1; step 1 of task 134 updates it.
-- **You do:** after the update to Fleet 0.23.0, try `F11` again and the key `Enter` on a step.
+- **State:** Ready to test. Checked 2026-12-28: Fleet 0.23.0 runs on this PC, with no dark screen at `F11`.
+- **You do:** try `F11` again and the key `Enter` on a step.
 - **Next:** step 7
 - **Kind:** test · **Added:** 2026-12-27 (PC)
 
@@ -73,15 +73,14 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t134"></a>
 ### 134. Try the session switcher and the new key on the card (about 5 minutes)
 
-- **State:** Ready to test. Checked 2026-12-28: Fleet 0.23.0 is public; this PC has Fleet 0.22.1. WinCraft 0.39.0 is the newest. `Alt` with the key above `Tab` is free.
+- **State:** Ready to test. Checked 2026-12-28: Fleet 0.23.0 runs on this PC.
 - **You do:** set one key, then switch between sessions with it.
-- **Next:** step 1
+- **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-27 (PC)
 
 **Steps**
 
-- [ ] 1. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`.
-  **You see:** the notice "Updated: Fleet 0.23.0. WinCraft is up to date."
+- [x] 1. The update to Fleet 0.23.0 ran on 2026-12-28 at about 15:24 (checked: the installed file is the public one).
 - [ ] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**, then **Hotkeys** in the left list.
   **You see:** a row **Switch between sessions** with no key.
 - [ ] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
