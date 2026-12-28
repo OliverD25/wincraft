@@ -86,7 +86,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   **You see:** a row **Switch between sessions** with no key.
 - [ ] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
   **You see:** the row shows the new key.
-- [ ] 4. Open two or three chats in the Claude app, one after the other. Wait half a minute.
+- [ ] 4. Open two or three chats in the Claude app, one after the other, about 10 seconds in each.
 - [ ] 5. Hold `Alt`, tap the key above `Tab` once, quickly, and let go of `Alt`.
   **You see:** the chat you were in before opens in the Claude app. No list flashes up.
 - [ ] 6. Hold `Alt` and tap the same key twice. Look at the list, then let go of `Alt`.
@@ -106,7 +106,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **Why:** you asked for a key that goes through Fleet's sessions as `Alt+Tab` goes through windows, and for a way from the card to the chat with the keyboard.
 - **Not proven before:** opening a session by letting go of the key. On the test copy of 2026-12-27 the log shows no chosen session. So steps 5 and 6 matter most.
-- **Good to know:** a chat that you open inside the Claude app counts after some seconds, because the app writes it down late. `Shift` goes back up in the list.
+- **Good to know:** a chat that you open inside the Claude app counts after 2 to 6 seconds (measured 2026-12-28), because the app writes it down late. `Shift` goes back up in the list.
 
 </details>
 
