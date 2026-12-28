@@ -7,9 +7,9 @@ word. No end date: the plan is active until its points are met. -->
 
 > **🟡 Active** · **6 of 7 tasks done** · `█████████░` 86%
 > **Goal:** Fleet answers at once, also with 200 chats, and a test before each release keeps it so.
-> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Fleet 0.20.1 also shows its list at once when it opens right after a start: that took up to 0.93 seconds, and the limit is 0.2. The day on 0.21.0 failed too: 246 to 334 MB in 22 hours, flat while nobody used Fleet, in steps of 15 to 30 MB when they did. The fifth cause: the picture of drawn letters doubled, and the graphics driver kept each copy. That is fixed for 0.22.0. Left: only a new day on 0.22.0 (Q22).
-> **Blocked by:** the new day on Fleet 0.22.0, which the user's PC runs since 2026-12-27 21:18
-> Made 2026-12-24 in a Q&A with the user · updated 2026-12-27 · [roadmap](../roadmap.md)
+> **Now:** the first day of memory (Fleet 0.18.2) failed: it grew from 261 to 369 MB in 22 hours. Three causes were fixed in Fleet 0.19.0, but its day failed too: 251 to 279 MB in 3 hours. The fourth cause: Windows kept 13 handles for each chat, link or file that Fleet opened. That is fixed in 0.20.0. Fleet 0.20.1 also shows its list at once when it opens right after a start: that took up to 0.93 seconds, and the limit is 0.2. The day on 0.21.0 failed too: 246 to 334 MB in 22 hours, flat while nobody used Fleet, in steps of 15 to 30 MB when they did. The fifth cause: the picture of drawn letters doubled, and the graphics driver kept each copy. That is fixed in 0.22.0. Fleet 0.22.1 grew less, 218 to 262 MB in 16 hours. The sixth cause: the colour icons took about 150 MB through the graphics card. That is fixed in 0.23.0, which starts at 181 MB. Its first 7 hours: 181 to 200 MB, almost level for the last 4, but Fleet was hardly used in them. Left: a whole day of real use on 0.23.0 (Q22).
+> **Blocked by:** the day on Fleet 0.23.0, which the user's PC runs since 2026-12-28 15:24; read on 2026-12-29 in the evening
+> Made 2026-12-24 in a Q&A with the user · updated 2026-12-28 · [roadmap](../roadmap.md)
 
 Marks: ✅ done · 🟡 in progress · ⬜ not started · ⛔ waits · ✖ dropped.
 
