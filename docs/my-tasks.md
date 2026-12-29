@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the right-click on a file again (Part F, steps 12-16) | test | about 4 min |
 
 ## Waiting
@@ -142,40 +141,6 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
-
-</details>
-
-<a id="t125"></a>
-### 125. Try Update all, then clear a picked option (about 4 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: **Update all** brought Fleet 0.25.1 and WinCraft 0.42.0 at 23:26 (WinCraft's log).
-- **You do:** say if you saw the update notice, then clear a picked option in Fleet.
-- **Next:** step 6
-- **Kind:** test · **Added:** 2026-12-24 (PC)
-
-**Steps**
-
-- [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
-- [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
-- [x] 5. The update ran on 2026-12-26 18:25: one step brought WinCraft 0.37.0 and Fleet 0.20.0 (both logs).
-- [ ] 6. Nothing to run: you ran **Update all** on 2026-12-29 at 23:26, and it worked. Did you see one notice, "Updated: WinCraft 0.42.0, Fleet 0.25.1"? If yes, tick this step. If no, tell this chat.
-- [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
-- [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
-
-**Options**
-
-- **Option A.** Only for practice in steps 7 and 8.
-- **Option B.** Only for practice.
-
-**Report:** tell this chat "125 done", or which step looked wrong.
-
-**Done when:** all 8 steps look right.
-
-<details><summary>Background</summary>
-
-- **Changed 2026-12-29:** step 6 asked for one more **Update all**. You ran it yourself at 23:26 and it updated both apps in one step, so only the notice is left to confirm.
-- **Changed 2026-12-26:** step 5 was split in two, because WinCraft 0.37.0 came out.
-- **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
 
 </details>
 

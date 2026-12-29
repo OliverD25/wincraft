@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 125. Try Update all, then clear a picked option (added 2026-12-24, done 2026-12-30): works, on the user's word; Update all brought Fleet 0.25.1 and WinCraft 0.42.0 in one step on 2026-12-29 at 23:26 (the log).
 - 128. Connect Claude to Fleet itself, with one click (added 2026-12-25, done 2026-12-30): moved at 01:31; all eight hook lines in Claude's settings start fleet.exe, none starts WinCraft. A card through the new connection was not seen yet.
 - 130. See the palette open on the main monitor (added 2026-12-26, done 2026-12-30): works, on the user's word.
 - 133. Try the five new keys of Fleet (added 2026-12-27, done 2026-12-30): works on Fleet 0.25.1, on the user's word; one fault left in step 7: what is around Fleet flashes for a moment when `F11` ends full screen. Sent to the coding session; a new short task follows when the fix is out.
