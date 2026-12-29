@@ -16,7 +16,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
-| [136](#t136) | Report the false alarm on Fleet to Microsoft | click | about 5 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
 ## Waiting
@@ -208,55 +207,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   One connection still serves both apps after this.
 - **Changed 2026-12-26:** Fleet 0.19.0 does it with one click; before, it was Disconnect and then Connect.
 - **Agent can check:** the hook lines in the user's Claude settings.json.
-
-</details>
-
-<a id="t136"></a>
-### 136. Report the false alarm on Fleet to Microsoft (about 5 minutes)
-
-- **State:** Ready. Checked 2026-12-29: Defender's record and the public file of Fleet 0.23.0.
-- **You do:** one report to Microsoft.
-- **Next:** step 1
-- **Kind:** click · **Added:** 2026-12-29 (PC)
-
-**Steps**
-
-- [ ] 1. In Chrome open https://github.com/OliverD25/fleet/releases/tag/v0.23.0 and find
-  **Assets**. Right-click `fleet.exe` there and click **Save link as…**. Paste this into the
-  field **File name** and click **Save**: `%LOCALAPPDATA%\Programs\Fleet\fleet-0.23.0.exe`
-  **You see:** the download ends, about 20 MB. If Chrome or Defender blocks it, stop and tell this chat.
-- [ ] 2. Open https://www.microsoft.com/en-us/wdsi/filesubmission and choose
-  **Software developer** (not **Home customer**: you make the app). Sign in if the page asks.
-  **You see:** a form.
-- [ ] 3. Fill the form. Every field with a star needs an answer:
-  - the security product: the entry for Microsoft Defender Antivirus;
-  - Company Name: your own name is fine;
-  - the file: paste `%LOCALAPPDATA%\Programs\Fleet\fleet-0.23.0.exe` into the field **File name**;
-  - "What do you believe this file is?": **Incorrectly detected as malware/malicious**;
-  - Detection name: `Trojan:Win32/Bearfoos.B!ml`;
-  - Definition version: `1.469.20.0`;
-  - Additional information: the text below.
-- [ ] 4. Do the picture check on the page and send the form. **You see:** a page with a
-  submission number.
-
-```text
-False positive: Trojan:Win32/Bearfoos.B!ml on fleet.exe 0.23.0.
-Fleet is a free Windows app that shows the chats of coding agents on this PC.
-The app uses hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
-The file is the public release v0.23.0: https://github.com/OliverD25/fleet/releases/tag/v0.23.0
-SHA-256: 2aa5c329870761cea94dd831873ba95b528eadd41bb67a69bc2440edce6f8e9a
-Detected 2026-12-29 with security intelligence 1.469.20.0, engine 1.1.26110.12.
-```
-
-**Report:** tell this chat "136 done" and the submission number.
-
-**Done when:** the report is sent.
-
-<details><summary>Background</summary>
-
-- **Why:** Defender's machine-learning check took Fleet 0.23.0 for malware on 2026-12-29 at 18:46. A report can stop the false alarm for everybody, not only on this PC.
-- **Do not start the downloaded file.** It is only for the report. The agent deletes it after "136 done".
-- **Why this folder:** Defender removes 0.23.0 from other folders (again on 2026-12-29 at 19:17). You told it to leave this folder alone.
 
 </details>
 
