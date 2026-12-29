@@ -205,3 +205,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-29 | agent-door | Agents can read what the chat list shows: the chats, what waits for you, tokens and costs, servers, news and the roadmap of a project: `wincraft chats list`, and the same in Fleet | e5d5fd67 | open
 - 2026-12-29 | core | Settings, Bookmarks: the boxes Phrase and Place line up | ea751960 | open
 - 2026-12-29 | claude-deck | Fleet's memory no longer grows each time you hide its window and show it again | 73bb9716 | open
+- 2026-12-29 | core | Start with Windows works again after Windows Defender removed the app and gave it back | b3a23c21 | open
