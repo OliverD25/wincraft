@@ -11,7 +11,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
-| [133](#t133) | `Enter` on a step (steps 8 and 9); `F11` waits for a fix | test | about 1 min |
 | [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
@@ -24,49 +23,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
-
-<a id="t133"></a>
-### 133. Try the five new keys of Fleet (about 5 minutes)
-
-- **State:** Partly ready: steps 8-9. Checked 2026-12-30: step 7 waits for a fix, because the background flashes when full screen ends (Fleet 0.25.1).
-- **You do:** try the key `Enter` on a step.
-- **Next:** step 8
-- **Kind:** test · **Added:** 2026-12-27 (PC)
-
-**Steps**
-
-- [x] 1. The update ran on 2026-12-27 21:18: one notice, "Updated: Fleet 0.22.0. WinCraft is up to date." (the log).
-- [x] 2. Press `Win+Alt+X`, then `Ctrl+→`, then `Ctrl+←`.
-  **You see:** the keyboard goes to the right part of Fleet, then back to the list of chats.
-- [x] 3. Press `Ctrl+P`, type a few letters of a session's name, press `Enter`.
-  **You see:** a box with matching sessions. `Enter` shows the picked session at the right.
-- [x] 4. Press `Ctrl+P`, then `Enter` with nothing typed.
-  **You see:** the session you looked at before.
-- [x] 5. Press `F1`, then type "tab".
-  **You see:** the list of all keys, first those for the place where you are. Typing leaves only the keys that match. Press `Esc` until the list is closed.
-- [x] 6. Press `F8`.
-  **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
-- [x] 7. Press `Win+Alt+X`, `F11`, and `F11` again.
-  **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up, the screen does not go dark, and no NVIDIA message appears. Then Fleet is back at its old size and place.
-- [x] 8. In Fleet open this task and press `Enter` on this step.
-  **You see:** the step gets its tick, and the frame goes to the next step.
-- [x] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
-  **You see:** the first press takes the tick back, the second one sets it again.
-
-**Report:** "133 done", or which step looked wrong.
-
-**Done when:** all 9 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you asked for a better key than `F6`, for a quick jump as in VS Code, and for a good use of the F keys.
-- **Also new:** the gear menu of Fleet has the rows **Find a session (Ctrl+P)** and **All keys (F1)**.
-- **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
-- **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
-- **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Proven the same day: Windows takes a window of exactly the monitor's size for a full-screen game. The fix makes Fleet one pixel larger.
-- **Step 7 on Fleet 0.25.1** (2026-12-30): full screen works, but what is around Fleet (the desktop or the app behind it) flashes for a moment on the way back. Sent to the coding session; the step stays open until the fix is out.
-
-</details>
 
 <a id="t131"></a>
 ### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
