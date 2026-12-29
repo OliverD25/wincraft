@@ -1,10 +1,12 @@
 //! Tells a listener at once when another window comes to the front, so a
 //! window that follows the front one (Fleet's list) repaints then
 //! instead of on its next timed frame. A WinEvent hook for
-//! `EVENT_SYSTEM_FOREGROUND` runs on a thread of its own, which exists only
-//! while someone listens. It only reads; it never changes a window.
+//! `EVENT_SYSTEM_FOREGROUND` runs on a thread of its own, only while someone
+//! listens. It is a thread of the pool: Fleet listens while its window shows,
+//! and a new thread for each time would cost memory for good
+//! (`deck_engine::workers`). It only reads; it never changes a window.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{mpsc, Arc, Mutex, PoisonError};
 
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
@@ -18,7 +20,8 @@ type Wake = Arc<dyn Fn() + Send + Sync>;
 
 struct Running {
     thread_id: u32,
-    thread: std::thread::JoinHandle<()>,
+    /// Hears nothing until the hook is out, then that nobody sends.
+    out: mpsc::Receiver<()>,
 }
 
 static LISTENERS: Mutex<Vec<(&'static str, Wake)>> = Mutex::new(Vec::new());
@@ -65,20 +68,24 @@ fn start() {
     if slot.is_some() || cfg!(test) {
         return;
     }
-    let (ready, answer) = std::sync::mpsc::channel();
-    let thread = std::thread::Builder::new()
-        .name("front watch".to_string())
-        .spawn(move || run(ready));
-    let Ok(thread) = thread else {
-        log::warn!("front watch: no thread");
-        return;
-    };
-    match answer.recv() {
-        Ok(thread_id) => *slot = Some(Running { thread_id, thread }),
-        Err(_) => {
-            let _ = thread.join();
-        }
+    *slot = begin();
+}
+
+/// Puts the hook in, on a thread of the pool.
+fn begin() -> Option<Running> {
+    let (ready, answer) = mpsc::channel();
+    let (running, out) = mpsc::channel::<()>();
+    let started = deck_engine::workers::run(move || {
+        // Dropped when the hook is out, also after a panic.
+        let _running = running;
+        run(ready);
+    });
+    if let Err(err) = started {
+        log::warn!("front watch: no thread: {err}");
+        return None;
     }
+    let thread_id = answer.recv().ok()?;
+    Some(Running { thread_id, out })
 }
 
 fn end() {
@@ -87,12 +94,19 @@ fn end() {
         .unwrap_or_else(PoisonError::into_inner)
         .take();
     if let Some(running) = running {
-        unsafe { PostThreadMessageW(running.thread_id, WM_QUIT, 0, 0) };
-        let _ = running.thread.join();
+        running.stop();
     }
 }
 
-fn run(ready: std::sync::mpsc::Sender<u32>) {
+impl Running {
+    /// Returns once the hook is out.
+    fn stop(self) {
+        unsafe { PostThreadMessageW(self.thread_id, WM_QUIT, 0, 0) };
+        let _ = self.out.recv();
+    }
+}
+
+fn run(ready: mpsc::Sender<u32>) {
     let mut msg: MSG = unsafe { std::mem::zeroed() };
     // Makes the thread's message queue, so `end` can always reach it.
     unsafe { PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE) };
@@ -145,7 +159,27 @@ fn wake_all() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    #[test]
+    fn a_watch_that_comes_and_goes_starts_no_new_threads() {
+        let mut threads = BTreeSet::new();
+        for _ in 0..30 {
+            let running = begin().expect("a watch");
+            threads.insert(running.thread_id);
+            running.stop();
+            // The thread is back in the pool a moment after its hook is out.
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        // Other tests use the pool at the same time.
+        assert!(
+            threads.len() < 15,
+            "{} threads for 30 watches",
+            threads.len()
+        );
+    }
 
     #[test]
     fn a_listener_is_woken_until_it_stops() {

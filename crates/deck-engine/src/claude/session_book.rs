@@ -1,7 +1,9 @@
 //! Reads one session for the page about it: its transcript and its
 //! subagents'. A thread of its own does it, only while someone looks, and
 //! it reads only what was added since the last time. The page gets the
-//! newest result and never waits.
+//! newest result and never waits. The thread is one of the pool, as the page
+//! comes and goes with the window, and each new thread would cost memory for
+//! good (`crate::workers`).
 //!
 //! What was read is kept in a file next to the counted tokens (`kept`), so
 //! a transcript of hundreds of megabytes is read whole only once.
@@ -73,6 +75,23 @@ impl Shared {
     }
 }
 
+/// The thread has a low priority until this is dropped, also after a panic:
+/// the pool gives it other work then.
+struct Calm(Arc<dyn Host>);
+
+impl Calm {
+    fn begin(host: Arc<dyn Host>) -> Calm {
+        host.calm();
+        Calm(host)
+    }
+}
+
+impl Drop for Calm {
+    fn drop(&mut self) {
+        self.0.calm_over();
+    }
+}
+
 /// Reads the sessions on its own thread until dropped.
 pub struct Sessions {
     shared: Arc<Shared>,
@@ -89,23 +108,21 @@ impl Sessions {
     ) -> Sessions {
         let shared = Arc::new(Shared::default());
         let worker = Arc::clone(&shared);
-        let spawned = std::thread::Builder::new()
-            .name("deck-session".into())
-            .spawn(move || {
-                host.calm();
-                let mut reader = Reader {
-                    book: Book::load(&book_file),
-                    projects,
-                    book_file,
-                    session_of,
-                    host,
-                    folders: HashMap::new(),
-                    counted: HashSet::new(),
-                    unsaved: false,
-                    saved_at: None,
-                };
-                run(&worker, &mut reader);
-            });
+        let spawned = crate::workers::run(move || {
+            let _calm = Calm::begin(Arc::clone(&host));
+            let mut reader = Reader {
+                book: Book::load(&book_file),
+                projects,
+                book_file,
+                session_of,
+                host,
+                folders: HashMap::new(),
+                counted: HashSet::new(),
+                unsaved: false,
+                saved_at: None,
+            };
+            run(&worker, &mut reader);
+        });
         if let Err(err) = spawned {
             log::warn!("Fleet: could not start reading sessions: {err}");
         }

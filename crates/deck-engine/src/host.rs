@@ -35,6 +35,9 @@ pub trait Host: Send + Sync {
     /// background and must not slow the PC.
     fn calm(&self) {}
 
+    /// Ends `calm`, on a thread that does other work after this.
+    fn calm_over(&self) {}
+
     /// A variable of this process's environment.
     fn variable(&self, _name: &str) -> Option<String> {
         None
@@ -93,6 +96,8 @@ pub(crate) mod fake {
         pub parents: Mutex<Vec<(Process, &'static str, &'static str)>>,
         /// The other processes that run, with their path and command line.
         pub others: Mutex<Vec<(Seen, &'static str, &'static str)>>,
+        /// The threads that are calm now.
+        pub calm: Mutex<Vec<std::thread::ThreadId>>,
     }
 
     impl Fake {
@@ -102,6 +107,15 @@ pub(crate) mod fake {
     }
 
     impl Host for Fake {
+        fn calm(&self) {
+            self.calm.lock().unwrap().push(std::thread::current().id());
+        }
+
+        fn calm_over(&self) {
+            let own = std::thread::current().id();
+            self.calm.lock().unwrap().retain(|thread| *thread != own);
+        }
+
         fn now_ms(&self) -> u64 {
             match *self.now.lock().unwrap() {
                 0 => crate::time::now_ms(),

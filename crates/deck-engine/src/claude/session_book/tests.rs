@@ -314,6 +314,43 @@ fn the_thread_answers_a_look_and_ends_when_the_book_is_dropped() {
 }
 
 #[test]
+fn a_page_that_comes_and_goes_starts_no_new_threads_and_leaves_none_calm() {
+    let home = Home::new("again");
+    let host = Arc::new(Fake::default());
+    let threads = Arc::new(Mutex::new(HashSet::new()));
+    let until = Instant::now() + Duration::from_secs(20);
+    for _ in 0..30 {
+        let (send, asked) = std::sync::mpsc::channel();
+        let (seen, calm) = (Arc::clone(&threads), Arc::clone(&host));
+        let book = Sessions::start(
+            home.0.join("projects"),
+            home.0.join("book.json"),
+            Box::new(move |_| {
+                let own = std::thread::current().id();
+                assert!(calm.calm.lock().unwrap().contains(&own));
+                seen.lock().unwrap().insert(own);
+                let _ = send.send(());
+                None
+            }),
+            Arc::clone(&host) as Arc<dyn Host>,
+        );
+        book.look(CHAT);
+        asked.recv_timeout(Duration::from_secs(20)).unwrap();
+        drop(book);
+        while Arc::strong_count(&host) > 1 {
+            assert!(Instant::now() < until, "the thread goes on");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert!(host.calm.lock().unwrap().is_empty());
+        // The thread is back in the pool a moment after its last work.
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    // Other tests use the pool at the same time.
+    let count = threads.lock().unwrap().len();
+    assert!(count < 15, "{count} threads for 30 pages");
+}
+
+#[test]
 fn the_book_keeps_only_the_sessions_looked_at_last() {
     let mut book = Book::default();
     for at in 0..40u64 {

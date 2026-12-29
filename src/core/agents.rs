@@ -14,6 +14,9 @@ use deck_engine::engine::Engine;
 use deck_engine::host::Host;
 use deck_engine::terminal::{self, Console, Process, Program, Seen};
 use deck_engine::time::Slot;
+use windows_sys::Win32::System::Threading::{
+    GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN, THREAD_MODE_BACKGROUND_END,
+};
 
 use crate::core::{
     claude_app, claude_hook, claude_usage, codex_hook, config, processes, terminal_window,
@@ -224,12 +227,11 @@ impl Host for Pc {
     /// Lowers the thread's CPU and disk priority, so the first pass over
     /// the transcripts does not slow the PC.
     fn calm(&self) {
-        use windows_sys::Win32::System::Threading::{
-            GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN,
-        };
-        unsafe {
-            SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
-        }
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN) };
+    }
+
+    fn calm_over(&self) {
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END) };
     }
 
     /// Tests see none, so they do the same in a terminal of an agent as
