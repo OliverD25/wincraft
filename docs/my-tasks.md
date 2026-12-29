@@ -50,7 +50,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up, the screen does not go dark, and no NVIDIA message appears. Then Fleet is back at its old size and place.
 - [x] 8. In Fleet open this task and press `Enter` on this step.
   **You see:** the step gets its tick, and the frame goes to the next step.
-- [ ] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
+- [x] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
   **You see:** the first press takes the tick back, the second one sets it again.
 
 **Report:** "133 done", or which step looked wrong.
@@ -64,7 +64,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
 - **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
 - **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Proven the same day: Windows takes a window of exactly the monitor's size for a full-screen game. The fix makes Fleet one pixel larger.
-- **Step 7 on Fleet 0.25.1** (2026-12-30): full screen works, but the background flashes for a moment on the way back. Sent to the coding session; the step stays open until the fix is out.
+- **Step 7 on Fleet 0.25.1** (2026-12-30): full screen works, but what is around Fleet (the desktop or the app behind it) flashes for a moment on the way back. Sent to the coding session; the step stays open until the fix is out.
 
 </details>
 
