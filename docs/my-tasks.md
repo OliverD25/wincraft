@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [135](#t135) | Tell Defender to leave Fleet and WinCraft alone | click | about 2 min |
 | [127](#t127) | Report the false alarm on WinCraft to Microsoft (steps 5 to 8) | click | about 5 min |
 | [136](#t136) | Report the false alarm on Fleet to Microsoft | click | about 5 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
@@ -210,37 +209,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   One connection still serves both apps after this.
 - **Changed 2026-12-26:** Fleet 0.19.0 does it with one click; before, it was Disconnect and then Connect.
 - **Agent can check:** the hook lines in the user's Claude settings.json.
-
-</details>
-
-<a id="t135"></a>
-### 135. Tell Defender to leave Fleet and WinCraft alone (about 2 minutes)
-
-- **State:** Ready. Checked 2026-12-29: Defender removed Fleet 0.23.0 at 18:46.
-- **You do:** add two folders to Defender's exclusions (the list of places it does not check).
-- **Next:** step 1
-- **Kind:** click · **Added:** 2026-12-29 (PC)
-
-**What it exposes:** Defender no longer checks files in these two folders. A harmful program
-that puts a file there would not be found. Everything else on the PC stays checked.
-You can remove both entries on the same page at any time.
-
-**Steps**
-
-- [ ] 1. Press the Windows key, type "Windows Security", press `Enter`. **You see:** the window **Windows Security**.
-- [ ] 2. Click **Virus & threat protection**. Under **Virus & threat protection settings** click **Manage settings**.
-- [ ] 3. Scroll down to **Exclusions** and click **Add or remove exclusions**. Windows asks for permission: click **Yes**. **You see:** the page **Exclusions**.
-- [ ] 4. Click **Add an exclusion**, then **Folder**. Paste this into the field **Folder** and click **Select Folder**: `%LOCALAPPDATA%\Programs\Fleet`
-- [ ] 5. The same once more with `%LOCALAPPDATA%\Programs\WinCraft`. **You see:** two folders in the list. Do not add the folder **Programs** itself or your Downloads folder.
-
-**Report:** tell this chat "135 done".
-
-**Done when:** both folders are in the list.
-
-<details><summary>Background</summary>
-
-- **Why:** you asked how to stop Defender from removing the two apps. Only you may change this: it is a security setting.
-- **It does not help other people:** their Defender still checks the apps. For them there are tasks 127 and 136.
 
 </details>
 

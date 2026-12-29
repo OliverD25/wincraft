@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 135. Tell Defender to leave Fleet and WinCraft alone (added 2026-12-29, done 2026-12-29): both program folders are in Defender's exclusions, checked in its log (19:26).
 - 132. Update Fleet, then try the large button "All tasks" (added 2026-12-27, done 2026-12-27): works on Fleet 0.22.0: the button stays while a task scrolls, and the moved chat stands on its own.
 - 126. Do one task with the keyboard alone, and one with the mouse alone (added 2026-12-24, done 2026-12-27): works, all 10 steps ticked in Fleet; step 5, the key C, was not clear and was written again.
 - 129. Update Fleet to 0.19.0, then open files from a step (added 2026-12-26, done 2026-12-26): works on Fleet 0.19.0; the user wants to choose the app with a right-click too.
