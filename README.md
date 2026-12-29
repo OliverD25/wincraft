@@ -499,6 +499,7 @@ wincraft plugin off quick_jump
 wincraft cmd run bitwarden.sync-vault
 wincraft tasks list --project wincraft
 wincraft bookmarks add "notes" "D:\Notes"
+wincraft layout list
 wincraft coverage --missing
 ```
 

@@ -27,7 +27,7 @@ use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 17] = [
+const NOUNS: [&str; 18] = [
     "describe",
     "cmd",
     "coverage",
@@ -39,6 +39,7 @@ const NOUNS: [&str; 17] = [
     "favorites",
     "pins",
     "bookmarks",
+    "layout",
     "chats",
     "groups",
     "tabs",
@@ -406,8 +407,12 @@ fn door_or_describe(
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             }
         }
-        ("cmd", "list") | ("plugin", "list") | ("pins", "list") | ("bookmarks", "list") => {
+        ("cmd" | "plugin" | "pins" | "bookmarks" | "layout", "list") => {
             request(&format!("{noun}.list"), None, None)
+        }
+        ("layout", "save" | "forget" | "desktop") => {
+            let (window, value) = layout::words(&verb, &words[2..])?;
+            request(&format!("layout.{verb}"), Some(window), value)
         }
         ("pins", "put" | "remove") => {
             let (pin, place) = pins::words(&verb, &words[2..])?;
@@ -680,6 +685,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                 }),
             };
             bookmarks::look(&request.action, &mut reply);
+            layout::look(&request.action, &mut reply);
             answer(&reply, as_json)
         }
     }
@@ -820,8 +826,8 @@ fn changes_text(changes: &[Value]) -> String {
 fn plain_data(data: &Value) -> String {
     let line = |item: &Value| {
         [
-            "id", "name", "phrase", "place", "found", "usage", "label", "summary", "risk", "value",
-            "keys", "on",
+            "id", "name", "title", "app", "desktop", "open", "phrase", "place", "found", "usage",
+            "label", "summary", "risk", "value", "keys", "on",
         ]
         .iter()
         .filter_map(|key| match &item[*key] {
@@ -848,6 +854,7 @@ fn plain_data(data: &Value) -> String {
         "hotkeys",
         "recipes",
         "bookmarks",
+        "windows",
     ] {
         for item in data[key].as_array().into_iter().flatten() {
             text.push_str(&format!("  {}\n", line(item)));
@@ -866,6 +873,7 @@ fn plain_data(data: &Value) -> String {
 }
 
 mod bookmarks;
+mod layout;
 mod pins;
 #[cfg(test)]
 mod tests;

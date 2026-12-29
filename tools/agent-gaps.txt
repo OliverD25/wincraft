@@ -19,11 +19,6 @@ groups.ungroup
 hotkeys.check
 hotkeys.shortcut-file
 hotkeys.try
-layout.desktop
-layout.forget
-layout.put-back
-layout.read
-layout.save
 monitors.cover
 monitors.turn-off
 monitors.wake

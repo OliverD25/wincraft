@@ -1,6 +1,7 @@
 use windows_sys::Win32::Foundation::{HWND, LPARAM, WPARAM};
 
 use crate::core::config::PluginConfig;
+use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::ui_bridge::HostChannel;
 use crate::core::ui_bridge::{
     ActionKind, ArrangeAction, ArrangeDesktop, ArrangeGroup, ArrangeMonitor, ArrangeView,
@@ -596,6 +597,13 @@ pub trait WinCraftPlugin {
     /// The Layout page asked for something to be done.
     fn on_layout_action(&mut self, action: &LayoutAction) {
         let _ = action;
+    }
+
+    /// An agent changes the saved layout. The answer is what the notice's
+    /// Undo needs, or why nothing was changed. No window may move here.
+    fn edit_layout(&mut self, edit: &LayoutEdit) -> Result<LayoutKept, String> {
+        let _ = edit;
+        Err("this plugin keeps no layout".to_string())
     }
 
     /// The answer to a question the plugin asked with `host::ask`: the

@@ -6,7 +6,7 @@ use super::*;
 use crate::core::agent_door::{exit_of, Exit};
 use crate::core::config::PluginConfig;
 use crate::core::registry::Kind;
-use crate::core::ui_bridge::ActionKind;
+use crate::core::ui_bridge::{ActionKind, LayoutEntry};
 
 pub(super) struct Fake {
     door: bool,
@@ -25,6 +25,10 @@ pub(super) struct Fake {
     /// Settings files by plugin id: now, and the defaults.
     pub(super) pages: BTreeMap<String, (PluginConfig, PluginConfig)>,
     pub(super) loses: Option<&'static str>,
+    pub(super) layout: Option<LayoutSnapshot>,
+    forgotten: Option<LayoutEntry>,
+    /// The earlier layout must not be written over now.
+    pub(super) held: bool,
     /// A set that does not stick, to see verify fail.
     pub(super) deaf: bool,
     /// The other app that runs every plugin now.
@@ -162,6 +166,9 @@ pub(super) fn fake() -> Fake {
         taken: Vec::new(),
         pages: BTreeMap::new(),
         loses: None,
+        layout: None,
+        forgotten: None,
+        held: false,
         deaf: false,
         run_by: None,
         list_off: None,
@@ -363,6 +370,38 @@ impl Target for Fake {
             self.tabs.push(id.to_string());
         }
         true
+    }
+    fn layout(&mut self) -> Option<LayoutSnapshot> {
+        self.layout.clone()
+    }
+    /// Keeps the title of a forgotten window, or a window and its desktop.
+    fn edit_layout(&mut self, _plugin: &str, edit: &LayoutEdit) -> Result<LayoutKept, String> {
+        let windows = &mut self.layout.as_mut().unwrap().apps[0].windows;
+        match edit {
+            LayoutEdit::Save { .. } if self.held => Err("held".to_string()),
+            LayoutEdit::Save { .. } => Ok(LayoutKept::default()),
+            LayoutEdit::Forget(entry) => {
+                let at = windows.iter().position(|window| window.entry == *entry);
+                let gone = windows.remove(at.unwrap());
+                let kept = json!([at, gone.title, gone.desktop]);
+                self.forgotten = Some(gone);
+                Ok(LayoutKept(kept))
+            }
+            LayoutEdit::SetDesktop { entry, desktop } => {
+                let mut all = windows.iter_mut();
+                let window = all.find(|window| window.entry == *entry).unwrap();
+                let was = std::mem::replace(&mut window.desktop, desktop.clone());
+                Ok(LayoutKept(json!([entry.index, null, was])))
+            }
+            LayoutEdit::PutBack(kept) => {
+                let at = kept.0[0].as_u64().unwrap() as usize;
+                match self.forgotten.take() {
+                    Some(gone) => windows.insert(at, gone),
+                    None => windows[at].desktop = kept.0[2].as_str().unwrap().to_string(),
+                }
+                Ok(LayoutKept::default())
+            }
+        }
     }
     fn bookmarks(&self) -> Option<crate::search::bookmarks::Shared> {
         Some(self.bookmarks.clone())

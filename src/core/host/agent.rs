@@ -10,8 +10,9 @@ use crate::core::app::{app, App, Name};
 use crate::core::hotkeys;
 use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry, CHAT_LIST_KEY};
+use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::traits::{FieldKind, Risk};
-use crate::core::ui_bridge::{CommandId, HostCommand, ShortcutChange};
+use crate::core::ui_bridge::{CommandId, HostCommand, LayoutSnapshot, ShortcutChange};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
 
@@ -20,6 +21,7 @@ mod find;
 mod hotkey;
 mod hotkey_reset;
 mod icons;
+mod layout;
 pub(crate) mod notice;
 mod page_reset;
 #[cfg(test)]
@@ -156,6 +158,14 @@ pub(super) trait Target {
     }
     /// Hands QuickJump an ask and lets it run it before this returns.
     fn ask_pins(&mut self, _ask: Ask) {}
+    /// The saved windows as the Layout page gets them; None while no plugin
+    /// keeps a layout.
+    fn layout(&mut self) -> Option<LayoutSnapshot> {
+        None
+    }
+    fn edit_layout(&mut self, _plugin: &str, _edit: &LayoutEdit) -> Result<LayoutKept, String> {
+        Err("no saved layout here".to_string())
+    }
     /// The bookmarks the palette and the settings page share; None in an
     /// app without a palette.
     fn bookmarks(&self) -> Option<crate::search::bookmarks::Shared> {
@@ -243,6 +253,11 @@ pub(super) enum Undo {
         id: String,
         open: bool,
     },
+    /// What a change of the saved layout took away.
+    Layout {
+        plugin: String,
+        kept: LayoutKept,
+    },
     /// `now` is the phrase the bookmark has after the change.
     Bookmark {
         now: Option<String>,
@@ -275,7 +290,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 27] = [
+pub(super) const ACTIONS: [&str; 31] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -298,6 +313,10 @@ pub(super) const ACTIONS: [&str; 27] = [
     "bookmarks.add",
     "bookmarks.edit",
     "bookmarks.remove",
+    "layout.list",
+    "layout.save",
+    "layout.forget",
+    "layout.desktop",
     "chats.icon",
     "groups.icon",
     "tabs.list",
@@ -338,6 +357,10 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "bookmarks.add" => bookmarks::bookmarks_add(target, request),
         "bookmarks.edit" => bookmarks::bookmarks_edit(target, request),
         "bookmarks.remove" => bookmarks::bookmarks_remove(target, request),
+        "layout.list" => layout::layout_list(target),
+        "layout.save" => layout::layout_save(target, request),
+        "layout.forget" => layout::layout_forget(target, request),
+        "layout.desktop" => layout::layout_desktop(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),
@@ -590,6 +613,12 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
             }
         }
         Undo::Bookmark { now, was } => bookmarks::put_back(target, now.as_deref(), was.as_ref()),
+        Undo::Layout { plugin, kept } => {
+            let edit = LayoutEdit::PutBack(kept.clone());
+            if let Err(reason) = target.edit_layout(plugin, &edit) {
+                log::warn!("agent undo of the saved layout: {reason}");
+            }
+        }
         Undo::Tab { id, open } => {
             if !target.set_chat_tab(id, *open) {
                 log::warn!("agent undo of the tab of {id}: the tabs are out of reach");

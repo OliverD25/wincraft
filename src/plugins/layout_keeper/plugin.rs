@@ -1,4 +1,5 @@
 use super::*;
+use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 
 impl WinCraftPlugin for LayoutKeeper {
     fn metadata(&self) -> PluginMetadata {
@@ -552,6 +553,10 @@ impl WinCraftPlugin for LayoutKeeper {
                 );
             }
         }
+    }
+
+    fn edit_layout(&mut self, edit: &LayoutEdit) -> Result<LayoutKept, String> {
+        self.door_edit(edit)
     }
 
     fn palette_commands(&self) -> Vec<PaletteCommand> {

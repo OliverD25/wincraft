@@ -34,8 +34,11 @@ use crate::core::hotkeys;
 use crate::core::other_app;
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
+use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::tips::{TipState, TipsConfig};
-use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest, HostSetting, ShortcutChange};
+use crate::core::ui_bridge::{
+    CommandId, HostCommand, HostRequest, HostSetting, LayoutSnapshot, ShortcutChange,
+};
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::tabs_door;
 use crate::search::bookmarks;
@@ -457,6 +460,23 @@ impl Target for Host {
 
     fn ask_pins(&mut self, ask: Ask) {
         quick_pins::ask_now(ask);
+    }
+
+    fn layout(&mut self) -> Option<LayoutSnapshot> {
+        let slots = self.plugins.slots.iter_mut().filter(|slot| slot.enabled);
+        slots
+            .map(|slot| slot.plugin.layout_snapshot())
+            .find_map(|layout| layout)
+    }
+
+    fn edit_layout(&mut self, plugin: &str, edit: &LayoutEdit) -> Result<LayoutKept, String> {
+        let index = self.plugins.index_of(plugin);
+        let Some(index) = index.filter(|index| self.plugins.slots[*index].enabled) else {
+            return Err(format!("{plugin} is off"));
+        };
+        let kept = self.plugins.slots[index].plugin.edit_layout(edit);
+        self.send_layout();
+        kept
     }
 
     fn bookmarks(&self) -> Option<bookmarks::Shared> {

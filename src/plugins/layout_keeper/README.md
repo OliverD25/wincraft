@@ -318,6 +318,25 @@ Notepad. Each start of WinCraft begins a new log and keeps the one before
 as `wincraft.prev.log` next to it, so the lines of the last restore are
 still there after the next restart or reboot.
 
+### For agents
+
+The `wincraft` command does what the page does, where no window moves:
+
+```
+wincraft layout list
+wincraft layout save
+wincraft layout forget notes-1a2b3c
+wincraft layout desktop "Weekly plan" "Desktop 2"
+```
+
+`layout list` gives each saved window an id, and has the last lines of the
+recent activity. A title works too when only one saved window has it. Only a
+closed window can be forgotten or get another desktop. Each change shows a
+notice with **Undo**, which puts back what was saved before. `layout save` is
+refused during a restore, and while LayoutKeeper keeps the layout from before
+an app closed its windows or restarted. Restoring the layout moves your
+windows, so agents cannot do it.
+
 ## Windows with the same title
 
 A restore tells the windows of an app apart by their titles. When two or more

@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 43] = [
+pub const VERBS: [Verb; 47] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -280,6 +280,34 @@ pub const VERBS: [Verb; 43] = [
         changes: true,
     },
     Verb {
+        name: "layout.list",
+        usage: "wincraft layout list",
+        summary: "The windows LayoutKeeper has saved, as Settings -> Layout shows them: id, title, app, desktop, monitor, whether each is open now, and since when it is closed; the desktops; when it last saved; and its last 20 log lines, newest first (activity)",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "layout.save",
+        usage: "wincraft layout save [--dry-run]",
+        summary: "Save the window layout now, as Save now does; no window moves. Undo brings the earlier saved layout back; LayoutKeeper goes on saving by itself as always. Refused during a restore, and while the layout from before an app restarted is kept",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "layout.forget",
+        usage: "wincraft layout forget <window> [--dry-run]",
+        summary: "Drop a closed window from the saved layout, so no restore waits for it. <window> is an id of layout list, or a title that only one saved window has. An open window is refused: it would be saved again at once",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "layout.desktop",
+        usage: "wincraft layout desktop <window> <desktop> [--dry-run]",
+        summary: "Save another desktop for a closed window; it opens there at the next restore. <desktop> is a name or an id of layout list; put both in quotes. An open window is refused, because it would move on screen now",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
         name: "chats.icon",
         usage: "wincraft chats icon <chat> <emoji> [--dry-run]",
         summary: "Give a chat in Fleet an emoji icon, shown before its name and in mini mode; \"\" removes it. <chat> is its id (local_...) or name. Only Fleet's list changes; its notice has Undo",
@@ -457,6 +485,7 @@ pub fn has_noun(name: &str) -> bool {
             app().has_plugin("quick_jump") || link::partner().is_some_and(other_app::runs)
         }
         Some("bookmarks") => app().has_palette,
+        Some("layout") => app().has_plugin("layout_keeper"),
         _ => true,
     }
 }

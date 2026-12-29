@@ -1,3 +1,5 @@
+mod door_edits;
+
 use super::*;
 use crate::core::live_windows::{is_system_helper, known_desktop, SYSTEM_HELPERS};
 use crate::core::window_identity::program_name;

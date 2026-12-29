@@ -73,12 +73,12 @@ MCP: no MCP server yet (stage A2).
 | Monitors | Cover a monitor with black, or uncover it | `monitors.cover` | The hotkeys Cover the monitor | WinCraft | **missing** |
 | Monitors | Turn a monitor off | `monitors.turn-off` | The hotkeys Turn the monitor off | WinCraft | **missing** |
 | Monitors | Wake all monitors | `monitors.wake` | The tray menu and a hotkey, Wake all monitors | WinCraft | **missing** |
-| Saved layout | Save the layout now | `layout.save` | Settings, Layout, Save now; a hotkey | WinCraft | **missing** |
+| Saved layout | Save the layout now | `layout.save` | Settings, Layout, Save now; a hotkey | WinCraft | `layout save` |
 | Saved layout | Put all windows back as they were saved | `layout.restore` | Settings, Layout, Restore now; the tray menu; a hotkey | WinCraft | closed: moves the user's windows: waits for the owner queue of stage A4 |
-| Saved layout | Read the saved layout and its recent activity | `layout.read` | Settings, Layout | WinCraft | **missing** |
-| Saved layout | Forget a saved window | `layout.forget` | Settings, Layout, Forget | WinCraft | **missing** |
-| Saved layout | Save another desktop for a window | `layout.desktop` | Settings, Layout, a window's desktop | WinCraft | **missing** |
-| Saved layout | Put an app's windows back after it restarted | `layout.put-back` | The LayoutKeeper notice, Restore old order and Restore old places | WinCraft | **missing** |
+| Saved layout | Read the saved layout and its recent activity | `layout.read` | Settings, Layout | WinCraft | `layout list` |
+| Saved layout | Forget a saved window | `layout.forget` | Settings, Layout, Forget | WinCraft | `layout forget` |
+| Saved layout | Save another desktop for a window | `layout.desktop` | Settings, Layout, a window's desktop | WinCraft | `layout desktop` |
+| Saved layout | Put an app's windows back after it restarted | `layout.put-back` | The LayoutKeeper notice, Restore old order and Restore old places | WinCraft | closed: moves the user's windows: waits for the owner queue of stage A4 |
 | Quick access | See the pins | `pins.list` | Quick access | both | `pins list` |
 | Quick access | Put a chat, a window or a pin at a number or a letter | `pins.put` | Quick access; the menu of a chat | both | `pins put` |
 | Quick access | Take a pin away | `pins.remove` | Quick access, Unpin; the menu of a chat | both | `pins remove` |

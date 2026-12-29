@@ -1,3 +1,4 @@
+mod door;
 mod explorer;
 mod guard;
 mod monitors;
