@@ -332,7 +332,9 @@ wincraft layout desktop "Weekly plan" "Desktop 2"
 `layout list` gives each saved window an id, and has the last lines of the
 recent activity. A title works too when only one saved window has it. Only a
 closed window can be forgotten or get another desktop. Each change shows a
-notice with **Undo**, which puts back what was saved before. `layout save` is
+notice with **Undo**, which puts back what was saved before. After a `layout
+save` that lasts only until LayoutKeeper's next save of its own, every 30
+seconds by default. `layout save` is
 refused during a restore, and while LayoutKeeper keeps the layout from before
 an app closed its windows or restarted. Restoring the layout moves your
 windows, so agents cannot do it.

@@ -289,7 +289,7 @@ pub const VERBS: [Verb; 47] = [
     Verb {
         name: "layout.save",
         usage: "wincraft layout save [--dry-run]",
-        summary: "Save the window layout now, as Save now does; no window moves. Undo brings the earlier saved layout back; LayoutKeeper goes on saving by itself as always. Refused during a restore, and while the layout from before an app restarted is kept",
+        summary: "Save the window layout now, as Save now does; no window moves. Undo brings the earlier saved layout back, but only until LayoutKeeper's next own save, every 30 seconds by default. Refused during a restore, and while the layout from before an app restarted is kept",
         risk: Risk::Medium,
         changes: true,
     },
