@@ -6,9 +6,6 @@
 //! Explorer ran every other Run entry and never attempted WinCraft's.
 
 use std::path::Path;
-use std::process::{Command, Stdio};
-
-use std::os::windows::process::CommandExt;
 
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
 use windows_sys::Win32::Security::Authentication::Identity::{GetUserNameExW, NameSamCompatible};
@@ -19,14 +16,14 @@ use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY,
     HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,
 };
-use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
 use crate::core::app::{app, Name};
 use crate::core::session::StartKind;
-use crate::core::{decode_console, install, instance, wide};
+use crate::core::{install, instance, wide};
 
 mod health;
 mod never_ran;
+mod scheduler;
 
 pub use health::note_instance_lock;
 use health::Queried;
@@ -132,51 +129,6 @@ fn task_name() -> String {
     instance::name(&TASK_NAME)
 }
 
-struct Ran {
-    code: i32,
-    text: String,
-}
-
-fn run_schtasks(args: &[&str]) -> Result<Ran, String> {
-    let system = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-    let exe = Path::new(&system).join("System32").join("schtasks.exe");
-    let output = Command::new(&exe)
-        .args(args)
-        .stdin(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|e| format!("cannot run {}: {e}", exe.display()))?;
-    let mut bytes = output.stdout;
-    bytes.extend(output.stderr);
-    Ok(Ran {
-        code: output.status.code().unwrap_or(-1),
-        text: decode_output(&bytes),
-    })
-}
-
-/// schtasks writes an XML declaration that says UTF-16 over bytes in the
-/// console's code page, but a UTF-16 stream with a byte order mark is
-/// handled too.
-fn decode_output(bytes: &[u8]) -> String {
-    match bytes.strip_prefix(&[0xFF, 0xFE]) {
-        Some(rest) => {
-            let (units, _) = rest.as_chunks::<2>();
-            let units: Vec<u16> = units.iter().map(|pair| u16::from_le_bytes(*pair)).collect();
-            String::from_utf16_lossy(&units)
-        }
-        None => decode_console(bytes),
-    }
-}
-
-/// The file `schtasks /XML` accepts: UTF-16LE with a byte order mark.
-fn utf16le_with_bom(text: &str) -> Vec<u8> {
-    let mut bytes = vec![0xFF, 0xFE];
-    for unit in text.encode_utf16() {
-        bytes.extend_from_slice(&unit.to_le_bytes());
-    }
-    bytes
-}
-
 fn xml_escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -216,7 +168,7 @@ pub(crate) fn task_xml(user: &str, exe: &Path) -> String {
     )
 }
 
-/// The program a task starts, from the XML `schtasks /Query /XML` prints.
+/// The program a task starts, from the XML Task Scheduler gives.
 fn command_in_xml(xml: &str) -> Option<String> {
     let rest = xml.split_once("<Command>")?.1;
     let command = xml_unescape(rest.split_once("</Command>")?.0);
@@ -238,43 +190,19 @@ fn user_name() -> Result<String, String> {
 }
 
 fn create_task(name: &str, exe: &Path) -> Result<(), String> {
-    let xml = task_xml(&user_name()?, exe);
-    let file = std::env::temp_dir().join(format!(
-        "{}-task-{}-{name}.xml",
-        app().id,
-        std::process::id()
-    ));
-    std::fs::write(&file, utf16le_with_bom(&xml))
-        .map_err(|e| format!("cannot write {}: {e}", file.display()))?;
-    let ran = replaced_with(
-        || task_exists(name),
-        || delete_task(name),
-        || {
-            run_schtasks(&[
-                "/Create",
-                "/TN",
-                name,
-                "/XML",
-                &file.to_string_lossy(),
-                "/F",
-            ])
-        },
-    );
-    let _ = std::fs::remove_file(&file);
-    let ran = ran?;
-    if ran.code == 0 {
-        Ok(())
-    } else {
-        Err(format!(
-            "schtasks /Create exited with {}: {}",
-            ran.code,
-            ran.text.trim()
-        ))
-    }
+    replace_task(name, &task_xml(&user_name()?, exe))
 }
 
-/// Makes a new task, never over an old one. `/Create /F` with the same
-/// definition changes nothing at all, so a task that Windows no longer starts
+fn replace_task(name: &str, xml: &str) -> Result<(), String> {
+    replaced_with(
+        || task_exists(name),
+        || delete_task(name),
+        || scheduler::create(name, xml),
+    )
+}
+
+/// Makes a new task, never over an old one. Writing the same definition over
+/// a task changes nothing at all, so a task that Windows no longer starts
 /// at sign-in stayed as it was: Defender puts a task's file and registry keys
 /// back behind Task Scheduler's back (seen on 2026-12-25 and 2026-12-29).
 /// A program the old task started keeps running.
@@ -285,40 +213,36 @@ fn replaced_with<T>(
 ) -> T {
     if exists() {
         if let Err(err) = delete() {
-            log::warn!("cannot delete the old logon task, writing over it: {err}");
+            log::warn!("cannot delete the old logon task: {err}");
         }
     }
     create()
 }
 
+/// A Task Scheduler that does not answer counts as no task: making one then
+/// fails too, and the Run key takes over.
 fn task_exists(name: &str) -> bool {
-    matches!(run_schtasks(&["/Query", "/TN", name]), Ok(ran) if ran.code == 0)
+    scheduler::exists(name).unwrap_or_else(|err| {
+        log::warn!("cannot look for the logon task: {err}");
+        false
+    })
 }
 
 /// `None` when the task is missing or its program cannot be read.
 fn queried_task(name: &str) -> Option<Queried> {
-    let ran = run_schtasks(&["/Query", "/TN", name, "/XML"]).ok()?;
-    if ran.code != 0 {
-        return None;
-    }
+    let xml = scheduler::xml(name).unwrap_or_else(|err| {
+        log::warn!("cannot read the logon task: {err}");
+        None
+    })?;
     Some(Queried {
-        command: command_in_xml(&ran.text)?,
-        arguments: health::arguments_in_xml(&ran.text),
-        version: health::version_in_xml(&ran.text),
+        command: command_in_xml(&xml)?,
+        arguments: health::arguments_in_xml(&xml),
+        version: health::version_in_xml(&xml),
     })
 }
 
 fn delete_task(name: &str) -> Result<(), String> {
-    let ran = run_schtasks(&["/Delete", "/TN", name, "/F"])?;
-    if ran.code == 0 {
-        Ok(())
-    } else {
-        Err(format!(
-            "schtasks /Delete exited with {}: {}",
-            ran.code,
-            ran.text.trim()
-        ))
-    }
+    scheduler::delete(name)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -463,17 +387,7 @@ pub fn task_exists_now() -> bool {
 /// Starts the logon task now. Task Scheduler starts WinCraft as it would at
 /// sign-in, so it is nobody's child: not the terminal's, not a package's.
 pub fn run_task() -> Result<(), String> {
-    let name = task_name();
-    let ran = run_schtasks(&["/Run", "/TN", &name])?;
-    if ran.code == 0 {
-        Ok(())
-    } else {
-        Err(format!(
-            "schtasks /Run exited with {}: {}",
-            ran.code,
-            ran.text.trim()
-        ))
-    }
+    scheduler::run(&task_name())
 }
 
 fn remove() -> Result<(), String> {
@@ -522,14 +436,18 @@ fn set_unless_hands_off(
 }
 
 /// Makes what Windows will do at sign-in match `start_with_windows`, on its
-/// own thread because starting schtasks takes a moment. With the switch on,
+/// own thread because Task Scheduler takes a moment. With the switch on,
 /// this repairs a task that was deleted, whose exe was moved, or that a
 /// version without tasks never had, and re-creates one that did not start
 /// WinCraft at this sign-in (`start`).
 pub fn sync_in_background(wanted: bool, start: StartKind) {
     let started = std::thread::Builder::new()
         .name("wincraft-autostart".to_string())
-        .spawn(move || sync(wanted, start));
+        .spawn(move || {
+            // One COM for all the calls; without it each tries for itself.
+            let _com = scheduler::Com::enter();
+            sync(wanted, start)
+        });
     if let Err(err) = started {
         log::warn!("could not start the autostart thread: {err}");
     }
@@ -603,9 +521,7 @@ fn never_ran_since_sign_in(name: &str) -> bool {
     let Some(task_age) = never_ran::task_file_age(name) else {
         return false;
     };
-    let last = run_schtasks(&["/Query", "/TN", name, "/V", "/FO", "CSV", "/NH"])
-        .ok()
-        .and_then(|ran| never_ran::last_result_in_csv(&ran.text));
+    let last = scheduler::last_result(name).ok().flatten();
     never_ran::stale(last, task_age, crate::core::session::sign_in_age().0)
 }
 
@@ -767,24 +683,6 @@ mod tests {
     }
 
     #[test]
-    fn the_task_file_is_utf16_little_endian_with_a_byte_order_mark() {
-        assert_eq!(
-            utf16le_with_bom("A\u{436}"),
-            [0xFF, 0xFE, 0x41, 0x00, 0x36, 0x04]
-        );
-    }
-
-    #[test]
-    fn schtasks_output_is_read_as_utf16_or_as_the_console_code_page() {
-        assert_eq!(decode_output(b"<Task/>\r\r\n"), "<Task/>\r\r\n");
-        assert_eq!(
-            decode_output(&[0xFF, 0xFE, 0x41, 0x00, 0x36, 0x04]),
-            "A\u{436}"
-        );
-        assert_eq!(decode_output(&[]), "");
-    }
-
-    #[test]
     fn a_task_for_another_exe_or_no_task_needs_repair() {
         let exe = PathBuf::from(EXE);
         let task = |command: &str, arguments: &str| Queried {
@@ -891,7 +789,7 @@ mod tests {
     #[test]
     fn with_no_task_and_no_run_value_the_error_is_the_registry_one() {
         let result = install_with(
-            || Err("no schtasks".to_string()),
+            || Err("no Task Scheduler".to_string()),
             || Err("registry write failed".to_string()),
             || false,
         );

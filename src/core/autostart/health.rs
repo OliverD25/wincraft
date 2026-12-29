@@ -2,8 +2,8 @@
 //! cannot.
 //!
 //! On 2026-11-15 the task existed and named the right exe, but Task
-//! Scheduler had never run it, and `schtasks /Run` failed with "Element not
-//! found". A new task with the same definition worked. So a task that only
+//! Scheduler had never run it, and starting it by hand failed with "Element
+//! not found". A new task with the same definition worked. So a task that only
 //! looks right is not enough: after every create WinCraft starts the task
 //! once, and a first start without the task re-creates it.
 
@@ -23,7 +23,7 @@ pub fn note_instance_lock() {
     HOLDS_LOCK.store(true, Ordering::Relaxed);
 }
 
-/// The task's program and its arguments, as `schtasks /Query /XML` gives them.
+/// The task's program and its arguments, as its definition has them.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Queried {
     pub(super) command: String,
