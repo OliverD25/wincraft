@@ -187,6 +187,31 @@ impl Held {
         }
     }
 
+    /// How far the card came, for the log: "; 2 of 4 answered, question 3
+    /// showed, 2 went along". `sent` is what reached the hook. Never the
+    /// text of a question or an answer. Empty for an approval.
+    fn tally(&self, sent: Option<&Reply>) -> String {
+        let Asked::Question(form) = &self.asked else {
+            return String::new();
+        };
+        let answered = form
+            .questions
+            .iter()
+            .zip(&form.picks)
+            .filter(|(question, pick)| pick.answer(question).is_some())
+            .count();
+        let along = match sent {
+            Some(Reply::Answers { answers }) => answers.len(),
+            Some(Reply::Pass { given }) => given.len(),
+            _ => 0,
+        };
+        format!(
+            "; {answered} of {} answered, question {} showed, {along} went along",
+            form.questions.len(),
+            form.step + 1
+        )
+    }
+
     /// Writes the reply for the hook that waits in `dir`; `own` says it is
     /// this app's hook, which is never older than the app.
     fn send(&mut self, dir: &Path, own: bool, reply: &Reply, print: Option<Print>) -> Sent {
@@ -341,7 +366,8 @@ impl Board {
             (Sent::Taken | Sent::Already, _) => End::Sent,
             (Sent::TooLate, _) => End::TooLate,
         };
-        log::info!("Fleet: {id} ended: {end:?}");
+        let tally = held.tally((sent == Sent::Taken).then_some(&reply));
+        log::info!("Fleet: {id} ended: {end:?}{tally}");
         held.end = Some((end, now));
         Some(end)
     }
@@ -358,6 +384,7 @@ impl Board {
         let dirs = self.dirs.clone();
         let print = self.print;
         for held in self.held.iter_mut().filter(|held| held.end.is_none()) {
+            let mut sent = None;
             let end = if now >= held.ends {
                 End::TimedOut
             } else if hold::folder_of(&dirs, &held.id).is_none()
@@ -368,13 +395,16 @@ impl Board {
             } else if now + BEFORE_END_MS >= held.ends && held.pass() != Reply::PASS {
                 if let Some(dir) = hold::folder_of(&dirs, &held.id) {
                     let own = dirs.first() == Some(dir);
-                    held.send(dir, own, &held.pass(), print);
+                    let reply = held.pass();
+                    let taken = held.send(dir, own, &reply, print) == Sent::Taken;
+                    sent = taken.then_some(reply);
                 }
                 End::TimedOut
             } else {
                 continue;
             };
-            log::info!("Fleet: {} ended: {end:?}", held.id);
+            let tally = held.tally(sent.as_ref());
+            log::info!("Fleet: {} ended: {end:?}{tally}", held.id);
             held.end = Some((end, now));
         }
         self.held

@@ -328,6 +328,31 @@ fn answers_given_before_the_chat_takes_over_are_kept() {
 }
 
 #[test]
+fn the_log_line_counts_the_answers_and_holds_none_of_them() {
+    let dir = scratch("tally");
+    let mut board = half_done(&dir, "l1");
+    let held = board.get_mut("l1").unwrap();
+    held.key(Key::Tab);
+    held.key(Key::Space);
+    let pass = held.pass();
+    assert_eq!(
+        held.tally(Some(&pass)),
+        "; 3 of 4 answered, question 3 showed, 2 went along"
+    );
+    assert_eq!(
+        held.tally(None),
+        "; 3 of 4 answered, question 3 showed, 0 went along"
+    );
+    let approval = Request {
+        approval: true,
+        ..question_request("l2")
+    };
+    let approval = hold(&approval, ("Chat".into(), None), 1000, 120).unwrap();
+    assert_eq!(approval.tally(Some(&Reply::Allow)), "");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn answers_given_go_to_the_hook_before_its_time_runs_out() {
     let dir = scratch("given-time");
     let mut board = half_done(&dir, "t7");
