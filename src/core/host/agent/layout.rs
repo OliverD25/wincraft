@@ -99,7 +99,7 @@ pub(super) fn layout_list(target: &mut dyn Target) -> Outcome {
 }
 
 /// The one saved window that `who` names, by its id or its title.
-fn find<'a>(action: &str, all: &'a [Saved<'a>], who: &str) -> Result<&'a Saved<'a>, Outcome> {
+fn find<'a>(action: &str, all: &'a [Saved<'a>], who: &str) -> Result<&'a Saved<'a>, Value> {
     if let Some(found) = all.iter().find(|saved| saved.id == who) {
         return Ok(found);
     }
@@ -115,18 +115,18 @@ fn find<'a>(action: &str, all: &'a [Saved<'a>], who: &str) -> Result<&'a Saved<'
         .collect();
     match named.as_slice() {
         [one] => Ok(one),
-        [] => Err(Outcome::reply(agent_door::failed(
+        [] => Err(agent_door::failed(
             action,
             &format!("no saved window \"{who}\""),
             LIST_HINT,
-        ))),
+        )),
         many => {
             let ids: Vec<&str> = many.iter().map(|saved| saved.id.as_str()).collect();
-            Err(Outcome::reply(agent_door::refused(
+            Err(agent_door::refused(
                 action,
                 &format!("refused: {} saved windows are called \"{who}\"", many.len()),
                 &format!("name one by its id: {}", ids.join(", ")),
-            )))
+            ))
         }
     }
 }
@@ -186,7 +186,7 @@ pub(super) fn layout_forget(target: &mut dyn Target, request: &Request) -> Outco
     let all = saved(&layout);
     let found = match find(action, &all, &request.target) {
         Ok(found) => found,
-        Err(outcome) => return outcome,
+        Err(reply) => return Outcome::reply(reply),
     };
     let title = &found.window.title;
     if found.window.hwnd.is_some() {
@@ -239,7 +239,7 @@ pub(super) fn layout_desktop(target: &mut dyn Target, request: &Request) -> Outc
     let all = saved(&layout);
     let found = match find(action, &all, &request.target) {
         Ok(found) => found,
-        Err(outcome) => return outcome,
+        Err(reply) => return Outcome::reply(reply),
     };
     let title = &found.window.title;
     let wanted = request.value.as_ref().and_then(Value::as_str).unwrap_or("");
