@@ -1,0 +1,29 @@
+# What must not be in fleet.exe: tools\fleet-parts.ps1 looks for each line.
+# "import <Windows function> | <part>" or "text <words in the exe> | <part>".
+# A line fails for a reason: shared code calls into that part again. Cut the
+# call (src\parts.rs says how). Take a line out only when Fleet itself needs
+# the function now, and say so in the commit.
+
+import CryptProtectData | Bitwarden, which seals its session key
+import CryptUnprotectData | Bitwarden, which opens its sealed session key
+text BW_SESSION | Bitwarden, which runs the bw program
+
+import SetVCPFeature | ScreenDimmer, which sets the brightness of monitors
+import GetPhysicalMonitorsFromHMONITOR | ScreenDimmer, which sets the brightness of monitors
+
+import IsHungAppWindow | LayoutKeeper, which moves windows back to their places
+import ShowWindowAsync | WindowDeck, which hides the previews of the taskbar
+text arrange windows shown | the Arrange strip, which moves and closes windows
+
+import GetExtendedTcpTable | QuickActions, which ends the program on a port
+import SHEmptyRecycleBinW | QuickActions, which empties the Recycle Bin
+import SetThreadExecutionState | QuickActions, which keeps the PC awake
+import DeviceIoControl | QuickActions, which ejects drives
+import GetKeyboardLayoutList | LanguageIndicator, which follows the input language
+
+import CreateJobObjectW | the palette's terminal, which runs typed commands
+import WNetGetConnectionW | the palette's file search
+import SHGetPathFromIDListW | the palette's file search
+text EVERYTHING_TASKBAR | the palette's file search, which asks Everything
+text SystemIndex | the palette's file search, which asks the Windows index
+text "id": "bitwarden" | the Plugin Store's list

@@ -11,7 +11,8 @@ run them, stopping at the first one that fails.
 3. cargo clippy --workspace --all-targets -- -D warnings
 4. cargo build --release --locked, with -D warnings, into target\verify, then
    a look at both exes, wincraft.exe and fleet.exe: each must say its own
-   name and its own version from Cargo.toml
+   name and its own version from Cargo.toml, and nothing on the list
+   tools\fleet-parts.txt may be in fleet.exe (tools\fleet-parts.ps1)
 5. cargo llvm-cov, failing under the line coverage in tools\coverage-floor.txt
    (skipped with a note when cargo-llvm-cov is not installed)
 6. tools\fleet-limits.ps1: Fleet with 200 chats within its limits for time
@@ -206,6 +207,7 @@ if ($Quick) {
         CARGO_TARGET_DIR = 'target\verify'
     }
     Test-Exes 'target\verify\release'
+    Invoke-Step 'fleet-parts' "powershell -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'fleet-parts.ps1')`" -Exe target\verify\release\fleet.exe -Wincraft target\verify\release\wincraft.exe"
     cargo llvm-cov --version *> $null
     if ($LASTEXITCODE -eq 0) {
         Invoke-Step 'coverage' "cargo llvm-cov --workspace --summary-only --fail-under-lines $floor" @{

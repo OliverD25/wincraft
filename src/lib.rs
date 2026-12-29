@@ -1,10 +1,11 @@
 //! The code of WinCraft and of Fleet. Each exe (`src/main.rs`,
-//! `src/bin/fleet.rs`) gives `run` the value that says which app it is;
-//! everything else here is private, so the compiler still warns about code
+//! `src/bin/fleet.rs`) gives `run` the value that says which app it is and
+//! the parts it is made of (`parts.rs`); everything else here is private, so the compiler still warns about code
 //! nobody uses.
 
 mod apps;
 mod core;
+mod parts;
 mod plugins;
 mod search;
 mod store;
@@ -21,6 +22,7 @@ use windows_sys::Win32::UI::HiDpi::{
 
 pub use crate::apps::{FLEET, WINCRAFT};
 pub use crate::core::app::App;
+pub use crate::parts::{Parts, FLEET_PARTS, WINCRAFT_PARTS};
 
 use crate::core::app::{app, Name};
 use crate::core::config::{Config, ThemeChoice};
@@ -43,9 +45,11 @@ extern "C" {}
 
 pub(crate) static SINGLE_INSTANCE_MUTEX: Name = Name::new(|app| app.local("SingleInstance"));
 
-/// What the exe of the app `this` does with its command line, until it ends.
-pub fn run(this: &'static App) {
+/// What the exe of the app `this`, made of `its`, does with its command line,
+/// until it ends.
+pub fn run(this: &'static App, its: &'static Parts) {
     app::set(this).expect("an exe runs one app, once");
+    parts::set(its);
     let args: Vec<String> = std::env::args().collect();
     // Before the single-instance guard on purpose: regenerating the index is a
     // one-shot job a contributor runs while WinCraft may already be in the tray.
@@ -172,9 +176,9 @@ pub fn run(this: &'static App) {
         .skip(1)
         .find_map(|arg| arg.strip_prefix("--ddc-test="))
     {
-        let code = if instance::is_test() {
+        let code = if let Some(test) = its.ddc_test.filter(|_| instance::is_test()) {
             unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
-            plugins::screen_dimmer::run_ddc_test(value)
+            test(value)
         } else {
             let _ = writeln!(
                 std::io::stdout(),

@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::core::app::app;
 use crate::core::{config, renamed};
+use crate::parts::parts;
 use crate::plugins;
 use crate::store::github;
 
@@ -157,7 +158,8 @@ pub fn fetch_index() -> Result<Fetched<PluginIndex>, String> {
             }
             // Never nothing to show: the index this exe was built from is
             // compiled in, and it is exactly right about the plugins it has.
-            let index = parse(COMMITTED)?;
+            let built_in = parts().plugin_index.ok_or("this app has no plugin store")?;
+            let index = parse(built_in)?;
             log::info!("offline with no cache, using the built-in index ({err})");
             Ok(Fetched {
                 value: index,

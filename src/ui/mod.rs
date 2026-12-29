@@ -1,4 +1,5 @@
 pub(crate) mod arrange;
+pub(crate) mod arrange_strip;
 pub(crate) mod dwm_thumbs;
 pub use deck_engine::fuzzy;
 mod letters;
@@ -20,15 +21,15 @@ use std::sync::Arc;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use crate::core::app::{app, Name};
-use crate::core::open_timing::{self, OpenStep};
 use crate::core::theme;
 use crate::core::traits::{PluginWindow, WindowFrame};
 use crate::core::ui_bridge::{
     HostChannel, HostRequest, MonitorRect, UiChannel, UiCommand, UiSnapshot, UpdateStatus,
 };
 use crate::core::{config, detailed, raw_input, wide};
+use crate::parts::parts;
 use crate::search::Router;
-use crate::ui::arrange::Arrange;
+use crate::ui::arrange_strip::ArrangeStrip;
 use crate::ui::palette::{Outcome, Palette};
 use crate::ui::settings::Settings;
 
@@ -197,8 +198,7 @@ struct App {
     dragged: bool,
     settings_open: bool,
     settings: Settings,
-    arrange_life: arrange::Life,
-    arrange: Arrange,
+    arrange: Option<Box<dyn ArrangeStrip>>,
     quitting: bool,
     applied_scale: f32,
     painted_once: bool,
@@ -259,8 +259,9 @@ impl App {
             shown_on: None,
             dragged: false,
             settings_open: false,
-            arrange_life: arrange::Life::None,
-            arrange: Arrange::new(Arc::clone(&to_host_for_settings), palette_hwnd),
+            arrange: parts()
+                .arrange
+                .map(|make| make(Arc::clone(&to_host_for_settings), palette_hwnd)),
             settings: Settings::new(to_host_for_settings, snapshot_for_settings, palette_hwnd),
             quitting: false,
             applied_scale: 0.0,
@@ -308,62 +309,20 @@ impl App {
                     ctx.request_repaint();
                     log::info!("settings shown");
                 }
-                UiCommand::ShowArrange(snapshot) => {
-                    open_timing::mark(OpenStep::UiGot);
-                    self.arrange.open(snapshot);
-                    self.arrange_life.open();
-                    ctx.request_repaint();
-                    log::info!("arrange windows shown");
-                }
-                UiCommand::ArrangeUpdate(snapshot) => {
-                    self.arrange.update(snapshot);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeSelect(place) => {
-                    self.arrange.select_place(place);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeSelectWindow(hwnd) => {
-                    self.arrange.select_window(hwnd);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeSelectNext => {
-                    self.arrange.select_next();
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeKey(key) => {
-                    self.arrange.route_key(key);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeKeysRouted(on) => {
-                    self.arrange.keys_routed(on);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeNote(text) => {
-                    self.arrange.note(text);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::ArrangeMarked {
-                    windows,
-                    stopped,
-                    undone,
-                } => {
-                    self.arrange.marked_seen(windows, stopped, undone);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
-                UiCommand::HideArrange => {
-                    if self.arrange_life.close() {
-                        self.arrange.hidden();
-                        log::info!("arrange windows hidden");
-                    }
-                }
-                UiCommand::FreeArrange => {
-                    let kept = self.arrange_life.keeps_window();
-                    if self.arrange_life.free() {
-                        self.arrange.hidden();
-                    }
-                    if kept {
-                        log::info!("WindowDeck is off: its hidden window is freed");
+                command @ (UiCommand::ShowArrange(_)
+                | UiCommand::ArrangeUpdate(_)
+                | UiCommand::ArrangeSelect(_)
+                | UiCommand::ArrangeSelectWindow(_)
+                | UiCommand::ArrangeSelectNext
+                | UiCommand::ArrangeKey(_)
+                | UiCommand::ArrangeKeysRouted(_)
+                | UiCommand::ArrangeNote(_)
+                | UiCommand::ArrangeMarked { .. }
+                | UiCommand::PeekCard(_)
+                | UiCommand::HideArrange
+                | UiCommand::FreeArrange) => {
+                    if let Some(strip) = &mut self.arrange {
+                        strip.hear(command, ctx);
                     }
                 }
                 UiCommand::LayoutUpdate(layout) => {
@@ -443,16 +402,12 @@ impl App {
                     self.palette.set_toggle_states(states);
                     ctx.request_repaint();
                 }
-                UiCommand::PeekCard(card) => {
-                    self.arrange.peek_card(card);
-                    ctx.request_repaint_of(arrange::viewport_id());
-                }
                 UiCommand::HideAll => {
                     self.hide_palette(ctx);
                     theme::preview(ctx, None);
                     self.settings_open = false;
-                    if self.arrange_life.close() {
-                        self.arrange.hidden();
+                    if let Some(strip) = &mut self.arrange {
+                        strip.hide();
                     }
                 }
                 UiCommand::Snapshot(snapshot) => {
@@ -712,13 +667,8 @@ impl eframe::App for App {
                 self.settings.show(&ctx, Some(Arc::clone(&self.icon)));
             }
         }
-        if self.arrange_life.is_open() && self.arrange.was_closed() {
-            self.arrange_life.close();
-            self.arrange.hidden();
-        }
-        // Shown also while closed, so egui keeps the hidden window.
-        if self.arrange_life.keeps_window() {
-            self.arrange.show(&ctx, Some(Arc::clone(&self.icon)));
+        if let Some(strip) = &mut self.arrange {
+            strip.frame(&ctx, &self.icon);
         }
 
         if self
@@ -781,7 +731,9 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        self.arrange.hidden();
+        if let Some(strip) = &mut self.arrange {
+            strip.end();
+        }
         for (_, window) in self.plugin_windows.iter_mut() {
             window.close();
         }

@@ -59,6 +59,7 @@ use crate::core::{
     stay_back, taskbar, taskbar_number, theme, update_stage, update_timing, wide, window_place,
     window_snapshot,
 };
+use crate::parts::parts;
 use crate::search::{self, Router, SearchProvider};
 use crate::store::github::{self, Release};
 use crate::ui;

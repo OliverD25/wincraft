@@ -9,13 +9,12 @@ pub mod shortcut_detector;
 pub mod window_deck;
 pub mod window_namer;
 
-use crate::core::app::app;
 use crate::core::traits::WinCraftPlugin;
+use crate::parts::parts;
 
-/// Every plugin in the program is listed here. Adding one is a single line.
-/// The app takes the ones it has (`App::plugins`).
-pub fn load_active_plugins() -> Vec<Box<dyn WinCraftPlugin>> {
-    let mut plugins: Vec<Box<dyn WinCraftPlugin>> = vec![
+/// Every plugin of WinCraft is listed here. Adding one is a single line.
+pub fn wincraft() -> Vec<Box<dyn WinCraftPlugin>> {
+    vec![
         Box::new(screen_dimmer::ScreenDimmer::new()),
         Box::new(shortcut_detector::ShortcutManager::new()),
         Box::new(layout_keeper::LayoutKeeper::new()),
@@ -26,9 +25,18 @@ pub fn load_active_plugins() -> Vec<Box<dyn WinCraftPlugin>> {
         Box::new(quick_actions::QuickActions::new()),
         Box::new(fleet::Fleet::new()),
         Box::new(bitwarden::Bitwarden::new()),
-    ];
-    plugins.retain(|plugin| app().has_plugin(plugin.metadata().id));
-    plugins
+    ]
+}
+
+/// The one plugin of the Fleet app. It has a list of its own, so nothing of
+/// the others is in fleet.exe.
+pub fn fleet_alone() -> Vec<Box<dyn WinCraftPlugin>> {
+    vec![Box::new(fleet::Fleet::new())]
+}
+
+/// The plugins of the app this exe is.
+pub fn load_active_plugins() -> Vec<Box<dyn WinCraftPlugin>> {
+    (parts().plugins)()
 }
 
 #[cfg(test)]

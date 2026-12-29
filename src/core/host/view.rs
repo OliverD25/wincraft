@@ -235,14 +235,13 @@ impl Host {
     /// The palette's search, empty where there is no palette: making its
     /// sources starts to list every app of this PC.
     pub(super) fn search_router(&self) -> Router {
-        if !app().has_palette {
+        let Some(palette) = &parts().palette else {
             return Router::new(Vec::new(), &BTreeMap::new());
-        }
-        let mut providers: Vec<(Option<String>, Box<dyn SearchProvider>)> =
-            search::providers::built_in()
-                .into_iter()
-                .map(|provider| (None, provider))
-                .collect();
+        };
+        let mut providers: Vec<(Option<String>, Box<dyn SearchProvider>)> = (palette.sources)()
+            .into_iter()
+            .map(|provider| (None, provider))
+            .collect();
         for slot in &self.plugins.slots {
             let id = slot.plugin.metadata().id;
             for provider in slot.plugin.search_providers() {

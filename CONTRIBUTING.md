@@ -28,7 +28,7 @@ A mini program inside WinCraft is a plugin. Use the word plugin in code, docs, U
    and in the store.
 3. Implement `WinCraftPlugin` (see below).
 4. Add `settings_fields()` if your plugin has options.
-5. Add one line to `load_active_plugins()` in
+5. Add one line to `wincraft()` in
    [`src/plugins/mod.rs`](src/plugins/mod.rs).
 6. Run `wincraft --write-plugin-index` from the repo root to regenerate
    `plugins.json`, and commit the result. A test compares the committed file
@@ -596,7 +596,8 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
   window on the tester's screen, and that window takes the keyboard focus.
 - **`tools\check.ps1` runs all of it.** `tools\check.ps1` (or `tools/check.sh`
   from Git Bash or WSL) runs fmt, the tests, clippy, the release build with
-  warnings as errors in `target\verify`, and the line-coverage floor in
+  warnings as errors in `target\verify`, a look into `fleet.exe` for parts
+  that only WinCraft has, the line-coverage floor in
   `tools\coverage-floor.txt` (needs `cargo install cargo-llvm-cov`), and
   Fleet's limits for time and memory (`tools\fleet-limits.ps1`; add
   `-SkipLimits` on a slower PC), and stops at the first failure. It has three
@@ -629,8 +630,17 @@ There are two: the Win32 host loop on the main thread, and the egui UI thread.
 `cargo build` makes two exes: `wincraft.exe`, and `fleet.exe`, an app of its
 own that has only the Fleet plugin (`fleet`). The code is one library:
 
-- `src/lib.rs` holds the modules and `run(app)`. `src/main.rs` and
-  `src/bin/fleet.rs` only call it, each with its own `App` from `src/apps.rs`.
+- `src/lib.rs` holds the modules and `run(app, parts)`. `src/main.rs` and
+  `src/bin/fleet.rs` only call it, each with its own `App` from `src/apps.rs`
+  and its own `Parts` from `src/parts.rs`.
+- **What only WinCraft uses is not in `fleet.exe`.** `Parts` holds the plugins
+  and the big tools of an app as functions, and only that app's `main` names
+  them, so the linker leaves the rest out. One call from shared code into a
+  WinCraft plugin brings the plugin back. Put code that both need into
+  `src/core/`, or ask `parts()`. After the release build, `tools\check.ps1`
+  runs `tools\fleet-parts.ps1`: it reads the Windows functions and texts in
+  `fleet.exe` and fails when one of `tools\fleet-parts.txt` is there. A new
+  plugin that uses a Windows function Fleet does not need gets a line there.
 - What an app does not have, it does not show. Ask the value, never the name:
   `app().has_palette`, `app().has_store`, `app().has_plugin("...")`, and
   `app().only_plugin()` for an app that is one plugin. Such an app has no
