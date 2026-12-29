@@ -211,3 +211,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-29 | core | WinCraft shows a notice that stays when Fleet was removed from the PC, and when an old Fleet runs | f32346f6 | open
 - 2026-12-29 | claude-deck | Fleet is a smaller download: 18.5 MB instead of 21.4 MB, without the WinCraft tools it never used | adf93fcc | open
 - 2026-12-29 | claude-deck | Fleet's memory no longer grows when the list of sessions shows new icons | c4c9f40b | open
+- 2026-12-29 | core | Start with Windows sets up its task in Task Scheduler directly, without a hidden helper program or a temporary file | 85ea2d51 | open
