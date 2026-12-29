@@ -1,6 +1,6 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-29. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-30. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
 Next number: 137
@@ -11,7 +11,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
-| [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | test | about 5 min |
 | [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
 | [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
@@ -65,45 +64,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
 - **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
 - **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Proven the same day: Windows takes a window of exactly the monitor's size for a full-screen game. The fix makes Fleet one pixel larger.
-
-</details>
-
-<a id="t134"></a>
-### 134. Try the session switcher and the new key on the card (about 5 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
-- **You do:** set one key, then switch between sessions with it.
-- **Next:** step 2
-- **Kind:** test · **Added:** 2026-12-27 (PC)
-
-**Steps**
-
-- [x] 1. The update to Fleet 0.23.0 ran on 2026-12-28 at about 15:24 (checked: the installed file is the public one).
-- [x] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**, then **Hotkeys** in the left list.
-  **You see:** a row **Switch between sessions** with no key.
-- [x] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
-  **You see:** the row shows the new key.
-- [ ] 4. Open two or three chats in the Claude app, one after the other, about 10 seconds in each.
-- [ ] 5. Hold `Alt`, tap the key above `Tab` once, quickly, and let go of `Alt`.
-  **You see:** the chat you were in before opens in the Claude app. No list flashes up.
-- [ ] 6. Hold `Alt` and tap the same key twice. Look at the list, then let go of `Alt`.
-  **You see:** a list of your sessions, the last one first. The framed session opens when you let go.
-- [ ] 7. Hold `Alt`, tap the key once, wait for the list, and press `Esc`.
-  **You see:** the list closes and nothing opens.
-- [ ] 8. In any chat write "ask me a simple question like blue or yellow". When the card shows, press `Win+Alt+Z`, then `Ctrl+Enter`.
-  **You see:** the card shows `Ctrl+Enter` beside **Answer in the app**. The chat comes to the front with the question.
-- [ ] 9. Put Fleet on the main monitor and press `F11`. Write the same request in a chat on another monitor.
-  **You see:** the card with the question shows, also while Fleet covers the main monitor. Press `F11` in Fleet at the end.
-
-**Report:** "134 done", or which step looked wrong.
-
-**Done when:** all 9 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you asked for a key that goes through Fleet's sessions as `Alt+Tab` goes through windows, and for a way from the card to the chat with the keyboard.
-- **Not proven before:** opening a session by letting go of the key. On the test copy of 2026-12-27 the log shows no chosen session. So steps 5 and 6 matter most.
-- **Good to know:** a chat that you open inside the Claude app counts after 2 to 6 seconds (measured 2026-12-28), because the app writes it down late. `Shift` goes back up in the list.
 
 </details>
 
