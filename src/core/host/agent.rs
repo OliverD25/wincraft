@@ -15,6 +15,7 @@ use crate::core::ui_bridge::{CommandId, HostCommand};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
 
+mod bookmarks;
 mod find;
 mod hotkey;
 mod icons;
@@ -139,6 +140,13 @@ pub(super) trait Target {
     }
     /// Hands QuickJump an ask and lets it run it before this returns.
     fn ask_pins(&mut self, _ask: Ask) {}
+    /// The bookmarks the palette and the settings page share; None in an
+    /// app without a palette.
+    fn bookmarks(&self) -> Option<crate::search::bookmarks::Shared> {
+        None
+    }
+    /// The windows that show bookmarks draw again.
+    fn bookmarks_changed(&mut self) {}
     /// A Claude chat's title by its id; None for a chat WinCraft does not
     /// know now.
     fn chat_title(&self, _id: &str) -> Option<String> {
@@ -212,6 +220,11 @@ pub(super) enum Undo {
         id: String,
         open: bool,
     },
+    /// `now` is the phrase the bookmark has after the change.
+    Bookmark {
+        now: Option<String>,
+        was: Option<crate::search::bookmarks::Bookmark>,
+    },
 }
 
 /// A change that really happened, for the audit line and the notice.
@@ -239,7 +252,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 20] = [
+pub(super) const ACTIONS: [&str; 24] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -255,6 +268,10 @@ pub(super) const ACTIONS: [&str; 20] = [
     "pins.list",
     "pins.put",
     "pins.remove",
+    "bookmarks.list",
+    "bookmarks.add",
+    "bookmarks.edit",
+    "bookmarks.remove",
     "chats.icon",
     "groups.icon",
     "tabs.list",
@@ -288,6 +305,10 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "pins.list" => pins::pins_list(target),
         "pins.put" => pins::pins_put(target, request),
         "pins.remove" => pins::pins_remove(target, request),
+        "bookmarks.list" => bookmarks::bookmarks_list(target),
+        "bookmarks.add" => bookmarks::bookmarks_add(target, request),
+        "bookmarks.edit" => bookmarks::bookmarks_edit(target, request),
+        "bookmarks.remove" => bookmarks::bookmarks_remove(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),
@@ -537,6 +558,7 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
                 log::warn!("agent undo of the icon of {id}: the list could not be written");
             }
         }
+        Undo::Bookmark { now, was } => bookmarks::put_back(target, now.as_deref(), was.as_ref()),
         Undo::Tab { id, open } => {
             if !target.set_chat_tab(id, *open) {
                 log::warn!("agent undo of the tab of {id}: the tabs are out of reach");

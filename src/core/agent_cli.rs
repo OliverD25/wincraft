@@ -25,7 +25,7 @@ use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 15] = [
+const NOUNS: [&str; 16] = [
     "describe",
     "cmd",
     "setting",
@@ -35,6 +35,7 @@ const NOUNS: [&str; 15] = [
     "tasks",
     "favorites",
     "pins",
+    "bookmarks",
     "chats",
     "groups",
     "tabs",
@@ -154,6 +155,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut order = None;
     let mut say = None;
     let (mut file, mut with) = (None, None);
+    let (mut phrase, mut place) = (None, None);
     let mut words: Vec<String> = Vec::new();
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -217,6 +219,25 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             other if other.starts_with("--with=") => {
                 with = Some(other["--with=".len()..].to_string())
             }
+            "--phrase" | "--place" => {
+                let text = rest.next().cloned().ok_or_else(|| {
+                    usage(
+                        &format!("{arg} needs the new text"),
+                        "wincraft bookmarks edit \"my notes\" --place \"D:\\New\"",
+                    )
+                })?;
+                *(if arg == "--phrase" {
+                    &mut phrase
+                } else {
+                    &mut place
+                }) = Some(text);
+            }
+            other if other.starts_with("--phrase=") => {
+                phrase = Some(other["--phrase=".len()..].to_string())
+            }
+            other if other.starts_with("--place=") => {
+                place = Some(other["--place=".len()..].to_string())
+            }
             "--sort" => {
                 sort = Some(sort_word(
                     rest.next().map(String::as_str).unwrap_or_default(),
@@ -258,11 +279,14 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             goal,
             project,
             (sort, order),
-            (say, file, with),
+            (say, file, with, (phrase, place)),
         )?
     };
     Ok(Parsed { cli, json })
 }
+
+/// The new phrase and the new place of `bookmarks edit`.
+type NewWords = (Option<String>, Option<String>);
 
 fn door_or_describe(
     words: &[String],
@@ -271,7 +295,7 @@ fn door_or_describe(
     goal: Option<String>,
     project: Option<String>,
     (sort, order): (Option<Sort>, Option<Order>),
-    (say, file, with): (Option<Say>, Option<String>, Option<String>),
+    (say, file, with, new): (Option<Say>, Option<String>, Option<String>, NewWords),
 ) -> Result<Cli, Usage> {
     let request = |action: &str, target: Option<String>, value: Option<Value>| {
         Cli::Door(Request {
@@ -369,7 +393,7 @@ fn door_or_describe(
                 actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             }
         }
-        ("cmd", "list") | ("plugin", "list") | ("pins", "list") => {
+        ("cmd", "list") | ("plugin", "list") | ("pins", "list") | ("bookmarks", "list") => {
             request(&format!("{noun}.list"), None, None)
         }
         ("pins", "put" | "remove") => {
@@ -379,6 +403,10 @@ fn door_or_describe(
                 Some(pin),
                 place.map(|place| json!(place)),
             )
+        }
+        ("bookmarks", "add" | "edit" | "remove") => {
+            let (phrase, value) = bookmarks::words(&verb, &words[2..], new)?;
+            request(&format!("bookmarks.{verb}"), Some(phrase), value)
         }
         ("chats", "icon") | ("groups", "icon") => {
             let kind = if noun == "chats" {
@@ -599,7 +627,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             if request.action == "pins.put" {
                 request.chat_name = favorites::name_of(&request.target);
             }
-            let reply = match link::partner().filter(|_| is_theirs(&request.action)) {
+            let mut reply = match link::partner().filter(|_| is_theirs(&request.action)) {
                 Some(other) => client::send_to(other_app::host_window(other), &request)
                     .unwrap_or_else(|error| {
                         let hint = "try again in a moment";
@@ -609,6 +637,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                     agent_door::failed(&request.action, &error.message(), error.hint())
                 }),
             };
+            bookmarks::look(&request.action, &mut reply);
             answer(&reply, as_json)
         }
     }
@@ -705,6 +734,9 @@ pub fn render(reply: &Value, as_json: bool) -> String {
         if let Some(id) = reply["audit_id"].as_str() {
             text.push_str(&format!("\nAudit: {id}"));
         }
+        if let Some(note) = reply["note"].as_str() {
+            text.push_str(&format!("\nNote: {note}"));
+        }
         return text;
     }
     plain_data(data)
@@ -728,7 +760,8 @@ fn changes_text(changes: &[Value]) -> String {
 fn plain_data(data: &Value) -> String {
     let line = |item: &Value| {
         [
-            "id", "name", "usage", "label", "summary", "risk", "value", "keys", "on",
+            "id", "name", "phrase", "place", "found", "usage", "label", "summary", "risk", "value",
+            "keys", "on",
         ]
         .iter()
         .filter_map(|key| match &item[*key] {
@@ -745,7 +778,13 @@ fn plain_data(data: &Value) -> String {
         text.push('\n');
     }
     for key in [
-        "cli", "commands", "plugins", "settings", "hotkeys", "recipes",
+        "cli",
+        "commands",
+        "plugins",
+        "settings",
+        "hotkeys",
+        "recipes",
+        "bookmarks",
     ] {
         for item in data[key].as_array().into_iter().flatten() {
             text.push_str(&format!("  {}\n", line(item)));
@@ -763,6 +802,7 @@ fn plain_data(data: &Value) -> String {
     text
 }
 
+mod bookmarks;
 mod pins;
 #[cfg(test)]
 mod tests;

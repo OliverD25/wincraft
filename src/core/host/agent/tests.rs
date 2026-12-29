@@ -25,6 +25,9 @@ pub(super) struct Fake {
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
     pub(super) tabs: Vec<String>,
+    bookmarks: crate::search::bookmarks::Shared,
+    /// How often the windows were told that a bookmark changed.
+    pub(super) told: usize,
 }
 
 fn command(name: &str, risk: Risk, id: CommandId, list: bool) -> CommandEntry {
@@ -152,6 +155,8 @@ pub(super) fn fake() -> Fake {
         list_off: None,
         icons: BTreeMap::new(),
         tabs: Vec::new(),
+        bookmarks: Default::default(),
+        told: 0,
     }
 }
 
@@ -278,6 +283,12 @@ impl Target for Fake {
             self.tabs.push(id.to_string());
         }
         true
+    }
+    fn bookmarks(&self) -> Option<crate::search::bookmarks::Shared> {
+        Some(self.bookmarks.clone())
+    }
+    fn bookmarks_changed(&mut self) {
+        self.told += 1;
     }
     fn chat_tab(&self, id: &str) -> Option<TabStand> {
         let open = self.tabs.iter().any(|tab| tab == id);

@@ -11,7 +11,7 @@ use crate::core::config::DEFAULT_PALETTE_HOTKEY;
 use crate::core::theme::Tokens;
 use crate::core::tips;
 use crate::core::ui_bridge::{HostChannel, HostRequest, UiSnapshot};
-use crate::search::bookmarks::{self, Bookmark, EditError, Kind, Shared, Store};
+use crate::search::bookmarks::{self, Bookmark, Kind, Shared, Store};
 use crate::search::Action;
 use crate::ui::settings::{self as page, SettingsState};
 use crate::ui::widgets::button::{self, Kind as ButtonKind};
@@ -113,20 +113,7 @@ impl BookmarksView {
 /// Adds a bookmark from the form. Whether the place exists is only a
 /// warning: the folder may be on a drive that is not plugged in.
 fn add(store: &mut Store, phrase: &str, target: &str) -> Result<Option<Note>, String> {
-    let phrase = bookmarks::clean_phrase(phrase);
-    let target = bookmarks::clean_target(target);
-    if phrase.is_empty() {
-        return Err("Type a short phrase first.".to_string());
-    }
-    if target.is_empty() {
-        return Err("Type where it goes: a folder, a file or a web address.".to_string());
-    }
-    if let Some(existing) = store.find(&phrase) {
-        return Err(format!(
-            "\u{201c}{}\u{201d} already opens {}. Edit that one, or pick another phrase.",
-            existing.phrase, existing.target
-        ));
-    }
+    let (phrase, target) = store.check_new(phrase, target)?;
     store.set(&phrase, &target, bookmarks::now());
     Ok(missing_note(&target))
 }
@@ -144,14 +131,7 @@ fn missing_note(target: &str) -> Option<Note> {
 fn save_edit(store: &mut Store, editing: &Editing) -> Result<Option<Note>, String> {
     match store.edit(&editing.phrase, &editing.new_phrase, &editing.target) {
         Ok(()) => Ok(missing_note(&bookmarks::clean_target(&editing.target))),
-        Err(EditError::PhraseTaken) => Err(format!(
-            "\u{201c}{}\u{201d} is another bookmark. Pick a different phrase.",
-            bookmarks::clean_phrase(&editing.new_phrase)
-        )),
-        Err(EditError::Empty) => Err("The phrase and the place cannot be empty.".to_string()),
-        Err(EditError::NoSuchBookmark) => {
-            Err("That bookmark is gone. It may have been removed in the palette.".to_string())
-        }
+        Err(error) => Err(error.words(&editing.new_phrase)),
     }
 }
 

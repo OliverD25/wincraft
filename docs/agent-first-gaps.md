@@ -10,6 +10,24 @@ The agent door now exists: `wincraft describe | cmd | setting | hotkey | plugin`
 
 Still not doors: the MCP server (stage A2), reading windows, layout and chats as JSON, commands that need a list pick or a prompt (`list: true`), High-risk commands (refused until the owner queue of stage A4), the Bitwarden secrets (refused by design), plugin reset, palette search fields and tips, removing or resetting a hotkey, and "check for updates" / "cancel update" as separate actions. `wincraft describe` lists what is reachable now; `cargo test parity` fails when a command or setting has no door.
 
+## Small gaps still open (checked 2026-12-29 against the commands of WinCraft 0.39.0)
+
+Closed since the report, next to the rows marked below: bookmarks, the Quick access pins, favorites, icons of chats and groups, chat tabs, the tasks of the projects, finding a setting, and whether the palette opens on the main monitor.
+
+Still only on a screen or a key, although the logic is reachable:
+
+- **Layout:** restore the layout, save it now, read it as JSON, rename or forget a saved window, set its desktop.
+- **Hotkeys:** remove one, set one back to its default, set all back.
+- **Settings:** the 8 search fields and the 2 tips of the palette, set a plugin back to its defaults.
+- **Updates:** only check, cancel, hide the "update ready" row.
+- **Windows:** list the open windows, jump to a pin, give a window a name.
+- **Commands that ask for a value or a pick:** resize to a size, keep awake for a time, the audio output, a terminal on a server.
+- **Fleet:** read the chats, what waits, the usage and the servers as JSON.
+- **Plugin Store:** list the plugins of the store.
+- **Older flags** (`--quit`, `--install`, `--uninstall`, `--hotkey-verdict`): no JSON and no `--dry-run`.
+
+Closed on purpose, not gaps: High-risk commands and Connect to Claude Code (they wait for the owner queue of stage A4), and Bitwarden secrets.
+
 ## Summary
 
 - Actions a person can do: about 250 single actions, grouped here into 38 rows. Rough split: 14 WinCraft palette commands, 3 tray items, about 55 plugin palette commands, about 25 plugin hotkeys, about 75 plugin setting fields, 17 General/Themes/About settings, hotkey editing, layout, bookmarks, and about 30 actions that live only inside ClaudeDeck and WindowDeck screens.
@@ -80,7 +98,7 @@ Legend: Cmd = a CLI command exists; MCP = an MCP tool exists; JSON = output is J
 | Layout | Restore layout now, Save layout now | no | no | no | no | M (restore moves windows) | Y (`LayoutAction::RestoreNow/SaveNow`) | small | `ui_bridge.rs:546-547` |
 | Layout | Rename / Forget a saved window, set its desktop | no | no | no | no | M | Y (`LayoutAction`) | small | `ui_bridge.rs:536-545` |
 | Layout | Read the saved layout and the recent log | no | no | no | no | L | P: `layout_snapshot()` returns data, no JSON | small | `traits.rs:512` |
-| Bookmarks | Add, edit, delete a bookmark | no | no | no | no | M | Y (`bookmarks::Store::set/edit/remove`), but driven from a settings thread | small | `src/search/bookmarks.rs:176,205,218`, `src/ui/settings/bookmarks.rs` |
+| Bookmarks | Add, edit, delete a bookmark | no | no | no | no | M | Y (`bookmarks::Store::set/edit/remove`), but driven from a settings thread | **done (2026-12-29): `bookmarks list`, `add`, `edit`, `remove`**; was: small | `src/search/bookmarks.rs:176,205,218`, `src/ui/settings/bookmarks.rs` |
 | Plugin store | Browse the store, open a plugin on GitHub | no | no | no | no | L | P: index loading is core (`store::index`), tiles are UI | small | `src/ui/settings/store.rs`, `main.rs:31` |
 | LayoutKeeper | Restore layout, Save layout now, move window left/right in taskbar (4 commands, 4 hotkeys) | no | no | no | no | M | Y (`on_hotkey`/`on_palette_command`) | small | `src/plugins/layout_keeper/mod.rs`, `requests.rs:47-62` |
 | ScreenDimmer | Wake all monitors, test monitors again, darkness | no | no | no | no | L / M | Y | small | `src/plugins/screen_dimmer/mod.rs:634` |

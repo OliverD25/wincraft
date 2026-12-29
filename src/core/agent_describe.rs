@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 35] = [
+pub const VERBS: [Verb; 39] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -224,6 +224,34 @@ pub const VERBS: [Verb; 35] = [
         changes: true,
     },
     Verb {
+        name: "bookmarks.list",
+        usage: "wincraft bookmarks list",
+        summary: "The palette's bookmarks: phrase, place, kind (path or address), and for a path whether it was found on disk",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "bookmarks.add",
+        usage: "wincraft bookmarks add <phrase> <place> [--dry-run]",
+        summary: "Add a bookmark: typing the phrase in the palette opens the place. <place> is a folder, a file (full path) or a web address (https://...); put both in quotes. A phrase that is taken is refused, never overwritten: use bookmarks edit. A path that is not found is saved with a note, as in Settings. The notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "bookmarks.edit",
+        usage: "wincraft bookmarks edit <phrase> [--phrase \"<new>\"] [--place \"<new>\"] [--dry-run]",
+        summary: "Change a bookmark's phrase, its place or both. The notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "bookmarks.remove",
+        usage: "wincraft bookmarks remove <phrase> [--dry-run]",
+        summary: "Remove a bookmark; the folder, file or site stays. The notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
         name: "chats.icon",
         usage: "wincraft chats icon <chat> <emoji> [--dry-run]",
         summary: "Give a chat in Fleet an emoji icon, shown before its name and in mini mode; \"\" removes it. <chat> is its id (local_...) or name. Only Fleet's list changes; its notice has Undo",
@@ -275,7 +303,7 @@ pub struct Recipe {
     pub steps: &'static [(&'static str, &'static str)],
 }
 
-pub const RECIPES: [Recipe; 6] = [
+pub const RECIPES: [Recipe; 7] = [
     Recipe {
         name: "change-hotkey",
         summary: "Change a hotkey",
@@ -349,6 +377,26 @@ pub const RECIPES: [Recipe; 6] = [
         ],
     },
     Recipe {
+        name: "add-bookmark",
+        summary: "Add a bookmark that opens a folder, a file or a web address",
+        words: "bookmarks phrase site url link path directory remove edit",
+        steps: &[
+            ("bookmarks list", "see which phrases are taken"),
+            (
+                "bookmarks add \"<phrase>\" \"<place>\" --dry-run",
+                "see what would be saved, and whether the place is found",
+            ),
+            (
+                "bookmarks add \"<phrase>\" \"<place>\"",
+                "save it; the user opens it by typing the phrase in the palette",
+            ),
+            (
+                "bookmarks edit \"<phrase>\" --place \"<new>\"",
+                "only when the phrase is taken and should open another place",
+            ),
+        ],
+    },
+    Recipe {
         name: "undo-a-change",
         summary: "Undo a change an agent made",
         words: "revert back restore previous mistake",
@@ -380,15 +428,18 @@ pub fn has_noun(name: &str) -> bool {
         Some("pins") => {
             app().has_plugin("quick_jump") || link::partner().is_some_and(other_app::runs)
         }
+        Some("bookmarks") => app().has_palette,
         _ => true,
     }
 }
 
 /// The recipes this app has.
 fn recipes() -> impl Iterator<Item = &'static Recipe> {
-    RECIPES
-        .iter()
-        .filter(|recipe| recipe.name != "turn-plugin-on-off" || app().only_plugin().is_none())
+    RECIPES.iter().filter(|recipe| match recipe.name {
+        "turn-plugin-on-off" => app().only_plugin().is_none(),
+        "add-bookmark" => app().has_palette,
+        _ => true,
+    })
 }
 
 /// A text of this map in the app's own words. The map of an app that is
@@ -453,11 +504,11 @@ pub fn overview(plugins: &[Box<dyn WinCraftPlugin>]) -> Value {
     json!({
         "app": app().id,
         "about": app().about,
-        "cli": verbs().map(|verb| json!({"usage": say(verb.usage), "risk": verb.risk.word()})).collect::<Vec<_>>(),
+        "cli": verbs().map(|verb| json!({"usage": say(verb.usage).replace(" [--dry-run]", ""), "risk": verb.risk.word()})).collect::<Vec<_>>(),
         "groups": groups.into_iter().map(|(name, commands)| json!({"name": name, "commands": commands})).collect::<Vec<_>>(),
         "recipes": recipes().map(|recipe| json!({"name": say(recipe.name), "summary": say(recipe.summary)})).collect::<Vec<_>>(),
         "next": format!(
-            "describe <name> for details; describe --goal \"<text>\" for steps; setting list for the {} settings",
+            "every change takes --dry-run; describe <name> for details; describe --goal \"<text>\" for steps; setting list for the {} settings",
             all_settings(plugins).len()
         ),
     })

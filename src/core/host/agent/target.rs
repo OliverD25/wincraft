@@ -33,6 +33,7 @@ use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest, HostSetting, ShortcutChange};
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::tabs_door;
+use crate::search::bookmarks;
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 
@@ -368,6 +369,14 @@ impl Target for Host {
 
     fn ask_pins(&mut self, ask: Ask) {
         quick_pins::ask_now(ask);
+    }
+
+    fn bookmarks(&self) -> Option<bookmarks::Shared> {
+        app().has_palette.then(bookmarks::shared)
+    }
+
+    fn bookmarks_changed(&mut self) {
+        self.publish();
     }
 
     fn chat_title(&self, id: &str) -> Option<String> {

@@ -495,6 +495,7 @@ wincraft setting press <plugin>.<key> --dry-run
 wincraft plugin off quick_jump
 wincraft cmd run bitwarden.sync-vault
 wincraft tasks list --project wincraft
+wincraft bookmarks add "notes" "D:\Notes"
 ```
 
 The answer is JSON when the output goes to another program (or with

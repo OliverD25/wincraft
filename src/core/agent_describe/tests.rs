@@ -55,13 +55,14 @@ fn a_goal_finds_its_recipe_by_plain_words() {
     assert_eq!(names("rebind the Bitwarden shortcut"), ["change-hotkey"]);
     assert_eq!(names("disable a plugin"), ["turn-plugin-on-off"]);
     assert_eq!(names("revert what the agent did"), ["undo-a-change"]);
+    assert_eq!(names("add a bookmark"), ["add-bookmark"]);
     assert!(names("bake bread").is_empty());
     let recipe = recipe_json(recipes_for("change a setting")[0]);
     assert_eq!(
         recipe["steps"][1]["run"],
         "setting set <plugin>.<key> <value> --dry-run"
     );
-    assert!(RECIPES.len() >= 4 && RECIPES.len() <= 6);
+    assert!(RECIPES.len() >= 4 && RECIPES.len() <= 8);
 }
 
 #[test]
@@ -82,9 +83,16 @@ fn fleets_map_and_help_list_only_what_fleet_has() {
     use crate::core::app::tests::as_app;
     let wrong = |text: &str| {
         let low = text.to_lowercase();
-        ["wincraft", "plugin", "palette", "pin", "quick access"]
-            .into_iter()
-            .find(|word| low.contains(word))
+        [
+            "wincraft",
+            "plugin",
+            "palette",
+            "pin",
+            "quick access",
+            "bookmark",
+        ]
+        .into_iter()
+        .find(|word| low.contains(word))
     };
     as_app(&crate::FLEET, || {
         let plugins = load_active_plugins();

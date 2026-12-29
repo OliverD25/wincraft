@@ -98,11 +98,29 @@ pub enum EditError {
     Empty,
 }
 
+impl EditError {
+    /// The line that says it; `phrase` is the new phrase.
+    pub fn words(&self, phrase: &str) -> String {
+        match self {
+            EditError::PhraseTaken => format!(
+                "\u{201c}{}\u{201d} is another bookmark. Pick a different phrase.",
+                clean_phrase(phrase)
+            ),
+            EditError::Empty => "The phrase and the place cannot be empty.".to_string(),
+            EditError::NoSuchBookmark => {
+                "That bookmark is gone. It may have been removed in the palette.".to_string()
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Store {
     /// None for a store that is never saved, as in tests.
     path: Option<PathBuf>,
     items: Vec<Bookmark>,
+    /// The last change did not reach the file.
+    unsaved: bool,
 }
 
 impl Store {
@@ -138,12 +156,18 @@ impl Store {
         Self {
             path: Some(path),
             items,
+            unsaved: false,
         }
     }
 
     #[cfg(test)]
     pub fn items(&self) -> &[Bookmark] {
         &self.items
+    }
+
+    /// Whether the file holds the last change.
+    pub fn is_saved(&self) -> bool {
+        !self.unsaved
     }
 
     pub fn is_empty(&self) -> bool {
@@ -170,6 +194,26 @@ impl Store {
             .iter()
             .find(|item| same_target(&item.target, target))
             .map(|item| item.phrase.as_str())
+    }
+
+    /// A new bookmark's phrase and place as they would be kept, or why it
+    /// cannot be added.
+    pub fn check_new(&self, phrase: &str, target: &str) -> Result<(String, String), String> {
+        let phrase = clean_phrase(phrase);
+        let target = clean_target(target);
+        if phrase.is_empty() {
+            return Err("Type a short phrase first.".to_string());
+        }
+        if target.is_empty() {
+            return Err("Type where it goes: a folder, a file or a web address.".to_string());
+        }
+        if let Some(existing) = self.find(&phrase) {
+            return Err(format!(
+                "\u{201c}{}\u{201d} already opens {}. Edit that one, or pick another phrase.",
+                existing.phrase, existing.target
+            ));
+        }
+        Ok((phrase, target))
     }
 
     /// Adds a bookmark, or points an existing phrase somewhere else.
@@ -214,15 +258,18 @@ impl Store {
         removed
     }
 
-    /// Changes the phrase and target of one bookmark, as the settings page does.
-    pub fn edit(&mut self, old_phrase: &str, phrase: &str, target: &str) -> Result<(), EditError> {
-        let phrase = clean_phrase(phrase);
-        let target = clean_target(target);
-        if phrase.is_empty() || target.is_empty() {
+    /// Why `edit` would refuse this.
+    pub fn check_edit(
+        &self,
+        old_phrase: &str,
+        phrase: &str,
+        target: &str,
+    ) -> Result<(), EditError> {
+        let new = clean_phrase(phrase).to_lowercase();
+        if new.is_empty() || clean_target(target).is_empty() {
             return Err(EditError::Empty);
         }
         let old = clean_phrase(old_phrase).to_lowercase();
-        let new = phrase.to_lowercase();
         if new != old
             && self
                 .items
@@ -231,24 +278,35 @@ impl Store {
         {
             return Err(EditError::PhraseTaken);
         }
+        match self.find(old_phrase) {
+            Some(_) => Ok(()),
+            None => Err(EditError::NoSuchBookmark),
+        }
+    }
+
+    /// Changes the phrase and target of one bookmark, as the settings page does.
+    pub fn edit(&mut self, old_phrase: &str, phrase: &str, target: &str) -> Result<(), EditError> {
+        self.check_edit(old_phrase, phrase, target)?;
+        let old = clean_phrase(old_phrase).to_lowercase();
         let item = self
             .items
             .iter_mut()
             .find(|item| item.phrase.to_lowercase() == old)
             .ok_or(EditError::NoSuchBookmark)?;
-        item.phrase = phrase;
-        item.target = target;
+        item.phrase = clean_phrase(phrase);
+        item.target = clean_target(target);
         self.save();
         Ok(())
     }
 
-    fn save(&self) {
+    fn save(&mut self) {
         let Some(path) = &self.path else {
             return;
         };
         let result = serde_json::to_string_pretty(&self.items)
             .map_err(|err| err.to_string())
             .and_then(|text| config::write_atomic(path, &text));
+        self.unsaved = result.is_err();
         if let Err(err) = result {
             log::warn!("bookmarks could not be saved: {err}");
         }
