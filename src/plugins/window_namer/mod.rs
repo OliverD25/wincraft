@@ -1232,6 +1232,26 @@ mod tests {
     }
 
     #[test]
+    fn a_reset_loses_names_only_while_they_are_not_kept() {
+        let mut namer = WindowNamer::new();
+        namer.keep = false;
+        assert_eq!(namer.reset_loses(), None, "no window has a name");
+        let live = Live {
+            pid: 1,
+            names: Names {
+                custom: "Mail".to_string(),
+                app_title: "Inbox".to_string(),
+            },
+            guard: Guard::default(),
+        };
+        namer.live.insert(5, live);
+        assert!(namer.reset_loses().is_some());
+        namer.keep = true;
+        assert_eq!(namer.reset_loses(), None, "the names are in their file");
+        namer.live.clear();
+    }
+
+    #[test]
     fn the_hotkey_is_a_win_alt_one_as_every_default_must_be() {
         let actions = WindowNamer::new().hotkey_actions();
         assert_eq!(actions.len(), 1);
