@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the right-click on a file again (Part F, steps 12-16) | test | about 4 min |
 
@@ -93,36 +92,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **Changed 2026-12-26:** you chose to update once, when WinCraft 0.39.0 and Fleet 0.21.0 are both ready. Part F came with them.
 - **After the test:** an agent deletes the practice film.
 - **Steps 12 to 16 did not work at first** (2026-12-30): the practice film was gone, because the `target` folder was deleted. An agent made it again at 01:27. Press `F5` in Fleet once; the name then has a button **Open** and its right-click menu.
-
-</details>
-
-<a id="t128"></a>
-### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
-
-- **State:** Ready. Checked 2026-12-29: Fleet 0.25.1 runs on this PC; Claude's six lines still start WinCraft's file.
-- **You do:** one click in Fleet's settings.
-- **Next:** step 1
-- **Kind:** click · **Added:** 2026-12-25 (PC)
-
-**Steps**
-
-- [ ] 1. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**.
-  **You see:** a window with the title "Fleet settings".
-- [ ] 2. Click **Chats** in the side menu. Find the row **Connection through WinCraft**.
-  **You see:** its button is **Move to Fleet**.
-- [ ] 3. Click **Move to Fleet**.
-  **You see:** a message that starts with "Claude Code starts Fleet itself now." The row goes away.
-- [ ] 4. Write "128 done" in the chat.
-
-**Done when:** the agent sees fleet.exe in all six lines, and the next question shows its card.
-
-<details><summary>Background</summary>
-
-- **Why:** you connected Claude in WinCraft before Fleet was an app of its own.
-  When Defender removed WinCraft on 2026-12-25, Fleet's answer cards stopped too.
-  One connection still serves both apps after this.
-- **Changed 2026-12-26:** Fleet 0.19.0 does it with one click; before, it was Disconnect and then Connect.
-- **Agent can check:** the hook lines in the user's Claude settings.json.
 
 </details>
 
