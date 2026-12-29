@@ -12,7 +12,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 |---|---|---|---|
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
-| [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
+| [131](#t131) | Try the right-click on a file again (Part F, steps 12-16) | test | about 4 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
 ## Waiting
@@ -27,8 +27,8 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t131"></a>
 ### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
 
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
-- **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
+- **State:** Partly ready: steps 12-16. Checked 2026-12-30: Fleet finds the practice film again and offers KMPlayer for it.
+- **You do:** try the right-click on a file again, steps 12-16.
 - **Next:** Part F, step 12
 - **Kind:** test · **Added:** 2026-12-26 (PC)
 
@@ -72,7 +72,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Part F. A right-click on a file**
 
-- [ ] 12. Right-click the name `target/practice-film.mp4` in this step and click **Open the containing folder**.
+- [ ] 12. Press `F5` in Fleet first. Then right-click the name `target/practice-film.mp4` in this step and click **Open the containing folder**.
   **You see:** File Explorer opens the folder, and the film is selected in it.
 - [ ] 13. Right-click `target/practice-film.mp4` in this step and pick KMPlayer under **Open with**.
   **You see:** KMPlayer plays a short test picture with a tone, 8 seconds.
@@ -93,7 +93,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
 - **Changed 2026-12-26:** you chose to update once, when WinCraft 0.39.0 and Fleet 0.21.0 are both ready. Part F came with them.
 - **After the test:** an agent deletes the practice film.
-- **Steps 12 and 13 did not work at first** (2026-12-30): the practice film was gone, because the `target` folder was deleted. An agent made it again at 01:27. Press `F5` in Fleet once; the name then has a button **Open** and its right-click menu.
+- **Steps 12 to 16 did not work at first** (2026-12-30): the practice film was gone, because the `target` folder was deleted. An agent made it again at 01:27. Press `F5` in Fleet once; the name then has a button **Open** and its right-click menu.
 
 </details>
 

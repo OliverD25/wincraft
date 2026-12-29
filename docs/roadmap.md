@@ -4,7 +4,7 @@ Project: WinCraft
 Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app)
 Notion card: none
 Board: none
-Updated: 2026-12-27
+Updated: 2026-12-30
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -97,24 +97,6 @@ Done when:
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
 
-## Stage D14: Tabs for chats
-
-Status: planned (added and planned 2026-12-26 on the creator's click, after a Q&A; the drawing was approved the same day). Built and public in Fleet 0.20.0 since 2026-12-26; two points wait for the creator's own try
-Size: S
-Goal: the creator keeps several chats open in Fleet and goes between them with Ctrl+Tab, as in VS Code.
-Scope:
-- a row of tabs over the right part, one tab for each chat
-- a preview tab for a pick, so the row does not fill by itself
-- Ctrl+Tab with the tab used last first, Ctrl+W and Ctrl+Shift+T
-- the tabs are back after a restart
-- a frame round Fleet and round any window that WinCraft keeps on top
-Done when:
-- the creator works with three or more tabs and goes between them with the keyboard alone
-- ✅ after a restart of Fleet the kept tabs are back in the same order (met 2026-12-26: `chat_tabs/tests/store.rs::the_kept_tabs_come_back_with_their_pages_and_the_picked_one`, in Fleet 0.20.0)
-- ✅ twenty tabs stay inside the limits of tools/fleet-limits.json (met 2026-12-26: the limits test opens twenty tabs first; Fleet 0.20.0 holds all 13 limits, Ctrl+Tab 24 ms of 50, memory 208 MB of 220)
-- the creator sees at a glance which window is always on top
-Links: plan [roadmap/stage-D14-chat-tabs.md](roadmap/stage-D14-chat-tabs.md), design [design.png](../design/fleet/chat-tabs/design.png)
-
 ## Stage D7: Your own plugins
 
 Status: planned
@@ -147,6 +129,24 @@ Done when:
 Links: plan [roadmap/stage-D5-linux-and-macos.md](roadmap/stage-D5-linux-and-macos.md)
 
 ## Finished stages
+
+### Stage D14: Tabs for chats
+
+Status: done 2026-12-30 (all 4 points ticked; planned 2026-12-26 on the creator's click, after a Q&A; released in Fleet 0.20.0)
+Size: S
+Goal: the creator keeps several chats open in Fleet and goes between them with Ctrl+Tab, as in VS Code.
+Scope:
+- a row of tabs over the right part, one tab for each chat
+- a preview tab for a pick, so the row does not fill by itself
+- Ctrl+Tab with the tab used last first, Ctrl+W and Ctrl+Shift+T
+- the tabs are back after a restart
+- a frame round Fleet and round any window that WinCraft keeps on top
+Done when:
+- ✅ the creator works with three or more tabs and goes between them with the keyboard alone (met 2026-12-30: the creator's test 131, steps 1-3, on Fleet 0.25.1)
+- ✅ after a restart of Fleet the kept tabs are back in the same order (met 2026-12-26: `chat_tabs/tests/store.rs::the_kept_tabs_come_back_with_their_pages_and_the_picked_one`, in Fleet 0.20.0)
+- ✅ twenty tabs stay inside the limits of tools/fleet-limits.json (met 2026-12-26: the limits test opens twenty tabs first; Fleet 0.20.0 holds all 13 limits, Ctrl+Tab 24 ms of 50, memory 208 MB of 220)
+- ✅ the creator sees at a glance which window is always on top (met 2026-12-30: the creator's test 131, steps 10-11)
+Links: plan [roadmap/stage-D14-chat-tabs.md](roadmap/stage-D14-chat-tabs.md), design [design.png](../design/fleet/chat-tabs/design.png)
 
 ### Stage D10: Work through your tasks in Fleet
 
