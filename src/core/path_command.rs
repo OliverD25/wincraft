@@ -119,6 +119,7 @@ pub fn run(action: PathAction, dry_run: bool, actor: &str) -> Value {
         inputs: json!({}),
         changes: &[change],
         verify: Some(verify),
+        session: agent_door::own_session().as_deref(),
     });
     match agent_audit::append(&config::data_dir(), &line) {
         Ok(()) => reply["audit_id"] = json!(id),

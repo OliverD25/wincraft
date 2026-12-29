@@ -61,6 +61,10 @@ pub struct Request {
     /// caller's process read it: with Fleet running, WinCraft reads no chats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chat_name: Option<String>,
+    /// The Claude Code session that runs the command. An app from before
+    /// this field reads past it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -203,6 +207,23 @@ pub fn actor_from(session: Option<String>) -> String {
     }
 }
 
+/// The session of Claude Code that runs this command, if one does.
+pub fn own_session() -> Option<String> {
+    session_id(&std::env::var("CLAUDE_CODE_SESSION_ID").ok()?)
+}
+
+/// A session id in the one form it has, a UUID; None for any other text,
+/// which goes neither into the log nor on the screen.
+pub fn session_id(text: &str) -> Option<String> {
+    let text = text.trim();
+    let right = text.len() == 36
+        && text.char_indices().all(|(at, c)| match at {
+            8 | 13 | 18 | 23 => c == '-',
+            _ => c.is_ascii_hexdigit(),
+        });
+    right.then(|| text.to_lowercase())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,6 +241,7 @@ mod tests {
                 verdict: None,
                 verdicts: Default::default(),
                 chat_name: Some("Fix the tests".into()),
+                session: None,
             },
         };
         let bytes = encode(&envelope);
@@ -227,6 +249,35 @@ mod tests {
         let text = String::from_utf8(bytes).unwrap();
         assert!(text.contains("\"reply_to\":4660"), "{text}");
         assert!(!text.contains("verdict"), "empty fields stay out: {text}");
+    }
+
+    #[test]
+    fn a_session_id_is_a_uuid_or_nothing() {
+        let id = "0f3a5c1e-1b2d-4c3e-8f4a-5b6c7d8e9f00";
+        assert_eq!(session_id(id).as_deref(), Some(id));
+        assert_eq!(
+            session_id(&format!(" {} ", id.to_uppercase())).as_deref(),
+            Some(id)
+        );
+        for bad in [
+            "",
+            "abc",
+            "0f3a5c1e1b2d4c3e8f4a5b6c7d8e9f00",
+            "0f3a5c1e-1b2d-4c3e-8f4a-5b6c7d8e9f0z",
+            "0f3a5c1e-1b2d-4c3e-8f4a-5b6c7d8e9f00\nUndo",
+            "\u{447}\u{430}\u{442}5c1e-1b2d-4c3e-8f4a-5b6c7d8e9f",
+        ] {
+            assert_eq!(session_id(bad), None, "{bad}");
+        }
+    }
+
+    /// The command line and the running app can be of two versions.
+    #[test]
+    fn a_request_without_a_session_and_one_with_a_new_field_both_work() {
+        let old = decode(br#"{"reply_to":7,"request":{"action":"plugin.off"}}"#).unwrap();
+        assert_eq!(old.request.session, None);
+        let newer = br#"{"reply_to":7,"request":{"action":"plugin.off","of_tomorrow":1}}"#;
+        assert_eq!(decode(newer).unwrap().request.action, "plugin.off");
     }
 
     #[test]

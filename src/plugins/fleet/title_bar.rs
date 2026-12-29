@@ -6,10 +6,12 @@
 //! text size and on which tabs there are. The room is measured with a number
 //! of two digits on every tab that can have one, and with the update button
 //! at its smallest, so a new question or a new version never moves the list.
+//! Under the bar stands the red strip of an old copy (`ui::old_strip`).
 
 use egui::{pos2, vec2, Rect, Ui};
 
 use crate::core::ui_bridge::HostChannel;
+use crate::ui::old_strip;
 
 use super::chat_tabs;
 use super::find;
@@ -64,19 +66,23 @@ pub(super) fn show(
     chat_tabs::keys::frame(ui, state);
     overlay::frame(ui, look, state, to_host);
     let height = |state: &DeckUi| {
-        with_tabs(ui, full.width(), look, state).unwrap_or(header::HEIGHT) + full.top()
+        let bar = with_tabs(ui, full.width(), look, state).unwrap_or(header::HEIGHT);
+        full.top() + bar + old_strip::height()
     };
     // A step of the text size makes the bar higher, so it comes first.
     let before = full.with_min_y(height(state));
     parts::input(ui, before, look, state, &height);
     let rest = full.with_min_y(height(state));
-    let top = Rect::from_min_max(full.min, pos2(full.right(), rest.top()));
+    let under = pos2(full.right(), rest.top() - old_strip::height());
+    let top = Rect::from_min_max(full.min, under);
+    let strip = Rect::from_min_max(top.left_bottom(), rest.right_top());
+    let renew = old_strip::show(ui, strip).then_some(Click::RenewOld);
     let factor = state.sizes.factor(Part::List);
     state.parts.one_bar = with_tabs(ui, full.width(), look, state).is_some();
     if !state.parts.one_bar {
         let quick = &mut state.quick;
         let clicked = header::show(ui, top, counts, look.settings, look.tokens, quick, window);
-        return (clicked, rest);
+        return (clicked.or(renew), rest);
     }
     let waiting = waits::count(state);
     let room = (full.width() - header::TABS_LEFT - header::AFTER_TABS) / factor - find::ICON_ROOM;
@@ -111,5 +117,5 @@ pub(super) fn show(
         }
         strip.show(ui, whole, whole.left(), state, look.tokens);
     });
-    (clicked, rest)
+    (clicked.or(renew), rest)
 }

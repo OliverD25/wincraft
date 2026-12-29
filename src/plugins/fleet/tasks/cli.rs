@@ -133,6 +133,7 @@ pub fn change(verb: Verb, project: &str, number: Option<u32>, dry_run: bool, act
             verdict: None,
             verdicts: Default::default(),
             chat_name: None,
+            session: agent_door::own_session(),
         };
         let reply = client::send(&request).unwrap_or_else(|error| {
             agent_door::failed(&request.action, &error.message(), error.hint())

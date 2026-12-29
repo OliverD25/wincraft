@@ -14,15 +14,13 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABOR
 
 use super::*;
 use crate::core::app::App;
-use crate::core::{clock, install, other_app};
+use crate::core::{clock, other_app};
 
 /// The `wparam` of `WM_APP_OTHER`: the other app started and runs the
 /// plugin that is all of it.
 const STARTED: WPARAM = 1;
 /// The other app's process ended.
 const ENDED: WPARAM = 2;
-/// It ended and its exe went from its folder.
-const GONE: WPARAM = 3;
 
 /// It found a new version of itself and leaves the notice to this app
 /// (`update_news`). WinCraft before 0.36.0 does not know it.
@@ -48,9 +46,8 @@ const HELLO_EVERY: std::time::Duration = std::time::Duration::from_millis(100);
 /// Fleet ended: an install starts it again within this time, and the deck
 /// must not come and go.
 const BACK_AFTER_MS: u32 = 1_500;
-/// An antivirus program that ends an app takes its file away a moment later.
-/// An update has a new exe in place long before this.
-const GONE_AFTER: std::time::Duration = std::time::Duration::from_secs(10);
+/// The look whether the file of the app that ended is still there.
+const FILE_AFTER_MS: u32 = 4_000;
 /// How often hotkeys WinCraft still held are tried again, and how many times.
 const KEYS_EVERY_MS: u32 = 1_000;
 const KEYS_TRIES: u32 = 8;
@@ -148,43 +145,13 @@ pub(super) fn tell_news(other: &App) -> bool {
     !window.is_null() && unsafe { PostMessageW(window, WM_APP_OTHER, NEWS, 0) } != 0
 }
 
-/// What the notice says when the other app's exe went with its process:
-/// Defender took Fleet away while it ran (2026-12-22), and it was just gone.
-/// `list_off`: the chat list is off in this app, so it says where to turn
-/// it on.
-fn gone_line(other: &App, list_off: bool) -> String {
-    let mut text = format!(
-        "{name} closed, and its program file is gone. Windows Security may have removed it. Look there under Protection history.",
-        name = other.name
-    );
-    if list_off {
-        text += &format!(
-            " You can turn the chat list on in {}: Settings, Plugins, {}.",
-            app().name,
-            app().list_name
-        );
-    }
-    text
-}
-
-/// Uninstall and quit leave the exe in its folder, so an exe that was there
-/// while the app ran and is not there now was taken away by something else.
-fn is_gone(exe: Option<&std::path::Path>, runs: bool) -> bool {
-    !runs && exe.is_some_and(|exe| !exe.exists())
-}
-
 /// Tells the host when this process ended, from a thread of its own.
-fn watch(other: &'static App, process: u32, window: isize) {
+fn watch(process: u32, window: isize) {
     let host = HOST_HWND.load(Ordering::Relaxed);
-    let exe = Some(install::exe_of(other)).filter(|exe| exe.exists());
     let watcher = std::thread::Builder::new().name("other-app".to_string());
     let started = watcher.spawn(move || {
         other_app::wait_for_end(process, window);
         unsafe { PostMessageW(host as HWND, WM_APP_OTHER, ENDED, process as LPARAM) };
-        std::thread::sleep(GONE_AFTER);
-        if is_gone(exe.as_deref(), other_app::runs(other)) {
-            unsafe { PostMessageW(host as HWND, WM_APP_OTHER, GONE, 0) };
-        }
     });
     if let Err(err) = started {
         log::error!("cannot wait for the other app to end: {err}");
@@ -208,7 +175,7 @@ impl Host {
                 self.watched = 0;
             } else if self.watched != process {
                 self.watched = process;
-                watch(other, process, window as isize);
+                watch(process, window as isize);
             }
             changed |= self.stand(index, other, process != 0);
         }
@@ -224,15 +191,12 @@ impl Host {
         }
     }
 
-    /// The other app's exe went from its folder.
-    fn other_app_gone(&mut self) {
-        for other in other_app::others().filter(|other| other.only_plugin().is_some()) {
-            log::warn!("{} is gone from its folder", other.name);
-            notify(app().name, &gone_line(other, self.plugins.any_link()));
-        }
-        // "Open the Fleet app" is "Install the Fleet app" from here.
-        self.look_at_the_other_update();
-        self.publish();
+    /// The same some time after its process ended. An antivirus program that
+    /// ends an app takes its file away a moment later, so that is looked at
+    /// once more.
+    fn other_app_ended(&mut self) {
+        unsafe { SetTimer(self.hwnd, GONE_TIMER, FILE_AFTER_MS, None) };
+        self.other_app_changed();
     }
 
     /// Hotkeys the other app still held when this one started.
@@ -256,10 +220,6 @@ impl Host {
 pub(super) fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if wparam == ENDED {
         unsafe { SetTimer(hwnd, OTHER_TIMER, BACK_AFTER_MS, None) };
-        return 0;
-    }
-    if wparam == GONE {
-        with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_gone);
         return 0;
     }
     if wparam == NEWS {
@@ -306,7 +266,7 @@ pub(super) fn look() {
 /// The look some time after the other app ended.
 pub(super) fn on_other_timer(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) {
     unsafe { KillTimer(hwnd, OTHER_TIMER) };
-    with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_changed);
+    with_host_or_later(hwnd, msg, wparam, lparam, Host::other_app_ended);
 }
 
 pub(super) fn on_keys_timer() {
@@ -372,32 +332,6 @@ mod tests {
         assert_eq!(says_it(false), 0);
         let answer = on_message(std::ptr::null_mut(), WM_APP_OTHER, UPDATED, 0);
         assert_eq!(answer, 0, "no host yet");
-    }
-
-    #[test]
-    fn only_an_exe_that_went_away_is_told() {
-        let dir = std::env::temp_dir().join(format!("wincraft-gone-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let exe = dir.join("fleet.exe");
-        assert!(!is_gone(None, false), "it never was in its folder");
-        std::fs::write(&exe, "").unwrap();
-        assert!(!is_gone(Some(&exe), false), "quit or uninstalled");
-        std::fs::remove_file(&exe).unwrap();
-        assert!(is_gone(Some(&exe), false));
-        assert!(!is_gone(Some(&exe), true), "started again meanwhile");
-        let _ = std::fs::remove_dir_all(&dir);
-        // A tray notice takes 255 letters.
-        for list_off in [false, true] {
-            let text = gone_line(&crate::FLEET, list_off);
-            assert!(text.len() < 255, "{}", text.len());
-            assert!(text.starts_with("Fleet closed"));
-            assert_eq!(
-                text.ends_with(
-                    " You can turn the chat list on in WinCraft: Settings, Plugins, WinCraft Chats."
-                ),
-                list_off
-            );
-        }
     }
 
     #[test]

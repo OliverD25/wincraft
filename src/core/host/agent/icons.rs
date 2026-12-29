@@ -50,6 +50,7 @@ pub(super) fn icon(target: &mut dyn Target, request: &Request, kind: IconKind) -
             from: plan.from,
         }),
     )
+    .of(format!("Icon of {}", plan.name))
 }
 
 #[cfg(test)]

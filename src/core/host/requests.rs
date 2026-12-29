@@ -390,6 +390,7 @@ impl Host {
                 self.updates.reopen = None;
                 self.update_now();
             }
+            HostRequest::RenewOldCopy => self.renew_this_copy(),
             HostRequest::CancelUpdate => {
                 if self.updates.busy && matches!(self.updates.status, UpdateStatus::Downloading(_))
                 {

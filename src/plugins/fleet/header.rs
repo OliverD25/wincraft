@@ -76,6 +76,8 @@ pub enum Click {
     OneLine,
     /// Install the newer version now.
     Update,
+    /// The button of an old copy's red strip.
+    RenewOld,
     Close,
 }
 
@@ -551,5 +553,6 @@ crate::core::agent_coverage::enums::covered! {
         Click::Pin => to::At::Commands(&["fleet.stay-on-top"]),
         Click::Mini => to::row("chats.mini-mode"),
         Click::Update => to::At::Commands(&["wincraft.update"]),
+        Click::RenewOld => to::row("commands.high-risk"),
     }
 }

@@ -4,6 +4,7 @@ mod agent_resets;
 mod both_apps;
 mod fleet;
 pub(crate) mod list_off;
+mod old_copy;
 mod step_back;
 
 use crate::core::app::app;
@@ -1342,6 +1343,7 @@ fn test_host(
         agent_notice: Default::default(),
         watched: 0,
         keys_tries: 0,
+        old_copies: Default::default(),
     };
     for index in host.plugins.wanted() {
         host.enable_slot(index);

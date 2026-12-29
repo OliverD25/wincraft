@@ -24,7 +24,7 @@ use crate::core::app::{app, App, Name};
 use crate::core::autostart::{self, Installed};
 use crate::core::com::{self, ComPtr};
 use crate::core::config::{self, Config};
-use crate::core::{install_path, instance, logging, package, quit, wide};
+use crate::core::{install_path, instance, logging, old_copy, package, quit, wide};
 
 pub static EXE_NAME: Name = Name::new(|app| app.exe.to_string());
 /// A test instance's install folder, so a live test of `--install` or of an
@@ -394,6 +394,8 @@ impl System for Windows {
     }
 
     fn start(&mut self, exe: &Path, by_task: bool) -> Result<String, String> {
+        // Before it starts and looks whether it is an old copy.
+        old_copy::installed();
         // The task starts WinCraft without this process's environment, so a
         // test instance would come up as the user's own WinCraft.
         if by_task && !instance::is_test() {
@@ -407,6 +409,8 @@ impl System for Windows {
     }
 
     fn stop_at_sign_in(&mut self, say: &mut dyn FnMut(&str)) -> Result<(), String> {
+        // The user may delete the program next, and WinCraft says nothing then.
+        old_copy::uninstalled();
         // Off in config.json too, or the next start would make the task again.
         let mut config = Config::load();
         if config.start_with_windows {

@@ -180,6 +180,18 @@ pub(super) fn fake() -> Fake {
     }
 }
 
+impl Fake {
+    pub(super) fn add_text(&mut self, name: &str, label: &str, value: &str) {
+        self.fields.push(SettingEntry {
+            full_name: name.to_string(),
+            label: label.to_string(),
+            help: String::new(),
+            kind: FieldKind::Text,
+        });
+        self.values.insert(name.to_string(), json!(value));
+    }
+}
+
 impl Target for Fake {
     fn door_on(&self) -> bool {
         self.door
@@ -447,6 +459,7 @@ pub(super) fn ask(
             verdict: None,
             verdicts: Default::default(),
             chat_name: None,
+            session: None,
         },
     )
 }
@@ -733,6 +746,7 @@ fn a_hotkey_is_set_unless_someone_else_holds_the_keys() {
         verdict: Some(free),
         verdicts: Default::default(),
         chat_name: None,
+        session: None,
     };
     let dry = dispatch(&mut target, &request).reply;
     assert_eq!(dry["changes"][0]["to"], "Win+Alt+B");

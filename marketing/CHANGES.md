@@ -206,3 +206,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-29 | core | Settings, Bookmarks: the boxes Phrase and Place line up | ea751960 | open
 - 2026-12-29 | claude-deck | Fleet's memory no longer grows each time you hide its window and show it again | 73bb9716 | open
 - 2026-12-29 | core | Start with Windows works again after Windows Defender removed the app and gave it back | b3a23c21 | open
+- 2026-12-29 | agent-door | The notice after an agent changed something names each thing with its old and new value, and says so when nothing is different in the end | a6340d52 | open
+- 2026-12-29 | claude-deck | An old copy of Fleet or WinCraft says so in a red strip at the top of its window, with a button that installs the newest one | f32346f6 | open
+- 2026-12-29 | core | WinCraft shows a notice that stays when Fleet was removed from the PC, and when an old Fleet runs | f32346f6 | open

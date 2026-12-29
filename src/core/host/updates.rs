@@ -17,6 +17,8 @@ pub(super) enum UpdateEvent {
     Verifying,
     /// The install of the other app ended; the error is for the user.
     OtherInstalled(Result<(), String>),
+    /// The newest version of this old copy can take over now.
+    Renewed(Result<crate::core::old_copy::renew::Plan, String>),
     /// "Update all", or the notice for both apps.
     All(super::update_all::Event),
 }
@@ -474,6 +476,7 @@ Nothing is downloaded."
         let Some((from, tidy)) = self.updates.healthy_report(quitting) else {
             return;
         };
+        crate::core::old_copy::healthy();
         if update::report_healthy() {
             log::info!("told {from} that this version is healthy");
         } else {
@@ -776,6 +779,7 @@ Nothing is downloaded."
             self.other_update = now;
             self.publish();
         }
+        self.look_for_old_copies();
     }
 
     pub(super) fn open_or_install_fleet(&mut self) {
@@ -993,6 +997,7 @@ Nothing is downloaded."
                 UpdateEvent::All(event) => self.all_event(event),
                 UpdateEvent::InstalledNotes(notes) => self.updates.installed_notes = Some(notes),
                 UpdateEvent::Staged(tag, result) => self.staged(tag, result),
+                UpdateEvent::Renewed(result) => self.renewed(result),
                 UpdateEvent::OtherInstalled(result) => {
                     self.look_at_the_other_update();
                     if let Err(reason) = result {

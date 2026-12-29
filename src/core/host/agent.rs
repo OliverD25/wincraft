@@ -35,6 +35,7 @@ mod tabs;
 pub(super) mod target;
 #[cfg(test)]
 mod tests;
+mod told;
 
 #[cfg(test)]
 use hotkey::hotkey_refusal;
@@ -279,6 +280,9 @@ pub(super) enum Undo {
 pub(super) struct Done {
     /// The notice's words, after "An agent ".
     pub what: String,
+    /// The name of the thing that changed, where the changes hold an id
+    /// only.
+    pub thing: Option<String>,
     pub changes: Vec<Change>,
     pub verify: Verify,
     pub undo: Option<Undo>,
@@ -292,6 +296,14 @@ pub(super) struct Outcome {
 impl Outcome {
     fn reply(reply: Value) -> Self {
         Self { reply, done: None }
+    }
+
+    /// The same, with the name of the thing that changed.
+    fn of(mut self, thing: String) -> Self {
+        if let Some(done) = self.done.as_mut() {
+            done.thing = Some(thing);
+        }
+        self
     }
 }
 
@@ -519,6 +531,7 @@ fn cmd_run(target: &mut dyn Target, request: &Request) -> Outcome {
         reply: agent_door::changed(action, false, &changes, Some(verify)),
         done: Some(Done {
             what: format!("ran {}", entry.label),
+            thing: None,
             changes,
             verify,
             undo: None,
@@ -548,6 +561,7 @@ fn finish(
         reply,
         done: Some(Done {
             what,
+            thing: None,
             changes,
             verify,
             undo,

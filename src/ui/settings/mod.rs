@@ -31,6 +31,7 @@ use crate::core::settings_index::has_page;
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest, LayoutSnapshot, Page, UiSnapshot};
 use crate::core::window_place;
+use crate::ui::old_strip;
 use crate::ui::widgets::hotkey_dialog::{self, Dialog, Editor, Outcome, Target};
 use crate::ui::widgets::{focus, row, text, theme_tile};
 
@@ -625,6 +626,17 @@ fn draw_pages(
     let side = if wide { 44 } else { 24 };
     let top = if wide { 36 } else { 24 };
 
+    if old_strip::height() > 0.0 {
+        egui::Panel::top("old-copy")
+            .resizable(false)
+            .exact_size(old_strip::height())
+            .frame(egui::Frame::NONE)
+            .show(ui, |ui| {
+                if old_strip::show(ui, ui.max_rect()) {
+                    to_host.send(HostRequest::RenewOldCopy);
+                }
+            });
+    }
     egui::Panel::left("wincraft-nav")
         .resizable(false)
         .exact_size(nav_width)

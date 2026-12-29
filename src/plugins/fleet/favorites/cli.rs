@@ -262,6 +262,7 @@ pub fn change(verb: Verb, chat: &str, to: Option<usize>, dry_run: bool, actor: &
             verdict: None,
             verdicts: Default::default(),
             chat_name: None,
+            session: agent_door::own_session(),
         };
         client::send(&request).unwrap_or_else(|error| {
             agent_door::failed(&request.action, &error.message(), error.hint())

@@ -130,6 +130,8 @@ pub fn turn_asks(event: &Event) -> bool {
 mod hold_tests;
 #[cfg(test)]
 mod table_tests;
+#[cfg(test)]
+mod way_out_tests;
 
 #[cfg(test)]
 mod tests;

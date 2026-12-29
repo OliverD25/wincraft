@@ -92,7 +92,8 @@ WinCraft checks GitHub for a newer release every hour, about 30 seconds after th
 4. **You See It Happen:** While an update you started runs, a small WinCraft panel at the bottom right of the screen shows each step: checking, downloading with a percent, checking the download, restarting. If it fails, the panel says why and that your version stays. It never takes the keyboard; a click opens About. An update you ask for installs a version WinCraft already knows of (or already downloaded) at once, without asking GitHub again.
 5. **GitHub's Limit Is Not "Offline":** GitHub allows 60 update-API requests an hour per internet address, shared by every program and PC behind the same router. WinCraft sends at most 6 of them an hour. When GitHub says the limit is reached, WinCraft reads the newest version from the releases page instead, which that limit does not cover; the checksum check stays the same. If that fails too, it says how many minutes GitHub limits checks, and the automatic checks wait that long.
 6. **Two Apps, One Step:** With the Fleet app on the PC too, **Update all** in the palette (type "update") updates Fleet first and then WinCraft, and one notice at the end says what became of each. A new version of both shows as one tray notification and one palette row.
-7. **Full Control:** Only an `--install`ed copy updates itself (portable copies ask you to run `--install` first). Toggle **"Check for updates automatically"** on the About page anytime.
+7. **An Old Copy Says So:** When you start a WinCraft that is older than the newest one you used on this PC, a red strip at the top of the Settings window and a notice say so, with a button that installs the newest. WinCraft tells you the same about an old Fleet, and when the installed Fleet was removed from the PC. Nothing is closed by itself. An older version you install with `--install` is your choice and gets no strip.
+8. **Full Control:** Only an `--install`ed copy updates itself (portable copies ask you to run `--install` first). Toggle **"Check for updates automatically"** on the About page anytime.
 
 ---
 
@@ -339,6 +340,9 @@ config.json                         the host's own settings
 attention.json                      the windows WindowDeck shows in orange, kept for a restart
 palette_usage.json                  how often each palette result was picked
 bookmarks.json                      your palette bookmarks
+newest_version.json                 the newest version that ran, so an old copy can say that it is old
+fleet_known.json                    the newest Fleet that was installed
+before-old-version\                 the settings as they were before an older version ran
 plugins\
   screen_dimmer.json                one file per plugin
   shortcut_detector.json
@@ -507,7 +511,8 @@ The answer is JSON when the output goes to another program (or with
 `--json`), with exit code `0` done, `1` failed, `2` refused; every error has
 a hint. `--dry-run` shows the change and changes nothing. Every change is
 read back, written as one line to `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl`,
-and shown in a WinCraft notice with **Undo**. High-risk commands (quit,
+and shown in a WinCraft notice that says the old and the new value, with
+**Undo**. High-risk commands (quit,
 closing or moving windows, deleting) are refused, and no Bitwarden secret
 goes through these commands. The `agent_door` value in `config.json`
 (`true` by default) switches all of it off, as does **Let agents change

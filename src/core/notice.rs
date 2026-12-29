@@ -66,6 +66,38 @@ pub enum Glyph {
     Warning,
 }
 
+/// A small line of a notice. When it is too long, its name is cut and the
+/// rest stays whole.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Line {
+    /// Whose it is, such as "Bitwarden: ".
+    pub lead: String,
+    pub name: String,
+    /// ": on → off".
+    pub rest: String,
+}
+
+impl From<String> for Line {
+    fn from(name: String) -> Self {
+        Self {
+            name,
+            ..Self::default()
+        }
+    }
+}
+
+impl std::fmt::Display for Line {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}{}", self.lead, self.name, self.rest)
+    }
+}
+
+impl PartialEq<&str> for Line {
+    fn eq(&self, text: &&str) -> bool {
+        self.to_string() == **text
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Message {
     /// The plugin's name, on the first line, so the user knows who talks.
@@ -76,6 +108,9 @@ pub struct Message {
     /// to `BODY_LINES`). The text may take two lines then.
     pub body: Option<String>,
     pub detail: Option<String>,
+    /// Small lines under the text, each over at most `LINE_ROWS` rows. The
+    /// text may take two lines then.
+    pub lines: Vec<Line>,
     /// The button's label, such as "Undo"; None for a notice without one.
     pub button: Option<&'static str>,
     /// The key that does the same, drawn on the button, when the plugin
@@ -91,6 +126,7 @@ impl Message {
             text,
             body: None,
             detail: None,
+            lines: Vec::new(),
             button: None,
             button_key: None,
         }
@@ -123,6 +159,11 @@ impl Message {
 
     pub fn detail(mut self, line: String) -> Self {
         self.detail = Some(line);
+        self
+    }
+
+    pub fn lines(mut self, lines: Vec<Line>) -> Self {
+        self.lines = lines;
         self
     }
 }
@@ -191,6 +232,10 @@ const GAP: f32 = 12.0;
 const BUTTON_H: f32 = 30.0;
 /// The most lines of a notice's body.
 const BODY_LINES: usize = 5;
+/// The most rows of one of a notice's lines.
+const LINE_ROWS: usize = 2;
+/// Between two of these lines, so a long one still reads as one.
+const LINE_GAP: f32 = 3.0;
 
 const SMALL: usize = 0;
 const SMALL_SEMI: usize = 1;
@@ -212,17 +257,31 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         - button_w.map_or(0.0, |width| width + px(GAP)))
     .max(px(40.0))
     .round() as i32;
-    let text = match message.body {
-        Some(_) => card::wrap(&fonts, &message.text, BODY, room, 2),
-        None => vec![fonts.fit(&message.text, BODY, room)],
+    let text = if message.body.is_some() || !message.lines.is_empty() {
+        card::wrap(&fonts, &message.text, BODY, room, 2)
+    } else {
+        vec![fonts.fit(&message.text, BODY, room)]
     };
     let body = message.body.as_ref().map_or_else(Vec::new, |body| {
         card::wrap(&fonts, body, SMALL, room, BODY_LINES)
     });
-    let small = body.len() + usize::from(message.detail.is_some());
+    let detail = message
+        .detail
+        .iter()
+        .map(|detail| fonts.fit(detail, SMALL, room));
+    // Each small row, and the room above it.
+    let mut rows: Vec<(String, f32)> = body.into_iter().chain(detail).map(|r| (r, 0.0)).collect();
+    for entry in &message.lines {
+        for (at, row) in line_rows(&fonts, entry, room).into_iter().enumerate() {
+            let above = if at == 0 { px(LINE_GAP) } else { 0.0 };
+            rows.push((row, above));
+        }
+    }
+    let small = rows.len();
     let text_h = line(SMALL_SEMI)
         + text.len() as f32 * line(BODY)
         + small as f32 * line(SMALL)
+        + rows.iter().map(|(_, above)| above).sum::<f32>()
         + if small > 0 { px(2.0) } else { 0.0 };
     let inner_h = text_h.max(px(ICON_TILE)).max(px(BUTTON_H));
     let panel_h = (inner_h + 2.0 * px(PAD_Y)).max(px(MIN_HEIGHT));
@@ -320,13 +379,10 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         y += line(BODY);
     }
     y += px(2.0);
-    let detail = message
-        .detail
-        .iter()
-        .map(|detail| fonts.fit(detail, SMALL, room));
-    for detail in body.into_iter().chain(detail) {
+    for (row, above) in &rows {
+        y += above;
         runs.push(fonts.run(
-            &detail,
+            row,
             SMALL,
             tokens.text_secondary,
             left as i32,
@@ -336,6 +392,29 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
     }
     canvas.text(&runs, &fonts.list, 1.0);
     (canvas, button)
+}
+
+/// The rows of a line. One that needs more than `LINE_ROWS` loses the end
+/// of its name.
+fn line_rows(fonts: &Fonts, line: &Line, room: i32) -> Vec<String> {
+    let rows = |text: &str| card::wrap(fonts, text, SMALL, room, LINE_ROWS);
+    let whole = |rows: &[String], text: &str| {
+        let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        rows.join(" ") == words
+    };
+    let text = line.to_string();
+    let full = rows(&text);
+    if whole(&full, &text) || line.rest.is_empty() {
+        return full;
+    }
+    let letters: Vec<char> = line.name.chars().collect();
+    let cut = |kept: usize| {
+        let name: String = letters[..kept].iter().collect();
+        let text = format!("{}{}\u{2026}{}", line.lead, name.trim_end(), line.rest);
+        let rows = rows(&text);
+        whole(&rows, &text).then_some(rows)
+    };
+    (1..letters.len()).rev().find_map(cut).unwrap_or(full)
 }
 
 /// The width of a button that says `caption`, with `key` drawn on it.
@@ -512,6 +591,52 @@ mod tests {
         }
         let point = click_point((40 << 16) | 25);
         assert_eq!((point.x, point.y), (25, 40));
+    }
+
+    /// Five long lines at every scale: the window grows with them, and the
+    /// text and the button stay inside it.
+    #[test]
+    fn a_notice_with_lines_grows_and_keeps_every_row_inside() {
+        let line = "A setting with quite a long name of its own that goes on: When Windows locks \u{2192} After a week";
+        let lines = vec![Line::from(line.to_string()); 5];
+        for (theme, dark) in [(ThemeName::Classic, true), (ThemeName::Fluent, false)] {
+            let tokens = Tokens::of(theme, dark);
+            for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+                let text = "An agent changed 5 settings".to_string();
+                let plain = Message::new("WinCraft", Glyph::Settings, text).with_undo();
+                let long = plain.clone().lines(lines.clone());
+                let (small, _) = render(&plain, scale, &tokens);
+                let (tall, button) = render(&long, scale, &tokens);
+                assert_eq!(small.width, tall.width);
+                let rows = (tall.height - small.height) as f32 / scale;
+                assert!(
+                    rows > 5.0 * 2.0 * 12.0,
+                    "ten rows of 12 px: {rows} at {scale}"
+                );
+                let area = button.expect("a button");
+                assert!(area.y > 0.0 && area.bottom() < tall.height as f32);
+                assert!(area.right() <= tall.width as f32);
+            }
+        }
+    }
+
+    #[test]
+    fn a_line_that_is_too_long_loses_the_end_of_its_name_only() {
+        let fonts = Fonts::new(&[(Weight::Regular, 12)]);
+        let mut line = Line {
+            lead: "Bitwarden: ".to_string(),
+            name: "Lock the vault".to_string(),
+            rest: ": When Windows locks \u{2192} After a week".to_string(),
+        };
+        let room = 360;
+        assert_eq!(line_rows(&fonts, &line, room).join(" "), line.to_string());
+        line.name = "A name that goes on and on ".repeat(8);
+        let rows = line_rows(&fonts, &line, room);
+        assert_eq!(rows.len(), LINE_ROWS);
+        let text = rows.join(" ");
+        assert!(text.starts_with("Bitwarden: A name that"), "{text}");
+        assert!(text.ends_with(&format!("\u{2026}{}", line.rest)), "{text}");
+        assert!(rows.iter().all(|row| fonts.measure(row, SMALL).0 <= room));
     }
 
     #[test]

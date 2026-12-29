@@ -58,7 +58,8 @@ pub(super) fn tabs_set(target: &mut dyn Target, request: &Request, open: bool) -
         id: plan.id,
         open: !open,
     });
-    finish(action, changes, Verify { passed, checks: 1 }, what, undo)
+    let thing = format!("Tab of {}", plan.name);
+    finish(action, changes, Verify { passed, checks: 1 }, what, undo).of(thing)
 }
 
 #[cfg(test)]

@@ -310,7 +310,7 @@ pub(super) fn layout_desktop(target: &mut dyn Target, request: &Request) -> Outc
         plugin: layout.plugin.clone(),
         kept,
     };
-    finish(action, changes, verify, what, Some(undo))
+    finish(action, changes, verify, what, Some(undo)).of(format!("Desktop of {title}"))
 }
 
 #[cfg(test)]

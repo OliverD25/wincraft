@@ -22,6 +22,7 @@ use crate::core::claude_sessions;
 use crate::core::theme::{self, Tokens};
 use crate::core::traits::{PluginWindow, WindowFrame};
 use crate::core::ui_bridge::{ArrangeAction, HostChannel, HostRequest};
+use crate::ui::old_strip;
 use crate::ui::reveal::Reveal;
 use crate::ui::widgets::{focus, text};
 
@@ -492,7 +493,12 @@ impl PluginWindow for DeckWindow {
                         let top = full.with_max_y(below);
                         let quick = &mut state.quick;
                         clicked = header::show(ui, top, &counts, &settings, &tokens, quick, window);
-                        chosen = super::copy::page::show(ui, full.with_min_y(below), &tokens);
+                        let under = below + old_strip::height();
+                        let strip = full.with_min_y(below).with_max_y(under);
+                        if old_strip::show(ui, strip) {
+                            clicked = Some(Click::RenewOld);
+                        }
+                        chosen = super::copy::page::show(ui, full.with_min_y(under), &tokens);
                         return;
                     }
                     let (hit, rest) = super::title_bar::show(
@@ -613,6 +619,7 @@ impl PluginWindow for DeckWindow {
                     ui.ctx().request_repaint();
                 }
                 Some(Click::Update) => to_host.send(HostRequest::UpdateFromWindow),
+                Some(Click::RenewOld) => to_host.send(HostRequest::RenewOldCopy),
                 Some(Click::Close) => state.closed = true,
                 None => {}
             }

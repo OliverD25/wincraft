@@ -226,6 +226,13 @@ pub fn run(this: &'static App) {
         log::error!("panic: {info}");
     }));
 
+    core::old_copy::at_start(if updated_from.is_some() {
+        core::old_copy::Start::OnTrial
+    } else if update_failed.is_some() {
+        core::old_copy::Start::PutBack
+    } else {
+        core::old_copy::Start::Plain
+    });
     core::renamed::at_start();
     plugins::fleet::connect_demo();
     let mut config = Config::load();
@@ -264,6 +271,7 @@ pub fn run(this: &'static App) {
         "--show-restore-panel",
         "--show-window-hint",
         "--update-now",
+        "--press-old-copy",
         "--show-update-notice",
         "--show-update-progress",
         "--show-update-available",
@@ -281,6 +289,8 @@ pub fn run(this: &'static App) {
             ));
         } else if flag == "--update-now" {
             scene.update_now = true;
+        } else if flag == "--press-old-copy" {
+            scene.press_old_copy = true;
         } else if flag == "--show-update-notice" {
             scene.update_notice = true;
         } else if flag == "--show-update-progress" {
@@ -323,6 +333,7 @@ pub fn run(this: &'static App) {
         updated_from,
         update_failed,
         restarted: has_flag(&args, autostart::RESTARTED_FLAG),
+        renew_failed: has_flag(&args, core::old_copy::renew::FAILED_FLAG),
         scene,
     };
     // Plugins talk to shell COM objects from the host thread, and those are
@@ -343,6 +354,9 @@ pub fn run(this: &'static App) {
     // The new version needs the mutex free before it starts.
     let handover = update::take_handover();
     unsafe { CloseHandle(mutex) };
+    if let Some(plan) = core::old_copy::renew::take() {
+        std::process::exit(core::old_copy::renew::run(&plan));
+    }
     if let Some(plan) = handover {
         std::process::exit(update::run_handover(
             &plan,

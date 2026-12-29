@@ -42,6 +42,8 @@ fn window_classes() {
     same(&host::CLASS_NAME, "WinCraftHost");
     same(&agent_door::client::CLASS_NAME, "WinCraftAgentClient");
     same(&host::agent::notice::CLASS_NAME, "WinCraftAgentNotice");
+    same(&host::old_copy::LISTEN_CLASS, "WinCraftOldCopyListen");
+    same(&host::old_copy::NOTICE_CLASS, "WinCraftOldCopyNotice");
     same(&chord_tip::screen::CLASS_NAME, "WinCraftChordTip");
     same(&update_notice::CLASS_NAME, "WinCraftUpdateNotice");
     same(&window_hint::screen::GLOW_CLASS, "WinCraftWindowHintGlow");
