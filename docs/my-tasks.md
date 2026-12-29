@@ -3,14 +3,16 @@
 Updated: 2026-12-29. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 135
+Next number: 137
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [127](#t127) | Report the false alarm on WinCraft to Microsoft (step 5) | click | about 3 min |
+| [135](#t135) | Tell Defender to leave Fleet and WinCraft alone | click | about 2 min |
+| [127](#t127) | Report the false alarm on WinCraft to Microsoft (steps 5 to 8) | click | about 5 min |
+| [136](#t136) | Report the false alarm on Fleet to Microsoft | click | about 5 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
 ## Waiting
@@ -211,10 +213,89 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 </details>
 
-<a id="t127"></a>
-### 127. Report the false alarm on WinCraft to Microsoft (about 3 minutes)
+<a id="t135"></a>
+### 135. Tell Defender to leave Fleet and WinCraft alone (about 2 minutes)
 
-- **State:** Partly ready: step 5. Checked 2026-12-25: WinCraft is restored and runs.
+- **State:** Ready. Checked 2026-12-29: Defender removed Fleet 0.23.0 at 18:46.
+- **You do:** add two folders to Defender's exclusions (the list of places it does not check).
+- **Next:** step 1
+- **Kind:** click · **Added:** 2026-12-29 (PC)
+
+**What it exposes:** Defender no longer checks files in these two folders. A harmful program
+that puts a file there would not be found. Everything else on the PC stays checked.
+You can remove both entries on the same page at any time.
+
+**Steps**
+
+- [ ] 1. Press the Windows key, type "Windows Security", press `Enter`. **You see:** the window **Windows Security**.
+- [ ] 2. Click **Virus & threat protection**. Under **Virus & threat protection settings** click **Manage settings**.
+- [ ] 3. Scroll down to **Exclusions** and click **Add or remove exclusions**. Windows asks for permission: click **Yes**. **You see:** the page **Exclusions**.
+- [ ] 4. Click **Add an exclusion**, then **Folder**. Paste this into the field **Folder** and click **Select Folder**: `%LOCALAPPDATA%\Programs\Fleet`
+- [ ] 5. The same once more with `%LOCALAPPDATA%\Programs\WinCraft`. **You see:** two folders in the list. Do not add the folder **Programs** itself or your Downloads folder.
+
+**Report:** tell this chat "135 done".
+
+**Done when:** both folders are in the list.
+
+<details><summary>Background</summary>
+
+- **Why:** you asked how to stop Defender from removing the two apps. Only you may change this: it is a security setting.
+- **It does not help other people:** their Defender still checks the apps. For them there are tasks 127 and 136.
+
+</details>
+
+<a id="t136"></a>
+### 136. Report the false alarm on Fleet to Microsoft (about 5 minutes)
+
+- **State:** Ready. Checked 2026-12-29: Defender's record and the public file of Fleet 0.23.0.
+- **You do:** one report to Microsoft.
+- **Next:** step 1
+- **Kind:** click · **Added:** 2026-12-29 (PC)
+
+**Steps**
+
+- [ ] 1. Open https://github.com/OliverD25/fleet/releases/download/v0.23.0/fleet.exe
+  The browser downloads `fleet.exe`, version 0.23.0. An old `fleet.exe` (0.5.0) is in your Downloads
+  folder already, so the new one is probably named `fleet (1).exe`. **You see:** a file of today,
+  about 20 MB. If the browser or Defender blocks it, stop and tell this chat.
+- [ ] 2. Open https://www.microsoft.com/en-us/wdsi/filesubmission and choose
+  **Software developer** (not **Home customer**: you make the app). Sign in if the page asks.
+  **You see:** a form.
+- [ ] 3. Fill the form. Every field with a star needs an answer:
+  - the security product: the entry for Microsoft Defender Antivirus;
+  - Company Name: your own name is fine;
+  - the file: the new one from step 1, probably `fleet (1).exe`, not the old `fleet.exe`;
+  - "What do you believe this file is?": **Incorrectly detected as malware/malicious**;
+  - Detection name: `Trojan:Win32/Bearfoos.B!ml`;
+  - Definition version: `1.469.20.0`;
+  - Additional information: the text below.
+- [ ] 4. Do the picture check on the page and send the form. **You see:** a page with a
+  submission number.
+
+```text
+False positive: Trojan:Win32/Bearfoos.B!ml on fleet.exe 0.23.0.
+Fleet is a free Windows app that shows the chats of coding agents on this PC.
+The app uses hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
+The file is the public release v0.23.0: https://github.com/OliverD25/fleet/releases/tag/v0.23.0
+SHA-256: 2aa5c329870761cea94dd831873ba95b528eadd41bb67a69bc2440edce6f8e9a
+Detected 2026-12-29 with security intelligence 1.469.20.0, engine 1.1.26110.12.
+```
+
+**Report:** tell this chat "136 done" and the submission number.
+
+**Done when:** the report is sent.
+
+<details><summary>Background</summary>
+
+- **Why:** Defender's machine-learning check took Fleet 0.23.0 for malware on 2026-12-29 at 18:46. A report can stop the false alarm for everybody, not only on this PC.
+- **Do not start the downloaded file.** It is only for the report.
+
+</details>
+
+<a id="t127"></a>
+### 127. Report the false alarm on WinCraft to Microsoft (about 5 minutes)
+
+- **State:** Partly ready: steps 5-8. Checked 2026-12-29: WinCraft 0.41.0 runs; no submission number is known.
 - **You do:** one report to Microsoft.
 - **Next:** step 5
 - **Kind:** click · **Added:** 2026-12-25 (PC)
@@ -222,25 +303,41 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Steps**
 
 - [x] 1-4. WinCraft restored (2026-12-25 14:13; the file matches the release, WinCraft runs, the sign-in task ran without an error).
-- [ ] 5. Open https://www.microsoft.com/wdsi/filesubmission, choose
-  **Home customer** and sign in. Pick the file
-  `%LOCALAPPDATA%\Programs\WinCraft\wincraft.exe`, choose **Incorrectly
-  detected as malware/malicious**, paste the text below, send it.
-  **You see:** a page with a submission number.
+- [ ] 5. Open https://github.com/OliverD25/wincraft/releases/download/v0.36.0/wincraft.exe
+  The browser downloads `wincraft.exe`, version 0.36.0. **You see:** the file in your Downloads
+  folder. If the browser or Defender blocks it, stop and tell this chat.
+- [ ] 6. Open https://www.microsoft.com/en-us/wdsi/filesubmission and choose
+  **Software developer** (not **Home customer**: you make the app). Sign in if the page asks.
+  **You see:** a form.
+- [ ] 7. Fill the form. Every field with a star needs an answer:
+  - the security product: the entry for Microsoft Defender Antivirus;
+  - Company Name: your own name is fine;
+  - the file: `wincraft.exe` from your Downloads folder (step 5);
+  - "What do you believe this file is?": **Incorrectly detected as malware/malicious**;
+  - Detection name: `Trojan:Win32/Bearfoos.A!ml`;
+  - Definition version: `1.467.162.0`;
+  - Additional information: the text below.
+- [ ] 8. Do the picture check on the page and send the form. **You see:** a page with a
+  submission number.
 
 ```text
 False positive: Trojan:Win32/Bearfoos.A!ml on wincraft.exe 0.36.0.
-WinCraft is a free, open source (MIT) Windows tray app: https://github.com/OliverD25/wincraft
-The file is the public release v0.36.0, built by GitHub Actions from the public source.
+WinCraft is a free, open source (MIT) Windows tray app, built by GitHub Actions from the public source: https://github.com/OliverD25/wincraft
+The app uses a keyboard hook for its hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
+The file is the public release v0.36.0: https://github.com/OliverD25/wincraft/releases/tag/v0.36.0
 SHA-256: 9bae566b6281a6d49f7abf80c785f88a85917dad90e013d63f0a2c03c1ba3d70
 Detected 2026-12-25 with security intelligence 1.467.162.0, engine 1.1.26110.10.
-The app uses a keyboard hook for its hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
 ```
+
+**Report:** tell this chat "127 done" and the submission number.
 
 **Done when:** WinCraft runs again, its sign-in task works, and the report is sent.
 
 <details><summary>Background</summary>
 
+- **Changed 2026-12-29:** the customer type is **Software developer**, as Microsoft's page for
+  developers says. The file is now the 0.36.0 that Defender removed: the installed one is newer
+  and would not match the text.
 - **Why:** Defender's machine-learning check took WinCraft 0.36.0 for malware
   at 09:56, 45 minutes after new Defender signatures arrived (1.467.162.0).
   Only you may restore it: it is a security setting.
