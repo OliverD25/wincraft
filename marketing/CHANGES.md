@@ -196,3 +196,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-27 | claude-deck | Question cards also show while Fleet itself is full screen on the main monitor | 033d1882 | open
 - 2026-12-27 | claude-deck | Switch between sessions from any program, as Alt+Tab does (a hotkey without keys until you set some) | 017f505e | open
 - 2026-12-27 | claude-deck | Colour icons need up to 150 MB less memory | 3a71cb81 | open
+- 2026-12-29 | layout-keeper | The notice after an app restarts says what its button does: Restore old order | dd7abdec | open
