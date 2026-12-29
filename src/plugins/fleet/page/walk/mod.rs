@@ -482,7 +482,7 @@ pub(in crate::plugins::fleet) fn show(
     // Its step is not in the frame any more.
     state.page.walk.menu_for = None;
     let time = ui.input(|i| i.time);
-    if matches!(act, Some(Act::Menu { .. })) {
+    if matches!(act, Some(Act::Menu { .. } | Act::MenuAny { .. })) {
         // The menu of a marked text has the click when both are there.
         if let Some(menu) = act.take_if(|_| !select::has_menu(ui.ctx())) {
             act::perform(menu, &shown, (look.now, time), state, to_host);

@@ -1082,7 +1082,9 @@ so you never lose the step you are on.
   (`clips/first.mp4`), opens with a click, with **Open** in its box, or with
   `O`. A film, a sound and a PDF open in their own app, a folder in File
   Explorer, the rest in VS Code. A path that starts at a drive or a server
-  is not the project's and stays text.
+  is not the project's and stays text. A right-click on a step that names one
+  file opens that file's menu; with more files, right-click the name. In a
+  step that is done the names are underlined.
 - In a step that is not ticked, a file that is named but not there is grey
   with "(file not found)" after it. Only names that are surely files say so
   (a folder and a known ending). `wincraft tasks apps` lists them as

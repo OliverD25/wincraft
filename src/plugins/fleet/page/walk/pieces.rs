@@ -181,10 +181,10 @@ pub fn is_gone(piece: &Piece, gone: &Files) -> bool {
 }
 
 /// The one line of a step that is through, with "(file not found)" after the
-/// names in `gone`.
-pub fn marked_line(lead: &str, words: &[Piece], gone: &Files) -> String {
+/// names in `gone`, and the bytes of the names of files that are there.
+pub fn marked_line(lead: &str, words: &[Piece], gone: &Files) -> (String, Vec<Range<usize>>) {
     let mut line = format!("{lead}{}", plain(words));
-    let mut after = lead.len();
+    let (mut after, mut files) = (lead.len(), Vec::new());
     for piece in words {
         let name = plain(std::slice::from_ref(piece));
         let Some(found) = line.get(after..).and_then(|rest| rest.find(&name)) else {
@@ -195,9 +195,39 @@ pub fn marked_line(lead: &str, words: &[Piece], gone: &Files) -> String {
         if is_gone(piece, gone) {
             line.insert_str(after, GONE);
             after += GONE.len();
+        } else if opened_by(piece).is_some_and(|to| !to.is_web()) {
+            files.push(at..after);
         }
     }
-    line
+    (line, files)
+}
+
+/// The line of a step that is through, the names of its files underlined in
+/// its own quiet colour: the step is over, so they do not stand out.
+pub fn line_job(
+    line: &str,
+    files: &[Range<usize>],
+    colour: Color32,
+    height: Option<f32>,
+    size: f32,
+) -> LayoutJob {
+    let plain = text::format(theme::regular(size), colour, height);
+    let mut named = plain.clone();
+    named.underline = Stroke::new(1.0, colour);
+    let mut job = LayoutJob::default();
+    let mut done = 0;
+    for file in files {
+        job.append(&line[done..file.start], 0.0, plain.clone());
+        job.append(&line[file.clone()], 0.0, named.clone());
+        done = file.end;
+    }
+    job.append(&line[done..], 0.0, plain);
+    job
+}
+
+/// A web link's words are at this letter of `line`.
+pub fn web_at(line: &str, words: &[Piece], letter: usize) -> bool {
+    link_at(line, words, letter).is_some_and(|to| to.is_web())
 }
 
 /// The words with no marks, on one line.
@@ -254,6 +284,11 @@ pub fn opened_by(piece: &Piece) -> Option<To> {
 /// The file whose name is at this letter of `line`, the words on one line
 /// as a step that is through shows them. None for a web page.
 pub fn file_at(line: &str, words: &[Piece], letter: usize) -> Option<To> {
+    link_at(line, words, letter).filter(|to| !to.is_web())
+}
+
+/// What the piece at this letter of `line` opens.
+fn link_at(line: &str, words: &[Piece], letter: usize) -> Option<To> {
     let mut after = 0;
     for piece in words {
         let name = plain(std::slice::from_ref(piece));
@@ -261,7 +296,7 @@ pub fn file_at(line: &str, words: &[Piece], letter: usize) -> Option<To> {
         after = at + name.len();
         let first = line[..at].chars().count();
         if (first..first + name.chars().count()).contains(&letter) {
-            return opened_by(piece).filter(|to| !to.is_web());
+            return opened_by(piece);
         }
     }
     None
@@ -351,7 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn a_line_says_which_files_are_gone() {
+    fn a_line_underlines_the_files_that_are_there_and_says_which_are_gone() {
         let words = [
             text("Cut "),
             Piece::File("clips/first.mp4".into()),
@@ -359,11 +394,13 @@ mod tests {
             code("clips/gone.mp4"),
         ];
         let gone = Files::from(["clips/gone.mp4".to_string()]);
-        let line = marked_line("1. ", &words, &gone);
+        let (line, named) = marked_line("1. ", &words, &gone);
         assert_eq!(
             line,
             format!("1. Cut clips/first.mp4 and clips/gone.mp4{GONE}")
         );
+        let named: Vec<&str> = named.into_iter().map(|at| &line[at]).collect();
+        assert_eq!(named, ["clips/first.mp4"]);
     }
 
     #[test]

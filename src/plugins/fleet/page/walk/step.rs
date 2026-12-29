@@ -180,12 +180,11 @@ pub(super) fn through(
     let font = theme::regular(lines::SMALL);
     let when = lines::cut(&painter, &when, font, grey, width * 0.4);
     let room = width - INDENT - SIDE - when.size().x - 12.0 - spare;
-    let line = pieces::marked_line(&lead(step), &step.words, gone);
-    let font = theme::regular(SIZE);
+    let (line, files) = pieces::marked_line(&lead(step), &step.words, gone);
     let title = match stand {
         Stand::Wrong(_, wrote) if !wrote.is_empty() => {
-            let mut job = text::job(&line, font.clone(), grey, Some(LINE));
-            let format = text::format(font, tokens.warning, Some(LINE));
+            let mut job = pieces::line_job(&line, &files, grey, Some(LINE), SIZE);
+            let format = text::format(theme::regular(SIZE), tokens.warning, Some(LINE));
             job.append(&format!("  {}{wrote}", words::YOU_WROTE), 0.0, format);
             job.wrap = egui::text::TextWrapping {
                 max_width: room.max(1.0),
@@ -193,7 +192,11 @@ pub(super) fn through(
             };
             painter.layout_job(job)
         }
-        _ => lines::cut(&painter, &line, font, grey, room),
+        _ => {
+            let mut job = pieces::line_job(&line, &files, grey, None, SIZE);
+            job.wrap = lines::one_row(room);
+            painter.layout_job(job)
+        }
     };
     let height = title.size().y.max(LINE) + 2.0 * DONE_PAD;
     let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
@@ -209,12 +212,17 @@ pub(super) fn through(
     let elided = title.elided;
     let left = rect.left() + INDENT;
     let from = pos2(left, top);
-    let menu = right_click(ui, Rect::from_min_size(from, title.size())).and_then(|at| {
+    let on_title = right_click(ui, Rect::from_min_size(from, title.size())).map(|at| {
         let letter = title.cursor_from_pos(at - from).index.0;
+        (at, letter)
+    });
+    let menu = on_title.and_then(|(at, letter)| {
         let to = pieces::file_at(&line, &step.words, letter)?;
         let by_key = false;
         Some(Act::Menu { to, at, by_key })
     });
+    let on_web = on_title.is_some_and(|(_, letter)| pieces::web_at(&line, &step.words, letter));
+    let menu = menu.or_else(|| any_menu(ui, &response, step, gone).filter(|_| !on_web));
     select::text(&painter, from, title);
     let at = pos2(
         rect.right() - SIDE - when.size().x,
@@ -334,7 +342,24 @@ pub(super) fn open(
         return link;
     }
     let on = || Act::On(Stop::Step(step.key.clone()));
-    response.clicked().then(on)
+    any_menu(ui, &response, step, gone).or_else(|| response.clicked().then(on))
+}
+
+/// A right-click beside the names, anywhere on a step: the menu of its file,
+/// when it names just one that is there. A button, a box or a link under the
+/// mouse has the click itself.
+fn any_menu(ui: &Ui, on: &Response, step: &Step, gone: &Files) -> Option<Act> {
+    if !on.secondary_clicked() {
+        return None;
+    }
+    let at = ui.input(|i| i.pointer.interact_pos())?;
+    let mut tos = pieces::opens(step);
+    tos.retain(|to| match to {
+        To::File(words) => !gone.contains(words),
+        To::Address(url) => !to.is_web() && !gone.contains(url),
+    });
+    let at = scale::from_window(ui, at);
+    (!tos.is_empty()).then_some(Act::MenuAny { tos, at })
 }
 
 /// The fenced blocks of a text, each in its box with a button Copy. The key
@@ -567,66 +592,73 @@ pub(super) fn framed(
             top: 11,
             bottom: 11,
         });
-    let shown = frame.show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        let big = pieces::Face {
-            size: BIG,
-            line: BIG_LINE,
-            ..plain_face(tokens)
-        };
-        let title = pieces::before_box(step);
-        let part = (tokens, id(ui, step, "words"));
-        let (width, top) = (ui.available_width(), ui.cursor().top());
-        act = ui
-            .scope(|ui| {
-                ui.set_max_width(width - remark::ROOM);
-                paragraph_of(ui, (&lead(step), false), title, big, part, gone)
-            })
-            .inner;
-        if ui.cursor().top() <= top {
-            // Only a command, in a box: the remark icon has its own line.
-            ui.add_space(BIG_LINE);
-        }
-        let under_title = under(ui);
-        act = copies(ui, step, (tokens, gone), walk).or(act.take());
-        if !step.see.is_empty() {
-            ui.add_space(4.0);
-            let part = (tokens, id(ui, step, "see"));
-            let see = paragraph_of(
-                ui,
-                (words::YOU_SEE, true),
-                &step.see,
-                quiet_face(tokens),
-                part,
-                gone,
-            );
-            act = see.or(act.take());
-            let menu_for = |piece: &Piece| {
-                walk.menu_for.is_some() && pieces::opened_by(piece) == walk.menu_for
+    // Behind everything in the frame, for the clicks nothing else takes.
+    let back = egui::UiBuilder::new()
+        .id_salt(id(ui, step, "back"))
+        .sense(Sense::click());
+    let back = ui.scope_builder(back, |ui| {
+        frame.show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let big = pieces::Face {
+                size: BIG,
+                line: BIG_LINE,
+                ..plain_face(tokens)
             };
-            if step.see.iter().any(menu_for) {
-                act = walk.menu_at(under(ui)).or(act.take());
+            let title = pieces::before_box(step);
+            let part = (tokens, id(ui, step, "words"));
+            let (width, top) = (ui.available_width(), ui.cursor().top());
+            act = ui
+                .scope(|ui| {
+                    ui.set_max_width(width - remark::ROOM);
+                    paragraph_of(ui, (&lead(step), false), title, big, part, gone)
+                })
+                .inner;
+            if ui.cursor().top() <= top {
+                // Only a command, in a box: the remark icon has its own line.
+                ui.add_space(BIG_LINE);
             }
-            act = fences(ui, &step.see, tokens, walk).or(act.take());
-        }
-        // A link in the title, or a file whose box has no button.
-        act = walk.menu_at(under_title).or(act.take());
-        if noting {
-            act = note::show(ui, face, chat, walk).or(act.take());
-            return;
-        }
-        if let Stand::Wrong(_, wrote) = stand {
-            if !wrote.is_empty() {
+            let under_title = under(ui);
+            act = copies(ui, step, (tokens, gone), walk).or(act.take());
+            if !step.see.is_empty() {
                 ui.add_space(4.0);
-                let words = format!("{}{wrote}", words::YOU_WROTE);
-                let font = theme::regular(SIZE);
-                lines::wrapped(ui, &words, font, tokens.warning, (LINE, 6));
+                let part = (tokens, id(ui, step, "see"));
+                let see = paragraph_of(
+                    ui,
+                    (words::YOU_SEE, true),
+                    &step.see,
+                    quiet_face(tokens),
+                    part,
+                    gone,
+                );
+                act = see.or(act.take());
+                let menu_for = |piece: &Piece| {
+                    walk.menu_for.is_some() && pieces::opened_by(piece) == walk.menu_for
+                };
+                if step.see.iter().any(menu_for) {
+                    act = walk.menu_at(under(ui)).or(act.take());
+                }
+                act = fences(ui, &step.see, tokens, walk).or(act.take());
             }
-        }
-        ui.add_space(12.0);
-        act = buttons(ui, step, stand, tokens).or(act.take());
+            // A link in the title, or a file whose box has no button.
+            act = walk.menu_at(under_title).or(act.take());
+            if noting {
+                act = note::show(ui, face, chat, walk).or(act.take());
+                return;
+            }
+            if let Stand::Wrong(_, wrote) = stand {
+                if !wrote.is_empty() {
+                    ui.add_space(4.0);
+                    let words = format!("{}{wrote}", words::YOU_WROTE);
+                    let font = theme::regular(SIZE);
+                    lines::wrapped(ui, &words, font, tokens.warning, (LINE, 6));
+                }
+            }
+            ui.add_space(12.0);
+            act = buttons(ui, step, stand, tokens).or(act.take());
+        })
     });
-    let rect = shown.response.rect;
+    act = act.or_else(|| any_menu(ui, &back.response, step, gone));
+    let rect = back.inner.response.rect;
     let at = rect.min + vec2(SIDE, 12.0 + (BIG_LINE - BOX) / 2.0);
     if tick_box(ui, at, boxed, id(ui, step, "box"), tokens).clicked() && !noting {
         act = Some(box_act(step, stand));
