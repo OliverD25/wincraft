@@ -1,7 +1,9 @@
 //! What a person can do in WinCraft and, where it has the same, in Fleet:
 //! commands, settings, hotkeys, windows. The chats are in `chat_rows`.
 
-use super::{row, Apps::*, Area, Door::*, CONNECT, HIGH_RISK, MOVES_WINDOWS, OWN_SWITCH, SECRET};
+use super::{
+    row, Apps::*, Area, Door::*, CONNECT, HIGH_RISK, MOVES_WINDOWS, OWN_PROGRAM, OWN_SWITCH, SECRET,
+};
 
 pub(super) const AREAS: [Area; 13] = [
     Area {
@@ -142,6 +144,13 @@ pub(super) const AREAS: [Area; 13] = [
                 "Settings, General, Palette search",
                 WinCraft,
                 Verb("setting.set"),
+            ),
+            row(
+                "settings.terminal-custom",
+                "Write the custom command of the terminal shell, or switch to it",
+                "Settings, General, Terminal shell, Custom",
+                WinCraft,
+                Closed(OWN_PROGRAM),
             ),
             row(
                 "settings.clear-usage",

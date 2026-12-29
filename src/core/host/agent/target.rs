@@ -172,7 +172,6 @@ impl Host {
                 return Err("PowerShell 7 is not installed on this PC".to_string())
             }
             ("terminal_shell", _) => search(&|next| next.terminal_shell = text.to_string()),
-            ("terminal_custom", _) => search(&|next| next.terminal_custom = text.to_string()),
             ("web_url", _) => search(&|next| next.web_url = text.to_string()),
             ("ask_ai_site", _) => search(&|next| next.ask_ai_site = text.to_string()),
             ("ask_ai_custom", _) => search(&|next| next.ask_ai_custom = text.to_string()),

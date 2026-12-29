@@ -38,6 +38,9 @@ Use the Windows index when Everything is not running
 Remember terminal history
 Learn from my picks
 
+[settings.terminal-custom]
+Custom command
+
 [settings.clear-usage]
 Usage history
 Clear usage history
@@ -593,7 +596,6 @@ Waits for you
 Search settings
 Search results
 No setting matches
-Custom command
 Config file
 Log file
 Custom

@@ -32,6 +32,7 @@ const MOVES_WINDOWS: &str = "moves the user's windows: waits for the owner queue
 const SECRET: &str = "no Bitwarden secret goes to an agent";
 const CONNECT: &str = "only the user connects an agent's tool; waits for stage A4";
 const OWN_SWITCH: &str = "only the user opens or closes the agents' door";
+const OWN_PROGRAM: &str = "only the user chooses the program the palette starts for typed commands";
 const OWN_APPROVAL: &str = "an agent must not approve its own request; waits for stage A4";
 
 /// The apps that have the action.

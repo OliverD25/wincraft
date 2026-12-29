@@ -660,6 +660,16 @@ fn command_details(entry: &CommandEntry) -> Value {
 }
 
 fn setting_details(entry: &SettingEntry) -> Value {
+    if let Some(reason) = registry::only_the_user_sets(&entry.full_name) {
+        return json!({
+            "name": entry.full_name,
+            "summary": entry.label,
+            "help": entry.help,
+            "kind": kind_words(&entry.kind),
+            "run": format!("{} setting get {}", app().id, entry.full_name),
+            "refused": format!("setting set: {reason}"),
+        });
+    }
     json!({
         "name": entry.full_name,
         "summary": entry.label,

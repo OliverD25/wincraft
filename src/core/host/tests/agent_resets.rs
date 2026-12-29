@@ -106,17 +106,14 @@ fn the_palette_search_fields_and_the_tips_are_settings_of_the_app() {
         &mut host,
         "setting.set",
         "wincraft.web_url",
-        Some(json!("example.test/{query}")),
+        Some(json!(" https://example.test/{query} ")),
     );
-    assert_eq!(host.config.search.web_url, "example.test/{query}");
-    let note = address.reply["note"].as_str().unwrap();
-    assert!(note.contains("https://"), "{note}");
+    assert_eq!(host.config.search.web_url, "https://example.test/{query}");
     undo(&mut host, &address.done.unwrap().undo.unwrap());
     assert_eq!(host.config.search, Config::default().search);
     for (name, value) in [
         ("show_tips", "off"),
         ("terminal_shell", "Command Prompt"),
-        ("terminal_custom", "cmd /c {cmd}"),
         ("ask_ai_site", "Custom URL"),
         ("ask_ai_custom", "https://ai.test/{query}"),
         ("file_search", "off"),
@@ -234,4 +231,46 @@ fn a_command_shortcut_goes_by_name_and_keeps_its_place_in_the_file() {
     undo(&mut host, &reset.done.unwrap().undo.unwrap());
     undo(&mut host, &set.done.unwrap().undo.unwrap());
     assert_eq!(keys(&host), None, "as it was before the first change");
+}
+
+#[test]
+fn an_agent_does_not_choose_what_the_palette_starts() {
+    use crate::core::agent_door::{exit_of, Exit};
+    let data = Scratch::new("agent-custom-shell");
+    let (mut host, _ui) = two(&data, &FakeKeys::default());
+    host.config.search.terminal_custom = "my-shell {cmd}".to_string();
+    let before = host.config.search.clone();
+    let got = ask(&mut host, "setting.get", "wincraft.terminal_custom", None).reply;
+    assert_eq!(got["data"]["value"], "my-shell {cmd}");
+    let mut set = |name: &str, value: &str, dry_run: bool| {
+        let request = Request {
+            action: "setting.set".to_string(),
+            target: format!("wincraft.{name}"),
+            value: Some(json!(value)),
+            dry_run,
+            ..Request::default()
+        };
+        exit_of(&agent::dispatch(&mut host, &request).reply)
+    };
+    for dry_run in [true, false] {
+        for (name, value) in [
+            ("terminal_custom", "cmd /c {cmd}"),
+            ("terminal_custom", ""),
+            ("terminal_shell", "Custom"),
+            ("terminal_shell", " custom "),
+        ] {
+            assert_eq!(set(name, value, dry_run), Exit::Refused, "{name} {value:?}");
+        }
+        for name in ["web_url", "ask_ai_custom"] {
+            for value in [
+                "example.test/{query}",
+                "file:///C:/x.bat?{query}",
+                "javascript:alert(1)",
+                "C:\\x.exe {query}",
+            ] {
+                assert_eq!(set(name, value, dry_run), Exit::Failed, "{name} {value:?}");
+            }
+        }
+    }
+    assert_eq!(host.config.search, before);
 }

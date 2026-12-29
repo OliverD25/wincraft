@@ -35,6 +35,7 @@ MCP: no MCP server yet (stage A2).
 | Settings | Press a button that deletes, resets or connects | `settings.press-risky` | Settings | both | closed: high risk: waits for the owner queue of stage A4 |
 | Settings | Set a page of settings back to its defaults | `settings.reset-page` | Settings, the page, Reset to defaults | both | `setting reset` |
 | Settings | Change how the palette searches: files, web and AI address, shell, learning | `settings.palette-search` | Settings, General, Palette search | WinCraft | `setting set` |
+| Settings | Write the custom command of the terminal shell, or switch to it | `settings.terminal-custom` | Settings, General, Terminal shell, Custom | WinCraft | closed: only the user chooses the program the palette starts for typed commands |
 | Settings | Clear what the palette learned from your picks | `settings.clear-usage` | Settings, General, Clear usage history | WinCraft | **missing** |
 | Settings | Show or hide the tips, or show all again | `settings.tips` | Settings, General, Show tips | WinCraft | `setting set` |
 | Settings | See whether the command is on the PATH | `settings.path-status` | Settings, General | both | `path status` |

@@ -4,6 +4,9 @@ use windows_sys::Win32::Storage::FileSystem::SearchPathW;
 
 use crate::core::wide;
 
+/// The shell whose command line the user writes.
+pub const CUSTOM: &str = "Custom";
+
 /// The names in config.json's `search.terminal_shell`, in the order the
 /// settings dropdown lists them.
 pub const SHELL_NAMES: [&str; 5] = [
@@ -11,7 +14,7 @@ pub const SHELL_NAMES: [&str; 5] = [
     "PowerShell 7",
     "Windows PowerShell",
     "Command Prompt",
-    "Custom",
+    CUSTOM,
 ];
 pub const DEFAULT_SHELL: &str = "WSL bash";
 
@@ -51,7 +54,7 @@ impl Shell {
             ),
             "Windows PowerShell" => (Shell::Powershell, None),
             "Command Prompt" => (Shell::Cmd, None),
-            "Custom" => match custom_problem(custom) {
+            CUSTOM => match custom_problem(custom) {
                 None => (Shell::Custom(custom.trim().to_string()), None),
                 Some(problem) => (Shell::Wsl, Some(format!("{problem} WSL bash is used."))),
             },

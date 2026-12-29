@@ -231,6 +231,17 @@ fn has_host_setting(key: &str) -> bool {
         && (app().only_plugin().is_none() || !of_many_tools)
 }
 
+/// Why only the user may change this setting, if so. Agents can read it.
+pub fn only_the_user_sets(name: &str) -> Option<&'static str> {
+    match host_setting(name)? {
+        "agent_door" => Some("only the user switches the agent door"),
+        "terminal_custom" => {
+            Some("only the user chooses the program that commands typed after > run in")
+        }
+        _ => None,
+    }
+}
+
 /// The key of a setting the app itself owns, out of its full name. In Fleet
 /// the app and its one tool share the id `fleet`, so the id does not tell.
 pub fn host_setting(name: &str) -> Option<&str> {
