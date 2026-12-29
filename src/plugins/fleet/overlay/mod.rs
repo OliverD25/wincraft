@@ -357,3 +357,12 @@ fn close(ui: &Ui, back: Option<Id>, act: Option<Act>, state: &mut DeckUi, to_hos
         super::jump::perform(act, state, to_host);
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_act: Act {
+        Act::Show(_) => to::no(to::LOOKS),
+        Act::Open(_) => to::row("chats.open"),
+        Act::Stay(_) => to::row("tabs.open"),
+    }
+}

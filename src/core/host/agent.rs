@@ -353,7 +353,7 @@ fn is_host(id: CommandId) -> bool {
 }
 
 /// Why the door does not run a command, if it does not.
-pub(super) fn command_refusal(entry: &CommandEntry) -> Option<(&'static str, String)> {
+pub(crate) fn command_refusal(entry: &CommandEntry) -> Option<(&'static str, String)> {
     if entry.risk == Risk::High {
         return Some((
             HIGH_RISK,

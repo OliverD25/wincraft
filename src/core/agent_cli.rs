@@ -8,6 +8,7 @@ use std::io::{IsTerminal, Write};
 
 use serde_json::{json, Value};
 
+use crate::core::agent_coverage;
 use crate::core::agent_describe as describe;
 use crate::core::agent_door::{self, client, Exit, Request, Verdict};
 use crate::core::app::app;
@@ -25,9 +26,10 @@ use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 16] = [
+const NOUNS: [&str; 17] = [
     "describe",
     "cmd",
+    "coverage",
     "setting",
     "hotkey",
     "plugin",
@@ -50,6 +52,10 @@ pub enum Cli {
     Describe {
         name: Option<String>,
         goal: Option<String>,
+    },
+    /// Done in this process: which actions have a command.
+    Coverage {
+        missing: bool,
     },
     Door(Request),
     /// Done in this process: it changes only the user's own PATH.
@@ -149,6 +155,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
     let mut json = false;
     let mut dry_run = false;
     let mut help = false;
+    let mut missing = false;
     let mut goal = None;
     let mut project = None;
     let mut sort = None;
@@ -162,6 +169,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
         match arg.as_str() {
             "--json" => json = true,
             "--dry-run" => dry_run = true,
+            "--missing" => missing = true,
             "--help" | "-h" => help = true,
             "--goal" => {
                 goal = Some(rest.next().cloned().ok_or_else(|| {
@@ -271,6 +279,8 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             .collect::<Vec<_>>()
             .join(" ");
         Cli::Help((!topic.is_empty()).then_some(topic))
+    } else if words == ["coverage"] {
+        Cli::Coverage { missing }
     } else {
         door_or_describe(
             &words,
@@ -547,6 +557,7 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             name: Some(name), ..
         } => answer(&describe_one(&name), as_json),
         Cli::Describe { .. } => answer(&overview(), as_json),
+        Cli::Coverage { missing } => answer(&agent_coverage::run(missing), as_json),
         Cli::Path {
             action,
             dry_run,
@@ -772,6 +783,9 @@ fn plain_data(data: &Value) -> String {
         .collect::<Vec<_>>()
         .join("  ")
     };
+    if let Some(text) = agent_coverage::text(data) {
+        return text;
+    }
     let mut text = String::new();
     if let Some(about) = data["about"].as_str() {
         text.push_str(about);

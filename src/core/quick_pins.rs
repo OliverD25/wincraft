@@ -421,3 +421,12 @@ mod tests {
         assert_eq!(digit_of_slot(9), 0);
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_ask: Ask {
+        Ask::Put{..} | Ask::Move{..} | Ask::Window{..} => to::row("pins.put"),
+        Ask::Remove{..} | Ask::Clear{..} => to::row("pins.remove"),
+        Ask::Favorites{..} => to::row("chats.favorite-move"),
+    }
+}

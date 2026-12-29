@@ -117,3 +117,11 @@ pub fn news(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_click: Click {
+        Click::Read => to::no(to::LOOKS),
+        Click::WinCraft | Click::Fleet | Click::Both => to::row("commands.run"),
+    }
+}

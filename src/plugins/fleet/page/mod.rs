@@ -817,3 +817,12 @@ fn press(control: &Control, state: &mut DeckUi, to_host: &HostChannel) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_act: Act {
+        Act::Open => to::row("chats.open"),
+        Act::CopyBranch => to::no(to::COPIES),
+        Act::Task(_) | Act::Read | Act::ShowAll | Act::Desk => to::no(to::LOOKS),
+    }
+}

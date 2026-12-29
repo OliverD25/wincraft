@@ -259,6 +259,7 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
         .map(|verb| verb.name)
         .filter(|name| {
             *name != "describe"
+                && *name != "coverage"
                 && !name.starts_with("path.")
                 && !name.starts_with("tasks.")
                 && !name.starts_with("favorites.")
@@ -305,6 +306,11 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
             });
         if verb.name == "describe" {
             assert!(matches!(parsed.cli, Cli::Describe { .. }));
+            continue;
+        }
+        if verb.name == "coverage" {
+            // Reads what is in the exe.
+            assert!(matches!(parsed.cli, Cli::Coverage { .. }));
             continue;
         }
         if verb.name.starts_with("path.") {

@@ -963,3 +963,19 @@ mod tests {
         assert!(still_there);
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_store_action: StoreAction {
+        StoreAction::Enable => to::row("plugins.turn-on"),
+        StoreAction::OpenReleases => to::no(to::LOOKS),
+    }
+}
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_activation: Activation {
+        Activation::Open => to::no(to::LOOKS),
+        Activation::Toggle => to::row("plugins.turn-on"),
+    }
+}

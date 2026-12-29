@@ -214,6 +214,13 @@ from a list (`list: true`), a `High` one, and a button whose key or label
 says reset, clear, delete, forget or connect are refused to agents on
 purpose; the test accepts exactly those refusals.
 
+An action that only a screen has (a menu row, a button, a drag) needs its own
+command. `cargo test agent_coverage` names each action and each label of
+`docs/ui-map.md` that has none: build the command and give it a row in
+`src/core/agent_coverage/`. A label that only looks or moves around goes under
+`[moves]` or `[text]` in `labels.txt` there; `tools/agent-gaps.txt` never gets
+a new name.
+
 `host::notify(title, text)` shows a tray balloon. It is safe to call from any
 callback: the balloon appears once the host's message loop comes round.
 

@@ -498,3 +498,11 @@ fn body(
     put(&painter, inner.left(), y + FOOT / 2.0, keys);
     (outcome, field)
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_outcome: Outcome {
+        Outcome::Save(_) | Outcome::Remove => to::row("chats.icon"),
+        Outcome::Cancel => to::no(to::DIALOG),
+    }
+}

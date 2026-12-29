@@ -1280,3 +1280,19 @@ pub fn test_context() -> Context<'static> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_action: Action {
+        Action::Command(_) => to::row("commands.run"),
+        Action::OpenPlugin(_) | Action::OpenSetting(_) | Action::Reveal(_) | Action::SetPrefix(_) | Action::Arrange(_) => to::no(to::LOOKS),
+        Action::Open(_) | Action::Copy(_) | Action::OpenUrl(_) | Action::Provider{..} | Action::Paste(_) => to::row("palette.use-result"),
+        Action::Activate(_) => to::row("windows.switch"),
+        Action::ChangeShortcut{..} => to::row("hotkeys.change"),
+        Action::Minimize(_) => to::row("windows.minimize"),
+        Action::Close(_) => to::row("windows.close"),
+        Action::NextMonitor(_) => to::row("windows.monitor"),
+        Action::AllDesktops{..} => to::row("windows.desktop"),
+        Action::ListPick{..} => to::no("the command that asked has its own row"),
+    }
+}

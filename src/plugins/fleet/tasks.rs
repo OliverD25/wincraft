@@ -457,3 +457,12 @@ pub fn counts_text(project: &Project, hidden: usize) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_pick: Pick {
+        Pick::Project(_) | Pick::Task(..) | Pick::HiddenToggle(_) | Pick::Group => to::no(to::LOOKS),
+        Pick::ShowTask(..) => to::row("tasks.show"),
+        Pick::ProjectButton(_) => to::row("tasks.hide"),
+    }
+}

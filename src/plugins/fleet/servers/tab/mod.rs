@@ -101,3 +101,10 @@ impl TabUi {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_pick: Pick {
+        Pick::Card(_) | Pick::Chat(_) | Pick::Quiet(_) | Pick::Hidden(_) | Pick::Proc{..} | Pick::Service{..} | Pick::Work{..} => to::no(to::LOOKS),
+    }
+}

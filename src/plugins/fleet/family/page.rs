@@ -486,3 +486,13 @@ pub(super) fn perform(state: &mut DeckUi, act: &Act, to_host: &HostChannel) {
         }
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_act: Act {
+        Act::Add(_) => to::row("chats.add"),
+        Act::Open(_) => to::row("chats.open"),
+        Act::Mark(_) => to::row("chats.not-needed"),
+        Act::Pick(_) | Act::Fold(_) => to::no(to::LOOKS),
+    }
+}

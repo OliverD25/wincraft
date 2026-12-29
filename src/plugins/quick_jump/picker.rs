@@ -447,3 +447,11 @@ mod tests {
         assert!(draw(&mut state, vec![key(Key::Escape)]).contains(&Outcome::Close));
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_outcome: Outcome {
+        Outcome::Pin(_) => to::row("pins.put"),
+        Outcome::Close => to::no(to::LOOKS),
+    }
+}

@@ -570,3 +570,13 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_pick: Pick {
+        Pick::Flip(_) | Pick::View(_) | Pick::Mark(_) | Pick::TokenFlip | Pick::TokenStyle(_) | Pick::TokenCounts(_) | Pick::Agent(_) => to::row("settings.change"),
+        Pick::All | Pick::Over(_) => to::no(to::LOOKS),
+        Pick::Update => to::row("commands.run"),
+        Pick::FleetApp => to::row("commands.high-risk"),
+    }
+}

@@ -172,3 +172,12 @@ mod tests {
         assert!(reply["data"]["folder"].is_string());
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_path_action: PathAction {
+        PathAction::Add => to::row("settings.path-add"),
+        PathAction::Remove => to::row("settings.path-remove"),
+        PathAction::Status => to::row("settings.path-status"),
+    }
+}

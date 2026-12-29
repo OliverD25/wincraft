@@ -139,3 +139,16 @@ mod tests {
         assert!(shared.take_requests().is_empty());
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_request: Request {
+        Request::Jump(_) => to::row("pins.jump"),
+        Request::Add(_) | Request::Move{..} | Request::PutAt{..} | Request::Repin(_) => to::row("pins.put"),
+        Request::Remove(_) => to::row("pins.remove"),
+        Request::CloseWindow(_) => to::row("windows.close"),
+        Request::Update{..} => to::row("pins.edit"),
+        Request::OpenPicker => to::no(to::LOOKS),
+        Request::Refresh => to::no(to::INSIDE),
+    }
+}

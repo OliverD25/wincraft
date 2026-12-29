@@ -1,0 +1,928 @@
+# Which row of the agents' table each label of docs/ui-map.md belongs to.
+# [row name]  a button or menu row that does this action
+# [moves]     a button that only looks, copies, opens a page or takes back
+# [text]      not a button: a title, a status, a hint, a value
+# The label of a palette command, a setting or a hotkey needs no line: the
+# registry has it. The test ui_map_labels_are_sorted names what is missing.
+
+[commands.run]
+Cover left monitor
+Cover right monitor
+Turn left monitor off
+Turn right monitor off
+Update to {version}
+Update now
+Update
+Update all
+Update to v{version}
+Restore now
+Save now
+Restore layout
+Mark all as seen
+Mark all windows as seen
+Mini mode
+Full list
+Show Fleet
+Hide Fleet
+Show WinCraft Chats
+Hide WinCraft Chats
+Open the Fleet app
+Keep awake
+Keep awake until {time}
+WindowDeck on taskbar hover
+Open palette
+Shortcut manager
+Open quick access
+WindowDeck: Open
+
+[commands.high-risk]
+Quit WinCraft
+Quit Fleet
+Install the Fleet app
+
+[commands.audio-output]
+Audio: Switch Output Device
+
+[commands.keep-awake-for]
+Display: Keep Awake for…
+
+[commands.log-mark]
+Detailed log: Mark this moment
+
+[servers.terminal]
+WinCraft Chats: Open a terminal on a server
+Open a terminal there
+WinCraft Chats: Open a terminal on {server}
+
+[settings.change]
+WinCraft Chats: Show in the taskbar and Alt+Tab
+Show in the taskbar and Alt+Tab
+All agents
+Count today
+Count the last 7 days
+Chats of
+Show the right part
+Hide the right part
+Fade when the mouse is away
+Enabled
+Mode
+Theme
+Show all
+
+[settings.press]
+Open state file
+
+[settings.reset-page]
+Reset to defaults
+
+[settings.palette-search]
+Palette search
+Terminal shell
+Custom AI address
+Web search address
+Use the Windows index when Everything is not running
+Remember terminal history
+Learn from my picks
+
+[settings.clear-usage]
+Usage history
+Clear usage history
+
+[settings.tips]
+Show tips
+Tips seen
+Show all tips again
+
+[settings.path-add]
+Add wincraft to PATH
+wincraft command on PATH
+
+[settings.path-remove]
+Remove wincraft from PATH
+
+[agents.connect]
+Connect to Claude Code
+Connect to Codex
+Disconnect from Claude Code
+Disconnect from Codex
+Move to Fleet
+Repair
+Connection through WinCraft
+
+[agents.switch]
+Let agents change WinCraft
+
+[hotkeys.change]
+Change hotkey…
+Change hotkey
+Move here
+Change
+Palette hotkey
+
+[hotkeys.remove]
+Remove hotkey
+
+[hotkeys.reset]
+Reset to default
+
+[hotkeys.reset-all]
+Reset all…
+Reset all
+
+[hotkeys.check]
+Search by keys
+Check a shortcut
+Show free
+Click, then press keys
+
+[hotkeys.shortcut-file]
+Remove key
+
+[hotkeys.try]
+Press it for real
+
+[updates.check]
+Check for updates
+
+[updates.hide]
+Hide until next version
+
+[palette.use-result]
+Ask AI
+Ask AI site
+Open site
+Copy command
+
+[palette.forget-pick]
+Forget this pick
+
+[bitwarden.unlock]
+Unlock Bitwarden
+Unlock
+
+[bitwarden.secrets]
+Copy password
+Copy notes
+Copy username
+Copy 2FA code
+Show
+Copy card number
+Copy expiry
+Copy security code
+Copy cardholder name
+
+[windows.switch]
+Bring to front
+Switch to window
+
+[windows.close]
+Close window
+Close {n} windows…
+Close {n} windows
+Close the window
+
+[windows.monitor]
+Move to next monitor
+
+[windows.desktop]
+Move to desktop
+Show on all desktops
+
+[windows.order]
+Taskbar place
+
+[windows.rename]
+Rename…
+Clear name
+Rename the active window
+
+[windows.groups]
+Add to group
+New group…
+New group…  (Ctrl + G)
+Rename the group
+Ungroup
+Take out of the group
+Move in the group
+Make the group
+Rename
+Drop to group
+Drop between windows to move it, outside to take it out
+Release to take it out of the group
+
+[layout.forget]
+Forget
+
+[layout.put-back]
+Restore old order
+Restore old places
+
+[pins.jump]
+Jump to it
+Jump to a pinned window
+
+[pins.put]
+Quick access number {n}
+Quick access letter {L}
+Put at number
+Put at letter
+Re-pin
+Re-pin the window I was in
+Add this window
+First free number
+Add a window to Quick access
+Put this window at a number or letter
+Add this window (first free number)
+Pin this window
+Give a Quick access number
+Give a Quick access letter
+
+[pins.remove]
+Unpin
+Unpin this window
+Remove the Quick access number
+Remove the Quick access letter
+
+[pins.edit]
+Edit details
+Title contains
+Label (optional)
+Done
+
+[bookmarks.add]
+Add a bookmark
+Add bookmark…
+Add
+
+[bookmarks.edit]
+Edit
+Save
+
+[bookmarks.remove]
+Delete
+
+[chats.open]
+Opens the chat
+Open the chat
+Show in the Claude app
+Open in the Claude app
+Open the thread in the Claude app
+Open the project in the Claude app
+Open the project's chat
+Answer in the app
+Answer in the terminal
+Check with the agent
+Copy this step and open the chat for a remark (R)
+Copy this task and open the chat for a remark (R)
+Copy the report and open the chat
+Send the report now
+Plan a goal
+Copy /roadmap-plan-next-goal for the agent and open the chat
+
+[chats.favorite-add]
+Add to favorites
+
+[chats.favorite-remove]
+Remove from favorites
+
+[chats.icon]
+Set an icon…
+Remove the icon
+
+[groups.icon]
+Set a group icon…
+Remove the group icon
+
+[chats.add]
+Add a chat…
+Add a chat… {n}
+Add a chat… ({n} not shown)
+Add to WinCraft Chats
+
+[chats.keep]
+Always keep
+Stop keeping
+
+[chats.note]
+Add a note…
+Edit the note…
+Remove the note
+
+[chats.hide]
+Hide this chat
+Show this chat
+
+[chats.not-needed]
+Not needed
+Take back
+
+[chats.rename]
+Rename the chat…
+
+[chats.fork]
+Fork in a terminal
+Fork in the Claude app
+
+[chats.move-to-group]
+Move to group
+New group with this chat
+New group
+
+[groups.colour]
+Colour
+No colour
+Blue
+Green
+Yellow
+Red
+Grey
+
+[groups.move]
+Move up
+Move down
+
+[groups.ungroup]
+Ungroup (chats go back to their folder)
+
+[tabs.open]
+Keep open
+Open the closed tab again
+
+[tabs.close]
+Close (Ctrl+W)
+Close the others
+Close those at the right
+Close all
+
+[waits.answer]
+Approve
+Send
+Send all
+Deny
+Allow once
+Allow anyway?
+Other: type your own answer
+Other
+
+[waits.remove-handled]
+Remove from Recently handled
+
+[news.mark-seen]
+Mark all seen
+
+[tasks.hide]
+Hide project
+Hide this task
+
+[tasks.show]
+Show project
+Show this task
+
+[tasks.tick]
+Take the tick back
+Looks wrong
+Save and go on
+
+[tasks.mark-done]
+Mark as done
+
+[tasks.open-with]
+Open with
+Choose another app…
+
+[tasks.add-app]
+Add an app to this list…
+
+[start.copy-list]
+Copy from WinCraft
+Start empty
+
+[moves]
+General
+Themes
+Plugins
+Hotkeys
+Layout
+Bookmarks
+Plugin Store
+About
+Settings
+Chats
+Tasks
+Servers
+Sessions
+Roadmap
+Cold
+{n} hidden chats
+{n} forgotten sub-sessions
+1 forgotten sub-session
+{n} more, not in WinCraft Chats
+{number}. {title}
+What is a chord?
+{n} earlier replies
+1 earlier reply
+Settings…
+Quick settings…
+All settings…
+Release page
+Open release page
+Open in Settings
+Arrange marked in strip
+Try again
+Open
+Open file
+Open log file
+Refresh
+‹ All plugins
+Open on GitHub
+Repository
+Report an issue
+Fonts
+For plugin authors
+Website
+By monitor
+Flat
++ {n} other desktops
+Hide other desktops
+Hide hints
+Board
+Open the group
+Close the group
+Window in the group
+More
+Back to this desktop
+Switch to {desktop}
+Close
+Back
+Cancel
+Undo
+OK
+Details
+Switch
+Copy list
+Back to the full list
+Quick settings
+Find a session (Ctrl+P)
+All keys (F1)
+Minimize
+Maximize (F11: full screen)
+Restore
+Leave full screen (F11)
+Waits
+News
+Stats
+Search chats (Ctrl+F)
+Clear the search (Esc)
+Fold the group
+Unfold the group
+Fold all groups
+Unfold all groups
+Fold its forks
+Unfold its forks
+Copy the name
+Copy the folder path
+Close (Esc)
+Pin to the top
+Stats (Ctrl+1)
+Tasks (Ctrl+2)
+Sessions (Ctrl+3)
+Roadmap (Ctrl+4)
+Notion: Open the desk
+Show all on the Tasks tab
+Read the task lists again (F5)
+All open tabs (Ctrl+Tab)
+Open tabs, last used first
+Continue {number}. {title}
+Continue
+Next task
+‹ All tasks
+Next task ›
+Open the file
+Copy
+Open the containing folder
+Copy the path
+Copy the report now
+Copy the report
+Why and history
+Open the board
+Next
+Show hidden tasks
+Close hidden tasks
+Old and hidden projects ({n})
+Show all · {n} lines
+Only unseen
+Show the chat
+Copy the command line
+Copy the PID
+Settings of this page
+Cold chats {n}
+
+[text]
+bold
+WinCraft Chats
+WinCraft
+Fleet
+Bitwarden
+Recent and suggested
+Best match
+Update ready
+Nothing matches
+Cold chats
+Windows
+Bitwarden CLI is not installed
+Sign in to Bitwarden first
+Checking Bitwarden…
+Reading your vault…
+Bitwarden did not answer
+Waits for you
+Search settings
+Search results
+No setting matches
+Custom command
+Config file
+Log file
+Custom
+File search: Everything, then Windows index
+Search installed plugins
+No plugins installed
+No plugin matches
+Files
+Plugin settings
+About this plugin
+A row centred on the stack
+A fan
+Custom WindowDeck
+Classic
+Off
+One click
+Double-click
+View
+Shapes
+Shapes and words
+Follow Windows
+Always
+Never
+Token bar
+Line
+Fill
+Signal bars
+Today
+The last 7 days
+Homelab
+Latest chat
+Most ready tasks
+Recently changed list
+Oldest task first
+Name A-Z
+Sort:
+As in the file
+Oldest first
+Newest first
+Claude Code
+Codex
+Codex hook
+When Windows locks
+After a day
+After a week
+Search by name, plugin or keys
+Press keys to find what uses them
+Command
+Hotkey
+Taken by another app
+Windows shortcut: {name}
+Working
+Plugin is off
+Not used now
+Reset all hotkeys?
+Last saved {time}
+Not saved yet this session
+Nothing is saved yet
+No saved layout to show
+Recent activity
+Phrase
+Place
+No bookmarks yet
+Search the store
+Installed
+The plugin index could not be loaded
+Version
+Updates
+Not checked yet
+Checking…
+Update failed
+What's new in {version}
+Links
+No windows to arrange
+No orange cards. WinCraft asked the taskbar to clear its orange.
+No windows to mark as seen
+No windows on this desktop
+Waiting
+Background
+Job
+Idle
+Claude board
+Waiting for you
+{group} · 1 – {n} opens a window · Esc closes the group
+{group} · 1 – {n} or ← → · Esc closes
+Group {n} windows
+Close {n} windows in {group}?
+This desktop
+QuickJump · Quick access
+How QuickJump finds this window
+App
+Letters
+Numbers
+not open
+opens the chat
+QuickJump · Add a window
+Search open windows
+No open window matches
+Not in Quick access
+There is no window to pin
+Re-pinned {name} as {place}
+Put {name} at {place}
+Opening {name} in the Claude app
+WinCraft · Shortcut manager
+Search shortcuts, meaning or owner
+Press keys…
+Free close to it
+No shortcuts match.
+Scanning…
+Search chats
+N and 0–9 keep their keys
+Esc clears the search.
+Hidden chats and server chats are not searched.
+{n} chats
+New
+Favorites
+Asks you
+Stopped
+Failed
+Unknown
+Always kept
+archived
+Always kept · archived in the Claude app
+not found
+Always kept · not found in the Claude app
+Icon for "{chat name}"
+Type or paste any emoji
+Arrows move · Enter saves · Esc closes
+Enter saves · Esc cancels
+Fork of {chat name}
+Runs on {server} in a terminal
+Fork in a terminal · {folder}
+In a terminal · {folder}
+Needs approval
+{n} jobs
+Last:
+Claude Projects
+Waits for your OK to {run a command, read a file, edit a file, …}
+Waits for your OK
+Running a command
+Reading a file
+Editing a file
+Searching the files
+Running a subagent
+Looking on the web
+Updating its plan
+Using a skill
+Using a connector
+Asking you
+Using {tool}
+Using a tool
+Thinking
+Last: {sentence}
+You stopped it
+The last request failed
+WinCraft cannot read this chat's state
+A fork needs approval
+A fork asks you
+A fork is done
+A fork works
+A fork runs jobs
+A fork is idle
+A fork was stopped
+A fork failed
+{name} · {status} · {time}
+needs approval
+asks you
+done, not seen
+working
+background
+idle
+stopped
+failed
+unknown
+{project} · {branch}
+Context {n}k of {n}k ({n}%)
+· compacted 1 time
+· compacted {n} times
+Context size not known yet
+{n}% of the last 7 days
+{n}% of today
+No open window
+{n} forks
+{title} · archived
+Chat not found
+{n} quiet for {n} days
+{n} quiet for up to {n} days
+quiet for 3 days or more
+home2
+jobs
+offline
+checking…
+{server} · online · checked {time} ago
+1 PC chat waits
+{n} PC chats wait
+1 waits for you
+{n} wait for you
+{n} working
+{n} jobs from {m} PC chats · CPU {n}%
+1 job from 1 PC chat
+Up {time}
+Restart needed
+Disk {n} GB free of {n} GB
+Busiest: {name} {n}%
+{n} PC chat waits on {server}:
+Work from the PC:
+{server} · offline
+last seen {time} ago
+waits on a server
+Waits on {server}
+The chat is blocked until this command ends.
+job on a server
+Runs on {server}: {job} · {run time}
+Runs {n} jobs on {server}, {server}
+Also busy on {place}
+this PC
+Two chats work on this repo at the same time. Their changes can conflict.
+No Claude chats yet.
+Chats show here when Claude Code runs.
+No chat windows are open. Showing all chats.
+No chat has a window open.
+beta
+Needs your answer
+Project
+State
+Threads
+None is active
+Fleet cannot read Claude Projects now
+No projects yet. Open one in the Claude app.
+Main chat
+This chat
+Not in WinCraft Chats
+In WinCraft Chats
+Same project folder, no link to this chat
+{n} older
+{n} archived
+{n} marked "Not needed"
+Started by this chat
+Started by the main chat
+Started by another chat
+Fork
+Opened by you
+Copied
+Notion
+The session works on
+now
+This session has no plan right now.
+Nothing waits for you in this project.
+Context
+Tokens
+7 days
+All time
+Cost at API prices, an estimate.
+Activity today
+You answer
+Branch
+Agent
+Started
+Messages
+counting…
+WinCraft Chats reads this chat for the first time. The rest of the page is ready.
+Not known for this chat.
+Search all sessions
+hidden
+open
+Search the keys
+you are here
+Everywhere in the window
+The open chats as tabs
+The list of chats
+The search in the list
+The page Stats
+The page Tasks
+An open task
+The page Sessions
+The page Roadmap
+The tab Tasks
+The tab News
+The tab Servers
+The tab Stats
+From any app
+Copies /my-tasks and opens the project's chat. Paste it there with Ctrl+V.
+You wrote:
+You see:
+Looking for the apps…
+This list has no boxes, so the tick is kept in WinCraft Chats only.
+An agent changed this step, so the tick is kept in WinCraft Chats only.
+The file could not be changed, so the tick is kept in WinCraft Chats only.
+Esc cancels
+Done when:
+You went through every step.
+Your answer is ready.
+You marked this task as done.
+Goal now
+tasks done
+waits for you
+No goal now
+This project has no goal plan yet.
+Copied. Press Ctrl+V in the chat.
+Stage now
+Also now:
+Stages
+You are here
+Later
+the stage you picked
+the stage you are at
+This stage has no points in the file.
+Work now
+Ready
+In work
+Done this week
+WinCraft Chats cannot read the stages in docs/roadmap.md.
+WinCraft Chats cannot read the goal plan.
+WinCraft Chats cannot read the agents' tasks in docs/agents-tasks-queue.md.
+WinCraft Chats cannot read the finished tasks in docs/agents-tasks-log.
+WinCraft Chats cannot read the state of 1 task in the queue.
+Reading the roadmap…
+No session waits for you
+Asks
+Recently handled
+1 of 3
+Nothing waits for you.
+Chats that ask you, need your OK or have a reply you have not opened show here.
+Next number:
+Old and hidden projects
+Tasks in a project
+{n} ready · {n} waiting
+test
+click
+decision
+State: {state}
+{n} ready · {n} waiting · {n} hidden
+Wait:
+Ready to test
+Partly ready
+Waits for your answer
+Reading the task lists of your projects…
+Nothing waits for you in your projects.
+Last 24 hours
+Older
+Not seen yet
+CPU {n}% · RAM {n}% · Disk {n} GB free · Up {time}
+Offline · last seen {time} ago
+Work from the PC
+{repo} chats
+ran {time} · ended well
+ran {time} · failed (exit {n})
+ended
+Claude processes
+No chat (orphan)
+Busiest
+PID {n}
+Services
+system
+user
+Docker
+running
+restarting
+Top chats
+Models
+Subagents: {n}%
+Cache read: {n}% of the tokens
+Context now: {n}
+Other model: counted at the Sonnet price
+Groups
+Not in a group
+Days
+Mon
+Sun
+Busiest hours
+{project folder} (not listed)
+Counting… {n} of {m} files
+No Claude Code chats in this time yet.
+WinCraft · Unlock Bitwarden
+Master password
+Unlocking…
+Wrong master password.
+WinCraft · {item name}
+Card number
+Expiry
+Security code
+Cardholder name
+Notes
+Closes in {n} seconds
+Undone
+Layout saved: {n} windows in {m} apps.
+WinCraft · Putting your windows back — please wait

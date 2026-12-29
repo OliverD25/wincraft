@@ -1,7 +1,7 @@
 # Agent-first
 
 Agent-first: yes (since 2026-12-15; the conversion runs as stages A1-A4 of [roadmap.md](roadmap.md))
-CLI: `wincraft <noun> <verb>`: `describe`, `cmd list|run`, `setting list|find|get|set|press`, `hotkey get|set`, `plugin list|on|off`, `bookmarks list|add|edit|remove`, `path add|remove|status`, `tasks list [--project <name>] [--sort <order>] [--order <order>]`, `tasks hide|show <project> [<number>]`, `tasks steps <project> <number>`, `tasks tick <project> <number> <step>`, `tasks apps <project> <number> <step>`, `tasks open <project> <number> <step> --with "<app>"`, `favorites list|add|remove|move`, `chats icon`, `groups icon`, `tabs list|open|close`, `help` (stage A1 steps 2-4); JSON out, exit 0 done, 1 failed, 2 refused; `--dry-run` on every change. It talks to the running WinCraft through one `WM_COPYDATA` (src/core/agent_door.rs); `describe`, `help`, `path`, `tasks list|steps|tick|apps|open` and `favorites list` work without it. Try it on a test copy: `WINCRAFT_INSTANCE=<suffix>` on both the test WinCraft and the command (CONTRIBUTING.md, "Testing next to your own WinCraft").
+CLI: `wincraft <noun> <verb>`: `describe`, `coverage [--missing]`, `cmd list|run`, `setting list|find|get|set|press`, `hotkey get|set`, `plugin list|on|off`, `bookmarks list|add|edit|remove`, `path add|remove|status`, `tasks list [--project <name>] [--sort <order>] [--order <order>]`, `tasks hide|show <project> [<number>]`, `tasks steps <project> <number>`, `tasks tick <project> <number> <step>`, `tasks apps <project> <number> <step>`, `tasks open <project> <number> <step> --with "<app>"`, `favorites list|add|remove|move`, `chats icon`, `groups icon`, `tabs list|open|close`, `help` (stage A1 steps 2-4); JSON out, exit 0 done, 1 failed, 2 refused; `--dry-run` on every change. It talks to the running WinCraft through one `WM_COPYDATA` (src/core/agent_door.rs); `describe`, `coverage`, `help`, `path`, `tasks list|steps|tick|apps|open` and `favorites list` work without it. Try it on a test copy: `WINCRAFT_INSTANCE=<suffix>` on both the test WinCraft and the command (CONTRIBUTING.md, "Testing next to your own WinCraft").
 
 In a terminal: `wincraft.exe` is a windows-subsystem exe, so a command typed with nothing after it attaches to the terminal's console to print (src/core/console.rs, since 0.20.180). An interactive PowerShell does not wait for such an exe: its prompt shows first, the output after it, and `$LASTEXITCODE` does not get the exit code. Piped (`wincraft describe | Out-String`, or any agent's captured run) it waits, and the exit code arrives.
 Audit: one JSON line per change in `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl` (never a secret); a WinCraft notice with Undo after each change.
@@ -12,8 +12,8 @@ Test data: a test copy of WinCraft next to the real one (CONTRIBUTING.md, "Testi
 Verify: per command (stage A1)
 Command registry: yes — about 250 actions and three doors (palette, CLI, MCP); the plugin command and setting declarations in src/core/traits.rs become the registry once they carry a stable name and a risk level.
 
-Merge guard: it starts when stage A1 is done. Until then a new feature notes its
-missing command as a row in [agent-first-gaps.md](agent-first-gaps.md).
+Merge guard: `cargo test agent_coverage` and the step `agent-gaps` of
+`tools\check.ps1` (since 2026-12-29). A feature without its command does not pass.
 
 ## Actions
 
@@ -24,6 +24,7 @@ can be undone; High is refused until stage A4):
 | Verb | What it does | Risk |
 |---|---|---|
 | `describe [<name>] [--goal "<text>"]` | The map, one name in detail, or the steps for a goal | Low |
+| `coverage [--missing]` | Everything a person can do in this app, each with its state: `command` (with the command), `closed` (kept from agents on purpose, with the reason) or `missing`. `--missing` lists only the last, with the place on screen. The counts are for the whole app in both cases. Only reads what is in the exe; WinCraft need not be running. `fleet coverage` lists Fleet's own | Low |
 | `cmd list` | Every palette command, its risk, and whether it can run now | Low |
 | `cmd run <name>` | Runs a palette command; High, list-pick and Bitwarden secret commands are refused. While the chat list is off in WinCraft (`wincraft.chat_list_in_wincraft`, off by default), a command of WinCraft Chats, `chats icon`, `groups icon` and `tabs` fail and say so: Fleet has the same commands, `fleet cmd run fleet.<name>`. `wincraft.update-all --dry-run` also lists each app with the version it has and the one it would get, by what is known now (a real run asks GitHub first); it fails with the reason when Fleet is not installed or this WinCraft cannot update itself | Medium |
 | `setting list [<plugin>]`, `setting get <name>` | Settings, plugin and WinCraft's own, dynamic fields included | Low |
@@ -52,3 +53,9 @@ A new plugin command, settings field or hotkey is reachable by agents with no
 extra work. `cargo test parity` fails when one is not, and when this list and
 `wincraft describe` drift apart. What is still not a door is in
 [agent-first-gaps.md](agent-first-gaps.md).
+
+When `cargo test agent_coverage` fails or a `covered!` does not compile, a new
+action has no row: build its command and add the row to
+`src/core/agent_coverage/`, and the message names the file to change. Only
+after the creator's yes does it become a new gap, in the row and in
+`tools/agent-gaps.txt`, because `tools\check.ps1` stops a longer list.

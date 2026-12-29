@@ -696,3 +696,10 @@ pub(super) fn bring_forward(window: Option<isize>, to_host: &HostChannel) {
         });
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_pick: Pick {
+        Pick::Chat(_) | Pick::Group(_) | Pick::Cold | Pick::Add | Pick::Space(_) | Pick::Outside(_) | Pick::Forgotten | Pick::Sub{..} => to::no(to::LOOKS),
+    }
+}

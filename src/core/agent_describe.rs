@@ -19,11 +19,18 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 39] = [
+pub const VERBS: [Verb; 40] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
         summary: "This map; the details of one name; the steps for a goal",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "coverage",
+        usage: "wincraft coverage [--missing]",
+        summary: "Everything a person can do here, and whether an agent has a command for it, is kept out on purpose, or has none yet; --missing lists only the last, with their place on screen. Only reads; runs in the terminal, WinCraft need not be running",
         risk: Risk::Low,
         changes: false,
     },
@@ -378,8 +385,8 @@ pub const RECIPES: [Recipe; 7] = [
     },
     Recipe {
         name: "add-bookmark",
-        summary: "Add a bookmark that opens a folder, a file or a web address",
-        words: "bookmarks phrase site url link path directory remove edit",
+        summary: "Add a bookmark",
+        words: "bookmarks phrase opens folder file web address site url link path directory remove edit",
         steps: &[
             ("bookmarks list", "see which phrases are taken"),
             (

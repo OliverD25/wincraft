@@ -5,6 +5,7 @@ run them, stopping at the first one that fails.
 
 .DESCRIPTION
 1. cargo fmt --all --check
+   and tools\agent-gaps.txt against origin/main: it may only get shorter
 2. cargo test --workspace (WINCRAFT_INSTANCE and FLEET_INSTANCE removed,
    scratch LOCALAPPDATA)
 3. cargo clippy --workspace --all-targets -- -D warnings
@@ -148,6 +149,24 @@ $floorFile = Join-Path $PSScriptRoot 'coverage-floor.txt'
 $floor = (Get-Content -Path $floorFile -Raw).Trim()
 
 Invoke-Step 'fmt' 'cargo fmt --all --check'
+
+# The list of actions without an agent command only gets shorter: a name that
+# main does not have is a new gap. Without main's copy there is nothing to compare.
+if (-not $failed) {
+    $mainGaps = @(git show origin/main:tools/agent-gaps.txt 2>$null)
+    if ($LASTEXITCODE -ne 0) {
+        Skip-Step 'agent-gaps' 'origin/main has no tools/agent-gaps.txt'
+    } else {
+        $newGaps = @(Get-Content (Join-Path $PSScriptRoot 'agent-gaps.txt') | Where-Object { $_ -and $_ -notin $mainGaps })
+        if ($newGaps) {
+            Write-Host ("FAIL  {0,-12} new actions without an agent command: {1}" -f 'agent-gaps', ($newGaps -join ', '))
+            Write-Host '      build their commands; see docs\agent-first.md'
+            $failed = $true
+        } else {
+            Write-Host ("ok    {0,-12}" -f 'agent-gaps')
+        }
+    }
+}
 
 # A shell that still has one of the two instance names set would make some tests see a
 # test instance; the scratch LOCALAPPDATA keeps the tests off the real profile.

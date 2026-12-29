@@ -450,3 +450,11 @@ fn perform(ui: &Ui, act: Act, state: &mut DeckUi, to_host: &HostChannel) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_act: Act {
+        Act::Board(_) | Act::File(..) | Act::Pick(..) | Act::Task(_) | Act::Tasks => to::no(to::LOOKS),
+        Act::Plan => to::row("chats.open"),
+    }
+}

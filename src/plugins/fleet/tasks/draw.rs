@@ -490,3 +490,12 @@ pub(super) fn press(state: &mut DeckUi, pick: &Pick, to_host: &HostChannel) {
     };
     perform(state, act, &views, to_host);
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_act: Act {
+        Act::Fold(_) | Act::Task(..) | Act::ToggleHidden(_) | Act::ToggleGroup => to::no(to::LOOKS),
+        Act::HideProject(_) => to::row("tasks.hide"),
+        Act::ShowProject(..) | Act::ShowTask(..) => to::row("tasks.show"),
+    }
+}

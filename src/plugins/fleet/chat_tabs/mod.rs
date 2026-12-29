@@ -601,3 +601,13 @@ pub fn save_now(state: &mut DeckUi) {
     tabs.saved_rev = tabs.row.rev;
     tabs.unsaved = None;
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_act: Act {
+        Act::Pick(_) => to::no(to::LOOKS),
+        Act::Close(_) | Act::CloseMany(..) => to::row("tabs.close"),
+        Act::Keep(_) | Act::Reopen => to::row("tabs.open"),
+        Act::Open(_) => to::row("chats.open"),
+    }
+}

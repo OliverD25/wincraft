@@ -550,3 +550,13 @@ use layout::{Button, Pen, RowState};
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_hit: Hit {
+        Hit::Close | Hit::Body => to::no(to::LOOKS),
+        Hit::Press(Press::Option(_)) | Hit::Press(Press::Other) | Hit::Press(Press::Allow) | Hit::Press(Press::Deny) => to::row("waits.answer"),
+        Hit::Press(Press::Back) | Hit::Press(Press::Next) => to::no(to::LOOKS),
+        Hit::Press(Press::InApp) => to::row("chats.open"),
+    }
+}

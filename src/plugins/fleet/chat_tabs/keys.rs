@@ -222,3 +222,13 @@ fn hold(ui: &Ui, state: &mut DeckUi) {
             .request_repaint_after(Duration::from_secs_f64(left));
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_asks: Asks {
+        Asks::Close => to::row("tabs.close"),
+        Asks::Reopen => to::row("tabs.open"),
+        Asks::Move(_) => to::row("tabs.move"),
+        Asks::Nothing => to::no(to::INSIDE),
+    }
+}

@@ -1194,3 +1194,77 @@ pub fn create() -> Bridge {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_host_command: HostCommand {
+        HostCommand::OpenSettings | HostCommand::OpenStore | HostCommand::OpenAbout | HostCommand::OpenLayout | HostCommand::OpenLog | HostCommand::OpenConfig => to::row("commands.run"),
+        HostCommand::UpdateAll | HostCommand::UpdateWinCraft | HostCommand::UpdateFleet | HostCommand::DetailedLog | HostCommand::DetailedLogReport => to::row("commands.run"),
+        HostCommand::DetailedLogMark => to::row("commands.log-mark"),
+        HostCommand::PaletteCentre | HostCommand::MarkAllSeen => to::row("commands.run"),
+        HostCommand::OpenFleet | HostCommand::DetailedLogDelete | HostCommand::Exit => to::row("commands.high-risk"),
+        HostCommand::TogglePlugin(_) => to::row("plugins.turn-on"),
+    }
+}
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_host_setting: HostSetting {
+        HostSetting::StartWithWindows(_) | HostSetting::Theme(_) | HostSetting::Mode(_) | HostSetting::CheckUpdatesDaily(_) => to::row("settings.change"),
+        HostSetting::DownloadUpdatesAhead(_) | HostSetting::DetailedLog(_) | HostSetting::OpenOnMainMonitor(_) | HostSetting::ChatList(_) => to::row("settings.change"),
+        HostSetting::Search(_) => to::row("settings.palette-search"),
+        HostSetting::Tips(_) => to::row("settings.tips"),
+        HostSetting::AgentDoor(_) => to::row("agents.switch"),
+    }
+}
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_arrange_action: ArrangeAction {
+        ArrangeAction::Activate(_) => to::row("windows.switch"),
+        ArrangeAction::Reorder{..} => to::row("windows.order"),
+        ArrangeAction::MoveToDesktop{..} | ArrangeAction::ShowOnAllDesktops{..} => to::row("windows.desktop"),
+        ArrangeAction::MoveToMonitor{..} => to::row("windows.monitor"),
+        ArrangeAction::Close(_) => to::row("windows.close"),
+        ArrangeAction::Rename{..} | ArrangeAction::AskName(_) => to::row("windows.rename"),
+        ArrangeAction::NewWindow{..} => to::row("windows.new"),
+        ArrangeAction::SetGroups(_) => to::row("windows.groups"),
+    }
+}
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_layout_action: LayoutAction {
+        LayoutAction::SetDesktop{..} => to::row("layout.desktop"),
+        LayoutAction::Forget(_) => to::row("layout.forget"),
+        LayoutAction::RestoreNow | LayoutAction::SaveNow => to::row("commands.run"),
+    }
+}
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_host_request: HostRequest {
+        HostRequest::UiReady{..} | HostRequest::CommandDetails(_) | HostRequest::LayoutRefresh | HostRequest::ClaudeRefresh => to::no(to::INSIDE),
+        HostRequest::UpdateWindowSeen | HostRequest::FleetRefresh | HostRequest::FocusWindow(_) => to::no(to::INSIDE),
+        HostRequest::RunCommand(_) | HostRequest::OpenList(_) => to::row("commands.run"),
+        HostRequest::ListPick{..} | HostRequest::PromptAnswer{..} => to::no("the command that asked has its own row"),
+        HostRequest::RunAction(_) | HostRequest::Arrange{..} | HostRequest::Layout{..} | HostRequest::SetHostSetting(_) => to::no("its own actions have rows"),
+        HostRequest::HideUpdate{..} => to::row("updates.hide"),
+        HostRequest::ShowPluginPage(_) | HostRequest::ArrangeDigit(_) | HostRequest::OpenPath(_) => to::no(to::LOOKS),
+        HostRequest::ChangeHotkeyOf(_) => to::row("hotkeys.change"),
+        HostRequest::MarkAllSeen(_) => to::row("commands.run"),
+        HostRequest::RestoreMarks(_) => to::no("takes the mark of the last action back"),
+        HostRequest::ClearPaletteUsage => to::row("settings.clear-usage"),
+        HostRequest::SetPaletteSpot{..} => to::row("palette.place"),
+        HostRequest::SetPluginEnabled{..} => to::row("plugins.turn-on"),
+        HostRequest::SetHotkey{..} => to::row("hotkeys.change"),
+        HostRequest::SetSetting{..} => to::row("settings.change"),
+        HostRequest::PressButton{..} => to::row("settings.press"),
+        HostRequest::ResetPlugin(_) => to::row("settings.reset-page"),
+        HostRequest::SetShortcuts(_) => to::row("hotkeys.reset-all"),
+        HostRequest::CheckForUpdates => to::row("updates.check"),
+        HostRequest::UpdateNow | HostRequest::UpdateFromWindow => to::row("commands.run"),
+        HostRequest::CancelUpdate => to::row("updates.cancel"),
+        HostRequest::Exit => to::row("commands.high-risk"),
+    }
+}

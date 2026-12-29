@@ -709,3 +709,13 @@ fn wait_for_ui(thread: std::thread::JoinHandle<()>) {
 
 #[cfg(test)]
 pub(crate) mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_balloon: BalloonClick {
+        BalloonClick::Detector | BalloonClick::About => to::no(to::LOOKS),
+        BalloonClick::Update | BalloonClick::UpdateFleet | BalloonClick::UpdateAll => to::row("commands.run"),
+        BalloonClick::InstallFleet => to::row("commands.high-risk"),
+        BalloonClick::Nothing => to::no(to::INSIDE),
+    }
+}

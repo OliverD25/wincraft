@@ -315,3 +315,10 @@ pub fn level(percent: f64) -> u8 {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_asked: Asked {
+        Asked::Flip | Asked::Counts => to::row("settings.change"),
+    }
+}

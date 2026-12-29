@@ -549,3 +549,29 @@ fn colours(ui: &mut Ui, context: &Context) -> Option<Choice> {
     }
     pick
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_choice: Choice {
+        Choice::Open | Choice::ShowInApp => to::row("chats.open"),
+        Choice::Favorite(true) => to::row("chats.favorite-add"),
+        Choice::Favorite(false) => to::row("chats.favorite-remove"),
+        Choice::Keep(_) => to::row("chats.keep"),
+        Choice::Icon | Choice::RemoveIcon => to::row("chats.icon"),
+        Choice::GroupIcon | Choice::RemoveGroupIcon => to::row("groups.icon"),
+        Choice::Note | Choice::RemoveNote => to::row("chats.note"),
+        Choice::QuickAt(_) => to::row("pins.put"),
+        Choice::RemoveQuick => to::row("pins.remove"),
+        Choice::Hide(_) => to::row("chats.hide"),
+        Choice::NotNeeded => to::row("chats.not-needed"),
+        Choice::Copy => to::no(to::COPIES),
+        Choice::RenameChat => to::row("chats.rename"),
+        Choice::Fork => to::row("chats.fork"),
+        Choice::FoldForks | Choice::FoldGroup | Choice::FoldAll(_) => to::no(to::LOOKS),
+        Choice::MoveTo(_) | Choice::NewWith | Choice::NewGroup => to::row("chats.move-to-group"),
+        Choice::Rename => to::row("groups.rename"),
+        Choice::Colour(_) => to::row("groups.colour"),
+        Choice::Step(_) => to::row("groups.move"),
+        Choice::Ungroup => to::row("groups.ungroup"),
+    }
+}

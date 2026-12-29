@@ -345,3 +345,12 @@ pub fn item_rows(items: &[Item], text: &str, limit: usize) -> Vec<ResultItem> {
         .map(|(score, item)| item_row(item, score))
         .collect()
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_command: Command {
+        Command::Unlock => to::row("bitwarden.unlock"),
+        Command::Retry => to::no(to::LOOKS),
+        Command::Password(_) | Command::Username(_) | Command::Totp(_) | Command::Notes(_) | Command::Card(..) | Command::NotesCard(..) | Command::Show(_) => to::row("bitwarden.secrets"),
+    }
+}

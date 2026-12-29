@@ -374,3 +374,12 @@ pub enum GroupHints {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_ask: Ask {
+        Ask::Open(_) => to::no(to::LOOKS),
+        Ask::Rename(_) | Ask::Ungroup(_) | Ask::AddTo(..) | Ask::NewGroup(_) | Ask::DropOn{..} | Ask::TakeOut(_) => to::row("windows.groups"),
+        Ask::Close(_) => to::row("windows.close"),
+    }
+}

@@ -1184,3 +1184,13 @@ fn footer_line(ui: &Ui, view: &View, state: &WindowUi, area: Rect) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_outcome: Outcome {
+        Outcome::Scan | Outcome::ShowAll | Outcome::Close => to::no(to::LOOKS),
+        Outcome::Copy(_) => to::no(to::COPIES),
+        Outcome::ShowFree(_) | Outcome::StartCapture | Outcome::StopCapture => to::row("hotkeys.check"),
+        Outcome::Answer(_) => to::no("its own actions have rows"),
+    }
+}

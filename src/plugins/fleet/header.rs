@@ -540,3 +540,13 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+crate::core::agent_coverage::enums::covered! {
+    covered_click: Click {
+        Click::OnlyOpen | Click::RightPart | Click::OneLine => to::row("settings.change"),
+        Click::Pin | Click::Mini => to::row("commands.run"),
+        Click::Minimize | Click::Maximize | Click::Close => to::no(to::LOOKS),
+        Click::Update => to::row("commands.run"),
+    }
+}
