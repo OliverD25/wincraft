@@ -142,3 +142,96 @@ fn the_palette_search_fields_and_the_tips_are_settings_of_the_app() {
     undo(&mut host, &press.done.unwrap().undo.unwrap());
     assert_eq!(host.config.tips, before);
 }
+
+/// What `describe` says to type must be a name that the door knows, and the
+/// name config.json has must go on working.
+fn check_shortcut_names(host: &mut Host) {
+    use crate::core::agent_describe::details;
+    use crate::core::registry;
+    let plugins = crate::plugins::load_active_plugins();
+    // "Update all" is there only while both apps can be updated.
+    host.updates.blocked = None;
+    host.other_update = Some(OtherUpdate::default());
+    for entry in registry::commands(&plugins) {
+        let name = entry.full_name.as_str();
+        let shortcut = details(&plugins, name).unwrap()["shortcut"].clone();
+        let Some(shortcut) = shortcut.as_str() else {
+            assert!(entry.asks && !app().has_palette, "{name} has no shortcut");
+            continue;
+        };
+        let typed = shortcut.split(' ').nth(3).unwrap();
+        let got = ask(host, "hotkey.get", typed, None).reply;
+        assert_eq!(got["data"]["name"], name, "`{shortcut}`");
+        let key = host.plugins.shortcut_id(entry.id);
+        let got = ask(host, "hotkey.get", &key, None).reply;
+        assert_eq!(got["data"]["name"], name, "by its config.json key {key}");
+    }
+    let page = Target::hotkeys_page(host);
+    let names: std::collections::BTreeSet<&str> =
+        page.iter().map(|row| row.action.as_str()).collect();
+    assert_eq!(names.len(), page.len(), "two rows have one name");
+    let numbered: Vec<_> = names
+        .iter()
+        .filter(|name| name.contains(".command-"))
+        .collect();
+    assert!(numbered.is_empty(), "{numbered:?}");
+}
+
+#[test]
+fn the_shortcut_describe_prints_is_a_hotkey_the_door_knows() {
+    let data = Scratch::new("agent-shortcut-names");
+    let keyboard = FakeKeys::default();
+    let (mut host, _ui) = test_host(Vec::new(), &keyboard, &data);
+    host.plugins = boxed_set(crate::plugins::load_active_plugins(), &keyboard, &data);
+    check_shortcut_names(&mut host);
+}
+
+#[test]
+fn the_same_in_fleet() {
+    crate::core::app::tests::as_app(&crate::FLEET, || {
+        let data = Scratch::new("agent-shortcut-names-fleet");
+        let keyboard = FakeKeys::default();
+        let (mut host, _ui) = test_host(Vec::new(), &keyboard, &data);
+        host.plugins = boxed_set(crate::plugins::load_active_plugins(), &keyboard, &data);
+        check_shortcut_names(&mut host);
+    });
+}
+
+#[test]
+fn a_command_shortcut_goes_by_name_and_keeps_its_place_in_the_file() {
+    let data = Scratch::new("agent-command-shortcut");
+    let keyboard = FakeKeys::default();
+    let (mut host, _ui) = two(&data, &keyboard);
+    let keys = |host: &Host| host.config.shortcuts.get("fake_a.command-7").cloned();
+    let set = ask(
+        &mut host,
+        "hotkey.set",
+        "fake_a.tidy-up",
+        Some(json!("Win+Alt+F5")),
+    );
+    assert_eq!(set.reply["changes"][0]["id"], "fake_a.tidy-up");
+    assert_eq!(set.reply["verify"]["passed"], true);
+    assert_eq!(keys(&host).as_deref(), Some("Win+Alt+F5"));
+    assert_eq!(
+        Target::hotkey_holder(&host, "Win+Alt+F5").as_deref(),
+        Some("fake_a.tidy-up")
+    );
+    let all = ask(&mut host, "hotkey.get", "fake_a", None)
+        .reply
+        .to_string();
+    assert!(
+        all.contains("fake_a.tidy-up") && !all.contains("command-7"),
+        "{all}"
+    );
+
+    let removed = ask(&mut host, "hotkey.remove", "fake_a.command-7", None);
+    assert_eq!(removed.reply["changes"][0]["id"], "fake_a.tidy-up");
+    assert_eq!(keys(&host), None);
+    undo(&mut host, &removed.done.unwrap().undo.unwrap());
+    assert_eq!(keys(&host).as_deref(), Some("Win+Alt+F5"));
+    let reset = ask(&mut host, "hotkey.reset", "fake_a.tidy-up", None);
+    assert_eq!(keys(&host), None);
+    undo(&mut host, &reset.done.unwrap().undo.unwrap());
+    undo(&mut host, &set.done.unwrap().undo.unwrap());
+    assert_eq!(keys(&host), None, "as it was before the first change");
+}

@@ -642,7 +642,8 @@ fn command_details(entry: &CommandEntry) -> Value {
         },
         "hint": entry.hint,
         "run": format!("{} cmd run {}", app().id, entry.full_name),
-        "shortcut": format!("{} hotkey set {} <keys>", app().id, entry.full_name),
+        "shortcut": (app().has_palette || !entry.asks)
+            .then(|| format!("{} hotkey set {} <keys>", app().id, entry.full_name)),
         "inputs": {},
         "output": "the standard result shape, with changes and audit_id",
         "risk": entry.risk.word(),

@@ -24,7 +24,10 @@ pub(super) fn setting_find(target: &dyn Target, text: &str) -> Outcome {
         .take(MOST)
         .map(|hit| {
             json!({
-                "key": hit.entry.key,
+                "key": match hit.entry.kind {
+                    settings_index::Kind::Hotkey => target.hotkey_name(&hit.entry.key),
+                    _ => hit.entry.key.clone(),
+                },
                 "kind": hit.entry.kind.name(),
                 "label": hit.entry.label,
                 "where": hit.entry.at,

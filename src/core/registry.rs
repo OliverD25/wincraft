@@ -271,6 +271,9 @@ pub struct CommandEntry {
     pub id: CommandId,
     /// Enter shows rows to pick from instead of running it.
     pub list: bool,
+    /// It asks before it runs. It asks in the palette, so in an app without
+    /// one it can have no shortcut.
+    pub asks: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -301,6 +304,7 @@ pub fn commands_of<'a>(
             kind: Kind::Host,
             id: CommandId::Host(command),
             list: false,
+            asks: command == HostCommand::DetailedLogDelete,
         })
         .collect();
     for (index, plugin) in plugins.into_iter().enumerate() {
@@ -315,6 +319,7 @@ pub fn commands_of<'a>(
                 kind: Kind::Host,
                 id: CommandId::Host(toggle),
                 list: false,
+                asks: false,
             });
         }
         for command in plugin_commands(app(), plugin) {
@@ -330,6 +335,7 @@ pub fn commands_of<'a>(
                     action: command.id,
                 },
                 list: command.list,
+                asks: !command.confirm.is_empty(),
             });
         }
     }

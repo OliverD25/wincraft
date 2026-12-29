@@ -37,7 +37,7 @@ use crate::core::registry::{self, CommandEntry, SettingEntry};
 use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::tips::{TipState, TipsConfig};
 use crate::core::ui_bridge::{
-    CommandId, HostCommand, HostRequest, HostSetting, LayoutSnapshot, ShortcutChange,
+    ActionKind, CommandId, HostCommand, HostRequest, HostSetting, LayoutSnapshot, ShortcutChange,
 };
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::tabs_door;
@@ -94,6 +94,19 @@ impl Host {
             self.after_agent_change(request, done, &mut reply);
         }
         reply
+    }
+
+    /// The key config.json keeps a command's shortcut under, by the name
+    /// agents use. It is looked up at the moment of a change, so an Undo
+    /// finds its command by name.
+    fn shortcut_key(&self, name: &str) -> String {
+        let command = Target::commands(self)
+            .into_iter()
+            .find(|entry| is_palette_command(entry.id) && entry.full_name == name);
+        command.map_or_else(
+            || name.to_string(),
+            |entry| self.plugins.shortcut_id(entry.id),
+        )
     }
 
     fn host_setting_value(&self, key: &str) -> Option<Value> {
@@ -181,6 +194,12 @@ impl Host {
         self.set_host_setting(setting);
         Ok(())
     }
+}
+
+/// Only these have a number, not a name, in their config.json key.
+fn is_palette_command(id: CommandId) -> bool {
+    let kind = ActionKind::Palette;
+    matches!(id, CommandId::Plugin { kind: own, .. } if own == kind)
 }
 
 fn send_reply(host: HWND, to: isize, reply: &Value) {
@@ -319,7 +338,8 @@ impl Target for Host {
         // The palette's own hotkey and the shortcuts of palette commands,
         // which the Hotkeys page lists too.
         for info in self.shortcut_infos(&self.commands()) {
-            let (info_owner, action) = info.id.split_once('.').unwrap_or((&info.id, ""));
+            let name = self.hotkey_name(&info.id);
+            let (info_owner, action) = name.split_once('.').unwrap_or((&name, ""));
             if info_owner != owner || rows.iter().any(|row| row.action == action) {
                 continue;
             }
@@ -334,6 +354,13 @@ impl Target for Host {
         Some(rows)
     }
 
+    fn hotkey_name(&self, typed: &str) -> String {
+        let command = Target::commands(self).into_iter().find(|entry| {
+            is_palette_command(entry.id) && self.plugins.shortcut_id(entry.id) == typed
+        });
+        command.map_or_else(|| typed.to_string(), |entry| entry.full_name)
+    }
+
     fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str) {
         let is_hotkey_action = self.plugins.index_of(plugin).is_some_and(|index| {
             self.plugins
@@ -343,7 +370,7 @@ impl Target for Host {
         });
         if !is_hotkey_action {
             self.handle_request(HostRequest::SetShortcuts(vec![ShortcutChange {
-                id: format!("{plugin}.{action}"),
+                id: self.shortcut_key(&format!("{plugin}.{action}")),
                 binding: Some(keys.to_string()),
             }]));
         } else if hotkeys::parse(keys).is_ok() {
@@ -365,7 +392,7 @@ impl Target for Host {
         self.shortcut_infos(&self.commands())
             .into_iter()
             .map(|info| HotkeyRow {
-                action: info.id,
+                action: self.hotkey_name(&info.id),
                 label: info.label,
                 keys: info.binding,
                 default: info.default_binding,
@@ -374,7 +401,10 @@ impl Target for Host {
             .collect()
     }
 
-    fn set_hotkeys(&mut self, changes: Vec<ShortcutChange>) {
+    fn set_hotkeys(&mut self, mut changes: Vec<ShortcutChange>) {
+        for change in &mut changes {
+            change.id = self.shortcut_key(&change.id);
+        }
         self.handle_request(HostRequest::SetShortcuts(changes));
     }
 
@@ -423,7 +453,7 @@ impl Target for Host {
             .iter()
             .find(|(_, press, ok)| *ok && hotkeys::same(press.hotkey, wanted))
             .map(|(_, press, _)| match press.plain {
-                Some(id) => self.plugins.shortcut_id(id),
+                Some(id) => self.hotkey_name(&self.plugins.shortcut_id(id)),
                 None => app().words("a WinCraft chord").into_owned(),
             })
     }

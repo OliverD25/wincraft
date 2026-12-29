@@ -51,6 +51,7 @@ fn command(name: &str, risk: Risk, id: CommandId, list: bool) -> CommandEntry {
         kind: Kind::Plugin,
         id,
         list,
+        asks: false,
     }
 }
 

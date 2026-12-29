@@ -128,6 +128,11 @@ pub(super) trait Target {
     /// "wincraft", the palette's hotkey and the host commands' shortcuts.
     /// None for a plugin WinCraft does not have.
     fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>>;
+    /// The public name of a hotkey that may be typed by its key in
+    /// config.json: "bitwarden.command-2" is "bitwarden.sync-vault".
+    fn hotkey_name(&self, typed: &str) -> String {
+        typed.to_string()
+    }
     /// `keys` empty removes the hotkey.
     fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str);
     /// Every row of the Hotkeys page; `action` is its whole public name.
@@ -333,6 +338,16 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
             "the user switched the agent door off; only they can turn it on again",
         ));
     }
+    let named;
+    let request = if action.starts_with("hotkey.") {
+        named = Request {
+            target: target.hotkey_name(&request.target),
+            ..request.clone()
+        };
+        &named
+    } else {
+        request
+    };
     match action {
         "cmd.list" => Outcome::reply(agent_door::ok(action, cmd_list(target))),
         "cmd.run" => cmd_run(target, request),
