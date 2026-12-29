@@ -203,3 +203,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-29 | agent-door | Agents can read and save the window layout, forget a closed window or give it another desktop, with Undo: `wincraft layout list` | 4670ad65 | open
 - 2026-12-29 | agent-door | Agents change the shortcut of a command by the command's own name: `wincraft hotkey set bitwarden.sync-vault "Win+Alt+Y"` | 0cfd63d7 | open
 - 2026-12-29 | agent-door | Agents can read what the chat list shows: the chats, what waits for you, tokens and costs, servers, news and the roadmap of a project: `wincraft chats list`, and the same in Fleet | e5d5fd67 | open
+- 2026-12-29 | core | Settings, Bookmarks: the boxes Phrase and Place line up | ea751960 | open
