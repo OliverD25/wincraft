@@ -199,3 +199,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-29 | layout-keeper | The notice after an app restarts says what its button does: Restore old order | dd7abdec | open
 - 2026-12-29 | agent-door | Agents can list, add, edit and remove bookmarks of the palette, with Undo: `wincraft bookmarks add "notes" "D:\Notes"` | 8c9e2b84 | open
 - 2026-12-29 | agent-door | Agents can see which actions have no command yet, and where a person does them: `wincraft coverage --missing`, and the same in Fleet | 22e2c2d5 | open
+- 2026-12-29 | agent-door | Agents can take hotkeys away, set one or all back to the defaults, reset a page of settings and change the palette search fields, with Undo: `wincraft hotkey reset --all` | 52efeec3 | open
+- 2026-12-29 | agent-door | Agents can read and save the window layout, forget a closed window or give it another desktop, with Undo: `wincraft layout list` | 4670ad65 | open
