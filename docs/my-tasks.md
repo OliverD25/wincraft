@@ -79,9 +79,9 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 **Steps**
 
 - [x] 1. The update to Fleet 0.23.0 ran on 2026-12-28 at about 15:24 (checked: the installed file is the public one).
-- [ ] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**, then **Hotkeys** in the left list.
+- [x] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**, then **Hotkeys** in the left list.
   **You see:** a row **Switch between sessions** with no key.
-- [ ] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
+- [x] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
   **You see:** the row shows the new key.
 - [ ] 4. Open two or three chats in the Claude app, one after the other, about 10 seconds in each.
 - [ ] 5. Hold `Alt`, tap the key above `Tab` once, quickly, and let go of `Alt`.
@@ -262,7 +262,7 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
+- **State:** Partly ready: steps 7-8. Checked 2026-12-29: step 6 waits until 2026-12-30, 19:45, because it would update Fleet while its memory is measured.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -272,7 +272,7 @@ wrong.
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
 - [x] 5. The update ran on 2026-12-26 18:25: one step brought WinCraft 0.37.0 and Fleet 0.20.0 (both logs).
-- [ ] 6. Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: a notice, "WinCraft and Fleet are up to date", with both version numbers. If a newer version is out, it installs that first; then do this step once more.
+- [ ] 6. **Not before 2026-12-30, 19:45.** Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: a notice, "WinCraft and Fleet are up to date", with both version numbers. If a newer version is out, it installs that first; then do this step once more.
 - [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
 - [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
 
