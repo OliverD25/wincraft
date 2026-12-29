@@ -13,7 +13,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | test | about 5 min |
 | [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
-| [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
 | [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
@@ -207,71 +206,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   One connection still serves both apps after this.
 - **Changed 2026-12-26:** Fleet 0.19.0 does it with one click; before, it was Disconnect and then Connect.
 - **Agent can check:** the hook lines in the user's Claude settings.json.
-
-</details>
-
-<a id="t121"></a>
-### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
-- **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
-- **Next:** Part E, step 15
-- **Kind:** test · **Added:** 2026-12-24 (PC)
-
-**Steps**
-
-**Part A. Update, and the new list**
-
-- [x] 1. In Fleet click **Update to 0.14.2** at the top, left of the gear. If it is not there yet,
-   press `Alt+Space`, type "update fleet", pick **Update Fleet**, press `Enter`. You see: Fleet opens again.
-- [x] 2. Look at the top of the window. You see: the tabs stand in the top bar. Drag the window by an empty part
-   of this bar, then double-click there. You see: the window moves, then fills the screen. Double-click again.
-- [x] 3. Click the gear, put the mouse on **View** and click **One line for each chat**. You see: each chat takes
-   one line, and more chats fit. To go back to two lines, click it again.
-- [x] 4. Click a WinCraft chat and press `Ctrl+1`. Look at the far right column, at its last heading, **About**.
-   The last line there is **Notion**, with **Open the desk** in orange. Click it. You see: the project's Notion desk in your browser.
-
-**Part B. The cursor after the speech bubble**
-
-- [x] 5. Press `Ctrl+2`, open this task and click the small speech bubble at the right of this step. Do not
-   click in the chat. Press `Ctrl+V`. You see: the line with "task 121" in the chat's text box. Delete it there.
-
-**Part C. Sub-sessions that are not in Fleet**
-
-- [x] 6. Look for a thin line such as **3 more, not in Fleet** under a main chat, and click it.
-   You see: the sessions that this chat started and your list did not show.
-- [x] 7. Click the main chat and press `Ctrl+3`. You see: the page **Sessions**, with the parts **Not in Fleet** and **In Fleet**.
-- [x] 8. At a session you want to keep, click **Add to Fleet**. You see: it stands in the list. No other session joined the list.
-- [x] 9. At a session you do not need, click **Not needed**. You see: it leaves the part **Not in Fleet**. The
-   session itself is not closed or deleted. To undo, open the line **1 marked "Not needed"** and click **Take back**.
-
-**Part D. The page Roadmap**
-
-- [x] 10. Click a WinCraft chat and press `Ctrl+4`. You see: the stages of WinCraft as a map, with the tasks under it.
-- [x] 11. Click another stage. You see: the points of this stage.
-- [x] 12. Click an F1OS chat, press `Ctrl+4` and click **Open the board**. You see: the F1OS roadmap board in your browser.
-
-**Part E. Your answers stay when you go from the card to the chat**
-
-Both apps are updated (2026-12-24, 13:05), so this part can start.
-
-- [x] 13. In any chat of the Claude app send this line: `Test: ask me 4 short questions in one AskUserQuestion call: color, size, shape, taste. Then list my 4 answers.`
-   Then click into another program at once and leave the mouse there. You see: after some seconds, Fleet's card with **1 of 4**.
-- [x] 14. Answer two questions on the card, then click **Answer in the app**. You see: the chat asks only the two
-   open questions. Answer them. You see: Claude lists all 4 answers, the two from the card too.
-- [ ] 15. Send the same line again and go to another program. Answer two questions on the card, then click into the
-   chat yourself. You see: the chat asks only the two open questions, and they start with "Question 3 of 4:" and "Question 4 of 4:".
-
-**Report:** "121 done", or the step that looked wrong and what you saw.
-
-**Done when:** all 15 steps look right, or the wrong ones are reported here.
-
-<details><summary>Background</summary>
-
-- **Why:** the last open points of roadmap stage D13 'More in one view' need these tests: the Notion link and a sub-session added with one click.
-- **Why part E:** on 2026-12-24 you answered two questions on the card, went to the chat, and it asked all of them again. 0.14.1 fixes this. The fix was tested with Claude Code, but nobody has seen it in the Claude app yet.
-- **Found 2026-12-24:** you reported step 14 as wrong: the chat asked all 4 questions again. The question hook in the Claude settings runs `wincraft.exe` 0.35.1, which does not have the fix; only Fleet 0.14.2 has it. So step 15 needs a new try too, and its tick was taken away. WinCraft 0.35.2 and Fleet 0.15.0 have the fix; step 13 starts the test again.
-- **Proven 2026-12-24, about 13:16:** your two answers from the card reached Claude, and the Claude app asked only the other two. Its counter said "1 of 2", which confused. You chose that each open question starts with its real number.
 
 </details>
 

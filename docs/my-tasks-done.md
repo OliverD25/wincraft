@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap, answers that stay (added 2026-12-24, done 2026-12-29): all 15 steps, step 15 on the user's word; the log of Fleet 0.24.1 shows no answer card since 19:42.
 - 136. Report the false alarm on Fleet to Microsoft (added 2026-12-29, done 2026-12-29): Fleet 0.23.0 sent at 19:49, submission bd15f4b3-9ede-4420-8f94-3fd33a0d0bab, no answer from Microsoft yet.
 - 127. Report the false alarm on WinCraft to Microsoft (added 2026-12-25, done 2026-12-29): sent, on the user's word; no submission number noted.
 - 135. Tell Defender to leave Fleet and WinCraft alone (added 2026-12-29, done 2026-12-29): both program folders are in Defender's exclusions, checked in its log (19:26).
