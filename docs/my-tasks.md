@@ -221,17 +221,17 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 **Steps**
 
-- [ ] 1. Open https://github.com/OliverD25/fleet/releases/download/v0.23.0/fleet.exe
-  The browser downloads `fleet.exe`, version 0.23.0. An old `fleet.exe` (0.5.0) is in your Downloads
-  folder already, so the new one is probably named `fleet (1).exe`. **You see:** a file of today,
-  about 20 MB. If the browser or Defender blocks it, stop and tell this chat.
+- [ ] 1. In Chrome open https://github.com/OliverD25/fleet/releases/tag/v0.23.0 and find
+  **Assets**. Right-click `fleet.exe` there and click **Save link as…**. Paste this into the
+  field **File name** and click **Save**: `%LOCALAPPDATA%\Programs\Fleet\fleet-0.23.0.exe`
+  **You see:** the download ends, about 20 MB. If Chrome or Defender blocks it, stop and tell this chat.
 - [ ] 2. Open https://www.microsoft.com/en-us/wdsi/filesubmission and choose
   **Software developer** (not **Home customer**: you make the app). Sign in if the page asks.
   **You see:** a form.
 - [ ] 3. Fill the form. Every field with a star needs an answer:
   - the security product: the entry for Microsoft Defender Antivirus;
   - Company Name: your own name is fine;
-  - the file: the new one from step 1, probably `fleet (1).exe`, not the old `fleet.exe`;
+  - the file: paste `%LOCALAPPDATA%\Programs\Fleet\fleet-0.23.0.exe` into the field **File name**;
   - "What do you believe this file is?": **Incorrectly detected as malware/malicious**;
   - Detection name: `Trojan:Win32/Bearfoos.B!ml`;
   - Definition version: `1.469.20.0`;
@@ -255,7 +255,8 @@ Detected 2026-12-29 with security intelligence 1.469.20.0, engine 1.1.26110.12.
 <details><summary>Background</summary>
 
 - **Why:** Defender's machine-learning check took Fleet 0.23.0 for malware on 2026-12-29 at 18:46. A report can stop the false alarm for everybody, not only on this PC.
-- **Do not start the downloaded file.** It is only for the report.
+- **Do not start the downloaded file.** It is only for the report. The agent deletes it after "136 done".
+- **Why this folder:** Defender removes 0.23.0 from other folders (again on 2026-12-29 at 19:17). You told it to leave this folder alone.
 
 </details>
 
