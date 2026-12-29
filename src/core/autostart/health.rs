@@ -28,6 +28,15 @@ pub fn note_instance_lock() {
 pub(super) struct Queried {
     pub(super) command: String,
     pub(super) arguments: String,
+    pub(super) version: String,
+}
+
+/// The `<Version>` WinCraft wrote into a task's XML, empty when it has none.
+pub(super) fn version_in_xml(xml: &str) -> String {
+    xml.split_once("<Version>")
+        .and_then(|(_, rest)| rest.split_once("</Version>"))
+        .map(|(version, _)| version.trim().to_string())
+        .unwrap_or_default()
 }
 
 /// The `<Arguments>` of a task's XML, empty when it has none.

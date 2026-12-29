@@ -43,6 +43,10 @@ pub const RESTARTED_FLAG: &str = "--restarted";
 /// start at sign-in can be told from a start by hand.
 pub const FROM_TASK_FLAG: &str = "--from-task";
 
+/// The `<Version>` in the task. A task with another one is made again once.
+/// 2: from here on "made again" really makes a new task (`replaced_with`).
+const TASK_VERSION: &str = "2";
+
 /// The Run key, or `None` when it is not there: Windows makes it only when the
 /// first program asks for a start at sign-in, so a new PC can be without it.
 fn open(path: &str) -> Result<Option<HKEY>, String> {
@@ -202,7 +206,7 @@ pub(crate) fn task_xml(user: &str, exe: &Path) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Starts {app} when you sign in.</Description></RegistrationInfo>
+  <RegistrationInfo><Version>{TASK_VERSION}</Version><Description>Starts {app} when you sign in.</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{user}</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><Enabled>true</Enabled><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy></Settings>
@@ -242,14 +246,20 @@ fn create_task(name: &str, exe: &Path) -> Result<(), String> {
     ));
     std::fs::write(&file, utf16le_with_bom(&xml))
         .map_err(|e| format!("cannot write {}: {e}", file.display()))?;
-    let ran = run_schtasks(&[
-        "/Create",
-        "/TN",
-        name,
-        "/XML",
-        &file.to_string_lossy(),
-        "/F",
-    ]);
+    let ran = replaced_with(
+        || task_exists(name),
+        || delete_task(name),
+        || {
+            run_schtasks(&[
+                "/Create",
+                "/TN",
+                name,
+                "/XML",
+                &file.to_string_lossy(),
+                "/F",
+            ])
+        },
+    );
     let _ = std::fs::remove_file(&file);
     let ran = ran?;
     if ran.code == 0 {
@@ -261,6 +271,24 @@ fn create_task(name: &str, exe: &Path) -> Result<(), String> {
             ran.text.trim()
         ))
     }
+}
+
+/// Makes a new task, never over an old one. `/Create /F` with the same
+/// definition changes nothing at all, so a task that Windows no longer starts
+/// at sign-in stayed as it was: Defender puts a task's file and registry keys
+/// back behind Task Scheduler's back (seen on 2026-12-25 and 2026-12-29).
+/// A program the old task started keeps running.
+fn replaced_with<T>(
+    exists: impl FnOnce() -> bool,
+    delete: impl FnOnce() -> Result<(), String>,
+    create: impl FnOnce() -> T,
+) -> T {
+    if exists() {
+        if let Err(err) = delete() {
+            log::warn!("cannot delete the old logon task, writing over it: {err}");
+        }
+    }
+    create()
 }
 
 fn task_exists(name: &str) -> bool {
@@ -276,6 +304,7 @@ fn queried_task(name: &str) -> Option<Queried> {
     Some(Queried {
         command: command_in_xml(&ran.text)?,
         arguments: health::arguments_in_xml(&ran.text),
+        version: health::version_in_xml(&ran.text),
     })
 }
 
@@ -299,6 +328,8 @@ enum Check {
     MovedFrom(String),
     /// Made by a version before `--from-task`, so it is made again once.
     NoFlag,
+    /// Made before `TASK_VERSION`, so it is made again once.
+    Older,
 }
 
 /// What the task found by a query says about the exe that is running now.
@@ -310,6 +341,8 @@ fn check(queried: Option<&Queried>, exe: &Path) -> Check {
         Check::MovedFrom(found.command.clone())
     } else if found.arguments != FROM_TASK_FLAG {
         Check::NoFlag
+    } else if found.version != TASK_VERSION {
+        Check::Older
     } else {
         Check::Ok
     }
@@ -557,6 +590,7 @@ fn sync(wanted: bool, start: StartKind) {
         Check::Missing => "it was missing".to_string(),
         Check::MovedFrom(path) => format!("it started {path}"),
         Check::NoFlag => format!("it did not pass {FROM_TASK_FLAG}"),
+        Check::Older => "an older version made it".to_string(),
     };
     match install_checked() {
         Ok(Installed::Task) => log::info!("logon task recreated ({why})"),
@@ -756,6 +790,7 @@ mod tests {
         let task = |command: &str, arguments: &str| Queried {
             command: command.to_string(),
             arguments: arguments.to_string(),
+            version: TASK_VERSION.to_string(),
         };
         assert_eq!(check(Some(&task(EXE, FROM_TASK_FLAG)), &exe), Check::Ok);
         assert_eq!(
@@ -775,8 +810,42 @@ mod tests {
         let old = Queried {
             command: EXE.to_string(),
             arguments: String::new(),
+            version: String::new(),
         };
         assert_eq!(check(Some(&old), &exe), Check::NoFlag);
+    }
+
+    #[test]
+    fn a_task_of_before_the_real_repair_is_made_again_once() {
+        let made = |xml: &str| Queried {
+            command: command_in_xml(xml).unwrap(),
+            arguments: health::arguments_in_xml(xml),
+            version: health::version_in_xml(xml),
+        };
+        let now = task_xml(r"PC\Ann", Path::new(EXE));
+        let before = now.replace("<Version>2</Version>", "");
+        assert_eq!(check(Some(&made(&before)), Path::new(EXE)), Check::Older);
+        assert_eq!(check(Some(&made(&now)), Path::new(EXE)), Check::Ok);
+    }
+
+    #[test]
+    fn an_old_task_is_deleted_before_a_new_one_is_made() {
+        let steps = std::cell::RefCell::new(Vec::new());
+        let make = |exists: bool, deleted: Result<(), String>| {
+            steps.borrow_mut().clear();
+            replaced_with(
+                || exists,
+                || {
+                    steps.borrow_mut().push("delete");
+                    deleted
+                },
+                || steps.borrow_mut().push("create"),
+            );
+            steps.borrow().clone()
+        };
+        assert_eq!(make(true, Ok(())), ["delete", "create"]);
+        assert_eq!(make(false, Ok(())), ["create"]);
+        assert_eq!(make(true, Err("denied".into())), ["delete", "create"]);
     }
 
     #[test]
