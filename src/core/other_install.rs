@@ -98,6 +98,21 @@ pub fn missing() -> Option<String> {
         .map(|other| format!("{} is not installed. Click here to install it.", other.name))
 }
 
+/// Only the fake release page of a script may answer a test copy; without one
+/// it downloads, closes and starts nothing.
+pub fn held_back(of: &App) -> bool {
+    cfg!(test) || (instance::is_test() && github::releases_override_of(of).is_none())
+}
+
+/// A test copy starts the other one in the tray: no window of it may come
+/// over the user's work.
+pub fn open_args() -> Vec<String> {
+    if instance::is_test() {
+        return Vec::new();
+    }
+    vec![OPEN_FLAG.to_string()]
+}
+
 static INSTALLING: AtomicBool = AtomicBool::new(false);
 
 pub fn is_installing() -> bool {
@@ -110,7 +125,7 @@ pub fn start(ended: impl FnOnce(Result<(), String>) + Send + 'static) -> Option<
     let other = other()?;
     #[cfg(test)]
     STARTED.set(STARTED.get() + 1);
-    if cfg!(test) || instance::is_test() {
+    if held_back(other) {
         log::info!("test instance: opening {} skipped", other.name);
         return None;
     }
@@ -128,7 +143,7 @@ pub fn replace_old(
     ended: impl FnOnce(Result<(), String>) + Send + 'static,
 ) -> Option<String> {
     let other = other()?;
-    if cfg!(test) || instance::is_test() {
+    if held_back(other) {
         log::info!("test instance: replacing the old {} skipped", other.name);
         return None;
     }
@@ -219,7 +234,7 @@ fn install_now(
 
 fn open(other: &App) -> Result<(), String> {
     log::info!("opens {}", other.name);
-    install::start_detached(&install::exe_of(other), &[OPEN_FLAG.to_string()])
+    install::start_detached(&install::exe_of(other), &open_args())
         .map(drop)
         .map_err(|err| {
             log::warn!("{} did not start: {err}", other.name);
@@ -229,6 +244,10 @@ fn open(other: &App) -> Result<(), String> {
 
 /// The installer starts the app, in the tray when it was on this PC before.
 pub fn show_when_it_runs(other: &App) {
+    if instance::is_test() {
+        log::info!("test instance: the window of {} stays closed", other.name);
+        return;
+    }
     let until = Instant::now() + STARTS_WITHIN;
     while !other_app::runs(other) && Instant::now() < until {
         std::thread::sleep(Duration::from_millis(100));
@@ -269,17 +288,27 @@ fn install_from(
 }
 
 fn download(other: &App, web: &dyn Fetch, dir: &Path) -> Result<PathBuf, String> {
-    let releases = format!(
-        "https://api.github.com/repos/{}/releases?per_page=10",
-        other.update_repo
-    );
+    let fake = github::releases_override_of(other);
+    let local_fake = fake.is_some();
+    let releases = fake.unwrap_or_else(|| {
+        format!(
+            "https://api.github.com/repos/{}/releases?per_page=10",
+            other.update_repo
+        )
+    });
     let release = github::parse_newest(&web.text(&releases)?)?.ok_or("nothing is published yet")?;
     log::info!("downloads {} {}", other.name, release.tag);
     std::fs::create_dir_all(dir)
         .map_err(|err| format!("cannot create {}: {err}", dir.display()))?;
-    update::download_of(other, &release, dir, other.exe, web, false, &mut |_, _| {
-        true
-    })
+    update::download_of(
+        other,
+        &release,
+        dir,
+        other.exe,
+        web,
+        local_fake,
+        &mut |_, _| true,
+    )
     .map(|(exe, _)| exe)
 }
 

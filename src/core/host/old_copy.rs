@@ -77,6 +77,8 @@ pub(super) struct OldCopies {
     queue: VecDeque<Told>,
     notice: Option<Notice>,
     listener: Option<Listener>,
+    /// `--press-old-copy`: a test copy does at once what the button does.
+    pub(super) press: bool,
 }
 
 /// The app this one watches: Fleet, for WinCraft.
@@ -213,6 +215,8 @@ impl Host {
             if let Some(mine) = old_copy::mine() {
                 self.tell_old(Told::Mine(mine));
             }
+        } else if self.old_copies.press && old_copy::mine().is_some() {
+            self.renew_this_copy();
         }
     }
 
@@ -223,6 +227,10 @@ impl Host {
                 "old copy: test instance, the notice \"{}\" is skipped",
                 told.message().text
             );
+            if self.old_copies.press {
+                self.old_copies.queue.push_back(told);
+                self.told_closed(true);
+            }
             return;
         }
         self.old_copies.queue.push_back(told);

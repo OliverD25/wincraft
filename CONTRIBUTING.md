@@ -783,6 +783,7 @@ it is a separate instance:
   | `--select-update` | With the one above and `--open-palette`: the palette opens with the "Update ready" row selected, so its inspector shows. Nothing runs. A flag without a value. |
   | `--show-update-progress` | About and the update panel at the bottom right half way through a sample download of v9.9.9 (42 %). Nothing is downloaded. A flag without a value. |
   | `--update-now` | Checks for an update at once and installs what it finds, as if Update now were clicked. With `WINCRAFT_RELEASES_URL` pointing at a fake releases API on this PC and `WINCRAFT_INSTALL_DIR` (or a scratch `LOCALAPPDATA`) giving the test instance an install folder of its own, the whole update and its rollback run without the internet. `--update`, which users have too, installs a version it already knows without asking again. A flag without a value. |
+  | `--press-old-copy` | Does what the button for an old copy does, as soon as it would show: "Install the newest" or "Open the installed one" of the app's own red strip, or of WinCraft's notice about an old or a removed Fleet. It downloads only from a fake releases API, and opens no window. For `tools\old-copy-test.ps1`. A flag without a value. |
   | `--rename-window=<hwnd>:<name>` | Renames that window through WindowNamer at start, for a live test on a window the test owns. Never point it at a window you did not create. |
   | `--measure=<plan>:<file>` | Fleet measures itself and writes the times into the file, for `tools\measure-fleet.ps1`. The window stands beside the monitors and never takes the keyboard. |
 
@@ -824,6 +825,13 @@ it is a separate instance:
   need higher versions (the help of the script says how to build them). Run it
   after a change to `src/core/update_all.rs`, `src/core/update_news.rs`, their
   host files, or the install and update code.
+- **`tools\old-copy-test.ps1 -Old <folder>`** starts old test copies of both apps
+  where a newer version ran before, in under two minutes: they say that they are
+  old, WinCraft sees an old and a removed Fleet, and each button brings the
+  newest version, by a download from a made-up release page or with none. A copy
+  that is not old says nothing. The old exes need lower versions (the help of the
+  script says how to build them). Run it after a change to `src/core/old_copy.rs`
+  and its folder, `src/core/other_install.rs` or the install code.
 - **`tools\two-apps-test.ps1`** runs a test copy of WinCraft and one of Fleet
   side by side in about half a minute: which of them runs the deck, which one
   holds a question, what happens when Fleet is stopped while it holds one, and

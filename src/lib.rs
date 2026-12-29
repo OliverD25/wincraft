@@ -271,6 +271,7 @@ pub fn run(this: &'static App) {
         "--show-restore-panel",
         "--show-window-hint",
         "--update-now",
+        "--press-old-copy",
         "--show-update-notice",
         "--show-update-progress",
         "--show-update-available",
@@ -288,6 +289,8 @@ pub fn run(this: &'static App) {
             ));
         } else if flag == "--update-now" {
             scene.update_now = true;
+        } else if flag == "--press-old-copy" {
+            scene.press_old_copy = true;
         } else if flag == "--show-update-notice" {
             scene.update_notice = true;
         } else if flag == "--show-update-progress" {

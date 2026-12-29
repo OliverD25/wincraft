@@ -389,6 +389,9 @@ pub struct SceneFlags {
     pub ask_bookmark: Option<String>,
     /// Check for updates at once and install what the check finds.
     pub update_now: bool,
+    /// Press the button of the old copy's strip, or of WinCraft's notice
+    /// about an old copy, as soon as it would show.
+    pub press_old_copy: bool,
     /// Show the "Updated to" notice, as after an update.
     pub update_notice: bool,
     /// Show About's update progress bar half way through a sample download;
@@ -607,6 +610,8 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         unsafe { SetTimer(hwnd, UPDATE_TIMER, FIRST_CHECK_MS, None) };
     }
     host.start_updates(&flags);
+
+    host.old_copies.press = flags.scene.press_old_copy;
 
     HOST.with(|cell| *cell.borrow_mut() = Some(host));
     // The other app may have started while this one did.
