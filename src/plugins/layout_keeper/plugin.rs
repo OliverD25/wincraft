@@ -98,7 +98,7 @@ impl WinCraftPlugin for LayoutKeeper {
             SettingField {
                 key: "offer_put_back",
                 label: "Offer to put windows back after an app restarts",
-                help: "When an app such as Chrome closes and opens all its windows again, WinCraft shows a notice with a Put back button. Nothing moves until you click it.",
+                help: "When an app such as Chrome closes and opens all its windows again, WinCraft shows a notice with a button that moves them to where they were before. Nothing moves until you click it.",
                 kind: FieldKind::Toggle,
             },
         ]

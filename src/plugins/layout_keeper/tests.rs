@@ -2545,10 +2545,7 @@ fn a_restart_that_settles_offers_put_back() {
     restart(&mut keeper, 5);
     assert_eq!(keeper.offers.offered(), ["Chrome"]);
     let shown = keeper.offers.shown.as_ref().expect("a notice");
-    assert_eq!(
-        shown.message.text,
-        "Chrome restarted. Put its 5 windows back in order?"
-    );
+    assert_eq!(shown.message.text, "Chrome restarted");
 
     // Most windows swapped for new ones between two looks.
     let (mut keeper, _) = offer_keeper("offer-replaced");
@@ -2710,10 +2707,7 @@ fn two_groups_released_in_one_tick_share_one_notice_and_one_put_back() {
     assert_eq!(keeper.offers.offered(), ["Chrome", "Telegram"]);
     let shown = keeper.offers.shown.as_ref().expect("one notice");
     // Both groups belong to app.exe in this test.
-    assert_eq!(
-        shown.message.text,
-        "App restarted. Put its 6 windows back in order?"
-    );
+    assert_eq!(shown.message.text, "App restarted");
     let groups = keeper.offers.offered();
     keeper.put_back(&groups);
     let mut pending = keeper.restore.pending();

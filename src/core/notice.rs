@@ -1,6 +1,6 @@
 //! The short notice a plugin shows after a change: which plugin is
 //! talking, what was done, and one button, such as Undo when the change
-//! can be undone or Put back when LayoutKeeper offers a restore. One
+//! can be undone or Restore old order when LayoutKeeper offers a restore. One
 //! notice per plugin at a time; a new one takes the old one's place. It
 //! sits above the taskbar, takes the mouse but never the keyboard, and its
 //! clock stops while the mouse rests on it. QuickJump, QuickActions and
@@ -72,6 +72,9 @@ pub struct Message {
     pub app: &'static str,
     pub glyph: Glyph,
     pub text: String,
+    /// A few sentences under the text, over as many lines as they need (up
+    /// to `BODY_LINES`). The text may take two lines then.
+    pub body: Option<String>,
     pub detail: Option<String>,
     /// The button's label, such as "Undo"; None for a notice without one.
     pub button: Option<&'static str>,
@@ -86,6 +89,7 @@ impl Message {
             app,
             glyph,
             text,
+            body: None,
             detail: None,
             button: None,
             button_key: None,
@@ -110,6 +114,11 @@ impl Message {
 
     pub fn has_button(&self) -> bool {
         self.button.is_some()
+    }
+
+    pub fn body(mut self, text: &str) -> Self {
+        self.body = Some(text.to_string());
+        self
     }
 
     pub fn detail(mut self, line: String) -> Self {
@@ -180,6 +189,8 @@ const ICON_TILE: f32 = 28.0;
 const GLYPH: f32 = 16.0;
 const GAP: f32 = 12.0;
 const BUTTON_H: f32 = 30.0;
+/// The most lines of a notice's body.
+const BODY_LINES: usize = 5;
 
 const SMALL: usize = 0;
 const SMALL_SEMI: usize = 1;
@@ -194,12 +205,25 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         (Weight::Regular, px(14.0).round() as i32),
     ]);
     let line = |index: usize| fonts.measure("Ag", index).1 as f32;
+    let button_w = message
+        .button
+        .map(|caption| button_width(&fonts, caption, message.button_key, scale));
+    let room = (px(WIDTH - 2.0 * PAD_X - ICON_TILE - GAP)
+        - button_w.map_or(0.0, |width| width + px(GAP)))
+    .max(px(40.0))
+    .round() as i32;
+    let text = match message.body {
+        Some(_) => card::wrap(&fonts, &message.text, BODY, room, 2),
+        None => vec![fonts.fit(&message.text, BODY, room)],
+    };
+    let body = message.body.as_ref().map_or_else(Vec::new, |body| {
+        card::wrap(&fonts, body, SMALL, room, BODY_LINES)
+    });
+    let small = body.len() + usize::from(message.detail.is_some());
     let text_h = line(SMALL_SEMI)
-        + line(BODY)
-        + message
-            .detail
-            .as_ref()
-            .map_or(0.0, |_| line(SMALL) + px(2.0));
+        + text.len() as f32 * line(BODY)
+        + small as f32 * line(SMALL)
+        + if small > 0 { px(2.0) } else { 0.0 };
     let inner_h = text_h.max(px(ICON_TILE)).max(px(BUTTON_H));
     let panel_h = (inner_h + 2.0 * px(PAD_Y)).max(px(MIN_HEIGHT));
     let margin = (look::SHADOW * scale).round();
@@ -235,21 +259,11 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         colour,
     );
 
-    let mut right = panel.right() - px(PAD_X);
+    let right = panel.right() - px(PAD_X);
     let mut button = None;
-    if let Some(caption) = message.button {
+    if let (Some(caption), Some(width)) = (message.button, button_w) {
         let cap = Cap::new(tokens, SMALL, px(20.0), scale);
-        let cap_w = message.button_key.map_or(0.0, |key| {
-            let (cap_w, _) = fonts.measure(key, SMALL);
-            (cap_w as f32 + px(12.0)).max(px(20.0)).round() + px(8.0)
-        });
         let (label_w, label_h) = fonts.measure(caption, BODY);
-        let tail = if message.button_key.is_some() {
-            px(6.0)
-        } else {
-            px(12.0)
-        };
-        let width = px(12.0) + label_w as f32 + cap_w + tail;
         let area = Area::new(
             right - width,
             middle - px(BUTTON_H) / 2.0,
@@ -282,12 +296,10 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
                 &cap,
             );
         }
-        right = area.x - px(GAP);
         button = Some(area);
     }
 
     let left = tile.right() + px(GAP);
-    let room = (right - left).max(px(40.0)).round() as i32;
     let mut y = middle - text_h / 2.0;
     let mut runs = vec![fonts.run(
         message.app,
@@ -297,17 +309,22 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         y.round() as i32,
     )];
     y += line(SMALL_SEMI);
-    let text = fonts.fit(&message.text, BODY, room);
-    runs.push(fonts.run(
-        &text,
-        BODY,
-        tokens.text_primary,
-        left as i32,
-        y.round() as i32,
-    ));
-    y += line(BODY) + px(2.0);
-    if let Some(detail) = &message.detail {
-        let detail = fonts.fit(detail, SMALL, room);
+    for part in &text {
+        runs.push(fonts.run(
+            part,
+            BODY,
+            tokens.text_primary,
+            left as i32,
+            y.round() as i32,
+        ));
+        y += line(BODY);
+    }
+    y += px(2.0);
+    let detail = message
+        .detail
+        .iter()
+        .map(|detail| fonts.fit(detail, SMALL, room));
+    for detail in body.into_iter().chain(detail) {
         runs.push(fonts.run(
             &detail,
             SMALL,
@@ -315,9 +332,23 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
             left as i32,
             y.round() as i32,
         ));
+        y += line(SMALL);
     }
     canvas.text(&runs, &fonts.list, 1.0);
     (canvas, button)
+}
+
+/// The width of a button that says `caption`, with `key` drawn on it.
+fn button_width(fonts: &Fonts, caption: &str, key: Option<&str>, scale: f32) -> f32 {
+    let px = |logical: f32| logical * scale;
+    let label = px(12.0) + fonts.measure(caption, BODY).0 as f32;
+    match key {
+        Some(key) => {
+            let cap = fonts.measure(key, SMALL).0 as f32 + px(12.0);
+            label + cap.max(px(20.0)).round() + px(8.0) + px(6.0)
+        }
+        None => label + px(12.0),
+    }
 }
 
 /// The notice on screen; dropping it takes it away.
@@ -498,12 +529,12 @@ mod tests {
     #[test]
     fn any_label_draws_on_the_button_and_a_click_on_it_hits() {
         let tokens = Tokens::of(ThemeName::ALL[0], false);
-        let text = "Chrome restarted. Put its 5 windows back in order?".to_string();
+        let text = "Chrome restarted".to_string();
         let offer = Message::new("LayoutKeeper", Glyph::Monitor, text.clone())
             .detail("Or press Win+Alt+L".to_string())
-            .with_button("Put back");
+            .with_button("Restore old order");
         let undo = Message::new("LayoutKeeper", Glyph::Monitor, text).with_undo();
-        assert_eq!(offer.button, Some("Put back"));
+        assert_eq!(offer.button, Some("Restore old order"));
         assert_eq!(undo.button, Some("Undo"));
         let (canvas, area) = render(&offer, 1.0, &tokens);
         let area = area.expect("a button");

@@ -87,7 +87,7 @@ LayoutKeeper does not save that scrambled order over the good one:
   close most windows on purpose, then restart Chrome), that is a restart of
   what was left: most of them are replaced by new windows, or all of them go
   and new ones come. Saving stays held the same way, and the layout kept for
-  **Put back** is that of the windows that were left, not the larger one
+  **Restore old order** is that of the windows that were left, not the larger one
   saved before you closed the others.
 - If more than a third of a group's windows are replaced by new windows
   between two saves, saving is held the same way until the number is steady.
@@ -101,16 +101,17 @@ never held. The log says when a hold starts and ends.
 
 When the number of windows has been steady for 30 seconds after a restart,
 WinCraft offers to fix the order: a notice above the taskbar says, for
-example, "Chrome restarted. Put its 5 windows back in order?", with the line
-"Or press Win+Alt+L" (your own Restore layout hotkey) and a **Put back**
-button. Nothing moves until you click it. **Put back** restores only that
+example, "Chrome restarted" and "Its 5 windows may be mixed up now. WinCraft
+can move them to where they were before: same monitors, same taskbar order.",
+with the line "Or press Win+Alt+L (all apps)" (your own Restore layout
+hotkey) and a **Restore old order** button. Nothing moves until you click it.
+The button restores only that
 app's windows (their monitors, desktops, taskbar order and front-to-back
 order) from the layout saved before the restart, with the please-wait panel
 as for any restore. When several apps or profiles restart together, such
 as Chrome's main windows and a Chrome web app, they share one notice: "Chrome
-restarted. Put its 28 windows back in order?", or "Chrome and Telegram
-restarted. Put their 9 windows back in order?" for different programs. One
-**Put back** then restores all of them, and each new one that joins starts
+restarted" with "Its 28 windows", or "Chrome and Telegram restarted" with
+"Their 9 windows" for different programs. One click then restores all of them, and each new one that joins starts
 the 15 seconds again. `Win+Alt+L` restores every app as usual and closes the
 notice. The notice stays about 15 seconds, longer while the mouse is on it.
 While it shows, the saved order of that app is kept; if it goes unanswered,
@@ -126,9 +127,10 @@ LayoutKeeper restores by itself only when the sign-in task started WinCraft
 the first WinCraft start since this sign-in came from somewhere else, such
 as you starting it by hand because the task did not run, or the task ran
 later than that, nothing moves by itself. A notice asks instead: "WinCraft
-started after you signed in. Put your windows back where they were?", with
-"Or press Win+Alt+L" and a **Put back** button. It stays 60 seconds, longer
-while the mouse is on it. **Put back** restores the whole saved layout, the
+started after you signed in" and "Your windows may not be where you left
+them. WinCraft can move them back: same monitors, same taskbar order.", with
+"Or press Win+Alt+L" and a **Restore old places** button. It stays 60 seconds, longer
+while the mouse is on it. The button restores the whole saved layout, the
 same as the restore after sign-in. While it shows, an app's restart offer
 does not replace it. A marker file in the data folder (`last-sign-in.txt`)
 holds the sign-in time WinCraft last started in, so a second start in the
@@ -464,6 +466,6 @@ saved order.
 | Wait for apps to open (minutes) | 30 | How long to wait for an app that has opened no window yet. |
 | Save every (seconds) | 30 | How often the layout is saved when it changed. |
 | Show restore progress | on | The please-wait panel and the tray tooltip while windows are put back. |
-| Offer to put windows back after an app restarts | on | When an app such as Chrome closes and opens all its windows again, WinCraft shows a notice with a **Put back** button. Nothing moves until you click it. |
+| Offer to put windows back after an app restarts | on | When an app such as Chrome closes and opens all its windows again, WinCraft shows a notice with a **Restore old order** button. Nothing moves until you click it. |
 | Restore which window is in front | on | Also restore the front-to-back order. |
 | Restore monitors | on | Also move each window back to its saved monitor; a window whose monitor is not connected stays where it is. |

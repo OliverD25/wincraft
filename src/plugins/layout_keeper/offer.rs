@@ -1,7 +1,7 @@
 //! LayoutKeeper's short notices in the shared notice (`core::notice`): the
 //! offer to put an app's windows back after it restarted, and the word
 //! after Save layout now. One notice at a time; a new one takes the old
-//! one's place. Nothing moves until Put back is clicked (Principle 1).
+//! one's place. Nothing moves until its button is clicked (Principle 1).
 //!
 //! The notice reports the mouse to a hidden window of LayoutKeeper's own.
 //! That window only queues what it heard and wakes the plugin through
@@ -30,7 +30,8 @@ pub(super) const OFFER_POST_ID: usize = 0x4C4B_0003;
 const NAME: &str = "LayoutKeeper";
 pub(crate) static LISTEN_CLASS: Name = Name::new(|app| app.class("LayoutKeeperListen"));
 pub(crate) static NOTICE_CLASS: Name = Name::new(|app| app.class("LayoutKeeperNotice"));
-const PUT_BACK: &str = "Put back";
+const PUT_BACK: &str = "Restore old order";
+const PUT_ALL_BACK: &str = "Restore old places";
 const DEFAULT_RESTORE_KEY: &str = "Win+Alt+L";
 
 thread_local! {
@@ -426,41 +427,42 @@ pub(super) fn offer_message(groups: &[Offered], key: Option<&str>) -> Message {
             apps.push(name);
         }
     }
-    let text = match (groups, apps.as_slice()) {
-        ([one], _) => format!(
-            "{} restarted. Put its {windows} windows back in order?",
-            one.label
-        ),
-        (_, [app]) => format!("{app} restarted. Put its {windows} windows back in order?"),
-        (_, [first, second]) => format!(
-            "{first} and {second} restarted. Put their {windows} windows back in order?"
-        ),
-        (_, [first, second, rest @ ..]) => format!(
-            "{first}, {second} and {} more {} restarted. Put their {windows} windows back in order?",
-            rest.len(),
-            if rest.len() == 1 { "app" } else { "apps" }
-        ),
-        _ => format!("Apps restarted. Put their {windows} windows back in order?"),
+    let (who, whose) = match (groups, apps.as_slice()) {
+        ([one], _) => (one.label.clone(), "Its"),
+        (_, [app]) => (app.clone(), "Its"),
+        (_, [first, second]) => (format!("{first} and {second}"), "Their"),
+        (_, [first, second, rest @ ..]) => {
+            let more = if rest.len() == 1 { "app" } else { "apps" };
+            let who = format!("{first}, {second} and {} more {more}", rest.len());
+            (who, "Their")
+        }
+        _ => ("Apps".to_string(), "Their"),
     };
-    let mut message = Message::new(NAME, Glyph::Monitor, text).with_button(PUT_BACK);
-    if let Some(line) = key_line(key) {
-        message = message.detail(line);
+    let message = Message::new(NAME, Glyph::Monitor, format!("{who} restarted"))
+        .body(&format!(
+            "{whose} {windows} windows may be mixed up now. WinCraft can move them to where they were before: same monitors, same taskbar order."
+        ))
+        .with_button(PUT_BACK);
+    match key_line(key) {
+        // The hotkey restores every app, the button only these.
+        Some(line) => message.detail(format!("{line} (all apps)")),
+        None => message,
     }
-    message
 }
 
 /// The offer after WinCraft started later than sign-in, or by hand.
 pub(super) fn late_start_message(key: Option<&str>) -> Message {
-    let mut message =
-        Message::new(NAME, Glyph::Monitor, LATE_START_TEXT.to_string()).with_button(PUT_BACK);
+    let mut message = Message::new(NAME, Glyph::Monitor, LATE_START_TEXT.to_string())
+        .body(LATE_START_BODY)
+        .with_button(PUT_ALL_BACK);
     if let Some(line) = key_line(key) {
         message = message.detail(line);
     }
     message
 }
 
-pub(super) const LATE_START_TEXT: &str =
-    "WinCraft started after you signed in. Put your windows back where they were?";
+const LATE_START_TEXT: &str = "WinCraft started after you signed in";
+const LATE_START_BODY: &str = "Your windows may not be where you left them. WinCraft can move them back: same monitors, same taskbar order.";
 
 /// "Or press Win+Alt+L", with the key the user set; nothing when Restore
 /// layout has no hotkey.
@@ -509,15 +511,22 @@ mod tests {
     fn the_offer_names_the_app_its_windows_and_the_key_the_user_set() {
         let message = offer_message(&[entry("Chrome", "chrome.exe", 5)], None);
         assert_eq!(message.app, "LayoutKeeper");
+        assert_eq!(message.text, "Chrome restarted");
         assert_eq!(
-            message.text,
-            "Chrome restarted. Put its 5 windows back in order?"
+            message.body.as_deref(),
+            Some("Its 5 windows may be mixed up now. WinCraft can move them to where they were before: same monitors, same taskbar order.")
         );
-        assert_eq!(message.detail.as_deref(), Some("Or press Win+Alt+L"));
-        assert_eq!(message.button, Some("Put back"));
+        assert_eq!(
+            message.detail.as_deref(),
+            Some("Or press Win+Alt+L (all apps)")
+        );
+        assert_eq!(message.button, Some("Restore old order"));
         let telegram = [entry("Telegram", "telegram.exe", 2)];
         let rebound = offer_message(&telegram, Some("win+ctrl+r"));
-        assert_eq!(rebound.detail.as_deref(), Some("Or press Win+Ctrl+R"));
+        assert_eq!(
+            rebound.detail.as_deref(),
+            Some("Or press Win+Ctrl+R (all apps)")
+        );
         assert_eq!(offer_message(&telegram, Some("")).detail, None);
     }
 
@@ -525,11 +534,8 @@ mod tests {
     fn a_late_first_start_asks_to_put_the_whole_layout_back() {
         let message = late_start_message(None);
         assert_eq!(message.app, "LayoutKeeper");
-        assert_eq!(
-            message.text,
-            "WinCraft started after you signed in. Put your windows back where they were?"
-        );
-        assert_eq!(message.button, Some("Put back"));
+        assert_eq!(message.text, "WinCraft started after you signed in");
+        assert_eq!(message.button, Some("Restore old places"));
         assert_eq!(message.detail.as_deref(), Some("Or press Win+Alt+L"));
     }
 
@@ -559,21 +565,96 @@ mod tests {
         let gemini = entry("Chrome · Google Gemini WebAPP", "chrome.exe", 4);
         let telegram = entry("Telegram", "telegram.exe", 5);
         let notepad = entry("Notepad", "notepad.exe", 2);
-        let text = |groups: &[Offered]| offer_message(groups, None).text;
+        let text = |groups: &[Offered]| {
+            let message = offer_message(groups, None);
+            let body = message.body.expect("a body");
+            let (count, _) = body.split_once(" may").expect("the count first");
+            format!("{}. {count}", message.text)
+        };
         assert_eq!(
             text(&[main.clone(), gemini.clone()]),
-            "Chrome restarted. Put its 28 windows back in order?"
+            "Chrome restarted. Its 28 windows"
         );
         assert_eq!(
             text(&[gemini.clone(), telegram.clone()]),
-            "Chrome and Telegram restarted. Put their 9 windows back in order?"
+            "Chrome and Telegram restarted. Their 9 windows"
         );
         assert_eq!(
             text(&[main.clone(), telegram.clone(), notepad.clone(), gemini]),
-            "Chrome, Telegram and 1 more app restarted. Put their 35 windows back in order?"
+            "Chrome, Telegram and 1 more app restarted. Their 35 windows"
         );
         let paint = entry("Paint", "mspaint.exe", 2);
         assert!(text(&[main, telegram, notepad, paint]).contains("and 2 more apps restarted"));
+    }
+
+    /// The notices to look at, from 100 to 200 %, into `target/shots/page`:
+    /// `cargo test layout_offer_pictures -- --ignored`.
+    #[test]
+    #[ignore]
+    fn layout_offer_pictures() {
+        use crate::core::{config::ThemeName, notice::render, theme::Tokens};
+        use test_canvas::save_card;
+        let one = [entry("Chrome", "chrome.exe", 14)];
+        let long = "Chrome \u{b7} A profile with quite a long name of its own";
+        let three = [
+            entry(long, "chrome.exe", 24),
+            entry("Telegram", "telegram.exe", 5),
+            entry("Notepad", "notepad.exe", 2),
+        ];
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots/page");
+        for (name, message, scale, theme, dark) in [
+            (
+                "one",
+                offer_message(&one, None),
+                1.75,
+                ThemeName::Classic,
+                true,
+            ),
+            (
+                "one-100",
+                offer_message(&one, None),
+                1.0,
+                ThemeName::Classic,
+                false,
+            ),
+            (
+                "long",
+                offer_message(&three[..1], None),
+                1.5,
+                ThemeName::Fluent,
+                true,
+            ),
+            (
+                "three-200",
+                offer_message(&three, None),
+                2.0,
+                ThemeName::Classic,
+                false,
+            ),
+            (
+                "late",
+                late_start_message(None),
+                1.75,
+                ThemeName::Classic,
+                true,
+            ),
+            (
+                "no-key",
+                offer_message(&one, Some("")),
+                1.25,
+                ThemeName::Fluent,
+                false,
+            ),
+        ] {
+            let tokens = Tokens::of(theme, dark);
+            let image = render(&message, scale, &tokens).0.into_image();
+            save_card(
+                &folder.join(format!("offer-{name}.png")),
+                image.width as usize,
+                &image.pixels,
+                tokens.window_bg,
+            );
+        }
     }
 
     #[test]
@@ -584,10 +665,9 @@ mod tests {
         offers.offer(main.clone(), None, 0);
         assert_eq!(offers.offer(gemini.clone(), None, 10_000).len(), 2);
         let shown = offers.shown.as_ref().expect("one notice");
-        assert_eq!(
-            shown.message.text,
-            "Chrome restarted. Put its 28 windows back in order?"
-        );
+        assert_eq!(shown.message.text, "Chrome restarted");
+        let body = shown.message.body.as_deref().expect("a body");
+        assert!(body.starts_with("Its 28 windows may"), "{body}");
         // The same group again takes the place of its own entry.
         assert_eq!(offers.offer(gemini.clone(), None, 10_000).len(), 2);
         assert_eq!(
