@@ -10,6 +10,12 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
+| [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | test | about 5 min |
+| [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
+| [121](#t121) | Your answers stay when you click into the chat (step 15) | test | about 2 min |
+| [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
+| [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [136](#t136) | Report the false alarm on Fleet to Microsoft | click | about 5 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
@@ -17,12 +23,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Waits for |
 |---|---|---|
-| [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | deploy Fleet 0.24.1 |
-| [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | deploy Fleet 0.24.1 |
-| [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | deploy Fleet 0.24.1 |
-| [128](#t128) | Connect Claude to Fleet itself, with one click | deploy Fleet 0.24.1 |
-| [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | deploy Fleet 0.24.1 |
-| [121](#t121) | Your answers stay when you click into the chat (step 15) | deploy Fleet 0.24.1 |
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
@@ -31,7 +31,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Wait: deploy Fleet 0.24.1. Checked 2026-12-29: Defender removed Fleet 0.23.0 from this PC at 18:46, and the old Fleet 0.5.0 from Downloads runs now. It cannot do these steps.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
 - **You do:** try `F11` again and the key `Enter` on a step.
 - **Next:** step 7
 - **Kind:** test · **Added:** 2026-12-27 (PC)
@@ -49,7 +49,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
   **You see:** the list of all keys, first those for the place where you are. Typing leaves only the keys that match. Press `Esc` until the list is closed.
 - [x] 6. Press `F8`.
   **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
-- [ ] 7. With Fleet 0.23.0 press `Win+Alt+X`, `F11`, and `F11` again.
+- [ ] 7. Press `Win+Alt+X`, `F11`, and `F11` again.
   **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up, the screen does not go dark, and no NVIDIA message appears. Then Fleet is back at its old size and place.
 - [ ] 8. In Fleet open this task and press `Enter` on this step.
   **You see:** the step gets its tick, and the frame goes to the next step.
@@ -73,7 +73,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t134"></a>
 ### 134. Try the session switcher and the new key on the card (about 5 minutes)
 
-- **State:** Wait: deploy Fleet 0.24.1. Checked 2026-12-29: Defender removed Fleet 0.23.0 from this PC at 18:46, and the old Fleet 0.5.0 from Downloads runs now. It cannot do these steps.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
 - **You do:** set one key, then switch between sessions with it.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-27 (PC)
@@ -112,7 +112,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t131"></a>
 ### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
 
-- **State:** Wait: deploy Fleet 0.24.1. Checked 2026-12-29: Defender removed Fleet 0.23.0 from this PC at 18:46, and the old Fleet 0.5.0 from Downloads runs now. It cannot do these steps.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
 - **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
@@ -184,7 +184,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t128"></a>
 ### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
 
-- **State:** Wait: deploy Fleet 0.24.1. Checked 2026-12-29: Defender removed Fleet 0.23.0 from this PC at 18:46, and the old Fleet 0.5.0 from Downloads runs now. It cannot do these steps.
+- **State:** Ready. Checked 2026-12-29: Fleet 0.24.1 runs on this PC; Claude's six lines still start WinCraft's file.
 - **You do:** one click in Fleet's settings.
 - **Next:** step 1
 - **Kind:** click · **Added:** 2026-12-25 (PC)
@@ -262,7 +262,7 @@ Detected 2026-12-29 with security intelligence 1.469.20.0, engine 1.1.26110.12.
 <a id="t121"></a>
 ### 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap (about 12 minutes)
 
-- **State:** Wait: deploy Fleet 0.24.1. Checked 2026-12-29: Defender removed Fleet 0.23.0 from this PC at 18:46, and the old Fleet 0.5.0 from Downloads runs now. It cannot do these steps.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
 - **You do:** update Fleet, then try the new top bar, one line for each chat, the Notion link, the cursor after the speech bubble, the page **Sessions**, the page **Roadmap** and the answers you give on the card.
 - **Next:** Part E, step 15
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -377,7 +377,7 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Wait: deploy Fleet 0.24.1. Checked 2026-12-29: Defender removed Fleet 0.23.0 from this PC at 18:46, and the old Fleet 0.5.0 from Downloads runs now. It cannot do these steps.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
 - **You do:** run **Update all** once more, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
@@ -411,7 +411,7 @@ wrong.
 <a id="t130"></a>
 ### 130. See the palette open on the main monitor (about 1 minute)
 
-- **State:** Ready to test. Checked 2026-12-26: this PC has WinCraft 0.37.0, and an agent turned the switch on at 18:26.
+- **State:** Ready to test. Checked 2026-12-29: this PC has WinCraft 0.41.1, and an agent turned the switch on at 18:26.
 - **You do:** check one switch, then open the palette with the mouse on the other monitor.
 - **Next:** step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
