@@ -198,3 +198,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-27 | claude-deck | Colour icons need up to 150 MB less memory | 3a71cb81 | open
 - 2026-12-29 | layout-keeper | The notice after an app restarts says what its button does: Restore old order | dd7abdec | open
 - 2026-12-29 | agent-door | Agents can list, add, edit and remove bookmarks of the palette, with Undo: `wincraft bookmarks add "notes" "D:\Notes"` | 8c9e2b84 | open
+- 2026-12-29 | agent-door | Agents can see which actions have no command yet, and where a person does them: `wincraft coverage --missing`, and the same in Fleet | 22e2c2d5 | open
