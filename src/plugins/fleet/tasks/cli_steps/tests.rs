@@ -26,6 +26,7 @@ fn on_disk(name: &str) -> (Project, PathBuf, PathBuf) {
         chat: None,
         chat_at: 0,
         files: Arc::default(),
+        gone: Arc::default(),
     };
     (project, dir.join("fleet.tasks.json"), dir)
 }

@@ -37,13 +37,18 @@ pub fn cut(
     width: f32,
 ) -> Arc<Galley> {
     let mut job = text::job(words, font, colour, None);
-    job.wrap = TextWrapping {
+    job.wrap = one_row(width);
+    painter.layout_job(job)
+}
+
+/// One row, cut with "…" where it is longer than `width`.
+pub fn one_row(width: f32) -> TextWrapping {
+    TextWrapping {
         max_width: width.max(1.0),
         max_rows: 1,
         break_anywhere: true,
         overflow_character: Some('\u{2026}'),
-    };
-    painter.layout_job(job)
+    }
 }
 
 /// Text over the whole width, at most `rows` lines of `line` points.

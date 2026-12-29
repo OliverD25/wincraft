@@ -9,6 +9,7 @@ use egui::{pos2, vec2, Rect, Sense, Ui};
 use crate::core::app::app;
 use crate::core::theme::{self, Tokens};
 
+use super::super::super::tasks::files::Files;
 use super::super::super::tasks::progress::{self, Counts, Stand, Walk};
 use super::super::super::tasks::steps::{Block, Body, Piece};
 use super::super::super::tasks::tick::Ticked;
@@ -143,7 +144,8 @@ pub(super) fn show(
         bar(ui, &open, tokens);
     }
     ui.add_space(8.0);
-    act = blocks(ui, &open, face, (shown.chat, last_box), walk).or(act);
+    let part = (shown.chat, last_box, &*shown.project.gone);
+    act = blocks(ui, &open, face, part, walk).or(act);
     let only_text = open.no_steps() && open.body.choices().next().is_none();
     if let Some(heading) = ended {
         let end = End {
@@ -334,7 +336,7 @@ fn blocks(
     ui: &mut Ui,
     open: &Opened,
     face: &Face,
-    (chat, last_box): (bool, Option<Ticked>),
+    (chat, last_box, missing): (bool, Option<Ticked>, &Files),
     walk: &mut WalkUi,
 ) -> Option<Act> {
     let tokens = face.tokens;
@@ -361,12 +363,23 @@ fn blocks(
             }
             Block::Step(step) => {
                 let stand = progress::stand(step, open.walk.as_ref());
+                // A step that was done may name a file that was removed since.
+                let none = Files::new();
+                let ticked = matches!(stand, Stand::Yours(_) | Stand::Agent);
+                let gone = if ticked { &none } else { missing };
                 let asked = if open.framed.as_ref() == Some(&step.key) {
-                    step::framed(ui, step, &stand, (face, chat, number), walk)
+                    step::framed(ui, step, &stand, (face, chat, number), walk, gone)
                 } else if stand == Stand::Open {
-                    step::open(ui, step, tokens, (number, walk))
+                    step::open(ui, step, tokens, (number, walk), gone)
                 } else {
-                    step::through(ui, step, &stand, (tokens, face.look.now), (number, walk))
+                    step::through(
+                        ui,
+                        step,
+                        &stand,
+                        (tokens, face.look.now),
+                        (number, walk),
+                        gone,
+                    )
                 };
                 if walk.ticked.as_ref() == Some(&step.key) {
                     box_line(ui, last_box, tokens);

@@ -1083,6 +1083,10 @@ so you never lose the step you are on.
   `O`. A film, a sound and a PDF open in their own app, a folder in File
   Explorer, the rest in VS Code. A path that starts at a drive or a server
   is not the project's and stays text.
+- In a step that is not ticked, a file that is named but not there is grey
+  with "(file not found)" after it. Only names that are surely files say so
+  (a folder and a known ending). `wincraft tasks apps` lists them as
+  `missing`.
 - A right-click on such a file (its name in any step, its box or **Open**)
   shows a menu; the Menu key and `Shift+F10` show it too. **Open the
   containing folder** shows the file in File Explorer. Under **Open with** are the apps

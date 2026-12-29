@@ -26,6 +26,7 @@ fn project(name: &str) -> Project {
     Project {
         name: "films".into(),
         files: Arc::new(files::there(&files::named(&tasks), &file, &dir)),
+        gone: Arc::new(files::gone(&files::surely(&tasks), &file, &dir)),
         path: dir,
         file,
         modified: SystemTime::now(),
@@ -77,12 +78,24 @@ fn the_files_of_a_step_come_with_their_apps_and_nothing_starts() {
     let (reply, started) = told(&project, &ask("1", None, None));
     let files = reply["data"]["files"].as_array().unwrap();
     assert_eq!(files.len(), 2, "a web page is no file: {reply}");
+    assert_eq!(reply["data"]["missing"], json!([]));
     assert_eq!(files[0]["file"], "clips/first.mp4");
     assert_eq!(files[0]["apps"], json!(["Film Cutter", "Viewer"]));
     let path = files[0]["path"].as_str().unwrap();
     assert!(path.ends_with(r"clips\first.mp4"), "{path}");
     assert_eq!(files[1]["apps"], json!(["Notes"]));
     assert!(plain(&reply["data"]).contains("clips/first.mp4  (file)\n  Film Cutter\n"));
+    std::fs::remove_file(project.path.join("clips").join("first.mp4")).unwrap();
+    let gone = Project {
+        gone: Arc::new(files::gone(
+            &files::surely(&project.tasks),
+            &project.file,
+            &project.path,
+        )),
+        ..project.clone()
+    };
+    let (reply, _) = told(&gone, &ask("1", None, None));
+    assert_eq!(reply["data"]["missing"], json!(["clips/first.mp4"]));
     let (reply, _) = told(&project, &ask("2", None, None));
     assert_eq!(reply["data"]["files"][0]["kind"], "runs");
     assert_eq!(reply["data"]["files"][0]["apps"], json!([]));

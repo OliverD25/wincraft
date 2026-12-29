@@ -24,6 +24,7 @@ fn project(name: &str, tasks: &str, chat_at: u64, changed_days_ago: u64) -> Proj
         chat: (chat_at > 0).then(|| ("id".to_string(), "Chat".to_string())),
         chat_at,
         files: Arc::default(),
+        gone: Arc::default(),
     }
 }
 

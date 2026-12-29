@@ -56,6 +56,7 @@ pub(super) fn option(
             quiet_face(tokens),
             tokens,
             room,
+            &Default::default(),
         )
     });
     let more_height = more.as_ref().map_or(0.0, |more| more.galley.size().y);

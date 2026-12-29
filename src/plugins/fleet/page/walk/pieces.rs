@@ -11,6 +11,7 @@ use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::super::super::scale::{self, Tips};
+use super::super::super::tasks::files::Files;
 use super::super::super::tasks::steps::{self, Piece, Step};
 use super::super::select;
 use super::act::Act;
@@ -53,9 +54,12 @@ pub struct Laid {
 }
 
 const CODE_DROP: f32 = 2.0;
+/// Stands after the name of a file that is not there.
+pub const GONE: &str = " (file not found)";
 
 /// Lays `pieces` out after a `lead`: its words, and whether they are bold.
-/// A fenced block is left out, it has a box of its own.
+/// A fenced block is left out, it has a box of its own. A name in `gone` is
+/// grey and opens nothing.
 pub fn lay(
     painter: &Painter,
     (lead, bold_lead): (&str, bool),
@@ -63,6 +67,7 @@ pub fn lay(
     face: Face,
     tokens: &Tokens,
     width: f32,
+    gone: &Files,
 ) -> Laid {
     let line = Some(face.line);
     let plain = text::format(theme::regular(face.size), face.colour, line);
@@ -72,6 +77,7 @@ pub fn lay(
     job.append(lead, 0.0, if bold_lead { &bold } else { &plain }.clone());
     let mut at = lead.chars().count();
     for (index, piece) in pieces.iter().enumerate() {
+        let missing = is_gone(piece, gone);
         let (words, format) = match piece {
             Piece::Text(words) => (words, plain.clone()),
             Piece::Bold(words) => (words, bold.clone()),
@@ -81,11 +87,18 @@ pub fn lay(
                 let line = Some(face.line - CODE_DROP);
                 let mut format = text::format(mono, face.strong, line);
                 format.background = tokens.sunken_bg();
-                if matches!(piece, Piece::File(_)) {
+                if missing {
+                    format.color = tokens.text_secondary;
+                } else if matches!(piece, Piece::File(_)) {
                     format.color = tokens.accent;
                     format.underline = Stroke::new(1.0, tokens.accent);
                     links.push((at..at + words.chars().count(), To::File(words.clone())));
                 }
+                (words, format)
+            }
+            Piece::Link { words, .. } if missing => {
+                let mut format = plain.clone();
+                format.color = tokens.text_secondary;
                 (words, format)
             }
             Piece::Link { words, url } => {
@@ -101,6 +114,12 @@ pub fn lay(
         let words = if last { words.trim_end() } else { words };
         at += words.chars().count();
         job.append(words, 0.0, format);
+        if missing {
+            let mut quiet = plain.clone();
+            quiet.color = tokens.text_secondary;
+            job.append(GONE, 0.0, quiet);
+            at += GONE.chars().count();
+        }
     }
     job.wrap = TextWrapping {
         max_width: width.max(1.0),
@@ -150,6 +169,35 @@ impl Laid {
         let (_, to) = links.find(|(letters, _)| letters.contains(&at.index.0))?;
         Some(to.clone())
     }
+}
+
+/// The piece names a file that is in `gone`.
+pub fn is_gone(piece: &Piece, gone: &Files) -> bool {
+    match piece {
+        Piece::Code(words) => gone.contains(words),
+        Piece::Link { url, .. } => gone.contains(url),
+        _ => false,
+    }
+}
+
+/// The one line of a step that is through, with "(file not found)" after the
+/// names in `gone`.
+pub fn marked_line(lead: &str, words: &[Piece], gone: &Files) -> String {
+    let mut line = format!("{lead}{}", plain(words));
+    let mut after = lead.len();
+    for piece in words {
+        let name = plain(std::slice::from_ref(piece));
+        let Some(found) = line.get(after..).and_then(|rest| rest.find(&name)) else {
+            continue;
+        };
+        let at = after + found;
+        after = at + name.len();
+        if is_gone(piece, gone) {
+            line.insert_str(after, GONE);
+            after += GONE.len();
+        }
+    }
+    line
 }
 
 /// The words with no marks, on one line.
@@ -300,6 +348,22 @@ mod tests {
         ] {
             assert_eq!(&file_at(&line, &words, letter), found, "{letter}");
         }
+    }
+
+    #[test]
+    fn a_line_says_which_files_are_gone() {
+        let words = [
+            text("Cut "),
+            Piece::File("clips/first.mp4".into()),
+            text(" and "),
+            code("clips/gone.mp4"),
+        ];
+        let gone = Files::from(["clips/gone.mp4".to_string()]);
+        let line = marked_line("1. ", &words, &gone);
+        assert_eq!(
+            line,
+            format!("1. Cut clips/first.mp4 and clips/gone.mp4{GONE}")
+        );
     }
 
     #[test]

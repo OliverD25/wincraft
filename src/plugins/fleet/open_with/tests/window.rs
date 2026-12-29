@@ -16,7 +16,7 @@ fn scene(name: &str) -> (Deck, Folder) {
 }
 
 /// The middle of the last text that is just `words`.
-fn at(painted: &Painted, words: &str) -> Pos2 {
+pub(super) fn at(painted: &Painted, words: &str) -> Pos2 {
     let mut all = painted.rects.iter().rev();
     let found = all.find(|(text, _)| text == words);
     let Some((_, rect)) = found else {
@@ -32,13 +32,13 @@ fn started(deck: &Deck) -> Vec<(Pick, String)> {
     all.map(|(pick, file)| (pick.clone(), name(file))).collect()
 }
 
-fn opened(deck: &Deck) -> Vec<String> {
+pub(super) fn opened(deck: &Deck) -> Vec<String> {
     let all = deck.state.page.opened.iter();
     let name = |file: &PathBuf| file.file_name().unwrap().to_string_lossy().into_owned();
     all.map(|(file, _)| name(file)).collect()
 }
 
-fn is_open(painted: &Painted) -> bool {
+pub(super) fn is_open(painted: &Painted) -> bool {
     painted.has(CONTAINING)
 }
 

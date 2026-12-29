@@ -51,6 +51,8 @@ pub struct Project {
     pub chat_at: u64,
     /// The codes of its tasks that name a file or a folder of the project.
     pub files: Arc<Files>,
+    /// The names that are surely files and are not there.
+    pub gone: Arc<Files>,
 }
 
 impl Project {
@@ -70,6 +72,7 @@ struct Listed {
     checked: Option<String>,
     /// The codes that are written like a path.
     named: Arc<Files>,
+    surely: Arc<Files>,
 }
 
 /// What is kept between two reads.
@@ -134,6 +137,7 @@ pub fn read(sessions: &[Session], roots: &[String], cache: &mut Cache) -> Vec<Pr
                 chat_at: chats.get(&at).map_or(0, |(at, _, _)| *at),
                 chat: chats.remove(&at).map(|(_, id, title)| (id, title)),
                 files: Arc::new(files::there(&listed.named, &file, &repo)),
+                gone: Arc::new(files::gone(&listed.surely, &file, &repo)),
                 path: repo,
                 file,
                 modified,
@@ -262,6 +266,7 @@ fn tasks_of(file: &Path, modified: SystemTime, cache: &mut Cache) -> Option<List
     let listed = Listed {
         checked: parse::checked(&text, &tasks),
         named: Arc::new(files::named(&tasks)),
+        surely: Arc::new(files::surely(&tasks)),
         tasks: Arc::new(tasks),
     };
     cache

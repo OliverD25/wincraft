@@ -12,6 +12,7 @@ use crate::ui::widgets::text;
 
 use super::super::super::scale::{self, Tips};
 use super::super::super::sizes;
+use super::super::super::tasks::files::Files;
 use super::super::super::tasks::progress::Stand;
 use super::super::super::tasks::steps::{Piece, Step};
 use super::super::buttons::{Button, Kind};
@@ -68,7 +69,19 @@ pub(super) fn paragraph(
     lead: (&str, bool),
     words: &[Piece],
     face: pieces::Face,
+    part: (&Tokens, Id),
+) -> Option<Act> {
+    paragraph_of(ui, lead, words, face, part, &Files::new())
+}
+
+/// `paragraph` of a step, whose names in `gone` are not there.
+fn paragraph_of(
+    ui: &mut Ui,
+    lead: (&str, bool),
+    words: &[Piece],
+    face: pieces::Face,
     (tokens, id): (&Tokens, Id),
+    gone: &Files,
 ) -> Option<Act> {
     let laid = lay(
         ui.painter(),
@@ -77,6 +90,7 @@ pub(super) fn paragraph(
         face,
         tokens,
         ui.available_width(),
+        gone,
     );
     if laid.galley.job.text.is_empty() {
         // Only a command, which has its box below.
@@ -143,6 +157,7 @@ pub(super) fn through(
     stand: &Stand,
     (tokens, now): (&Tokens, u64),
     (number, walk): (u32, &WalkUi),
+    gone: &Files,
 ) -> Option<Act> {
     let painter = ui.painter().clone();
     let width = ui.available_width();
@@ -165,7 +180,7 @@ pub(super) fn through(
     let font = theme::regular(lines::SMALL);
     let when = lines::cut(&painter, &when, font, grey, width * 0.4);
     let room = width - INDENT - SIDE - when.size().x - 12.0 - spare;
-    let line = format!("{}{}", lead(step), pieces::plain(&step.words));
+    let line = pieces::marked_line(&lead(step), &step.words, gone);
     let font = theme::regular(SIZE);
     let title = match stand {
         Stand::Wrong(_, wrote) if !wrote.is_empty() => {
@@ -254,6 +269,7 @@ pub(super) fn open(
     step: &Step,
     tokens: &Tokens,
     remark: (u32, &WalkUi),
+    gone: &Files,
 ) -> Option<Act> {
     let painter = ui.painter().clone();
     let width = ui.available_width();
@@ -266,9 +282,10 @@ pub(super) fn open(
         face,
         tokens,
         room - remark::ROOM,
+        gone,
     );
     let boxes: Vec<Code> = pieces::fences(&step.words)
-        .map(|words| Code::lay(ui, words, room, 0.0, tokens))
+        .map(|words| Code::lay(ui, words, room, 0.0, tokens, false))
         .collect();
     let see = (!step.see.is_empty()).then(|| {
         let face = quiet_face(tokens);
@@ -279,6 +296,7 @@ pub(super) fn open(
             face,
             tokens,
             room,
+            gone,
         )
     });
     let mut height = 2.0 * OPEN_PAD + title.galley.size().y;
@@ -335,7 +353,14 @@ pub(super) fn fences(ui: &mut Ui, words: &[Piece], tokens: &Tokens, walk: &WalkU
             super::words::COPY
         };
         let id = ui.id().with(("fleet-walk-fence", place, words));
-        if boxed(ui, words, (&Button::small(label, ""), None), id, tokens) == Some(Pressed::Copy) {
+        if boxed(
+            ui,
+            (words, false),
+            (&Button::small(label, ""), None),
+            id,
+            tokens,
+        ) == Some(Pressed::Copy)
+        {
             act = Some(Act::CopyText(words.to_string()));
         }
     }
@@ -371,7 +396,7 @@ fn right_click(ui: &Ui, rect: Rect) -> Option<Pos2> {
 /// too, a click on its words opens it, and a right-click opens its menu.
 fn boxed(
     ui: &mut Ui,
-    words: &str,
+    (words, gone): (&str, bool),
     (copy, open): (&Button, Option<&Button>),
     id: Id,
     tokens: &Tokens,
@@ -380,7 +405,7 @@ fn boxed(
     let open = open.map(|open| (open, open.size(ui.painter()).x + 6.0));
     let side = size.x + open.map_or(0.0, |(_, width)| width) + 8.0;
     let width = ui.available_width();
-    let code = Code::lay(ui, words, width, side, tokens);
+    let code = Code::lay(ui, words, width, side, tokens, gone);
     let (rect, _) = ui.allocate_exact_size(vec2(width, code.height), Sense::hover());
     let shown = code.paint(ui, rect);
     let at = pos2(rect.right() - 8.0 - size.x, rect.top() + CODE_PAD.y);
@@ -410,10 +435,21 @@ struct Code {
 }
 
 impl Code {
-    /// `side`: the room a button at the right needs.
-    fn lay(ui: &Ui, words: &str, width: f32, side: f32, tokens: &Tokens) -> Self {
+    /// `side`: the room a button at the right needs. `gone`: the words name
+    /// a file that is not there.
+    fn lay(ui: &Ui, words: &str, width: f32, side: f32, tokens: &Tokens, gone: bool) -> Self {
         let font = theme::mono(lines::SIZE);
-        let mut job = text::job(words, font, tokens.text_primary, Some(18.0));
+        let colour = if gone {
+            tokens.text_secondary
+        } else {
+            tokens.text_primary
+        };
+        let mut job = text::job(words, font, colour, Some(18.0));
+        if gone {
+            let font = theme::regular(lines::SIZE);
+            let format = text::format(font, colour, Some(18.0));
+            job.append(pieces::GONE, 0.0, format);
+        }
         job.wrap = egui::text::TextWrapping {
             max_width: (width - 2.0 * CODE_PAD.x - side).max(1.0),
             ..Default::default()
@@ -443,7 +479,12 @@ impl Code {
 /// The buttons Copy of the step the user is on: one for each command or
 /// text, and Open for a file. The key C is on the one it copies next, and O
 /// on the one it opens next.
-fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Option<Act> {
+fn copies(
+    ui: &mut Ui,
+    step: &Step,
+    (tokens, gone): (&Tokens, &Files),
+    walk: &mut WalkUi,
+) -> Option<Act> {
     let all = pieces::copies(step);
     if walk.next_copy >= all.len() {
         walk.next_copy = 0;
@@ -473,7 +514,8 @@ fn copies(ui: &mut Ui, step: &Step, tokens: &Tokens, walk: &mut WalkUi) -> Optio
             let key = if next { super::words::OPEN_KEY } else { "" };
             Button::small(super::words::OPEN, key)
         });
-        match boxed(ui, words, (&button, open.as_ref()), id, tokens) {
+        let named = (words, gone.contains(words));
+        match boxed(ui, named, (&button, open.as_ref()), id, tokens) {
             Some(Pressed::Copy) => act = Some(Act::Copy(place, words.to_string())),
             Some(Pressed::Open) => act = Some(Act::Link(to)),
             Some(Pressed::Menu(at)) => {
@@ -501,6 +543,7 @@ pub(super) fn framed(
     stand: &Stand,
     (face, chat, number): (&Face, bool, u32),
     walk: &mut WalkUi,
+    gone: &Files,
 ) -> Option<Act> {
     let tokens = face.tokens;
     let noting = walk.note.as_ref().is_some_and(|note| note.step == step.key);
@@ -537,7 +580,7 @@ pub(super) fn framed(
         act = ui
             .scope(|ui| {
                 ui.set_max_width(width - remark::ROOM);
-                paragraph(ui, (&lead(step), false), title, big, part)
+                paragraph_of(ui, (&lead(step), false), title, big, part, gone)
             })
             .inner;
         if ui.cursor().top() <= top {
@@ -545,16 +588,17 @@ pub(super) fn framed(
             ui.add_space(BIG_LINE);
         }
         let under_title = under(ui);
-        act = copies(ui, step, tokens, walk).or(act.take());
+        act = copies(ui, step, (tokens, gone), walk).or(act.take());
         if !step.see.is_empty() {
             ui.add_space(4.0);
             let part = (tokens, id(ui, step, "see"));
-            let see = paragraph(
+            let see = paragraph_of(
                 ui,
                 (words::YOU_SEE, true),
                 &step.see,
                 quiet_face(tokens),
                 part,
+                gone,
             );
             act = see.or(act.take());
             let menu_for = |piece: &Piece| {
