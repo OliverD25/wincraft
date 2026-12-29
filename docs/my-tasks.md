@@ -13,7 +13,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | test | about 5 min |
 | [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
-| [125](#t125) | Run **Update all** once more, then clear a picked option (step 6) | test | about 3 min |
+| [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
@@ -29,7 +29,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t133"></a>
 ### 133. Try the five new keys of Fleet (about 5 minutes)
 
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
 - **You do:** try `F11` again and the key `Enter` on a step.
 - **Next:** step 7
 - **Kind:** test · **Added:** 2026-12-27 (PC)
@@ -71,7 +71,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t134"></a>
 ### 134. Try the session switcher and the new key on the card (about 5 minutes)
 
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
 - **You do:** set one key, then switch between sessions with it.
 - **Next:** step 2
 - **Kind:** test · **Added:** 2026-12-27 (PC)
@@ -110,7 +110,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t131"></a>
 ### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
 
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.24.1 and WinCraft 0.41.1 since 19:42.
+- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
 - **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-26 (PC)
@@ -182,7 +182,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 <a id="t128"></a>
 ### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
 
-- **State:** Ready. Checked 2026-12-29: Fleet 0.24.1 runs on this PC; Claude's six lines still start WinCraft's file.
+- **State:** Ready. Checked 2026-12-29: Fleet 0.25.1 runs on this PC; Claude's six lines still start WinCraft's file.
 - **You do:** one click in Fleet's settings.
 - **Next:** step 1
 - **Kind:** click · **Added:** 2026-12-25 (PC)
@@ -262,8 +262,8 @@ wrong.
 <a id="t125"></a>
 ### 125. Try Update all, then clear a picked option (about 4 minutes)
 
-- **State:** Partly ready: steps 7-8. Checked 2026-12-29: step 6 waits until 2026-12-30, 19:45, because it would update Fleet while its memory is measured.
-- **You do:** run **Update all** once more, then clear a picked option in Fleet.
+- **State:** Ready to test. Checked 2026-12-29: **Update all** brought Fleet 0.25.1 and WinCraft 0.42.0 at 23:26 (WinCraft's log).
+- **You do:** say if you saw the update notice, then clear a picked option in Fleet.
 - **Next:** step 6
 - **Kind:** test · **Added:** 2026-12-24 (PC)
 
@@ -272,7 +272,7 @@ wrong.
 - [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
 - [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
 - [x] 5. The update ran on 2026-12-26 18:25: one step brought WinCraft 0.37.0 and Fleet 0.20.0 (both logs).
-- [ ] 6. **Not before 2026-12-30, 19:45.** Press `Alt+Space`, type "update", pick **Update all**, press `Enter`. You see: a notice, "WinCraft and Fleet are up to date", with both version numbers. If a newer version is out, it installs that first; then do this step once more.
+- [ ] 6. Nothing to run: you ran **Update all** on 2026-12-29 at 23:26, and it worked. Did you see one notice, "Updated: WinCraft 0.42.0, Fleet 0.25.1"? If yes, tick this step. If no, tell this chat.
 - [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
 - [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
 
@@ -287,7 +287,7 @@ wrong.
 
 <details><summary>Background</summary>
 
-- **Not in this test:** both apps updated in one step. You see that with the next version of both apps. A script already tried it with test copies.
+- **Changed 2026-12-29:** step 6 asked for one more **Update all**. You ran it yourself at 23:26 and it updated both apps in one step, so only the notice is left to confirm.
 - **Changed 2026-12-26:** step 5 was split in two, because WinCraft 0.37.0 came out.
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
 
