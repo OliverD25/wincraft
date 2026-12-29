@@ -312,6 +312,17 @@ fn names_of_the_commands_and_settings() {
             "wincraft.agent_door",
             "wincraft.open_on_main_monitor",
             "wincraft.chat_list_in_wincraft",
+            "wincraft.show_tips",
+            "wincraft.show_tips_again",
+            "wincraft.terminal_shell",
+            "wincraft.terminal_custom",
+            "wincraft.web_url",
+            "wincraft.ask_ai_site",
+            "wincraft.ask_ai_custom",
+            "wincraft.file_search",
+            "wincraft.file_search_fallback",
+            "wincraft.terminal_history",
+            "wincraft.rank_by_use",
         ]
     );
 }

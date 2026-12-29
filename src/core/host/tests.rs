@@ -1,5 +1,6 @@
 use super::*;
 
+mod agent_resets;
 mod both_apps;
 mod fleet;
 pub(crate) mod list_off;

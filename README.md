@@ -491,6 +491,9 @@ wincraft setting find dark mode
 wincraft setting set bitwarden.lock_after week --dry-run
 wincraft hotkey set bitwarden.search Win+Alt+Q
 wincraft hotkey set wincraft.palette Win+Alt+P
+wincraft hotkey remove bitwarden.search
+wincraft hotkey reset --all --dry-run
+wincraft setting reset quick_actions --dry-run
 wincraft setting press <plugin>.<key> --dry-run
 wincraft plugin off quick_jump
 wincraft cmd run bitwarden.sync-vault

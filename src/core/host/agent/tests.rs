@@ -4,6 +4,7 @@ use serde_json::json;
 
 use super::*;
 use crate::core::agent_door::{exit_of, Exit};
+use crate::core::config::PluginConfig;
 use crate::core::registry::Kind;
 use crate::core::ui_bridge::ActionKind;
 
@@ -13,10 +14,17 @@ pub(super) struct Fake {
     fields: Vec<SettingEntry>,
     values: BTreeMap<String, Value>,
     /// (plugin, action) -> (label, keys)
-    keys: BTreeMap<(String, String), (String, String)>,
+    pub(super) keys: BTreeMap<(String, String), (String, String)>,
     commands: Vec<CommandEntry>,
     ran: Vec<CommandId>,
     pressed: Vec<String>,
+    /// Hotkeys that Windows did not give, because another one had them.
+    ungiven: std::collections::BTreeSet<String>,
+    /// The keys another app holds: Windows gives them to nobody here.
+    pub(super) taken: Vec<String>,
+    /// Settings files by plugin id: now, and the defaults.
+    pub(super) pages: BTreeMap<String, (PluginConfig, PluginConfig)>,
+    pub(super) loses: Option<&'static str>,
     /// A set that does not stick, to see verify fail.
     pub(super) deaf: bool,
     /// The other app that runs every plugin now.
@@ -150,6 +158,10 @@ pub(super) fn fake() -> Fake {
         ],
         ran: Vec::new(),
         pressed: Vec::new(),
+        ungiven: Default::default(),
+        taken: Vec::new(),
+        pages: BTreeMap::new(),
+        loses: None,
         deaf: false,
         run_by: None,
         list_off: None,
@@ -218,6 +230,74 @@ impl Target for Fake {
     fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str) {
         if let Some(entry) = self.keys.get_mut(&(plugin.to_string(), action.to_string())) {
             entry.1 = keys.to_string();
+        }
+    }
+    fn hotkeys_page(&self) -> Vec<HotkeyRow> {
+        self.keys
+            .iter()
+            .map(|((plugin, action), (label, keys))| {
+                let name = format!("{plugin}.{action}");
+                let default = match name.as_str() {
+                    "bitwarden.search" => "Win+Alt+Q",
+                    "wincraft.palette" => "Win+Alt+P",
+                    "quick_actions.jump" => "Win+Alt+J",
+                    _ => "",
+                };
+                HotkeyRow {
+                    label: label.clone(),
+                    keys: keys.clone(),
+                    default: default.to_string(),
+                    registered: !self.ungiven.contains(&name),
+                    action: name,
+                }
+            })
+            .collect()
+    }
+    /// As Windows does it: keys go to the first that asks.
+    fn set_hotkeys(&mut self, changes: Vec<ShortcutChange>) {
+        for change in changes {
+            let name = change.id.clone();
+            let (plugin, action) = name.split_once('.').unwrap();
+            let keys = change.binding.unwrap();
+            let held = self.taken.contains(&keys)
+                || self
+                    .hotkeys_page()
+                    .iter()
+                    .any(|row| row.action != name && !keys.is_empty() && row.keys == keys);
+            if held {
+                self.ungiven.insert(name.clone());
+            } else {
+                self.ungiven.remove(&name);
+            }
+            self.set_hotkey(plugin, action, &keys);
+        }
+    }
+    fn reset_plan(&self, plugin: &str) -> Option<ResetPlan> {
+        let (now, defaults) = self.pages.get(plugin)?.clone();
+        Some(ResetPlan {
+            now,
+            defaults,
+            loses: self.loses,
+        })
+    }
+    fn reset_page(&mut self, plugin: &str) {
+        if let Some((now, defaults)) = self.pages.get_mut(plugin).filter(|_| !self.deaf) {
+            *now = defaults.clone();
+        }
+    }
+    fn put_page_back(&mut self, plugin: &str, was: &PageParts) {
+        let (now, _) = self.pages.get_mut(plugin).unwrap();
+        for (key, value) in &was.settings {
+            match value {
+                Some(value) => now.settings[key] = value.clone(),
+                None => {
+                    now.settings.as_object_mut().unwrap().remove(key);
+                }
+            }
+        }
+        for (action, keys) in &was.hotkeys {
+            now.hotkeys
+                .insert(action.clone(), keys.clone().unwrap_or_default());
         }
     }
     fn hotkey_holder(&self, keys: &str) -> Option<String> {
@@ -319,6 +399,7 @@ pub(super) fn ask(
             dry_run,
             actor: "agent".to_string(),
             verdict: None,
+            verdicts: Default::default(),
             chat_name: None,
         },
     )
@@ -604,6 +685,7 @@ fn a_hotkey_is_set_unless_someone_else_holds_the_keys() {
         dry_run: true,
         actor: "agent".into(),
         verdict: Some(free),
+        verdicts: Default::default(),
         chat_name: None,
     };
     let dry = dispatch(&mut target, &request).reply;

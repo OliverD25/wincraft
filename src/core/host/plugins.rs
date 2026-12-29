@@ -1,3 +1,4 @@
+use super::agent::PageParts;
 use super::*;
 use crate::core::app::app;
 
@@ -90,14 +91,6 @@ impl PluginSet {
     pub(super) fn load_config(&mut self, index: usize) {
         let slot = &self.slots[index];
         let meta = slot.plugin.metadata();
-        let defaults: Vec<(&str, String)> = slot
-            .plugin
-            .hotkey_actions()
-            .iter()
-            .map(|action| (action.name, default_text(action.default)))
-            .collect();
-        let settings = slot.plugin.default_settings();
-
         let mut plugin = PluginConfig::load_in(&self.data, meta.id);
         if let Some(from) = slot.plugin.split_from() {
             let first_start = !PluginConfig::exists_in(&self.data, meta.id);
@@ -122,12 +115,53 @@ impl PluginSet {
                 }
             }
         }
-        plugin.merge_defaults(&defaults, &settings);
-        slot.plugin
-            .migrate_hotkeys(&mut plugin.hotkeys, &mut plugin.settings);
-        slot.plugin.migrate_settings(&mut plugin.settings);
+        self.fill_in(index, &mut plugin);
         self.configs.insert(meta.id.to_string(), plugin);
         self.save(meta.id);
+    }
+
+    /// Adds what the plugin's file does not say, and brings old values up
+    /// to date.
+    fn fill_in(&self, index: usize, config: &mut PluginConfig) {
+        let plugin = &self.slots[index].plugin;
+        let defaults: Vec<(&str, String)> = plugin
+            .hotkey_actions()
+            .iter()
+            .map(|action| (action.name, default_text(action.default)))
+            .collect();
+        config.merge_defaults(&defaults, &plugin.default_settings());
+        plugin.migrate_hotkeys(&mut config.hotkeys, &mut config.settings);
+        plugin.migrate_settings(&mut config.settings);
+    }
+
+    /// What `reset` leaves in the plugin's file.
+    pub(super) fn defaults_of(&self, index: usize) -> PluginConfig {
+        let mut config = PluginConfig::default();
+        self.fill_in(index, &mut config);
+        config
+    }
+
+    /// Writes these settings and hotkeys into the plugin's file and goes on
+    /// with them; None takes the key out.
+    pub(super) fn put_config_back(&mut self, id: &str, was: &PageParts) {
+        let config = self.config_mut(id);
+        if let Some(settings) = config.settings.as_object_mut() {
+            for (key, value) in &was.settings {
+                match value {
+                    Some(value) => settings.insert(key.clone(), value.clone()),
+                    None => settings.remove(key),
+                };
+            }
+        }
+        for (action, keys) in &was.hotkeys {
+            match keys {
+                Some(keys) => config.hotkeys.insert(action.clone(), keys.clone()),
+                None => config.hotkeys.remove(action),
+            };
+        }
+        self.save(id);
+        self.take_replaced_file(id);
+        log::info!("{id}: the settings from before the reset are back");
     }
 
     /// The plugins to start: those their file has on, and any without one.

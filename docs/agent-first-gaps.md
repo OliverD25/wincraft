@@ -33,10 +33,10 @@ MCP: no MCP server yet (stage A2).
 | Settings | Change a setting | `settings.change` | Settings | both | `setting set`, every one |
 | Settings | Press a button of a settings page | `settings.press` | Settings | both | `setting press`, every one |
 | Settings | Press a button that deletes, resets or connects | `settings.press-risky` | Settings | both | closed: high risk: waits for the owner queue of stage A4 |
-| Settings | Set a page of settings back to its defaults | `settings.reset-page` | Settings, the page, Reset to defaults | both | **missing** |
-| Settings | Change how the palette searches: files, web and AI address, shell, learning | `settings.palette-search` | Settings, General, Palette search | WinCraft | **missing** |
+| Settings | Set a page of settings back to its defaults | `settings.reset-page` | Settings, the page, Reset to defaults | both | `setting reset` |
+| Settings | Change how the palette searches: files, web and AI address, shell, learning | `settings.palette-search` | Settings, General, Palette search | WinCraft | `setting set` |
 | Settings | Clear what the palette learned from your picks | `settings.clear-usage` | Settings, General, Clear usage history | WinCraft | **missing** |
-| Settings | Show or hide the tips, or show all again | `settings.tips` | Settings, General, Show tips | WinCraft | **missing** |
+| Settings | Show or hide the tips, or show all again | `settings.tips` | Settings, General, Show tips | WinCraft | `setting set` |
 | Settings | See whether the command is on the PATH | `settings.path-status` | Settings, General | both | `path status` |
 | Settings | Put the command on the PATH | `settings.path-add` | Settings, General | both | `path add` |
 | Settings | Take the command off the PATH | `settings.path-remove` | Settings, General | both | `path remove` |
@@ -46,9 +46,9 @@ MCP: no MCP server yet (stage A2).
 | Plugins | See the plugins of the store | `plugins.store` | Settings, Plugin Store | WinCraft | **missing** |
 | Hotkeys | See the keys of a command | `hotkeys.read` | Settings, Hotkeys | both | `hotkey get` |
 | Hotkeys | Give a command other keys | `hotkeys.change` | Settings, Hotkeys | both | `hotkey set`, every one |
-| Hotkeys | Take the keys of a command away | `hotkeys.remove` | Settings, Hotkeys, Remove hotkey | both | **missing** |
-| Hotkeys | Set the keys of a command back to the default | `hotkeys.reset` | Settings, Hotkeys, Reset to default | both | **missing** |
-| Hotkeys | Set all keys back to the defaults | `hotkeys.reset-all` | Settings, Hotkeys, Reset all | both | **missing** |
+| Hotkeys | Take the keys of a command away | `hotkeys.remove` | Settings, Hotkeys, Remove hotkey | both | `hotkey remove` |
+| Hotkeys | Set the keys of a command back to the default | `hotkeys.reset` | Settings, Hotkeys, Reset to default | both | `hotkey reset` |
+| Hotkeys | Set all keys back to the defaults | `hotkeys.reset-all` | Settings, Hotkeys, Reset all | both | `hotkey reset` |
 | Hotkeys | See what holds a combination, and which are free | `hotkeys.check` | Shortcut manager | WinCraft | **missing** |
 | Hotkeys | Change or remove the keys of a Windows shortcut file | `hotkeys.shortcut-file` | Shortcut manager, Change and Remove key | WinCraft | **missing** |
 | Hotkeys | Press a combination for real to see what it does | `hotkeys.try` | Shortcut manager, Press it for real | WinCraft | **missing** |

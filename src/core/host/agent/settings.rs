@@ -3,6 +3,9 @@
 
 use super::*;
 use crate::core::app::app;
+use crate::core::registry;
+use crate::search::ask_ai;
+use crate::search::providers::{shell, web};
 
 pub(super) fn kind_json(kind: &FieldKind) -> Value {
     match kind {
@@ -229,6 +232,9 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
             from,
         }),
     );
+    if let Some(problem) = search_problem(name, &wanted) {
+        outcome.reply["note"] = json!(problem);
+    }
     let mut plugins = target.plugins().into_iter();
     let off = plugins.find(|plugin| plugin.id == owner_of(name) && plugin.on);
     if let Some(other) = off.and_then(|plugin| plugin.list_off) {
@@ -240,6 +246,22 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
         ));
     }
     outcome
+}
+
+/// What the General page writes under an address or a command line that the
+/// palette cannot use yet. It is saved all the same, as there.
+fn search_problem(name: &str, value: &Value) -> Option<String> {
+    let text = value.as_str().unwrap_or_default();
+    match registry::host_setting(name)? {
+        "terminal_custom" => shell::custom_problem(text)
+            .map(|problem| format!("{problem} Until then WSL bash is used.")),
+        "web_url" if !web::is_http(text) => {
+            Some("It must start with https:// or http://. Google is used until then.".to_string())
+        }
+        "ask_ai_custom" => ask_ai::custom_problem(text)
+            .map(|problem| format!("{problem} Claude is used until then.")),
+        _ => None,
+    }
 }
 
 /// Words in a button's key or label that mark it as a deletion, a reset
@@ -299,6 +321,13 @@ pub(super) fn setting_press(target: &mut dyn Target, request: &Request) -> Outco
     if request.dry_run {
         return Outcome::reply(agent_door::changed(action, true, &changes, None));
     }
+    // A button of the app itself has what it clears as its value.
+    let undo = registry::host_setting(name)
+        .and_then(|_| target.setting(name))
+        .map(|from| Undo::Setting {
+            name: name.to_string(),
+            from,
+        });
     target.press_button(owner, key);
     // A press has no value to read back; it was sent, and that is all.
     let verify = Verify {
@@ -310,6 +339,6 @@ pub(super) fn setting_press(target: &mut dyn Target, request: &Request) -> Outco
         changes,
         verify,
         format!("pressed {} in {}", entry.label, owner_name(target, name)),
-        None,
+        undo,
     )
 }

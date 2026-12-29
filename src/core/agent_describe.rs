@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 40] = [
+pub const VERBS: [Verb; 43] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -84,6 +84,13 @@ pub const VERBS: [Verb; 40] = [
         changes: true,
     },
     Verb {
+        name: "setting.reset",
+        usage: "wincraft setting reset <plugin> [--dry-run]",
+        summary: "Set a page of settings and its hotkeys back to the defaults, as Reset to defaults on that page does; <plugin> is its id. The reply names each change, also of settings the page does not show, and Undo puts all of them back. Refused when it would throw away more than that",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
         name: "hotkey.get",
         usage: "wincraft hotkey get <plugin>[.<action>]",
         summary: "A plugin's hotkeys and command shortcuts and their keys; wincraft.palette is the palette's hotkey",
@@ -94,6 +101,20 @@ pub const VERBS: [Verb; 40] = [
         name: "hotkey.set",
         usage: "wincraft hotkey set <plugin>.<action> <keys> [--dry-run]",
         summary: "Change a hotkey; keys another app or Windows holds are refused",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "hotkey.remove",
+        usage: "wincraft hotkey remove <plugin>.<action> [--dry-run]",
+        summary: "Take the keys of a hotkey or a command shortcut away; what it does stays",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "hotkey.reset",
+        usage: "wincraft hotkey reset <plugin>.<action>|--all [--dry-run]",
+        summary: "Give a hotkey its default keys again; --all does it for every one that was changed, with one Undo for all. Refused, with nothing changed, when Windows, another app or a command that keeps its keys holds a default",
         risk: Risk::Medium,
         changes: true,
     },
@@ -491,6 +512,49 @@ fn all_settings(plugins: &[Box<dyn WinCraftPlugin>]) -> Vec<SettingEntry> {
     all
 }
 
+/// The verbs in short, one line for the reads of a noun and one for its
+/// changes: "hotkey get <a> | set <a> <keys>". Each command alone, with its
+/// summary, is in `details`.
+fn cli_lines() -> Vec<Value> {
+    // Noun, risk, and the verbs that take the same words after them.
+    type Line = (String, Risk, Vec<(String, String)>);
+    let mut lines: Vec<Line> = Vec::new();
+    for verb in verbs() {
+        let usage = say(verb.usage).replace(" [--dry-run]", "");
+        let mut words = usage.splitn(4, ' ').skip(1);
+        let noun = words.next().unwrap_or_default().to_string();
+        // `describe [<name>]` has no verb.
+        let (name, after) = match (verb.name.contains('.'), words.next(), words.next()) {
+            (true, Some(name), after) => (name.to_string(), after.unwrap_or_default().to_string()),
+            (_, first, second) => {
+                let after: Vec<&str> = first.into_iter().chain(second).collect();
+                (String::new(), after.join(" "))
+            }
+        };
+        let known = lines
+            .iter_mut()
+            .find(|(own, risk, _)| *own == noun && *risk == verb.risk);
+        match known {
+            Some((_, _, parts)) => match parts.last_mut().filter(|(_, last)| *last == after) {
+                Some((names, _)) => names.push_str(&format!("|{name}")),
+                None => parts.push((name, after)),
+            },
+            None => lines.push((noun, verb.risk, vec![(name, after)])),
+        }
+    }
+    lines
+        .into_iter()
+        .map(|(noun, risk, parts)| {
+            let parts: Vec<String> = parts
+                .iter()
+                .map(|(names, after)| format!("{names} {after}").trim().to_string())
+                .collect();
+            let usage = format!("{} {noun} {}", app().id, parts.join(" | "));
+            json!({"usage": usage, "risk": risk.word()})
+        })
+        .collect()
+}
+
 /// `wincraft describe`: everything, one line each.
 pub fn overview(plugins: &[Box<dyn WinCraftPlugin>]) -> Value {
     let mut groups: Vec<(String, Vec<Value>)> = Vec::new();
@@ -511,11 +575,11 @@ pub fn overview(plugins: &[Box<dyn WinCraftPlugin>]) -> Value {
     json!({
         "app": app().id,
         "about": app().about,
-        "cli": verbs().map(|verb| json!({"usage": say(verb.usage).replace(" [--dry-run]", ""), "risk": verb.risk.word()})).collect::<Vec<_>>(),
+        "cli": cli_lines(),
         "groups": groups.into_iter().map(|(name, commands)| json!({"name": name, "commands": commands})).collect::<Vec<_>>(),
         "recipes": recipes().map(|recipe| json!({"name": say(recipe.name), "summary": say(recipe.summary)})).collect::<Vec<_>>(),
         "next": format!(
-            "every change takes --dry-run; describe <name> for details; describe --goal \"<text>\" for steps; setting list for the {} settings",
+            "| in a cli line parts the commands of one word; every change takes --dry-run; describe <name> for details; describe --goal \"<text>\" for steps; setting list for the {} settings",
             all_settings(plugins).len()
         ),
     })

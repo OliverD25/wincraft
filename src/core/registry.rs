@@ -9,6 +9,8 @@
 use crate::core::app::{app, App};
 use crate::core::traits::{FieldKind, PaletteCommand, Risk, WinCraftPlugin};
 use crate::core::ui_bridge::{ActionKind, CommandId, HostCommand};
+use crate::search::ask_ai::SITE_NAMES;
+use crate::search::providers::shell::SHELL_NAMES;
 
 /// The palette title of the detailed-log switch; its state shows beside it.
 pub const DETAILED_LOG_TITLE: &str = "Detailed log";
@@ -76,7 +78,7 @@ const MODES: [&str; 3] = ["system", "light", "dark"];
 
 /// WinCraft's own settings an agent reaches, as "wincraft.<key>". The
 /// door reads and sets them in `host::agent::target`.
-const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 9] = [
+const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 20] = [
     (
         "start_with_windows",
         "Start with Windows",
@@ -131,6 +133,87 @@ const HOST_SETTINGS: [(&str, &str, &str, FieldKind); 9] = [
         CHAT_LIST_HELP,
         FieldKind::Toggle,
     ),
+    (
+        "show_tips",
+        "Show tips",
+        "Short hints in the palette and on empty pages. Each one goes away after a few shows.",
+        FieldKind::Toggle,
+    ),
+    (
+        "show_tips_again",
+        "Tips seen",
+        "Brings back tips that were dismissed or seen. Its value is what each tip has done.",
+        FieldKind::Button("Show all tips again"),
+    ),
+    (
+        "terminal_shell",
+        "Terminal shell",
+        "What commands typed after > run in. Custom takes the command line of terminal_custom.",
+        FieldKind::Choice(&SHELL_NAMES),
+    ),
+    (
+        "terminal_custom",
+        "Custom command",
+        "Used while terminal_shell is Custom. The command goes where {cmd} is, and the folder where {cwd} is.",
+        FieldKind::Text,
+    ),
+    (
+        "web_url",
+        "Web search address",
+        "What Search the web opens. {query} is where the words go.",
+        FieldKind::Text,
+    ),
+    (
+        "ask_ai_site",
+        "Ask AI site",
+        "The website Ask AI and the ? prefix open with the question. Custom URL takes ask_ai_custom.",
+        FieldKind::Choice(&SITE_NAMES),
+    ),
+    (
+        "ask_ai_custom",
+        "Custom AI address",
+        "Used while ask_ai_site is Custom URL. {query} is where the question goes.",
+        FieldKind::Text,
+    ),
+    (
+        "file_search",
+        "File search: Everything, then Windows index",
+        "Finds files and folders on every disk while you type, and after the . prefix.",
+        FieldKind::Toggle,
+    ),
+    (
+        "file_search_fallback",
+        "Use the Windows index when Everything is not running",
+        "Off means no file search without Everything.",
+        FieldKind::Toggle,
+    ),
+    (
+        "terminal_history",
+        "Remember terminal history",
+        "Keeps the last 100 commands run from the palette, on this PC only.",
+        FieldKind::Toggle,
+    ),
+    (
+        "rank_by_use",
+        "Learn from my picks",
+        "Results you pick often move up. On this PC only.",
+        FieldKind::Toggle,
+    ),
+];
+
+/// The settings of the palette and its tips.
+const PALETTE_KEYS: [&str; 11] = [
+    "show_tips",
+    "show_tips_again",
+    "terminal_shell",
+    "terminal_custom",
+    "web_url",
+    "ask_ai_site",
+    "ask_ai_custom",
+    "file_search",
+    "file_search_fallback",
+    "terminal_history",
+    "rank_by_use",
 ];
 
 /// Only in WinCraft: Fleet has one window, and it opens where it was.
@@ -143,7 +226,9 @@ pub const CHAT_LIST_LABEL: &str = "Show the chat list in WinCraft";
 pub const CHAT_LIST_HELP: &str = "Fleet is the app for your chats now. Turn this on to have the list in WinCraft too, for example while Fleet is not installed. While Fleet runs, only Fleet shows the list.";
 
 fn has_host_setting(key: &str) -> bool {
-    ![CHAT_LIST_KEY, MAIN_MONITOR_KEY].contains(&key) || app().only_plugin().is_none()
+    let of_many_tools = [CHAT_LIST_KEY, MAIN_MONITOR_KEY].contains(&key);
+    (app().has_palette || !PALETTE_KEYS.contains(&key))
+        && (app().only_plugin().is_none() || !of_many_tools)
 }
 
 /// The key of a setting the app itself owns, out of its full name. In Fleet

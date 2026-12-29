@@ -434,6 +434,12 @@ pub trait WinCraftPlugin {
         false
     }
 
+    /// What a reset of this plugin's page would throw away for good, beside
+    /// its settings and hotkeys. An agent may not reset the page then.
+    fn reset_loses(&self) -> Option<&'static str> {
+        None
+    }
+
     /// Called with the whole settings object after the user changes one value.
     /// Return true if the change was applied live; returning false tells the
     /// host to stop and start the plugin instead.

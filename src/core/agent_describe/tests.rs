@@ -22,6 +22,41 @@ fn the_overview_lists_every_command_with_its_risk_in_under_2k_tokens() {
     assert!(text.len() < 10_000, "{} characters", text.len());
 }
 
+/// The overview joins the commands of a noun, so each one must still be in
+/// a line of its noun and its risk.
+#[test]
+fn every_verb_is_in_the_short_lines_of_the_overview() {
+    let lines = cli_lines();
+    let line = |start: &str, risk: &str| {
+        lines
+            .iter()
+            .find(|line| line["usage"].as_str().unwrap().starts_with(start) && line["risk"] == risk)
+            .unwrap_or_else(|| panic!("no line \"{start}\" with risk {risk}"))["usage"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    for verb in verbs() {
+        let (noun, name) = verb.name.split_once('.').unwrap_or((verb.name, ""));
+        let line = line(&format!("wincraft {noun}"), verb.risk.word());
+        assert!(
+            name.is_empty() || line.split([' ', '|']).any(|word| word == name),
+            "{}: {line}",
+            verb.name
+        );
+        assert_eq!(details(&[], verb.name).unwrap()["usage"], verb.usage);
+    }
+    assert_eq!(
+        line("wincraft hotkey", "medium"),
+        "wincraft hotkey set <plugin>.<action> <keys> | remove <plugin>.<action> | reset <plugin>.<action>|--all"
+    );
+    assert_eq!(
+        line("wincraft plugin", "medium"),
+        "wincraft plugin on|off <id>"
+    );
+    assert!(line("wincraft describe", "low").contains("[<name>] [--goal"));
+}
+
 #[test]
 fn details_cover_verbs_commands_settings_and_hotkeys() {
     let plugins = load_active_plugins();

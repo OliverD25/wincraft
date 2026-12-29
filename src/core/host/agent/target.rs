@@ -11,6 +11,7 @@
 //! while it waits for the caller's window.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 use serde_json::{json, Value};
 use windows_sys::Win32::Foundation::{HWND, LRESULT, WPARAM};
@@ -19,21 +20,26 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     PostMessageW, SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
 };
 
-use super::{dispatch, HotkeyRow, IconKind, IconPlan, PluginRow, TabPlan, TabStand, Target};
+use super::{
+    dispatch, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan, TabPlan, TabStand,
+    Target,
+};
 use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
 use crate::core::app::app;
 use crate::core::claude_sessions::now_ms;
-use crate::core::config::{ThemeChoice, ThemeName};
+use crate::core::config::{SearchConfig, ThemeChoice, ThemeName};
 use crate::core::host::{Host, WM_APP_AGENT};
 use crate::core::hotkeys;
 use crate::core::other_app;
 use crate::core::quick_pins::{self, Ask, Held};
 use crate::core::registry::{self, CommandEntry, SettingEntry};
+use crate::core::tips::{TipState, TipsConfig};
 use crate::core::ui_bridge::{CommandId, HostCommand, HostRequest, HostSetting, ShortcutChange};
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::tabs_door;
 use crate::search::bookmarks;
+use crate::search::providers::shell;
 
 const REPLY_TIMEOUT_MS: u32 = 2_000;
 
@@ -98,6 +104,17 @@ impl Host {
             "agent_door" => json!(self.config.agent_door),
             "open_on_main_monitor" => json!(self.config.open_on_main_monitor),
             "chat_list_in_wincraft" => json!(self.config.chat_list_in_wincraft),
+            "show_tips" => json!(self.config.tips.show),
+            "show_tips_again" => json!(self.config.tips.state),
+            "terminal_shell" => json!(self.config.search.terminal_shell),
+            "terminal_custom" => json!(self.config.search.terminal_custom),
+            "web_url" => json!(self.config.search.web_url),
+            "ask_ai_site" => json!(self.config.search.ask_ai_site),
+            "ask_ai_custom" => json!(self.config.search.ask_ai_custom),
+            "file_search" => json!(self.config.search.everything),
+            "file_search_fallback" => json!(self.config.search.file_search_fallback),
+            "terminal_history" => json!(self.config.search.terminal_history),
+            "rank_by_use" => json!(self.config.search.rank_by_use),
             _ => return None,
         })
     }
@@ -105,6 +122,17 @@ impl Host {
     fn set_host_value(&mut self, key: &str, value: &Value) -> Result<(), String> {
         let on = value.as_bool();
         let text = value.as_str().unwrap_or_default();
+        // The page sends the search settings whole, with one changed.
+        let search = |change: &dyn Fn(&mut SearchConfig)| {
+            let mut next = self.config.search.clone();
+            change(&mut next);
+            HostSetting::Search(next)
+        };
+        let tips = |change: &dyn Fn(&mut TipsConfig)| {
+            let mut next = self.config.tips.clone();
+            change(&mut next);
+            HostSetting::Tips(next)
+        };
         let setting = match (key, on) {
             ("start_with_windows", Some(on)) => HostSetting::StartWithWindows(on),
             ("check_updates", Some(on)) => HostSetting::CheckUpdatesDaily(on),
@@ -118,6 +146,24 @@ impl Host {
                 ))
             }
             ("chat_list_in_wincraft", Some(on)) => HostSetting::ChatList(on),
+            ("show_tips", Some(on)) => tips(&|next| next.show = on),
+            ("show_tips_again", _) => {
+                let state: BTreeMap<String, TipState> =
+                    serde_json::from_value(value.clone()).map_err(|err| err.to_string())?;
+                tips(&|next| next.state = state.clone())
+            }
+            ("terminal_shell", _) if text == "PowerShell 7" && !shell::pwsh_installed() => {
+                return Err("PowerShell 7 is not installed on this PC".to_string())
+            }
+            ("terminal_shell", _) => search(&|next| next.terminal_shell = text.to_string()),
+            ("terminal_custom", _) => search(&|next| next.terminal_custom = text.to_string()),
+            ("web_url", _) => search(&|next| next.web_url = text.to_string()),
+            ("ask_ai_site", _) => search(&|next| next.ask_ai_site = text.to_string()),
+            ("ask_ai_custom", _) => search(&|next| next.ask_ai_custom = text.to_string()),
+            ("file_search", Some(on)) => search(&|next| next.everything = on),
+            ("file_search_fallback", Some(on)) => search(&|next| next.file_search_fallback = on),
+            ("terminal_history", Some(on)) => search(&|next| next.terminal_history = on),
+            ("rank_by_use", Some(on)) => search(&|next| next.rank_by_use = on),
             ("theme", _) => HostSetting::Theme(
                 ThemeName::from_key(text).ok_or_else(|| format!("no theme \"{text}\""))?,
             ),
@@ -220,6 +266,12 @@ impl Target for Host {
     }
 
     fn press_button(&mut self, plugin: &str, key: &str) {
+        if registry::host_setting(&format!("{plugin}.{key}")) == Some("show_tips_again") {
+            let mut next = self.config.tips.clone();
+            next.reset();
+            self.set_host_setting(HostSetting::Tips(next));
+            return;
+        }
         self.handle_request(HostRequest::PressButton {
             plugin: plugin.to_string(),
             key: key.to_string(),
@@ -304,6 +356,42 @@ impl Target for Host {
             self.show_warnings();
             self.publish();
         }
+    }
+
+    fn hotkeys_page(&self) -> Vec<HotkeyRow> {
+        self.shortcut_infos(&self.commands())
+            .into_iter()
+            .map(|info| HotkeyRow {
+                action: info.id,
+                label: info.label,
+                keys: info.binding,
+                default: info.default_binding,
+                registered: info.registered,
+            })
+            .collect()
+    }
+
+    fn set_hotkeys(&mut self, changes: Vec<ShortcutChange>) {
+        self.handle_request(HostRequest::SetShortcuts(changes));
+    }
+
+    fn reset_plan(&self, plugin: &str) -> Option<ResetPlan> {
+        let index = self.plugins.index_of(plugin)?;
+        Some(ResetPlan {
+            now: self.plugins.config(plugin)?.clone(),
+            defaults: self.plugins.defaults_of(index),
+            loses: self.plugins.slots[index].plugin.reset_loses(),
+        })
+    }
+
+    fn reset_page(&mut self, plugin: &str) {
+        self.handle_request(HostRequest::ResetPlugin(plugin.to_string()));
+    }
+
+    fn put_page_back(&mut self, plugin: &str, was: &PageParts) {
+        self.plugins.put_config_back(plugin, was);
+        self.show_warnings();
+        self.publish();
     }
 
     fn hotkey_holder(&self, keys: &str) -> Option<String> {

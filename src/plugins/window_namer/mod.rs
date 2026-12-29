@@ -1126,6 +1126,12 @@ impl WinCraftPlugin for WindowNamer {
         }
     }
 
+    fn reset_loses(&self) -> Option<&'static str> {
+        // Such names are in memory only, and a reset starts the plugin again.
+        let only_here = !self.keep && !self.live.is_empty();
+        only_here.then_some("the names of the windows, for \"Keep names after restart\" is off")
+    }
+
     fn teardown(&mut self) {
         if let Some(hwnd) = self.host_hwnd.take() {
             unsafe {

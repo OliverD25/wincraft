@@ -79,6 +79,10 @@ impl Target for Real {
         )
     }
     fn set_hotkey(&mut self, _plugin: &str, _action: &str, _keys: &str) {}
+    fn hotkeys_page(&self) -> Vec<HotkeyRow> {
+        Vec::new()
+    }
+    fn set_hotkeys(&mut self, _changes: Vec<ShortcutChange>) {}
     fn hotkey_holder(&self, _keys: &str) -> Option<String> {
         None
     }
@@ -129,6 +133,7 @@ fn ask(target: &mut Real, action: &str, name: &str, value: Option<Value>) -> Val
             dry_run: true,
             actor: "parity".to_string(),
             verdict: None,
+            verdicts: Default::default(),
             chat_name: None,
         },
     )

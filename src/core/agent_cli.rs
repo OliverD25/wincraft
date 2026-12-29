@@ -4,6 +4,7 @@
 //! (`agent_door::client`). JSON when stdout is not a terminal or with
 //! `--json`; short plain text in a terminal.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{IsTerminal, Write};
 
 use serde_json::{json, Value};
@@ -170,6 +171,7 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             "--json" => json = true,
             "--dry-run" => dry_run = true,
             "--missing" => missing = true,
+            "--all" if words == ["hotkey", "reset"] => words.push(arg.clone()),
             "--help" | "-h" => help = true,
             "--goal" => {
                 goal = Some(rest.next().cloned().ok_or_else(|| {
@@ -315,6 +317,7 @@ fn door_or_describe(
             dry_run,
             actor: agent_door::actor_from(std::env::var("CLAUDE_SESSION_ID").ok()),
             verdict: None,
+            verdicts: Default::default(),
             chat_name: None,
         })
     };
@@ -504,6 +507,31 @@ fn door_or_describe(
             })?;
             request(&format!("{noun}.set"), Some(name), Some(json!(value)))
         }
+        ("hotkey", "remove" | "reset") => {
+            let name = word(2).ok_or_else(|| {
+                needs(
+                    "the name",
+                    &either(
+                        &format!("wincraft hotkey {verb} bitwarden.search"),
+                        &format!("wincraft hotkey {verb} fleet.open"),
+                    ),
+                )
+            })?;
+            request(&format!("hotkey.{verb}"), Some(name), None)
+        }
+        ("setting", "reset") => request(
+            "setting.reset",
+            Some(word(2).ok_or_else(|| {
+                needs(
+                    "the page",
+                    &either(
+                        "wincraft setting reset layout_keeper",
+                        "wincraft setting reset fleet",
+                    ),
+                )
+            })?),
+            None,
+        ),
         ("plugin", "on") | ("plugin", "off") => request(
             &format!("plugin.{verb}"),
             Some(
@@ -635,6 +663,9 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
                     .and_then(Value::as_str)
                     .and_then(verdict_for);
             }
+            if matches!(request.action.as_str(), "hotkey.reset" | "setting.reset") {
+                request.verdicts = default_verdicts(&request);
+            }
             if request.action == "pins.put" {
                 request.chat_name = favorites::name_of(&request.target);
             }
@@ -711,6 +742,24 @@ fn verdict_for(keys: &str) -> Option<Verdict> {
         owner,
         text,
     })
+}
+
+/// The verdict on each default that this reset gives back. A dry run first
+/// says which they are; when it fails, the real request says why.
+fn default_verdicts(request: &Request) -> BTreeMap<String, Verdict> {
+    let mut plan = request.clone();
+    plan.dry_run = true;
+    let reply = client::send(&plan).unwrap_or(Value::Null);
+    let changes = reply["changes"].as_array().into_iter().flatten();
+    let keys: BTreeSet<&str> = changes
+        .filter(|change| change["entity"] == "hotkey")
+        .filter_map(|change| change["to"].as_str())
+        .collect();
+    let checked = keys.into_iter().filter_map(|keys| {
+        let verdict = verdict_for(keys)?;
+        Some((keys.to_string(), verdict))
+    });
+    checked.collect()
 }
 
 /// The reply as JSON, or as a few plain lines for a person.

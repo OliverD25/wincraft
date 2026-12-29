@@ -17,9 +17,6 @@ groups.move
 groups.rename
 groups.ungroup
 hotkeys.check
-hotkeys.remove
-hotkeys.reset
-hotkeys.reset-all
 hotkeys.shortcut-file
 hotkeys.try
 layout.desktop
@@ -44,9 +41,6 @@ roadmap.read
 servers.read
 servers.terminal
 settings.clear-usage
-settings.palette-search
-settings.reset-page
-settings.tips
 tabs.move
 tasks.add-app
 tasks.choose

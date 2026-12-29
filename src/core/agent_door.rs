@@ -14,6 +14,7 @@ use crate::core::app::app;
 use crate::core::renamed;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 
 /// The `dwData` of a request. Kept apart from the Claude hook's codes.
 pub const AGENT_CODE: usize = 0x5743_0A60;
@@ -52,6 +53,10 @@ pub struct Request {
     /// while and must not hold up the host.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verdict: Option<Verdict>,
+    /// The same for each default that a `hotkey.reset` or `setting.reset`
+    /// gives back, by the keys.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub verdicts: BTreeMap<String, Verdict>,
     /// The name of the chat that is the target of a `pins.put`, as the
     /// caller's process read it: with Fleet running, WinCraft reads no chats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -213,6 +218,7 @@ mod tests {
                 dry_run: true,
                 actor: "agent".into(),
                 verdict: None,
+                verdicts: Default::default(),
                 chat_name: Some("Fix the tests".into()),
             },
         };

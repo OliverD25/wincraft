@@ -214,6 +214,11 @@ from a list (`list: true`), a `High` one, and a button whose key or label
 says reset, clear, delete, forget or connect are refused to agents on
 purpose; the test accepts exactly those refusals.
 
+`wincraft setting reset <plugin>` sets your page back to its defaults, and its
+Undo puts every setting and hotkey back. If a reset of your plugin loses
+something that is not in its settings file, say so in `reset_loses`; agents
+are then refused.
+
 `hotkey set` changes the keys of a hotkey action, but no agent can press it.
 What the hotkey does needs a palette command too, and so does a tray item: name
 that command in `src/core/agent_coverage/keys.rs`, or a test fails.

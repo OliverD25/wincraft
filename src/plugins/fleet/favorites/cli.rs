@@ -260,6 +260,7 @@ pub fn change(verb: Verb, chat: &str, to: Option<usize>, dry_run: bool, actor: &
             dry_run,
             actor: actor.to_string(),
             verdict: None,
+            verdicts: Default::default(),
             chat_name: None,
         };
         client::send(&request).unwrap_or_else(|error| {

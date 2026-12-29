@@ -11,15 +11,17 @@ use crate::core::hotkeys;
 use crate::core::quick_pins::{Ask, Held};
 use crate::core::registry::{CommandEntry, SettingEntry, CHAT_LIST_KEY};
 use crate::core::traits::{FieldKind, Risk};
-use crate::core::ui_bridge::{CommandId, HostCommand};
+use crate::core::ui_bridge::{CommandId, HostCommand, ShortcutChange};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
 
 mod bookmarks;
 mod find;
 mod hotkey;
+mod hotkey_reset;
 mod icons;
 pub(crate) mod notice;
+mod page_reset;
 #[cfg(test)]
 mod parity;
 mod pins;
@@ -33,6 +35,8 @@ mod tests;
 #[cfg(test)]
 use hotkey::hotkey_refusal;
 use hotkey::{hotkey_get, hotkey_set};
+use hotkey_reset::{hotkey_remove, hotkey_reset};
+pub(super) use page_reset::{PageParts, ResetPlan};
 #[cfg(test)]
 use settings::{coerce, value_words};
 use settings::{setting_get, setting_list, setting_press, setting_set};
@@ -124,6 +128,18 @@ pub(super) trait Target {
     fn hotkeys(&self, plugin: &str) -> Option<Vec<HotkeyRow>>;
     /// `keys` empty removes the hotkey.
     fn set_hotkey(&mut self, plugin: &str, action: &str, keys: &str);
+    /// Every row of the Hotkeys page; `action` is its whole public name.
+    fn hotkeys_page(&self) -> Vec<HotkeyRow>;
+    /// Changes these at once, as the Hotkeys page does.
+    fn set_hotkeys(&mut self, changes: Vec<ShortcutChange>);
+    /// What Reset to defaults on a plugin's page does; None for a name that
+    /// is no plugin.
+    fn reset_plan(&self, _plugin: &str) -> Option<ResetPlan> {
+        None
+    }
+    fn reset_page(&mut self, _plugin: &str) {}
+    /// Puts these settings and hotkeys of a plugin back.
+    fn put_page_back(&mut self, _plugin: &str, _was: &PageParts) {}
     /// The public name of what holds these keys in WinCraft now:
     /// "<plugin>.<action>", "wincraft.palette" or a shortcut's command.
     fn hotkey_holder(&self, keys: &str) -> Option<String>;
@@ -207,6 +223,13 @@ pub(super) enum Undo {
         action: String,
         from: String,
     },
+    /// Names of the Hotkeys page and the keys each had.
+    Hotkeys(Vec<hotkey_reset::Keys>),
+    /// What a reset of a plugin's page changed, as it was.
+    Page {
+        id: String,
+        was: PageParts,
+    },
     Plugin {
         id: String,
         on: bool,
@@ -252,7 +275,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 24] = [
+pub(super) const ACTIONS: [&str; 27] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -260,8 +283,11 @@ pub(super) const ACTIONS: [&str; 24] = [
     "setting.get",
     "setting.set",
     "setting.press",
+    "setting.reset",
     "hotkey.get",
     "hotkey.set",
+    "hotkey.remove",
+    "hotkey.reset",
     "plugin.list",
     "plugin.on",
     "plugin.off",
@@ -296,8 +322,11 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "setting.get" => setting_get(target, &request.target),
         "setting.set" => setting_set(target, request),
         "setting.press" => setting_press(target, request),
+        "setting.reset" => page_reset::setting_reset(target, request),
         "hotkey.get" => hotkey_get(target, &request.target),
         "hotkey.set" => hotkey_set(target, request),
+        "hotkey.remove" => hotkey_remove(target, request),
+        "hotkey.reset" => hotkey_reset(target, request),
         "plugin.list" => Outcome::reply(agent_door::ok(action, plugin_list(target))),
         "plugin.on" | "plugin.off" => {
             plugin_switch(target, request, &request.target, action == "plugin.on")
@@ -552,6 +581,8 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
             action,
             from,
         } => target.set_hotkey(plugin, action, from),
+        Undo::Hotkeys(was) => hotkey_reset::put(target, was),
+        Undo::Page { id, was } => target.put_page_back(id, was),
         Undo::Plugin { id, on } => target.set_plugin_on(id, *on),
         Undo::Icon { kind, id, from } => {
             if !target.set_deck_icon(*kind, id, from.as_deref()) {
