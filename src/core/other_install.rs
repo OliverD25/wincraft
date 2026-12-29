@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::core::app::{app, App};
+use crate::core::old_copy::watch::Fix;
 use crate::core::update::{self, Fetch};
 use crate::core::{config, install, instance, other_app};
 use crate::store::github;
@@ -116,16 +117,80 @@ pub fn start(ended: impl FnOnce(Result<(), String>) + Send + 'static) -> Option<
     if is_installed(other) {
         return open(other).err();
     }
-    if let Some(package) = update::current_package() {
-        return Some(format!(
-            "{app} runs inside {package}, so it cannot install {name}. \
-             Get {name} from {}.",
-            site(other),
-            app = app().name,
-            name = other.name
-        ));
+    install_now(other, ended)
+}
+
+/// Puts the newest Fleet in the place of an old one that runs: its installer
+/// closes the old one. `Fix::OpenInstalled` closes the old one and opens
+/// the installed copy. The texts are as for `start`.
+pub fn replace_old(
+    fix: Fix,
+    ended: impl FnOnce(Result<(), String>) + Send + 'static,
+) -> Option<String> {
+    let other = other()?;
+    if cfg!(test) || instance::is_test() {
+        log::info!("test instance: replacing the old {} skipped", other.name);
+        return None;
     }
-    if INSTALLING.swap(true, Ordering::SeqCst) {
+    if fix == Fix::Install {
+        return install_now(other, ended);
+    }
+    let started = std::thread::Builder::new()
+        .name("other-open".into())
+        .spawn(move || ended(close_old(other).and_then(|()| open(other))));
+    started.err().map(|err| {
+        log::warn!("could not open {}: {err}", other.name);
+        not_started(other.name)
+    })
+}
+
+/// The installed copy's own `--quit` closes whichever copy runs.
+fn close_old(other: &App) -> Result<(), String> {
+    let still_running = || {
+        format!(
+            "The old {name} did not close. Close it, then open {name} from the Start menu.",
+            name = other.name
+        )
+    };
+    install::start_detached(&install::exe_of(other), &["--quit".to_string()])
+        .and_then(|mut child| child.wait())
+        .map_err(|err| {
+            log::warn!("the old {} was not closed: {err}", other.name);
+            still_running()
+        })?;
+    if other_app::runs(other) {
+        return Err(still_running());
+    }
+    Ok(())
+}
+
+/// Takes the one place there is for a download; false while another has it.
+pub fn claim() -> bool {
+    !INSTALLING.swap(true, Ordering::SeqCst)
+}
+
+pub fn release() {
+    INSTALLING.store(false, Ordering::SeqCst);
+}
+
+pub fn inside_a_package(of: &App, package: &str) -> String {
+    format!(
+        "{app} runs inside {package}, so it cannot install {name}. \
+         Get {name} from {}.",
+        site(of),
+        app = app().name,
+        name = of.name
+    )
+}
+
+fn install_now(
+    other: &'static App,
+    ended: impl FnOnce(Result<(), String>) + Send + 'static,
+) -> Option<String> {
+    if let Some(package) = update::current_package() {
+        return Some(inside_a_package(other, &package));
+    }
+    if !claim() {
         return Some(format!("{} is being installed already.", other.name));
     }
     let started = std::thread::Builder::new()
@@ -133,7 +198,7 @@ pub fn start(ended: impl FnOnce(Result<(), String>) + Send + 'static) -> Option<
         .spawn(move || {
             let dir = config::data_dir().join("other-app");
             let result = install_from(other, &update::Web, &dir, &mut run_installer);
-            INSTALLING.store(false, Ordering::SeqCst);
+            release();
             if result.is_ok() {
                 show_when_it_runs(other);
             }
@@ -145,7 +210,7 @@ pub fn start(ended: impl FnOnce(Result<(), String>) + Send + 'static) -> Option<
             name = other.name
         )),
         Err(err) => {
-            INSTALLING.store(false, Ordering::SeqCst);
+            release();
             log::warn!("could not start the install of {}: {err}", other.name);
             Some(not_downloaded(other))
         }
@@ -163,7 +228,7 @@ fn open(other: &App) -> Result<(), String> {
 }
 
 /// The installer starts the app, in the tray when it was on this PC before.
-fn show_when_it_runs(other: &App) {
+pub fn show_when_it_runs(other: &App) {
     let until = Instant::now() + STARTS_WITHIN;
     while !other_app::runs(other) && Instant::now() < until {
         std::thread::sleep(Duration::from_millis(100));
@@ -218,21 +283,21 @@ fn download(other: &App, web: &dyn Fetch, dir: &Path) -> Result<PathBuf, String>
     .map(|(exe, _)| exe)
 }
 
-fn run_installer(exe: &Path) -> Result<i32, String> {
+pub fn run_installer(exe: &Path) -> Result<i32, String> {
     let ended = install::start_detached(exe, &["--install".to_string()])
         .and_then(|mut child| child.wait())
         .map_err(|err| err.to_string())?;
     Ok(ended.code().unwrap_or(install::FAILED))
 }
 
-fn site(other: &App) -> &'static str {
+pub fn site(other: &App) -> &'static str {
     other
         .site
         .trim_start_matches("https://")
         .trim_end_matches('/')
 }
 
-fn not_downloaded(other: &App) -> String {
+pub fn not_downloaded(other: &App) -> String {
     format!(
         "{name} could not be downloaded. Check the internet connection and try again, \
          or get it from {}.",

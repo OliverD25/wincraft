@@ -880,6 +880,8 @@ pub enum HostRequest {
     UpdateNow,
     /// The same from the window of the app's only plugin.
     UpdateFromWindow,
+    /// The button of an old copy's red strip (`core::old_copy`).
+    RenewOldCopy,
     /// About's "Cancel" while the new version downloads.
     CancelUpdate,
     OpenPath(PathBuf),
@@ -1275,7 +1277,7 @@ crate::core::agent_coverage::enums::covered! {
         HostRequest::SetShortcuts(_) => to::row("hotkeys.reset-all"),
         HostRequest::CheckForUpdates => to::row("updates.check"),
         HostRequest::CancelUpdate => to::row("updates.cancel"),
-        HostRequest::Exit => to::row("commands.high-risk"),
+        HostRequest::Exit | HostRequest::RenewOldCopy => to::row("commands.high-risk"),
         HostRequest::RunCommand(_) | HostRequest::OpenList(_) => to::At::AnyOf("commands.run"),
         HostRequest::MarkAllSeen(_) => to::At::Commands(&["wincraft.mark-all-seen"]),
         HostRequest::SetSetting{..} => to::At::AnyOf("settings.change"),

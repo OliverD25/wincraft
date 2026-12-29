@@ -26,6 +26,7 @@ use super::marks;
 use super::model::{Chat, Line, Mark};
 use super::news;
 use super::no_windows;
+use super::old_mark;
 use super::open_app::open_chat;
 use super::parts;
 use super::rows::Look;
@@ -214,6 +215,12 @@ fn column(
     }
     paint_full_icon(&painter, button, tokens);
     let mut below = strip.bottom();
+    let old = Rect::from_min_size(
+        pos2(full.left(), below),
+        vec2(full.width(), old_mark::mini_room()),
+    );
+    let old_clicked = old_mark::mini(ui, old);
+    below = old.bottom();
     if state.cache.all_shown {
         let info = Rect::from_min_size(
             pos2(full.left(), below),
@@ -311,7 +318,7 @@ fn column(
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
         }
     }
-    back.clicked() || news_clicked
+    back.clicked() || news_clicked || old_clicked
 }
 
 /// The room the unseen count takes under the Full list button: none

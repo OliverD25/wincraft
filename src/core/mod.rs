@@ -53,6 +53,7 @@ pub mod monitor_list;
 pub mod monitors;
 pub mod notice;
 pub mod off_taskbar;
+pub mod old_copy;
 pub mod open_timing;
 pub mod other_app;
 pub mod other_install;

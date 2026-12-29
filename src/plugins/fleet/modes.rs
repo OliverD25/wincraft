@@ -16,6 +16,7 @@ use super::maximize;
 use super::mini;
 use super::model::Line;
 use super::no_windows;
+use super::old_mark;
 use super::place;
 use super::select;
 use super::sizes::Part;
@@ -41,7 +42,9 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
         full_screen::leave(state);
     }
     let factor = state.sizes.factor(Part::List);
-    let top = mini::counted(state.news.count) + no_windows::mini_room(state.cache.all_shown);
+    let top = mini::counted(state.news.count)
+        + no_windows::mini_room(state.cache.all_shown)
+        + old_mark::mini_room();
     let items = mini::items(lines);
     let wide = mini::wide(lines, &items);
     let size = mini.then(|| mini::window(mini::size(&items, wide) + vec2(0.0, top), factor));

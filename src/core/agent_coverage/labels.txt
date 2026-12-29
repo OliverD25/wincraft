@@ -11,6 +11,9 @@ Open the Fleet app
 Quit WinCraft
 Quit Fleet
 Install the Fleet app
+Install
+Install the newest
+Open the installed one
 
 [commands.audio-output]
 Audio: Switch Output Device
@@ -576,6 +579,7 @@ Settings of this page
 Cold chats {n}
 
 [text]
+Old
 bold
 WinCraft Chats
 WinCraft

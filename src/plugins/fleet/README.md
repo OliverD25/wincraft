@@ -1308,6 +1308,21 @@ place, with the same chat picked, when it was open before. It does not take
 the keyboard. When the new version does not start properly, the old one comes
 back and says so.
 
+### An old copy
+
+A Fleet that is older than the newest one you used on this PC has a red strip
+under its header: "This is an old Fleet: 0.24.2. You used 0.25.0 before." It
+stays as long as the old copy runs. **Install the newest** downloads the newest
+version, checks it, closes the old copy and starts the new one. When the
+installed copy is newer already, the button is **Open the installed one**. In
+mini mode the strip is a red **Old**.
+
+An old version writes back only the settings it knows. So before it writes
+anything, it copies `config.json` and the files in `plugins` as the newer one
+left them to the folder `before-old-version` in `%LOCALAPPDATA%\Fleet`. Older
+Fleets than the one that brought this strip have neither the strip nor the
+copy; WinCraft tells you about those.
+
 ## What WinCraft Chats never does
 
 - It never archives, closes or sends a message to a chat. A click only
@@ -1351,10 +1366,16 @@ When both are there:
   says "Fleet runs the chat list now. Quit Fleet to use it here." A balloon
   says the same, at most once a day. The plugin's switch stays as it is. When
   Fleet ends, also by a crash, the plugin comes back within about two seconds.
-  Its window stays closed until you open it. When Fleet's program file went
-  away with it, WinCraft says so about ten seconds later: Windows Security can
-  take a new unsigned app away. With the switch off it also says where to turn
-  the list on.
+  Its window stays closed until you open it.
+- **WinCraft says when Fleet was taken away.** Windows Security can remove a
+  new unsigned app. When Fleet's program file is gone from its folder and you
+  did not uninstall it, WinCraft shows "Fleet was removed from this PC" with
+  the button **Install**, 10 to 20 seconds after Fleet closed. The notice
+  stays until you click it.
+- **WinCraft says when an old Fleet runs**, such as one from your Downloads
+  folder: "You are using an old Fleet: 0.5.0". This works for any version of
+  Fleet, because WinCraft reads the version in the file that runs. It closes
+  nothing by itself.
 - **One connection serves both.** The hook in your Claude Code settings
   belongs to the app that connected first, and the other one adds none. The
   row says whose it is: "Connected to Claude Code by Fleet." **Disconnect from

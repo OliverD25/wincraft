@@ -2,6 +2,7 @@ pub(crate) mod arrange;
 pub(crate) mod dwm_thumbs;
 pub use deck_engine::fuzzy;
 mod letters;
+pub(crate) mod old_strip;
 mod palette;
 pub(crate) mod peek;
 pub(crate) mod reveal;

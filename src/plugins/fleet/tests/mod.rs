@@ -205,6 +205,7 @@ mod news;
 mod next_wait;
 mod no_windows;
 mod note;
+mod old_strip;
 mod one_line;
 mod one_line_key;
 mod page_numbers;
