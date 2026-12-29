@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [127](#t127) | Report the false alarm on WinCraft to Microsoft (steps 5 to 8) | click | about 5 min |
 | [136](#t136) | Report the false alarm on Fleet to Microsoft | click | about 5 min |
 | [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
@@ -257,60 +256,6 @@ Detected 2026-12-29 with security intelligence 1.469.20.0, engine 1.1.26110.12.
 
 - **Why:** Defender's machine-learning check took Fleet 0.23.0 for malware on 2026-12-29 at 18:46. A report can stop the false alarm for everybody, not only on this PC.
 - **Do not start the downloaded file.** It is only for the report.
-
-</details>
-
-<a id="t127"></a>
-### 127. Report the false alarm on WinCraft to Microsoft (about 5 minutes)
-
-- **State:** Partly ready: steps 5-8. Checked 2026-12-29: WinCraft 0.41.0 runs; no submission number is known.
-- **You do:** one report to Microsoft.
-- **Next:** step 5
-- **Kind:** click · **Added:** 2026-12-25 (PC)
-
-**Steps**
-
-- [x] 1-4. WinCraft restored (2026-12-25 14:13; the file matches the release, WinCraft runs, the sign-in task ran without an error).
-- [ ] 5. Open https://github.com/OliverD25/wincraft/releases/download/v0.36.0/wincraft.exe
-  The browser downloads `wincraft.exe`, version 0.36.0. **You see:** the file in your Downloads
-  folder. If the browser or Defender blocks it, stop and tell this chat.
-- [ ] 6. Open https://www.microsoft.com/en-us/wdsi/filesubmission and choose
-  **Software developer** (not **Home customer**: you make the app). Sign in if the page asks.
-  **You see:** a form.
-- [ ] 7. Fill the form. Every field with a star needs an answer:
-  - the security product: the entry for Microsoft Defender Antivirus;
-  - Company Name: your own name is fine;
-  - the file: `wincraft.exe` from your Downloads folder (step 5);
-  - "What do you believe this file is?": **Incorrectly detected as malware/malicious**;
-  - Detection name: `Trojan:Win32/Bearfoos.A!ml`;
-  - Definition version: `1.467.162.0`;
-  - Additional information: the text below.
-- [ ] 8. Do the picture check on the page and send the form. **You see:** a page with a
-  submission number.
-
-```text
-False positive: Trojan:Win32/Bearfoos.A!ml on wincraft.exe 0.36.0.
-WinCraft is a free, open source (MIT) Windows tray app, built by GitHub Actions from the public source: https://github.com/OliverD25/wincraft
-The app uses a keyboard hook for its hotkeys, updates itself and starts at sign-in. It records no typing and sends no user data.
-The file is the public release v0.36.0: https://github.com/OliverD25/wincraft/releases/tag/v0.36.0
-SHA-256: 9bae566b6281a6d49f7abf80c785f88a85917dad90e013d63f0a2c03c1ba3d70
-Detected 2026-12-25 with security intelligence 1.467.162.0, engine 1.1.26110.10.
-```
-
-**Report:** tell this chat "127 done" and the submission number.
-
-**Done when:** WinCraft runs again, its sign-in task works, and the report is sent.
-
-<details><summary>Background</summary>
-
-- **Changed 2026-12-29:** the customer type is **Software developer**, as Microsoft's page for
-  developers says. The file is now the 0.36.0 that Defender removed: the installed one is newer
-  and would not match the text.
-- **Why:** Defender's machine-learning check took WinCraft 0.36.0 for malware
-  at 09:56, 45 minutes after new Defender signatures arrived (1.467.162.0).
-  Only you may restore it: it is a security setting.
-- **Agent can check:** the file's SHA-256, the Start menu shortcut, and the
-  sign-in task with its last run time.
 
 </details>
 

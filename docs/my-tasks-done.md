@@ -2,6 +2,7 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 127. Report the false alarm on WinCraft to Microsoft (added 2026-12-25, done 2026-12-29): sent, on the user's word; no submission number noted.
 - 135. Tell Defender to leave Fleet and WinCraft alone (added 2026-12-29, done 2026-12-29): both program folders are in Defender's exclusions, checked in its log (19:26).
 - 132. Update Fleet, then try the large button "All tasks" (added 2026-12-27, done 2026-12-27): works on Fleet 0.22.0: the button stays while a task scrolls, and the moved chat stands on its own.
 - 126. Do one task with the keyboard alone, and one with the mouse alone (added 2026-12-24, done 2026-12-27): works, all 10 steps ticked in Fleet; step 5, the key C, was not clear and was written again.
