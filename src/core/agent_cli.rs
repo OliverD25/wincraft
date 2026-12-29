@@ -336,6 +336,7 @@ fn door_or_describe(
             verdict: None,
             verdicts: Default::default(),
             chat_name: None,
+            session: agent_door::own_session(),
         })
     };
     let needs = |what: &str, example: &str| {

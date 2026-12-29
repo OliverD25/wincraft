@@ -8,9 +8,9 @@ use windows_sys::Win32::Foundation::LPARAM;
 use windows_sys::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer};
 
 use super::notice::{self, CLASS_NAME, TICK_MS};
-use super::{undo, Done};
+use super::{told, undo, Done};
 use crate::core::agent_audit::{self, Entry};
-use crate::core::agent_door::{Change, Request, Verify};
+use crate::core::agent_door::{session_id, Change, Request, Verify};
 use crate::core::host::{Host, AGENT_NOTICE_TIMER};
 use crate::core::notice::{click_point, Clock, Message, Notice};
 use crate::core::{clock, instance};
@@ -18,13 +18,15 @@ use crate::core::{clock, instance};
 impl Host {
     /// Writes the audit line, names it in the reply, and shows the notice.
     pub(super) fn after_agent_change(&mut self, request: &Request, done: Done, reply: &mut Value) {
+        // The text comes from outside: only an id of the right form counts.
+        let session = request.session.as_deref().and_then(session_id);
         let actor = if request.actor.is_empty() {
             "agent"
         } else {
             request.actor.as_str()
         };
         let id = self.audit(
-            actor,
+            (actor, session.as_deref()),
             "cli",
             &request.action,
             agent_audit::inputs(request),
@@ -36,9 +38,9 @@ impl Host {
         if self.agent_notice.waits.is_some() {
             self.agent_notice.batch.keep_open(now);
         }
-        self.agent_notice
-            .batch
-            .add(now, done.what, done.changes, done.undo);
+        let chat = session.and_then(|session| self.session_title(&session));
+        let item = told::item(&*self, done, chat);
+        self.agent_notice.batch.add(now, item);
         self.agent_notice.waits.get_or_insert(now);
         unsafe { SetTimer(self.hwnd, AGENT_NOTICE_TIMER, TICK_MS, None) };
         self.show_waiting_change(now);
@@ -60,7 +62,7 @@ impl Host {
     /// written.
     fn audit(
         &self,
-        actor: &str,
+        (actor, session): (&str, Option<&str>),
         door: &str,
         action: &str,
         inputs: Value,
@@ -77,6 +79,7 @@ impl Host {
             inputs,
             changes,
             verify,
+            session,
         });
         match agent_audit::append(&self.plugins.data, &line) {
             Ok(()) => Some(id),
@@ -138,7 +141,7 @@ impl Host {
         }
         log::info!("agent door: the user undid \"{text}\"");
         self.audit(
-            "user",
+            ("user", None),
             "ui",
             "undo",
             json!({ "notice": text }),

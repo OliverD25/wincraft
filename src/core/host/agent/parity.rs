@@ -135,6 +135,7 @@ fn ask(target: &mut Real, action: &str, name: &str, value: Option<Value>) -> Val
             verdict: None,
             verdicts: Default::default(),
             chat_name: None,
+            session: None,
         },
     )
     .reply

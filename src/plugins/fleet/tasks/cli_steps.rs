@@ -208,6 +208,7 @@ pub(super) fn audit(reply: &mut Value, action: &str, inputs: Value, actor: &str,
         inputs,
         changes: &changes,
         verify: serde_json::from_value(reply["verify"].clone()).ok(),
+        session: agent_door::own_session().as_deref(),
     });
     match agent_audit::append(&config::data_dir(), &line) {
         Ok(()) => reply["audit_id"] = json!(id),

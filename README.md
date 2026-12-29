@@ -507,7 +507,8 @@ The answer is JSON when the output goes to another program (or with
 `--json`), with exit code `0` done, `1` failed, `2` refused; every error has
 a hint. `--dry-run` shows the change and changes nothing. Every change is
 read back, written as one line to `%LOCALAPPDATA%\WinCraft\agent-audit.jsonl`,
-and shown in a WinCraft notice with **Undo**. High-risk commands (quit,
+and shown in a WinCraft notice that says the old and the new value, with
+**Undo**. High-risk commands (quit,
 closing or moving windows, deleting) are refused, and no Bitwarden secret
 goes through these commands. The `agent_door` value in `config.json`
 (`true` by default) switches all of it off, as does **Let agents change

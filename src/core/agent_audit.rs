@@ -57,6 +57,8 @@ pub struct Entry<'a> {
     pub inputs: Value,
     pub changes: &'a [Change],
     pub verify: Option<Verify>,
+    /// The session id of the chat that ran the command, when it said so.
+    pub session: Option<&'a str>,
 }
 
 /// One line of the log, as JSON.
@@ -74,7 +76,7 @@ pub fn line(entry: &Entry) -> Value {
             })
         })
         .collect();
-    json!({
+    let mut line = json!({
         "id": entry.id,
         "time": entry.time,
         "actor": entry.actor,
@@ -83,7 +85,11 @@ pub fn line(entry: &Entry) -> Value {
         "inputs": entry.inputs,
         "changes": changes,
         "verify": entry.verify,
-    })
+    });
+    if let Some(session) = entry.session {
+        line["session"] = json!(session);
+    }
+    line
 }
 
 /// Appends the line to the log in `data`.
@@ -111,6 +117,7 @@ mod tests {
             verdict: None,
             verdicts: Default::default(),
             chat_name: None,
+            session: None,
         }
     }
 
@@ -136,7 +143,9 @@ mod tests {
             inputs: inputs(&request("bitwarden.clear_seconds", "45")),
             changes: &changes,
             verify: Some(verify),
+            session: Some("0f3a5c1e-1b2d-4c3e-8f4a-5b6c7d8e9f00"),
         });
+        assert_eq!(line["session"], "0f3a5c1e-1b2d-4c3e-8f4a-5b6c7d8e9f00");
         for key in [
             "id", "time", "actor", "door", "action", "inputs", "changes", "verify",
         ] {
@@ -166,7 +175,9 @@ mod tests {
             inputs: inputs(&request("vault.master_password", "new-secret")),
             changes: &changes,
             verify: None,
+            session: None,
         });
+        assert!(line.get("session").is_none(), "no empty field");
         let text = line.to_string();
         assert!(!text.contains("secret\""), "{text}");
         assert!(

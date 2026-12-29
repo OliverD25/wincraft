@@ -76,6 +76,9 @@ pub struct Message {
     /// to `BODY_LINES`). The text may take two lines then.
     pub body: Option<String>,
     pub detail: Option<String>,
+    /// Small lines under the text, each over at most `LINE_ROWS` rows. The
+    /// text may take two lines then.
+    pub lines: Vec<String>,
     /// The button's label, such as "Undo"; None for a notice without one.
     pub button: Option<&'static str>,
     /// The key that does the same, drawn on the button, when the plugin
@@ -91,6 +94,7 @@ impl Message {
             text,
             body: None,
             detail: None,
+            lines: Vec::new(),
             button: None,
             button_key: None,
         }
@@ -123,6 +127,11 @@ impl Message {
 
     pub fn detail(mut self, line: String) -> Self {
         self.detail = Some(line);
+        self
+    }
+
+    pub fn lines(mut self, lines: Vec<String>) -> Self {
+        self.lines = lines;
         self
     }
 }
@@ -191,6 +200,10 @@ const GAP: f32 = 12.0;
 const BUTTON_H: f32 = 30.0;
 /// The most lines of a notice's body.
 const BODY_LINES: usize = 5;
+/// The most rows of one of a notice's lines.
+const LINE_ROWS: usize = 2;
+/// Between two of these lines, so a long one still reads as one.
+const LINE_GAP: f32 = 3.0;
 
 const SMALL: usize = 0;
 const SMALL_SEMI: usize = 1;
@@ -212,17 +225,34 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         - button_w.map_or(0.0, |width| width + px(GAP)))
     .max(px(40.0))
     .round() as i32;
-    let text = match message.body {
-        Some(_) => card::wrap(&fonts, &message.text, BODY, room, 2),
-        None => vec![fonts.fit(&message.text, BODY, room)],
+    let text = if message.body.is_some() || !message.lines.is_empty() {
+        card::wrap(&fonts, &message.text, BODY, room, 2)
+    } else {
+        vec![fonts.fit(&message.text, BODY, room)]
     };
     let body = message.body.as_ref().map_or_else(Vec::new, |body| {
         card::wrap(&fonts, body, SMALL, room, BODY_LINES)
     });
-    let small = body.len() + usize::from(message.detail.is_some());
+    let detail = message
+        .detail
+        .iter()
+        .map(|detail| fonts.fit(detail, SMALL, room));
+    // Each small row, and the room above it.
+    let mut rows: Vec<(String, f32)> = body.into_iter().chain(detail).map(|r| (r, 0.0)).collect();
+    for entry in &message.lines {
+        for (at, row) in card::wrap(&fonts, entry, SMALL, room, LINE_ROWS)
+            .into_iter()
+            .enumerate()
+        {
+            let above = if at == 0 { px(LINE_GAP) } else { 0.0 };
+            rows.push((row, above));
+        }
+    }
+    let small = rows.len();
     let text_h = line(SMALL_SEMI)
         + text.len() as f32 * line(BODY)
         + small as f32 * line(SMALL)
+        + rows.iter().map(|(_, above)| above).sum::<f32>()
         + if small > 0 { px(2.0) } else { 0.0 };
     let inner_h = text_h.max(px(ICON_TILE)).max(px(BUTTON_H));
     let panel_h = (inner_h + 2.0 * px(PAD_Y)).max(px(MIN_HEIGHT));
@@ -320,13 +350,10 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
         y += line(BODY);
     }
     y += px(2.0);
-    let detail = message
-        .detail
-        .iter()
-        .map(|detail| fonts.fit(detail, SMALL, room));
-    for detail in body.into_iter().chain(detail) {
+    for (row, above) in &rows {
+        y += above;
         runs.push(fonts.run(
-            &detail,
+            row,
             SMALL,
             tokens.text_secondary,
             left as i32,
@@ -512,6 +539,33 @@ mod tests {
         }
         let point = click_point((40 << 16) | 25);
         assert_eq!((point.x, point.y), (25, 40));
+    }
+
+    /// Five long lines at every scale: the window grows with them, and the
+    /// text and the button stay inside it.
+    #[test]
+    fn a_notice_with_lines_grows_and_keeps_every_row_inside() {
+        let line = "A setting with quite a long name of its own (Bitwarden): When Windows locks, now After a week";
+        let lines = vec![line.to_string(); 5];
+        for (theme, dark) in [(ThemeName::Classic, true), (ThemeName::Fluent, false)] {
+            let tokens = Tokens::of(theme, dark);
+            for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+                let text = "An agent changed 5 settings".to_string();
+                let plain = Message::new("WinCraft", Glyph::Settings, text).with_undo();
+                let long = plain.clone().lines(lines.clone());
+                let (small, _) = render(&plain, scale, &tokens);
+                let (tall, button) = render(&long, scale, &tokens);
+                assert_eq!(small.width, tall.width);
+                let rows = (tall.height - small.height) as f32 / scale;
+                assert!(
+                    rows > 5.0 * 2.0 * 12.0,
+                    "ten rows of 12 px: {rows} at {scale}"
+                );
+                let area = button.expect("a button");
+                assert!(area.y > 0.0 && area.bottom() < tall.height as f32);
+                assert!(area.right() <= tall.width as f32);
+            }
+        }
     }
 
     #[test]

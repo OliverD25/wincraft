@@ -1,6 +1,7 @@
 //! The door's settings: list, get and set, and how a typed value becomes
 //! the value the settings window would save.
 
+use super::told::shown;
 use super::*;
 use crate::core::app::app;
 use crate::core::registry;
@@ -231,12 +232,12 @@ pub(super) fn setting_set(target: &mut dyn Target, request: &Request) -> Outcome
         passed: same_value(&now, &wanted),
         checks: 1,
     };
-    let what = format!(
-        "set {}: {} to {}",
-        owner_name(target, name),
-        entry.label,
-        value_words(&wanted)
-    );
+    let label = app().list_words(&entry.label);
+    let thing = format!("{}: {label}", owner_name(target, name));
+    let what = match shown(&changes[0], &wanted) {
+        Some(value) => format!("set {thing} to {value}"),
+        None => format!("changed {thing}"),
+    };
     let mut outcome = finish(
         action,
         changes,

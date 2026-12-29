@@ -97,6 +97,13 @@ impl Host {
         reply
     }
 
+    /// The title of the chat with this session id, when the chat list read
+    /// it already; never a read of the files on the UI thread.
+    pub(super) fn session_title(&self, session: &str) -> Option<String> {
+        let chat = engine().chat_of(session)?;
+        Target::chat_title(self, chat.key())
+    }
+
     /// The key config.json keeps a command's shortcut under, by the name
     /// agents use. It is looked up at the moment of a change, so an Undo
     /// finds its command by name.
