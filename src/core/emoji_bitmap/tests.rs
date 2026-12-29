@@ -1,4 +1,21 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use super::*;
+
+static MADE: AtomicUsize = AtomicUsize::new(0);
+
+pub(super) fn note_made() {
+    MADE.fetch_add(1, Ordering::Relaxed);
+}
+
+#[test]
+fn every_thread_draws_with_the_same_factories() {
+    for emoji in ["\u{1f680}", "\u{1f980}", "\u{1f469}"] {
+        let drawn = std::thread::spawn(move || render(emoji, 24)).join();
+        assert_eq!(drawn.expect("no panic").is_ok(), font_installed());
+    }
+    assert_eq!(MADE.load(Ordering::Relaxed), 1);
+}
 
 /// Whether some pixel has a colour that is not grey: the emoji came out in
 /// colour, not as a one-colour glyph.

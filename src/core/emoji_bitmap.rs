@@ -15,7 +15,7 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use egui::{pos2, vec2, Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions};
 use windows_sys::core::{GUID, HRESULT};
@@ -154,7 +154,13 @@ struct Factories {
     dwrite: ComPtr,
 }
 
+// Any thread may use a single threaded Direct2D factory while no other does,
+// and `FACTORIES` lets in one at a time. DirectWrite's takes every thread.
+unsafe impl Send for Factories {}
+
 fn factories() -> Result<Factories, String> {
+    #[cfg(test)]
+    tests::note_made();
     type D2dCreate =
         unsafe extern "system" fn(u32, *const GUID, *const c_void, *mut *mut c_void) -> HRESULT;
     type DwriteCreate = unsafe extern "system" fn(u32, *const GUID, *mut *mut c_void) -> HRESULT;
@@ -163,7 +169,7 @@ fn factories() -> Result<Factories, String> {
     let dwrite_create: DwriteCreate =
         unsafe { std::mem::transmute(function("dwrite.dll", c"DWriteCreateFactory")?) };
     let mut raw = std::ptr::null_mut();
-    // 0: single threaded. The bitmaps are drawn on one thread only.
+    // 0: single threaded. `FACTORIES` lets in one thread at a time.
     ok(
         unsafe { d2d_create(0, &IID_ID2D1_FACTORY, std::ptr::null(), &mut raw) },
         "D2D1CreateFactory",
@@ -179,10 +185,10 @@ fn factories() -> Result<Factories, String> {
     Ok(Factories { d2d, dwrite })
 }
 
-thread_local! {
-    static FACTORIES: std::cell::RefCell<Option<Result<Factories, String>>> =
-        const { std::cell::RefCell::new(None) };
-}
+/// One pair for the whole process. A pair takes about 10 MB, and a pool
+/// thread with one of its own keeps it: the switcher's icons are drawn on
+/// whichever thread is free, and grew Fleet by 70 MB (measured 2026-12-29).
+static FACTORIES: Mutex<Option<Result<Factories, String>>> = Mutex::new(None);
 
 /// Draws `emoji` with Windows in full colour, about `pixels` tall, and cuts
 /// the bitmap to what it covers. Err says what failed.
@@ -190,13 +196,11 @@ pub fn render(emoji: &str, pixels: u32) -> Result<Bitmap, String> {
     if emoji.is_empty() || !(4..=512).contains(&pixels) {
         return Err(format!("nothing to draw at {pixels} px"));
     }
-    FACTORIES.with_borrow_mut(|cell| {
-        let factories = cell.get_or_insert_with(factories);
-        match factories {
-            Ok(factories) => draw(factories, emoji, pixels),
-            Err(why) => Err(why.clone()),
-        }
-    })
+    let mut kept = FACTORIES.lock().unwrap_or_else(PoisonError::into_inner);
+    match kept.get_or_insert_with(factories) {
+        Ok(factories) => draw(factories, emoji, pixels),
+        Err(why) => Err(why.clone()),
+    }
 }
 
 /// A GDI bitmap selected into its own memory DC, freed on drop.
@@ -462,7 +466,7 @@ pub fn cut(bgra: &[u8], side: usize) -> Option<Bitmap> {
 
 /// The textures drawn so far, by emoji and pixel size.
 #[derive(Clone, Default)]
-struct Cache(Arc<std::sync::Mutex<Textures>>);
+struct Cache(Arc<Mutex<Textures>>);
 
 /// None for an emoji Windows could not draw.
 type Textures = HashMap<(String, u32), Option<TextureHandle>>;
