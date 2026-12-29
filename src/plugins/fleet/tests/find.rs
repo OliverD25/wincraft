@@ -85,7 +85,7 @@ fn arrows_move_over_the_matches_enter_opens_and_esc_keeps_the_pick() {
     typed(&mut deck, "b1");
     assert_eq!(deck.state.find.text, "b1", "Ctrl+F selected the text");
     deck.requests();
-    deck.key(Key::Enter);
+    deck.key_with(Key::Enter, Modifiers::COMMAND);
     let sent = deck.requests();
     assert!(sent.iter().any(|r| matches!(
         r,

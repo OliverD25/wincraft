@@ -44,7 +44,7 @@ pub fn show(response: &Response, face: &Face, state: &mut DeckUi) -> Option<Act>
             (CLOSE_RIGHT, "", right, Act::CloseMany(slot, Many::Right)),
             (CLOSE_ALL, "", true, Act::CloseMany(slot, Many::All)),
             (KEEP, "T", keeps, Act::Keep(slot)),
-            (OPEN, "Enter", opens_app, Act::Open(slot)),
+            (OPEN, "Ctrl+Enter", opens_app, Act::Open(slot)),
             (REOPEN, REOPEN_KEYS, reopens, Act::Reopen),
         ];
         rows(ui, lines)

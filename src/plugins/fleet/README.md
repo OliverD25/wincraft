@@ -240,7 +240,14 @@ How WinCraft tells each status:
 - `F1` lists all these keys in the window. See "All keys".
 - `Left` folds the picked group (or the picked chat's forks), `Right`
   unfolds it.
-- `Enter` opens the picked chat, or folds the picked group. `Ctrl+Enter`
+- On a picked chat `Enter` moves the keyboard to the right part, which shows
+  the chat (a hidden right part shows first), and `Ctrl+Enter` opens the chat.
+  Where there is no right part for it (mini mode, or a server chat that has no
+  page), `Enter` opens it too. On a picked group `Enter` folds it.
+  The three keys work in the search and on **Waits for you** too, and with the
+  keyboard in the right part `Ctrl+Enter` and `Ctrl+Shift+Enter` act on the
+  chat shown there (not while you type in a box).
+- `Ctrl+Shift+Enter`
   (or **Show in the Claude app** in the menu, or the palette command
   "WinCraft Chats: Show the picked chat in the Claude app") makes the main
   Claude window show the chat, also when it has a window of its own. It works
@@ -279,7 +286,8 @@ How WinCraft tells each status:
   Settings → Hotkeys.
 - The arrow keys go on from the PC chats to each server and the server
   chats. `Enter` on a server opens its card on the **Servers** tab; on a
-  server chat, a terminal in its folder. `Ctrl+C` copies the name.
+  server chat, a terminal in its folder (`Ctrl+Enter` when the right part has
+  a page for the chat, and `Enter` goes there). `Ctrl+C` copies the name.
 - The palette command **WinCraft Chats: Open a terminal on a server** lists
   your servers ("WinCraft Chats: Open a terminal on home2"); `Enter` opens a
   terminal there, in the home folder.
@@ -749,7 +757,7 @@ When a chat gets **Asks you** or **Needs approval**, a card shows above
 the taskbar at the bottom right: "WinCraft Chats", the status mark,
 "{chat name} asks you" or "{chat name} needs your approval", the question
 or the command (two lines at most) and an amber **Open** button. A click
-on the card or on **Open** opens the chat as `Enter` on its row does: its
+on the card or on **Open** opens the chat as `Ctrl+Enter` on its row does: its
 own window, the main Claude window with that chat, or a terminal on its
 server. The × closes the card; the mark and the tray count stay.
 
@@ -995,8 +1003,8 @@ popup, and `scale::from_window` for a mouse place taken from `ui.input`.
 
 A window at least 800 px wide has two parts: the list at the left and the
 picked chat at the right. A click on a chat opens it and shows it at the
-right; `Ctrl`+click and the arrow keys only show it. `Enter` opens the picked
-chat. This is the same on every tab, at every width and in mini mode. If you
+right; `Ctrl`+click and the arrow keys only show it. `Ctrl+Enter` opens the
+picked chat. This is the same on every tab, at every width and in mini mode. If you
 prefer two clicks, set **Open a chat with** to **Double-click**: then one
 click only shows the chat, everywhere. `Ctrl+E` or the header button hides
 the right part, and the line between them can be dragged.
@@ -1157,7 +1165,7 @@ Claude app alone.
   it shows. `Ctrl+Shift+T` opens the last closed one again, up to 10.
 - Drag a tab to move it, or press `Ctrl+Shift+PgUp` or `Ctrl+Shift+PgDn`.
 - A right-click has all of it. The button at the end lists all tabs.
-- A click on a tab only shows its page. `Enter` opens the chat.
+- A click on a tab only shows its page. `Ctrl+Enter` opens the chat.
 
 Each tab keeps its page, its task and step and how far it was scrolled.
 At most 20 are open: one more closes the one you did not use for longest. The
@@ -1192,7 +1200,7 @@ between them, as behind `cc` in the palette.
 
 - `Enter` or a click shows the session at the right, in its tab or in the
   preview. The list marks its row, if it has one.
-- `Ctrl+Enter` opens the chat instead, as `Enter` does in the list.
+- `Ctrl+Enter` opens the chat instead, as it does in the list.
 - A middle click opens the session in a tab that stays.
 - `↑` `↓`, `PgUp` `PgDn`, `Home` and `End` move. `Esc`, `Ctrl+P` again or a
   click beside the box closes it, and the keyboard goes back to where it was.

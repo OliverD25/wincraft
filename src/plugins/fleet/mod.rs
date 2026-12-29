@@ -20,6 +20,7 @@ mod demo;
 mod drop;
 mod edges;
 mod edit;
+mod enter;
 mod fade;
 mod family;
 pub mod favorites;

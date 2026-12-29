@@ -65,7 +65,7 @@ fn all() -> Vec<SettingField> {
         SettingField {
             key: CLICKS_KEY,
             label: "Open a chat with",
-            help: "With One click, a click on a chat opens it, and Ctrl+click only picks it, so the right part shows it. With Double-click, one click only picks it. Enter always opens the picked chat.",
+            help: "With One click, a click on a chat opens it, and Ctrl+click only picks it, so the right part shows it. With Double-click, one click only picks it. Ctrl+Enter always opens the picked chat.",
             kind: FieldKind::Choice(&[parts::ONE_CLICK, parts::DOUBLE_CLICK]),
         },
         SettingField {

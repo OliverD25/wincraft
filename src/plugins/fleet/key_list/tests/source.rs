@@ -14,6 +14,16 @@ const PLACES: &[(&str, &[Place])] = &[
     ("answer/panel.rs", &[Place::Answer]),
     ("answer/tab.rs", &[Place::Answer]),
     ("chat_tabs/keys.rs", &[Place::OpenTabs]),
+    (
+        "enter.rs",
+        &[
+            Place::List,
+            Place::Search,
+            Place::StatsPage,
+            Place::SessionsPage,
+            Place::RoadmapPage,
+        ],
+    ),
     ("family/keys.rs", &[Place::SessionsPage]),
     ("find.rs", &[Place::Everywhere, Place::Search]),
     ("find/draw.rs", &[Place::Search]),

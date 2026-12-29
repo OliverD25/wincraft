@@ -1,10 +1,11 @@
 //! The keyboard in Fleet's list (design section 9). Up and Down pick a
 //! chat or a group, Home and End the first and the last, 0 to 9 the chat
 //! that holds that Quick access number (the one `` Win+` `` and the digit
-//! opens), Left and Right fold and unfold. Enter opens the chat
-//! (or folds the group, the cold chats or the "Add a chat…" line; Space
-//! does that too; on a chat under that line Enter keeps it instead),
-//! Ctrl+Enter shows the chat in the Claude app's main window, Alt+Up and
+//! opens), Left and Right fold and unfold. Enter goes to the chat in the
+//! right part, Ctrl+Enter opens the chat and Ctrl+Shift+Enter shows it in
+//! the Claude app's main window (`enter`). Enter folds a group, the cold
+//! chats or the "Add a chat…" line (Space does that too); on a chat under
+//! that line Enter keeps it instead. Alt+Up and
 //! Alt+Down move the picked chat or group (a favorite only inside
 //! Favorites),
 //! F2 renames the picked group, N opens the picked chat's note box, K
@@ -17,7 +18,7 @@
 //! (`parts`), Ctrl+L switches One line for each chat. The keys of the tabs are in `tab_keys`.
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
-//! Enter on one opens a terminal there. On the line of the sub-sessions that
+//! Enter on one opens a terminal there, unless the right part has its page. On the line of the sub-sessions that
 //! are not in Fleet, Enter and Space open and fold it, and on one of them
 //! Enter or K adds it (`family`).
 
@@ -31,6 +32,7 @@ use crate::core::ui_bridge::HostChannel;
 use super::chat_tabs;
 use super::drop::{self, kinds, Placed};
 use super::edit;
+use super::enter::{self, Enter};
 use super::family;
 use super::keep;
 use super::list::start_rename;
@@ -52,6 +54,7 @@ struct Pressed {
     up: bool,
     enter: bool,
     space: bool,
+    open: bool,
     show_in_app: bool,
     alt: bool,
     rename: bool,
@@ -283,12 +286,14 @@ pub fn menu_pressed(ui: &Ui, state: &mut DeckUi) -> bool {
 
 fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
     let menu = menu_pressed(ui, state);
+    let entered = enter::pressed(ui);
     ui.ctx().input(|i| Pressed {
         down: i.key_pressed(Key::ArrowDown),
         up: i.key_pressed(Key::ArrowUp),
-        enter: i.key_pressed(Key::Enter) && !i.modifiers.command,
+        enter: entered == Some(Enter::Part),
         space: i.key_pressed(Key::Space) && !i.modifiers.any(),
-        show_in_app: i.key_pressed(Key::Enter) && i.modifiers.command,
+        open: entered == Some(Enter::Open),
+        show_in_app: entered == Some(Enter::InApp),
         alt: i.modifiers.alt,
         rename: i.key_pressed(Key::F2),
         note: i.key_pressed(Key::N) && !i.modifiers.any(),
@@ -317,6 +322,7 @@ pub fn keys(
     state: &mut DeckUi,
     to_host: &HostChannel,
     menu_was_open: bool,
+    mini: bool,
 ) -> Asked {
     // A menu, a rename, a note box or a drag has the keys while it is on.
     let renamed = std::mem::take(&mut state.renamed);
@@ -384,9 +390,7 @@ pub fn keys(
         chat_tabs::stay_picked(state);
     }
     let Some(picked) = state.selected.clone().filter(|pick| picks.contains(pick)) else {
-        if pressed.enter {
-            chat_tabs::open_picked(state, to_host);
-        }
+        open_the_tab(ui, state, &pressed, to_host, mini);
         return asked;
     };
     if pressed.left || pressed.right {
@@ -399,10 +403,18 @@ pub fn keys(
     if let Some(target) = state.servers.target(&picked).cloned() {
         // Enter opens the server's card on the Servers tab, or a terminal
         // in a chat's folder; Ctrl+C copies the name.
-        if pressed.enter && picked == servers::server_pick(&target.server) {
-            servers::draw::open_card(state, &target.server);
-        } else if pressed.enter {
-            servers::open_terminal(&target.server, target.folder.as_deref());
+        if picked == servers::server_pick(&target.server) {
+            if pressed.enter {
+                servers::draw::open_card(state, &target.server);
+            }
+        } else if pressed.enter || pressed.open {
+            let part = pressed.enter
+                && matches!(&picked, Pick::Chat(id) if enter::has_part(ui, state, id, mini));
+            if part {
+                enter::to_part(ui, state);
+            } else {
+                servers::open_terminal(&target.server, target.folder.as_deref());
+            }
         }
         if pressed.copy {
             let _ = clipboard::put_text(state.window as HWND, &target.title);
@@ -455,17 +467,21 @@ pub fn keys(
             };
             if line.adding {
                 // A chat under "Add a chat…" is kept, never opened.
-                if pressed.enter || pressed.keep {
+                if pressed.enter || pressed.open || pressed.keep {
                     keep::set(&mut state.saved, &id, &line.chat.title, true);
                 }
                 return asked;
             }
-            if pressed.enter {
-                if line.stand_in {
+            // A control of an answer card with the keyboard has its own Enter.
+            let entered = pressed.enter && state.answer_focus.is_none();
+            if line.stand_in {
+                if entered || pressed.open {
                     edit::fold_chat(&mut state.saved, &id);
-                } else {
-                    keep::open(&line.chat, to_host);
                 }
+            } else if entered && enter::has_part(ui, state, &id, mini) {
+                enter::to_part(ui, state);
+            } else if entered || pressed.open {
+                keep::open(&line.chat, to_host);
             }
             if pressed.show_in_app && menu::can_show_in_app(line) {
                 open_app::show_in_app(&line.chat.id, &line.chat.title);
@@ -491,6 +507,30 @@ pub fn keys(
         }
     }
     asked
+}
+
+/// The picked line is not shown, but the right part shows it: the Enter keys
+/// are for that tab.
+fn open_the_tab(ui: &Ui, state: &mut DeckUi, pressed: &Pressed, to_host: &HostChannel, mini: bool) {
+    if !(pressed.enter || pressed.open || pressed.show_in_app) {
+        return;
+    }
+    let Some(of) = chat_tabs::picked_tab(state) else {
+        return;
+    };
+    let chat = match &of {
+        chat_tabs::Of::Chat(id) => Some(id.clone()),
+        chat_tabs::Of::Space(_) => None,
+    };
+    if pressed.show_in_app {
+        if let Some(id) = chat {
+            enter::show_in_app(state, &id);
+        }
+    } else if pressed.enter && chat.is_some_and(|id| enter::has_part(ui, state, &id, mini)) {
+        enter::to_part(ui, state);
+    } else {
+        chat_tabs::open_in_app(state, &of, to_host);
+    }
 }
 
 /// Left folds the picked group or chat's forks, Right unfolds them; a line

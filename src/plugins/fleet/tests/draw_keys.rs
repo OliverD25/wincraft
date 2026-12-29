@@ -140,7 +140,7 @@ fn enter_folds_a_group_brings_a_window_forward_and_f2_renames() {
     deck.key(Key::Enter);
     deck.state.selected = Some(Pick::Chat("b1".into()));
     deck.requests();
-    deck.key(Key::Enter);
+    deck.key_with(Key::Enter, Modifiers::COMMAND);
     let sent = deck.requests();
     assert!(sent.iter().any(|r| matches!(
         r,

@@ -359,6 +359,13 @@ pub(super) fn take_pick(ui: &Ui, state: &mut DeckUi) -> bool {
     false
 }
 
+/// The server and the title of the chat the page shows as running elsewhere.
+pub(super) fn away_shown(state: &DeckUi) -> Option<(String, String)> {
+    let id = state.page.chat.as_ref()?;
+    let (title, server) = away(state, id)?;
+    Some((server.to_string(), title.to_string()))
+}
+
 /// The name of a picked chat that runs on a server, and the server.
 pub(super) fn away<'a>(state: &'a DeckUi, id: &str) -> Option<(&'a str, &'a str)> {
     let away = state.page.away.as_ref().filter(|away| away.id == id)?;
