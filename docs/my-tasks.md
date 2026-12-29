@@ -13,7 +13,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
 | [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
 | [131](#t131) | Try the right-click on a file again (Part F, steps 12-16) | test | about 4 min |
-| [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
 ## Waiting
 
@@ -208,33 +207,6 @@ wrong.
 - **Changed 2026-12-29:** step 6 asked for one more **Update all**. You ran it yourself at 23:26 and it updated both apps in one step, so only the notice is left to confirm.
 - **Changed 2026-12-26:** step 5 was split in two, because WinCraft 0.37.0 came out.
 - **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
-
-</details>
-
-<a id="t130"></a>
-### 130. See the palette open on the main monitor (about 1 minute)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC has WinCraft 0.41.1, and an agent turned the switch on at 18:26.
-- **You do:** check one switch, then open the palette with the mouse on the other monitor.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-26 (PC)
-
-**Steps**
-
-- [ ] 1. Right-click WinCraft's icon in the tray (next to the clock), click **Settings…**, then **General**. Look at the row **Open on the main monitor**, under **Palette hotkey**.
-  **You see:** the switch is on. If it is off, click it.
-- [ ] 2. Move the mouse to the left monitor and press `Alt+Space`.
-  **You see:** the palette opens on the big monitor in the middle, not on the left one. Press `Esc`.
-
-**Report:** "130 done", or where the palette opened.
-
-**Done when:** the palette opens on the main monitor while the mouse is on the other one.
-
-<details><summary>Background</summary>
-
-- **Why:** you wanted WinCraft's windows on the main monitor. Until 0.37.0 they opened where the mouse was.
-- **Not changed:** a strip that you open from a taskbar button still opens at that button. Fleet has no such switch.
-- **An agent may turn the switch on** right after your update.
 
 </details>
 
