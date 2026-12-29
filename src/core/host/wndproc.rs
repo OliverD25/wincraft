@@ -138,6 +138,7 @@ pub(super) fn message_name(msg: u32, wparam: WPARAM) -> String {
             REOPEN_TIMER => "WM_TIMER (palette reopen)".to_string(),
             OTHER_TIMER => "WM_TIMER (the other app ended)".to_string(),
             KEYS_TIMER => "WM_TIMER (hotkeys again)".to_string(),
+            GONE_TIMER => "WM_TIMER (the other app's file is missing)".to_string(),
             ALL_TIMER => "WM_TIMER (update all)".to_string(),
             other => format!("WM_TIMER 0x{other:X}"),
         },
@@ -715,6 +716,14 @@ pub(super) fn dispatch(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> 
                     );
                 }
             });
+            0
+        }
+        PLUGIN_POST if wparam == old_copy::POST_ID => {
+            with_host_or_later(hwnd, msg, wparam, lparam, Host::old_copy_heard);
+            0
+        }
+        WM_TIMER if wparam == GONE_TIMER => {
+            with_host_or_later(hwnd, msg, wparam, lparam, Host::gone_timer);
             0
         }
         PLUGIN_POST => {

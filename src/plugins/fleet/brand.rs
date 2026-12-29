@@ -95,7 +95,8 @@ impl Brand {
         ICON + self.name.as_ref().map_or(0.0, |name| GAP + name.size().x)
     }
 
-    /// Paints it with its left end at `left`. The tooltip is the name.
+    /// Paints it with its left end at `left`. The tooltip is the name
+    /// and the version.
     pub fn show(self, ui: &Ui, painter: &Painter, left: Pos2) {
         let whole = Rect::from_min_size(left - vec2(0.0, ICON / 2.0), vec2(self.width(), ICON));
         let scale = ui.ctx().pixels_per_point();
@@ -113,8 +114,12 @@ impl Brand {
             painter.galley(at, name, Color32::PLACEHOLDER);
         }
         ui.interact(whole, ui.id().with("fleet-brand"), Sense::hover())
-            .tip(app().list_name);
+            .tip(tip());
     }
+}
+
+fn tip() -> String {
+    format!("{} {}", app().list_name, app().version)
 }
 
 #[cfg(test)]

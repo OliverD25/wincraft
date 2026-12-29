@@ -71,6 +71,7 @@ mod claude;
 mod detailed_log;
 mod list_off;
 mod marks;
+pub(crate) mod old_copy;
 mod own_tray;
 mod plugins;
 mod prepared;
@@ -203,6 +204,8 @@ const WM_APP_OTHER: u32 = WM_APP + 33;
 const OTHER_TIMER: usize = 0x5743_000C;
 /// Tries the hotkeys again that the other app still held.
 const KEYS_TIMER: usize = 0x5743_000D;
+/// The second look at a Fleet whose exe is missing (`old_copy`).
+const GONE_TIMER: usize = 0x5743_000F;
 /// The look at Fleet while "Update all" goes on.
 const ALL_TIMER: usize = 0x5743_000E;
 /// How long an opening strip waits for windows that are still being read
@@ -300,6 +303,8 @@ struct Host {
     watched: u32,
     /// How often hotkeys the other app held were tried again.
     keys_tries: u32,
+    /// The old Fleet and the removed one the user is told of.
+    old_copies: old_copy::OldCopies,
 }
 
 /// What became of a Win+number that WindowDeck's hook kept.
@@ -352,6 +357,8 @@ pub struct StartupFlags {
     /// `--restarted`: Windows started WinCraft again after an installer
     /// closed it.
     pub restarted: bool,
+    /// The newer version an old copy asked for did not start.
+    pub renew_failed: bool,
     /// The rest are for test instances only; `run` leaves them empty
     /// otherwise.
     pub scene: SceneFlags,
@@ -543,6 +550,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
         agent_notice: Default::default(),
         watched: 0,
         keys_tries: 0,
+        old_copies: Default::default(),
     };
     HOST_WINDOW.with(|cell| cell.set(hwnd));
     HOST_HWND.store(hwnd as isize, Ordering::Relaxed);
@@ -605,6 +613,7 @@ pub fn run(config: Config, plugins: Vec<Box<dyn WinCraftPlugin>>, flags: Startup
     step_back::look();
     crate::core::quick_pins::link::say_hello();
     with_host(|host| host.tell_of_the_move(had_the_list));
+    with_host(|host| host.tell_of_this_copy(flags.renew_failed));
 
     if flags.open_detector {
         open_shortcut_detector();
