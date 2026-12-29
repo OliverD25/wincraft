@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::core::agent_door::Change;
 use crate::core::app::{app, Name};
-use crate::core::notice::{Clock, Glyph, Message, Notice};
+use crate::core::notice::{Clock, Glyph, Line, Message, Notice};
 
 use super::told::{chat_words, same, Item, Told};
 use super::Undo;
@@ -81,13 +81,13 @@ impl Thing {
             && (mine.entity != "pin" || mine.to == new.from)
     }
 
-    fn line(&self) -> String {
+    fn line(&self) -> Line {
         if !self.told.act {
             return self.told.line();
         }
         let mut letters = self.told.name.chars();
         let first = letters.next().map(|c| c.to_uppercase().to_string());
-        format!("{}{}", first.unwrap_or_default(), letters.as_str())
+        Line::from(format!("{}{}", first.unwrap_or_default(), letters.as_str()))
     }
 }
 
@@ -189,7 +189,7 @@ impl Batch {
     }
 
     /// The title and a line per change, in the words of the notice.
-    pub fn words(&self) -> (String, Vec<String>) {
+    pub fn words(&self) -> (String, Vec<Line>) {
         let things = self.things();
         let differ: Vec<&Thing> = things.iter().filter(|thing| !thing.is_back()).collect();
         let who = self.who();
@@ -198,7 +198,10 @@ impl Batch {
         }
         if differ.is_empty() {
             let nothing = "Nothing is different now.".to_string();
-            return (format!("{who} {}.", put_back(&things)), vec![nothing]);
+            return (
+                format!("{who} {}.", put_back(&things)),
+                vec![Line::from(nothing)],
+            );
         }
         if let [only] = differ.as_slice() {
             let last = only.items.last().map(|at| &self.items[*at]);
@@ -275,9 +278,9 @@ fn counted(things: &[&Thing]) -> String {
 fn put_back(things: &[Thing]) -> String {
     match things {
         [one] => match &one.told.change.from {
-            Value::Bool(true) => format!("switched {} off and on again", one.told.name),
-            Value::Bool(false) => format!("switched {} on and off again", one.told.name),
-            _ => format!("changed {} and put it back", one.told.name),
+            Value::Bool(true) => format!("switched {} off and on again", one.told.full_name()),
+            Value::Bool(false) => format!("switched {} on and off again", one.told.full_name()),
+            _ => format!("changed {} and put it back", one.told.full_name()),
         },
         many => {
             let all: Vec<&Thing> = many.iter().collect();
@@ -287,8 +290,8 @@ fn put_back(things: &[Thing]) -> String {
 }
 
 /// A line per thing, the same line once, and "and 3 more" after the most.
-fn listed(things: &[&Thing]) -> Vec<String> {
-    let mut lines: Vec<(String, usize)> = Vec::new();
+fn listed(things: &[&Thing]) -> Vec<Line> {
+    let mut lines: Vec<(Line, usize)> = Vec::new();
     for thing in things {
         let line = thing.line();
         match lines.iter_mut().find(|(known, _)| *known == line) {
@@ -297,16 +300,18 @@ fn listed(things: &[&Thing]) -> Vec<String> {
         }
     }
     let more = lines.len().saturating_sub(MOST_LINES);
-    let mut lines: Vec<String> = lines
+    let mut lines: Vec<Line> = lines
         .into_iter()
         .take(MOST_LINES)
-        .map(|(line, times)| match times {
-            1 => line,
-            _ => format!("{line}, {times} times"),
+        .map(|(mut line, times)| {
+            if times > 1 {
+                line.rest += &format!(", {times} times");
+            }
+            line
         })
         .collect();
     if more > 0 {
-        lines.push(format!("and {more} more"));
+        lines.push(Line::from(format!("and {more} more")));
     }
     lines
 }

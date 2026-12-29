@@ -34,9 +34,10 @@ fn switch(from: bool) -> Item {
     );
     let word = if from { "off" } else { "on" };
     Item {
-        what: format!("set WinCraft: Start with Windows to {word}"),
+        what: format!("set Start with Windows to {word}"),
         told: vec![Told {
             change: change.clone(),
+            lead: String::new(),
             name: "Start with Windows".to_string(),
             act: false,
             vague: false,
@@ -72,11 +73,8 @@ fn one_change_says_the_old_value_too() {
     batch.add(1_000, switch(true));
     let message = batch.message();
     assert_eq!(message.app, "WinCraft");
-    assert_eq!(
-        message.text,
-        "An agent set WinCraft: Start with Windows to off"
-    );
-    assert_eq!(message.lines, ["Start with Windows: on, now off"]);
+    assert_eq!(message.text, "An agent set Start with Windows to off");
+    assert_eq!(message.lines, ["Start with Windows: on \u{2192} off"]);
     assert_eq!(message.button, Some("Undo"));
     let mut target = fake();
     let mut batch = Batch::default();
@@ -103,8 +101,8 @@ fn several_changes_have_a_line_each() {
     assert_eq!(
         message.lines,
         [
-            "Lock the vault (Bitwarden): After a day, now After a week",
-            "Clear the clipboard after (seconds) (Bitwarden): 30, now 45",
+            "Bitwarden: Lock the vault: After a day \u{2192} After a week",
+            "Bitwarden: Clear the clipboard after (seconds): 30 \u{2192} 45",
         ]
     );
     act(&mut batch, &mut target, "plugin.off", "bitwarden", None);
@@ -162,7 +160,7 @@ fn the_same_thing_changed_twice_is_one_line_from_first_to_last() {
     );
     assert_eq!(
         lines,
-        ["Clear the clipboard after (seconds) (Bitwarden): 30, now 60"]
+        ["Bitwarden: Clear the clipboard after (seconds): 30 \u{2192} 60"]
     );
     let (undos, _, _) = batch.take_undo();
     undos.iter().for_each(|step| undo(&mut target, step));
@@ -194,7 +192,7 @@ fn a_switch_that_came_back_says_that_nothing_is_different() {
     set(&mut batch, &mut target, LOCK, "day");
     assert_eq!(
         batch.text(),
-        "An agent changed Lock the vault (Bitwarden) and put it back."
+        "An agent changed Bitwarden: Lock the vault and put it back."
     );
     set(&mut batch, &mut target, SECONDS, "45");
     set(&mut batch, &mut target, SECONDS, "30");
@@ -245,7 +243,7 @@ fn undo_keeps_a_step_that_a_kept_one_builds_on() {
     .into();
     act(&mut batch, &mut target, "setting.reset", "bitwarden", None);
     let (_, lines) = batch.words();
-    assert_eq!(lines, ["Other settings of Bitwarden: changed"]);
+    assert_eq!(lines, ["Bitwarden: Other settings: changed"]);
     let (undos, _, _) = batch.take_undo();
     assert_eq!(undos.len(), 2);
     assert!(matches!(undos[0], Undo::Page { .. }), "the newest first");
@@ -275,7 +273,7 @@ fn hotkeys_that_swapped_go_back_newest_first() {
     assert_eq!(title, "An agent changed 2 hotkeys");
     assert_eq!(
         lines[0],
-        "Bitwarden: Search hotkey: Win+Alt+Q, now Win+Alt+Z"
+        "Bitwarden: Search hotkey: Win+Alt+Q \u{2192} Win+Alt+Z"
     );
     let (undos, _, _) = batch.take_undo();
     assert!(matches!(&undos[0], Undo::Hotkey { action, .. } if action == "palette"));
@@ -313,8 +311,8 @@ fn a_bookmark_that_was_renamed_is_still_the_same_one() {
     assert_eq!(
         batch.words().1,
         [
-            "Bookmark notes: none, now D:\\Old",
-            "Bookmark phrase: notes, now my notes",
+            "Bookmark notes: none \u{2192} D:\\Old",
+            "Bookmark phrase: notes \u{2192} my notes",
         ]
     );
 }
@@ -325,6 +323,7 @@ fn pin(name: &str, from: Value, to: Value) -> Item {
         what: format!("put {name} at a place"),
         told: vec![Told {
             change: change.clone(),
+            lead: String::new(),
             name: name.to_string(),
             act: false,
             vague: false,
@@ -345,15 +344,15 @@ fn two_pins_of_the_same_name_stay_two() {
     assert_eq!(
         lines,
         [
-            "Notepad: Quick access 1, now Quick access 3",
-            "Notepad: not pinned, now Quick access C",
+            "Notepad: Quick access 1 \u{2192} Quick access 3",
+            "Notepad: not pinned \u{2192} Quick access C",
         ]
     );
     assert!(!batch.can_undo(), "QuickJump's own notice has the Undo");
     let mut batch = Batch::default();
     batch.add(1_000, pin("Notepad", json!("1"), json!("3")));
     batch.add(1_000, pin("Notepad", json!("3"), json!("C")));
-    let line = "Notepad: Quick access 1, now Quick access C";
+    let line = "Notepad: Quick access 1 \u{2192} Quick access C";
     assert_eq!(batch.words().1, [line]);
 }
 
@@ -365,10 +364,7 @@ fn a_later_change_starts_afresh_unless_the_notice_still_waits() {
     batch.add(9_000, switch(false));
     assert!(batch.text().contains("off and on again"));
     batch.add(18_000, switch(true));
-    assert_eq!(
-        batch.text(),
-        "An agent set WinCraft: Start with Windows to off"
-    );
+    assert_eq!(batch.text(), "An agent set Start with Windows to off");
 }
 
 #[test]
@@ -381,7 +377,7 @@ fn a_known_chat_is_named_and_two_chats_are_an_agent() {
     batch.add(1_000, from(Some("Fix the tests"), true));
     assert_eq!(
         batch.text(),
-        "The chat \"Fix the tests\" set WinCraft: Start with Windows to off"
+        "The chat \"Fix the tests\" set Start with Windows to off"
     );
     batch.add(1_000, from(Some("Another one"), false));
     assert!(batch.text().starts_with("An agent switched"));
@@ -436,10 +432,17 @@ fn agent_notice_pictures() {
             ..switch(true)
         },
     );
+    let mut long = Batch::default();
+    let mut item = switch(true);
+    item.told[0].lead = "Bitwarden: ".to_string();
+    item.told[0].name = "A setting with a very long name that goes on ".repeat(4);
+    long.add(1_000, item);
+    set(&mut long, &mut fake(), LOCK, "week");
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots/page");
     for (name, batch, scale, theme, dark) in [
         ("two-light", &two, 1.5, ThemeName::Fluent, false),
         ("two-dark", &two, 1.5, ThemeName::Fluent, true),
+        ("long-name-dark", &long, 1.5, ThemeName::Fluent, true),
         ("many-dark", &many, 2.0, ThemeName::Classic, true),
         ("one-light", &one, 1.0, ThemeName::Fluent, false),
         ("back-light", &back, 1.75, ThemeName::Classic, false),

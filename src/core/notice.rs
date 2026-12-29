@@ -66,6 +66,38 @@ pub enum Glyph {
     Warning,
 }
 
+/// A small line of a notice. When it is too long, its name is cut and the
+/// rest stays whole.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Line {
+    /// Whose it is, such as "Bitwarden: ".
+    pub lead: String,
+    pub name: String,
+    /// ": on → off".
+    pub rest: String,
+}
+
+impl From<String> for Line {
+    fn from(name: String) -> Self {
+        Self {
+            name,
+            ..Self::default()
+        }
+    }
+}
+
+impl std::fmt::Display for Line {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}{}", self.lead, self.name, self.rest)
+    }
+}
+
+impl PartialEq<&str> for Line {
+    fn eq(&self, text: &&str) -> bool {
+        self.to_string() == **text
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Message {
     /// The plugin's name, on the first line, so the user knows who talks.
@@ -78,7 +110,7 @@ pub struct Message {
     pub detail: Option<String>,
     /// Small lines under the text, each over at most `LINE_ROWS` rows. The
     /// text may take two lines then.
-    pub lines: Vec<String>,
+    pub lines: Vec<Line>,
     /// The button's label, such as "Undo"; None for a notice without one.
     pub button: Option<&'static str>,
     /// The key that does the same, drawn on the button, when the plugin
@@ -130,7 +162,7 @@ impl Message {
         self
     }
 
-    pub fn lines(mut self, lines: Vec<String>) -> Self {
+    pub fn lines(mut self, lines: Vec<Line>) -> Self {
         self.lines = lines;
         self
     }
@@ -240,10 +272,7 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
     // Each small row, and the room above it.
     let mut rows: Vec<(String, f32)> = body.into_iter().chain(detail).map(|r| (r, 0.0)).collect();
     for entry in &message.lines {
-        for (at, row) in card::wrap(&fonts, entry, SMALL, room, LINE_ROWS)
-            .into_iter()
-            .enumerate()
-        {
+        for (at, row) in line_rows(&fonts, entry, room).into_iter().enumerate() {
             let above = if at == 0 { px(LINE_GAP) } else { 0.0 };
             rows.push((row, above));
         }
@@ -363,6 +392,29 @@ pub fn render(message: &Message, scale: f32, tokens: &Tokens) -> (Canvas, Option
     }
     canvas.text(&runs, &fonts.list, 1.0);
     (canvas, button)
+}
+
+/// The rows of a line. One that needs more than `LINE_ROWS` loses the end
+/// of its name.
+fn line_rows(fonts: &Fonts, line: &Line, room: i32) -> Vec<String> {
+    let rows = |text: &str| card::wrap(fonts, text, SMALL, room, LINE_ROWS);
+    let whole = |rows: &[String], text: &str| {
+        let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        rows.join(" ") == words
+    };
+    let text = line.to_string();
+    let full = rows(&text);
+    if whole(&full, &text) || line.rest.is_empty() {
+        return full;
+    }
+    let letters: Vec<char> = line.name.chars().collect();
+    let cut = |kept: usize| {
+        let name: String = letters[..kept].iter().collect();
+        let text = format!("{}{}\u{2026}{}", line.lead, name.trim_end(), line.rest);
+        let rows = rows(&text);
+        whole(&rows, &text).then_some(rows)
+    };
+    (1..letters.len()).rev().find_map(cut).unwrap_or(full)
 }
 
 /// The width of a button that says `caption`, with `key` drawn on it.
@@ -545,8 +597,8 @@ mod tests {
     /// text and the button stay inside it.
     #[test]
     fn a_notice_with_lines_grows_and_keeps_every_row_inside() {
-        let line = "A setting with quite a long name of its own (Bitwarden): When Windows locks, now After a week";
-        let lines = vec![line.to_string(); 5];
+        let line = "A setting with quite a long name of its own that goes on: When Windows locks \u{2192} After a week";
+        let lines = vec![Line::from(line.to_string()); 5];
         for (theme, dark) in [(ThemeName::Classic, true), (ThemeName::Fluent, false)] {
             let tokens = Tokens::of(theme, dark);
             for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
@@ -566,6 +618,25 @@ mod tests {
                 assert!(area.right() <= tall.width as f32);
             }
         }
+    }
+
+    #[test]
+    fn a_line_that_is_too_long_loses_the_end_of_its_name_only() {
+        let fonts = Fonts::new(&[(Weight::Regular, 12)]);
+        let mut line = Line {
+            lead: "Bitwarden: ".to_string(),
+            name: "Lock the vault".to_string(),
+            rest: ": When Windows locks \u{2192} After a week".to_string(),
+        };
+        let room = 360;
+        assert_eq!(line_rows(&fonts, &line, room).join(" "), line.to_string());
+        line.name = "A name that goes on and on ".repeat(8);
+        let rows = line_rows(&fonts, &line, room);
+        assert_eq!(rows.len(), LINE_ROWS);
+        let text = rows.join(" ");
+        assert!(text.starts_with("Bitwarden: A name that"), "{text}");
+        assert!(text.ends_with(&format!("\u{2026}{}", line.rest)), "{text}");
+        assert!(rows.iter().all(|row| fonts.measure(row, SMALL).0 <= room));
     }
 
     #[test]

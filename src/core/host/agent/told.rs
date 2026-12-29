@@ -5,6 +5,7 @@
 use super::settings::{same_value, value_words};
 use super::*;
 use crate::core::agent_audit::is_secret_name;
+use crate::core::notice::Line;
 use crate::core::shortcuts::same_text;
 
 /// A value longer than this is cut.
@@ -16,7 +17,9 @@ const MOST_NAME_CHARS: usize = 24;
 #[derive(Clone, Debug, PartialEq)]
 pub(in crate::core::host) struct Told {
     pub change: Change,
-    /// The thing's name; for something done, what was done: "ran Lock".
+    /// "Bitwarden: ", or empty for the app's own.
+    pub lead: String,
+    /// The thing's name after `lead`; for something done, what was done: "ran Lock".
     pub name: String,
     /// It ran, pressed, saved or removed something, and has no old value.
     pub act: bool,
@@ -43,6 +46,7 @@ pub(in crate::core::host) fn item(target: &dyn Target, done: Done, chat: Option<
         let change = done.changes.first().cloned();
         vec![Told {
             change: change.unwrap_or_else(|| Change::new("command", "", "", json!(0), json!(1))),
+            lead: String::new(),
             name: done.what.clone(),
             act,
             vague: false,
@@ -50,16 +54,19 @@ pub(in crate::core::host) fn item(target: &dyn Target, done: Done, chat: Option<
     } else {
         let named = |change: &Change| {
             let known = match done.thing.clone() {
-                Some(thing) => Some(thing),
+                Some(thing) => Some((String::new(), thing)),
                 None => name(target, change),
             };
+            let vague = known.is_none();
+            let (lead, name) = known.unwrap_or_else(|| {
+                let name = format!("Other {}s", change.entity);
+                (lead(target, &change.id), name)
+            });
             Told {
                 change: public(target, change),
-                vague: known.is_none(),
-                name: known.unwrap_or_else(|| {
-                    let owner = settings::owner_name(target, &change.id);
-                    format!("Other {}s of {owner}", change.entity)
-                }),
+                lead,
+                name,
+                vague,
                 act,
             }
         };
@@ -92,36 +99,48 @@ fn public(target: &dyn Target, change: &Change) -> Change {
     change
 }
 
-/// None for a setting or hotkey that no page shows.
-fn name(target: &dyn Target, change: &Change) -> Option<String> {
-    let id = change.id.as_str();
-    match change.entity.as_str() {
-        "setting" => setting_name(target, id),
-        "hotkey" => hotkey_name(target, id),
-        "plugin" => {
-            let mut plugins = target.plugins().into_iter();
-            Some(plugins.find(|plugin| plugin.id == id)?.name)
-        }
-        "bookmark" if change.field == "phrase" => Some("Bookmark phrase".to_string()),
-        "bookmark" => Some(format!("Bookmark {}", cut(id, MOST_CHARS))),
-        _ => Some(cut(id, MOST_CHARS)),
+/// "Bitwarden: " for a thing of that plugin; empty for the app's own, and
+/// in an app that is one tool.
+fn lead(target: &dyn Target, id: &str) -> String {
+    let owner = settings::owner_name(target, id);
+    if owner == app().name || app().only_plugin().is_some() {
+        String::new()
+    } else {
+        format!("{owner}: ")
     }
 }
 
-/// "Lock the vault (Bitwarden)", and only the label for the app's own.
-fn setting_name(target: &dyn Target, id: &str) -> Option<String> {
-    let mut all = target.settings().into_iter();
-    let entry = all.find(|entry| entry.full_name == id)?;
-    let label = app().list_words(&entry.label);
-    let owner = settings::owner_name(target, id);
-    Some(if owner == app().name || app().only_plugin().is_some() {
-        label
-    } else {
-        format!("{label} ({owner})")
-    })
+/// The plugin before the name, and the name. None for a setting or hotkey
+/// that no page shows.
+fn name(target: &dyn Target, change: &Change) -> Option<(String, String)> {
+    let id = change.id.as_str();
+    let name = match change.entity.as_str() {
+        "setting" => return Some((lead(target, id), setting_label(target, id)?)),
+        "hotkey" => return hotkey_name(target, id),
+        "plugin" => {
+            let mut plugins = target.plugins().into_iter();
+            plugins.find(|plugin| plugin.id == id)?.name
+        }
+        "bookmark" if change.field == "phrase" => "Bookmark phrase".to_string(),
+        "bookmark" => format!("Bookmark {}", cut(id, MOST_CHARS)),
+        _ => cut(id, MOST_CHARS),
+    };
+    Some((String::new(), name))
 }
 
-fn hotkey_name(target: &dyn Target, id: &str) -> Option<String> {
+fn setting_label(target: &dyn Target, id: &str) -> Option<String> {
+    let mut all = target.settings().into_iter();
+    let entry = all.find(|entry| entry.full_name == id)?;
+    Some(app().list_words(&entry.label))
+}
+
+/// "Bitwarden: Lock the vault", and only the label for the app's own.
+pub(super) fn setting_name(target: &dyn Target, entry: &SettingEntry) -> String {
+    let label = app().list_words(&entry.label);
+    format!("{}{label}", lead(target, &entry.full_name))
+}
+
+fn hotkey_name(target: &dyn Target, id: &str) -> Option<(String, String)> {
     let public = target.hotkey_name(id);
     let (plugin, action) = public.split_once('.')?;
     let row = target
@@ -132,7 +151,13 @@ fn hotkey_name(target: &dyn Target, id: &str) -> Option<String> {
             let mut rows = target.hotkeys(plugin)?.into_iter();
             rows.find(|row| row.action == action)
         })?;
-    Some(format!("{} hotkey", row.label))
+    // A palette command's label begins with its plugin already.
+    let lead = lead(target, id);
+    let (lead, label) = match row.label.strip_prefix(&lead) {
+        Some(label) => (lead, label),
+        None => (String::new(), row.label.as_str()),
+    };
+    Some((lead, format!("{label} hotkey")))
 }
 
 /// A chat's name as the notice says it.
@@ -183,18 +208,30 @@ pub(super) fn same(entity: &str, a: &Value, b: &Value) -> bool {
 }
 
 impl Told {
-    /// "Start with Windows: on, now off"; only the new value when the old
+    pub(super) fn full_name(&self) -> String {
+        format!("{}{}", self.lead, self.name)
+    }
+
+    /// "Start with Windows: on → off"; only the new value when the old
     /// one is long or not shown.
-    pub(super) fn line(&self) -> String {
-        let (name, change) = (&self.name, &self.change);
+    pub(super) fn line(&self) -> Line {
+        Line {
+            lead: self.lead.clone(),
+            name: self.name.clone(),
+            rest: format!(": {}", self.values()),
+        }
+    }
+
+    fn values(&self) -> String {
+        let change = &self.change;
         if self.vague {
-            return format!("{name}: changed");
+            return "changed".to_string();
         }
         let (from, to) = (shown(change, &change.from), shown(change, &change.to));
         match (from.filter(|from| is_whole(from)), to) {
-            (Some(from), Some(to)) => format!("{name}: {from}, now {to}"),
-            (None, Some(to)) => format!("{name}: now {to}"),
-            (_, None) => format!("{name}: changed"),
+            (Some(from), Some(to)) => format!("{from} \u{2192} {to}"),
+            (None, Some(to)) => format!("now {to}"),
+            (_, None) => "changed".to_string(),
         }
     }
 
