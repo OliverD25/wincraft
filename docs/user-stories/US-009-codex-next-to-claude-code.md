@@ -23,3 +23,4 @@ Source: proposed by Claude from roadmap stage D3 'Terminal sessions and Codex', 
 
 - 2026-12-22 — created as draft from the features built — approved by user: no
 - 2026-12-22 — approved by the user by a click in chat (task 110) — Status: active
+- 2026-12-30 — the Enter criterion now says Ctrl+Enter: Enter goes to the right part for every agent — approved by the user by a click in chat
