@@ -122,6 +122,8 @@ mod tests;
 crate::core::agent_coverage::enums::covered! {
     covered_click: Click {
         Click::Read => to::no(to::LOOKS),
-        Click::WinCraft | Click::Fleet | Click::Both => to::row("commands.run"),
+        Click::WinCraft => to::At::Commands(&["wincraft.update"]),
+        Click::Fleet => to::At::Commands(&["wincraft.update-fleet"]),
+        Click::Both => to::At::Commands(&["wincraft.update-all"]),
     }
 }

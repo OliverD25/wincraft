@@ -544,9 +544,12 @@ mod tests {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_click: Click {
-        Click::OnlyOpen | Click::RightPart | Click::OneLine => to::row("settings.change"),
-        Click::Pin | Click::Mini => to::row("commands.run"),
         Click::Minimize | Click::Maximize | Click::Close => to::no(to::LOOKS),
-        Click::Update => to::row("commands.run"),
+        Click::OnlyOpen => to::At::Settings(&["fleet.only_open_windows"]),
+        Click::RightPart => to::At::Settings(&["fleet.right_part"]),
+        Click::OneLine => to::At::Settings(&["fleet.one_line"]),
+        Click::Pin => to::At::Commands(&["fleet.stay-on-top"]),
+        Click::Mini => to::row("chats.mini-mode"),
+        Click::Update => to::At::Commands(&["wincraft.update"]),
     }
 }

@@ -214,6 +214,10 @@ from a list (`list: true`), a `High` one, and a button whose key or label
 says reset, clear, delete, forget or connect are refused to agents on
 purpose; the test accepts exactly those refusals.
 
+`hotkey set` changes the keys of a hotkey action, but no agent can press it.
+What the hotkey does needs a palette command too, and so does a tray item: name
+that command in `src/core/agent_coverage/keys.rs`, or a test fails.
+
 An action that only a screen has (a menu row, a button, a drag) needs its own
 command. `cargo test agent_coverage` names each action and each label of
 `docs/ui-map.md` that has none: build the command and give it a row in

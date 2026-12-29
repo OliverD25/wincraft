@@ -21,8 +21,8 @@ MCP: no MCP server yet (stage A2).
 | Agents | See which actions have a command | `agents.coverage` | A terminal | both | `coverage` |
 | Agents | Let agents change WinCraft, or stop them | `agents.switch` | Settings, General | both | closed: only the user opens or closes the agents' door |
 | Agents | Connect Claude Code or Codex, or disconnect it | `agents.connect` | The chat list's settings page | both | closed: only the user connects an agent's tool; waits for stage A4 |
-| Commands | See the commands, their risk and whether they can run now | `commands.list` | Hotkeys, the tray menu and the command lists | both | `cmd list` |
-| Commands | Run a command | `commands.run` | Hotkeys, the tray menu and the command lists | both | `cmd run`, every one |
+| Commands | See the commands, their risk and whether they can run now | `commands.list` | The command lists, a click on a command | both | `cmd list` |
+| Commands | Run a command | `commands.run` | The command lists, a click on a command | both | `cmd run`, every one |
 | Commands | Run a command that quits, deletes, installs or moves a window | `commands.high-risk` | The same places, often with a second Enter | both | closed: high risk: waits for the owner queue of stage A4 |
 | Commands | Pick the sound device | `commands.audio-output` | Palette, Audio: Switch Output Device | WinCraft | **missing** |
 | Commands | Keep the PC awake for a picked time | `commands.keep-awake-for` | Palette, Display: Keep Awake for | WinCraft | **missing** |
@@ -66,10 +66,15 @@ MCP: no MCP server yet (stage A2).
 | Windows | Close a window | `windows.close` | Palette, Close window; the strip; Quick access | WinCraft | **missing** |
 | Windows | Move a window to another monitor | `windows.monitor` | Palette, Move to next monitor; the strip | WinCraft | **missing** |
 | Windows | Move a window to another desktop, or show it on all | `windows.desktop` | The strip, the menu of a card | WinCraft | **missing** |
-| Windows | Change the order of an app's windows in the taskbar | `windows.order` | The strip, drag a card | WinCraft | **missing** |
+| Windows | Change the order of an app's windows in the taskbar | `windows.order` | The strip, drag a card; two hotkeys | WinCraft | **missing** |
 | Windows | Give a window a name, or take it away | `windows.rename` | The strip, Rename; palette, Rename the active window | WinCraft | **missing** |
 | Windows | Open a new window of an app | `windows.new` | The strip | WinCraft | **missing** |
 | Windows | Group windows: make, rename, add to, take out, ungroup | `windows.groups` | The strip, the menu of a card or a stack | WinCraft | **missing** |
+| Monitors | Cover a monitor with black, or uncover it | `monitors.cover` | The hotkeys Cover the monitor | WinCraft | **missing** |
+| Monitors | Turn a monitor off | `monitors.turn-off` | The hotkeys Turn the monitor off | WinCraft | **missing** |
+| Monitors | Wake all monitors | `monitors.wake` | The tray menu and a hotkey, Wake all monitors | WinCraft | **missing** |
+| Saved layout | Save the layout now | `layout.save` | Settings, Layout, Save now; a hotkey | WinCraft | **missing** |
+| Saved layout | Put all windows back as they were saved | `layout.restore` | Settings, Layout, Restore now; the tray menu; a hotkey | WinCraft | closed: moves the user's windows: waits for the owner queue of stage A4 |
 | Saved layout | Read the saved layout and its recent activity | `layout.read` | Settings, Layout | WinCraft | **missing** |
 | Saved layout | Forget a saved window | `layout.forget` | Settings, Layout, Forget | WinCraft | **missing** |
 | Saved layout | Save another desktop for a window | `layout.desktop` | Settings, Layout, a window's desktop | WinCraft | **missing** |
@@ -78,6 +83,7 @@ MCP: no MCP server yet (stage A2).
 | Quick access | Put a chat, a window or a pin at a number or a letter | `pins.put` | Quick access; the menu of a chat | both | `pins put` |
 | Quick access | Take a pin away | `pins.remove` | Quick access, Unpin; the menu of a chat | both | `pins remove` |
 | Quick access | Jump to a pin | `pins.jump` | Quick access, its number or letter | WinCraft | **missing** |
+| Quick access | Give the place and label of a pin to another window | `pins.replace` | Quick access, Re-pin the window I was in | WinCraft | **missing** |
 | Quick access | Change how a pin finds its window, and its label | `pins.edit` | Quick access, Edit details | WinCraft | **missing** |
 | Bookmarks | See the bookmarks | `bookmarks.list` | Settings, Bookmarks | WinCraft | `bookmarks list` |
 | Bookmarks | Add a bookmark | `bookmarks.add` | Settings, Bookmarks, Add bookmark | WinCraft | `bookmarks add` |
@@ -86,6 +92,7 @@ MCP: no MCP server yet (stage A2).
 | Bitwarden | Unlock the vault with the master password | `bitwarden.unlock` | Palette, Unlock Bitwarden | WinCraft | closed: no Bitwarden secret goes to an agent |
 | Bitwarden | Search the vault, show an item, copy a password, a code or a card | `bitwarden.secrets` | Palette, bw | WinCraft | closed: no Bitwarden secret goes to an agent |
 | Chats | Read the chats: state, project, model, forks, what each waits for | `chats.read` | The list of chats | both | **missing** |
+| Chats | Turn mini mode on or off | `chats.mini-mode` | The header of the list; a hotkey | both | **missing** |
 | Chats | Open a chat in its app or its terminal | `chats.open` | The list, Open the chat | both | **missing** |
 | Chats | See the favorite chats | `chats.favorites` | The list, Favorites | both | `favorites list` |
 | Chats | Make a chat a favorite | `chats.favorite-add` | The menu of a chat, Add to favorites | both | `favorites add` |
@@ -128,7 +135,8 @@ MCP: no MCP server yet (stage A2).
 | Usage | Read the tokens and the cost by chat, model and day | `usage.read` | The tab Stats and the page Stats | both | **missing** |
 | Servers | Read the servers: load, chats, jobs, services | `servers.read` | The tab Servers | both | **missing** |
 | Servers | Open a terminal on a server | `servers.terminal` | The command Open a terminal on a server | both | **missing** |
-| First start | Copy the chat list and its settings from the other app, or start empty | `start.copy-list` | The first window, Copy and Start empty | Fleet | **missing** |
+| First start | Copy the chat list and its settings from the other app | `start.copy-list` | The first window; the settings page | Fleet | `setting press` |
+| First start | Start with an empty list | `start.empty` | The first window, Start empty | Fleet | `cmd run` |
 <!-- coverage end -->
 
 ## History

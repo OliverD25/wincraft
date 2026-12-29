@@ -289,9 +289,10 @@ mod tests {
 crate::core::agent_coverage::enums::covered! {
     covered_choice: Choice {
         Choice::Jump => to::row("pins.jump"),
-        Choice::PutAt(_) | Choice::Repin => to::row("pins.put"),
         Choice::Edit => to::row("pins.edit"),
         Choice::Unpin => to::row("pins.remove"),
         Choice::CloseWindow => to::row("windows.close"),
+        Choice::PutAt(_) => to::row("pins.put"),
+        Choice::Repin => to::row("pins.replace"),
     }
 }

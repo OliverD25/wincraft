@@ -574,9 +574,13 @@ mod tests {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_pick: Pick {
-        Pick::Flip(_) | Pick::View(_) | Pick::Mark(_) | Pick::TokenFlip | Pick::TokenStyle(_) | Pick::TokenCounts(_) | Pick::Agent(_) => to::row("settings.change"),
         Pick::All | Pick::Over(_) => to::no(to::LOOKS),
-        Pick::Update => to::row("commands.run"),
         Pick::FleetApp => to::row("commands.high-risk"),
+        Pick::Flip(_) | Pick::View(_) => to::At::AnyOf("settings.change"),
+        Pick::Mark(_) => to::At::Settings(&["fleet.status_mark"]),
+        Pick::TokenFlip | Pick::TokenStyle(_) => to::At::Settings(&["fleet.token_mark"]),
+        Pick::TokenCounts(_) => to::At::Settings(&["fleet.token_mark_counts"]),
+        Pick::Agent(_) => to::no(to::LOOKS),
+        Pick::Update => to::At::Commands(&["wincraft.update"]),
     }
 }

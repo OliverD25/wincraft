@@ -1,9 +1,9 @@
 //! What a person can do in WinCraft and, where it has the same, in Fleet:
 //! commands, settings, hotkeys, windows. The chats are in `chat_rows`.
 
-use super::{row, Apps::*, Area, Door::*, CONNECT, HIGH_RISK, OWN_SWITCH, SECRET};
+use super::{row, Apps::*, Area, Door::*, CONNECT, HIGH_RISK, MOVES_WINDOWS, OWN_SWITCH, SECRET};
 
-pub(super) const AREAS: [Area; 12] = [
+pub(super) const AREAS: [Area; 13] = [
     Area {
         name: "Agents",
         rows: &[
@@ -43,14 +43,14 @@ pub(super) const AREAS: [Area; 12] = [
             row(
                 "commands.list",
                 "See the commands, their risk and whether they can run now",
-                "Hotkeys, the tray menu and the command lists",
+                "The command lists, a click on a command",
                 Both,
                 Verb("cmd.list"),
             ),
             row(
                 "commands.run",
                 "Run a command",
-                "Hotkeys, the tray menu and the command lists",
+                "The command lists, a click on a command",
                 Both,
                 Registry("cmd.run"),
             ),
@@ -388,7 +388,7 @@ pub(super) const AREAS: [Area; 12] = [
             row(
                 "windows.order",
                 "Change the order of an app's windows in the taskbar",
-                "The strip, drag a card",
+                "The strip, drag a card; two hotkeys",
                 WinCraft,
                 Gap,
             ),
@@ -416,8 +416,48 @@ pub(super) const AREAS: [Area; 12] = [
         ],
     },
     Area {
+        name: "Monitors",
+        rows: &[
+            row(
+                "monitors.cover",
+                "Cover a monitor with black, or uncover it",
+                "The hotkeys Cover the monitor",
+                WinCraft,
+                Gap,
+            ),
+            row(
+                "monitors.turn-off",
+                "Turn a monitor off",
+                "The hotkeys Turn the monitor off",
+                WinCraft,
+                Gap,
+            ),
+            row(
+                "monitors.wake",
+                "Wake all monitors",
+                "The tray menu and a hotkey, Wake all monitors",
+                WinCraft,
+                Gap,
+            ),
+        ],
+    },
+    Area {
         name: "Saved layout",
         rows: &[
+            row(
+                "layout.save",
+                "Save the layout now",
+                "Settings, Layout, Save now; a hotkey",
+                WinCraft,
+                Gap,
+            ),
+            row(
+                "layout.restore",
+                "Put all windows back as they were saved",
+                "Settings, Layout, Restore now; the tray menu; a hotkey",
+                WinCraft,
+                Closed(MOVES_WINDOWS),
+            ),
             row(
                 "layout.read",
                 "Read the saved layout and its recent activity",
@@ -476,6 +516,13 @@ pub(super) const AREAS: [Area; 12] = [
                 "pins.jump",
                 "Jump to a pin",
                 "Quick access, its number or letter",
+                WinCraft,
+                Gap,
+            ),
+            row(
+                "pins.replace",
+                "Give the place and label of a pin to another window",
+                "Quick access, Re-pin the window I was in",
                 WinCraft,
                 Gap,
             ),

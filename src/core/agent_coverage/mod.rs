@@ -11,6 +11,8 @@ mod chat_rows;
 mod doc;
 #[cfg(test)]
 pub(crate) mod enums;
+#[cfg(test)]
+mod keys;
 mod report;
 mod rows;
 #[cfg(test)]
@@ -26,6 +28,7 @@ pub const MCP: &str = "no MCP server yet (stage A2)";
 
 /// High-risk commands wait for the user's queue of stage A4.
 const HIGH_RISK: &str = "high risk: waits for the owner queue of stage A4";
+const MOVES_WINDOWS: &str = "moves the user's windows: waits for the owner queue of stage A4";
 const SECRET: &str = "no Bitwarden secret goes to an agent";
 const CONNECT: &str = "only the user connects an agent's tool; waits for stage A4";
 const OWN_SWITCH: &str = "only the user opens or closes the agents' door";

@@ -1198,23 +1198,39 @@ mod tests;
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_host_command: HostCommand {
-        HostCommand::OpenSettings | HostCommand::OpenStore | HostCommand::OpenAbout | HostCommand::OpenLayout | HostCommand::OpenLog | HostCommand::OpenConfig => to::row("commands.run"),
-        HostCommand::UpdateAll | HostCommand::UpdateWinCraft | HostCommand::UpdateFleet | HostCommand::DetailedLog | HostCommand::DetailedLogReport => to::row("commands.run"),
         HostCommand::DetailedLogMark => to::row("commands.log-mark"),
-        HostCommand::PaletteCentre | HostCommand::MarkAllSeen => to::row("commands.run"),
         HostCommand::OpenFleet | HostCommand::DetailedLogDelete | HostCommand::Exit => to::row("commands.high-risk"),
         HostCommand::TogglePlugin(_) => to::row("plugins.turn-on"),
+        HostCommand::OpenSettings => to::At::Commands(&["wincraft.open-settings"]),
+        HostCommand::OpenStore => to::At::Commands(&["wincraft.plugin-store"]),
+        HostCommand::OpenAbout => to::At::Commands(&["wincraft.about"]),
+        HostCommand::OpenLayout => to::At::Commands(&["wincraft.saved-layout"]),
+        HostCommand::OpenLog => to::At::Commands(&["wincraft.log-file"]),
+        HostCommand::OpenConfig => to::At::Commands(&["wincraft.config-file"]),
+        HostCommand::UpdateAll => to::At::Commands(&["wincraft.update-all"]),
+        HostCommand::UpdateWinCraft => to::At::Commands(&["wincraft.update"]),
+        HostCommand::UpdateFleet => to::At::Commands(&["wincraft.update-fleet"]),
+        HostCommand::DetailedLog => to::At::Commands(&["wincraft.detailed-log"]),
+        HostCommand::DetailedLogReport => to::At::Commands(&["wincraft.detailed-log-report"]),
+        HostCommand::PaletteCentre => to::At::Commands(&["wincraft.palette-centre"]),
+        HostCommand::MarkAllSeen => to::At::Commands(&["wincraft.mark-all-seen"]),
     }
 }
 
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_host_setting: HostSetting {
-        HostSetting::StartWithWindows(_) | HostSetting::Theme(_) | HostSetting::Mode(_) | HostSetting::CheckUpdatesDaily(_) => to::row("settings.change"),
-        HostSetting::DownloadUpdatesAhead(_) | HostSetting::DetailedLog(_) | HostSetting::OpenOnMainMonitor(_) | HostSetting::ChatList(_) => to::row("settings.change"),
         HostSetting::Search(_) => to::row("settings.palette-search"),
         HostSetting::Tips(_) => to::row("settings.tips"),
         HostSetting::AgentDoor(_) => to::row("agents.switch"),
+        HostSetting::StartWithWindows(_) => to::At::Settings(&["wincraft.start_with_windows"]),
+        HostSetting::Theme(_) => to::At::Settings(&["wincraft.theme"]),
+        HostSetting::Mode(_) => to::At::Settings(&["wincraft.mode"]),
+        HostSetting::CheckUpdatesDaily(_) => to::At::Settings(&["wincraft.check_updates"]),
+        HostSetting::DownloadUpdatesAhead(_) => to::At::Settings(&["wincraft.download_updates_ahead"]),
+        HostSetting::DetailedLog(_) => to::At::Settings(&["wincraft.detailed_log"]),
+        HostSetting::OpenOnMainMonitor(_) => to::At::Settings(&["wincraft.open_on_main_monitor"]),
+        HostSetting::ChatList(_) => to::At::Settings(&["wincraft.chat_list_in_wincraft"]),
     }
 }
 
@@ -1237,7 +1253,8 @@ crate::core::agent_coverage::enums::covered! {
     covered_layout_action: LayoutAction {
         LayoutAction::SetDesktop{..} => to::row("layout.desktop"),
         LayoutAction::Forget(_) => to::row("layout.forget"),
-        LayoutAction::RestoreNow | LayoutAction::SaveNow => to::row("commands.run"),
+        LayoutAction::RestoreNow => to::row("layout.restore"),
+        LayoutAction::SaveNow => to::row("layout.save"),
     }
 }
 
@@ -1246,25 +1263,24 @@ crate::core::agent_coverage::enums::covered! {
     covered_host_request: HostRequest {
         HostRequest::UiReady{..} | HostRequest::CommandDetails(_) | HostRequest::LayoutRefresh | HostRequest::ClaudeRefresh => to::no(to::INSIDE),
         HostRequest::UpdateWindowSeen | HostRequest::FleetRefresh | HostRequest::FocusWindow(_) => to::no(to::INSIDE),
-        HostRequest::RunCommand(_) | HostRequest::OpenList(_) => to::row("commands.run"),
         HostRequest::ListPick{..} | HostRequest::PromptAnswer{..} => to::no("the command that asked has its own row"),
         HostRequest::RunAction(_) | HostRequest::Arrange{..} | HostRequest::Layout{..} | HostRequest::SetHostSetting(_) => to::no("its own actions have rows"),
         HostRequest::HideUpdate{..} => to::row("updates.hide"),
         HostRequest::ShowPluginPage(_) | HostRequest::ArrangeDigit(_) | HostRequest::OpenPath(_) => to::no(to::LOOKS),
-        HostRequest::ChangeHotkeyOf(_) => to::row("hotkeys.change"),
-        HostRequest::MarkAllSeen(_) => to::row("commands.run"),
         HostRequest::RestoreMarks(_) => to::no("takes the mark of the last action back"),
         HostRequest::ClearPaletteUsage => to::row("settings.clear-usage"),
         HostRequest::SetPaletteSpot{..} => to::row("palette.place"),
         HostRequest::SetPluginEnabled{..} => to::row("plugins.turn-on"),
-        HostRequest::SetHotkey{..} => to::row("hotkeys.change"),
-        HostRequest::SetSetting{..} => to::row("settings.change"),
-        HostRequest::PressButton{..} => to::row("settings.press"),
         HostRequest::ResetPlugin(_) => to::row("settings.reset-page"),
         HostRequest::SetShortcuts(_) => to::row("hotkeys.reset-all"),
         HostRequest::CheckForUpdates => to::row("updates.check"),
-        HostRequest::UpdateNow | HostRequest::UpdateFromWindow => to::row("commands.run"),
         HostRequest::CancelUpdate => to::row("updates.cancel"),
         HostRequest::Exit => to::row("commands.high-risk"),
+        HostRequest::RunCommand(_) | HostRequest::OpenList(_) => to::At::AnyOf("commands.run"),
+        HostRequest::MarkAllSeen(_) => to::At::Commands(&["wincraft.mark-all-seen"]),
+        HostRequest::SetSetting{..} => to::At::AnyOf("settings.change"),
+        HostRequest::PressButton{..} => to::At::AnyOf("settings.press"),
+        HostRequest::UpdateNow | HostRequest::UpdateFromWindow => to::At::Commands(&["wincraft.update"]),
+        HostRequest::ChangeHotkeyOf(_) | HostRequest::SetHotkey{..} => to::At::AnyOf("hotkeys.change"),
     }
 }

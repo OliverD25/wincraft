@@ -80,6 +80,7 @@ pub fn keys(ui: &Ui) -> Asked {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_choice: Choice {
-        Choice::Copy | Choice::Empty => to::row("start.copy-list"),
+        Choice::Copy => to::row("start.copy-list"),
+        Choice::Empty => to::row("start.empty"),
     }
 }

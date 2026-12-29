@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::enums::{check_at, At};
 use super::*;
 use crate::core::agent_describe::{self, VERBS};
 use crate::core::host::agent::command_refusal;
@@ -138,13 +139,8 @@ fn registry_labels() -> BTreeSet<String> {
         .into_iter()
         .chain(registry::settings(&plugins))
         .map(|entry| entry.label);
-    let hotkeys = plugins
-        .iter()
-        .flat_map(|plugin| plugin.hotkey_actions())
-        .map(|action| action.label.to_string());
     commands
         .chain(settings)
-        .chain(hotkeys)
         .map(|label| ui_map_labels::normalize(&label))
         .collect()
 }
@@ -152,11 +148,16 @@ fn registry_labels() -> BTreeSet<String> {
 #[test]
 fn ui_map_labels_are_sorted() {
     let sorted = sorted_labels();
-    for (section, label) in &sorted {
-        assert!(
-            ["moves", "text"].contains(section) || all_rows().any(|row| row.name == *section),
-            "labels.txt: [{section}] over \"{label}\" is no row of the table"
-        );
+    let sections: BTreeSet<&'static str> = sorted.iter().map(|(section, _)| *section).collect();
+    for section in sections {
+        let at = match section.split_once(": ") {
+            Some(("command", name)) => At::Commands(Vec::leak(vec![name])),
+            Some(("setting", name)) => At::Settings(Vec::leak(vec![name])),
+            _ if ["moves", "text"].contains(&section) => continue,
+            _ if section == "hotkeys.change" => At::AnyOf(section),
+            _ => At::Row(section),
+        };
+        check_at(&format!("labels.txt [{section}]"), at);
     }
     let mut known = registry_labels();
     known.extend(sorted.iter().map(|(_, label)| label.to_string()));

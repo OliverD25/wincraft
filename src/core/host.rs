@@ -714,8 +714,10 @@ pub(crate) mod tests;
 crate::core::agent_coverage::enums::covered! {
     covered_balloon: BalloonClick {
         BalloonClick::Detector | BalloonClick::About => to::no(to::LOOKS),
-        BalloonClick::Update | BalloonClick::UpdateFleet | BalloonClick::UpdateAll => to::row("commands.run"),
         BalloonClick::InstallFleet => to::row("commands.high-risk"),
         BalloonClick::Nothing => to::no(to::INSIDE),
+        BalloonClick::Update => to::At::Commands(&["wincraft.update"]),
+        BalloonClick::UpdateFleet => to::At::Commands(&["wincraft.update-fleet"]),
+        BalloonClick::UpdateAll => to::At::Commands(&["wincraft.update-all"]),
     }
 }

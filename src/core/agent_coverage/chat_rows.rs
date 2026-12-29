@@ -15,6 +15,13 @@ pub(super) const AREAS: [Area; 9] = [
                 Gap,
             ),
             row(
+                "chats.mini-mode",
+                "Turn mini mode on or off",
+                "The header of the list; a hotkey",
+                Both,
+                Gap,
+            ),
+            row(
                 "chats.open",
                 "Open a chat in its app or its terminal",
                 "The list, Open the chat",
@@ -343,12 +350,21 @@ pub(super) const AREAS: [Area; 9] = [
     },
     Area {
         name: "First start",
-        rows: &[row(
-            "start.copy-list",
-            "Copy the chat list and its settings from the other app, or start empty",
-            "The first window, Copy and Start empty",
-            Fleet,
-            Gap,
-        )],
+        rows: &[
+            row(
+                "start.copy-list",
+                "Copy the chat list and its settings from the other app",
+                "The first window; the settings page",
+                Fleet,
+                Verb("setting.press"),
+            ),
+            row(
+                "start.empty",
+                "Start with an empty list",
+                "The first window, Start empty",
+                Fleet,
+                Verb("cmd.run"),
+            ),
+        ],
     },
 ];

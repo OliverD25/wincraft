@@ -319,6 +319,7 @@ mod tests;
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_asked: Asked {
-        Asked::Flip | Asked::Counts => to::row("settings.change"),
+        Asked::Flip => to::At::Commands(&["fleet.toggle-token-mark"]),
+        Asked::Counts => to::At::Commands(&["fleet.switch-token-counts"]),
     }
 }

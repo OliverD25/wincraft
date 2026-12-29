@@ -521,9 +521,9 @@ mod tests {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_action: Action {
-        Action::Change => to::row("hotkeys.change"),
         Action::EditLink | Action::RemoveKey | Action::Save => to::row("hotkeys.shortcut-file"),
         Action::Cancel => to::no(to::DIALOG),
         Action::Press => to::row("hotkeys.try"),
+        Action::Change => to::At::AnyOf("hotkeys.change"),
     }
 }

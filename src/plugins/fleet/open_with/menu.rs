@@ -155,9 +155,10 @@ fn short(name: &str) -> String {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_pick: Pick {
-        Pick::Open | Pick::With(_) | Pick::Other => to::row("tasks.open-with"),
         Pick::Add => to::row("tasks.add-app"),
         Pick::Containing => to::no(to::LOOKS),
         Pick::CopyPath => to::no(to::COPIES),
+        Pick::Open | Pick::With(_) => to::row("tasks.open-with"),
+        Pick::Other => to::no("opens Windows' own window, where the person picks"),
     }
 }

@@ -49,8 +49,10 @@ can be undone; High is refused until stage A4):
 | `hotkey get <plugin>[.<action>]`, `hotkey set <name> <keys>` | Plugin hotkeys, `wincraft.palette`, and the shortcut of any command | Low / Medium |
 | `plugin list`, `plugin on <id>`, `plugin off <id>` | Plugins and their switch; `list_off` and `list_in` when the chat list is off here and which app has it | Low / Medium |
 
-A new plugin command, settings field or hotkey is reachable by agents with no
-extra work. `cargo test parity` fails when one is not, and when this list and
+A new plugin command or settings field is reachable by agents with no extra
+work. A hotkey is not: agents can change its keys, but the door cannot press it,
+so what it does needs a palette command or a verb too
+(`src/core/agent_coverage/keys.rs`). `cargo test parity` fails when one is not, and when this list and
 `wincraft describe` drift apart. What is still not a door is in
 [agent-first-gaps.md](agent-first-gaps.md).
 

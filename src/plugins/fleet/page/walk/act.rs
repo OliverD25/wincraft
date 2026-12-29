@@ -371,7 +371,6 @@ pub fn copy(state: &mut DeckUi, words: &str) -> bool {
 crate::core::agent_coverage::enums::covered! {
     covered_act: Act {
         Act::Open(_) | Act::All | Act::Next(_) | Act::Read | Act::File | Act::Why | Act::On(_) | Act::Link(_) | Act::Menu{..} => to::no(to::LOOKS),
-        Act::Order => to::row("settings.change"),
         Act::Check | Act::Chat | Act::Remark(_) | Act::Report => to::row("chats.open"),
         Act::Hide => to::row("tasks.hide"),
         Act::Done(_) | Act::Undo(_) | Act::Wrong(_) | Act::Save(_) => to::row("tasks.tick"),
@@ -380,5 +379,6 @@ crate::core::agent_coverage::enums::covered! {
         Act::Choose(_) => to::row("tasks.choose"),
         Act::Mark => to::row("tasks.mark-done"),
         Act::Picked(..) => to::no("the menu's own actions have rows"),
+        Act::Order => to::At::Settings(&["fleet.tasks_order"]),
     }
 }

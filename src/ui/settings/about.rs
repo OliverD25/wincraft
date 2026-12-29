@@ -800,7 +800,7 @@ mod tests {
 crate::core::agent_coverage::enums::covered! {
     covered_action: Action {
         Action::Check => to::row("updates.check"),
-        Action::UpdateNow => to::row("commands.run"),
         Action::Cancel => to::row("updates.cancel"),
+        Action::UpdateNow => to::At::Commands(&["wincraft.update"]),
     }
 }

@@ -1,41 +1,13 @@
 # Which row of the agents' table each label of docs/ui-map.md belongs to.
 # [row name]  a button or menu row that does this action
+# [command: name] or [setting: name]  the one that does the same
 # [moves]     a button that only looks, copies, opens a page or takes back
 # [text]      not a button: a title, a status, a hint, a value
-# The label of a palette command, a setting or a hotkey needs no line: the
-# registry has it. The test ui_map_labels_are_sorted names what is missing.
-
-[commands.run]
-Cover left monitor
-Cover right monitor
-Turn left monitor off
-Turn right monitor off
-Update to {version}
-Update now
-Update
-Update all
-Update to v{version}
-Restore now
-Save now
-Restore layout
-Mark all as seen
-Mark all windows as seen
-Mini mode
-Full list
-Show Fleet
-Hide Fleet
-Show WinCraft Chats
-Hide WinCraft Chats
-Open the Fleet app
-Keep awake
-Keep awake until {time}
-WindowDeck on taskbar hover
-Open palette
-Shortcut manager
-Open quick access
-WindowDeck: Open
+# The label of a palette command or a setting needs no line: the registry has
+# it. A hotkey's label needs one, for the door cannot press a hotkey. The test ui_map_labels_are_sorted names what is missing.
 
 [commands.high-risk]
+Open the Fleet app
 Quit WinCraft
 Quit Fleet
 Install the Fleet app
@@ -53,24 +25,6 @@ Detailed log: Mark this moment
 WinCraft Chats: Open a terminal on a server
 Open a terminal there
 WinCraft Chats: Open a terminal on {server}
-
-[settings.change]
-WinCraft Chats: Show in the taskbar and Alt+Tab
-Show in the taskbar and Alt+Tab
-All agents
-Count today
-Count the last 7 days
-Chats of
-Show the right part
-Hide the right part
-Fade when the mouse is away
-Enabled
-Mode
-Theme
-Show all
-
-[settings.press]
-Open state file
 
 [settings.reset-page]
 Reset to defaults
@@ -189,6 +143,8 @@ Move to desktop
 Show on all desktops
 
 [windows.order]
+Move window right in taskbar
+Move window left in taskbar
 Taskbar place
 
 [windows.rename]
@@ -222,12 +178,11 @@ Jump to it
 Jump to a pinned window
 
 [pins.put]
+Pin this window…
 Quick access number {n}
 Quick access letter {L}
 Put at number
 Put at letter
-Re-pin
-Re-pin the window I was in
 Add this window
 First free number
 Add a window to Quick access
@@ -388,16 +343,116 @@ Mark as done
 
 [tasks.open-with]
 Open with
-Choose another app…
 
 [tasks.add-app]
 Add an app to this list…
 
+[command: wincraft.update]
+Update to v{version}
+Update
+Update now
+Update to {version}
+
+[command: wincraft.update-all]
+Update all
+
+[command: wincraft.mark-all-seen]
+Mark all as seen
+
+[command: quick_actions.toggle-keep-awake]
+Keep awake until {time}
+Keep awake
+
+[command: window_deck.toggle-hover-strip]
+WindowDeck on taskbar hover
+
+[command: layout_keeper.open-state-file]
+Open state file
+
+[layout.restore]
+Restore layout
+Restore now
+
+[layout.save]
+Save layout now
+Save now
+
+[chats.mini-mode]
+WinCraft Chats mini mode
+Full list
+Mini mode
+
+[monitors.wake]
+Wake all monitors
+
+[monitors.cover]
+Cover monitor 3
+Cover monitor 2
+Cover right monitor
+Cover left monitor
+Cover the monitor
+
+[monitors.turn-off]
+Turn monitor 3 off
+Turn monitor 2 off
+Turn right monitor off
+Turn left monitor off
+Turn the monitor off
+
+[pins.replace]
+Re-pin the window I was in
+Re-pin
+
 [start.copy-list]
 Copy from WinCraft
+
+[start.empty]
 Start empty
 
+[setting: fleet.live_in_tray]
+Show in the taskbar and Alt+Tab
+WinCraft Chats: Show in the taskbar and Alt+Tab
+
+[setting: fleet.token_mark_counts]
+Count the last 7 days
+Count today
+
+[setting: fleet.right_part]
+Hide the right part
+Show the right part
+
+[setting: wincraft.mode]
+Mode
+
+[setting: wincraft.theme]
+Theme
+
+[setting: fleet.fade_when_away]
+Fade when the mouse is away
+
+[plugins.turn-on]
+Enabled
+
+[setting: fleet.one_line]
+WinCraft Chats: one line for each chat
+
 [moves]
+Bitwarden: Search
+Switch between sessions
+Show all
+All agents
+Chats of
+WindowDeck: Open
+Open quick access
+Open shortcut manager
+Shortcut manager
+Open palette
+Open WinCraft Chats
+Hide WinCraft Chats
+Show WinCraft Chats
+Hide Fleet
+Show Fleet
+Choose another app…
 General
 Themes
 Plugins
