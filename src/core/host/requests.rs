@@ -268,7 +268,10 @@ impl Host {
                     self.to_ui.send(UiCommand::ArrangeSelectWindow(hwnd));
                 }
             }
-            HostRequest::RunAction(action) => search::actions::perform(&action, self.hwnd),
+            HostRequest::RunAction(action) => match &parts().palette {
+                Some(palette) => (palette.perform)(&action, self.hwnd),
+                None => log::warn!("no palette here, so nothing to do for {action:?}"),
+            },
             HostRequest::PromptAnswer {
                 plugin,
                 id,
