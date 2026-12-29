@@ -29,45 +29,45 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 - **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
 - **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
-- **Next:** Part A, step 1
+- **Next:** Part F, step 12
 - **Kind:** test · **Added:** 2026-12-26 (PC)
 
 **Steps**
 
 **Part A. Tabs for chats, with the keyboard alone**
 
-- [ ] 1. Press `Win+Alt+X`. Move to a chat with the arrow keys and press `T`. Do this for three chats.
+- [x] 1. Press `Win+Alt+X`. Move to a chat with the arrow keys and press `T`. Do this for three chats.
   **You see:** three tabs over the right part of Fleet, one for each chat.
-- [ ] 2. Hold `Ctrl` and press `Tab` a few times. Then let go of `Ctrl`.
+- [x] 2. Hold `Ctrl` and press `Tab` a few times. Then let go of `Ctrl`.
   **You see:** the list "Open tabs, last used first". Letting go opens the marked chat.
-- [ ] 3. Press `Ctrl+W`, then `Ctrl+Shift+T`.
+- [x] 3. Press `Ctrl+W`, then `Ctrl+Shift+T`.
   **You see:** the tab closes, then it comes back.
 
 **Part B. The update**
 
 - [x] 4. The update ran on 2026-12-26 21:14: one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0" (the log).
-- [ ] 5. Look at Fleet. It was updated on 2026-12-27 at 21:18.
+- [x] 5. Look at Fleet. It was updated on 2026-12-27 at 21:18.
   **You see:** the tabs that you had open before this update are there.
 
 **Part C. Win+Alt+Z goes to the question**
 
-- [ ] 6. Copy this line, send it in any chat of the Claude app, then click into another program at once: `Test: ask me 2 short questions in one AskUserQuestion call: color and size.`
+- [x] 6. Copy this line, send it in any chat of the Claude app, then click into another program at once: `Test: ask me 2 short questions in one AskUserQuestion call: color and size.`
   **You see:** after some seconds Fleet's card, with the line "Win+Alt+Z: answer with the keyboard".
-- [ ] 7. Press `Win+Alt+Z`. Pick an answer with a number key and press `Enter`. Do the same for the second question.
+- [x] 7. Press `Win+Alt+Z`. Pick an answer with a number key and press `Enter`. Do the same for the second question.
   **You see:** Claude gets both answers, and you did not touch the mouse.
-- [ ] 8. When no card shows, press `Win+Alt+Z` again.
+- [x] 8. When no card shows, press `Win+Alt+Z` again.
   **You see:** Fleet opens on **Waits for you**. If no chat waits, a message says "no chat needs you now".
 
 **Part D. The order of the tasks**
 
-- [ ] 9. In Fleet click a WinCraft chat and press `Ctrl+2`. If one task is open, press `Esc` to see all tasks. Press `S` three times.
+- [x] 9. In Fleet click a WinCraft chat and press `Ctrl+2`. If one task is open, press `Esc` to see all tasks. Press `S` three times.
   **You see:** the button at the right goes to **Oldest first**, then **Newest first**, then **As in the file**, and the tasks change their order.
 
 **Part E. The blue line of a window that stays on top**
 
-- [ ] 10. In Fleet press `Ctrl+T`. Press it again to switch it off.
+- [x] 10. In Fleet press `Ctrl+T`. Press it again to switch it off.
   **You see:** a blue line round Fleet's window, then no blue line.
-- [ ] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
+- [x] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
   **You see:** a blue line round that window. You can tell at a glance which window stays on top.
 
 **Part F. A right-click on a file**
@@ -93,6 +93,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 - **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
 - **Changed 2026-12-26:** you chose to update once, when WinCraft 0.39.0 and Fleet 0.21.0 are both ready. Part F came with them.
 - **After the test:** an agent deletes the practice film.
+- **Steps 12 and 13 did not work at first** (2026-12-30): the practice film was gone, because the `target` folder was deleted. An agent made it again at 01:27. Press `F5` in Fleet once; the name then has a button **Open** and its right-click menu.
 
 </details>
 
