@@ -262,14 +262,13 @@ fn field(
         ui.spacing_mut().item_spacing.x = 8.0;
         let (rect, _) =
             ui.allocate_exact_size(egui::vec2(CAPTION_WIDTH, 32.0), egui::Sense::hover());
-        ui.scope_builder(
+        // A child of its own: `scope_builder` would move the box to the end of the word.
+        let mut label = ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(rect)
                 .layout(egui::Layout::left_to_right(egui::Align::Center)),
-            |ui| {
-                text::secondary(ui, caption, tokens.text_secondary);
-            },
         );
+        text::secondary(&mut label, caption, tokens.text_secondary);
         let width = (ui.available_width() - 8.0).clamp(160.0, 440.0);
         input::text(ui, id, value, face, width)
     })
@@ -493,6 +492,32 @@ mod tests {
             });
             output.textures_delta.clear();
         }
+    }
+
+    #[test]
+    fn the_boxes_of_a_form_start_at_one_line_whatever_their_words() {
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        theme::apply(
+            &ctx,
+            crate::core::config::ThemeName::Classic,
+            ThemeChoice::Dark,
+        );
+        let mut boxes = Vec::new();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let left = ui.max_rect().left();
+            boxes = ["Phrase", "Place", "A"]
+                .map(|caption| {
+                    let mut value = String::new();
+                    let shown = field(ui, caption, caption, &mut value, Face::Text);
+                    shown.rect.left() - left
+                })
+                .to_vec();
+        });
+        output.textures_delta.clear();
+        assert!((boxes[0] - boxes[1]).abs() < 0.5, "{boxes:?}");
+        assert!((boxes[0] - boxes[2]).abs() < 0.5, "{boxes:?}");
+        assert!(boxes[0] >= CAPTION_WIDTH, "{boxes:?}");
     }
 
     #[test]
