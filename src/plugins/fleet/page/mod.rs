@@ -241,6 +241,13 @@ impl PageUi {
         self.looked = false;
     }
 
+    /// What was read of this chat's own file, while it is the picked one.
+    pub(super) fn stats_of(&self, chat: &str) -> Option<Arc<SessionStats>> {
+        let picked = self.chat.as_deref() == Some(chat);
+        let stats = self.stats.as_ref().filter(|stats| picked && !stats.missing);
+        stats.cloned()
+    }
+
     /// Takes the pick of the list, and what a server chat is called.
     fn follow(&mut self, picked: Option<&Pick>, server: Option<&super::servers::Target>, at: f64) {
         let Some(Pick::Chat(id) | Pick::Sub { id, .. }) = picked else {

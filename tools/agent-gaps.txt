@@ -7,7 +7,6 @@ chats.move-to-group
 chats.not-needed
 chats.note
 chats.open
-chats.read
 chats.rename
 commands.audio-output
 commands.keep-awake-for
@@ -23,7 +22,6 @@ monitors.cover
 monitors.turn-off
 monitors.wake
 news.mark-seen
-news.read
 palette.forget-pick
 palette.place
 palette.search
@@ -32,8 +30,6 @@ pins.edit
 pins.jump
 pins.replace
 plugins.store
-roadmap.read
-servers.read
 servers.terminal
 settings.clear-usage
 tabs.move
@@ -44,8 +40,6 @@ updates.cancel
 updates.check
 updates.hide
 updates.install-app
-usage.read
-waits.read
 waits.remove-handled
 windows.close
 windows.desktop

@@ -137,6 +137,11 @@ impl Stats {
         self.share_again();
     }
 
+    /// How long ago the numbers were asked for last.
+    pub fn asked_ago(&self) -> Option<Duration> {
+        self.asked.map(|at| at.elapsed())
+    }
+
     /// Whether the tokens are counted now.
     pub fn is_reading(&self) -> bool {
         self.reader.is_some()

@@ -213,7 +213,7 @@ pub fn chat_bars(
 
 /// The group a chat is in: its own, or the one of the chat it was forked
 /// from.
-fn group_of<'a>(chat_id: &str, chats: &[Chat], saved: &'a Saved) -> Option<&'a str> {
+pub fn group_of<'a>(chat_id: &str, chats: &[Chat], saved: &'a Saved) -> Option<&'a str> {
     let mut id = chat_id.to_string();
     for _ in 0..16 {
         if let Some(group) = saved.groups.iter().find(|g| g.chats.contains(&id)) {

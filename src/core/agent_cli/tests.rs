@@ -317,3 +317,39 @@ fn fleet_does_not_know_the_words_of_what_it_does_not_have() {
         assert!(missing.1.contains("fleet"), "{}", missing.1);
     });
 }
+
+#[test]
+fn the_reads_of_the_chat_list_take_a_limit_where_a_list_is_long() {
+    let all = door(&["chats", "list"]);
+    assert_eq!((all.action.as_str(), all.value), ("chats.list", None));
+    for words in [
+        &["news", "list", "--limit", "5"][..],
+        &["news", "list", "--limit=5"],
+    ] {
+        let request = door(words);
+        assert_eq!(
+            (request.action.as_str(), request.value),
+            ("news.list", Some(json!(5)))
+        );
+    }
+    assert_eq!(door(&["chats", "show", "My", "chat"]).target, "My chat");
+    assert_eq!(door(&["usage", "show"]).action, "usage.show");
+    for wrong in [
+        &["chats", "list", "--limit"][..],
+        &["chats", "list", "--limit", "0"],
+        &["waits", "list", "--limit", "5"],
+        &["servers", "list", "home9"],
+        &["chats", "show"],
+        &["roadmap", "show"],
+    ] {
+        assert!(parse(&args(wrong)).unwrap().is_err(), "{wrong:?}");
+    }
+    let stage = parse(&args(&["roadmap", "show", "my project", "A3"])).unwrap();
+    assert_eq!(
+        stage.unwrap().cli,
+        Cli::Roadmap {
+            project: "my project".into(),
+            stage: Some("A3".into())
+        }
+    );
+}

@@ -12,7 +12,14 @@ pub(super) const AREAS: [Area; 9] = [
                 "Read the chats: state, project, model, forks, what each waits for",
                 "The list of chats",
                 Both,
-                Gap,
+                Verb("chats.list"),
+            ),
+            row(
+                "chats.look",
+                "Read one chat: what it says, its context, tokens and tasks",
+                "The page Stats beside the list",
+                Both,
+                Verb("chats.show"),
             ),
             row(
                 "chats.mini-mode",
@@ -197,7 +204,7 @@ pub(super) const AREAS: [Area; 9] = [
                 "Read the questions and approvals that wait, and the ones handled",
                 "The tab Waits",
                 Both,
-                Gap,
+                Verb("waits.list"),
             ),
             row(
                 "waits.answer",
@@ -223,7 +230,7 @@ pub(super) const AREAS: [Area; 9] = [
                 "Read the replies of the last day",
                 "The tab News",
                 Both,
-                Gap,
+                Verb("news.list"),
             ),
             row(
                 "news.mark-seen",
@@ -316,7 +323,7 @@ pub(super) const AREAS: [Area; 9] = [
             "Read the goal, the stages and the work of a project",
             "The page Roadmap",
             Both,
-            Gap,
+            Verb("roadmap.show"),
         )],
     },
     Area {
@@ -326,7 +333,7 @@ pub(super) const AREAS: [Area; 9] = [
             "Read the tokens and the cost by chat, model and day",
             "The tab Stats and the page Stats",
             Both,
-            Gap,
+            Verb("usage.show"),
         )],
     },
     Area {
@@ -337,7 +344,7 @@ pub(super) const AREAS: [Area; 9] = [
                 "Read the servers: load, chats, jobs, services",
                 "The tab Servers",
                 Both,
-                Gap,
+                Verb("servers.list"),
             ),
             row(
                 "servers.terminal",

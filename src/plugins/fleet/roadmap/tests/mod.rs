@@ -1,6 +1,7 @@
 //! The tests of the page Roadmap. All names and texts here are invented; a
 //! real project's files are only counted, by hand (`real`).
 
+mod cli;
 mod keys;
 mod now;
 mod page;

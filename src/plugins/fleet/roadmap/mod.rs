@@ -22,6 +22,7 @@
 
 mod band;
 mod cards;
+pub mod cli;
 mod draw;
 mod forms;
 mod goal;
@@ -394,17 +395,18 @@ fn users(state: &DeckUi) -> Option<Vec<UserTask>> {
     let project = walk::project(state)?;
     let shown =
         |task: &&tasks::parse::Task| !state.tasks.hidden.is_task_hidden(&project.path, task);
-    let own = |task: &tasks::parse::Task| {
-        let (title, minutes) = tasks::parse::title_and_minutes(&task.title);
-        UserTask {
-            number: task.number,
-            title: title.to_string(),
-            minutes,
-            kind: task.kind.clone(),
-            ready: task.ready,
-        }
-    };
-    Some(project.tasks.iter().filter(shown).map(own).collect())
+    Some(project.tasks.iter().filter(shown).map(user_task).collect())
+}
+
+fn user_task(task: &tasks::parse::Task) -> UserTask {
+    let (title, minutes) = tasks::parse::title_and_minutes(&task.title);
+    UserTask {
+        number: task.number,
+        title: title.to_string(),
+        minutes,
+        kind: task.kind.clone(),
+        ready: task.ready,
+    }
 }
 
 fn perform(ui: &Ui, act: Act, state: &mut DeckUi, to_host: &HostChannel) {

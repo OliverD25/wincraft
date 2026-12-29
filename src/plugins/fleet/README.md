@@ -1171,6 +1171,18 @@ Agents: `wincraft tabs list`, `wincraft tabs open <chat>` and `wincraft tabs
 close <chat>`, the last two with `--dry-run`. A tab that an agent opens is not
 picked, and the window does not come to the front.
 
+## What agents can read
+
+An agent reads what the window shows, as JSON: `wincraft chats list` and
+`chats show <chat>`, `waits list`, `usage show`, `servers list`, `news list`
+and `roadmap show <project>`. In the Fleet app the same commands start with
+`fleet`. They change nothing: no reply counts as seen, and an agent cannot
+answer a question or an approval.
+
+All but the last give what the window read last, also while it is hidden in
+the tray, and say how old that is. They give no more than the window shows a
+person; the command lines of a server's processes are left out.
+
 ## The quick jump
 
 `Ctrl+P` opens a box with all your sessions, as VS Code does for files. It

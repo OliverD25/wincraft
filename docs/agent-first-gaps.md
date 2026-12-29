@@ -92,7 +92,8 @@ MCP: no MCP server yet (stage A2).
 | Bookmarks | Remove a bookmark | `bookmarks.remove` | Settings, Bookmarks, Delete | WinCraft | `bookmarks remove` |
 | Bitwarden | Unlock the vault with the master password | `bitwarden.unlock` | Palette, Unlock Bitwarden | WinCraft | closed: no Bitwarden secret goes to an agent |
 | Bitwarden | Search the vault, show an item, copy a password, a code or a card | `bitwarden.secrets` | Palette, bw | WinCraft | closed: no Bitwarden secret goes to an agent |
-| Chats | Read the chats: state, project, model, forks, what each waits for | `chats.read` | The list of chats | both | **missing** |
+| Chats | Read the chats: state, project, model, forks, what each waits for | `chats.read` | The list of chats | both | `chats list` |
+| Chats | Read one chat: what it says, its context, tokens and tasks | `chats.look` | The page Stats beside the list | both | `chats show` |
 | Chats | Turn mini mode on or off | `chats.mini-mode` | The header of the list; a hotkey | both | **missing** |
 | Chats | Open a chat in its app or its terminal | `chats.open` | The list, Open the chat | both | **missing** |
 | Chats | See the favorite chats | `chats.favorites` | The list, Favorites | both | `favorites list` |
@@ -117,10 +118,10 @@ MCP: no MCP server yet (stage A2).
 | Open chats as tabs | Open a chat in a tab that stays | `tabs.open` | The tabs over the right part | both | `tabs open` |
 | Open chats as tabs | Close a tab | `tabs.close` | The tabs over the right part | both | `tabs close` |
 | Open chats as tabs | Change the order of the tabs | `tabs.move` | The tabs, drag one or press Ctrl+Shift+PageUp | both | **missing** |
-| What waits for you | Read the questions and approvals that wait, and the ones handled | `waits.read` | The tab Waits | both | **missing** |
+| What waits for you | Read the questions and approvals that wait, and the ones handled | `waits.read` | The tab Waits | both | `waits list` |
 | What waits for you | Answer a question or an approval of a chat | `waits.answer` | The answer card and the tab Waits | both | closed: an agent must not approve its own request; waits for stage A4 |
 | What waits for you | Take a chat out of Recently handled | `waits.remove-handled` | The tab Waits | both | **missing** |
-| News | Read the replies of the last day | `news.read` | The tab News | both | **missing** |
+| News | Read the replies of the last day | `news.read` | The tab News | both | `news list` |
 | News | Mark the replies as seen | `news.mark-seen` | The tab News, Mark all seen | both | **missing** |
 | Tasks | See the tasks that wait for you | `tasks.list` | The tab Tasks | both | `tasks list` |
 | Tasks | Hide a project or a task | `tasks.hide` | The tab Tasks, Hide project; the page Tasks, Hide this task | both | `tasks hide` |
@@ -132,9 +133,9 @@ MCP: no MCP server yet (stage A2).
 | Tasks | See the files of a step and the apps that open them | `tasks.apps` | The page Tasks, a right-click on a file | both | `tasks apps` |
 | Tasks | Open a file of a step with an app | `tasks.open-with` | The page Tasks, Open with | both | `tasks open` |
 | Tasks | Add an app to the list Open with | `tasks.add-app` | The page Tasks, Add an app to this list | both | **missing** |
-| Roadmap | Read the goal, the stages and the work of a project | `roadmap.read` | The page Roadmap | both | **missing** |
-| Usage | Read the tokens and the cost by chat, model and day | `usage.read` | The tab Stats and the page Stats | both | **missing** |
-| Servers | Read the servers: load, chats, jobs, services | `servers.read` | The tab Servers | both | **missing** |
+| Roadmap | Read the goal, the stages and the work of a project | `roadmap.read` | The page Roadmap | both | `roadmap show` |
+| Usage | Read the tokens and the cost by chat, model and day | `usage.read` | The tab Stats and the page Stats | both | `usage show` |
+| Servers | Read the servers: load, chats, jobs, services | `servers.read` | The tab Servers | both | `servers list` |
 | Servers | Open a terminal on a server | `servers.terminal` | The command Open a terminal on a server | both | **missing** |
 | First start | Copy the chat list and its settings from the other app | `start.copy-list` | The first window; the settings page | Fleet | `setting press` |
 | First start | Start with an empty list | `start.empty` | The first window, Start empty | Fleet | `cmd run` |

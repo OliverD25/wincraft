@@ -19,6 +19,7 @@ use crate::core::path_command::{self, PathAction};
 use crate::core::quick_pins::link;
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
+use crate::plugins::fleet::roadmap::cli as project_roadmap;
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
 use crate::plugins::fleet::tasks::cli_files as task_files;
 use crate::plugins::fleet::tasks::cli_steps as task_steps;
@@ -27,7 +28,7 @@ use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 18] = [
+const NOUNS: [&str; 23] = [
     "describe",
     "cmd",
     "coverage",
@@ -41,6 +42,11 @@ const NOUNS: [&str; 18] = [
     "bookmarks",
     "layout",
     "chats",
+    "waits",
+    "usage",
+    "servers",
+    "news",
+    "roadmap",
     "groups",
     "tabs",
     "help",
@@ -90,6 +96,11 @@ pub enum Cli {
     TaskFiles {
         ask: task_files::Ask,
         actor: String,
+    },
+    /// Done in this process: it reads the project's own files.
+    Roadmap {
+        project: String,
+        stage: Option<String>,
     },
     /// Done in this process: `list` only reads; the changes send the new
     /// order to the running WinCraft as a setting.
@@ -173,6 +184,11 @@ fn parse_words(args: &[String]) -> Result<Parsed, Usage> {
             "--dry-run" => dry_run = true,
             "--missing" => missing = true,
             "--all" if words == ["hotkey", "reset"] => words.push(arg.clone()),
+            "--limit" if reads::takes_limit(&words) => words.push(arg.clone()),
+            other if other.starts_with("--limit=") && reads::takes_limit(&words) => {
+                let number = other["--limit=".len()..].to_string();
+                words.extend(["--limit".to_string(), number]);
+            }
             "--help" | "-h" => help = true,
             "--goal" => {
                 goal = Some(rest.next().cloned().ok_or_else(|| {
@@ -435,6 +451,19 @@ fn door_or_describe(
             let (who, emoji) = deck_icons::words(kind, &words[2..])?;
             request(kind.action(), Some(who), Some(json!(emoji)))
         }
+        ("chats" | "news" | "servers" | "waits", "list") | ("usage", "show") => {
+            let limit = reads::limit(&words[2..])?;
+            request(&format!("{noun}.{verb}"), None, limit)
+        }
+        ("chats", "show") => {
+            let who =
+                rest_from(2).ok_or_else(|| needs("the chat", "wincraft chats show local_abc"))?;
+            request("chats.show", Some(who), None)
+        }
+        ("roadmap", "show") => {
+            let (project, stage) = reads::roadmap(&words[2..])?;
+            Cli::Roadmap { project, stage }
+        }
         ("tabs", "list") => request("tabs.list", None, None),
         ("tabs", "open" | "close") => request(
             &format!("tabs.{verb}"),
@@ -645,6 +674,9 @@ fn execute(cli: Cli, as_json: bool) -> (String, Exit) {
             } else {
                 (task_files::plain(&reply["data"]), Exit::Done)
             }
+        }
+        Cli::Roadmap { project, stage } => {
+            answer(&project_roadmap::show(&project, stage.as_deref()), as_json)
         }
         Cli::Favorites {
             verb: FavoritesVerb::List,
@@ -875,5 +907,6 @@ fn plain_data(data: &Value) -> String {
 mod bookmarks;
 mod layout;
 mod pins;
+mod reads;
 #[cfg(test)]
 mod tests;

@@ -14,6 +14,7 @@ use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand, LayoutSnapshot, ShortcutChange};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
+pub(super) use crate::plugins::fleet::reads::Read as FleetRead;
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
 
 mod bookmarks;
@@ -27,6 +28,7 @@ mod page_reset;
 #[cfg(test)]
 mod parity;
 mod pins;
+mod reads;
 mod record;
 mod settings;
 mod tabs;
@@ -191,6 +193,10 @@ pub(super) trait Target {
     ) -> Result<IconPlan, (String, String)> {
         Err(no_list())
     }
+    /// What Fleet's window read last.
+    fn fleet_read(&self, _read: &FleetRead) -> Result<Value, (String, String)> {
+        Err(no_list())
+    }
     /// The open tabs of Fleet's right part.
     fn chat_tabs(&self) -> Result<Value, (String, String)> {
         Err(no_list())
@@ -293,7 +299,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 31] = [
+pub(super) const ACTIONS: [&str; 37] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -320,6 +326,12 @@ pub(super) const ACTIONS: [&str; 31] = [
     "layout.save",
     "layout.forget",
     "layout.desktop",
+    "chats.list",
+    "chats.show",
+    "waits.list",
+    "usage.show",
+    "servers.list",
+    "news.list",
     "chats.icon",
     "groups.icon",
     "tabs.list",
@@ -374,6 +386,8 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "layout.save" => layout::layout_save(target, request),
         "layout.forget" => layout::layout_forget(target, request),
         "layout.desktop" => layout::layout_desktop(target, request),
+        "chats.list" | "chats.show" | "waits.list" | "usage.show" | "servers.list"
+        | "news.list" => reads::read(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),

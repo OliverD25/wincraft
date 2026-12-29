@@ -6,7 +6,7 @@
 use super::*;
 
 /// Why the chat list, and so its tabs, is out of reach here.
-fn stopped(target: &dyn Target, action: &str) -> Option<Outcome> {
+pub(super) fn stopped(target: &dyn Target, action: &str) -> Option<Outcome> {
     let mut plugins = target.plugins().into_iter();
     let plugin = plugins.find(|plugin| plugin.id == "fleet")?;
     let (message, hint) = plugin.stopped("run it again")?;

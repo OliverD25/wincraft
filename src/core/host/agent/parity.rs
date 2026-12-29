@@ -267,6 +267,7 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
                 && *name != "coverage"
                 && !name.starts_with("path.")
                 && !name.starts_with("tasks.")
+                && !name.starts_with("roadmap.")
                 && !name.starts_with("favorites.")
         })
         .collect();
@@ -330,6 +331,11 @@ fn describe_names_every_cli_verb_and_the_door_runs_each() {
                 Cli::Tasks { .. } | Cli::TaskSteps { .. } | Cli::TaskFiles { .. }
             );
             assert!(is_tasks, "{}", verb.name);
+            continue;
+        }
+        if verb.name.starts_with("roadmap.") {
+            // Reads the project's files in the terminal's own process.
+            assert!(matches!(parsed.cli, Cli::Roadmap { .. }), "{}", verb.name);
             continue;
         }
         if verb.name.starts_with("favorites.") {

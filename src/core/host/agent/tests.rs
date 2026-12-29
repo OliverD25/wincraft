@@ -10,7 +10,7 @@ use crate::core::ui_bridge::{ActionKind, LayoutEntry};
 
 pub(super) struct Fake {
     door: bool,
-    plugins: Vec<(String, String, bool)>,
+    pub(super) plugins: Vec<(String, String, bool)>,
     fields: Vec<SettingEntry>,
     values: BTreeMap<String, Value>,
     /// (plugin, action) -> (label, keys)
@@ -33,7 +33,7 @@ pub(super) struct Fake {
     pub(super) deaf: bool,
     /// The other app that runs every plugin now.
     run_by: Option<&'static str>,
-    list_off: Option<&'static App>,
+    pub(super) list_off: Option<&'static App>,
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
     pub(super) tabs: Vec<String>,
@@ -351,6 +351,12 @@ impl Target for Fake {
             None => self.icons.remove(&key),
         };
         true
+    }
+    fn fleet_read(&self, read: &FleetRead) -> Result<Value, (String, String)> {
+        match read {
+            FleetRead::Chat(who) if who == "nobody" => Err(("no chat".into(), "an id".into())),
+            read => Ok(json!({ "asked": format!("{read:?}") })),
+        }
     }
     fn chat_tabs(&self) -> Result<Value, (String, String)> {
         Ok(json!({ "tabs": self.tabs }))

@@ -48,7 +48,7 @@ impl Verb {
 }
 
 /// The chats and task lists read now, and what the user hid.
-pub(super) fn read_all() -> (Vec<Project>, Hidden, (Sort, Order)) {
+pub(in crate::plugins::fleet) fn read_all() -> (Vec<Project>, Hidden, (Sort, Order)) {
     claude_sessions::read_now();
     let sessions = claude_sessions::sessions_where(|_| true);
     let settings = PluginConfig::load_in(&config::data_dir(), super::super::ID).settings;
@@ -77,7 +77,10 @@ pub fn list(project: Option<&str>, (sort, order): (Option<Sort>, Option<Order>))
 }
 
 /// The project named by its folder name (any case) or its folder path.
-pub(super) fn find<'a>(projects: &'a [Project], name: &str) -> Option<&'a Project> {
+pub(in crate::plugins::fleet) fn find<'a>(
+    projects: &'a [Project],
+    name: &str,
+) -> Option<&'a Project> {
     let name = name.trim().trim_matches('"');
     projects
         .iter()

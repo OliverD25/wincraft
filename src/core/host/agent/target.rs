@@ -40,6 +40,7 @@ use crate::core::ui_bridge::{
     ActionKind, CommandId, HostCommand, HostRequest, HostSetting, LayoutSnapshot, ShortcutChange,
 };
 use crate::plugins::fleet::icons::cli as deck_icons;
+use crate::plugins::fleet::reads;
 use crate::plugins::fleet::tabs_door;
 use crate::search::bookmarks;
 use crate::search::providers::shell;
@@ -540,6 +541,10 @@ impl Target for Host {
 
     fn deck_icon(&self, kind: IconKind, id: &str) -> Option<String> {
         deck_icons::door_read(kind, id)
+    }
+
+    fn fleet_read(&self, read: &reads::Read) -> Result<Value, (String, String)> {
+        reads::door(read)
     }
 
     fn chat_tabs(&self) -> Result<Value, (String, String)> {

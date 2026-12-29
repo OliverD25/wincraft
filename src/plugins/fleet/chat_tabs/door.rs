@@ -97,7 +97,7 @@ fn known(chat: &super::super::model::Chat) -> Known {
 }
 
 /// The chat with this id, or the only one with this name.
-pub(super) fn called(known: &[Known], who: &str) -> Result<Known, Usage> {
+pub(in crate::plugins::fleet) fn called(known: &[Known], who: &str) -> Result<Known, Usage> {
     let who = who.trim().trim_matches('"');
     if let Some(chat) = known.iter().find(|chat| chat.id == who) {
         return Ok(chat.clone());
@@ -108,8 +108,7 @@ pub(super) fn called(known: &[Known], who: &str) -> Result<Known, Usage> {
         [chat] => Ok((*chat).clone()),
         [] => Err((
             format!("no chat on this PC is called \"{who}\""),
-            "use the chat's id or its whole name; wincraft tabs list shows the open ones"
-                .to_string(),
+            "use the chat's id or its whole name; wincraft chats list shows them".to_string(),
         )),
         many => Err((
             format!("{} chats are called \"{who}\"", many.len()),

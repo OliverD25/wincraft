@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 47] = [
+pub const VERBS: [Verb; 54] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -306,6 +306,55 @@ pub const VERBS: [Verb; 47] = [
         summary: "Save another desktop for a closed window; it opens there at the next restore. <desktop> is a name or an id of layout list; put both in quotes. An open window is refused, because it would move on screen now",
         risk: Risk::Medium,
         changes: true,
+    },
+    Verb {
+        name: "chats.list",
+        usage: "wincraft chats list",
+        summary: "Every chat in Fleet, in the order of its list, then the hidden ones: id, name, project, group, agent, status and since when, waits, tokens, favorite, kept, hidden, cold, in_list, open_window. --limit <n> gives the first n; more says how many are left out; read_seconds_ago says how old it is",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "chats.show",
+        usage: "wincraft chats show <chat>",
+        summary: "One chat as its page Stats in Fleet shows it: what it says now, model, branch, context, tokens, the open tasks of its project. <chat> is its id or name. Its plan and costs only while it is the picked chat",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "waits.list",
+        usage: "wincraft waits list",
+        summary: "What waits for the user in Fleet: approvals, questions and replies not opened yet, the most urgent first, and the ones handled lately. Only the user answers",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "usage.show",
+        usage: "wincraft usage show",
+        summary: "The tokens and the cost of today and of the last 7 days in Fleet: top chats, groups, models, days and hours. Plan limits are not in it",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "servers.list",
+        usage: "wincraft servers list",
+        summary: "The user's servers in Fleet: load, chats, work from this PC, processes, services and problems, as read last",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "news.list",
+        usage: "wincraft news list",
+        summary: "The replies of the last day in Fleet, and the last older one of each chat: chat, time, unseen, first words. --limit <n> gives the first n",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "roadmap.show",
+        usage: "wincraft roadmap show <project>",
+        summary: "The goal, the stages and the work of now from a project's docs/roadmap.md, read now; the app need not run. <project> is its folder's name or path; a stage's id after it gives the points of that stage",
+        risk: Risk::Low,
+        changes: false,
     },
     Verb {
         name: "chats.icon",

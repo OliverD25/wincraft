@@ -258,7 +258,7 @@ fn the_report_counts_every_row_once_and_missing_shows_only_gaps() {
     );
 
     let shown = text(&missing).unwrap();
-    assert!(shown.contains("news.read"), "{shown}");
+    assert!(shown.contains("chats.open"), "{shown}");
     assert!(!shown.contains("tabs.list"), "{shown}");
 }
 
