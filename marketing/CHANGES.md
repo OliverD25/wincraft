@@ -217,3 +217,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-30 | claude-deck | A right-click anywhere on a step of a task with one file opens the menu of that file, also on a step that is done | 207c43e9 | open
 - 2026-12-30 | claude-deck | Leaving full screen with F11 no longer shows the apps behind for a moment when Fleet was maximized | 5a005aeb | open
 - 2026-12-30 | claude-deck | The list puts the chat with the newest message on top: Favorites, your own groups, then All chats; the groups made by project folder, Cold chats and the setting Fold idle chats are gone | 04ec41fe | open
+- 2026-12-30 | claude-deck | The new tab Inbox has every chat that needs you, each once: those that ask you, then the new replies, then the handled and older ones; it takes the place of the tabs Waits for you and News, and the tab, mini mode and the tray show the same number | 4a40be1f | open
+- 2026-12-30 | claude-deck | The tray menu has Inbox, which opens the window on that tab | 4a40be1f | open
+- 2026-12-30 | agent-door | An agent can read the tab Inbox with one command, inbox list, with the same number as on the tab | 4a40be1f | open
