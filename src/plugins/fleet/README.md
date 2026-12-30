@@ -387,9 +387,9 @@ nothing is read twice. Which replies you read here is kept in
 ## Your own order
 
 - Drag a group's header to move the group. Drag a chat onto another group to
-  put it there, or onto **All chats** to take it out of its group; a
-  line under the header shows the group. Its place in the group follows from
-  its newest message. A chat takes its forks
+  put it there, or onto **All chats** to take it out of its group; that
+  group gets a frame, its header and all its rows. Its place in the group
+  follows from its newest message. A chat takes its forks
   along. A drag that starts on a fork moves the whole family: the fork stays
   under its chat. Hidden chats cannot be dragged. With the keyboard, pick a
   group or a favorite with the arrow keys and press `Alt+Up` or `Alt+Down`.

@@ -69,6 +69,8 @@ const DOT: f32 = 8.0;
 /// The drop line: 2 px, 12 px in from the left and 10 px from the right.
 const DROP_LEFT: f32 = 12.0;
 const DROP_RIGHT: f32 = 10.0;
+/// The frame of the group a chat lands in stands this far from the sides.
+const DROP_GROUP: f32 = 4.0;
 
 /// What every line needs to be painted.
 pub struct Look<'a> {
@@ -699,7 +701,15 @@ pub fn group(
     room
 }
 
-/// The line that shows where a dragged chat or group lands.
+/// The group a dragged chat lands in, its header and all its rows.
+pub fn drop_group(painter: &Painter, group: Rect, tokens: &Tokens) {
+    let group = group.shrink2(vec2(DROP_GROUP, 0.0));
+    painter.rect_filled(group, 4.0, tokens.accent.gamma_multiply(0.14));
+    let line = Stroke::new(1.5, tokens.accent);
+    painter.rect_stroke(group, 4.0, line, StrokeKind::Inside);
+}
+
+/// The line that shows where a dragged group or favorite lands.
 pub fn drop_line(painter: &Painter, width: Rect, y: f32, tokens: &Tokens) {
     let line = Rect::from_min_max(
         pos2(width.left() + DROP_LEFT, y - 1.0),

@@ -54,13 +54,21 @@ fn screen() -> Vec<Placed> {
 fn a_chat_lands_in_the_group_under_the_mouse_and_at_no_place_in_it() {
     let lines = screen();
     let spot = |key: &str, y: f32| chat_spot(&lines, key, y);
-    let at = |id: &str, y: f32| Some((id.to_string(), y));
+    let at = |id: &str, top: f32, bottom: f32| Some((id.to_string(), (top, bottom)));
     for y in [95.0, 115.0, 135.0] {
-        assert_eq!(spot("a", y), at("B", 114.0), "{y}: under the header");
+        assert_eq!(spot("a", y), at("B", 90.0, 136.0), "{y}: the whole group");
     }
-    assert_eq!(spot("a", 150.0), at("C", 160.0), "a folded group");
-    assert_eq!(spot("a", 200.0), at(ALL_ID, 184.0), "out of its group");
-    assert_eq!(spot("d", 50.0), at("A", 24.0), "from All chats into one");
+    assert_eq!(spot("a", 150.0), at("C", 136.0, 160.0), "a folded group");
+    assert_eq!(
+        spot("a", 200.0),
+        at(ALL_ID, 160.0, 206.0),
+        "out of its group"
+    );
+    assert_eq!(
+        spot("d", 50.0),
+        at("A", 0.0, 90.0),
+        "from All chats into one"
+    );
     // Over its own group, the lines at the end and below them: nowhere.
     for (key, y) in [("a", 10.0), ("a", 80.0), ("d", 170.0), ("a", 215.0)] {
         assert_eq!(spot(key, y), None, "{key} {y}");

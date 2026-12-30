@@ -110,15 +110,14 @@ pub fn favorite_spot(lines: &[Placed], y: f32) -> Option<(Option<String>, f32)> 
 }
 
 /// The group a chat dropped at height `y` goes to ("All chats" takes it out
-/// of its group), and the height of the line that shows it, under the
-/// group's header. None over the group the chat is in, and where no chat
-/// can go.
-pub fn chat_spot(lines: &[Placed], key: &str, y: f32) -> Option<(String, f32)> {
+/// of its group), and where that whole group is, its header included. None
+/// over the group the chat is in, and where no chat can go.
+pub fn chat_spot(lines: &[Placed], key: &str, y: f32) -> Option<(String, (f32, f32))> {
     let mut groups = spans(lines).into_iter();
     let over = groups.find(|group| y >= group.header.0 && y < group.bottom)?;
     let takes = over.id != FAVORITES && over.id != PROJECTS;
     let there = over.families.iter().any(|family| family.key == key);
-    (takes && !there).then_some((over.id, over.header.1))
+    (takes && !there).then_some((over.id, (over.header.0, over.bottom)))
 }
 
 /// Where a group dropped at height `y` lands, and the height of the line
