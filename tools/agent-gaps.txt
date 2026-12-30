@@ -4,7 +4,6 @@ chats.hide
 chats.keep
 chats.mini-mode
 chats.move-to-group
-chats.not-needed
 chats.note
 chats.open
 chats.rename

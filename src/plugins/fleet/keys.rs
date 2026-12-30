@@ -1,7 +1,9 @@
 //! The keyboard in Fleet's list (design section 9). Up and Down pick a
 //! chat or a group, Home and End the first and the last, 0 to 9 the chat
 //! that holds that Quick access number (the one `` Win+` `` and the digit
-//! opens), Left and Right fold and unfold. Enter goes to the chat in the
+//! opens), Left and Right fold and unfold a group; on a chat Right goes to
+//! its sub-sessions at the right, and on the line of a sub-session Left goes
+//! to its chat (`subs`). Enter goes to the chat in the
 //! right part, Ctrl+Enter opens the chat and Ctrl+Shift+Enter shows it in
 //! the Claude app's main window (`enter`). Enter folds a group or
 //! the "Add a chat…" line (Space does that too); on a chat under
@@ -9,7 +11,8 @@
 //! Alt+Down move the picked group, or the picked favorite inside Favorites,
 //! F2 renames the picked group, N opens the picked chat's note box, K
 //! keeps the picked chat always listed (or stops keeping it), T opens it in
-//! a tab of the right part that stays (`chat_tabs`),
+//! a tab of the right part that stays (`chat_tabs`), H shows a sub-session
+//! in the list or hides it from there,
 //! Ctrl+C copies the picked chat's name, and
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
@@ -37,13 +40,14 @@ use super::family;
 use super::keep;
 use super::list::start_rename;
 use super::menu;
-use super::model::{Fold, Line};
+use super::model::Line;
 use super::note;
 use super::open_app;
 use super::page::Page;
 use super::projects;
 use super::select::NUMBER_KEYS;
 use super::servers;
+use super::subs;
 use super::window::{DeckUi, Pick};
 use super::Settings;
 
@@ -61,6 +65,7 @@ struct Pressed {
     note: bool,
     keep: bool,
     tab: bool,
+    show_hide: bool,
     copy: bool,
     menu: bool,
     home: bool,
@@ -298,6 +303,7 @@ fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
         note: i.key_pressed(Key::N) && !i.modifiers.any(),
         keep: i.key_pressed(Key::K) && !i.modifiers.any(),
         tab: i.key_pressed(Key::T) && !i.modifiers.any(),
+        show_hide: i.key_pressed(Key::H) && !i.modifiers.any(),
         copy: i.events.iter().any(|e| matches!(e, egui::Event::Copy)),
         menu,
         home: i.key_pressed(Key::Home),
@@ -342,8 +348,12 @@ pub fn keys(
         hide: false,
     };
     let mut picks = picks(lines);
-    picks.extend(state.servers.keyed.iter().map(|(pick, _)| pick.clone()));
-    if state.news.tab == super::news::Tab::Waits {
+    // The sub-sessions at the right are a list of their own.
+    let at_right = subs::has_keys(state);
+    if !at_right {
+        picks.extend(state.servers.keyed.iter().map(|(pick, _)| pick.clone()));
+    }
+    if state.news.tab == super::news::Tab::Waits && !at_right {
         // "Recently handled" comes after the server chats that wait.
         super::handled::last(&mut picks, &state.waits.order);
         // A server's chat is known only once it was drawn.
@@ -373,7 +383,12 @@ pub fn keys(
         return asked;
     }
     let next = if pressed.up || pressed.down {
-        step(&picks, state.selected.as_ref(), pressed.up)
+        let marked = subs::marked_main(state, lines).map(Pick::Chat);
+        step(
+            &picks,
+            marked.as_ref().or(state.selected.as_ref()),
+            pressed.up,
+        )
     } else if pressed.home {
         picks.first().cloned()
     } else if pressed.end {
@@ -388,12 +403,33 @@ pub fn keys(
     if pressed.tab {
         chat_tabs::stay_picked(state);
     }
+    if pressed.show_hide {
+        subs::flip_picked(state);
+    }
     let Some(picked) = state.selected.clone().filter(|pick| picks.contains(pick)) else {
+        if (pressed.left || pressed.right) && !at_right && ui.input(|i| i.modifiers.is_none()) {
+            subs::from_the_list(ui, state, lines, pressed.right, mini);
+        }
         open_the_tab(ui, state, &pressed, to_host, mini);
         return asked;
     };
     if pressed.left || pressed.right {
-        fold_picked(lines, state, &picked, pressed.right);
+        let plain = ui.input(|i| i.modifiers.is_none());
+        match &picked {
+            Pick::Chat(id) if plain && !at_right => {
+                if pressed.right {
+                    subs::enter(ui, state, id, mini);
+                    return asked;
+                }
+                let main = subs::main_of(state, id).map(|main| Pick::Chat(main.to_string()));
+                if let Some(main) = main.filter(|main| picks.contains(main)) {
+                    state.selected = Some(main);
+                    state.scroll_to_selected = true;
+                    return asked;
+                }
+            }
+            _ => fold_picked(lines, state, &picked, pressed.right),
+        }
     }
     if pressed.menu {
         state.menu_for = Some(picked.clone());
@@ -470,7 +506,7 @@ pub fn keys(
             let entered = pressed.enter && state.answer_focus.is_none();
             if line.stand_in {
                 if entered || pressed.open {
-                    edit::fold_chat(&mut state.saved, &id);
+                    subs::enter(ui, state, &id, mini);
                 }
             } else if entered && enter::has_part(ui, state, &id, mini) {
                 enter::to_part(ui, state);
@@ -527,8 +563,8 @@ fn open_the_tab(ui: &Ui, state: &mut DeckUi, pressed: &Pressed, to_host: &HostCh
     }
 }
 
-/// Left folds the picked group or chat's forks, Right unfolds them; a line
-/// already that way stays.
+/// Left folds the picked group, Right unfolds it; a line already that way
+/// stays.
 fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
     if family::fold(state, picked, open) {
         return;
@@ -537,12 +573,6 @@ fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
         match (line, picked) {
             (Line::Group(g), Pick::Group(id)) if &g.key == id && g.folded == open => {
                 edit::fold_group(&mut state.saved, id);
-            }
-            (Line::Chat(c), Pick::Chat(id)) if &c.chat.id == id => {
-                let folded = matches!(c.fold, Fold::Folded(_));
-                if c.fold != Fold::None && folded == open {
-                    edit::fold_chat(&mut state.saved, id);
-                }
             }
             (Line::Add(_), Pick::Add) => state.add_open = open,
             _ => {}

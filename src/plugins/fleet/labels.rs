@@ -23,14 +23,6 @@ pub fn jobs_label(jobs: usize) -> String {
     }
 }
 
-/// "3 forks", "1 fork".
-pub fn forks_label(forks: usize) -> String {
-    match forks {
-        1 => "1 fork".to_string(),
-        n => format!("{n} forks"),
-    }
-}
-
 /// "3 chats", "1 chat".
 pub fn chats_label(chats: usize) -> String {
     match chats {

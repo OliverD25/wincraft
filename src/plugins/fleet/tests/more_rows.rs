@@ -263,11 +263,15 @@ fn the_drawings_list_is_as_high_as_the_drawing_says() {
     // The drawing folds the two chats that are idle for long into a line; now
     // they have rows like all others.
     for (one_line, drawn_high, row) in [(false, 1020.0, ROW_TWO), (true, 732.0, ROW)] {
-        let wanted = drawn_high + 2.0 * row;
         let mut deck = drawn(&THREE, one_line, 820.0);
         let painted = deck.settle();
         assert!(deck.state.parts.one_bar);
         let chats = deck.lines();
+        // A sub-session has one line since then.
+        let subs = chats
+            .iter()
+            .filter(|line| matches!(line, Line::Chat(row) if row.depth > 0));
+        let wanted = drawn_high + 2.0 * row - subs.count() as f32 * (row - ROW);
         let chats = chats.iter().filter(|line| matches!(line, Line::Chat(_)));
         assert_eq!(chats.count(), 26);
         for words in ["Add a chat\u{2026} (118 not shown)", "9 jobs"] {

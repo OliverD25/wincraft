@@ -48,11 +48,13 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     if projects.is_some() {
         projects::place(&mut state.saved, projects::NAME);
     }
+    super::super::subs::hold(state, now);
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
     let same_own = cache.favorites == state.favorites.list && cache.projects == projects;
     let same_order = !cache.late || state.rows_rest;
+    let same = same && cache.held == state.subs.held;
     if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
     }
@@ -65,18 +67,19 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         saved: state.saved.clone(),
         times: Some(sort_times(state)),
         favorites: state.favorites.list.clone(),
+        held: Arc::clone(&state.subs.held),
     };
     open_app::show_opening(&mut state.chats);
     state.waits = super::super::waits::build(&state.chats, &state.archived, &view, now);
     let chats = listed(state);
-    let kept = &state.saved.kept;
-    state.agents.look(
-        chats
-            .iter()
-            .filter(|chat| listed::listed(chat, only_open, kept.contains_key(chat.id.key()))),
-    );
-    let mut lines = super::super::find::of_agent(state, settings, now)
-        .unwrap_or_else(|| model::lines(&state.chats, &state.archived, &view, now));
+    let saved = &state.saved;
+    let wanted = |chat: &Chat| listed::is_wanted(saved, chat.id.key());
+    let shown = chats
+        .iter()
+        .filter(|chat| listed::listed(chat, only_open, wanted(chat)));
+    state.agents.look(shown);
+    let built = model::build(&state.chats, &state.archived, &view, now);
+    let mut lines = super::super::find::of_agent(state, settings, now).unwrap_or(built.lines);
     if let Some(found) = &projects {
         projects::rows::add(&mut lines, &view.saved, found, None);
     }
@@ -84,6 +87,8 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         built: state.built,
         saved: view.saved,
         view: view_now,
+        held: view.held,
+        blocks: built.blocks,
         times: Arc::clone(&state.cache.times),
         sorted: state.cache.sorted,
         late: state.cache.late,
@@ -91,8 +96,8 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         favorites: view.favorites.clone(),
         projects,
         lines: Arc::new(lines),
-        counts: listed::counts(&chats, only_open, &state.saved.kept),
-        waiting: select::waiting(&chats, only_open, &state.saved.kept),
+        counts: listed::counts(&chats, only_open, &state.saved),
+        waiting: select::waiting(&chats, only_open, &state.saved),
         waiting_ids: select::waiting_ids(&chats),
         all_shown,
     };
@@ -198,16 +203,14 @@ fn build_every(state: &DeckUi) -> Duration {
 }
 
 /// The id and name of the picked chat, when the Claude app can show it.
-pub(super) fn picked_chat(lines: &[Line], state: &DeckUi) -> Option<(String, String)> {
+pub(super) fn picked_chat(state: &DeckUi) -> Option<(String, String)> {
     let Some(Pick::Chat(id)) = &state.selected else {
         return None;
     };
-    lines.iter().find_map(|line| match line {
-        Line::Chat(c) if &c.chat.id == id && super::super::menu::can_show_in_app(c) => {
-            Some((c.chat.id.to_string(), c.chat.title.clone()))
-        }
-        _ => None,
-    })
+    // Also a chat with no line now: a sub-session, or one in a folded group.
+    let chat = state.chats.iter().find(|chat| chat.id == *id)?;
+    let line = model::ChatLine::of(chat.clone());
+    super::super::menu::can_show_in_app(&line).then(|| (chat.id.to_string(), chat.title.clone()))
 }
 
 /// Writes the arrangement when it changed.

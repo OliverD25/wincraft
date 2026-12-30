@@ -28,6 +28,7 @@ use super::projects;
 use super::rows::Look;
 use super::scale;
 use super::sizes::{self, Part};
+use super::subs;
 use super::window::{keep_place, DeckUi};
 use super::{Settings, ID, LIST_WIDTH_KEY};
 
@@ -152,13 +153,15 @@ pub(super) fn body(
     };
     state.page.shown = true;
     page::keys::arrived(ui, state);
+    subs::arrived(ui, state);
     let factor = state.sizes.factor(Part::Page);
     let page = chat_tabs::below(state, right, factor);
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
     if let Some(at) = pressed {
         if left.contains(at) {
             state.page.focused = false;
-        } else if page.contains(at) {
+            state.subs.focused = false;
+        } else if page.contains(at) && !subs::is_at(state, at) {
             page::keys::pressed(ui, state);
         }
     }
@@ -292,7 +295,7 @@ fn narrow_again(now: Place, from: Place, to: Place) -> Place {
 /// is shown first, and gets the keyboard once it is there.
 pub(super) fn to_part(ui: &Ui, state: &mut DeckUi, (right, repeat): (bool, bool)) {
     if state.page.shown {
-        if state.page.focused != right {
+        if state.page.focused != right || subs::has_keys(state) {
             page::keys::go(ui, state, right);
         }
     } else if right && !repeat {
@@ -336,15 +339,20 @@ pub(super) fn keys(
             (i.key_pressed(Key::F6), list)
         });
         if other {
-            page::keys::go(ui, state, !state.page.focused);
+            let at_right = state.page.focused || subs::has_keys(state);
+            page::keys::go(ui, state, !at_right);
             return Asked::default();
         }
         if to_list {
             state.page.focused = false;
+            state.subs.focused = false;
         }
         if state.page.focused {
             return page::keys::keys(ui, state, to_host, now);
         }
+    }
+    if subs::has_keys(state) && !mini {
+        return subs::keys(ui, lines, state, to_host, menu_was_open);
     }
     news::keys::keys(ui, lines, state, to_host, menu_was_open, (now, mini))
 }

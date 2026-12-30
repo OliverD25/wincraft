@@ -2,13 +2,16 @@
 //! own window or terminal, a chat marked "Always keep", and a chat that asks you or
 //! needs approval (until it is answered). The other chats wait under the
 //! "Add a chat…" line at the end, where a click keeps one, so it moves up
-//! into its group. The header's counts follow the same rule.
+//! into its group. A sub-session is shown too while something goes on in it
+//! (`subs::automatic`). The header's counts follow the same rule.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use super::arrange::hidden_chats;
-use super::model::{Chat, ChatLine, Fold, Line, Mark, View};
-use super::outside::newest;
+use super::model::{Chat, ChatLine, Line, Mark, View};
+use super::outside::{is_sub, newest};
+use super::store::Saved;
+use super::subs::automatic;
 use super::tree::Tree;
 
 /// The line at the end of the list over the chats "Only open windows"
@@ -31,28 +34,31 @@ impl AddLine {
     }
 }
 
-/// Whether the list shows `chat`; `kept` says it is marked "Always keep".
+/// Whether the user wants the chat in the list always: "Always keep", or
+/// "Show in the list" on a sub-session.
+pub fn is_wanted(saved: &Saved, id: &str) -> bool {
+    saved.kept.contains_key(id) || saved.shown_subs.contains(id)
+}
+
+/// Whether the chat is in Fleet; `kept` says the user wants it there always.
 pub fn listed(chat: &Chat, only_open: bool, kept: bool) -> bool {
     !only_open
         || chat.window.is_some()
         || (chat.terminal.is_some() && !chat.only_a_window())
         || kept
-        || matches!(chat.mark, Mark::AsksYou | Mark::NeedsApproval)
+        || chat.mark.asks_user()
+        || (is_sub(chat) && automatic(chat.mark, chat.news))
 }
 
 /// How many listed chats have each counted mark, in the header's order;
 /// marks with no chat are left out.
-pub fn counts(
-    chats: &[Chat],
-    only_open: bool,
-    kept: &BTreeMap<String, String>,
-) -> Vec<(Mark, usize)> {
+pub fn counts(chats: &[Chat], only_open: bool, saved: &Saved) -> Vec<(Mark, usize)> {
     Mark::COUNTED
         .iter()
         .map(|mark| {
             let count = chats
                 .iter()
-                .filter(|chat| listed(chat, only_open, kept.contains_key(chat.id.key())))
+                .filter(|chat| listed(chat, only_open, is_wanted(saved, chat.id.key())))
                 .filter(|chat| chat.mark == *mark)
                 .count();
             (*mark, count)
@@ -61,16 +67,11 @@ pub fn counts(
         .collect()
 }
 
-/// How the chats that are not hidden hang together in this view. `kept` are
-/// the chats marked "Always keep".
-pub(super) fn tree<'a>(
-    shown: &'a [Chat],
-    view: &View,
-    kept: &BTreeMap<String, String>,
-) -> Tree<'a> {
+/// How the chats that are not hidden hang together in this view.
+pub(super) fn tree<'a>(shown: &'a [Chat], view: &View, saved: &Saved) -> Tree<'a> {
     Tree::new(shown, |chat| {
         let favorite = view.favorites.iter().any(|id| chat.id == *id);
-        let kept = favorite || kept.contains_key(chat.id.key());
+        let kept = favorite || is_wanted(saved, chat.id.key());
         listed(chat, view.only_open, kept)
     })
 }
@@ -85,10 +86,11 @@ pub(super) fn not_hidden(chats: &[Chat], view: &View) -> Vec<Chat> {
         .collect()
 }
 
-/// The ids of the chats that have a row in the list, folded away or not.
+/// The ids of the chats that are in Fleet: a chat has a row in the list,
+/// folded away or not, and a sub-session has one while `subs::wants_line`.
 pub fn in_list(chats: &[Chat], view: &View) -> HashSet<String> {
     let shown = not_hidden(chats, view);
-    let tree = tree(&shown, view, &view.saved.kept);
+    let tree = tree(&shown, view, &view.saved);
     let kept = shown.iter().zip(&tree.kept);
     kept.filter(|(_, kept)| **kept)
         .map(|(chat, _)| chat.id.to_string())
@@ -125,20 +127,8 @@ pub(super) fn add_lines(lines: &mut Vec<Line>, tree: &Tree, open: bool) {
     }
     for chat in chats {
         lines.push(Line::Chat(Box::new(ChatLine {
-            chat: chat.clone(),
-            stand_in: false,
-            depth: 0,
-            rails: Vec::new(),
-            last: false,
-            fold: Fold::None,
-            favorite: false,
-            badge: None,
-            kept: false,
-            hidden: false,
             adding: true,
-            icon: Default::default(),
-            no_window: false,
-            note: None,
+            ..ChatLine::of(chat.clone())
         })));
     }
 }

@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 54] = [
+pub const VERBS: [Verb; 55] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -360,6 +360,13 @@ pub const VERBS: [Verb; 54] = [
         name: "chats.icon",
         usage: "wincraft chats icon <chat> <emoji> [--dry-run]",
         summary: "Give a chat in Fleet an emoji icon, shown before its name and in mini mode; \"\" removes it. <chat> is its id (local_...) or name. Only Fleet's list changes; its notice has Undo",
+        risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "chats.sub",
+        usage: "wincraft chats sub <chat> <show|hide|auto> [--dry-run]",
+        summary: "Say whether a sub-session (a fork, or a chat another chat started) has a line in Fleet's list: always, never, or auto (while it works, asks or has a new reply). Only Fleet's list changes; its notice has Undo",
         risk: Risk::Medium,
         changes: true,
     },

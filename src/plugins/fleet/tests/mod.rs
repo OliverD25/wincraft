@@ -90,6 +90,11 @@ pub fn grouped(chats: &[Chat]) -> Saved {
                 ..Group::default()
             })
             .collect(),
+        shown_subs: chats
+            .iter()
+            .filter(|chat| chat.parent.is_some())
+            .map(|chat| chat.id.to_string())
+            .collect(),
         ..Saved::default()
     }
 }
@@ -191,14 +196,6 @@ fn picture(
     (snapshot, words.1)
 }
 
-/// A saved arrangement with only this chat's forks folded.
-fn folded_chat(id: &str) -> Saved {
-    Saved {
-        folded_chats: BTreeSet::from([id.to_string()]),
-        ..Saved::default()
-    }
-}
-
 mod add_chat;
 mod agents;
 mod answer_tab;
@@ -254,6 +251,7 @@ mod servers_keys;
 mod servers_tab;
 mod stats_tab;
 mod store;
+mod subs;
 mod tab_keys;
 mod task_walk;
 mod tasks_tab;

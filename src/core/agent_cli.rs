@@ -20,6 +20,7 @@ use crate::core::quick_pins::link;
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::roadmap::cli as project_roadmap;
+use crate::plugins::fleet::subs_cli;
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
 use crate::plugins::fleet::tasks::cli_files as task_files;
 use crate::plugins::fleet::tasks::cli_steps as task_steps;
@@ -451,6 +452,10 @@ fn door_or_describe(
             };
             let (who, emoji) = deck_icons::words(kind, &words[2..])?;
             request(kind.action(), Some(who), Some(json!(emoji)))
+        }
+        ("chats", "sub") => {
+            let (who, wanted) = subs_cli::words(&words[2..])?;
+            request("chats.sub", Some(who), Some(json!(wanted)))
         }
         ("chats" | "news" | "servers" | "waits", "list") | ("usage", "show") => {
             let limit = reads::limit(&words[2..])?;

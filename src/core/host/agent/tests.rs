@@ -36,6 +36,7 @@ pub(super) struct Fake {
     pub(super) list_off: Option<&'static App>,
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
+    pub(super) subs: BTreeMap<String, SubChoice>,
     pub(super) tabs: Vec<String>,
     bookmarks: crate::search::bookmarks::Shared,
     /// How often the windows were told that a bookmark changed.
@@ -174,6 +175,7 @@ pub(super) fn fake() -> Fake {
         run_by: None,
         list_off: None,
         icons: BTreeMap::new(),
+        subs: BTreeMap::new(),
         tabs: Vec::new(),
         bookmarks: Default::default(),
         told: 0,
@@ -427,6 +429,26 @@ impl Target for Fake {
     }
     fn bookmarks_changed(&mut self) {
         self.told += 1;
+    }
+    fn sub_plan(&self, who: &str, wanted: &str) -> Result<SubPlan, (String, String)> {
+        if who == "nobody" {
+            return Err(("no chat".into(), "use the id".into()));
+        }
+        Ok(SubPlan {
+            id: who.to_string(),
+            name: format!("Chat {who}"),
+            from: self.sub_choice(who).unwrap_or_default(),
+            to: SubChoice::of_word(wanted).unwrap_or_default(),
+        })
+    }
+    fn set_sub(&mut self, id: &str, wanted: SubChoice) -> bool {
+        if !self.deaf {
+            self.subs.insert(id.to_string(), wanted);
+        }
+        true
+    }
+    fn sub_choice(&self, id: &str) -> Option<SubChoice> {
+        Some(self.subs.get(id).copied().unwrap_or_default())
     }
     fn chat_tab(&self, id: &str) -> Option<TabStand> {
         let open = self.tabs.iter().any(|tab| tab == id);

@@ -13,7 +13,7 @@ use crate::plugins::fleet::find::palette;
 use crate::plugins::fleet::hover::with_away;
 use crate::plugins::fleet::menu::{chat_items, Item};
 use crate::plugins::fleet::model::{
-    lines, stand_in, Archived, Chat, ChatLine, Fold, Line, Mark, View, DAY_MS,
+    lines, stand_in, Archived, Chat, ChatLine, Line, Mark, View, DAY_MS,
 };
 use crate::plugins::fleet::servers::poll::HostView;
 use crate::plugins::fleet::servers::probe;
@@ -81,15 +81,13 @@ fn row_line(chat: Chat, kept: bool) -> ChatLine {
         chat,
         stand_in: false,
         depth: 0,
-        rails: Vec::new(),
-        last: false,
-        fold: Fold::None,
         favorite: false,
         badge: None,
         kept,
         hidden: false,
         adding: false,
         icon: Default::default(),
+        subs: Default::default(),
         no_window: false,
         note: None,
     }
@@ -131,7 +129,7 @@ fn saved_data_of_a_kept_chat_survives_the_30_day_clean_up() {
         saved.notes.insert(id.into(), "a note".into());
         saved.pinned.insert(id.into());
         saved.hidden.insert(id.into());
-        saved.folded_chats.insert(id.into());
+        saved.shown_subs.insert(id.into());
     }
     saved.kept = kept(&["local_kept"]);
     let here = vec![idle("local_here", 0)];
@@ -142,7 +140,7 @@ fn saved_data_of_a_kept_chat_survives_the_30_day_clean_up() {
     assert!(saved.notes.contains_key("local_kept"));
     assert!(saved.pinned.contains("local_kept"));
     assert!(saved.hidden.contains("local_kept"));
-    assert!(saved.folded_chats.contains("local_kept"));
+    assert!(saved.shown_subs.contains("local_kept"));
     assert!(saved.kept.contains_key("local_kept"));
     assert!(!saved.notes.contains_key("local_plain"), "the others go");
     assert!(!saved.pinned.contains("local_plain"));

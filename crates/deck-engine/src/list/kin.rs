@@ -1,6 +1,6 @@
 //! The family of one chat (the page Sessions, design section 32): the
 //! sub-sessions of its main chat that are not in the list and those that
-//! are, the archived ones, those marked "Not needed", and the other chats
+//! are, the archived ones, those hidden from the list, and the other chats
 //! of the same project folder, which may belong to it. The main chat is the
 //! one at the top: a sub-session shows the family of its main chat.
 
@@ -33,7 +33,7 @@ pub struct Member {
     /// It came from the main chat itself, not from another sub-session.
     pub direct: bool,
     pub in_list: bool,
-    /// Marked "Not needed".
+    /// Hidden from the list by the user.
     pub unneeded: bool,
 }
 
@@ -84,7 +84,7 @@ pub struct Given<'a> {
     pub view: &'a View,
     /// Now and the cold time, in ms.
     pub times: (u64, u64),
-    /// The chat marked "Not needed" a moment ago. It stays in its part, so
+    /// The chat hidden from the list a moment ago. It stays in its part, so
     /// the mark can be taken back at once.
     pub stays: Option<&'a str>,
 }

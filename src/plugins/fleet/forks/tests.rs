@@ -4,7 +4,7 @@ use deck_engine::agent::{Last, Tool};
 
 use crate::core::claude_sessions::Age;
 use crate::plugins::fleet::menu::{chat_items, Item};
-use crate::plugins::fleet::model::{Chat, ChatLine, Fold, Mark, DAY_MS};
+use crate::plugins::fleet::model::{Chat, ChatLine, Mark, DAY_MS};
 
 use super::*;
 
@@ -222,14 +222,12 @@ fn the_menu_of_a_terminal_fork_is_open_and_copy_only() {
         chat: shown[0].clone(),
         stand_in: false,
         depth: 1,
-        rails: Vec::new(),
-        last: true,
-        fold: Fold::None,
         favorite: false,
         badge: None,
         hidden: false,
         adding: false,
         icon: Default::default(),
+        subs: Default::default(),
         no_window: false,
         note: None,
     };
@@ -254,14 +252,12 @@ fn line(chat: Chat) -> ChatLine {
         chat,
         stand_in: false,
         depth: 0,
-        rails: Vec::new(),
-        last: true,
-        fold: Fold::None,
         favorite: false,
         badge: None,
         hidden: false,
         adding: false,
         icon: Default::default(),
+        subs: Default::default(),
         no_window: false,
         note: None,
     }

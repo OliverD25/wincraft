@@ -1,7 +1,7 @@
 //! The keyboard while the page Sessions has it: Up and Down pick a session,
 //! Home and End the first and the last. Enter opens it (or the line of the
-//! archived ones), A adds it to Fleet, N marks it "Not needed", or takes the
-//! mark back. Page Up and Page Down scroll. The keys of every page, such as
+//! archived ones), A adds it to Fleet, H hides it from the list, or takes that
+//! back; N is the older key for the same. Page Up and Page Down scroll. The keys of every page, such as
 //! Esc, Left and Right, are in `page::keys`.
 
 use egui::{Key, Ui};
@@ -56,7 +56,7 @@ pub(in crate::plugins::fleet) fn keys(ui: &Ui, state: &mut DeckUi, to_host: &Hos
         Act::Open(id.clone())
     } else if pressed(Key::A) {
         Act::Add(id.clone())
-    } else if pressed(Key::N) {
+    } else if pressed(Key::H) || pressed(Key::N) {
         Act::Mark(id.clone())
     } else {
         return;

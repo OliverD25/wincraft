@@ -96,20 +96,18 @@ fn a_group_lands_above_or_below_the_group_under_the_mouse() {
     assert_eq!(group_spot(&lines, 400.0), Some((GroupSpot::End, 160.0)));
 }
 
-fn line(depth: usize, fold: Fold) -> ChatLine {
+fn line(depth: usize) -> ChatLine {
     ChatLine {
         kept: false,
         chat: chat("a", Some(r"E:\code\WinCraft"), 1),
         stand_in: false,
         depth,
-        rails: Vec::new(),
-        last: false,
-        fold,
         favorite: false,
         badge: None,
         hidden: false,
         adding: false,
         icon: Default::default(),
+        subs: Default::default(),
         no_window: false,
         note: None,
     }
@@ -119,7 +117,7 @@ fn line(depth: usize, fold: Fold) -> ChatLine {
 fn the_chat_menu_offers_what_fits_the_row() {
     use Item::*;
     assert_eq!(
-        chat_items(&line(0, Fold::Open), true),
+        chat_items(&line(0), true),
         [
             Open,
             Favorite(true),
@@ -130,14 +128,13 @@ fn the_chat_menu_offers_what_fits_the_row() {
             Copy,
             RenameChat,
             Separator,
-            FoldForks,
             MoveTo,
             NewWith
         ]
     );
     // A fork stays under its chat: no favorite, no move; it has its own note.
     assert_eq!(
-        chat_items(&line(1, Fold::None), true),
+        chat_items(&line(1), true),
         [Open, SetIcon, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
     // A favorite: Remove from favorites in the same place, and Move to
@@ -145,7 +142,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
     let favorite = ChatLine {
         favorite: true,
         badge: Some(crate::plugins::fleet::favorites::Badge::Number(0)),
-        ..line(0, Fold::Folded(2))
+        ..line(0)
     };
     assert_eq!(
         chat_items(&favorite, true),
@@ -159,13 +156,12 @@ fn the_chat_menu_offers_what_fits_the_row() {
             Copy,
             RenameChat,
             Separator,
-            UnfoldForks,
             MoveTo
         ]
     );
     let hidden = ChatLine {
         hidden: true,
-        ..line(0, Fold::None)
+        ..line(0)
     };
     assert_eq!(
         chat_items(&hidden, false),
@@ -173,15 +169,15 @@ fn the_chat_menu_offers_what_fits_the_row() {
     );
     let stand_in = ChatLine {
         stand_in: true,
-        ..line(0, Fold::Open)
+        ..line(0)
     };
     assert_eq!(
         chat_items(&stand_in, true),
-        [Favorite(true), Hide, Separator, FoldForks, MoveTo, NewWith]
+        [Favorite(true), Hide, Separator, MoveTo, NewWith]
     );
     // Under the lines at the end: no favorite and no move.
     assert_eq!(
-        chat_items(&line(0, Fold::None), false),
+        chat_items(&line(0), false),
         [Open, SetIcon, Keep(true), AddNote, Hide, Copy, RenameChat]
     );
 }
@@ -191,7 +187,7 @@ fn a_chat_with_a_note_can_edit_or_remove_it_and_stand_ins_and_hidden_chats_have_
     use Item::*;
     let noted = ChatLine {
         note: Some("Test the tray".into()),
-        ..line(0, Fold::None)
+        ..line(0)
     };
     assert_eq!(
         chat_items(&noted, true),
@@ -287,7 +283,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
     use crate::plugins::fleet::fork::Fork;
     use Item::*;
     let id = "0f3a9c1e-1b2d-4c5e-8f60-123456789abc";
-    let mut forkable = line(0, Fold::None);
+    let mut forkable = line(0);
     forkable.chat.fork = Fork::new(id, Some(r"E:\code\WinCraft"));
     assert_eq!(
         chat_items(&forkable, true),
@@ -307,7 +303,7 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
             NewWith
         ]
     );
-    assert!(!chat_items(&line(0, Fold::None), true).contains(&Fork));
+    assert!(!chat_items(&line(0), true).contains(&Fork));
     let stand_in = ChatLine {
         stand_in: true,
         ..forkable.clone()
@@ -326,15 +322,15 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
 #[test]
 fn rows_in_no_group_and_forks_get_rename_like_other_chats() {
     use Item::*;
-    let fork = chat_items(&line(1, Fold::None), false);
+    let fork = chat_items(&line(1), false);
     assert!(fork.contains(&RenameChat));
-    let alone = chat_items(&line(0, Fold::None), false);
+    let alone = chat_items(&line(0), false);
     assert!(alone.contains(&RenameChat));
 }
 
 #[test]
 fn show_in_app_is_offered_only_for_a_chat_with_a_local_id() {
-    let mut desktop = line(0, Fold::None);
+    let mut desktop = line(0);
     desktop.chat.id = "local_9f2c-41".into();
     assert!(chat_items(&desktop, true).starts_with(&[Item::Open, Item::ShowInApp]));
     let mut stand_in = desktop.clone();
@@ -344,12 +340,12 @@ fn show_in_app_is_offered_only_for_a_chat_with_a_local_id() {
     terminal.chat.id = "fork/0f3a".into();
     terminal.chat.terminal = Some("rdehome2:E:/code".to_string());
     assert!(!chat_items(&terminal, true).contains(&Item::ShowInApp));
-    assert!(!chat_items(&line(0, Fold::None), true).contains(&Item::ShowInApp));
+    assert!(!chat_items(&line(0), true).contains(&Item::ShowInApp));
 }
 
 #[test]
 fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_desktop_chat() {
-    let mut desktop = line(0, Fold::None);
+    let mut desktop = line(0);
     desktop.chat.id = "local_9f2c-41".into();
     let items = |number| with_quick(chat_items(&desktop, true), &desktop, number);
     let plain = chat_items(&desktop, true);
@@ -383,13 +379,13 @@ fn the_quick_access_items_follow_the_favorites_item_and_need_quickjump_and_a_des
     assert!(!lettered.iter().any(|item| matches!(item, Item::Quick(_))));
     assert_eq!(has_letter(12), "Quick access letter C");
     // A chat with no local id has no link a pin could open.
-    let other = line(0, Fold::None);
+    let other = line(0);
     assert_eq!(
         with_quick(chat_items(&other, true), &other, Some(None)),
         chat_items(&other, true)
     );
     // A fork has no Pin: the item follows its note item.
-    let mut fork = line(1, Fold::None);
+    let mut fork = line(1);
     fork.chat.id = "local_ab".into();
     let fork_items = with_quick(chat_items(&fork, true), &fork, Some(None));
     assert_eq!(

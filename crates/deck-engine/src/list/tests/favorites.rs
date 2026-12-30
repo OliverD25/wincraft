@@ -33,7 +33,7 @@ fn badge(lines: &[Line], id: &str) -> Option<Badge> {
 #[test]
 fn a_favorite_shows_only_in_favorites_with_its_forks_and_its_number() {
     let chats = family();
-    let saved = grouped(&chats);
+    let saved = all_subs(&chats, grouped(&chats));
     let got = lines(
         &chats,
         &Archived::new(),
@@ -43,7 +43,7 @@ fn a_favorite_shows_only_in_favorites_with_its_forks_and_its_number() {
     assert_eq!(
         shape(&got),
         [
-            "G Favorites 3",
+            "G Favorites 2",
             "C c 0",
             "C a 0",
             "C f 1",
@@ -68,7 +68,7 @@ fn a_favorite_shows_only_in_favorites_with_its_forks_and_its_number() {
         [
             "G Favorites 1",
             "C c 0",
-            "G WinCraft 3",
+            "G WinCraft 2",
             "C a 0",
             "C f 1",
             "C b 0"
@@ -79,7 +79,7 @@ fn a_favorite_shows_only_in_favorites_with_its_forks_and_its_number() {
         ..saved
     };
     let got = lines(&chats, &Archived::new(), &view(folded, &["c", "a"]), NOW);
-    assert_eq!(shape(&got), ["G Favorites 3", "G WinCraft 1", "C b 0"]);
+    assert_eq!(shape(&got), ["G Favorites 2", "G WinCraft 1", "C b 0"]);
 }
 
 #[test]

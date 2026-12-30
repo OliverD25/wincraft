@@ -77,8 +77,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Choice::QuickAt(at) => quick_number::put(&id, &act.title, act.window, at),
         Choice::RemoveQuick => quick_number::remove(&id),
         Choice::Hide(on) => edit::hide(saved, &id, on),
-        // Only a sub-session's menu has it.
-        Choice::NotNeeded => {}
+        Choice::Sub(wanted) => super::super::subs::set(state, &id, wanted),
         Choice::Copy => {
             if !clipboard::put_text(state.window as HWND, &act.title) {
                 log::warn!("Fleet: could not open the clipboard");
@@ -89,7 +88,6 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
             .fork
             .iter()
             .for_each(|fork| super::super::fork::open(fork, &id, &act.title)),
-        Choice::FoldForks => edit::fold_chat(saved, &id),
         Choice::MoveTo(group) => edit::move_to(saved, &id, &group),
         Choice::NewWith => {
             // The new group's name field is on the Chats tab.

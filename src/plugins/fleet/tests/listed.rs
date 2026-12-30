@@ -39,7 +39,7 @@ fn five() -> Vec<Chat> {
 fn the_waiting_count_follows_the_lists_rule() {
     let mut chats = five();
     chats[1].mark = Mark::Working;
-    assert_eq!(select::waiting(&chats, true, &BTreeMap::new()), 2);
+    assert_eq!(select::waiting(&chats, true, &Saved::default()), 2);
 }
 
 fn searched(kept: bool, can_keep: bool) -> Searched {

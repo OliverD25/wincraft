@@ -9,6 +9,7 @@ use egui::Context;
 
 use super::news::Tab;
 use super::page;
+use super::subs;
 use super::tasks;
 use super::window::{self, DeckUi, Pick};
 
@@ -25,6 +26,8 @@ pub struct Stands {
     task: Option<tasks::Pick>,
     news: Option<String>,
     page: page::Stands,
+    /// The list of sub-sessions has the keyboard.
+    subs: bool,
     tabs: (u64, Option<(usize, bool)>),
     /// A box is open over the window.
     over: bool,
@@ -40,6 +43,7 @@ impl Stands {
             task: state.tasks.selected.clone(),
             news: state.news.selected.clone(),
             page: page::Stands::of(state),
+            subs: subs::has_keys(state),
             tabs: state.chat_tabs.stands(),
             over: state.over.is_open(),
         }

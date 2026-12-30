@@ -136,7 +136,8 @@ pub struct Marks {
 
 /// Lays out the marks of a row.
 pub fn marks(painter: &Painter, line: &ChatLine, tokens: &Tokens) -> Marks {
-    if !line.kept {
+    // On a sub-session the eye says it.
+    if !line.kept || line.is_sub() {
         return Marks {
             tag: None,
             width: 0.0,
@@ -210,7 +211,7 @@ fn tip_id(id: &str) -> Id {
 
 /// "Always kept" while the mouse is on the row's bookmark.
 pub fn tip(response: &Response, line: &ChatLine) {
-    if !line.kept {
+    if !line.kept || line.is_sub() {
         return;
     }
     let book = response

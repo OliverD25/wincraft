@@ -2,12 +2,12 @@
 //! selects, and what the tray tooltip
 //! says.
 
-use std::collections::BTreeMap;
-
 use egui::Key;
 
+use super::listed::{is_wanted, listed};
 use super::model::{Chat, Line, Mark};
 use super::projects::{pick_of, GROUP_ID};
+use super::store::Saved;
 use super::window::Pick;
 
 /// The digit keys 0 to 9, so the position in the list is the digit.
@@ -32,8 +32,8 @@ pub fn waits(mark: Mark) -> bool {
 /// The row the hotkey selects: the shown chat that has waited longest
 /// (approval first when two began at the same time), else the row used
 /// last if it is still shown, else the first chat. A waiting chat inside a
-/// folded group or under a folded chat is picked by the line that holds
-/// it, which shows its mark; nothing unfolds by itself.
+/// folded group is picked by the line that holds it, which shows its mark;
+/// nothing unfolds by itself.
 pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
     let chats = || {
         lines.iter().filter_map(|line| match line {
@@ -103,10 +103,10 @@ pub fn front_pick(lines: &[Line], front: isize, home: Option<(isize, &str)>) -> 
 }
 
 /// How many listed chats wait for the user.
-pub fn waiting(chats: &[Chat], only_open: bool, kept: &BTreeMap<String, String>) -> usize {
+pub fn waiting(chats: &[Chat], only_open: bool, saved: &Saved) -> usize {
     chats
         .iter()
-        .filter(|chat| super::listed::listed(chat, only_open, kept.contains_key(chat.id.key())))
+        .filter(|chat| listed(chat, only_open, is_wanted(saved, chat.id.key())))
         .filter(|chat| waits(chat.mark))
         .count()
 }

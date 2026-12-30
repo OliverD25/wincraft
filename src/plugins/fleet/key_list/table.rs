@@ -9,6 +9,8 @@ pub enum Place {
     Everywhere,
     OpenTabs,
     List,
+    /// The list of sub-sessions at the right.
+    Subs,
     Search,
     /// The answer card, and a held question in Waits for you.
     Answer,
@@ -28,10 +30,11 @@ pub enum Place {
 
 impl Place {
     /// In the order of the box.
-    pub const ALL: [Place; 15] = [
+    pub const ALL: [Place; 16] = [
         Place::Everywhere,
         Place::OpenTabs,
         Place::List,
+        Place::Subs,
         Place::Search,
         Place::Answer,
         Place::StatsPage,
@@ -51,6 +54,7 @@ impl Place {
             Place::Everywhere => "Everywhere in the window",
             Place::OpenTabs => "The open chats as tabs",
             Place::List => "The list of chats",
+            Place::Subs => "The sub-sessions at the right",
             Place::Search => "The search in the list",
             Place::Answer => "A question on the card or in Waits for you",
             Place::TasksTab => "The tab Tasks",
@@ -124,7 +128,10 @@ pub const TABLE: &[Entry] = table! {
         ["0\u{2013}9"] "The chat with that Quick access number";
         ["Enter"] "Go to the right part, or fold the group";
         ["Ctrl+Enter", "Ctrl+Shift+Enter"] "Open the chat, or in the main app";
-        ["\u{2190}", "\u{2192}"] "Fold or unfold the group or the forks";
+        ["\u{2190}", "\u{2192}"] "Fold or unfold the group";
+        ["\u{2192}"] "On a chat: to its sub-sessions at the right";
+        ["\u{2190}"] "On the line of a sub-session: to its chat";
+        ["H"] "Hide the sub-session from the list, or show it again";
         ["Space"] "Fold or unfold the group";
         ["T"] "Open the chat in a tab that stays";
         ["N"] "Write a note on the chat";
@@ -135,6 +142,14 @@ pub const TABLE: &[Entry] = table! {
         ["Shift+F10"] "The menu of the chat or the group";
         ["Delete"] "On Waits for you: take the chat out of Recently handled";
         ["Esc"] "Give the keyboard back to the window before";
+    Subs:
+        ["\u{2191}", "\u{2193}"] "The sub-session above or below";
+        ["Home", "End"] "The first or the last one";
+        ["H"] "Show it in the list, or hide it from there";
+        ["Enter"] "Go to its page";
+        ["Ctrl+Enter", "Ctrl+Shift+Enter"] "Open it, or in the main app";
+        ["T", "N", "K"] "A tab that stays, a note, Always keep: as in the list";
+        ["\u{2190}", "Esc"] "Back to the chat in the list";
     Search:
         ["\u{2191}", "\u{2193}"] "The match above or below";
         ["Enter"] "Go to the picked chat in the right part";
@@ -188,7 +203,7 @@ pub const TABLE: &[Entry] = table! {
         ["Home", "End"] "The first or the last session";
         ["Enter", "Space"] "Open the session, or fold the archived ones";
         ["A"] "Add the session to the list";
-        ["N"] "Mark the session as not needed, or take the mark back";
+        ["H", "N"] "Hide the session from the list, or take that back";
         ["PgUp", "PgDn"] "Scroll";
         ["\u{2190}", "\u{2192}"] "The page beside this one";
         ["Esc"] "Back to the list";

@@ -60,6 +60,7 @@ use super::projects;
 use super::roadmap;
 use super::rows::Look;
 use super::scale::Tips;
+use super::subs;
 use super::tab_keys::{self, Row};
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
@@ -79,6 +80,9 @@ const READ_AFTER: Duration = Duration::from_secs(3);
 const TITLE_ROW: f32 = 44.0;
 const TITLE: f32 = 18.0;
 const TITLE_PAD: f32 = 20.0;
+/// Between the name of a main chat and that of its sub-session.
+const OF_MAIN: &str = "\u{203a}";
+const LEAST_MAIN: f32 = 60.0;
 const NAMES: f32 = 30.0;
 const NAMES_PAD: f32 = 14.0;
 const NAME_PAD: f32 = 10.0;
@@ -420,7 +424,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     }
     let of_a_project = matches!(page, Page::Tasks | Page::Roadmap);
     if let Some(project) = walk::title(state).filter(|_| of_a_project) {
-        title(ui, full, &project, None, look);
+        title(ui, full, (None, &project), None, look);
         names_of_pages(ui, names, state, look.tokens);
         return of_project(ui, below, page, look, state, to_host);
     }
@@ -429,7 +433,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         let id = state.page.chat.as_ref();
         match state.page.away.as_ref().filter(|away| Some(&away.id) == id) {
             Some(away) => {
-                title(ui, full, &away.title, None, look);
+                title(ui, full, (None, &away.title), None, look);
                 middle(ui, full, &words::elsewhere(&away.server), look.tokens);
             }
             None => middle(ui, full, words::PICK, look.tokens),
@@ -437,12 +441,14 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
         return;
     };
     if page != Page::Stats {
-        title(ui, full, &chat.title, Some(chat.mark), look);
+        let (main, name) = subs::title(state, &chat.id, &chat.title);
+        title(ui, full, (main.as_deref(), &name), Some(chat.mark), look);
         names_of_pages(ui, names, state, look.tokens);
         return of_project(ui, below, page, look, state, to_host);
     }
     let view = view_of(ui, &chat, look, state, at);
-    title(ui, full, &view.title, Some(view.mark), look);
+    let (main, name) = subs::title(state, &chat.id, &view.title);
+    title(ui, full, (main.as_deref(), &name), Some(view.mark), look);
     names_of_pages(ui, names, state, look.tokens);
     let reading = state.tasks.reading();
     let act = stats(ui, below, &view, (look, reading), &mut state.page);
@@ -542,8 +548,9 @@ fn view_of(ui: &Ui, chat: &Chat, look: &Look, state: &mut DeckUi, at: f64) -> Ar
     view
 }
 
-/// The chat's mark and name.
-fn title(ui: &Ui, full: Rect, name: &str, mark: Option<Mark>, look: &Look) {
+/// The chat's mark and name. A sub-session has the name of its main chat
+/// before its own; in a narrow page that one is cut first.
+fn title(ui: &Ui, full: Rect, (main, name): (Option<&str>, &str), mark: Option<Mark>, look: &Look) {
     let painter = ui.painter();
     let mut x = full.left() + TITLE_PAD;
     let middle = full.top() + 12.0 + 12.0;
@@ -560,18 +567,22 @@ fn title(ui: &Ui, full: Rect, name: &str, mark: Option<Mark>, look: &Look) {
         x += marks::SIZE + 8.0;
     }
     let room = full.right() - TITLE_PAD - x;
-    let name = lines::cut(
-        painter,
-        name,
-        theme::semibold(TITLE),
-        look.tokens.text_primary,
-        room,
-    );
-    painter.galley(
-        pos2(x, middle - name.size().y / 2.0),
-        name,
-        Color32::PLACEHOLDER,
-    );
+    let cut = |words: &str, room: f32| {
+        let colour = look.tokens.text_primary;
+        lines::cut(painter, words, theme::semibold(TITLE), colour, room)
+    };
+    let mut put = |words: Arc<Galley>| {
+        let at = pos2(x, middle - words.size().y / 2.0);
+        x += words.size().x;
+        painter.galley(at, words, Color32::PLACEHOLDER);
+    };
+    let Some(main) = main else {
+        return put(cut(name, room));
+    };
+    let own = cut(&format!(" {OF_MAIN} {name}"), room - LEAST_MAIN);
+    let left = room - own.size().x;
+    put(cut(main, left));
+    put(own);
 }
 
 /// The strip with the names of the pages, as the tabs at the left. Tasks

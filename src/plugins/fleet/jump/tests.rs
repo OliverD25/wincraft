@@ -248,51 +248,41 @@ fn one_that_only_open_windows_leaves_out_shows_too() {
 }
 
 #[test]
-fn a_sub_session_shows_and_its_line_stays_folded() {
-    for unfolded in [false, true] {
+fn a_sub_session_with_no_line_shows_and_nothing_else_changes() {
+    for folded in [false, true] {
         let settings = Settings {
             only_open: true,
             ..Settings::default()
         };
         let mut deck = Deck::new(garden(), settings);
+        deck.state.saved.shown_subs.clear();
+        deck.state.saved.subs_folded = folded;
+        deck.state.saved.not_needed = ["search".to_string()].into();
         deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
         deck.screen = Screen::sized(ThemeChoice::Dark, vec2(1463.0, 900.0));
         deck.settle();
-        let main = deck.lines().iter().find_map(|line| match line {
-            Line::Outside(line) => Some(line.main.clone()),
-            _ => None,
-        });
-        let main = main.expect("sub-sessions that are not listed");
-        if unfolded {
-            deck.state.saved.outside_open.insert(main.clone());
-            deck.settle();
-        }
         let saved = deck.state.saved.clone();
-        let picks = crate::plugins::fleet::keys::picks(&deck.lines());
-        let of_main = |chat: &&Chat| {
-            let id = chat.id.to_string();
-            chat.parent.as_deref() == Some(main.as_str()) && !picks.contains(&Pick::Chat(id))
-        };
-        let sub = deck
-            .state
-            .chats
-            .iter()
-            .find(of_main)
-            .expect("a sub-session");
-        let (id, title) = (sub.id.to_string(), sub.title.clone());
-        jump(&mut deck);
-        write(&mut deck, &title);
-        assert_eq!(marked(&deck), id);
-        deck.key(Key::Enter);
-        deck.settle();
-        assert_eq!(shown(&deck), Some(id.as_str()));
-        assert_eq!(deck.state.saved, saved);
-        let row = Pick::Sub {
-            id: id.clone(),
-            forgotten: false,
-        };
-        let pick = if unfolded { row } else { Pick::Chat(id) };
-        assert_eq!(deck.state.selected, Some(pick));
+        // One that is not in Fleet, and one the user hid from the list.
+        for id in ["price", "search"] {
+            let own = Pick::Chat(id.to_string());
+            let picks = crate::plugins::fleet::keys::picks(&deck.lines());
+            assert!(!picks.contains(&own));
+            let chat = deck.state.chats.iter().find(|chat| chat.id == id);
+            let title = chat.expect("a sub-session").title.clone();
+            jump(&mut deck);
+            write(&mut deck, &title);
+            assert_eq!(marked(&deck), id);
+            deck.key(Key::Enter);
+            let painted = deck.settle();
+            assert_eq!(shown(&deck), Some(id));
+            assert_eq!(deck.state.saved, saved);
+            assert_eq!(deck.state.selected, Some(own));
+            let at_right = |(text, at): &(String, egui::Rect)| {
+                text.contains(&title) && at.left() > 361.0 && at.top() > 500.0
+            };
+            let there = painted.rects.iter().any(at_right);
+            assert_eq!(there, !folded, "its row in the list at the right");
+        }
     }
 }
 

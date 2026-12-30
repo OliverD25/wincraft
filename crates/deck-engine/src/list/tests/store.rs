@@ -158,9 +158,6 @@ const BEFORE: &str = r#"{
       ]
     }
   ],
-  "folded_chats": [
-    "local_b"
-  ],
   "hidden": [
     "home2/-home-x-app/11111111-2222-4333-8444-555555555555",
     "local_c"
@@ -217,7 +214,6 @@ fn every_key_of_the_file_names_a_chat_of_the_first_agent() {
         .groups
         .iter()
         .flat_map(|group| group.chats.iter())
-        .chain(&saved.folded_chats)
         .chain(&saved.hidden)
         .chain(&saved.pinned)
         .chain(saved.gone.keys())
@@ -230,5 +226,5 @@ fn every_key_of_the_file_names_a_chat_of_the_first_agent() {
         assert_eq!(id.key(), key);
         seen += 1;
     }
-    assert_eq!(seen, 11);
+    assert_eq!(seen, 10);
 }

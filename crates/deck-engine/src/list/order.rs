@@ -86,7 +86,7 @@ fn message_at(chat: &Chat, saved: &Saved) -> u64 {
 }
 
 /// The time of each family. Its sub-sessions count, listed or not, but not
-/// those the user hid or marked "Not needed".
+/// those the user hid, whole or from the list.
 pub fn times(chats: &[Chat], saved: &Saved) -> Times {
     let hidden = hidden_chats(chats, &saved.hidden);
     let tree = Tree::new(chats, |_| true);

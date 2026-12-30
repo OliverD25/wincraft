@@ -1,12 +1,12 @@
-//! One line of the list, painted: a group's header, a chat's row with its
-//! tree lines, or the line of hidden chats. Sizes are the design page's: a
-//! 22 px row (34 px with a line of text under the name, 22 px more with a
-//! note), a
-//! 24 px group header (`sections`), a 24 px hidden line, 14 px per tree
-//! level. The line above a group is in `sections`.
+//! One line of the list, painted: a group's header, a chat's row, the thin
+//! line of a sub-session, or the line of hidden chats. Sizes are the design
+//! page's: a 22 px row (34 px with a line of text under the name, 22 px more
+//! with a note), a 24 px group header (`sections`), a 24 px hidden line. A
+//! sub-session's line is always 22 px and starts 26 px further in. The line
+//! above a group is in `sections`.
 
 use egui::text::{LayoutJob, TextWrapping};
-use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
+use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
 use std::sync::Arc;
 
 use deck_engine::list::status::LAST;
@@ -20,13 +20,14 @@ use super::context;
 use super::family;
 use super::favorites;
 use super::find;
-use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_label};
+use super::labels::{chats_label, hidden_label, jobs_label, time_label};
 use super::marks;
-use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line, Mark};
+use super::model::{ChatLine, GroupLine, HiddenLine, Line, Mark};
 use super::projects;
 use super::sections::{END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
 use super::store::Colour;
+use super::subs::eye;
 use super::token_mark;
 use super::{MarkStyle, Settings};
 
@@ -42,18 +43,20 @@ pub const FOLD_GAP: f32 = 4.0;
 const PAD_LEFT: f32 = 12.0;
 const PAD_RIGHT: f32 = 10.0;
 const GROUP_PAD: f32 = 10.0;
-const LEVEL: f32 = 14.0;
+/// How much further in the line of a sub-session starts.
+const SUB: f32 = 26.0;
 const GAP: f32 = 5.0;
 const PART_GAP: f32 = 6.0;
 pub const CHEVRON: f32 = 10.0;
-/// From a row's top: the chevron, the mark, and the middle of the text.
-const CHEVRON_TOP: f32 = 7.0;
+/// From a row's top: the mark, and the middle of the text.
 const MARK_TOP: f32 = 5.0;
 const TEXT_MIDDLE: f32 = 11.5;
 /// The middle of the line of text in a two-line row.
 const LINE_TWO_MIDDLE: f32 = 25.5;
-/// Where a tree line turns towards its fork.
-const ELBOW: f32 = 11.0;
+/// The eye of a sub-session at the right: how far its middle stands from the
+/// end of the time, so the eyes are one column, and the size of a click.
+const EYE_FROM: f32 = 57.0;
+const EYE: Vec2 = vec2(22.0, 20.0);
 const NAME_SIZE: f32 = 13.0;
 const SMALL: f32 = 12.0;
 /// A branch or model squeezed below this is left out instead.
@@ -89,11 +92,12 @@ pub struct Look<'a> {
 }
 
 /// The height a line takes, its gap above included. `two` is the setting
-/// for the line of text; every chat row then has it, so rows line up.
+/// for the line of text; every chat row then has it, so rows line up. Only
+/// the thin line of a sub-session has never two.
 pub fn height(line: &Line, first: bool, two: bool) -> f32 {
     match line {
         Line::Chat(c) => {
-            let base = if two { ROW_TWO } else { ROW };
+            let base = if two && c.depth == 0 { ROW_TWO } else { ROW };
             base + if c.note.is_some() { NOTE } else { 0.0 }
         }
         Line::Space(_) if two => ROW_TWO,
@@ -116,14 +120,26 @@ pub fn body(line: &Line, rect: Rect) -> Rect {
     rect.with_min_y(rect.bottom() - high)
 }
 
-/// The fold arrow of a chat row, which folds its forks.
-pub fn chevron_rect(row: Rect, depth: usize) -> Rect {
-    let left = row.left() + PAD_LEFT + indent(depth);
-    Rect::from_min_size(pos2(left, row.top() + CHEVRON_TOP), vec2(CHEVRON, CHEVRON)).expand(3.0)
+/// The row has the line of text under the name.
+fn has_two(line: &ChatLine, settings: &Settings) -> bool {
+    line.depth == 0 && settings.two_lines()
+}
+
+/// The text stands beside the name: with one line for each chat, and always
+/// on the thin line of a sub-session.
+fn has_beside(line: &ChatLine, settings: &Settings) -> bool {
+    settings.text_beside() || (line.depth > 0 && settings.text)
+}
+
+/// The eye of a sub-session's row at the right, as large as a click on it.
+pub fn eye_rect(row: Rect, settings: &Settings) -> Rect {
+    let from = if settings.time { EYE_FROM } else { EYE.x / 2.0 };
+    let middle = pos2(row.right() - PAD_RIGHT - from, row.top() + TEXT_MIDDLE);
+    Rect::from_center_size(middle, EYE)
 }
 
 /// Where a chat's note line goes: under the row's one or two lines, from
-/// where its text starts (after the fold arrow and the mark).
+/// where its text starts (after the mark).
 pub fn note_room(row: Rect, line: &ChatLine, settings: &Settings) -> Rect {
     let row = super::favorites::draw::shifted(row, line);
     let mut left = row.left() + PAD_LEFT + indent(line.depth) + CHEVRON + GAP;
@@ -132,7 +148,8 @@ pub fn note_room(row: Rect, line: &ChatLine, settings: &Settings) -> Rect {
         left += mark + GAP;
     }
     left += super::icons::draw::row_width(&line.icon);
-    let top = row.top() + if settings.two_lines() { ROW_TWO } else { ROW };
+    let two = has_two(line, settings);
+    let top = row.top() + if two { ROW_TWO } else { ROW };
     Rect::from_min_max(pos2(left, top), pos2(row.right() - PAD_RIGHT, top + NOTE))
 }
 
@@ -149,8 +166,7 @@ pub(super) fn style(settings: &Settings) -> MarkStyle {
 /// the setting asks. A stand-in has no status of its own.
 fn line_two(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<LayoutJob> {
     let words = line.chat.text.as_deref();
-    let own = !line.stand_in || matches!(line.fold, Fold::Folded(_));
-    if settings.mark == MarkStyle::ShapesAndWords && own {
+    if settings.mark == MarkStyle::ShapesAndWords && !line.stand_in {
         return Some(marks::before(line.chat.mark, words, tokens));
     }
     words.map(|words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None))
@@ -162,13 +178,16 @@ fn beside_name(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<
     let job = if matches!(line.chat.mark, Mark::Idle(_)) {
         let plain = |words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None);
         let words = line.chat.text.as_deref();
-        words
-            .map(|words| words.strip_prefix(LAST).unwrap_or(words))
-            .map(plain)
+        let short = settings.text_beside();
+        let of = |words| match str::strip_prefix(words, LAST) {
+            Some(words) if short => words,
+            _ => words,
+        };
+        words.map(of).map(plain)
     } else {
         line_two(line, settings, tokens)
     };
-    job.filter(|_| settings.text_beside())
+    job.filter(|_| has_beside(line, settings))
 }
 
 /// How far from a row's left end the mark of a chat at this depth stands.
@@ -180,7 +199,7 @@ fn indent(depth: usize) -> f32 {
     if depth == 0 {
         0.0
     } else {
-        LEVEL * depth as f32 + GAP
+        SUB
     }
 }
 
@@ -223,36 +242,6 @@ pub(super) fn put(painter: &Painter, left: f32, middle: f32, galley: Arc<Galley>
     size.x
 }
 
-/// Where the tree line of a level is.
-fn rail(row: Rect, level: usize) -> f32 {
-    (row.left() + PAD_LEFT + LEVEL * level as f32 + 6.0).round() + 0.5
-}
-
-/// The tree lines that go on past a row.
-pub(super) fn rails(painter: &Painter, row: Rect, rails: &[bool], colour: Color32) {
-    let stroke = Stroke::new(1.0, colour);
-    for (level, goes_on) in rails.iter().enumerate() {
-        if *goes_on {
-            painter.vline(rail(row, level), row.y_range(), stroke);
-        }
-    }
-}
-
-/// The tree lines in front of a fork, as in a file tree.
-fn tree_lines(painter: &Painter, row: Rect, line: &ChatLine, colour: Color32) {
-    if line.depth == 0 {
-        return;
-    }
-    let stroke = Stroke::new(1.0, colour);
-    rails(painter, row, &line.rails, colour);
-    let x = |level: usize| rail(row, level);
-    let own = line.depth - 1;
-    let elbow = row.top() + ELBOW;
-    let bottom = if line.last { elbow } else { row.bottom() };
-    painter.vline(x(own), row.top()..=bottom, stroke);
-    painter.hline(x(own)..=x(own) + 7.0, elbow + 0.5, stroke);
-}
-
 /// A chat's row. Returns the rect of the chat's Quick access number box,
 /// which goes after the mark.
 pub fn chat(
@@ -286,20 +275,10 @@ pub fn chat(
     let place = favorites::draw::place(line).filter(|_| settings.quick_numbers);
     let badge = favorites::draw::badge(&painter, row, place, tokens);
     let row = favorites::draw::shifted(row, line);
-    tree_lines(&painter, row, line, tokens.border);
     let mut x = row.left() + PAD_LEFT + indent(line.depth);
-    if line.fold != Fold::None {
-        let folded = matches!(line.fold, Fold::Folded(_));
-        chevron(
-            &painter,
-            pos2(x, row.top() + CHEVRON_TOP),
-            folded,
-            tokens.text_secondary,
-        );
-    }
     x += CHEVRON + GAP;
     let mark_at = pos2(x, row.top() + MARK_TOP);
-    if line.stand_in && !matches!(line.fold, Fold::Folded(_)) {
+    if line.stand_in {
         if settings.mark != MarkStyle::Off {
             marks::stand_in(
                 &painter,
@@ -333,7 +312,7 @@ pub fn chat(
         });
     let name_x = quick.map_or(x, |rect| x + rect.width() + GAP);
     parts(&painter, row, name_x, line, look);
-    if settings.two_lines() {
+    if has_two(line, settings) {
         if let Some(job) = line_two(line, settings, tokens) {
             let room = row.right() - PAD_RIGHT - x;
             put(
@@ -379,7 +358,14 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         put(painter, after + PART_GAP, middle, time);
         right = after;
     }
-    let mut jobs = (settings.jobs && chat.jobs > 0)
+    if let Some(looks) = line.subs.eye {
+        let rect = eye_rect(row, settings);
+        eye::paint(painter, rect, looks, false, tokens);
+        right = right.min(rect.left());
+    }
+    // A sub-session has only its name, its text and its time.
+    let is_sub = line.is_sub();
+    let mut jobs = (settings.jobs && chat.jobs > 0 && !is_sub)
         .then(|| galley(painter, &jobs_label(chat.jobs), SMALL, tokens.info));
     let least = |jobs: &Option<Arc<Galley>>| {
         let jobs = jobs.as_ref().map_or(0.0, |jobs| jobs.size().x + PART_GAP);
@@ -388,7 +374,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     if right < least(&jobs) {
         jobs = None;
     }
-    if !line.stand_in && timed == settings.time {
+    if !line.stand_in && !is_sub && timed == settings.time {
         let edge = row.right() - PAD_RIGHT;
         right = context::in_row(
             painter,
@@ -400,7 +386,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             tokens,
         );
     }
-    let beside = settings.text_beside();
+    let beside = has_beside(line, settings);
     if let Some(jobs) = jobs.take_if(|_| beside) {
         right -= jobs.size().x;
         put(painter, right, middle, jobs);
@@ -408,7 +394,8 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     }
     let room = (right - left).max(0.0);
     let mut fixed: Vec<Arc<Galley>> = Vec::new();
-    let agent = look.agents.name_of(chat).filter(|_| !line.stand_in);
+    let agent = look.agents.name_of(chat);
+    let agent = agent.filter(|_| !line.stand_in && !is_sub);
     if let Some(name) = agent {
         let job = match look.agents.hits(line, look.find) {
             true => find::marked(
@@ -426,18 +413,11 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         }
     }
     fixed.extend(jobs);
-    let roll = match line.fold {
-        Fold::Folded(forks) if !line.stand_in => Some(galley(
-            painter,
-            &forks_label(forks),
-            SMALL,
-            tokens.text_secondary,
-        )),
-        _ => None,
-    };
     let mut tags: Vec<String> = Vec::new();
     let project = find::project_tag(line, look.find);
-    if project.is_some() {
+    if is_sub {
+        // Its main chat says where it is.
+    } else if project.is_some() {
         tags.extend(project.clone());
     } else {
         tags.extend(chat.server.clone());
@@ -455,10 +435,10 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             ))
         }));
     }
-    if project.is_none() {
+    if project.is_none() && !is_sub {
         tags.extend(chat.branch.clone().filter(|_| settings.branch));
     }
-    if settings.model {
+    if settings.model && !is_sub {
         let model = chat.model.as_deref();
         tags.extend(model.map(|m| engine().short_model(&chat.id, m).to_string()));
     }
@@ -470,7 +450,10 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             tokens.text_primary
         };
         let font = theme::regular(NAME_SIZE);
-        let mut job = find::marked(&chat.title, font, colour, look.find, tokens);
+        // A search marks the letters it found, so the name is whole then.
+        let short = line.subs.short.as_ref().filter(|_| look.find.is_empty());
+        let name = short.unwrap_or(&chat.title);
+        let mut job = find::marked(name, font, colour, look.find, tokens);
         if line.stand_in {
             for section in &mut job.sections {
                 section.format.italics = true;
@@ -479,11 +462,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         job
     };
     let name_width = painter.layout_job(name_job.clone()).size().x;
-    let fixed_width: f32 = fixed
-        .iter()
-        .chain(roll.iter())
-        .map(|g| g.size().x + PART_GAP)
-        .sum();
+    let fixed_width: f32 = fixed.iter().map(|g| g.size().x + PART_GAP).sum();
     let tag_job = find::marked(
         &tag,
         theme::regular(SMALL),
@@ -504,7 +483,8 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     let dot = if chat.news { DOT + PART_GAP } else { 0.0 };
     let kept = super::keep::marks(painter, line, tokens);
     let sign = super::window_sign::width(line);
-    let room = room - fixed_width - icon - dot - kept.width - sign;
+    let subs = eye::sign(painter, line, tokens);
+    let room = room - fixed_width - icon - dot - kept.width - sign - subs.width;
     // The name is whole before the tag gets anything.
     let tag_room = (room - name_width).min(tag_natural);
     let tag_room = if beside || tag_room < SMALLEST_TAG {
@@ -518,6 +498,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         x += terminal_icon(painter, x, middle, tokens.text_secondary) + GAP;
     }
     x += put(painter, x, middle, cut(painter, name_job, name_room)) + PART_GAP;
+    x += eye::paint_sign(painter, (x, middle), subs, tokens);
     x += super::keep::paint(painter, (x, middle), &chat.id, kept, tokens);
     x += super::window_sign::paint(painter, (x, middle), line, tokens);
     if chat.news {
@@ -534,9 +515,6 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             middle,
             cut(painter, tag_job, tag_room - PART_GAP),
         ) + PART_GAP;
-    }
-    if let Some(roll) = roll {
-        x += put(painter, x, middle, roll) + PART_GAP;
     }
     if !beside {
         return;

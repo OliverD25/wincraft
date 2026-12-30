@@ -18,6 +18,7 @@ const PLACES: &[(&str, &[Place])] = &[
         "enter.rs",
         &[
             Place::List,
+            Place::Subs,
             Place::Search,
             Place::StatsPage,
             Place::SessionsPage,
@@ -47,6 +48,8 @@ const PLACES: &[(&str, &[Place])] = &[
         &[Place::Everywhere, Place::ServersTab],
     ),
     ("sizes/mod.rs", &[Place::Everywhere]),
+    ("subs/keys.rs", &[Place::Subs]),
+    ("subs/mod.rs", &[Place::List]),
     ("stats/mod.rs", &[Place::StatsTab]),
     ("tab_keys.rs", &[Place::Everywhere]),
     ("tasks/keys.rs", &[Place::Everywhere, Place::TasksTab]),

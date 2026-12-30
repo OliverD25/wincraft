@@ -4,10 +4,12 @@
 //! the keys do, and the page Sessions of the right part.
 //!
 //! They are in no count and in no news, and no card shows for them, until
-//! the user adds them. "Add" does what "Always keep" does. "Not needed" is
-//! only Fleet's own mark: nothing happens to the chat.
+//! the user adds them. "Add" does what "Always keep" does. "Hide from the
+//! list" is the same choice as everywhere (`subs`): nothing happens to the
+//! chat.
 //!
-//! - `rows`: the lines in the list, and the rows under them.
+//! - `rows`: the line of the forgotten ones with its rows, and the line of
+//!   the others in the list at the right.
 //! - `page`, `keys`: the page Sessions.
 //! - `words`: what they say.
 
@@ -30,12 +32,18 @@ use super::keep;
 use super::menu::{Choice, Item};
 use super::model::{Chat, Line, View};
 use super::rows::Look;
+use super::subs;
 use super::window::{DeckUi, Pick};
 
 pub(super) use rows::{forgotten, height, outside, sub};
 
 /// The menu of a sub-session's row in the list.
-pub(super) const ITEMS: [Item; 4] = [Item::Open, Item::Keep(true), Item::NotNeeded, Item::Copy];
+pub(super) const ITEMS: [Item; 4] = [
+    Item::Open,
+    Item::Keep(true),
+    Item::Sub(subs::Choice::Hide, false),
+    Item::Copy,
+];
 
 /// What the keyboard stops on, on the page Sessions.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,8 +51,8 @@ pub enum Stop {
     Chat(String),
     /// "11 archived", which opens a list of them.
     Archived,
-    /// "2 marked "Not needed"", the same.
-    NotNeeded,
+    /// "2 hidden from the list", the same.
+    Hidden,
 }
 
 /// What a family was worked out from.
@@ -68,7 +76,7 @@ pub struct FamilyUi {
     /// Where the keyboard is on the page, and all there is, as drawn last.
     pub(super) at: Option<Stop>,
     pub(super) stops: Vec<Stop>,
-    /// The chat marked "Not needed" a moment ago: its row stays where it was
+    /// The chat hidden from the list a moment ago: its row stays where it was
     /// while it is picked, so the same key takes the mark back.
     stays: Option<String>,
     archived_open: bool,
@@ -174,6 +182,7 @@ pub(super) fn rows_shown(state: &DeckUi, mini: bool) -> BTreeSet<String> {
             Line::Sub(sub) => Some(sub.line.chat.id.to_string()),
             _ => None,
         }));
+        rows.extend(subs::rows_shown(state));
         let page = state.family.rows.iter().filter(|_| state.page.shown);
         rows.extend(page.cloned());
     }
@@ -191,7 +200,6 @@ pub(super) fn pick_of(line: &Line) -> Option<Pick> {
         Line::Forgotten(_) => Some(Pick::Forgotten),
         Line::Sub(sub) => Some(Pick::Sub {
             id: sub.line.chat.id.to_string(),
-            forgotten: sub.forgotten,
         }),
         _ => None,
     }
@@ -272,7 +280,7 @@ pub(super) fn chosen(state: &mut DeckUi, sub: &SubLine, choice: &Choice, to_host
             state.selected = Some(Pick::Chat(chat.id.to_string()));
             state.scroll_to_selected = true;
         }
-        Choice::NotNeeded => mark(state, chat.id.key()),
+        Choice::Sub(wanted) => subs::set(state, chat.id.key(), *wanted),
         Choice::Copy => {
             crate::core::clipboard::put_text(state.window as HWND, &chat.title);
         }
@@ -280,10 +288,13 @@ pub(super) fn chosen(state: &mut DeckUi, sub: &SubLine, choice: &Choice, to_host
     }
 }
 
-/// "Not needed", or takes the mark back.
+/// Hides it from the list, or takes that back.
 fn mark(state: &mut DeckUi, id: &str) {
-    let marked = &mut state.saved.not_needed;
-    if !marked.remove(id) {
-        marked.insert(id.to_string());
-    }
+    let is_hidden = state.saved.not_needed.contains(id);
+    let wanted = if is_hidden {
+        subs::Choice::Auto
+    } else {
+        subs::Choice::Hide
+    };
+    subs::set(state, id, wanted);
 }

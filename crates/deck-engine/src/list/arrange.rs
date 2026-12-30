@@ -7,7 +7,9 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::model::Chat;
+use super::outside::is_sub;
 use super::store::{Saved, KEEP_GONE_MS, VERSION};
+use super::subs::{self, Choice};
 use super::tree::{families, Family, Tree};
 
 /// The key a family is saved under: its top chat, or the missing chat its
@@ -33,8 +35,24 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64) -> Saved {
         .map(|chat| chat.id.key())
         .chain(keys.iter().map(String::as_str))
         .collect();
+    hidden_subs(&mut out, chats);
     forget_gone(&mut out, &live, now);
     out
+}
+
+/// A sub-session that was hidden as a whole chat (before 2026-12-30) is one
+/// the user hid from the list, with all those below it.
+fn hidden_subs(saved: &mut Saved, chats: &[Chat]) {
+    let is_hidden = |chat: &&Chat| is_sub(chat) && saved.hidden.contains(chat.id.key());
+    let roots: BTreeSet<String> = chats
+        .iter()
+        .filter(is_hidden)
+        .map(|chat| chat.id.to_string())
+        .collect();
+    for at in hidden_chats(chats, &roots) {
+        subs::choose(saved, chats[at].id.key(), Choice::Hide);
+    }
+    saved.hidden.retain(|id| !roots.contains(id));
 }
 
 /// A group id no group has yet: "g1", "g2", ...
@@ -54,11 +72,11 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
         .flat_map(|group| group.chats.iter().cloned())
         .chain(saved.hidden.iter().cloned())
         .chain(saved.pinned.iter().cloned())
-        .chain(saved.folded_chats.iter().cloned())
         .chain(saved.notes.keys().cloned())
         .chain(saved.icons.keys().cloned())
         .chain(saved.outside_open.iter().cloned())
         .chain(saved.not_needed.iter().cloned())
+        .chain(saved.shown_subs.iter().cloned())
         .collect();
     saved.gone.retain(|id, _| tracked.contains(id));
     for id in &tracked {
@@ -84,11 +102,11 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
     }
     saved.hidden.retain(|id| !expired.contains(id));
     saved.pinned.retain(|id| !expired.contains(id));
-    saved.folded_chats.retain(|id| !expired.contains(id));
     saved.notes.retain(|id, _| !expired.contains(id));
     saved.icons.retain(|id, _| !expired.contains(id));
     saved.outside_open.retain(|id| !expired.contains(id));
     saved.not_needed.retain(|id| !expired.contains(id));
+    saved.shown_subs.retain(|id| !expired.contains(id));
     saved.gone.retain(|id, _| !expired.contains(id));
 }
 

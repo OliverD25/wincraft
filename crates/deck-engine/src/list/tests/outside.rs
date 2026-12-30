@@ -1,13 +1,10 @@
-//! The sub-sessions that are not in the list: under which chat they stand,
-//! the line of the forgotten ones, and that nothing gets lost.
-
-use std::sync::Arc;
+//! The sub-sessions that are not in Fleet: the line of the forgotten ones,
+//! the counts, and that nothing gets lost.
 
 use super::*;
-use crate::chats::ChatRecord;
 use crate::list::keep;
 use crate::list::listed::{counts, in_list};
-use crate::list::outside::{quiet_days, Attic};
+use crate::list::outside::quiet_days;
 use crate::view::find::{filter, unfolded};
 use crate::view::waits;
 
@@ -74,118 +71,6 @@ fn sub_rows(shape: &[String]) -> Vec<&str> {
 }
 
 #[test]
-fn a_line_under_the_main_chat_counts_those_not_in_the_list() {
-    let folded = shown(&shop(), &view(Saved::default()));
-    assert_eq!(
-        folded,
-        [
-            "G All chats 3",
-            "C shop 0",
-            "C design 1",
-            "> shop 3 1",
-            "C law 0",
-            "? 1",
-            "+ 3"
-        ]
-    );
-    let saved = Saved {
-        outside_open: ids(&["shop"]),
-        ..Saved::default()
-    };
-    let open = shown(&shop(), &view(saved.clone()));
-    assert_eq!(
-        open[3..7],
-        ["> shop 3 1", "- feed", "- search", "- price"],
-        "newest activity first"
-    );
-    let all = lines(&shop(), &Archived::new(), &view(saved), NOW);
-    let line = all.iter().find_map(|line| match line {
-        Line::Outside(line) => Some(line),
-        _ => None,
-    });
-    let line = line.expect("the line");
-    assert_eq!((line.quiet, line.days, line.open), (1, 6, true));
-    let everything = View {
-        only_open: false,
-        ..view(Saved::default())
-    };
-    let everything = shown(&shop(), &everything);
-    assert!(
-        !everything.iter().any(|line| line.starts_with(['>', '?'])),
-        "every chat is in the list: {everything:?}"
-    );
-}
-
-#[test]
-fn folding_the_forks_folds_the_line_too() {
-    let folded = shown(&shop(), &view(folded_chat("shop")));
-    assert_eq!(folded[..2], ["G All chats 3", "C shop 0"]);
-    assert_eq!(folded[2], "C law 0");
-}
-
-#[test]
-fn a_sub_session_stands_under_the_nearest_chat_in_the_list() {
-    let mut chats = shop();
-    chats.push(sub("deep", "search", HOUR));
-    chats.push(sub("tile", "design", HOUR));
-    let saved = Saved {
-        outside_open: ids(&["shop", "design"]),
-        ..Saved::default()
-    };
-    let got = shown(&chats, &view(saved));
-    assert_eq!(
-        got[..9],
-        [
-            "G All chats 3",
-            "C shop 0",
-            "C design 1",
-            "> design 1 2",
-            "- tile",
-            "> shop 4 1",
-            "- deep",
-            "- feed",
-            "- search",
-        ]
-    );
-}
-
-#[test]
-fn an_archived_chat_in_between_does_not_break_the_family() {
-    let chats = vec![open("shop"), sub("deep", "gone", HOUR)];
-    let record = ChatRecord {
-        id: "gone".into(),
-        parent: Some("shop".into()),
-        archived: true,
-        ..ChatRecord::default()
-    };
-    let without = shown(&chats, &view(Saved::default()));
-    assert!(!without.iter().any(|line| line.starts_with('>')));
-    let with = View {
-        attic: Arc::new(Attic::from([("gone".to_string(), record)])),
-        ..view(Saved::default())
-    };
-    assert_eq!(shown(&chats, &with)[2], "> shop 1 1");
-}
-
-#[test]
-fn a_missing_main_chat_with_a_row_has_the_line_too() {
-    let mut listed = sub("one", "gone", HOUR);
-    listed.window = Some(3.into());
-    let chats = vec![listed, sub("two", "gone", HOUR)];
-    let got = shown(&chats, &view(Saved::default()));
-    assert_eq!(
-        got,
-        [
-            "G All chats 1",
-            "S Chat not found",
-            "C one 1",
-            "> gone 1 1",
-            "+ 1"
-        ]
-    );
-}
-
-#[test]
 fn loops_and_missing_parents_lose_nothing_and_end() {
     let old = 4 * DAY_MS;
     let chats = vec![
@@ -224,7 +109,7 @@ fn the_forgotten_ones_say_whose_they_are() {
     let texts: Vec<_> = all
         .iter()
         .filter_map(|line| match line {
-            Line::Sub(sub) if sub.forgotten => sub.line.chat.text.as_deref(),
+            Line::Sub(sub) => sub.line.chat.text.as_deref(),
             _ => None,
         })
         .collect();
@@ -272,50 +157,45 @@ fn only_a_chat_that_rests_is_quiet() {
 }
 
 #[test]
-fn they_are_in_no_count_until_they_are_added() {
-    let mut chats = shop();
-    chats[3].mark = Mark::DoneNotSeen;
+fn a_quiet_one_is_in_fleet_only_once_it_is_added() {
+    let chats = shop();
     let mut saved = Saved::default();
-    assert_eq!(counts(&chats, true, &saved.kept), []);
+    assert_eq!(counts(&chats, true, &saved), []);
     assert!(!in_list(&chats, &view(saved.clone())).contains("feed"));
     keep::set(&mut saved, "feed", "Chat feed", true);
-    assert_eq!(counts(&chats, true, &saved.kept), [(Mark::DoneNotSeen, 1)]);
+    assert!(in_list(&chats, &view(saved.clone())).contains("feed"));
     let got = shown(&chats, &view(saved));
-    assert_eq!(
-        got[..5],
-        [
-            "G All chats 4",
-            "C shop 0",
-            "C design 1",
-            "C feed 1",
-            "> shop 2 1"
-        ]
-    );
+    assert_eq!(got[..3], ["G All chats 2", "C shop 0", "C feed 1"]);
 }
 
-/// A chat with a closed window still waits for the user, but a sub-session
-/// that is not in the list does not, until it asks.
+/// A sub-session with no window comes in by itself with a reply nobody saw
+/// or a question, also one the user hid from the list.
 #[test]
-fn waits_for_you_lists_none_of_them() {
+fn waits_for_you_lists_one_that_asks_or_is_done() {
     let mut chats = shop();
     let rows = |chats: &[Chat], only_open| {
         let view = View {
             only_open,
-            ..view(Saved::default())
+            ..view(Saved {
+                not_needed: ids(&["feed"]),
+                ..Saved::default()
+            })
         };
         shape(&waits::build(chats, &Archived::new(), &view, NOW).lines)
     };
-    chats[3].mark = Mark::DoneNotSeen;
     chats[5].mark = Mark::DoneNotSeen;
     chats[5].window = None;
     assert_eq!(rows(&chats, true), ["C law 0"]);
-    assert_eq!(rows(&chats, false).len(), 2, "all are in the list");
+    chats[3].mark = Mark::DoneNotSeen;
+    assert_eq!(rows(&chats, true).len(), 2);
     chats[3].mark = Mark::AsksYou;
-    assert_eq!(rows(&chats, true), ["C feed 0", "C law 0"]);
+    for only_open in [true, false] {
+        assert_eq!(rows(&chats, only_open), ["C feed 0", "C law 0"]);
+    }
 }
 
-/// As before: a question or an approval brings the chat into the list, and
-/// the answer takes it out again.
+/// A question or an approval gives it a line, and the answer takes it away.
+/// One the user hid has none, but it is counted.
 #[test]
 fn one_that_asks_comes_into_the_list_by_itself() {
     for mark in [Mark::AsksYou, Mark::NeedsApproval] {
@@ -326,22 +206,21 @@ fn one_that_asks_comes_into_the_list_by_itself() {
                 not_needed: ids(marked),
                 ..Saved::default()
             };
-            assert_eq!(counts(&chats, true, &saved.kept), [(mark, 1)]);
+            assert_eq!(counts(&chats, true, &saved), [(mark, 1)]);
             let got = shown(&chats, &view(saved));
-            assert!(got.contains(&"C feed 1".to_string()), "{got:?}");
-            assert!(got.contains(&"> shop 2 1".to_string()), "{got:?}");
+            let has_line = got.contains(&"C feed 1".to_string());
+            assert_eq!(has_line, marked.is_empty(), "{got:?}");
         }
     }
 }
 
 #[test]
-fn not_needed_hides_it_from_both_lines_and_adding_ends_the_mark() {
+fn one_hidden_from_the_list_is_not_forgotten_and_adding_shows_it() {
     let mut saved = Saved {
         not_needed: ids(&["price"]),
         ..Saved::default()
     };
     let got = shown(&shop(), &view(saved.clone()));
-    assert!(got.contains(&"> shop 2 1".to_string()), "{got:?}");
     assert!(!got.iter().any(|line| line.starts_with('?')), "{got:?}");
     assert!(got.contains(&"+ 3".to_string()), "it can still be added");
     keep::set(&mut saved, "price", "Chat price", true);
@@ -349,13 +228,12 @@ fn not_needed_hides_it_from_both_lines_and_adding_ends_the_mark() {
 }
 
 #[test]
-fn a_hidden_chat_is_under_neither_line() {
+fn a_hidden_main_chat_takes_its_forgotten_ones_along() {
     let saved = Saved {
-        hidden: ids(&["price", "search"]),
+        hidden: ids(&["shop"]),
         ..Saved::default()
     };
     let got = shown(&shop(), &view(saved));
-    assert!(got.contains(&"> shop 1 1".to_string()), "{got:?}");
     assert!(!got.iter().any(|line| line.starts_with('?')), "{got:?}");
 }
 
@@ -363,6 +241,7 @@ fn a_hidden_chat_is_under_neither_line() {
 fn the_marks_are_dropped_with_a_chat_that_is_gone() {
     let saved = Saved {
         not_needed: ids(&["price", "gone"]),
+        shown_subs: ids(&["feed", "gone"]),
         outside_open: ids(&["shop", "gone"]),
         ..Saved::default()
     };
@@ -370,45 +249,43 @@ fn the_marks_are_dropped_with_a_chat_that_is_gone() {
     assert_eq!(first.not_needed, ids(&["price", "gone"]), "for 30 days");
     let later = arrange(&first, &shop(), NOW + 31 * DAY_MS);
     assert_eq!(later.not_needed, ids(&["price"]));
+    assert_eq!(later.shown_subs, ids(&["feed"]));
     assert_eq!(later.outside_open, ids(&["shop"]));
 }
 
 #[test]
-fn a_search_finds_a_main_chat_by_a_sub_session() {
-    let search = |needle: &str, saved: &Saved| {
+fn a_search_finds_every_sub_session_listed_or_not() {
+    let search = |needle: &str| {
+        let saved = Saved {
+            not_needed: ids(&["design"]),
+            ..Saved::default()
+        };
         let all = lines(
             &shop(),
             &Archived::new(),
             &View {
                 subs_open: true,
-                ..view(unfolded(saved))
+                ..view(unfolded(&saved))
             },
             NOW,
         );
-        let found = filter(&all, needle, saved, NOW);
+        let found = filter(&all, needle, &saved);
         (shape(&found.lines), found.matched, found.total)
     };
-    let none = Saved::default();
     assert_eq!(
-        search("chat price", &none),
-        (
-            ["G All chats 1", "C shop 0", "> shop 1 1", "- price"]
-                .map(String::from)
-                .to_vec(),
-            1,
-            3
-        ),
-        "the found one is open"
+        search("chat price"),
+        (vec!["G All chats 1".into(), "C price 0".into()], 1, 6),
+        "alone it is a row like any other"
     );
-    let (whole, ..) = search("garden", &none);
     assert_eq!(
-        whole,
-        ["G All chats 2", "C shop 0", "C design 1", "> shop 3 1"],
-        "the line keeps its fold"
+        search("garden").0,
+        [
+            "G All chats 1",
+            "C shop 0",
+            "C design 1",
+            "C feed 1",
+            "C search 1",
+            "C price 1"
+        ]
     );
-    let opened = Saved {
-        outside_open: ids(&["shop"]),
-        ..Saved::default()
-    };
-    assert_eq!(sub_rows(&search("garden", &opened).0).len(), 3);
 }

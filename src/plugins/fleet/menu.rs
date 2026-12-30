@@ -11,9 +11,10 @@ use crate::core::quick_pins;
 
 use super::keep;
 use super::menu_keys;
-use super::model::{ChatLine, Fold};
+use super::model::ChatLine;
 use super::side_menu;
 use super::store::Colour;
+use super::subs;
 
 pub const OPEN: &str = "Open the chat";
 /// A project of the Claude app, or its thread.
@@ -43,8 +44,6 @@ pub const FORK: &str = "Fork in a terminal";
 pub const FORK_IN_APP: &str = "Fork in the Claude app";
 pub const FORK_IN_APP_WHY: &str = "Not possible yet. The Claude app has no link that forks a chat, and WinCraft does not click in other apps. Use the fork button in the Claude app, or Fork in a terminal.";
 pub const RENAME_CHAT: &str = "Rename the chat…";
-pub const FOLD_FORKS: &str = "Fold its forks";
-pub const UNFOLD_FORKS: &str = "Unfold its forks";
 pub const MOVE_TO: &str = "Move to group";
 pub const NEW_WITH: &str = "New group with this chat";
 pub const RENAME: &str = "Rename the group";
@@ -83,15 +82,14 @@ pub enum Item {
     RemoveQuickLetter,
     Hide,
     Show,
-    /// Takes a sub-session off the lines of those not in Fleet (`family`).
-    NotNeeded,
+    /// "Show in the list", "Hide from the list" or "Automatic" on a
+    /// sub-session, and whether it holds now (`subs`).
+    Sub(subs::Choice, bool),
     Copy,
     RenameChat,
     Fork,
     /// A greyed-out placeholder that explains why it cannot be done.
     ForkInApp,
-    FoldForks,
-    UnfoldForks,
     MoveTo,
     NewWith,
     Rename,
@@ -132,13 +130,12 @@ pub enum Choice {
     QuickAt(Option<usize>),
     RemoveQuick,
     Hide(bool),
-    NotNeeded,
+    Sub(subs::Choice),
     Copy,
     /// The chat's name, changed in the Claude app too.
     RenameChat,
     /// A fork of the chat in a new terminal.
     Fork,
-    FoldForks,
     MoveTo(String),
     NewWith,
     Rename,
@@ -205,11 +202,6 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
         items.extend(fork_item(line));
     }
     let mut more = Vec::new();
-    match line.fold {
-        Fold::Open => more.push(Item::FoldForks),
-        Fold::Folded(_) => more.push(Item::UnfoldForks),
-        Fold::None => {}
-    }
     if top {
         more.push(Item::MoveTo);
         if !line.favorite {
@@ -220,6 +212,20 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
         items.push(Item::Separator);
         items.extend(more);
     }
+    items
+}
+
+/// For a sub-session: its three choices for the list, at the end, in place
+/// of "Hide this chat". `chosen` is the one that holds now; None for a chat
+/// that is no sub-session. One under a hidden chat has only "Show this chat".
+pub fn with_choice(mut items: Vec<Item>, chosen: Option<subs::Choice>) -> Vec<Item> {
+    let Some(chosen) = chosen.filter(|_| !items.contains(&Item::Show)) else {
+        return items;
+    };
+    items.retain(|item| *item != Item::Hide);
+    items.push(Item::Separator);
+    let choices = subs::Choice::ALL.map(|choice| Item::Sub(choice, choice == chosen));
+    items.extend(choices);
     items
 }
 
@@ -466,9 +472,15 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::RemoveQuickLetter => Some(plain(ui, REMOVE_LETTER, "", Choice::RemoveQuick)),
             Item::Hide => Some(plain(ui, HIDE, "", Choice::Hide(true))),
             Item::Show => Some(plain(ui, SHOW, "", Choice::Hide(false))),
-            Item::NotNeeded => {
-                let label = super::family::words::NOT_NEEDED;
-                Some(plain(ui, label, "", Choice::NotNeeded))
+            Item::Sub(choice, chosen) => {
+                let (label, key) = match choice {
+                    subs::Choice::Show => (subs::words::SHOW, "H"),
+                    subs::Choice::Hide => (subs::words::HIDE, "H"),
+                    subs::Choice::Auto => (subs::words::AUTOMATIC, ""),
+                };
+                let sign = if *chosen { subs::words::CHOSEN } else { "" };
+                let label = format!("{sign}{label}");
+                Some(plain(ui, &label, key, Choice::Sub(*choice)))
             }
             Item::Copy => Some(plain(ui, COPY, "Ctrl+C", Choice::Copy)),
             Item::RenameChat => Some(plain(ui, RENAME_CHAT, "F2", Choice::RenameChat)),
@@ -478,8 +490,6 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                     .on_disabled_hover_text(app().words(FORK_IN_APP_WHY));
                 None
             }
-            Item::FoldForks => Some(plain(ui, FOLD_FORKS, "", Choice::FoldForks)),
-            Item::UnfoldForks => Some(plain(ui, UNFOLD_FORKS, "", Choice::FoldForks)),
             Item::MoveTo => {
                 let (pick, row) = ui
                     .add_enabled_ui(!context.groups.is_empty(), |ui| {
@@ -568,11 +578,11 @@ crate::core::agent_coverage::enums::covered! {
         Choice::QuickAt(_) => to::row("pins.put"),
         Choice::RemoveQuick => to::row("pins.remove"),
         Choice::Hide(_) => to::row("chats.hide"),
-        Choice::NotNeeded => to::row("chats.not-needed"),
+        Choice::Sub(_) => to::row("chats.sub"),
         Choice::Copy => to::no(to::COPIES),
         Choice::RenameChat => to::row("chats.rename"),
         Choice::Fork => to::row("chats.fork"),
-        Choice::FoldForks | Choice::FoldGroup | Choice::FoldAll(_) => to::no(to::LOOKS),
+        Choice::FoldGroup | Choice::FoldAll(_) => to::no(to::LOOKS),
         Choice::MoveTo(_) | Choice::NewWith | Choice::NewGroup => to::row("chats.move-to-group"),
         Choice::Rename => to::row("groups.rename"),
         Choice::Colour(_) => to::row("groups.colour"),

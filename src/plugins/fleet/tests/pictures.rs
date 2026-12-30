@@ -657,8 +657,8 @@ fn more_rows_pictures() {
     }
 }
 
-/// The design's section 32 as built: the sub-sessions that are not in Fleet,
-/// in the list and on the page Sessions.
+/// The design's section 32 as built: the forgotten sub-sessions, and the page
+/// Sessions.
 #[test]
 #[ignore]
 fn family_pictures() {
@@ -683,10 +683,7 @@ fn family_pictures() {
     as_app(&crate::FLEET, || {
         save("page", dark, deck(dark, [1463.0, 1598.0], true, true));
         let mut folds = deck(light, [1463.0, 1598.0], true, false);
-        folds.state.selected = Some(Pick::Sub {
-            id: "search".into(),
-            forgotten: false,
-        });
+        folds.state.selected = Some(Pick::Chat("search".into()));
         folds.state.saved.outside_open = opened.clone().into();
         folds.screen.canvas = Some(Canvas::new(1.0));
         folds.settle();
@@ -706,10 +703,7 @@ fn family_pictures() {
         let mut one_line = deck(dark, [456.0, 560.0], false, true);
         one_line.settings.one_line = true;
         one_line.state.saved.forgotten_open = true;
-        one_line.state.selected = Some(Pick::Sub {
-            id: "feed".into(),
-            forgotten: false,
-        });
+        one_line.state.selected = Some(Pick::Sub { id: "price".into() });
         save("one-line", dark, one_line);
         let mut large = deck(dark, [680.0, 1060.0], false, true);
         large.settings.list_text = 150;

@@ -1,13 +1,14 @@
 //! The chats that wait for the user: those that need approval, ask, or have
 //! a reply the user has not opened, in one flat list. They come from every
-//! part of the list (folded groups, folded forks), but not
+//! part of the list (folded groups, sub-sessions with no line), but not
 //! from the hidden ones. Needs approval first, then Asks you, then Done; in
 //! each, the chat that waits longest first.
 
 use std::collections::HashMap;
 
-use crate::list::model::{self, Archived, Chat, ChatLine, Fold, Line, Mark, View};
+use crate::list::model::{self, Archived, Chat, ChatLine, Line, Mark, View};
 use crate::list::outside::{is_sub, left_out};
+use crate::list::subs::Looks;
 
 use super::find::everything;
 
@@ -36,7 +37,7 @@ pub fn order(chat: &Chat) -> (u8, u64) {
 }
 
 /// The tab's PC chats from the chats as the Chats tab lists them, with
-/// every group and fork unfolded. It ignores **Only open
+/// every group unfolded and a line for every sub-session. It ignores **Only open
 /// windows**: a chat whose window is closed still waits for the user. But a
 /// sub-session that is not in the list does not: nothing counts it.
 pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Waits {
@@ -58,9 +59,7 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Wait
 pub fn flat(line: &ChatLine) -> ChatLine {
     ChatLine {
         depth: 0,
-        rails: Vec::new(),
-        last: false,
-        fold: Fold::None,
+        subs: Looks::default(),
         badge: None,
         ..line.clone()
     }
