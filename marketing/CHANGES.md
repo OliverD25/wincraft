@@ -221,3 +221,5 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-30 | claude-deck | The new tab Inbox has every chat that needs you, each once: those that ask you, then the new replies, then the handled and older ones; it takes the place of the tabs Waits for you and News, and the tab, mini mode and the tray show the same number | 4a40be1f | open
 - 2026-12-30 | claude-deck | The tray menu has Inbox, which opens the window on that tab | 4a40be1f | open
 - 2026-12-30 | agent-door | An agent can read the tab Inbox with one command, inbox list, with the same number as on the tab | 4a40be1f | open
+- 2026-12-30 | claude-deck | The new tab Projects (Alt+4) has the projects of the Claude app with their active threads, the newest message on top; it shows while Claude Projects (beta) is on, and the group in the list is gone | 7b2af9cc | open
+- 2026-12-30 | claude-deck | Sub-sessions stand with the newest message on top, and one that asks or works shows its question or its step in the list and at the right | 7b2af9cc | open
