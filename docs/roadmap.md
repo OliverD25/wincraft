@@ -16,7 +16,9 @@ agent-ready on 2026-12-15.
 
 ## Goal plans
 
-1. 🟡 **G1 'Fleet is fast and stays fast'** · made 2026-12-24 · 6 of 7 tasks done · Goal: Fleet answers at once, also with 200 chats, and a test before each release keeps it so · [plan](goal-plans/2026-12-24-g1-fleet-is-fast.md)
+No active goal plan.
+
+Last closed: ✅ G1 'Fleet is fast and stays fast' · 2026-12-24 to 2026-12-31 · [plan](goal-plans/2026-12-24-g1-fleet-is-fast.md)
 
 # Track 1: Agent-first
 
