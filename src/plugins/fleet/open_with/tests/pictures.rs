@@ -22,8 +22,10 @@ fn open_with_pictures() {
         ("looking", light, wide, "clips/first.mp4"),
         ("through", dark, wide, "clips/first.mp4"),
         ("script", dark, wide, "tools/go.ps1"),
+        ("gone", dark, wide, ""),
+        ("gone", light, wide, ""),
     ] {
-        let (mut deck, _folder) = on_task(&format!("picture-{scene}"), mode, size);
+        let (mut deck, folder) = on_task(&format!("picture-{scene}"), mode, size);
         let canvas = &mut deck.screen.canvas;
         canvas.get_or_insert_with(|| Canvas::new(1.0));
         deck.settle();
@@ -37,6 +39,15 @@ fn open_with_pictures() {
         deck.settle();
         if scene == "through" {
             deck.key(egui::Key::Space);
+        }
+        if scene == "gone" {
+            for file in ["clips/first.mp4", "tools/go.ps1"] {
+                std::fs::remove_file(folder.0.join(file)).unwrap();
+            }
+            deck.state.tasks.look_again(path);
+            deck.settle();
+            save("open-with", scene, mode, deck);
+            continue;
         }
         if scene == "script" {
             deck.key(egui::Key::ArrowDown);
