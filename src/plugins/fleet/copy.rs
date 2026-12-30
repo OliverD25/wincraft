@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use deck_engine::files::strip_bom;
+use deck_engine::list::one_list;
 use serde_json::{json, Map, Value};
 
 use crate::core::app::{app, App};
@@ -167,7 +168,9 @@ impl Taken {
     /// "5 groups, 3 favorites, 1 note, the settings, the hotkeys and the
     /// theme"; what there is none of is left out.
     fn words(&self) -> String {
-        let list = &self.list;
+        // Fleet lets go of the groups the user did not make (`one_list`).
+        let mut list = self.list.clone();
+        one_list::apply(&mut list);
         let count = |count: usize, one: &str, many: &str| match count {
             0 => None,
             1 => Some(format!("1 {one}")),

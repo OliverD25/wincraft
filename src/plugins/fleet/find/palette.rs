@@ -57,9 +57,7 @@ pub fn from_chats(
     now: u64,
 ) -> Vec<Searched> {
     let view = View {
-        fold_cold: settings.fold_cold,
         saved: saved.clone(),
-        cold_ms: settings.cold_ms(),
         favorites: settings.favorites.clone(),
         ..View::default()
     };
@@ -79,8 +77,9 @@ pub fn from_servers(views: &[(String, HostView)], saved: &Saved) -> Vec<Searched
 /// The palette's row for a chat.
 pub fn row(chat: &Searched, score: i32, now: u64) -> ResultItem {
     let mut parts = Vec::new();
-    if !chat.group.is_empty() {
-        parts.push(chat.group.clone());
+    let place = Some(&chat.group).filter(|group| !group.is_empty());
+    if let Some(place) = place.or(chat.project.as_ref()) {
+        parts.push(place.clone());
     }
     parts.push(status_words(chat.mark).to_string());
     parts.push(time_label(chat.since, now));

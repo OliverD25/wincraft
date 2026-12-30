@@ -44,6 +44,7 @@ fn shop() -> Vec<Chat> {
         sub("price", "shop", 6 * DAY_MS),
         Chat {
             folder: Some(r"E:\code\law".into()),
+            since: Some(NOW - HOUR),
             ..open("law")
         },
     ]
@@ -78,11 +79,10 @@ fn a_line_under_the_main_chat_counts_those_not_in_the_list() {
     assert_eq!(
         folded,
         [
-            "G garden 2",
+            "G All chats 3",
             "C shop 0",
             "C design 1",
             "> shop 3 1",
-            "G law 1",
             "C law 0",
             "? 1",
             "+ 3"
@@ -119,8 +119,8 @@ fn a_line_under_the_main_chat_counts_those_not_in_the_list() {
 #[test]
 fn folding_the_forks_folds_the_line_too() {
     let folded = shown(&shop(), &view(folded_chat("shop")));
-    assert_eq!(folded[..2], ["G garden 2", "C shop 0"]);
-    assert_eq!(folded[2], "G law 1");
+    assert_eq!(folded[..2], ["G All chats 3", "C shop 0"]);
+    assert_eq!(folded[2], "C law 0");
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn a_sub_session_stands_under_the_nearest_chat_in_the_list() {
     assert_eq!(
         got[..9],
         [
-            "G garden 2",
+            "G All chats 3",
             "C shop 0",
             "C design 1",
             "> design 1 2",
@@ -176,7 +176,7 @@ fn a_missing_main_chat_with_a_row_has_the_line_too() {
     assert_eq!(
         got,
         [
-            "G garden 1",
+            "G All chats 1",
             "S Chat not found",
             "C one 1",
             "> gone 1 1",
@@ -202,7 +202,7 @@ fn loops_and_missing_parents_lose_nothing_and_end() {
     };
     let got = shown(&chats, &view(saved.clone()));
     assert_eq!(sub_rows(&got), ["a", "b", "lost"]);
-    assert_eq!(got[..2], ["G garden 1", "C shop 0"]);
+    assert_eq!(got[..2], ["G All chats 1", "C shop 0"]);
     assert_eq!(got.last().map(String::as_str), Some("+ 5"));
     let mut round = chats;
     round[0].parent = Some("a".into());
@@ -218,7 +218,6 @@ fn the_forgotten_ones_say_whose_they_are() {
     let archived = Archived::from([("attic".to_string(), "Court codes".to_string())]);
     let saved = Saved {
         forgotten_open: true,
-        cold_open: true,
         ..Saved::default()
     };
     let all = lines(&chats, &archived, &view(saved), NOW);
@@ -239,19 +238,12 @@ fn the_forgotten_ones_say_whose_they_are() {
 }
 
 #[test]
-fn the_forgotten_line_stands_above_the_cold_chats() {
+fn the_forgotten_line_stands_above_add_a_chat() {
     let mut chats = shop();
-    let mut old = cold("old", Some(r"E:\code\law"), 5);
-    old.window = Some(9.into());
-    chats.push(old);
-    let folds = View {
-        fold_cold: true,
-        ..view(Saved::default())
-    };
-    let got = shown(&chats, &folds);
-    assert_eq!(got[got.len() - 3..], ["? 1", "~ 1", "+ 3"]);
+    let got = shown(&chats, &view(Saved::default()));
+    assert_eq!(got[got.len() - 2..], ["? 1", "+ 3"]);
     chats.retain(|chat| chat.id != "price");
-    let got = shown(&chats, &folds);
+    let got = shown(&chats, &view(Saved::default()));
     assert!(
         !got.iter().any(|line| line.starts_with('?')),
         "none, no line"
@@ -292,7 +284,7 @@ fn they_are_in_no_count_until_they_are_added() {
     assert_eq!(
         got[..5],
         [
-            "G garden 3",
+            "G All chats 4",
             "C shop 0",
             "C design 1",
             "C feed 1",
@@ -374,9 +366,9 @@ fn the_marks_are_dropped_with_a_chat_that_is_gone() {
         outside_open: ids(&["shop", "gone"]),
         ..Saved::default()
     };
-    let first = arrange(&saved, &shop(), NOW, DAY_MS);
+    let first = arrange(&saved, &shop(), NOW);
     assert_eq!(first.not_needed, ids(&["price", "gone"]), "for 30 days");
-    let later = arrange(&first, &shop(), NOW + 31 * DAY_MS, DAY_MS);
+    let later = arrange(&first, &shop(), NOW + 31 * DAY_MS);
     assert_eq!(later.not_needed, ids(&["price"]));
     assert_eq!(later.outside_open, ids(&["shop"]));
 }
@@ -400,7 +392,7 @@ fn a_search_finds_a_main_chat_by_a_sub_session() {
     assert_eq!(
         search("chat price", &none),
         (
-            ["G garden 1", "C shop 0", "> shop 1 1", "- price"]
+            ["G All chats 1", "C shop 0", "> shop 1 1", "- price"]
                 .map(String::from)
                 .to_vec(),
             1,
@@ -411,7 +403,7 @@ fn a_search_finds_a_main_chat_by_a_sub_session() {
     let (whole, ..) = search("garden", &none);
     assert_eq!(
         whole,
-        ["G garden 2", "C shop 0", "C design 1", "> shop 3 1"],
+        ["G All chats 2", "C shop 0", "C design 1", "> shop 3 1"],
         "the line keeps its fold"
     );
     let opened = Saved {

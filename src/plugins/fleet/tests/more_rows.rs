@@ -231,14 +231,17 @@ fn end(painted: &Painted) -> f32 {
 
 #[test]
 fn the_drawings_list_is_as_high_as_the_drawing_says() {
-    for (one_line, wanted) in [(false, 1020.0), (true, 732.0)] {
+    // The drawing folds the two chats that are idle for long into a line; now
+    // they have rows like all others.
+    for (one_line, drawn_high, row) in [(false, 1020.0, ROW_TWO), (true, 732.0, ROW)] {
+        let wanted = drawn_high + 2.0 * row;
         let mut deck = drawn(&THREE, one_line, 820.0);
         let painted = deck.settle();
         assert!(deck.state.parts.one_bar);
         let chats = deck.lines();
         let chats = chats.iter().filter(|line| matches!(line, Line::Chat(_)));
-        assert_eq!(chats.count(), 24);
-        for words in ["Cold chats 2", "Add a chat\u{2026} 118", "9 jobs"] {
+        assert_eq!(chats.count(), 26);
+        for words in ["Add a chat\u{2026} (118 not shown)", "9 jobs"] {
             assert!(painted.has(words), "{words}: {:?}", painted.texts);
         }
         assert!(painted.has("server 2 \u{b7} 3") && painted.has("server 3 \u{b7} 2"));
@@ -278,37 +281,7 @@ fn every_status_gives_a_row_the_same_height() {
 }
 
 #[test]
-fn cold_chats_and_add_a_chat_are_two_buttons_on_one_line() {
-    let mut deck = drawn(&THREE, false, 820.0);
-    let painted = deck.settle();
-    let (cold, add) = (
-        painted.at("Cold chats 2"),
-        painted.at("Add a chat\u{2026} 118"),
-    );
-    assert_eq!(cold.y, add.y, "one line");
-    assert!(cold.x < add.x);
-    assert!(deck.rest(cold, 15).has("2 chats \u{b7}"), "the ages");
-    assert!(deck.rest(add, 15).has("118 not shown"), "the full words");
-
-    let opened = deck.click(add);
-    assert!(deck.state.add_open && !deck.state.saved.cold_open);
-    assert!(deck.settle().has("Chat away0"), "{:?}", opened.texts);
-    let line = deck.settle().at("Add a chat\u{2026} 118");
-    deck.click(line);
-    assert!(!deck.state.add_open);
-
-    deck.click(cold);
-    assert!(deck.state.saved.cold_open && !deck.state.add_open);
-    let painted = deck.settle();
-    let own = painted.at("Add a chat\u{2026} (118 not shown)");
-    let last = painted.at("Chat cold1").y.max(painted.at("Chat cold0").y);
-    assert!(own.y > last, "its own line under the cold chats");
-    deck.click(painted.at("Cold chats 2"));
-    assert!(!deck.state.saved.cold_open);
-}
-
-#[test]
-fn the_arrow_keys_stop_at_both_buttons_and_at_every_server() {
+fn the_arrow_keys_stop_at_add_a_chat_and_at_every_server() {
     let mut deck = drawn(&THREE, false, 820.0);
     deck.key(Key::End);
     let picks = [
@@ -316,12 +289,12 @@ fn the_arrow_keys_stop_at_both_buttons_and_at_every_server() {
         server_pick("server 2"),
         server_pick("server 1"),
         Pick::Add,
-        Pick::Cold,
     ];
     for pick in &picks {
         assert_eq!(deck.state.selected.as_ref(), Some(pick));
         deck.key(Key::ArrowUp);
     }
+    assert!(matches!(deck.state.selected, Some(Pick::Chat(_))));
     for pick in picks.iter().rev() {
         deck.key(Key::ArrowDown);
         assert_eq!(deck.state.selected.as_ref(), Some(pick));
@@ -329,10 +302,6 @@ fn the_arrow_keys_stop_at_both_buttons_and_at_every_server() {
     deck.state.selected = Some(Pick::Add);
     deck.key(Key::Enter);
     assert!(deck.state.add_open);
-    deck.key(Key::Enter);
-    deck.key(Key::ArrowUp);
-    deck.key(Key::Enter);
-    assert!(deck.state.saved.cold_open);
 }
 
 #[test]

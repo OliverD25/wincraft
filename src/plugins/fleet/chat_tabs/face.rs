@@ -4,7 +4,7 @@
 use deck_engine::list::icons::Slot;
 use deck_engine::list::spaces::{mark, SpaceLine};
 
-use super::super::model::{group_name, Line, Mark, NEW_GROUP};
+use super::super::model::{group_name, Line, Mark, NO_PROJECT};
 use super::super::page;
 use super::super::projects;
 use super::super::window::DeckUi;
@@ -76,7 +76,7 @@ fn chat(state: &DeckUi, id: &str, face: Face) -> Option<Face> {
     let folder = chat.folder.as_deref();
     Some(Face {
         name: chat.title.clone(),
-        project: folder.map_or_else(|| NEW_GROUP.to_string(), group_name),
+        project: folder.map_or_else(|| NO_PROJECT.to_string(), group_name),
         mark: Some(chat.mark),
         icon: icon(state, id),
         news: chat.news,

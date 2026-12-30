@@ -105,7 +105,6 @@ pub fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi) {
         kept: &state.saved.kept,
         quiet_open: &state.servers.quiet_open,
         hidden_open: &state.servers.hidden_open,
-        fold_cold: look.settings.fold_cold,
         now: look.now,
     };
     let folded = state.servers.tab.folded.clone();

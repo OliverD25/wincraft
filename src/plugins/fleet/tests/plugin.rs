@@ -8,9 +8,18 @@ fn settings_read_with_defaults_for_what_is_missing() {
     use crate::plugins::fleet::{MarkStyle, Settings};
     let defaults = Settings::read(&serde_json::json!({}));
     assert_eq!(defaults, Settings::default());
-    assert!(defaults.stay_on_top && defaults.fold_cold && defaults.time);
+    assert!(defaults.stay_on_top && defaults.time);
     assert!(!defaults.only_open && !defaults.model);
     assert_eq!(defaults.mark, MarkStyle::Shapes);
+    let before = Settings::read(&serde_json::json!({
+        "fold_cold_chats": false,
+        "cold_after_hours": 5,
+        "show_model": true,
+    }));
+    assert!(
+        before.model,
+        "a file with the setting that is gone still loads"
+    );
     let set = Settings::read(&serde_json::json!({
         "stay_on_top": false,
         "only_open_windows": true,
@@ -96,7 +105,6 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Text size of the page at the right",
             "Only open windows",
             "Fade when the mouse is away",
-            "Fold idle chats",
             "Cold after (hours)",
             "Live in the tray (no taskbar button)",
             "Show a count on the tray icon",

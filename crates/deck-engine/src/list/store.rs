@@ -2,8 +2,8 @@
 //! next to the window's place: the groups (name, colour, fold, order), which
 //! chat sits in which group and where, folded forks, hidden and pinned
 //! chats, whether the Favorites group is folded, the user's notes on
-//! chats, the emoji of chats and groups, and whether the cold line is
-//! open. All of it is about the deck's list only; nothing here touches a
+//! chats, the emoji of chats and groups, and when each chat had its last
+//! message. All of it is about the deck's list only; nothing here touches a
 //! real chat.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,15 +56,15 @@ pub struct Group {
     pub name: String,
     pub colour: Option<Colour>,
     pub folded: bool,
-    /// The project folder (lower case) the group was made for, if any.
+    /// The project folder (lower case) an older version made the group for.
     pub folder: Option<String>,
     /// The user made or changed it: it stays even with no chats in it.
     pub keep: bool,
     /// The group's emoji (`icons`): its chats show it until they get
     /// their own. Older versions ignore the field.
     pub icon: Option<String>,
-    /// The chats at the top of their family, in the user's order. A fork
-    /// is not here: it hangs under its chat.
+    /// The chats at the top of their family; the list sorts them by their
+    /// newest message. A fork is not here: it hangs under its chat.
     pub chats: Vec<String>,
 }
 
@@ -87,7 +87,14 @@ pub struct Saved {
     /// The Favorites group is folded. The order of the favorites is the
     /// setting `favorites`, not this file.
     pub favorites_folded: bool,
-    pub cold_open: bool,
+    /// "All chats" is folded.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub all_folded: bool,
+    /// The groups are only the user's own (`one_list`). An older version
+    /// drops the mark when it writes the file, and then the move is made
+    /// again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub one_list: bool,
     /// The chats whose line of sub-sessions that are not in the list is
     /// open (`outside`). Older versions ignore this and the next two.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
@@ -102,18 +109,30 @@ pub struct Saved {
     /// Saved chats that are not listed now, with when they were first
     /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.
     pub gone: BTreeMap<String, u64>,
-    /// Chats the user dragged, with when (Unix ms). Such a chat stays out
-    /// of the cold line for the cold time, so a drag from the cold line shows.
-    pub warm: BTreeMap<String, u64>,
+    /// When the newest message of each chat came (`order`), in Unix ms.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub messages: BTreeMap<String, u64>,
     /// The user's one-line note on a chat, by chat id. Older versions
     /// ignore the field.
     pub notes: BTreeMap<String, String>,
     /// Chats marked "Always keep", with their last known name, by chat
-    /// id. They never go cold, and nothing of theirs is ever dropped.
+    /// id. Nothing of theirs is ever dropped.
     pub kept: BTreeMap<String, String>,
     /// The emoji the user gave a chat (`icons`), by chat id. Kept and
     /// dropped with the chat, like its note. Older versions ignore it.
     pub icons: BTreeMap<String, String>,
+}
+
+impl Saved {
+    /// Whether this part of the list is folded: a group, or "All chats".
+    pub fn is_folded(&self, id: &str) -> bool {
+        if id == super::order::ALL_ID {
+            return self.all_folded;
+        }
+        self.groups
+            .iter()
+            .any(|group| group.id == id && group.folded)
+    }
 }
 
 /// How long a chat that is no longer listed keeps its place.

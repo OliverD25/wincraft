@@ -53,7 +53,7 @@ fn cold(id: &str, folder: Option<&str>, days: u64) -> Chat {
 }
 
 /// The lines as short words: "G name count", "C id depth", "S title",
-/// "~ count", "H count", "+ count", "> main count depth", "- id",
+/// "H count", "+ count", "> main count depth", "- id",
 /// "? count".
 fn shape(lines: &[Line]) -> Vec<String> {
     lines
@@ -62,7 +62,6 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Group(g) => format!("G {} {}", g.name, g.chats),
             Line::Chat(c) if c.stand_in => format!("S {}", c.chat.title),
             Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
-            Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Space(s) => format!("P {}", s.name()),
@@ -83,6 +82,31 @@ fn chat_line<'a>(lines: &'a [Line], id: &str) -> &'a ChatLine {
         .expect("listed")
 }
 
+/// Groups the user made, one for each project folder, by name.
+fn grouped(chats: &[Chat]) -> Saved {
+    let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for chat in chats.iter().filter(|chat| chat.parent.is_none()) {
+        if let Some(folder) = &chat.folder {
+            let group = by_name.entry(group_name(folder)).or_default();
+            group.push(chat.id.to_string());
+        }
+    }
+    let groups = by_name.into_iter().enumerate();
+    Saved {
+        one_list: true,
+        groups: groups
+            .map(|(at, (name, chats))| Group {
+                id: format!("g{}", at + 1),
+                name,
+                keep: true,
+                chats,
+                ..Group::default()
+            })
+            .collect(),
+        ..Saved::default()
+    }
+}
+
 /// A saved arrangement with only this chat's forks folded.
 fn folded_chat(id: &str) -> Saved {
     Saved {
@@ -97,6 +121,8 @@ mod icons;
 mod kin;
 mod lines;
 mod listed;
+mod one_list;
+mod order;
 mod outside;
 mod spaces;
 mod store;

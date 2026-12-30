@@ -43,8 +43,6 @@ pub struct Toggle {
 }
 
 impl Toggle {
-    /// The label in the menu. The fold toggle says the cold time: "Fold
-    /// chats idle for over 2 days".
     /// Whether this app's menu has the row: the Fleet app always has its
     /// tray icon and asks about the taskbar button, WinCraft's tool asks
     /// whether it lives in the tray instead.
@@ -55,19 +53,11 @@ impl Toggle {
             _ => true,
         }
     }
-
-    pub fn text(&self, settings: &Settings) -> String {
-        if self.key == super::FOLD_COLD_KEY {
-            super::cold::fold_label(settings.cold_hours)
-        } else {
-            self.label.to_string()
-        }
-    }
 }
 
 /// The settings the menu lists, in its order. The row settings follow in
 /// the **View** submenu.
-pub const TOGGLES: [Toggle; 8] = [
+pub const TOGGLES: [Toggle; 7] = [
     Toggle {
         label: "Fade when the mouse is away",
         key: super::FADE_KEY,
@@ -106,12 +96,6 @@ pub const TOGGLES: [Toggle; 8] = [
         key: MINI_KEY,
         get: |s| s.mini,
         set: |s, on| s.mini = on,
-    },
-    Toggle {
-        label: super::fields::FOLD_LABEL,
-        key: super::FOLD_COLD_KEY,
-        get: |s| s.fold_cold,
-        set: |s, on| s.fold_cold = on,
     },
     Toggle {
         label: "Show a count on the tray icon",
@@ -222,7 +206,7 @@ fn rows(
     }
     for (at, toggle) in TOGGLES.iter().enumerate().filter(|(_, t)| t.here()) {
         let mut on = (toggle.get)(settings);
-        let response = ui.checkbox(&mut on, toggle.text(settings));
+        let response = ui.checkbox(&mut on, toggle.label);
         if at == 0 && focus_first && update.is_none() {
             response.request_focus();
         }
@@ -479,19 +463,6 @@ mod tests {
         let app = crate::core::app::tests::as_app(&crate::FLEET, labels);
         assert_eq!(at(&app, button), at(&app, "Stay on top").map(|at| at + 1));
         assert_eq!(at(&app, live), None);
-    }
-
-    #[test]
-    fn the_fold_row_says_the_cold_time() {
-        let fold = TOGGLES
-            .iter()
-            .find(|t| t.key == super::super::FOLD_COLD_KEY);
-        let fold = fold.expect("the fold toggle is in the menu");
-        let mut settings = Settings::default();
-        assert_eq!(fold.text(&settings), "Fold chats idle for over 2 days");
-        settings.cold_hours = 36;
-        assert_eq!(fold.text(&settings), "Fold chats idle for over 36 h");
-        assert_eq!(TOGGLES[0].text(&settings), TOGGLES[0].label);
     }
 
     #[test]

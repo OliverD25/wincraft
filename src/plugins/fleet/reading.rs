@@ -87,6 +87,7 @@ pub(super) fn begin(state: &mut DeckUi) {
         state.written = Some(saved.clone());
         state.saved = saved;
         state.writable = writable;
+        super::one_list::step(state);
     }
 }
 

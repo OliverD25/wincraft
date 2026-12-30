@@ -22,7 +22,6 @@ fn selected(deck: &Deck) -> String {
     match &deck.state.selected {
         Some(Pick::Chat(id)) => format!("chat {id}"),
         Some(Pick::Group(id)) => format!("group {id}"),
-        Some(Pick::Cold) => "cold".into(),
         Some(Pick::Add) => "add".into(),
         Some(Pick::Space(id)) => format!("space {id}"),
         Some(Pick::Outside(id)) => format!("outside {id}"),
@@ -162,23 +161,9 @@ fn enter_folds_a_group_brings_a_window_forward_and_f2_renames() {
 }
 
 #[test]
-fn alt_arrows_move_the_picked_chat_or_group() {
+fn alt_arrows_move_the_picked_group() {
     let mut deck = deck();
-    deck.state.selected = Some(Pick::Chat("a2".into()));
-    let before = deck.state.saved.clone();
     let alt = Modifiers::ALT;
-    deck.key_with(Key::ArrowUp, alt);
-    assert_ne!(deck.state.saved, before, "a2 moved above a1");
-    let order: Vec<String> = deck
-        .state
-        .saved
-        .groups
-        .iter()
-        .flat_map(|g| g.chats.clone())
-        .collect();
-    let a1 = order.iter().position(|id| id == "a1");
-    let a2 = order.iter().position(|id| id == "a2");
-    assert!(a2 < a1, "{order:?}");
     let alpha = group_named(&deck, "Alpha");
     deck.state.selected = Some(Pick::Group(alpha.clone()));
     let names = |deck: &Deck| -> Vec<String> {
@@ -347,30 +332,32 @@ fn delete_does_nothing_in_fleet() {
 }
 
 #[test]
-fn the_arrows_reach_the_cold_header_and_fold_it() {
+fn the_arrows_reach_all_chats_and_fold_it() {
+    use crate::plugins::fleet::order::ALL_ID;
     let mut deck = deck();
+    let all = Pick::Group(ALL_ID.into());
     let picks = crate::plugins::fleet::keys::picks(&deck.lines());
-    let at = picks.iter().position(|p| *p == Pick::Cold);
-    let at = at.expect("the cold header can be picked");
+    let at = picks.iter().position(|pick| *pick == all);
+    let at = at.expect("All chats can be picked");
     deck.state.selected = Some(picks[at - 1].clone());
     deck.key(Key::ArrowDown);
-    assert_eq!(selected(&deck), "cold");
-    assert!(!deck.state.saved.cold_open, "folded the first time");
-    deck.key(Key::ArrowRight);
-    assert!(deck.state.saved.cold_open, "Right opens");
-    deck.key(Key::ArrowRight);
-    assert!(deck.state.saved.cold_open, "and stays open");
-    deck.key(Key::ArrowLeft);
-    assert!(!deck.state.saved.cold_open, "Left folds");
-    deck.key(Key::Space);
-    assert!(deck.state.saved.cold_open, "Space opens");
-    deck.key(Key::Space);
-    assert!(!deck.state.saved.cold_open, "and folds");
-    deck.key(Key::Enter);
-    assert!(deck.state.saved.cold_open, "Enter opens");
-    assert!(deck.settle().has("Chat old"));
-    deck.key(Key::Enter);
-    assert!(!deck.state.saved.cold_open, "and folds");
+    assert_eq!(selected(&deck), format!("group {ALL_ID}"));
+    for (key, folded) in [
+        (Key::ArrowRight, false),
+        (Key::ArrowLeft, true),
+        (Key::ArrowLeft, true),
+        (Key::Space, false),
+        (Key::Enter, true),
+        (Key::ArrowRight, false),
+    ] {
+        deck.key(key);
+        assert_eq!(deck.state.saved.all_folded, folded, "{key:?}");
+        assert_eq!(
+            deck.settle().texts.contains(&"Chat n".to_string()),
+            !folded,
+            "{key:?}"
+        );
+    }
 }
 
 #[test]

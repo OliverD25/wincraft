@@ -6,7 +6,6 @@ use windows_sys::Win32::Foundation::HWND;
 use crate::core::clipboard;
 use crate::core::ui_bridge::HostChannel;
 
-use super::super::arrange::families_of;
 use super::super::edit;
 use super::super::keep;
 use super::super::menu::{Choice, Context, Item};
@@ -61,7 +60,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Pick::Chat(id) | Pick::Group(id) => id.clone(),
         // The row of a project or a sub-session has a menu of its own
         // (`projects::chosen`, `family::chosen`).
-        Pick::Cold | Pick::Add | Pick::Space(_) => return,
+        Pick::Add | Pick::Space(_) => return,
         Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => return,
     };
     match act.choice {
@@ -91,7 +90,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
             .iter()
             .for_each(|fork| super::super::fork::open(fork, &id, &act.title)),
         Choice::FoldForks => edit::fold_chat(saved, &id),
-        Choice::MoveTo(group) => edit::place_chat(saved, &id, &edit::Spot::End(group)),
+        Choice::MoveTo(group) => edit::move_to(saved, &id, &group),
         Choice::NewWith => {
             // The new group's name field is on the Chats tab.
             state.news.tab = super::super::news::Tab::Chats;
@@ -107,9 +106,6 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
             start_rename(state, &new, edit::NEW_GROUP_NAME);
         }
         Choice::Step(up) => projects::step_group(state, &id, up),
-        Choice::Ungroup => {
-            let families = families_of(&state.chats);
-            edit::ungroup(&mut state.saved, &id, &families);
-        }
+        Choice::Ungroup => edit::ungroup(saved, &id),
     }
 }

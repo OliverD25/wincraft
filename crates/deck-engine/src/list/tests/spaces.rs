@@ -10,16 +10,15 @@ fn ids(saved: &Saved) -> Vec<&str> {
 }
 
 #[test]
-fn the_group_gets_one_place_at_the_end_and_a_new_folder_comes_before_it() {
+fn the_group_gets_one_place_at_the_end() {
     let chats = [chat("a", Some(r"E:\code\Alpha"), 1)];
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let mut saved = grouped(&chats);
     place(&mut saved, "Spaces");
     place(&mut saved, "Another name");
     assert_eq!(ids(&saved), ["Alpha", "Spaces"]);
     let more = [chats[0].clone(), chat("b", Some(r"E:\code\Beta"), 2)];
-    let saved = arrange(&saved, &more, NOW, DAY_MS);
-    assert_eq!(saved.groups.last().unwrap().id, GROUP_ID);
-    assert_eq!(saved.groups.len(), 3);
+    let saved = arrange(&saved, &more, NOW);
+    assert_eq!(ids(&saved), ["Alpha", "Spaces"]);
 }
 
 #[test]
@@ -28,11 +27,11 @@ fn an_empty_group_of_spaces_stays_where_the_user_put_it_and_folded() {
         chat("a", Some(r"E:\code\Alpha"), 1),
         chat("b", Some(r"E:\code\Beta"), 2),
     ];
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let mut saved = grouped(&chats);
     place(&mut saved, "Spaces");
     saved.groups.swap(1, 2);
     saved.groups[1].folded = true;
-    let again = arrange(&saved, &chats, NOW, DAY_MS);
+    let again = arrange(&saved, &chats, NOW);
     assert_eq!(again.groups[1].id, GROUP_ID);
     assert!(again.groups[1].folded);
 }

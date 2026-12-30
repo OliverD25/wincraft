@@ -17,6 +17,7 @@ use super::super::maximize;
 use super::super::model::{self, Chat, Line, View};
 use super::super::no_windows;
 use super::super::open_app;
+use super::super::order::{self, Times};
 use super::super::place;
 use super::super::projects;
 use super::super::reading;
@@ -36,19 +37,13 @@ pub(in crate::plugins::fleet) fn build(
 ) {
     build_lines(state, settings, now);
     super::super::family::read_words(state, settings.mini);
-    super::super::handled_rows::track(state, settings.fold_cold, now);
+    super::super::handled_rows::track(state, now);
 }
 
 fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) {
     let all_shown = no_windows::all_shown(state, settings.only_open);
     let only_open = no_windows::only_open(settings.only_open, all_shown);
-    let view_now = (
-        only_open,
-        settings.fold_cold,
-        state.hidden_open,
-        state.add_open,
-        settings.cold_ms(),
-    );
+    let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
     if projects.is_some() {
         projects::place(&mut state.saved, projects::NAME);
@@ -57,18 +52,18 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
     let same_own = cache.favorites == state.favorites.list && cache.projects == projects;
-    if same && same_agent && same_own && cache.saved == state.saved {
+    let same_order = !cache.late || state.rows_rest;
+    if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
     }
     let view = View {
         only_open,
-        fold_cold: settings.fold_cold,
         hidden_open: state.hidden_open,
         add_open: state.add_open,
         subs_open: false,
         attic: Arc::clone(&state.family.attic),
         saved: state.saved.clone(),
-        cold_ms: settings.cold_ms(),
+        times: Some(sort_times(state)),
         favorites: state.favorites.list.clone(),
     };
     open_app::show_opening(&mut state.chats);
@@ -89,6 +84,9 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         built: state.built,
         saved: view.saved,
         view: view_now,
+        times: Arc::clone(&state.cache.times),
+        sorted: state.cache.sorted,
+        late: state.cache.late,
         agent: state.agents.only(settings.mini).map(str::to_string),
         favorites: view.favorites.clone(),
         projects,
@@ -100,11 +98,25 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     };
 }
 
+/// The times to sort the rows by: those of the last build while no row may
+/// move. The search and the filter by agent take them from the cache.
+fn sort_times(state: &mut DeckUi) -> Arc<Times> {
+    let times = order::times(&state.chats, &state.saved);
+    let cache = &mut state.cache;
+    let same = times == *cache.times;
+    cache.late = !same && state.rows_rest && cache.sorted > 0;
+    if !same && !cache.late {
+        cache.times = Arc::new(times);
+        cache.sorted += 1;
+    }
+    Arc::clone(&cache.times)
+}
+
 /// Whether the list was arranged, folded or unfolded since its lines were
 /// built.
 pub(in crate::plugins::fleet) fn lines_are_old(state: &DeckUi) -> bool {
     let cache = &state.cache;
-    let (_, _, hidden_open, add_open, _) = cache.view;
+    let (_, hidden_open, add_open) = cache.view;
     (hidden_open, add_open) != (state.hidden_open, state.add_open)
         || cache.favorites != state.favorites.list
         || cache.saved != state.saved

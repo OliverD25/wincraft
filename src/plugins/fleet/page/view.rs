@@ -14,7 +14,7 @@ use crate::core::app::app;
 use crate::core::{claude_usage, clock};
 
 use super::super::labels;
-use super::super::model::{group_name, Chat, Fill, Mark, NEW_GROUP};
+use super::super::model::{group_name, Chat, Fill, Mark, NO_PROJECT};
 use super::super::stats::split::{self, Hue};
 use super::super::stats::view::{day_label, percent};
 use super::super::tasks::hide::Hidden;
@@ -270,7 +270,7 @@ fn tasks_of(chat: &Chat, tasks: &mut TasksUi, now: u64) -> Tasks {
     let project = folder.and_then(|folder| tasks.project_of(folder)).cloned();
     let Some(project) = project else {
         return Tasks {
-            project: folder.map_or_else(|| NEW_GROUP.to_string(), group_name),
+            project: folder.map_or_else(|| NO_PROJECT.to_string(), group_name),
             reading: tasks.projects.is_none(),
             ..Tasks::default()
         };
@@ -538,7 +538,7 @@ fn about(
         None => first,
     };
     let folder = chat.folder.as_deref();
-    let project = folder.map_or_else(|| NEW_GROUP.to_string(), group_name);
+    let project = folder.map_or_else(|| NO_PROJECT.to_string(), group_name);
     let mut rows = vec![(words::PROJECT, project)];
     rows.extend(chat.branch.clone().map(|branch| (words::BRANCH, branch)));
     if let Some(agent) = engine.agent(&chat.id) {

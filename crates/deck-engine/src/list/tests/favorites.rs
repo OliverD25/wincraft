@@ -33,7 +33,7 @@ fn badge(lines: &[Line], id: &str) -> Option<Badge> {
 #[test]
 fn a_favorite_shows_only_in_favorites_with_its_forks_and_its_number() {
     let chats = family();
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let saved = grouped(&chats);
     let got = lines(
         &chats,
         &Archived::new(),
@@ -83,15 +83,9 @@ fn a_favorite_shows_only_in_favorites_with_its_forks_and_its_number() {
 }
 
 #[test]
-fn a_cold_favorite_stays_a_hidden_one_waits_and_a_gone_one_is_a_stand_in() {
+fn a_hidden_favorite_waits_and_a_gone_one_is_a_stand_in() {
     let chats = vec![chat("a", Some(WC), 1), cold("old", Some(WC), 5)];
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
-    let cold_view = View {
-        fold_cold: true,
-        ..view(saved.clone(), &["old"])
-    };
-    let got = lines(&chats, &Archived::new(), &cold_view, NOW);
-    assert_eq!(&shape(&got)[..2], ["G Favorites 1", "C old 0"]);
+    let saved = grouped(&chats);
     let hidden = Saved {
         hidden: ["a".to_string()].into(),
         ..saved.clone()

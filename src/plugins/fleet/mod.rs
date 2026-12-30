@@ -62,6 +62,7 @@ mod note;
 mod notice;
 mod old_mark;
 mod on_top;
+mod one_list;
 mod open_app;
 mod open_with;
 mod overlay;
@@ -101,7 +102,7 @@ use std::sync::{Arc, Mutex};
 
 pub use chat_tabs::door as tabs_door;
 
-use deck_engine::list::{arrange, cold, emit, listed};
+use deck_engine::list::{arrange, cold, emit, listed, order};
 
 use serde_json::Value;
 use windows_sys::Win32::Foundation::HWND;
@@ -143,7 +144,6 @@ pub(crate) const TRAY_POST_ID: usize = 0xC1A0_DEC0;
 
 pub(crate) const STAY_ON_TOP_KEY: &str = "stay_on_top";
 pub(crate) const ONLY_OPEN_KEY: &str = "only_open_windows";
-const FOLD_COLD_KEY: &str = "fold_cold_chats";
 const MARK_KEY: &str = "status_mark";
 const TIME_KEY: &str = "show_time";
 /// Off from 0.11.0. The switch before it, "show_project", was on for
@@ -209,7 +209,6 @@ pub enum MarkStyle {
 pub struct Settings {
     pub stay_on_top: bool,
     pub only_open: bool,
-    pub fold_cold: bool,
     /// Idle this many hours, a chat is cold ("Cold after").
     pub cold_hours: u32,
     pub mark: MarkStyle,
@@ -280,7 +279,6 @@ impl Default for Settings {
         Settings {
             stay_on_top: true,
             only_open: false,
-            fold_cold: true,
             cold_hours: cold::DEFAULT_HOURS,
             mark: MarkStyle::Shapes,
             animate: motion::Animate::Follow,
@@ -358,7 +356,6 @@ impl Settings {
         Settings {
             stay_on_top: flag(STAY_ON_TOP_KEY, defaults.stay_on_top),
             only_open: flag(ONLY_OPEN_KEY, defaults.only_open),
-            fold_cold: flag(FOLD_COLD_KEY, defaults.fold_cold),
             cold_hours: cold::read(settings),
             mark,
             animate: motion::read(settings),
@@ -612,7 +609,6 @@ impl WinCraftPlugin for Fleet {
         let mut defaults = serde_json::json!({
             STAY_ON_TOP_KEY: true,
             ONLY_OPEN_KEY: false,
-            FOLD_COLD_KEY: true,
             cold::KEY: cold::DEFAULT_HOURS,
             MARK_KEY: MARK_SHAPES,
             motion::KEY: motion::FOLLOW,

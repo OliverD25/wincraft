@@ -57,7 +57,7 @@ pub const NO_COLOUR: &str = "No colour";
 pub const NEW_GROUP: &str = "New group";
 pub const MOVE_UP: &str = "Move up";
 pub const MOVE_DOWN: &str = "Move down";
-pub const UNGROUP: &str = "Ungroup (chats go back to their folder)";
+pub const UNGROUP: &str = "Ungroup (chats go to All chats)";
 
 /// A line of a menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -160,8 +160,8 @@ pub fn can_show_in_app(line: &ChatLine) -> bool {
         && crate::core::agents::chat_link(&line.chat.id).is_some()
 }
 
-/// The menu of a chat row. `in_group` is false for the rows under the cold
-/// and hidden lines. Favorites and moving belong to the chat at the top of
+/// The menu of a chat row. `in_group` is false for the rows under the lines
+/// at the end. Favorites and moving belong to the chat at the top of
 /// a family; a fork stays under its chat. A favorite keeps "Move to group":
 /// it picks the group the chat goes back to when it is removed.
 pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {

@@ -1,6 +1,6 @@
 //! The Favorites group's lines, at the top of the list: its header, then
 //! each favorite in order with its forks. A favorite is taken out of the
-//! families before the project groups are drawn, so it shows only here.
+//! families before the groups are drawn, so it shows only here.
 
 use std::collections::HashMap;
 
@@ -10,7 +10,7 @@ use super::store::Saved;
 use super::tree::Family;
 
 /// The Favorites group's line id. No saved group has it: saved ids are
-/// "new" and "g1", "g2", ...
+/// "g1", "g2", ... and "spaces"
 pub const GROUP_ID: &str = "favorites";
 pub const GROUP_NAME: &str = "Favorites";
 /// The favorites that hold a Quick access number.

@@ -9,7 +9,7 @@ use crate::core::agent_cli::{self, Cli};
 use crate::core::agent_door;
 use crate::core::quick_pins::Ask;
 use crate::core::ui_bridge::HostRequest;
-use crate::plugins::fleet::drop::{chat_spot, favorite_spot, kinds, step_chat, Placed};
+use crate::plugins::fleet::drop::{chat_spot, favorite_spot, kinds, Placed};
 use crate::plugins::fleet::favorites::cli::{self, Known, Verb};
 use crate::plugins::fleet::favorites::{self, badge_of, Badge};
 use crate::plugins::fleet::menu::{chat_items, favorites_items, with_quick, Item};
@@ -68,7 +68,7 @@ fn numbers_follow_add_remove_and_reorder_and_the_eleventh_has_none() {
         .map(|n| chat(&format!("c{n}"), Some(WC), n))
         .collect();
     let all: Vec<String> = chats.iter().map(|c| c.id.to_string()).collect();
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let saved = grouped(&chats);
     let got = lines(
         &chats,
         &Archived::new(),
@@ -146,7 +146,7 @@ fn a_closed_window_remembers_what_quickjump_was_told() {
 #[test]
 fn the_menu_offers_favorites_only_to_a_top_chat_and_a_favorite_has_no_number_items() {
     let chats = family();
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let saved = grouped(&chats);
     let got = lines(&chats, &Archived::new(), &view(saved, &["a"]), NOW);
     let favorite = chat_line(&got, "a");
     let items = chat_items(favorite, true);
@@ -177,7 +177,7 @@ fn the_menu_offers_favorites_only_to_a_top_chat_and_a_favorite_has_no_number_ite
     assert!(!chat_items(&terminal, true).contains(&Item::Favorite(true)));
     assert!(
         !chat_items(plain, false).contains(&Item::Favorite(true)),
-        "not under the cold line"
+        "not under the lines at the end"
     );
     assert_eq!(
         favorites_items(false),
@@ -247,11 +247,12 @@ fn alt_arrows_move_a_favorite_inside_favorites_only() {
     deck.key_with(Key::ArrowUp, alt);
     assert_eq!(deck.state.favorites.list, ["a1", "b1"]);
     assert_eq!(deck.state.saved, groups, "no project group changed");
-    // The first chat of the first project group does not go up into it.
+    // A chat that is no favorite stays, and the app says why.
     deck.state.selected = Some(Pick::Chat("n".into()));
     deck.key_with(Key::ArrowUp, alt);
     assert_eq!(deck.state.favorites.list, ["a1", "b1"]);
     assert_eq!(deck.state.saved, groups);
+    assert!(deck.state.stays_told.is_some());
     // A drop at the end, then before b1, as the drag does it.
     favorites::drop_at(&mut deck.state, "a1", None);
     assert_eq!(deck.state.favorites.list, ["b1", "a1"]);
@@ -275,7 +276,7 @@ fn placed(lines: &[Line]) -> Vec<Placed> {
 #[test]
 fn a_favorite_lands_only_among_the_favorites_and_nothing_else_lands_there() {
     let chats = family();
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let saved = grouped(&chats);
     let got = lines(&chats, &Archived::new(), &view(saved, &["c", "a"]), NOW);
     // 0 Favorites, 1 c, 2 a, 3 f, 4 WinCraft, 5 b
     let at = placed(&got);
@@ -292,11 +293,10 @@ fn a_favorite_lands_only_among_the_favorites_and_nothing_else_lands_there() {
         "below the group it stays at the end"
     );
     assert_eq!(
-        chat_spot(&at, 35.0),
+        chat_spot(&at, "b", 35.0),
         None,
         "a chat cannot drop into Favorites"
     );
-    assert_eq!(step_chat(&at, "b", true), None, "nor step up into it");
 }
 
 #[test]
@@ -410,7 +410,7 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
         agents: &Default::default(),
     };
     let chats = family();
-    let saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let saved = grouped(&chats);
     let mut all: Vec<String> = (0..10).map(|n| format!("x{n}")).collect();
     all.insert(1, "a".into());
     all.push("c".into());

@@ -1,7 +1,6 @@
 //! The cold time: how long a chat stays idle before it counts as cold. One
-//! setting ("Cold after", in hours) for the whole deck: the Chats tab's cold
-//! area, the Servers tab, the fading look of the status marks and how long
-//! a chat dragged out of the cold area stays in its group.
+//! setting ("Cold after", in hours) for the whole deck: the cold chats of
+//! the Servers tab and the fading look of the status marks.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -43,11 +42,6 @@ pub fn span(hours: u32) -> String {
     }
 }
 
-/// The quick settings' label of the fold toggle, with the cold time in it.
-pub fn fold_label(hours: u32) -> String {
-    format!("Fold chats idle for over {}", span(hours))
-}
-
 /// The cold time the server threads read on each call, so a change of the
 /// setting reaches them without starting them again.
 #[derive(Clone, Debug)]
@@ -80,9 +74,6 @@ mod tests {
         assert_eq!(span(36), "36 h");
         assert_eq!(span(1), "1 h");
         assert_eq!(span(720), "30 days");
-        assert_eq!(fold_label(48), "Fold chats idle for over 2 days");
-        assert_eq!(fold_label(24), "Fold chats idle for over 1 day");
-        assert_eq!(fold_label(36), "Fold chats idle for over 36 h");
     }
 
     #[test]

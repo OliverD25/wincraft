@@ -11,8 +11,8 @@ use super::deck::{sample, Deck};
 use super::screen::{Painted, Screen};
 use super::*;
 use crate::core::config::ThemeChoice;
-use crate::plugins::fleet::drop::{chat_spot, group_spot, kinds, step_chat, Placed};
-use crate::plugins::fleet::edit::{self, GroupSpot, Spot};
+use crate::plugins::fleet::drop::{chat_spot, group_spot, kinds, Placed};
+use crate::plugins::fleet::edit::{self, GroupSpot};
 use crate::plugins::fleet::menu::{self, Item};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::Page;
@@ -69,14 +69,13 @@ fn headers(deck: &Deck) -> Vec<String> {
     let lines = deck.lines();
     let names = lines.iter().filter_map(|line| match line {
         Line::Group(group) => Some(group.name.clone()),
-        Line::Cold(_) => Some("cold".to_string()),
         _ => None,
     });
     names.collect()
 }
 
 #[test]
-fn off_shows_no_group_and_on_shows_it_after_the_groups_and_before_the_cold_chats() {
+fn off_shows_no_group_and_on_shows_it_after_the_groups_and_before_all_chats() {
     let mut deck = deck_of(demo::spaces(NOW), Settings::default(), 400.0);
     assert!(!headers(&deck).contains(&NAME.to_string()), "off");
     assert!(!deck.settle().has("Garden shop website"));
@@ -96,7 +95,7 @@ fn off_shows_no_group_and_on_shows_it_after_the_groups_and_before_the_cold_chats
             "P Bakery newsletter",
         ]
     );
-    assert!(after[at + 5].starts_with('~'), "{after:?}");
+    assert!(after[at + 5].starts_with("G All chats"), "{after:?}");
     let mut rest = after.clone();
     rest.drain(at..at + 5);
     assert_eq!(rest, before, "no other line changed");
@@ -212,7 +211,7 @@ fn the_group_folds_and_moves_and_the_file_keeps_both() {
 
     let text = store::text(&deck.state.saved).unwrap();
     let read: Saved = serde_json::from_str(&text).unwrap();
-    deck.state.saved = arrange(&read, &deck.state.chats, NOW, DAY_MS);
+    deck.state.saved = arrange(&read, &deck.state.chats, NOW);
     deck.build();
     assert_eq!(headers(&deck), moved);
     // Off and on again, it stands where it stood.
@@ -238,14 +237,14 @@ fn a_file_of_an_older_version_still_loads_and_the_group_comes_last() {
 }
 
 #[test]
-fn the_first_chats_still_get_a_group_for_each_project() {
+fn a_new_list_gets_the_group_once_and_no_group_of_a_project() {
     let mut saved = Saved::default();
     projects::place(&mut saved, NAME);
     projects::place(&mut saved, NAME);
     assert_eq!(saved.groups.len(), 1);
-    let saved = arrange(&saved, &sample(), NOW, DAY_MS);
+    let saved = arrange(&saved, &sample(), NOW);
     let names: Vec<&str> = saved.groups.iter().map(|g| g.name.as_str()).collect();
-    assert_eq!(names, ["New", "Alpha", "Beta", NAME]);
+    assert_eq!(names, [NAME]);
 }
 
 #[test]
@@ -281,10 +280,12 @@ fn no_chat_lands_in_the_group_but_other_groups_move_past_it() {
         .position(|line| matches!(line, Line::Group(g) if g.key == GROUP_ID))
         .unwrap();
     for at in header..header + 5 {
-        let spot = chat_spot(&placed, at as f32 * 20.0 + 5.0).map(|(spot, _)| spot);
-        assert_ne!(spot, Some(Spot::End(GROUP_ID.into())), "{at}");
+        assert_eq!(
+            chat_spot(&placed, "h", at as f32 * 20.0 + 5.0),
+            None,
+            "{at}"
+        );
     }
-    assert_eq!(step_chat(&placed, "h", false), None, "nor step into it");
     let (spot, _) = group_spot(&placed, header as f32 * 20.0 + 5.0).unwrap();
     assert_eq!(spot, GroupSpot::Before(GROUP_ID.into()));
 }
@@ -312,7 +313,7 @@ fn a_waiting_thread_counts_nowhere() {
     for folded in [false, true] {
         deck.build();
         let pick = select::open_pick(&deck.lines(), None);
-        assert_eq!(pick, Some(Pick::Chat("n".into())), "folded: {folded}");
+        assert_eq!(pick, Some(Pick::Chat("a1".into())), "folded: {folded}");
         edit::fold_group(&mut deck.state.saved, GROUP_ID);
     }
     deck.state.news.tab = Tab::Waits;

@@ -501,7 +501,7 @@ fn the_cold_the_hidden_and_the_drop_lines() {
         agents: &Default::default(),
     };
     let rect = Rect::from_min_size(pos2(0.0, 30.0), vec2(360.0, 28.0));
-    let cold_line = ColdLine {
+    let cold_line = sections::ColdLine {
         chats: 5,
         days: (2, 30),
         open: false,
@@ -547,9 +547,8 @@ fn the_cold_the_hidden_and_the_drop_lines() {
 fn row_heights_and_the_drawn_body() {
     let g = Line::Group(group_line("A", false, None, Mark::Idle(Age::Fresh)));
     let c = Line::Chat(Box::new(line_of(chat("a", None, 1))));
-    let k = Line::Cold(ColdLine {
+    let k = Line::Forgotten(deck_engine::list::outside::ForgottenLine {
         chats: 1,
-        days: (1, 1),
         open: false,
     });
     let h = Line::Hidden(HiddenLine {

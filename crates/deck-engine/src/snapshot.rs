@@ -11,6 +11,7 @@ use crate::engine::Engine;
 use crate::list::arrange::arrange;
 use crate::list::chat::{Archived, Chat};
 use crate::list::keep;
+use crate::list::order;
 use crate::list::outside::Attic;
 use crate::list::status::{refine, Seen};
 use crate::list::store::Saved;
@@ -94,7 +95,7 @@ pub fn with_window(known: &AgentChat, shown: Option<&Shown>, times: (u64, u64)) 
 impl Engine {
     /// The list now, from what was read last.
     pub fn snapshot(&self, given: Given, adds: &mut dyn Adds) -> Snapshot {
-        let (now, cold_ms) = given.times;
+        let (now, _) = given.times;
         let known = self.chats(now);
         let mut chats: Vec<Chat> = known
             .iter()
@@ -111,7 +112,8 @@ impl Engine {
         let saved = if chats.is_empty() {
             given.saved.clone()
         } else {
-            let mut saved = arrange(given.saved, &chats, now, cold_ms);
+            let mut saved = arrange(given.saved, &chats, now);
+            order::note(&mut saved, &known, given.shown, now);
             keep::note_names(&mut saved, &chats);
             saved
         };

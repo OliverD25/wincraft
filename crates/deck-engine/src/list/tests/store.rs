@@ -30,7 +30,7 @@ fn sample() -> Saved {
         )]),
         hidden: BTreeSet::from(["c".to_string()]),
         pinned: BTreeSet::from(["a".to_string()]),
-        cold_open: true,
+        all_folded: true,
         ..Saved::default()
     }
 }
@@ -48,7 +48,7 @@ fn no_file_is_the_first_run_and_a_saved_list_reads_back() {
     assert_eq!(read.version, VERSION);
     assert_eq!(read.groups, sample().groups);
     assert_eq!(read.hidden, sample().hidden);
-    assert!(read.cold_open);
+    assert!(read.all_folded);
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -125,13 +125,13 @@ fn missing_fields_take_their_defaults() {
     let saved: Saved = serde_json::from_str(r#"{"groups": [{"id": "g1"}]}"#).expect("read");
     assert_eq!(saved.groups[0].chats, Vec::<String>::new());
     assert_eq!(saved.groups[0].colour, None);
-    assert!(!saved.cold_open);
+    assert!(!saved.all_folded && !saved.one_list);
     let text = serde_json::to_string(&Colour::Yellow).expect("written");
     assert_eq!(text, "\"yellow\"");
 }
 
-/// The file as 0.24 writes it, with every field and every kind of key.
-const TODAY: &str = r#"{
+/// The file as 0.26 writes it, with every field and every kind of key.
+const BEFORE: &str = r#"{
   "version": 1,
   "groups": [
     {
@@ -189,15 +189,30 @@ const TODAY: &str = r#"{
   }
 }"#;
 
+/// An older version reads what this one writes, and this one what an older
+/// one wrote: only the two fields of the cold chats are left out.
 #[test]
-fn todays_file_is_written_back_byte_for_byte() {
-    let saved: Saved = serde_json::from_str(TODAY).expect("read");
-    assert_eq!(text(&saved).as_deref(), Some(TODAY));
+fn an_older_file_is_written_back_without_its_cold_fields() {
+    let mut saved: Saved = serde_json::from_str(BEFORE).expect("read");
+    let mut without: serde_json::Value = serde_json::from_str(BEFORE).expect("read");
+    let fields = without.as_object_mut().expect("an object");
+    fields.remove("cold_open");
+    fields.remove("warm");
+    let written = |saved: &Saved| -> serde_json::Value {
+        serde_json::from_str(&text(saved).expect("text")).expect("read")
+    };
+    assert_eq!(written(&saved), without);
+    saved.one_list = true;
+    saved.all_folded = true;
+    saved.messages.insert("local_b".into(), NOW);
+    let read: Saved = serde_json::from_value(written(&saved)).expect("read");
+    assert_eq!(read, saved);
+    assert_eq!(read.version, 1, "an older version may go on writing it");
 }
 
 #[test]
-fn every_key_of_todays_file_names_a_chat_of_the_first_agent() {
-    let saved: Saved = serde_json::from_str(TODAY).expect("read");
+fn every_key_of_the_file_names_a_chat_of_the_first_agent() {
+    let saved: Saved = serde_json::from_str(BEFORE).expect("read");
     let keys = saved
         .groups
         .iter()
@@ -205,7 +220,7 @@ fn every_key_of_todays_file_names_a_chat_of_the_first_agent() {
         .chain(&saved.folded_chats)
         .chain(&saved.hidden)
         .chain(&saved.pinned)
-        .chain(saved.gone.keys().chain(saved.warm.keys()))
+        .chain(saved.gone.keys())
         .chain(saved.notes.keys().chain(saved.kept.keys()))
         .chain(saved.icons.keys());
     let mut seen = 0;
@@ -215,5 +230,5 @@ fn every_key_of_todays_file_names_a_chat_of_the_first_agent() {
         assert_eq!(id.key(), key);
         seen += 1;
     }
-    assert_eq!(seen, 12);
+    assert_eq!(seen, 11);
 }

@@ -13,14 +13,13 @@ use crate::list::icons;
 use crate::list::keep;
 use crate::list::kin::archived_chat;
 use crate::list::model::{self, stand_in, Archived, Away, Chat, Line, Mark, View};
+use crate::list::order::ALL_ID;
 use crate::list::outside::Attic;
 use crate::list::store::Saved;
 use crate::snapshot::with_window;
 
 use super::find::{everything, hits, needle, parts, project_of, Head};
 
-/// The name of the cold area's chats, as the group of each.
-pub const COLD_GROUP: &str = "Cold chats";
 /// A match outside the name ranks a little below one in it.
 const NOT_IN_NAME: i32 = 5;
 
@@ -33,7 +32,7 @@ pub struct Searched {
     /// The emoji the chat shows (`icons`).
     pub icon: Option<String>,
     pub project: Option<String>,
-    /// The group's name, or "Cold chats".
+    /// The group's name; empty for a chat of "All chats".
     pub group: String,
     pub mark: Mark,
     pub since: Option<u64>,
@@ -61,9 +60,8 @@ pub fn searched(lines: &[Line]) -> Vec<Searched> {
     let mut out = Vec::new();
     for (head, chats) in parts(lines) {
         let group = match head {
-            Head::Group(group) => group.name.clone(),
-            Head::Cold => COLD_GROUP.to_string(),
-            Head::Loose => String::new(),
+            Head::Group(group) if group.key != ALL_ID => group.name.clone(),
+            Head::Group(_) | Head::Loose => String::new(),
         };
         for line in chats.into_iter().filter(|line| !line.stand_in) {
             out.push(Searched {

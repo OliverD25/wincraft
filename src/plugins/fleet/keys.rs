@@ -3,11 +3,10 @@
 //! that holds that Quick access number (the one `` Win+` `` and the digit
 //! opens), Left and Right fold and unfold. Enter goes to the chat in the
 //! right part, Ctrl+Enter opens the chat and Ctrl+Shift+Enter shows it in
-//! the Claude app's main window (`enter`). Enter folds a group, the cold
-//! chats or the "Add a chat…" line (Space does that too); on a chat under
+//! the Claude app's main window (`enter`). Enter folds a group or
+//! the "Add a chat…" line (Space does that too); on a chat under
 //! that line Enter keeps it instead. Alt+Up and
-//! Alt+Down move the picked chat or group (a favorite only inside
-//! Favorites),
+//! Alt+Down move the picked group, or the picked favorite inside Favorites,
 //! F2 renames the picked group, N opens the picked chat's note box, K
 //! keeps the picked chat always listed (or stops keeping it), T opens it in
 //! a tab of the right part that stays (`chat_tabs`),
@@ -22,6 +21,8 @@
 //! are not in Fleet, Enter and Space open and fold it, and on one of them
 //! Enter or K adds it (`family`).
 
+use std::time::{Duration, Instant};
+
 use egui::{Key, Modifiers, Ui};
 use windows_sys::Win32::Foundation::HWND;
 
@@ -30,7 +31,6 @@ use crate::core::quick_pins;
 use crate::core::ui_bridge::HostChannel;
 
 use super::chat_tabs;
-use super::drop::{self, kinds, Placed};
 use super::edit;
 use super::enter::{self, Enter};
 use super::family;
@@ -222,7 +222,6 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
         .filter_map(|line| match line {
             Line::Group(group) => Some(Pick::Group(group.key.clone())),
             Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.to_string())),
-            Line::Cold(_) => Some(Pick::Cold),
             Line::Add(_) => Some(Pick::Add),
             Line::Space(space) => projects::pick_of(space),
             Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::pick_of(line),
@@ -369,7 +368,7 @@ pub fn keys(
         // Waits for you keeps its own order.
         let waits_tab = state.news.tab == super::news::Tab::Waits;
         if !on_server && !waits_tab {
-            move_picked(lines, state, pressed.up);
+            move_picked(state, pressed.up);
         }
         return asked;
     }
@@ -435,11 +434,6 @@ pub fn keys(
     }
     match picked {
         Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => {}
-        Pick::Cold => {
-            if pressed.enter || pressed.space {
-                state.saved.cold_open = !state.saved.cold_open;
-            }
-        }
         Pick::Add => {
             if pressed.enter || pressed.space {
                 state.add_open = !state.add_open;
@@ -550,34 +544,35 @@ fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
                     edit::fold_chat(&mut state.saved, id);
                 }
             }
-            (Line::Cold(_), Pick::Cold) => state.saved.cold_open = open,
             (Line::Add(_), Pick::Add) => state.add_open = open,
             _ => {}
         }
     }
 }
 
-/// Alt+Up or Alt+Down: the picked chat moves past its neighbour (into the
-/// next group at a group's edge); a picked favorite moves one place inside
-/// Favorites, and the numbers follow; a picked group moves one place.
-fn move_picked(lines: &[Line], state: &mut DeckUi, up: bool) {
+/// The answer to `Alt+Up` and `Alt+Down` on a chat that is no favorite.
+pub const STAYS: &str =
+    "Only groups and favorites can be moved. The chat with the newest message is on top.";
+/// The same answer does not come again sooner, while the key is held.
+const STAYS_EVERY: Duration = Duration::from_secs(10);
+
+/// Alt+Up or Alt+Down: a picked favorite moves one place inside Favorites,
+/// and the numbers follow; a picked group moves one place. The newest
+/// message decides where every other chat is.
+fn move_picked(state: &mut DeckUi, up: bool) {
     match state.selected.clone() {
-        Some(Pick::Chat(key)) if super::favorites::step_picked(state, &key, up) => {}
         Some(Pick::Chat(key)) => {
-            let placed: Vec<Placed> = kinds(lines)
-                .into_iter()
-                .map(|kind| Placed {
-                    kind,
-                    top: 0.0,
-                    bottom: 0.0,
-                })
-                .collect();
-            if let Some(spot) = drop::step_chat(&placed, &key, up) {
-                edit::place_chat(&mut state.saved, &key, &spot);
+            if !super::favorites::step_picked(state, &key, up) {
+                let told = state.stays_told;
+                if told.is_none_or(|at| at.elapsed() >= STAYS_EVERY) {
+                    state.stays_told = Some(Instant::now());
+                    open_app::say(STAYS.to_string());
+                }
+                return;
             }
         }
         Some(Pick::Group(id)) => projects::step_group(state, &id, up),
-        Some(Pick::Cold | Pick::Add | Pick::Space(_)) | None => {}
+        Some(Pick::Add | Pick::Space(_)) | None => {}
         Some(Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. }) => {}
     }
     state.scroll_to_selected = true;

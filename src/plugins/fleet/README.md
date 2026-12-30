@@ -29,13 +29,19 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   WinCraft Chats' own tray icon, or from the palette (**Open WinCraft Chats**).
   Press the hotkey again while it is in front to hide it to the tray (or to
   close it, with **Live in the tray (no taskbar button)** off).
-- The first time, chats are grouped by project folder. A chat in a git
-  worktree belongs to its repository's group. After that the groups are
-  yours (see "Your own order" below). A new chat goes to the end of the
-  group that already holds chats of its project folder; a fork hangs under
-  its chat; a chat of a project no group holds goes to **New** at the top,
-  which unfolds so the chat shows. Renaming **New** makes it a group of your
-  own; the next such chat starts a fresh **New**.
+- The list has three parts, from top to bottom: **Favorites**, the groups you
+  made, and **All chats** with every other chat. In your groups and in **All
+  chats** the chat with the newest message is on top. A message is one you
+  sent, a finished reply, a question or an approval request, also in a
+  sub-session of the chat. A step of work does not move a chat, and opening a
+  chat does not either. Favorites and groups keep the order you give them. A
+  new chat starts in **All chats**.
+- The first start with this order keeps your own groups (renamed, with a
+  colour or an icon, or made by you) and your favorites. The groups made for
+  project folders, **New** and **Cold chats** are gone, and their chats
+  are in **All chats**. A notice says so once, and the old list stays beside
+  the new one as `fleet.list.before-one-list.json`. If that copy cannot be
+  made, the file of the old list is not changed.
 - A forked chat, or a chat started by another chat, hangs under it with thin
   tree lines. Click the small arrow to fold a chat's forks; folded, it shows
   the most urgent status of the family. When the chat a fork came from was
@@ -43,14 +49,10 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   A chat that you moved to the top level in the Claude app stands on its own
   here too.
 - Click a group's header to fold it. A thin line runs above each group but
-  the first. Chats idle for longer than **Cold after (hours)** (48 hours
-  unless you change it) go into **Cold chats** at the end. Rest the mouse on
-  it to see how long they have been idle ("3 chats · 2 – 4 days"). Click it,
-  or pick it and press
-  `Left`, `Right`, `Space` or `Enter`, to show or fold them; it is folded
-  the first time and stays as you left it.
-- Rows never move by themselves. Only your drag, `Alt+Up` or `Alt+Down`
-  changes the order.
+  the first.
+- No row moves while you press the mouse, while a menu is open, or while you
+  type in the list or in the search. The picked chat stays picked and in
+  view.
 - Click a chat to bring its window to the front. A chat with no open window
   does nothing.
 - The header shows how many chats need approval, ask you, work, or are done.
@@ -63,8 +65,7 @@ button, is the three rows on WinCraft's dark tile with the gold line.
 - The gear in the header (tooltip **Quick settings**, or `Ctrl+,`) opens a
   menu of WinCraft Chats' on/off settings, with the same names as on its
   Settings page: **Fade when the mouse is away**, **Only open windows**,
-  **Stay on top**, **Mini mode**, **Fold idle chats** (here its name says
-  the cold time: "Fold chats idle for over 2 days"),
+  **Stay on top**, **Mini mode**,
   **Show a count on the tray icon**, then the submenu **View** with what
   each row shows (the same items as the Settings page's **View** heading).
   A click (or `Enter` on a row picked with the arrow keys) turns it on or
@@ -291,7 +292,7 @@ How WinCraft tells each status:
 - The palette command **WinCraft Chats: Open a terminal on a server** lists
   your servers ("WinCraft Chats: Open a terminal on home2"); `Enter` opens a
   terminal there, in the home folder.
-- `Alt+Up` and `Alt+Down` move the picked chat or group, `F2` renames the
+- `Alt+Up` and `Alt+Down` move the picked group or favorite, `F2` renames the
   picked group, `Ctrl+C` copies the picked chat's name, `F2` on a picked chat opens the rename box for its window (WindowNamer keeps the name, and WinCraft Chats shows it), and the Menu key or
   `Shift+F10` opens its menu.
 
@@ -300,7 +301,7 @@ How WinCraft tells each status:
 Click the arrow button in the header (or press `Ctrl+M`) and the window
 becomes a narrow column of status marks: one per chat, in list order, with
 a thin line between groups. A folded group shows one mark, its most urgent.
-Cold and hidden chats are left out.
+Hidden chats are left out.
 
 - Click a mark to bring that chat's window to the front.
 - Rest the mouse on a mark to see the hover panel beside the column.
@@ -385,22 +386,24 @@ nothing is read twice. Which replies you read here is kept in
 
 ## Your own order
 
-- Drag a group's header to move the group. Drag a chat to another place or
-  another group; a blue line shows where it lands. A chat takes its forks
+- Drag a group's header to move the group. Drag a chat onto another group to
+  put it there, or onto **All chats** to take it out of its group; a
+  line under the header shows the group. Its place in the group follows from
+  its newest message. A chat takes its forks
   along. A drag that starts on a fork moves the whole family: the fork stays
-  under its chat. A cold chat can be dragged into a group too: it shows there for the **Cold after (hours)** time, then goes back to the cold area if it is still idle. Hidden chats cannot be dragged. With the keyboard, pick a chat or a group with the arrow keys and
-  press `Alt+Up` or `Alt+Down`.
+  under its chat. Hidden chats cannot be dragged. With the keyboard, pick a
+  group or a favorite with the arrow keys and press `Alt+Up` or `Alt+Down`.
+  On any other chat a notice says that the newest message decides its place.
 - Double-click a group's header, or pick it and press `F2`, to rename it:
   `Enter` saves, `Esc` puts the old name back. Scrolling the group out of
   sight saves the new name too.
 - Right-click a chat (or press the Menu key or `Shift+F10`) to open it,
   add it to favorites, hide it, copy its name, fold its forks, move it to
-  another group or start a new group with it.
+  another group (or to **All chats**), or start a new group with it.
 - Right-click a group to rename it, fold it (or all groups), give it a
   colour, make a new group, move it up or down, or ungroup it.
-  **Ungroup (chats go back to their folder)** sends each chat to the group
-  that holds its project folder's chats, or makes that group again; a chat
-  with no folder goes to **New**. No chat is ever lost.
+  **Ungroup (chats go to All chats)** removes the group and keeps its
+  chats in the list. No chat is ever lost.
 - A hidden chat leaves the list, with its forks. The line
   **N hidden chats** at the end lists them; right-click one and pick
   **Show this chat** to bring it back.
@@ -416,7 +419,7 @@ the hover panel shows all of it. Double-click the note, or use
 **Edit the note…**, to change it. **Remove the note** in the menu, or the
 small × at the end of the note while the mouse is on the row, removes it.
 Each chat has its own note, forks too. A note is saved with the list, so
-it stays after a restart, when the chat goes cold and when it moves. It
+it stays after a restart and when the chat moves. It
 changes nothing in the real chat. Mini mode, the Board, News and Stats do
 not show notes.
 
@@ -440,8 +443,8 @@ faded, until it gets its own. While no chat shows an emoji, the rows keep
 no empty place for one.
 
 The search (`Ctrl+F`) and the palette's `cc ` find a chat by its emoji. An
-icon is saved with the list, like a note: it stays when the chat goes
-cold, and goes 30 days after the chat is gone, unless the chat is kept.
+icon is saved with the list, like a note: it stays
+while the chat is listed, and goes 30 days after the chat is gone, unless the chat is kept.
 It changes nothing in the real chat. Agents set them too:
 `wincraft chats icon <chat> <emoji>` and `wincraft groups icon <group>
 <emoji>`, each with `--dry-run`; `""` as the emoji removes it, and the
@@ -457,9 +460,6 @@ does the same (**Always keep** or **Stop keeping**); the palette stays
 open. With **Only open windows** on, a kept chat is listed even when it has
 no window.
 
-- A kept chat never goes into **Cold chats**: it stays in its group
-  however long it is idle. Its status mark and time still show the real
-  state.
 - Its note, group, pin, Quick access number and hidden state are never
   dropped, also after 30 days out of the Claude app's list.
 - When the Claude app archives a kept chat, it stays in its group with a
@@ -509,7 +509,7 @@ the digits `0`–`9` keep their jobs, so for a word that
 starts with one of them press `Ctrl+F` first. The list then shows only the chats
 whose name, note, project folder or group name holds the text; case does
 not matter, and the text can be anywhere in a word. A group whose name
-matches shows whole. Groups and Cold chats keep their fold and count only
+matches shows whole. Groups keep their fold and count only
 the matches, and the matching letters are marked in amber. The box says
 how many chats match ("5 of 10"). `↑` `↓` move over the matches, `Enter`
 opens the picked chat, and `Esc` (or the ×) clears the box; the same chat
@@ -685,8 +685,7 @@ a job's command line as the server reports it.
   you answer them). A listed chat with no window of its own shows a small
   grey crossed-out window after its name (tooltip "No window of its own. A
   click opens it in the main Claude window."). The line
-  **Add a chat… (N not shown)** at the end, or **Add a chat… N** at the right
-  of the folded cold chats, lists the other chats, newest first, dimmed: a click, `Enter` or `K`
+  **Add a chat… (N not shown)** at the end lists the other chats, newest first, dimmed: a click, `Enter` or `K`
   on one keeps it, so it moves up into its group (it does not open it). The
   line folds again when the window closes. When no
   chat window is open at all (for example after the Claude app restarted),
@@ -697,13 +696,10 @@ a job's command line as the server reports it.
 - **Fade when the mouse is away**: 3 seconds after the mouse leaves,
   WinCraft Chats turns half see-through. It is solid again when the mouse comes
   back, when it has the keyboard, or when a chat starts to wait.
-- **Fold idle chats**: chats idle for longer than **Cold after (hours)** go
-  into the cold area at the end. Off, there is no cold area.
-- **Cold after (hours)**: a chat with no activity for this many hours goes
-  to Cold chats; 48 by default, from 1 to 720 (30 days). The same time
-  turns an idle mark blue, and 2 days later it gets the snowflake. It
-  counts on the **Servers** tab too, and a chat you drag out of the cold
-  area stays in its group for this long.
+- **Cold after (hours)**: after this many hours with no activity the mark of
+  an idle chat turns blue, and 2 days later it gets the snowflake; 48 by
+  default, from 1 to 720 (30 days). On the **Servers** tab a chat goes to
+  the server's **Cold chats** after the same time.
 - **Show a count on the tray icon**: WinCraft Chats' tray icon shows a red
   badge with the number of chats that wait for you ("9+" above 9), and its
   tooltip says it, for example "WinCraft Chats — 2 chats wait for you, 4 new
@@ -1215,8 +1211,8 @@ With nothing typed the sessions you used last come first. The mark stands on
 the one before the one you look at, so `Ctrl+P` and `Enter` go back to it, and
 the same again returns.
 
-The box finds every session WinCraft Chats knows: also those in folded groups,
-cold ones, and sub-sessions that are not in the list. After them come the
+The box finds every session WinCraft Chats knows: also those in folded groups
+and sub-sessions that are not in the list. After them come the
 hidden ones, the archived ones that are still known, and those on your
 servers, each with a small grey word. Showing a session changes nothing in the
 list: it stays hidden, folded or left out. A session on a server or an archived

@@ -1,7 +1,7 @@
 //! The tests of Fleet, by topic; the helpers here make chats and
 //! read lines back as short words.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use deck_engine::agent::{AgentChat, Last};
 use deck_engine::claude::told;
@@ -64,8 +64,38 @@ fn cold(id: &str, folder: Option<&str>, days: u64) -> Chat {
     }
 }
 
+/// Groups the user made, one for each project folder, by name.
+pub fn grouped(chats: &[Chat]) -> Saved {
+    let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for chat in chats {
+        let parent = chat.parent.as_ref();
+        let listed = parent.is_some_and(|id| chats.iter().any(|other| other.id == *id));
+        if let Some(folder) = chat.folder.as_ref().filter(|_| !listed) {
+            let key = parent.map_or(chat.id.to_string(), |id| id.to_string());
+            let group = by_name.entry(group_name(folder)).or_default();
+            if !group.contains(&key) {
+                group.push(key);
+            }
+        }
+    }
+    let groups = by_name.into_iter().enumerate();
+    Saved {
+        one_list: true,
+        groups: groups
+            .map(|(at, (name, chats))| Group {
+                id: format!("g{}", at + 1),
+                name,
+                keep: true,
+                chats,
+                ..Group::default()
+            })
+            .collect(),
+        ..Saved::default()
+    }
+}
+
 /// The lines as short words: "G name count", "C id depth", "S title",
-/// "~ count", "H count", "+ count", "> main count", "? count", "- id".
+/// "H count", "+ count", "> main count", "? count", "- id".
 fn shape(lines: &[Line]) -> Vec<String> {
     lines
         .iter()
@@ -73,7 +103,6 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Group(g) => format!("G {} {}", g.name, g.chats),
             Line::Chat(c) if c.stand_in => format!("S {}", c.chat.title),
             Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
-            Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Outside(o) => format!("> {} {}", o.main, o.chats),
@@ -202,6 +231,7 @@ mod measure;
 mod menu_keys;
 mod modes;
 mod more_rows;
+mod newest;
 mod news;
 mod next_wait;
 mod no_windows;
@@ -209,6 +239,7 @@ mod note;
 mod old_strip;
 mod one_line;
 mod one_line_key;
+mod one_list;
 mod page_numbers;
 mod part_keys;
 pub(in crate::plugins::fleet) mod pictures;

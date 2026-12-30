@@ -21,7 +21,7 @@ fn family() -> Vec<Chat> {
 
 /// The family's lines with p's crab and Alpha's tools.
 fn with_icons(chats: &[Chat]) -> (Vec<Line>, Saved) {
-    let mut saved = arrange(&Saved::default(), chats, NOW, DAY_MS);
+    let mut saved = grouped(chats);
     saved.icons.insert("p".into(), CRAB.into());
     for group in saved.groups.iter_mut().filter(|g| g.name == "Alpha") {
         group.icon = Some(TOOLS.into());
@@ -86,7 +86,7 @@ fn a_list_without_any_emoji_keeps_no_place_for_one() {
 #[test]
 fn icons_are_kept_with_the_chat_and_go_30_days_after_it_like_a_note() {
     let live = vec![chat("a", Some(r"E:\a\Alpha"), 1)];
-    let mut saved = arrange(&Saved::default(), &live, NOW, DAY_MS);
+    let mut saved = grouped(&live);
     for id in ["a", "b", "k", "young"] {
         saved.icons.insert(id.into(), CRAB.into());
     }
@@ -94,7 +94,7 @@ fn icons_are_kept_with_the_chat_and_go_30_days_after_it_like_a_note() {
     saved.gone.insert("b".into(), NOW - 31 * DAY_MS);
     saved.gone.insert("k".into(), NOW - 31 * DAY_MS);
     saved.gone.insert("young".into(), NOW - 10 * DAY_MS);
-    let after = arrange(&saved, &live, NOW, DAY_MS);
+    let after = arrange(&saved, &live, NOW);
     assert!(after.icons.contains_key("a"), "a listed chat keeps it");
     assert!(
         after.icons.contains_key("k"),
@@ -103,6 +103,6 @@ fn icons_are_kept_with_the_chat_and_go_30_days_after_it_like_a_note() {
     assert!(after.icons.contains_key("young"), "gone for 10 days: kept");
     assert!(!after.icons.contains_key("b"), "gone for 31 days: dropped");
     // A chat that only has an emoji is still watched for going away.
-    let later = arrange(&after, &live, NOW + DAY_MS, DAY_MS);
+    let later = arrange(&after, &live, NOW + DAY_MS);
     assert!(later.gone.contains_key("young"));
 }

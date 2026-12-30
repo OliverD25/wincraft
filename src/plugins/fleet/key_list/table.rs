@@ -130,7 +130,7 @@ pub const TABLE: &[Entry] = table! {
         ["N"] "Write a note on the chat";
         ["K"] "Keep the chat always listed, or stop it";
         ["F2"] "Rename the group";
-        ["Alt+\u{2191}", "\u{2193}"] "Move the chat or the group";
+        ["Alt+\u{2191}", "\u{2193}"] "Move the favorite or the group";
         ["Ctrl+C"] "Copy the name of the chat";
         ["Shift+F10"] "The menu of the chat or the group";
         ["Delete"] "On Waits for you: take the chat out of Recently handled";

@@ -305,7 +305,7 @@ fn the_hover_panel_names_the_chat_its_place_and_status() {
     let mut asks = chat(Mark::AsksYou);
     asks.since = Some(NOW - 4 * MIN);
     assert_eq!(head_line(&asks, NOW), "A chat \u{b7} asks you \u{b7} 4 min");
-    assert_eq!(place_line(&asks), "New");
+    assert_eq!(place_line(&asks), "No project");
     asks.folder = Some(r"E:\code\WinCraft".into());
     asks.branch = Some("design".into());
     assert_eq!(place_line(&asks), "WinCraft \u{b7} design");

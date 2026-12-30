@@ -59,18 +59,18 @@ pub(super) fn dragging(
         return;
     }
     let spot = match &pick {
-        Pick::Chat(_) => drop::chat_spot(placed, at.y).map(|(spot, y)| (Some(spot), None, y)),
+        Pick::Chat(key) => {
+            drop::chat_spot(placed, key, at.y).map(|(group, y)| (Some(group), None, y))
+        }
         Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), y)),
-        Pick::Cold | Pick::Add | Pick::Space(_) => None,
+        Pick::Add | Pick::Space(_) => None,
         Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => None,
     };
     if !down {
         state.drag = None;
         match (&pick, spot) {
-            (Pick::Chat(key), Some((Some(spot), _, _))) => {
-                edit::place_chat(&mut state.saved, key, &spot);
-                let now = crate::core::claude_sessions::now_ms();
-                state.saved.warm.insert(key.clone(), now);
+            (Pick::Chat(key), Some((Some(group), _, _))) => {
+                edit::move_to(&mut state.saved, key, &group)
             }
             (Pick::Group(id), Some((_, Some(spot), _))) => {
                 edit::place_group(&mut state.saved, id, &spot)
@@ -80,10 +80,10 @@ pub(super) fn dragging(
         return;
     }
     let painter = scale::over(ui, "cd-drag").with_clip_rect(ui.clip_rect());
+    lifted(&painter, area, at, lines, &pick, look, None);
     if let Some((_, _, y)) = spot {
         rows::drop_line(&painter, area, y, look.tokens);
     }
-    lifted(&painter, area, at, lines, &pick, look, None);
     let clip = ui.clip_rect();
     if at.y < clip.top() + EDGE {
         ui.scroll_with_delta(vec2(0.0, EDGE_STEP));

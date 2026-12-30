@@ -385,7 +385,8 @@ pub(super) fn send_pending_clears(to_host: &HostChannel) {
     }
 }
 
-fn say(text: String) {
+/// Shows a notice, from any thread.
+pub(super) fn say(text: String) {
     log::info!("Fleet: notice waiting: {text}");
     if let Ok(mut pending) = PENDING.lock() {
         pending.push(text);

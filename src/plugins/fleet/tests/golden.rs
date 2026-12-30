@@ -16,7 +16,7 @@ use serde_json::json;
 use crate::core::agents::Pc;
 use crate::core::claude_windows::ChatWindow;
 use crate::plugins::fleet::labels::time_label;
-use crate::plugins::fleet::model::{lines, Archived, Line, View};
+use crate::plugins::fleet::model::{lines, Archived, Line, View, DAY_MS};
 use crate::plugins::fleet::servers::Aliases;
 use crate::plugins::fleet::status::Seen;
 use crate::plugins::fleet::{demo, store};
@@ -50,7 +50,6 @@ fn dump(into: &mut String, list: &[Line]) {
                 c.chat.text.as_deref().unwrap_or("-"),
                 time_label(c.chat.since, NOW)
             ),
-            Line::Cold(c) => writeln!(into, "cold {} | {:?} | open {}", c.chats, c.days, c.open),
             Line::Hidden(h) => writeln!(into, "hidden {h:?}"),
             Line::Add(a) => writeln!(into, "add {} | open {}", a.chats, a.open),
             Line::Space(space) => writeln!(into, "space {space:?}"),
@@ -62,8 +61,7 @@ fn dump(into: &mut String, list: &[Line]) {
     }
 }
 
-/// The list in its main forms: everything, with the cold chats folded, and
-/// only the open windows.
+/// The list in its main forms: everything, and only the open windows.
 fn both_views(
     into: &mut String,
     name: &str,
@@ -72,15 +70,9 @@ fn both_views(
     saved: &store::Saved,
     favorites: &[String],
 ) {
-    let forms = [
-        ("all", false, false),
-        ("cold folded", false, true),
-        ("open windows", true, true),
-    ];
-    for (what, only_open, fold_cold) in forms {
+    for (what, only_open) in [("all", false), ("open windows", true)] {
         let view = View {
             only_open,
-            fold_cold,
             saved: saved.clone(),
             favorites: favorites.to_vec(),
             ..View::default()
@@ -91,7 +83,7 @@ fn both_views(
 }
 
 fn demo_scene(into: &mut String) {
-    let (chats, saved, favorites) = demo::scene(NOW, View::default().cold_ms);
+    let (chats, saved, favorites) = demo::scene(NOW, DAY_MS);
     both_views(into, "demo", &chats, &Archived::new(), &saved, &favorites);
 }
 
@@ -339,7 +331,7 @@ fn files_scene(into: &mut String, root: &Path) {
     let mut seen = Seen::default();
     seen.note(&[], None, NOW - HOUR);
     let aliases = Aliases::build(&["rdehome2".to_string()], None);
-    let cold_ms = View::default().cold_ms;
+    let cold_ms = DAY_MS;
     let engine = Engine::new(vec![Arc::new(Plain {
         name: deck_engine::claude::AGENT,
         chats: known,

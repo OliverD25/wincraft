@@ -90,8 +90,6 @@ const NONE_OPEN: &str = "No chat has a window open.";
 pub(super) enum Pick {
     Chat(String),
     Group(String),
-    /// The cold header.
-    Cold,
     /// The "Add a chat…" line.
     Add,
     /// A project of the Claude app or a thread of one (`projects`).
@@ -122,9 +120,14 @@ pub(super) struct Rename {
 /// The lines built last, and what they were built from.
 #[derive(Default)]
 pub(super) struct Cache {
-    built: Option<Instant>,
+    pub(super) built: Option<Instant>,
     saved: Saved,
-    view: (bool, bool, bool, bool, u64),
+    view: (bool, bool, bool),
+    /// The times the rows are sorted by, and how often they changed.
+    pub(super) times: Arc<super::order::Times>,
+    pub(super) sorted: u64,
+    /// A newer order waits until rows may move.
+    pub(super) late: bool,
     /// The agent the filter lets through.
     agent: Option<String>,
     favorites: Vec<String>,
@@ -192,6 +195,11 @@ pub(super) struct DeckUi {
     /// A rename or a note ended this frame: its Enter or Esc is not the
     /// list's.
     pub renamed: bool,
+    /// No row may move now: the mouse is pressed, a menu is open or the
+    /// user types in the list (`list::hold::rests`).
+    pub(super) rows_rest: bool,
+    /// When Alt+Up or Alt+Down last said why a chat stays.
+    pub(super) stays_told: Option<Instant>,
     /// The keyboard asked for this line's menu.
     pub menu_for: Option<Pick>,
     pub menu_at: Option<egui::Pos2>,
@@ -426,9 +434,15 @@ impl PluginWindow for DeckWindow {
             super::chat_tabs::load(&mut state);
             refresh(&mut state, &to_host, times);
             super::favorites::frame(&mut state, &mut shared.settings, &to_host);
+            super::one_list::step(&mut state);
             let settings = shared.settings.clone();
             let now = claude_sessions::now_ms();
+            state.rows_rest = super::list::hold::rests(ui.ctx(), &state);
             build(&mut state, &settings, now);
+            if state.cache.late {
+                ui.ctx()
+                    .request_repaint_after(super::list::hold::LOOK_AGAIN);
+            }
             let lines = super::find::lines(&mut state, &settings, now);
             let needle = state.find.needle();
             let agents = state.agents.names.clone();
@@ -707,6 +721,6 @@ pub(super) fn bring_forward(window: Option<isize>, to_host: &HostChannel) {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_pick: Pick {
-        Pick::Chat(_) | Pick::Group(_) | Pick::Cold | Pick::Add | Pick::Space(_) | Pick::Outside(_) | Pick::Forgotten | Pick::Sub{..} => to::no(to::LOOKS),
+        Pick::Chat(_) | Pick::Group(_) | Pick::Add | Pick::Space(_) | Pick::Outside(_) | Pick::Forgotten | Pick::Sub{..} => to::no(to::LOOKS),
     }
 }

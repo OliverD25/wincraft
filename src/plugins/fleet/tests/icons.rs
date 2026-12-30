@@ -43,7 +43,7 @@ fn group_id(saved: &Saved, name: &str) -> String {
 
 /// The family's lines with p's crab and Alpha's tools.
 fn with_icons(chats: &[Chat]) -> (Vec<Line>, Saved) {
-    let mut saved = arrange(&Saved::default(), chats, NOW, DAY_MS);
+    let mut saved = grouped(chats);
     icons::set_chat(&mut saved, "p", Some(CRAB));
     let alpha = group_id(&saved, "Alpha");
     icons::set_group(&mut saved, &alpha, Some(TOOLS));

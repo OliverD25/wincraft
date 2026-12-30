@@ -23,6 +23,7 @@ use super::keep;
 use super::menu::{self, Context};
 use super::model::{Chat, ChatLine, Fold, GroupLine, Line};
 use super::note;
+use super::order::{ALL_ID, ALL_NAME};
 use super::projects;
 use super::quick_number;
 use super::rows::{self, GroupState, Look};
@@ -101,13 +102,11 @@ pub(super) fn rows_of(
         .iter()
         .filter(|group| group.id != projects::GROUP_ID)
         .map(|group| (group.id.clone(), group.name.clone()))
+        .chain([(ALL_ID.to_string(), ALL_NAME.to_string())])
         .collect();
     let width = ui.available_width();
     let noting = state.noting.as_ref().map(|n| n.id.clone());
     let height_of = |at: usize, line: &Line| {
-        if rows::beside_cold(lines, at, width) {
-            return 0.0;
-        }
         rows::height(line, at == 0, look.settings.two_lines())
             + note::extra(line, noting.as_deref())
     };
@@ -127,24 +126,12 @@ pub(super) fn rows_of(
     let mut acts: Vec<Act> = Vec::new();
     let mut group: Option<&str> = None;
     let mut family: Option<&str> = None;
-    let mut cold = false;
     let mut menu_found = false;
-    let mut right_half = Rect::NOTHING;
     for (at, (line, kind)) in lines.iter().zip(&kinds).enumerate() {
         let height = height_of(at, line);
         let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height));
         top += height;
-        // The two buttons of one line, at its left and at its right.
-        let own = rows::body(line, whole);
-        let (rect, beside) = match (line, lines.get(at + 1)) {
-            (Line::Cold(_), Some(Line::Add(add))) if rows::beside_cold(lines, at + 1, width) => {
-                let (cold, add) = sections::halves(&painter, own, add, look.tokens);
-                right_half = add;
-                (cold, false)
-            }
-            _ if rows::beside_cold(lines, at, width) => (right_half, true),
-            _ => (own, false),
-        };
+        let rect = rows::body(line, whole);
         rects.push(rect);
         placed.push(Placed {
             kind: kind.clone(),
@@ -155,12 +142,10 @@ pub(super) fn rows_of(
             Line::Group(g) => {
                 group = Some(&g.key);
                 family = None;
-                cold = false;
             }
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => {
+            Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => {
                 group = None;
                 family = None;
-                cold = matches!(line, Line::Cold(_));
             }
             Line::Chat(c) if c.depth == 0 => family = Some(&c.chat.id),
             Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
@@ -176,17 +161,8 @@ pub(super) fn rows_of(
         if let Some(pick) = &pick {
             hold::picked(ui, rect, pick, look.settings.two_lines(), state);
         }
-        if let Line::Cold(cold) = line {
-            if cold.open {
-                let bottom = sections::cold_bottom(lines, at, top, &height_of);
-                sections::shelf(&painter, own, bottom, look.tokens);
-            }
-            if at > 0 {
-                sections::group_rule(&painter, own, look.tokens);
-            }
-        }
         if matches!(line, Line::Forgotten(_)) && at > 0 {
-            sections::group_rule(&painter, own, look.tokens);
+            sections::group_rule(&painter, rect, look.tokens);
         }
         if !ui.is_rect_visible(rect) {
             end_hidden_rename(line, state);
@@ -210,7 +186,6 @@ pub(super) fn rows_of(
                     sections::group_rule(&painter, rect, look.tokens);
                 }
             }
-            Line::Cold(cold) => sections::cold_line(ui, &painter, rect, cold, look, state),
             Line::Hidden(hidden) => {
                 let response = ui.interact(rect, ui.id().with("cd-hidden"), Sense::click());
                 rows::hidden(&painter, rect, hidden, look, response.hovered());
@@ -218,7 +193,6 @@ pub(super) fn rows_of(
                     state.hidden_open = !state.hidden_open;
                 }
             }
-            Line::Add(add) if beside => sections::add_beside(ui, &painter, rect, add, look, state),
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
             Line::Outside(line) => family::outside(ui, &painter, rect, line, look, state),
             Line::Forgotten(line) => family::forgotten(ui, &painter, rect, line, look, state),
@@ -261,10 +235,8 @@ pub(super) fn rows_of(
                 // A favorite's "Move to group" leaves out the group it goes
                 // back to, as a chat's leaves out the group it is in.
                 let back = (c.favorite && group == Some(favorites::GROUP_ID))
-                    .then(|| edit::find(&state.saved, &c.chat.id))
-                    .flatten()
-                    .map(|(g, _)| state.saved.groups[g].id.clone());
-                let own = back.as_deref().or(group);
+                    .then(|| edit::group_of(&state.saved, &c.chat.id));
+                let own = back.or(group);
                 let others: Vec<(String, String)> = groups
                     .iter()
                     .filter(|(id, _)| Some(id.as_str()) != own)
@@ -280,7 +252,6 @@ pub(super) fn rows_of(
                     line: c,
                     group,
                     family: family.filter(|_| !waits_tab),
-                    cold,
                 };
                 let draw = Draw {
                     painter: &painter,
@@ -343,8 +314,8 @@ fn group_line(
         edit::fold_group(&mut state.saved, &line.key);
         state.selected = Some(pick.clone());
     }
-    // The Favorites group keeps its name and its place at the top.
-    let fixed = line.key == favorites::GROUP_ID;
+    // Favorites and "All chats" keep their names and their places.
+    let fixed = [favorites::GROUP_ID, ALL_ID].contains(&line.key.as_str());
     let own_name = !fixed && line.key != projects::GROUP_ID;
     if response.double_clicked() && own_name {
         start_rename(state, &line.key, &line.name);
@@ -352,7 +323,7 @@ fn group_line(
     if response.drag_started_by(egui::PointerButton::Primary) && !fixed {
         state.drag = Some(pick.clone());
     }
-    let items = if line.key == favorites::GROUP_ID {
+    let items = if fixed {
         menu::favorites_items(line.folded)
     } else if line.key == projects::GROUP_ID {
         projects::group_items(line.folded)
@@ -441,13 +412,11 @@ fn rename_field(ui: &mut Ui, room: Rect, state: &mut DeckUi, look: &Look) {
 struct Row<'a> {
     rect: Rect,
     line: &'a ChatLine,
-    /// The group it is in; None under the cold and hidden lines.
+    /// The group it is in; None under the lines at the end.
     group: Option<&'a str>,
     /// The chat at the top of its family. A drag that starts on a fork
     /// moves this chat with all its forks.
     family: Option<&'a str>,
-    /// Under the cold line: no group, but it can still be dragged into one.
-    cold: bool,
 }
 
 /// One chat row. True when the mouse rests on it, for the hover panel.
@@ -462,9 +431,7 @@ fn chat_line(
     let line = row.line;
     let look = draw.look;
     let pick = Pick::Chat(line.chat.id.to_string());
-    let lead = row
-        .family
-        .filter(|_| (row.group.is_some() || row.cold) && !line.hidden);
+    let lead = row.family.filter(|_| row.group.is_some() && !line.hidden);
     let draggable = lead.is_some();
     let sense = if draggable {
         Sense::click_and_drag()
@@ -491,19 +458,7 @@ fn chat_line(
     } else {
         line
     };
-    let cold_tokens;
-    let cold_look;
-    let row_look = if row.cold {
-        cold_tokens = sections::cold_tokens(look.tokens);
-        cold_look = Look {
-            tokens: &cold_tokens,
-            ..*look
-        };
-        &cold_look
-    } else {
-        look
-    };
-    let quick_box = rows::chat(&row_painter, row.rect, painted, row_look, hovered, selected);
+    let quick_box = rows::chat(&row_painter, row.rect, painted, look, hovered, selected);
     if noting {
         note::field(ui, room, state, look);
     }

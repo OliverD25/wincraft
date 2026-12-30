@@ -91,7 +91,10 @@ fn another_agents_chat_is_listed_next_to_claudes_under_its_own_id() {
     };
     let mut rows = shape(&lines(&chats, &Archived::new(), &view, NOW));
     rows.sort();
-    assert_eq!(rows, ["C agent:made-up:7 0", "C local_a 0", "G WinCraft 2"]);
+    assert_eq!(
+        rows,
+        ["C agent:made-up:7 0", "C local_a 0", "G All chats 2"]
+    );
     let theirs = chats.iter().find(|chat| chat.id.agent() == "made-up");
     let theirs = theirs.expect("the other agent's chat");
     assert_eq!(theirs.mark, Mark::Working);

@@ -70,13 +70,12 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
             ..View::default()
         },
     );
-    let one = |chat: &Chat, (hidden, cold): (bool, bool)| {
+    let one = |chat: &Chat, hidden: bool| {
         let (id, key) = (chat.id.to_string(), chat.id.key());
         let mut row = row(state, chat, None, now);
         row["favorite"] = json!(state.favorites.list.iter().any(|own| own == key));
         row["kept"] = json!(state.saved.kept.contains_key(key));
         row["hidden"] = json!(hidden);
-        row["cold"] = json!(cold);
         row["in_list"] = json!(!hidden && shown.contains(&id));
         row["open_window"] = json!(chat.window.is_some());
         row["new_reply"] = json!(chat.news);
@@ -86,13 +85,11 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
     };
     let mut rows = Vec::new();
     let mut named: HashSet<String> = HashSet::new();
-    let mut cold = false;
     for line in &state.waits.open {
         match line {
-            Line::Cold(_) => cold = true,
             Line::Chat(line) if !line.stand_in => {
                 named.insert(line.chat.id.to_string());
-                rows.push(one(&line.chat, (false, cold)));
+                rows.push(one(&line.chat, false));
             }
             _ => {}
         }
@@ -100,7 +97,7 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
     let hidden = hidden_chats(&state.chats, &state.saved.hidden);
     for (at, chat) in state.chats.iter().enumerate() {
         if hidden.contains(&at) && named.insert(chat.id.to_string()) {
-            rows.push(one(chat, (true, false)));
+            rows.push(one(chat, true));
         }
     }
     let all = rows.len();

@@ -10,7 +10,7 @@ use crate::core::ui_bridge::HostRequest;
 use crate::plugins::fleet::favorites;
 use crate::plugins::fleet::header::Click;
 use crate::plugins::fleet::menu;
-use crate::plugins::fleet::sections::COLD_TITLE;
+use crate::plugins::fleet::order::ALL_NAME;
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::Settings;
 
@@ -19,14 +19,15 @@ fn deck() -> Deck {
 }
 
 #[test]
-fn the_list_shows_groups_chats_forks_the_cold_line_and_the_header() {
+fn the_list_shows_groups_chats_forks_and_the_header() {
     let mut deck = deck();
     let painted = deck.settle();
     for words in [
         "Alpha",
         "Beta",
-        "New",
+        ALL_NAME,
         "Chat n",
+        "Chat old",
         "Chat a1",
         "Chat a2",
         "Chat f",
@@ -36,26 +37,19 @@ fn the_list_shows_groups_chats_forks_the_cold_line_and_the_header() {
     ] {
         assert!(painted.has(words), "{words}: {:?}", painted.texts);
     }
-    assert!(painted.has(COLD_TITLE), "the cold chat is folded away");
-    assert!(!painted.has("Chat old"));
     assert!(painted.has("Chat not found"), "the stand-in");
 }
 
 #[test]
-fn a_click_on_the_cold_line_opens_it_and_the_hidden_line_lists_hidden_chats() {
+fn all_chats_folds_with_a_click_and_the_hidden_line_lists_hidden_chats() {
     let mut deck = deck();
     let painted = deck.settle();
-    deck.click(painted.at(COLD_TITLE));
-    assert!(deck.state.saved.cold_open);
+    deck.click(painted.at(ALL_NAME));
+    assert!(deck.state.saved.all_folded);
     let painted = deck.settle();
-    assert!(painted.has("Chat old"));
-    assert!(painted.has(COLD_TITLE), "the header stays");
-    deck.click(painted.at(COLD_TITLE));
-    assert!(!deck.state.saved.cold_open, "a second click folds it");
-    let painted = deck.settle();
-    assert!(!painted.has("Chat old"));
-    deck.click(painted.at(COLD_TITLE));
-    assert!(deck.state.saved.cold_open);
+    assert!(painted.has(ALL_NAME) && !painted.texts.contains(&"Chat n".to_string()));
+    deck.click(painted.at(ALL_NAME));
+    assert!(!deck.state.saved.all_folded, "a second click opens it");
     deck.state.saved.hidden.insert("h".to_string());
     let painted = deck.settle();
     assert!(!painted.has("Chat h"));
@@ -326,51 +320,50 @@ fn dragging_a_fork_moves_its_whole_family() {
 }
 
 #[test]
-fn a_cold_chat_can_be_dragged_into_a_group_and_shows_there() {
+fn a_chat_can_be_dragged_out_of_its_group_and_all_chats_stays_at_its_place() {
     let mut deck = deck();
-    deck.state.saved.cold_open = true;
     let painted = deck.settle();
-    let from = painted.at("Chat old");
-    let to = pos2(from.x + 20.0, painted.at("Chat b1").y + 4.0);
     let press = |pressed, at| Event::PointerButton {
         pos: at,
         button: PointerButton::Primary,
         pressed,
         modifiers: Modifiers::NONE,
     };
-    deck.frame(vec![Event::PointerMoved(from)]);
-    deck.frame(vec![press(true, from)]);
-    deck.frame(vec![Event::PointerMoved(pos2(from.x, from.y - 12.0))]);
-    deck.frame(vec![Event::PointerMoved(to)]);
-    assert!(
-        matches!(deck.state.drag, Some(Pick::Chat(_))),
-        "a cold chat lifts"
-    );
-    deck.frame(vec![press(false, to)]);
-    let painted = deck.settle();
-    assert!(deck.state.saved.warm.contains_key("old"));
-    assert!(painted.has("Chat old"));
-    assert!(!painted.has(COLD_TITLE), "it left the cold area");
+    let mut drag = |from: egui::Pos2, to: egui::Pos2| {
+        deck.frame(vec![Event::PointerMoved(from)]);
+        deck.frame(vec![press(true, from)]);
+        deck.frame(vec![Event::PointerMoved(pos2(from.x, from.y - 12.0))]);
+        deck.frame(vec![Event::PointerMoved(to)]);
+        let lifted = deck.state.drag.clone();
+        deck.frame(vec![press(false, to)]);
+        (lifted, deck.state.saved.clone(), deck.settle())
+    };
+    let (alpha, all) = (painted.at("Alpha"), painted.at(ALL_NAME));
+    let (lifted, saved, painted) = drag(painted.at("Chat a2"), all);
+    assert_eq!(lifted, Some(Pick::Chat("a2".into())));
+    assert!(saved
+        .groups
+        .iter()
+        .all(|group| !group.chats.contains(&"a2".to_string())));
+    let (lifted, after, _) = drag(painted.at(ALL_NAME), pos2(alpha.x, alpha.y - 4.0));
+    assert_eq!(lifted, None, "All chats cannot be dragged");
+    assert_eq!(after, saved);
 }
 
 #[test]
-fn with_fold_off_there_is_no_cold_area() {
-    let settings = Settings {
-        fold_cold: false,
-        ..Settings::default()
-    };
-    let mut deck = Deck::new(sample(), settings);
+fn a_chat_that_is_idle_for_days_stays_in_its_group() {
+    let mut deck = deck();
     let painted = deck.settle();
-    assert!(!painted.has(COLD_TITLE), "{:?}", painted.texts);
-    assert!(painted.has("Chat old"), "the idle chat is in its group");
+    assert!(painted.at("Chat old").y < painted.at("Beta").y);
+    assert!(!painted.has("Cold chats"), "{:?}", painted.texts);
 }
 
 #[test]
 fn dragging_a_group_header_moves_the_group() {
     let mut deck = deck();
     let painted = deck.settle();
-    let from = painted.at("New");
-    let to = pos2(from.x, painted.at("Chat b1").y + 6.0);
+    let from = painted.at("Alpha");
+    let to = pos2(from.x, painted.at(ALL_NAME).y - 6.0);
     let before: Vec<String> = deck
         .state
         .saved
@@ -389,7 +382,7 @@ fn dragging_a_group_header_moves_the_group() {
     deck.frame(vec![Event::PointerMoved(pos2(from.x, from.y + 14.0))]);
     let lifted = deck.frame(vec![Event::PointerMoved(to)]);
     assert!(matches!(deck.state.drag, Some(Pick::Group(_))));
-    assert!(lifted.has("New"));
+    assert!(lifted.has("Alpha"));
     deck.frame(vec![press(false, to)]);
     deck.settle();
     let after: Vec<String> = deck
@@ -400,7 +393,7 @@ fn dragging_a_group_header_moves_the_group() {
         .map(|g| g.name.clone())
         .collect();
     assert_eq!(before.len(), after.len());
-    assert_ne!(before, after, "the New group moved down");
+    assert_ne!(before, after, "the group Alpha moved down");
 }
 
 #[test]
@@ -496,7 +489,6 @@ fn every_setting_combination_paints_without_a_problem() {
                 jobs: flag,
                 model: flag,
                 text: flag,
-                fold_cold: flag,
                 ..Settings::default()
             };
             let mut deck = Deck::new(sample(), settings);

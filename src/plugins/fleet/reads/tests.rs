@@ -83,7 +83,8 @@ fn the_chats_come_in_the_order_of_the_list_with_the_hidden_ones_last() {
         (&json!(true), &json!(true))
     );
     assert_eq!(row("f")["forked_from"], "a1");
-    assert_eq!(row("old")["cold"], true);
+    assert!(row("old").get("cold").is_none(), "there are no cold chats");
+    assert!(row("n")["group"].is_null(), "in All chats, so in no group");
     assert_eq!(
         (&row("h")["hidden"], &row("h")["in_list"]),
         (&json!(true), &json!(false))

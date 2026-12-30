@@ -19,7 +19,7 @@ use super::icons::draw as icon_draw;
 use super::icons::Slot;
 use super::labels::{status_words, time_label, NO_WINDOW};
 use super::marks;
-use super::model::{group_name, Chat, NEW_GROUP};
+use super::model::{group_name, Chat, NO_PROJECT};
 use super::rows::Look;
 use super::MarkStyle;
 
@@ -72,7 +72,7 @@ pub fn place_line(chat: &Chat) -> String {
     let project = chat
         .folder
         .as_deref()
-        .map_or_else(|| NEW_GROUP.to_string(), group_name);
+        .map_or_else(|| NO_PROJECT.to_string(), group_name);
     let parts = [Some(&project), chat.server.as_ref(), chat.branch.as_ref()];
     let parts: Vec<&str> = parts.into_iter().flatten().map(String::as_str).collect();
     parts.join(" \u{b7} ")

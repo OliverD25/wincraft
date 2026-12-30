@@ -46,7 +46,6 @@ fn words(lines: &[Line]) -> Vec<String> {
             Line::Group(g) => format!("G {}", g.chats),
             Line::Chat(c) if c.adding => format!("A {}", c.chat.id),
             Line::Chat(c) => format!("C {}", c.chat.id),
-            Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Space(s) => format!("P {}", s.name()),

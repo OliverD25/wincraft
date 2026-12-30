@@ -38,14 +38,12 @@ fn listed() -> (Vec<Chat>, View) {
         waiting("w", alpha, Mark::Working, 40 * MIN),
         chat("idle", Some(alpha), 3),
     ];
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let mut saved = grouped(&chats);
     edit::fold_all(&mut saved, true);
     saved.folded_chats.insert("parent".into());
     saved.hidden.insert("hid".into());
     let view = View {
-        fold_cold: true,
         saved,
-        cold_ms: DAY_MS,
         ..View::default()
     };
     (chats, view)
@@ -117,14 +115,9 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
 }
 
 #[test]
-fn chats_under_the_cold_line_count_and_hidden_ones_do_not() {
+fn chats_of_no_group_count_and_hidden_ones_do_not() {
     let all = vec![
-        Line::Cold(ColdLine {
-            chats: 1,
-            days: (3, 3),
-            open: false,
-        }),
-        row("cold", Mark::DoneNotSeen, false),
+        row("alone", Mark::DoneNotSeen, false),
         Line::Hidden(HiddenLine {
             chats: 1,
             open: true,
@@ -132,12 +125,12 @@ fn chats_under_the_cold_line_count_and_hidden_ones_do_not() {
         row("hidden", Mark::AsksYou, true),
     ];
     let waits = deck_engine::view::waits::of_lines(&all);
-    assert_eq!(ids(&waits.lines), ["cold 0"]);
+    assert_eq!(ids(&waits.lines), ["alone 0"]);
     let Line::Chat(c) = &waits.lines[0] else {
         panic!("a chat")
     };
     assert!(c.favorite && c.note.is_some(), "the saved flags stay");
-    assert!(waits.groups.is_empty(), "no group under the cold line");
+    assert!(waits.groups.is_empty(), "in no group");
 }
 
 #[test]

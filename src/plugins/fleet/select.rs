@@ -63,7 +63,6 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
         lines.iter().any(|line| match (line, pick) {
             (Line::Chat(c), Pick::Chat(id)) => &c.chat.id == id,
             (Line::Group(g), Pick::Group(id)) => &g.key == id,
-            (Line::Cold(_), Pick::Cold) => true,
             (Line::Space(space), Pick::Space(_)) => pick_of(space).as_ref() == Some(pick),
             (line, Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. }) => {
                 super::family::pick_of(line).as_ref() == Some(pick)

@@ -152,7 +152,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     let snapshot = agent::snapshot(engine(), &state.saved, (clock::now_ms(), cold_ms));
     state.chats = snapshot.chats;
     state.saved = snapshot.saved;
-    chats::icons(&mut state.saved);
+    chats::own_look(&mut state.saved);
     state.favorites.set(chats::favorites());
     fill(state, clock::now_ms());
     state.tasks.set_homes(projects::homes());
@@ -215,7 +215,7 @@ pub(super) fn scene(
 ) -> (Vec<super::model::Chat>, store::Saved, Vec<String>) {
     let engine = Engine::new(vec![Arc::new(agent::Demo)]);
     let mut shown = agent::snapshot(&engine, &store::Saved::default(), (now, cold_ms));
-    chats::icons(&mut shown.saved);
+    chats::own_look(&mut shown.saved);
     (shown.chats, shown.saved, chats::favorites())
 }
 

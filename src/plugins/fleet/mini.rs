@@ -66,7 +66,7 @@ pub enum Item {
 }
 
 /// The column's items in list order: each group's chats (or one mark for a
-/// folded group), a line between groups. The cold and hidden chats at the
+/// folded group), a line between groups. The hidden chats at the
 /// end are left out, as on the design page.
 pub fn items(lines: &[Line]) -> Vec<Item> {
     let mut items = Vec::new();
@@ -82,7 +82,7 @@ pub fn items(lines: &[Line]) -> Vec<Item> {
             }
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => items.push(Item::Chat(at)),
             Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => break,
+            Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => break,
         }
     }
     if items.last() == Some(&Item::Gap) {

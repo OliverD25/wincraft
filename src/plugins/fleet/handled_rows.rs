@@ -40,13 +40,13 @@ const CROSS_ARM: f32 = 3.5;
 /// Looks which chats left the waiting part since the last look, and keeps
 /// the part's rows. Runs on every frame while the chats are read, so a chat
 /// answered while another tab is on is caught too.
-pub(super) fn track(state: &mut DeckUi, fold_cold: bool, now: u64) {
+pub(super) fn track(state: &mut DeckUi, now: u64) {
     let views = if state.servers.is_on() {
         state.servers.views()
     } else {
         Vec::new()
     };
-    let servers = server_chats(short_lines(state, &views, (fold_cold, now)));
+    let servers = server_chats(short_lines(state, &views, now));
     state.waits.servers = servers
         .iter()
         .filter_map(|line| match line {

@@ -310,7 +310,7 @@ pub const VERBS: [Verb; 54] = [
     Verb {
         name: "chats.list",
         usage: "wincraft chats list",
-        summary: "Every chat in Fleet, in the order of its list, then the hidden ones: id, name, project, group, agent, status and since when, waits, tokens, favorite, kept, hidden, cold, in_list, open_window. --limit <n> gives the first n; more says how many are left out; read_seconds_ago says how old it is",
+        summary: "Every chat in Fleet, in the order of its list, then the hidden ones: id, name, project, group, agent, status and since when, waits, tokens, favorite, kept, hidden, in_list, open_window. --limit <n> gives the first n; more says how many are left out; read_seconds_ago says how old it is",
         risk: Risk::Low,
         changes: false,
     },

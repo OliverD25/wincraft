@@ -188,7 +188,7 @@ fn frame_cost_with_sub_sessions() {
     }
     let view = View {
         only_open: true,
-        saved: arrange(&Saved::default(), &chats, NOW, DAY_MS),
+        saved: grouped(&chats),
         ..View::default()
     };
     let built = (0..600).map(|_| {

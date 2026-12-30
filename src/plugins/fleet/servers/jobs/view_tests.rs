@@ -84,7 +84,6 @@ fn tab_lines(views: &[(String, HostView)], jobs: &[Job], history: &History) -> V
         hidden: &none,
         quiet_open: &none,
         hidden_open: &none,
-        fold_cold: true,
         now: NOW,
     };
     let work = Work { jobs, history };

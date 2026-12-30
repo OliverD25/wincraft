@@ -20,7 +20,7 @@ fn the_column_has_one_mark_per_chat_and_a_line_between_groups() {
     let mut chats = chats;
     chats[3].folder = Some(r"E:\a\Alpha".into());
     let view = View {
-        fold_cold: true,
+        saved: grouped(&chats),
         ..View::default()
     };
     let got = lines(&chats, &Archived::new(), &view, NOW);
@@ -38,21 +38,18 @@ fn the_column_has_one_mark_per_chat_and_a_line_between_groups() {
         .collect();
     assert_eq!(
         names,
-        ["n", "|", "a1", "f", "a2"],
-        "a fork keeps its place; the cold chats stay out"
+        ["a1", "f", "a2", "old", "|", "n"],
+        "a fork keeps its place"
     );
 
     let tops = mini::tops(&items);
     assert_eq!(tops[0], 6.0);
-    assert_eq!(
-        tops[1],
-        6.0 + 14.0 + 6.0,
-        "the line sits one gap below a mark"
-    );
-    assert_eq!(tops[2], tops[1] + 1.0 + 6.0);
+    let line = 6.0 + (14.0 + 6.0) * 4.0;
+    assert_eq!(tops[4], line, "the line sits one gap below a mark");
+    assert_eq!(tops[5], tops[4] + 1.0 + 6.0);
     let size = mini::size(&items, false);
     assert_eq!(size.x, 30.0, "as wide as the design's column");
-    assert_eq!(size.y, mini::TOP + 6.0 * 2.0 + 14.0 * 4.0 + 1.0 + 6.0 * 4.0);
+    assert_eq!(size.y, mini::TOP + 6.0 * 2.0 + 14.0 * 5.0 + 1.0 + 6.0 * 5.0);
 }
 
 #[test]
@@ -61,8 +58,12 @@ fn a_folded_group_shows_one_mark_in_the_column() {
         chat("a1", Some(r"E:\a\Alpha"), 1),
         chat("b1", Some(r"E:\b\Beta"), 2),
     ];
-    let first = lines(&chats, &Archived::new(), &View::default(), NOW);
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let mut saved = grouped(&chats);
+    let open = View {
+        saved: saved.clone(),
+        ..View::default()
+    };
+    let first = lines(&chats, &Archived::new(), &open, NOW);
     saved.groups[0].folded = true;
     let view = View {
         saved,

@@ -27,8 +27,9 @@ pub struct Deck {
     pub now: u64,
 }
 
-/// Chats of three projects: a chat in "New", a folder with a fork, a cold
-/// chat and a stand-in; the second project has a chat with a window.
+/// A chat of no project, a project with a fork and a chat idle for days, and
+/// one with a stand-in and a chat with a window. `Deck` makes a group for
+/// each project.
 pub fn sample() -> Vec<Chat> {
     let mut working = chat("b1", Some(r"E:\b\Beta"), 5);
     working.mark = Mark::Working;
@@ -59,7 +60,7 @@ impl Deck {
     pub fn new(chats: Vec<Chat>, settings: Settings) -> Self {
         let mut state = DeckUi::default();
         state.chats = chats;
-        state.saved = arrange(&state.saved, &state.chats, NOW, DAY_MS);
+        state.saved = grouped(&state.chats);
         let mut deck = Self {
             screen: Screen::new(ThemeChoice::Dark),
             state,
@@ -178,6 +179,7 @@ fn window_frame(
     let tokens = crate::core::theme::Tokens::get(ui.ctx());
     crate::plugins::fleet::favorites::frame(state, settings, &bridge.to_host);
     let settings = &*settings;
+    state.rows_rest = crate::plugins::fleet::list::hold::rests(ui.ctx(), state);
     window::build(state, settings, now);
     let lines = crate::plugins::fleet::find::lines(state, settings, now);
     let needle = state.find.needle();

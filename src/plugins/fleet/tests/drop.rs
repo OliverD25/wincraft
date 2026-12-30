@@ -1,19 +1,17 @@
-//! Where a dragged chat or group lands, Alt+arrows, the menus' items and
+//! Where a dragged chat or group lands, the menus' items and
 //! the keyboard's pick order.
 
 use super::*;
 use crate::plugins::fleet::drop::*;
-use crate::plugins::fleet::edit::{GroupSpot, Spot};
+use crate::plugins::fleet::edit::GroupSpot;
 use crate::plugins::fleet::menu::{
     chat_items, group_items, has_letter, has_number, with_quick, Item,
 };
+use crate::plugins::fleet::order::ALL_ID;
 
-fn group(id: &str, folded: bool, top: f32) -> Placed {
+fn group(id: &str, top: f32) -> Placed {
     Placed {
-        kind: Kind::Group {
-            id: id.into(),
-            folded,
-        },
+        kind: Kind::Group { id: id.into() },
         top,
         bottom: top + 24.0,
     }
@@ -30,59 +28,45 @@ fn row(key: Option<&str>, top: f32) -> Placed {
 }
 
 /// Group A (0-24) with a (24-46) and its fork (46-68), b (68-90); group B
-/// (90-114) with c (114-136); folded group C (136-160); the cold line
-/// (160-184).
+/// (90-114) with c (114-136); folded group C (136-160); All chats (160-184)
+/// with d (184-206); the line of the hidden chats (206-230) with one.
 fn screen() -> Vec<Placed> {
     vec![
-        group("A", false, 0.0),
+        group("A", 0.0),
         row(Some("a"), 24.0),
         row(None, 46.0),
         row(Some("b"), 68.0),
-        group("B", false, 90.0),
+        group("B", 90.0),
         row(Some("c"), 114.0),
-        group("C", true, 136.0),
+        group("C", 136.0),
+        group(ALL_ID, 160.0),
+        row(Some("d"), 184.0),
         Placed {
             kind: Kind::Other,
-            top: 160.0,
-            bottom: 184.0,
+            top: 206.0,
+            bottom: 230.0,
         },
-        row(Some("cold"), 184.0),
+        row(Some("hidden"), 230.0),
     ]
 }
 
 #[test]
-fn a_chat_lands_above_or_below_the_family_under_the_mouse() {
+fn a_chat_lands_in_the_group_under_the_mouse_and_at_no_place_in_it() {
     let lines = screen();
-    // The upper half of a's family (24-68) is above a.
-    assert_eq!(
-        chat_spot(&lines, 30.0),
-        Some((Spot::Before("a".into()), 24.0))
-    );
-    // The lower half, the fork included, is below it: above b.
-    assert_eq!(
-        chat_spot(&lines, 60.0),
-        Some((Spot::Before("b".into()), 68.0))
-    );
-    // Below the last chat of a group is its end.
-    assert_eq!(chat_spot(&lines, 85.0), Some((Spot::End("A".into()), 90.0)));
-    // On an open group's header: its top. On a folded one: its end.
-    assert_eq!(
-        chat_spot(&lines, 100.0),
-        Some((Spot::Before("c".into()), 114.0))
-    );
-    assert_eq!(
-        chat_spot(&lines, 150.0),
-        Some((Spot::End("C".into()), 160.0))
-    );
-    // Over the cold line and its rows: nowhere.
-    assert_eq!(chat_spot(&lines, 170.0), None);
-    assert_eq!(chat_spot(&lines, 190.0), None);
-    // Under everything, with no cold line: the end of the last group.
-    let short = &lines[..6];
-    assert_eq!(
-        chat_spot(short, 500.0),
-        Some((Spot::End("B".into()), 136.0))
-    );
+    let spot = |key: &str, y: f32| chat_spot(&lines, key, y);
+    let at = |id: &str, y: f32| Some((id.to_string(), y));
+    for y in [95.0, 115.0, 135.0] {
+        assert_eq!(spot("a", y), at("B", 114.0), "{y}: under the header");
+    }
+    assert_eq!(spot("a", 150.0), at("C", 160.0), "a folded group");
+    assert_eq!(spot("a", 200.0), at(ALL_ID, 184.0), "out of its group");
+    assert_eq!(spot("d", 50.0), at("A", 24.0), "from All chats into one");
+    // Over its own group, the lines at the end and below them: nowhere.
+    for (key, y) in [("a", 10.0), ("a", 80.0), ("d", 170.0), ("a", 215.0)] {
+        assert_eq!(spot(key, y), None, "{key} {y}");
+    }
+    assert_eq!(spot("a", 240.0), None);
+    assert_eq!(spot("a", 500.0), None);
 }
 
 #[test]
@@ -102,21 +86,6 @@ fn a_group_lands_above_or_below_the_group_under_the_mouse() {
     );
     assert_eq!(group_spot(&lines, 155.0), Some((GroupSpot::End, 160.0)));
     assert_eq!(group_spot(&lines, 400.0), Some((GroupSpot::End, 160.0)));
-}
-
-#[test]
-fn alt_arrows_move_a_chat_past_its_neighbour_and_across_groups() {
-    let lines = screen();
-    assert_eq!(step_chat(&lines, "a", false), Some(Spot::End("A".into())));
-    assert_eq!(step_chat(&lines, "b", true), Some(Spot::Before("a".into())));
-    assert_eq!(step_chat(&lines, "a", true), None);
-    assert_eq!(
-        step_chat(&lines, "b", false),
-        Some(Spot::Before("c".into()))
-    );
-    assert_eq!(step_chat(&lines, "c", true), Some(Spot::End("A".into())));
-    assert_eq!(step_chat(&lines, "c", false), Some(Spot::End("C".into())));
-    assert_eq!(step_chat(&lines, "cold", true), None);
 }
 
 fn line(depth: usize, fold: Fold) -> ChatLine {
@@ -202,7 +171,7 @@ fn the_chat_menu_offers_what_fits_the_row() {
         chat_items(&stand_in, true),
         [Favorite(true), Hide, Separator, FoldForks, MoveTo, NewWith]
     );
-    // Under the cold line: no favorite and no move.
+    // Under the lines at the end: no favorite and no move.
     assert_eq!(
         chat_items(&line(0, Fold::None), false),
         [Open, SetIcon, Keep(true), AddNote, Hide, Copy, RenameChat]
@@ -288,18 +257,20 @@ fn the_group_menu_matches_the_design_with_fold_all_added() {
 fn up_and_down_walk_groups_and_chats() {
     use crate::plugins::fleet::keys::{picks, step};
     use crate::plugins::fleet::window::Pick;
-    let chats = vec![chat("a", Some(r"E:\code\WinCraft"), 1), chat("b", None, 2)];
-    let got = lines(&chats, &Archived::new(), &View::default(), NOW);
-    let all = picks(&got);
+    let chats = vec![chat("a", None, 1), chat("b", Some(r"E:\code\WinCraft"), 2)];
+    let view = View {
+        saved: grouped(&chats),
+        ..View::default()
+    };
+    let all = picks(&lines(&chats, &Archived::new(), &view, NOW));
     let g = |id: &str| Pick::Group(id.into());
     let c = |id: &str| Pick::Chat(id.into());
-    assert_eq!(all[1], c("b"));
-    assert_eq!(all.len(), 4);
-    assert_eq!(step(&all, None, false), Some(g("new")));
+    assert_eq!(all, [g("g1"), c("b"), g(ALL_ID), c("a")]);
+    assert_eq!(step(&all, None, false), Some(g("g1")));
     assert_eq!(step(&all, None, true), Some(c("a")));
-    assert_eq!(step(&all, Some(&c("b")), false), Some(all[2].clone()));
+    assert_eq!(step(&all, Some(&c("b")), false), Some(g(ALL_ID)));
     assert_eq!(step(&all, Some(&c("a")), false), Some(c("a")));
-    assert_eq!(step(&all, Some(&g("new")), true), Some(g("new")));
+    assert_eq!(step(&all, Some(&g("g1")), true), Some(g("g1")));
     assert!(step::<Pick>(&[], None, false).is_none());
 }
 
@@ -345,13 +316,12 @@ fn only_a_chat_that_can_be_forked_gets_the_fork_item() {
 }
 
 #[test]
-fn cold_and_fork_rows_get_rename_like_other_chats() {
+fn rows_in_no_group_and_forks_get_rename_like_other_chats() {
     use Item::*;
-    // A fork (depth 1) under the cold line: not in a group, still a chat.
-    let cold_fork = chat_items(&line(1, Fold::None), false);
-    assert!(cold_fork.contains(&RenameChat));
-    let cold = chat_items(&line(0, Fold::None), false);
-    assert!(cold.contains(&RenameChat));
+    let fork = chat_items(&line(1, Fold::None), false);
+    assert!(fork.contains(&RenameChat));
+    let alone = chat_items(&line(0, Fold::None), false);
+    assert!(alone.contains(&RenameChat));
 }
 
 #[test]

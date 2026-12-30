@@ -103,7 +103,7 @@ fn the_window_object_opens_and_closes_without_a_native_window() {
 fn building_the_lines_is_cached_until_the_chats_or_the_view_change() {
     let mut state = DeckUi::default();
     state.chats = sample();
-    state.saved = arrange(&state.saved, &state.chats, NOW, DAY_MS);
+    state.saved = arrange(&state.saved, &state.chats, NOW);
     let settings = Settings::default();
     state.built = Some(std::time::Instant::now());
     window::build(&mut state, &settings, NOW);
@@ -168,7 +168,7 @@ fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_
     state.chats = sample();
     let slow = window::next_frame(&state, &none, NOW, false, 0);
     assert!(slow >= Duration::from_secs(1));
-    state.saved = arrange(&state.saved, &state.chats, NOW, DAY_MS);
+    state.saved = arrange(&state.saved, &state.chats, NOW);
     let settings = Settings::default();
     window::build(&mut state, &settings, NOW);
     let lines = std::sync::Arc::clone(&state.cache.lines);
@@ -182,7 +182,7 @@ fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_
     let mut fresh = state.chats.clone();
     fresh[1].since = Some(NOW - 10_000);
     state.chats = fresh;
-    state.saved = arrange(&state.saved, &state.chats, NOW, DAY_MS);
+    state.saved = arrange(&state.saved, &state.chats, NOW);
     state.built = Some(std::time::Instant::now());
     window::build(&mut state, &settings, NOW);
     let lines = std::sync::Arc::clone(&state.cache.lines);
@@ -207,9 +207,12 @@ fn the_next_paint_is_soon_while_a_moving_mark_shows_and_each_second_for_a_young_
 #[test]
 fn nothing_is_written_while_the_arrangement_is_not_writable() {
     let mut state = DeckUi::default();
-    state.saved.cold_open = true;
+    state.saved.all_folded = true;
     window::commit(&mut state);
-    assert!(state.saved.cold_open, "the list in memory is kept as it is");
+    assert!(
+        state.saved.all_folded,
+        "the list in memory is kept as it is"
+    );
 }
 
 #[test]

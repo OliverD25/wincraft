@@ -3,8 +3,7 @@
 //! 22 px row (34 px with a line of text under the name, 22 px more with a
 //! note), a
 //! 24 px group header (`sections`), a 24 px hidden line, 14 px per tree
-//! level. The line of cold chats and the line above a group are in
-//! `sections`.
+//! level. The line above a group is in `sections`.
 
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
@@ -25,7 +24,7 @@ use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_lab
 use super::marks;
 use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line, Mark};
 use super::projects;
-use super::sections::{END_GAP, END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
+use super::sections::{END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
 use super::store::Colour;
 use super::token_mark;
@@ -38,9 +37,6 @@ pub const ROW_TWO: f32 = 34.0;
 pub const FOLD_LINE: f32 = 24.0;
 /// The note line under a chat's one or two lines.
 pub const NOTE: f32 = 22.0;
-/// In a list less wide the cold chats and "Add a chat…" have a line
-/// each.
-const BOTH_LEAST: f32 = 230.0;
 /// The space above a fold line.
 pub const FOLD_GAP: f32 = 4.0;
 const PAD_LEFT: f32 = 12.0;
@@ -102,8 +98,6 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
         Line::Space(_) => ROW,
         Line::Group(_) if first => HEADER,
         Line::Group(_) => HEADER + GROUP_GAP,
-        Line::Cold(_) if first => END_LINE,
-        Line::Cold(_) => END_LINE + END_GAP,
         Line::Hidden(_) | Line::Add(_) => FOLD_LINE + FOLD_GAP,
         Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::height(line, first, two),
     }
@@ -114,20 +108,10 @@ pub fn body(line: &Line, rect: Rect) -> Rect {
     let high = match line {
         Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => return rect,
         Line::Group(_) => HEADER,
-        Line::Cold(_) | Line::Forgotten(_) => END_LINE,
+        Line::Forgotten(_) => END_LINE,
         Line::Hidden(_) | Line::Add(_) => FOLD_LINE,
     };
     rect.with_min_y(rect.bottom() - high)
-}
-
-/// Whether the line at `at` is "Add a chat…" at the right end of the
-/// folded cold chats' line, in a list `width` wide. While the cold chats
-/// show it stands under them.
-pub fn beside_cold(lines: &[Line], at: usize, width: f32) -> bool {
-    let before = at.checked_sub(1).and_then(|at| lines.get(at));
-    width >= BOTH_LEAST
-        && matches!(lines.get(at), Some(Line::Add(_)))
-        && matches!(before, Some(Line::Cold(cold)) if !cold.open)
 }
 
 /// The fold arrow of a chat row, which folds its forks.

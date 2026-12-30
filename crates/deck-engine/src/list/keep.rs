@@ -1,5 +1,5 @@
-//! The "Always keep" mark. A kept chat never goes cold, and nothing saved
-//! about it (note, group, pin, hidden) is dropped by the 30-day clean-up.
+//! The "Always keep" mark. Nothing saved
+//! about a kept chat (note, group, pin, hidden) is dropped by the 30-day clean-up.
 //! When the agent's app archives it or no longer has it, its row stays
 //! until the user stops keeping it.
 

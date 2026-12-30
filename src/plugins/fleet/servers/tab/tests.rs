@@ -108,7 +108,6 @@ fn lines_of(views: &[(String, HostView)], folded: &BTreeSet<String>) -> Vec<Line
         hidden: &none,
         quiet_open: &none,
         hidden_open: &none,
-        fold_cold: true,
         now: NOW,
     };
     let history = crate::plugins::fleet::servers::jobs::history::History::default();
@@ -323,7 +322,6 @@ fn the_chats_tab_has_one_short_line_per_server_and_its_chats_that_wait_for_you()
         hidden: &hidden,
         quiet_open: &none,
         hidden_open: &none,
-        fold_cold: true,
         now: NOW,
     };
     let lines = group_view::short_lines(&views, &shape);

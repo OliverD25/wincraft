@@ -1,6 +1,6 @@
 //! The chats that wait for the user: those that need approval, ask, or have
 //! a reply the user has not opened, in one flat list. They come from every
-//! part of the list (folded groups, the cold chats, folded forks), but not
+//! part of the list (folded groups, folded forks), but not
 //! from the hidden ones. Needs approval first, then Asks you, then Done; in
 //! each, the chat that waits longest first.
 
@@ -36,7 +36,7 @@ pub fn order(chat: &Chat) -> (u8, u64) {
 }
 
 /// The tab's PC chats from the chats as the Chats tab lists them, with
-/// every group, fork and the cold chats unfolded. It ignores **Only open
+/// every group and fork unfolded. It ignores **Only open
 /// windows**: a chat whose window is closed still waits for the user. But a
 /// sub-session that is not in the list does not: nothing counts it.
 pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Waits {
@@ -74,7 +74,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
     for line in all {
         match line {
             Line::Group(g) => group = Some(&g.key),
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => group = None,
+            Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => group = None,
             Line::Chat(c) if !c.hidden && !c.stand_in => {
                 // Every chat's group, for the rows of "Recently handled" too.
                 if let (0, Some(group)) = (c.depth, group) {

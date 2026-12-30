@@ -497,7 +497,7 @@ fn a_chat_with_nobody_has_no_tab_and_ctrl_3_does_nothing() {
     let mut alone = named("alone", "Alone", "It is done.", HOUR);
     alone.folder = Some(r"E:\code\Alone".into());
     deck.state.chats.push(open(9, alone));
-    deck.state.saved = arrange(&deck.state.saved, &deck.state.chats, NOW, DAY_MS);
+    deck.state.saved = arrange(&deck.state.saved, &deck.state.chats, NOW);
     deck.state.selected = Some(Pick::Chat("alone".into()));
     let painted = deck.settle();
     assert!(!painted.has("Sessions"), "{:?}", painted.texts);

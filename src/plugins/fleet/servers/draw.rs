@@ -15,7 +15,7 @@ use crate::plugins::fleet::hover;
 use crate::plugins::fleet::keep;
 use crate::plugins::fleet::list::hold;
 use crate::plugins::fleet::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
-use crate::plugins::fleet::model::{ChatLine, ColdLine, Fold, HiddenLine, Line};
+use crate::plugins::fleet::model::{ChatLine, Fold, HiddenLine, Line};
 use crate::plugins::fleet::parts;
 use crate::plugins::fleet::rows::{self, Look, FOLD_GAP, FOLD_LINE, ROW, ROW_TWO};
 use crate::plugins::fleet::sections;
@@ -51,7 +51,7 @@ pub(super) fn height(line: &ServerLine, two: bool) -> f32 {
 pub fn lines_of(state: &DeckUi, look: &Look) -> (Vec<(String, super::HostView)>, Vec<ServerLine>) {
     let mut views = state.servers.views();
     super::busy::warn_servers(&state.chats, &mut views);
-    let lines = short_lines(state, &views, (look.settings.fold_cold, look.now));
+    let lines = short_lines(state, &views, look.now);
     (views, lines)
 }
 
@@ -59,7 +59,7 @@ pub fn lines_of(state: &DeckUi, look: &Look) -> (Vec<(String, super::HostView)>,
 pub fn short_lines(
     state: &DeckUi,
     views: &[(String, super::HostView)],
-    (fold_cold, now): (bool, u64),
+    now: u64,
 ) -> Vec<ServerLine> {
     let shape = Shape {
         pinned: &state.saved.pinned,
@@ -67,7 +67,6 @@ pub fn short_lines(
         kept: &state.saved.kept,
         quiet_open: &state.servers.quiet_open,
         hidden_open: &state.servers.hidden_open,
-        fold_cold,
         now,
     };
     view::short_lines(views, &shape)
@@ -259,7 +258,7 @@ pub(super) fn row(
             days,
             open,
         } => {
-            let cold = ColdLine {
+            let cold = sections::ColdLine {
                 chats: *chats,
                 days: *days,
                 open: *open,

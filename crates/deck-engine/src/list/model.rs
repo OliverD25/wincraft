@@ -1,17 +1,18 @@
 //! What the deck lists, worked out without any drawing: each chat's
-//! status mark, the groups by project folder, the fork tree inside a group,
-//! the roll-up of a folded chat or group, the line of cold chats and the
-//! line of hidden chats. Rows never move by themselves: the groups and the
-//! chats in them keep the user's saved order (`arrange`).
+//! status mark, the user's groups, the fork tree inside a group,
+//! the roll-up of a folded chat or group and the line of hidden chats. The
+//! favorites and the groups keep the user's own order; in a group and in
+//! "All chats" the newest message is on top (`order`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use super::arrange::{arrange, hidden_chats, hidden_roots};
-use super::emit::{is_cold, most_urgent, Emit};
+use super::arrange::{arrange, family_key, hidden_chats, hidden_roots};
+use super::emit::{most_urgent, Emit};
+use super::order::{self, Times, ALL_ID, ALL_NAME};
 use super::outside::{Attic, ForgottenLine, Outside, OutsideLine, SubLine};
 use super::store::{Colour, Saved};
-use super::tree::{families, Family, Tree};
+use super::tree::{families, Family};
 
 pub use super::chat::{stand_in, stand_in_title, Archived, Away, Chat, Fill};
 pub use super::mark::Mark;
@@ -27,15 +28,14 @@ pub fn group_name(folder: &str) -> String {
         .to_string()
 }
 
-/// The name of the group of chats with no known folder.
-pub const NEW_GROUP: &str = "New";
+/// The words in the place of the project of a chat with no known folder.
+pub const NO_PROJECT: &str = "No project";
 
 /// Which parts of the list the user folded or switched, and the user's
 /// arrangement of it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct View {
     pub only_open: bool,
-    pub fold_cold: bool,
     /// The hidden chats are listed under their line.
     pub hidden_open: bool,
     /// The chats "Only open windows" does not show are listed under the
@@ -47,27 +47,11 @@ pub struct View {
     /// The archived chats that came from another chat.
     pub attic: Arc<Attic>,
     pub saved: Saved,
-    /// The cold time ("Cold after"): a chat dragged out of the cold area
-    /// stays in its group this long.
-    pub cold_ms: u64,
+    /// The times the order goes by; None works them out from the chats.
+    /// The app gives those of a moment ago while no row may move.
+    pub times: Option<Arc<Times>>,
     /// The favorite chats in their order (`favorites`).
     pub favorites: Vec<String>,
-}
-
-impl Default for View {
-    fn default() -> Self {
-        View {
-            only_open: false,
-            fold_cold: false,
-            hidden_open: false,
-            add_open: false,
-            subs_open: false,
-            attic: Arc::default(),
-            saved: Saved::default(),
-            cold_ms: super::cold::ms(super::cold::DEFAULT_HOURS),
-            favorites: Vec::new(),
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,7 +69,6 @@ pub enum Line {
     /// Boxed: a chat line holds the chat and its words, much more than the
     /// other lines.
     Chat(Box<ChatLine>),
-    Cold(ColdLine),
     Hidden(HiddenLine),
     Add(super::listed::AddLine),
     /// The sub-sessions of a chat that are not in the list, and a row for
@@ -145,14 +128,6 @@ pub struct ChatLine {
     pub icon: super::icons::Slot,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ColdLine {
-    pub chats: usize,
-    /// The youngest and the oldest, in whole days idle.
-    pub days: (u64, u64),
-    pub open: bool,
-}
-
 /// The line that holds the chats the user hid from the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HiddenLine {
@@ -160,21 +135,11 @@ pub struct HiddenLine {
     pub open: bool,
 }
 
-/// The key a family is saved under: its top chat, or the missing chat its
-/// forks came from.
-fn key_of(tree: &Tree, family: &Family) -> String {
-    match family.top {
-        Some(at) => tree.chats[at].id.to_string(),
-        None => family.missing.clone(),
-    }
-}
-
-/// The lines of the list, top to bottom: the groups in the user's order,
-/// each with its chats in the user's order, then the line of cold chats and
-/// the line of hidden chats. `archived` names the chats forks came from
-/// that are no longer listed.
+/// The lines of the list, top to bottom: the favorites, the user's groups
+/// in their order, "All chats", and the line of hidden chats. `archived`
+/// names the chats forks came from that are no longer listed.
 pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<Line> {
-    let saved = arrange(&view.saved, chats, now, view.cold_ms);
+    let saved = arrange(&view.saved, chats, now);
     let hidden = hidden_chats(chats, &saved.hidden);
     let shown: Vec<Chat> = chats
         .iter()
@@ -182,31 +147,21 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         .filter(|(at, _)| !hidden.contains(at))
         .map(|(_, chat)| chat.clone())
         .collect();
+    let times = match &view.times {
+        Some(times) => Arc::clone(times),
+        None => Arc::new(order::times(chats, &saved)),
+    };
     let tree = super::listed::tree(&shown, view, &saved.kept);
-    let mut by_key: HashMap<String, Family> = HashMap::new();
-    let mut cold: Vec<Family> = Vec::new();
-    let families = families(&tree);
+    let mut families = families(&tree);
     let stand_ins: HashSet<String> = families
         .iter()
         .filter(|family| family.top.is_none())
         .map(|family| family.missing.clone())
         .collect();
     let outside = Outside::new(&tree, &stand_ins, (view, &saved), archived, now);
-    for family in families {
-        let all_cold = family.members.iter().all(|at| is_cold(&shown[*at]));
-        let warm = saved.warm.contains_key(&key_of(&tree, &family));
-        let kept = family
-            .members
-            .iter()
-            .any(|at| saved.kept.contains_key(shown[*at].id.key()));
-        // A favorite never goes cold: its place gives its number.
-        let favorite = view.favorites.contains(&key_of(&tree, &family));
-        if view.fold_cold && all_cold && !warm && !kept && !favorite {
-            cold.push(family);
-        } else {
-            by_key.insert(key_of(&tree, &family), family);
-        }
-    }
+    order::sort(&mut families, &tree, &times);
+    let order: Vec<String> = families.iter().map(|f| family_key(&tree, f)).collect();
+    let mut by_key: HashMap<String, Family> = order.iter().cloned().zip(families).collect();
     let mut emit = Emit {
         tree: &tree,
         folded: &saved.folded_chats,
@@ -225,69 +180,39 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
     };
     super::favorites::group(&mut emit, &mut by_key, &shown, chats, &saved);
     for group in &saved.groups {
-        let families: Vec<Family> = group
-            .chats
-            .iter()
-            .filter_map(|key| by_key.remove(key))
-            .collect();
+        let mine: HashSet<&String> = group.chats.iter().collect();
+        let mine = order.iter().filter(|key| mine.contains(key));
+        let families: Vec<Family> = mine.filter_map(|key| by_key.remove(key)).collect();
         if families.is_empty() && !(group.keep && !view.only_open) {
             continue;
         }
-        let members: Vec<&Chat> = families
-            .iter()
-            .flat_map(|f| f.members.iter().map(|at| &shown[*at]))
-            .collect();
-        let urgent = most_urgent(members.iter().copied());
-        let roll = urgent.map_or(Mark::Unknown, |c| c.mark);
-        emit.lines.push(Line::Group(GroupLine {
+        let head = GroupLine {
             key: group.id.clone(),
             name: group.name.clone(),
             colour: group.colour,
-            chats: members.len(),
+            chats: 0,
             folded: group.folded,
             icon: group.icon.clone(),
-            roll,
-            roll_since: urgent.and_then(|c| c.since),
-        }));
-        if !group.folded {
-            for family in &families {
-                emit.family(family);
-            }
-        }
+            roll: Mark::Unknown,
+            roll_since: None,
+        };
+        part(&mut emit, head, &families, &shown);
     }
-    // `arrange` places every family, so nothing is left here; should one
-    // be, it is still listed rather than lost.
-    let mut left: Vec<Family> = by_key.into_values().collect();
-    left.sort_by_key(|family| family.created);
-    for family in &left {
-        emit.family(family);
+    let rest: Vec<Family> = order.iter().filter_map(|key| by_key.remove(key)).collect();
+    if !rest.is_empty() {
+        let head = GroupLine {
+            key: ALL_ID.to_string(),
+            name: ALL_NAME.to_string(),
+            colour: None,
+            chats: 0,
+            folded: saved.all_folded,
+            icon: None,
+            roll: Mark::Unknown,
+            roll_since: None,
+        };
+        part(&mut emit, head, &rest, &shown);
     }
     outside.forgotten_lines(&mut emit.lines, &saved);
-    if !cold.is_empty() {
-        cold.sort_by_key(|family| family.created);
-        let days: Vec<u64> = cold
-            .iter()
-            .flat_map(|f| f.members.iter())
-            .map(|at| {
-                shown[*at]
-                    .since
-                    .map_or(0, |since| now.saturating_sub(since) / DAY_MS)
-            })
-            .collect();
-        emit.lines.push(Line::Cold(ColdLine {
-            chats: days.len(),
-            days: (
-                days.iter().copied().min().unwrap_or(0),
-                days.iter().copied().max().unwrap_or(0),
-            ),
-            open: saved.cold_open,
-        }));
-        if saved.cold_open {
-            for family in &cold {
-                emit.family(family);
-            }
-        }
-    }
     let mut lines = emit.lines;
     if view.only_open {
         super::listed::add_lines(&mut lines, &tree, view.add_open);
@@ -295,6 +220,28 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
     hidden_lines(&mut lines, chats, archived, &saved, view.hidden_open);
     super::icons::apply(&mut lines, chats, &saved);
     lines
+}
+
+/// The header with its count and roll-up and, unless it is folded, its
+/// families.
+fn part(emit: &mut Emit, head: GroupLine, families: &[Family], shown: &[Chat]) {
+    let members: Vec<&Chat> = families
+        .iter()
+        .flat_map(|family| family.members.iter().map(|at| &shown[*at]))
+        .collect();
+    let urgent = most_urgent(members.iter().copied());
+    let folded = head.folded;
+    emit.lines.push(Line::Group(GroupLine {
+        chats: members.len(),
+        roll: urgent.map_or(Mark::Unknown, |chat| chat.mark),
+        roll_since: urgent.and_then(|chat| chat.since),
+        ..head
+    }));
+    if !folded {
+        for family in families {
+            emit.family(family);
+        }
+    }
 }
 
 /// The line of hidden chats and, while it is open, one plain row for each.

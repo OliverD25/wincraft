@@ -2,7 +2,7 @@
 //! the tabs, a box under them, and the list cut down to the chats whose
 //! name, note, project, group or emoji holds the typed text. Case does not
 //! matter and the text may sit anywhere in a word. Hidden chats and server
-//! chats are not searched. Groups and the cold area keep their fold state
+//! chats are not searched. Groups keep their fold state
 //! and shrink to their matches; their counts count the matches. The search
 //! lives only in memory: after a restart the box is closed.
 //!
@@ -120,13 +120,12 @@ pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<
 fn view(state: &DeckUi, settings: &Settings) -> View {
     View {
         only_open: super::no_windows::only_open(settings.only_open, state.cache.all_shown),
-        fold_cold: settings.fold_cold,
         hidden_open: false,
         add_open: false,
         subs_open: true,
         attic: Arc::clone(&state.family.attic),
         saved: unfolded(&state.saved),
-        cold_ms: settings.cold_ms(),
+        times: (state.cache.sorted > 0).then(|| Arc::clone(&state.cache.times)),
         favorites: state.favorites.list.clone(),
     }
 }

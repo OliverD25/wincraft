@@ -1,32 +1,40 @@
-//! The lines of the list: groups, the fork tree, folds and the cold line.
+//! The lines of the list: groups, the fork tree, and folds.
 
 use super::*;
 use crate::chats::{Activity, Ask, ChatRecord, Doing, Wait};
 use crate::list::listed::counts;
 
 #[test]
-fn groups_go_new_first_then_by_name_and_chats_by_creation() {
+fn the_users_groups_come_first_and_all_other_chats_after_them() {
     let chats = vec![
         chat("z", Some(r"E:\b\zeta"), 1),
         chat("a2", Some(r"E:\a\Alpha"), 5),
-        chat("a1", Some(r"E:\a\alpha"), 9),
         chat("n", None, 3),
         chat("a0", Some(r"E:\a\Alpha"), 2),
     ];
-    let got = lines(&chats, &Archived::new(), &View::default(), NOW);
+    let mut saved = grouped(&chats[..2]);
+    saved.groups.reverse();
+    let mut view = View {
+        saved,
+        ..View::default()
+    };
+    let got = lines(&chats, &Archived::new(), &view, NOW);
     assert_eq!(
         shape(&got),
         [
-            "G New 1",
-            "C n 0",
-            "G Alpha 3",
-            "C a0 0",
-            "C a2 0",
-            "C a1 0",
             "G zeta 1",
-            "C z 0"
-        ]
+            "C z 0",
+            "G Alpha 1",
+            "C a2 0",
+            "G All chats 2",
+            "C a0 0",
+            "C n 0"
+        ],
+        "a chat of a group's project does not go into the group by itself"
     );
+    view.saved.all_folded = true;
+    let got = lines(&chats, &Archived::new(), &view, NOW);
+    assert_eq!(shape(&got)[4..], ["G All chats 2"]);
 }
 
 #[test]
@@ -41,7 +49,7 @@ fn forks_hang_under_their_chat_with_tree_lines() {
     assert_eq!(
         shape(&got),
         [
-            "G WinCraft 4",
+            "G All chats 4",
             "C rust 0",
             "C design 1",
             "C coder 2",
@@ -78,7 +86,7 @@ fn a_folded_chat_shows_its_forks_most_urgent_status() {
         ..View::default()
     };
     let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(shape(&got), ["G WinCraft 3", "C rust 0"]);
+    assert_eq!(shape(&got), ["G All chats 3", "C rust 0"]);
     let rust = chat_line(&got, "rust");
     assert_eq!(rust.fold, Fold::Folded(2));
     assert_eq!(rust.chat.mark, Mark::AsksYou);
@@ -92,7 +100,7 @@ fn a_folded_group_shows_its_count_and_most_urgent_status() {
         chat("b", Some(r"E:\NewsHQ"), 2),
     ];
     chats[1].mark = Mark::Background;
-    let mut saved = arrange(&Saved::default(), &chats, NOW, DAY_MS);
+    let mut saved = grouped(&chats);
     saved.groups[0].folded = true;
     let view = View {
         saved,
@@ -119,7 +127,7 @@ fn a_fork_of_an_archived_or_missing_chat_keeps_a_stand_in() {
     assert_eq!(
         shape(&got),
         [
-            "G WinCraft 3",
+            "G All chats 3",
             "S WinCraft Rust \u{b7} archived",
             "C other 1",
             "C deck 1",
@@ -154,7 +162,7 @@ fn a_chat_that_names_itself_or_a_loop_still_shows_once() {
     let got = lines(&[own, a, b], &Archived::new(), &View::default(), NOW);
     let ids: Vec<String> = shape(&got);
     assert_eq!(ids.iter().filter(|line| line.starts_with("C ")).count(), 3);
-    assert_eq!(ids[0], "G x 3");
+    assert_eq!(ids[0], "G All chats 3");
 }
 
 #[test]
@@ -174,7 +182,7 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
     assert_eq!(
         shape(&got),
         [
-            "G WinCraft 2",
+            "G All chats 2",
             "C rust 0",
             "C design 1",
             "> rust 1 1",
@@ -196,135 +204,16 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
 }
 
 #[test]
-fn chats_idle_over_a_day_fold_into_one_line_at_the_end() {
-    let mut chats = vec![
-        chat("live", Some(r"E:\a"), 1),
-        cold("old1", Some(r"E:\a"), 1),
+fn a_chat_that_is_idle_for_long_stands_among_the_others() {
+    let chats = vec![
         cold("old9", Some(r"E:\b"), 9),
-        cold("parent", Some(r"E:\a"), 4),
-        fork("kid", "parent", 50),
-    ];
-    chats[4].folder = Some(r"E:\a".into());
-    let view = View {
-        fold_cold: true,
-        ..View::default()
-    };
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(
-        shape(&got),
-        ["G a 3", "C live 0", "C parent 0", "C kid 1", "~ 2"],
-        "a cold chat with a fresh fork stays"
-    );
-    let Some(Line::Cold(line)) = got.last() else {
-        panic!("the cold line");
-    };
-    assert_eq!(line.days, (1, 9));
-    assert!(!line.open);
-
-    let mut open = view.clone();
-    open.saved.cold_open = true;
-    let got = lines(&chats, &Archived::new(), &open, NOW);
-    assert_eq!(&shape(&got)[4..], ["~ 2", "C old1 0", "C old9 0"]);
-
-    let off = View::default();
-    let got = lines(&chats, &Archived::new(), &off, NOW);
-    assert!(!shape(&got).iter().any(|line| line.starts_with('~')));
-}
-
-#[test]
-fn a_chat_dragged_from_the_cold_line_shows_in_its_group_for_a_day() {
-    let chats = vec![
         chat("live", Some(r"E:\a"), 1),
-        cold("old", Some(r"E:\a"), 3),
+        cold("old1", None, 1),
     ];
-    let mut view = View {
-        fold_cold: true,
-        cold_ms: DAY_MS,
-        ..View::default()
-    };
-    view.saved.warm.insert("old".into(), NOW - 1_000);
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(shape(&got), ["G a 2", "C live 0", "C old 0"]);
-
-    view.saved.warm.insert("old".into(), NOW - DAY_MS);
-    let got = lines(&chats, &Archived::new(), &view, NOW);
+    let got = lines(&chats, &Archived::new(), &View::default(), NOW);
     assert_eq!(
         shape(&got),
-        ["G a 1", "C live 0", "~ 1"],
-        "cold again after a day"
-    );
-}
-
-#[test]
-fn a_dragged_chat_stays_warm_for_the_cold_time() {
-    let chats = vec![
-        chat("live", Some(r"E:\a"), 1),
-        cold("old", Some(r"E:\a"), 3),
-    ];
-    let mut view = View {
-        fold_cold: true,
-        cold_ms: 2 * DAY_MS,
-        ..View::default()
-    };
-    view.saved.warm.insert("old".into(), NOW - DAY_MS);
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(
-        shape(&got),
-        ["G a 2", "C live 0", "C old 0"],
-        "warm after 1 day"
-    );
-
-    view.saved.warm.insert("old".into(), NOW - 2 * DAY_MS);
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(
-        shape(&got),
-        ["G a 1", "C live 0", "~ 1"],
-        "cold after 2 days"
-    );
-}
-
-#[test]
-fn the_cold_time_decides_which_idle_chats_go_to_the_cold_area() {
-    const HOUR: u64 = 60 * MIN;
-    let idle_for = |id: &str, hours: u64, cold_ms: u64| {
-        let record = ChatRecord {
-            id: id.into(),
-            folder: Some(r"E:\code\WinCraft".into()),
-            last_activity: Some(NOW - hours * HOUR),
-            ..ChatRecord::default()
-        };
-        let idle = Activity {
-            doing: Some(Doing::Idle),
-            ..Activity::default()
-        };
-        Chat::new(&record, &idle, None, (NOW, cold_ms))
-    };
-    let list = |cold_ms: u64| {
-        let chats = vec![idle_for("a", 30, cold_ms), idle_for("b", 50, cold_ms)];
-        let view = View {
-            fold_cold: true,
-            cold_ms,
-            ..View::default()
-        };
-        lines(&chats, &Archived::new(), &view, NOW)
-    };
-    let two_days = list(2 * DAY_MS);
-    assert_eq!(shape(&two_days), ["G WinCraft 1", "C a 0", "~ 1"]);
-    assert_eq!(
-        chat_line(&two_days, "a").chat.mark,
-        Mark::Idle(Age::Cooling)
-    );
-    let cold_days = two_days.iter().find_map(|line| match line {
-        Line::Cold(cold) => Some(cold.days),
-        _ => None,
-    });
-    assert_eq!(cold_days, Some((2, 2)), "50 h is 2 whole days");
-
-    let one_day = list(DAY_MS);
-    assert_eq!(
-        shape(&one_day),
-        ["~ 2"],
-        "with 24 h the 30 h chat is cold too"
+        ["G All chats 3", "C live 0", "C old1 0", "C old9 0"]
     );
 }
 

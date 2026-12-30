@@ -628,9 +628,9 @@ fn more_rows_pictures() {
     large.settings.list_text = 150;
     save("text-150", dark, large);
     let mut open = list(light, true, [440.0, 900.0]);
-    open.state.saved.cold_open = true;
-    open.state.selected = Some(Pick::Cold);
-    save("cold-open", light, open);
+    open.state.add_open = true;
+    open.state.selected = Some(Pick::Add);
+    save("add-open", light, open);
     let mut about = deck("half", dark, Some([1000.0, 900.0]));
     about.state.page.desk.given = Some("https://app.notion.com/p/0a1b2c3d".into());
     about.screen.canvas = Some(Canvas::new(1.0));

@@ -12,7 +12,7 @@ use crate::terminal;
 pub struct Chat {
     pub id: ChatId,
     pub title: String,
-    /// The project folder; None puts the chat in "New".
+    /// The project folder, when it is known.
     pub folder: Option<String>,
     pub branch: Option<String>,
     /// The short name of the server it runs on, for a row with no server

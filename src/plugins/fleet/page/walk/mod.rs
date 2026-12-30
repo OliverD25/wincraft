@@ -38,7 +38,7 @@ use egui::{vec2, Margin, Pos2, Rect, ScrollArea, Ui, UiBuilder};
 use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 
-use super::super::model::{group_name, NEW_GROUP};
+use super::super::model::{group_name, NO_PROJECT};
 use super::super::news::Tab;
 use super::super::rows::Look;
 use super::super::tasks::read::Project;
@@ -527,7 +527,7 @@ fn top_line(number: Option<u32>, offset: f32) -> bool {
 /// The words of a project with no task list.
 fn nothing(state: &DeckUi) -> String {
     let folder = shown_chat(state).and_then(|chat| chat.folder);
-    let project = folder.map_or_else(|| NEW_GROUP.to_string(), |folder| group_name(&folder));
+    let project = folder.map_or_else(|| NO_PROJECT.to_string(), |folder| group_name(&folder));
     let heading = super::words::tasks(&project, &[]);
     format!("{heading}\n{}", super::words::NO_TASKS)
 }

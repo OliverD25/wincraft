@@ -117,7 +117,7 @@ fn the_arrow_keys_change_the_page_and_another_tab_keeps_it() {
     let mut deck = wide(sample(), 1000.0);
     deck.settle();
     let mut seen = Vec::new();
-    for _ in 0..8 {
+    for _ in 0..7 {
         deck.key(Key::ArrowDown);
         deck.settle();
         seen.extend(picked(&deck).map(str::to_string));
@@ -132,7 +132,7 @@ fn the_arrow_keys_change_the_page_and_another_tab_keeps_it() {
         assert_eq!(picked(&deck), last.as_deref());
         assert!(painted.at(&title).x > 360.0, "{tab:?}");
     }
-    deck.state.selected = Some(Pick::Cold);
+    deck.state.selected = Some(Pick::Add);
     deck.settle();
     assert_eq!(picked(&deck), last.as_deref(), "a group changes nothing");
     deck.state

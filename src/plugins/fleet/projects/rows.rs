@@ -5,6 +5,7 @@ use deck_engine::spaces::{Space, Spaces};
 
 use super::super::find::hits;
 use super::super::model::{GroupLine, Line, Mark};
+use super::super::order::ALL_ID;
 use super::super::store::Saved;
 use super::{words, GROUP_ID, NAME};
 
@@ -88,8 +89,8 @@ pub fn add(
     (spaces.len(), total)
 }
 
-/// Before the next group that shows, else before what comes after all
-/// groups.
+/// Before the next group that shows, else before "All chats" and what comes
+/// after it.
 fn place(lines: &[Line], saved: &Saved) -> usize {
     let after = saved.groups.iter().skip_while(|group| group.id != GROUP_ID);
     let header = |id: &str| {
@@ -100,11 +101,9 @@ fn place(lines: &[Line], saved: &Saved) -> usize {
         .skip(1)
         .find_map(|group| header(&group.id))
         .or_else(|| {
-            let end = |line: &Line| {
-                matches!(
-                    line,
-                    Line::Forgotten(_) | Line::Cold(_) | Line::Add(_) | Line::Hidden(_)
-                )
+            let end = |line: &Line| match line {
+                Line::Group(group) => group.key == ALL_ID,
+                _ => matches!(line, Line::Forgotten(_) | Line::Add(_) | Line::Hidden(_)),
             };
             lines.iter().position(end)
         })

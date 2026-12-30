@@ -5,16 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
-use deck_engine::view::search::COLD_GROUP;
-
 use super::palette::{self, Chats, Searched, BRING, OPENS};
 use super::*;
 use crate::core::claude_sessions::Age;
 use crate::core::config::SearchConfig;
 use crate::core::ui_bridge::PluginInfo;
-use crate::plugins::fleet::arrange::arrange;
 use crate::plugins::fleet::model::{stand_in, Archived, Chat, Mark, DAY_MS};
 use crate::plugins::fleet::store::Saved;
+use crate::plugins::fleet::tests::grouped;
 use crate::search::{Action, Choice, Context, IconRef, Query, ResultItem, Router, SearchProvider};
 
 const MIN: u64 = 60_000;
@@ -51,7 +49,7 @@ fn chats() -> Vec<Chat> {
 }
 
 fn saved_for(chats: &[Chat]) -> Saved {
-    let mut saved = arrange(&Saved::default(), chats, NOW, DAY_MS);
+    let mut saved = grouped(chats);
     saved.hidden = BTreeSet::from(["hv".to_string()]);
     saved
         .notes
@@ -62,12 +60,10 @@ fn saved_for(chats: &[Chat]) -> Saved {
 fn all_lines(chats: &[Chat], saved: &Saved) -> Vec<Line> {
     let view = View {
         only_open: false,
-        fold_cold: true,
         hidden_open: false,
         add_open: false,
         subs_open: true,
         saved: unfolded(saved),
-        cold_ms: DAY_MS,
         ..View::default()
     };
     model::lines(chats, &Archived::new(), &view, NOW)
@@ -79,7 +75,6 @@ fn ids(lines: &[Line]) -> Vec<String> {
         .map(|line| match line {
             Line::Group(g) => format!("G {} {}", g.name, g.chats),
             Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
-            Line::Cold(c) => format!("~ {}", c.chats),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Outside(o) => format!("> {} {}", o.main, o.chats),
@@ -127,8 +122,8 @@ fn a_chat_matches_by_name_note_and_project_and_a_group_by_its_name() {
     let shown = ids(&filtered.lines);
     assert_eq!(
         shown,
-        ["G verdict_ai_code 2", "C vp 0", "C vd 1", "~ 1"],
-        "the whole group by its name; the cold chat is in that project"
+        ["G verdict_ai_code 3", "C vp 0", "C vd 1", "C ls 0"],
+        "the whole group by its name"
     );
 }
 
@@ -141,13 +136,13 @@ fn hidden_chats_are_never_searched_and_counts_count_the_matches() {
     assert_eq!(filtered.matched, 5, "{shown:?}");
     assert_eq!(count_text(filtered.matched, filtered.total), "5 of 6");
     assert!(
-        shown.contains(&"G verdict_ai_code 2".to_string()),
+        shown.contains(&"G verdict_ai_code 3".to_string()),
         "{shown:?}"
     );
 }
 
 #[test]
-fn empty_groups_go_folded_groups_and_the_cold_area_keep_their_fold() {
+fn empty_groups_go_folded_groups_keep_their_fold() {
     let chats = chats();
     let mut saved = saved_for(&chats);
     let lines = all_lines(&chats, &saved);
@@ -164,18 +159,17 @@ fn empty_groups_go_folded_groups_and_the_cold_area_keep_their_fold() {
     for group in &mut saved.groups {
         group.folded = group.name == "verdict_ai_code";
     }
-    saved.cold_open = false;
-    let filtered = filter(&lines, "law", &saved, NOW);
-    assert_eq!(ids(&filtered.lines), ["~ 1"], "the cold area stays folded");
     let filtered = filter(&lines, "verdictai", &saved, NOW);
     assert_eq!(ids(&filtered.lines), ["G verdict_ai_code 2"]);
     let Line::Group(group) = &filtered.lines[0] else {
         panic!("a group line");
     };
     assert!(group.folded, "the folded group stays folded");
-    saved.cold_open = true;
-    let filtered = filter(&lines, "law", &saved, NOW);
-    assert_eq!(ids(&filtered.lines), ["~ 1", "C ls 0"]);
+    let lone = all_lines(&chats, &Saved::default());
+    let filtered = filter(&lone, "law", &Saved::default(), NOW);
+    assert_eq!(ids(&filtered.lines), ["G All chats 1", "C ls 0"]);
+    let none = filter(&lone, "all chats", &Saved::default(), NOW);
+    assert!(none.lines.is_empty(), "the heading is no chat's group");
 }
 
 #[test]
@@ -251,7 +245,7 @@ fn palette_rows_bring_an_open_chat_forward_and_open_a_closed_one() {
     assert_eq!(closed.stands_for, None);
     let law = palette::rows(&searched(), "law", 8, NOW);
     assert!(
-        law[0].subtitle.starts_with(COLD_GROUP),
+        law[0].subtitle.starts_with("verdict_ai_code"),
         "{}",
         law[0].subtitle
     );

@@ -1,6 +1,6 @@
 //! The search in the list: which chats match what is typed, and the list cut
 //! down to them. Case does not matter and the text may sit anywhere in a
-//! word. Groups and the cold area keep their fold state and shrink to their
+//! word. Groups keep their fold state and shrink to their
 //! matches; their counts count the matches. Hidden chats are not searched.
 
 use std::collections::{HashMap, HashSet};
@@ -8,7 +8,8 @@ use std::ops::Range;
 
 use crate::list::emit::most_urgent;
 use crate::list::icons;
-use crate::list::model::{self, ChatLine, ColdLine, Fold, GroupLine, Line, View, DAY_MS};
+use crate::list::model::{self, ChatLine, Fold, GroupLine, Line, View};
+use crate::list::order::ALL_ID;
 use crate::list::outside::{OutsideLine, Place, SubLine};
 use crate::list::store::Saved;
 
@@ -76,10 +77,9 @@ pub fn project_tag(line: &ChatLine, needle: &str) -> Option<String> {
     project_of(line).filter(|project| hits(project, needle))
 }
 
-/// A part of the list: a group, the cold area, or chats outside both.
+/// A part of the list: a group ("All chats" too), or chats before the first.
 pub enum Head<'a> {
     Group(&'a GroupLine),
-    Cold,
     Loose,
 }
 
@@ -93,10 +93,6 @@ pub fn parts(lines: &[Line]) -> Vec<(Head<'_>, Vec<&ChatLine>)> {
             Line::Group(group) => {
                 hidden = false;
                 parts.push((Head::Group(group), Vec::new()));
-            }
-            Line::Cold(_) => {
-                hidden = false;
-                parts.push((Head::Cold, Vec::new()));
             }
             Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => hidden = true,
             Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
@@ -116,14 +112,14 @@ pub fn parts(lines: &[Line]) -> Vec<(Head<'_>, Vec<&ChatLine>)> {
 }
 
 /// The list with nothing folded, nothing hidden shown: every chat that can
-/// be searched, each under its group or the cold area.
+/// be searched, each under its group.
 pub fn unfolded(saved: &Saved) -> Saved {
     let mut saved = saved.clone();
     for group in &mut saved.groups {
         group.folded = false;
     }
     saved.folded_chats.clear();
-    saved.cold_open = true;
+    saved.all_folded = false;
     saved
 }
 
@@ -135,7 +131,7 @@ pub struct Filtered {
 }
 
 /// The lines of `all` (built from `unfolded`) that match `needle`. A group
-/// whose name matches shows whole. Groups and the cold area take their
+/// whose name matches shows whole. Groups take their
 /// fold state from `saved`; a part with no match is left out.
 pub fn filter(all: &[Line], needle: &str, saved: &Saved, now: u64) -> Filtered {
     let wanted = |head: &Head, chat: &ChatLine| in_group(head, needle) || chat_hits(chat, needle);
@@ -160,9 +156,10 @@ fn subs_of(all: &[Line]) -> HashMap<&str, Vec<&SubLine>> {
     subs
 }
 
-/// The part is a group whose name matches.
+/// The part is a group of the user's whose name matches. "All chats" is no
+/// name to find: it would match every chat in it.
 pub fn in_group(head: &Head, needle: &str) -> bool {
-    matches!(head, Head::Group(group) if hits(&group.name, needle))
+    matches!(head, Head::Group(group) if group.key != ALL_ID && hits(&group.name, needle))
 }
 
 /// The lines of `all` (built from `unfolded`) with the chats that `wanted`
@@ -208,11 +205,7 @@ pub fn filter_where(
         matched += real.len();
         let open = match head {
             Head::Group(group) => {
-                let folded = saved
-                    .groups
-                    .iter()
-                    .find(|g| g.id == group.key)
-                    .is_some_and(|g| g.folded);
+                let folded = saved.is_folded(&group.key);
                 let urgent = most_urgent(real.iter().copied());
                 lines.push(Line::Group(GroupLine {
                     chats: real.len(),
@@ -222,21 +215,6 @@ pub fn filter_where(
                     ..group.clone()
                 }));
                 !folded
-            }
-            Head::Cold => {
-                let days: Vec<u64> = real
-                    .iter()
-                    .map(|chat| chat.since.map_or(0, |at| now.saturating_sub(at) / DAY_MS))
-                    .collect();
-                lines.push(Line::Cold(ColdLine {
-                    chats: real.len(),
-                    days: (
-                        days.iter().copied().min().unwrap_or(0),
-                        days.iter().copied().max().unwrap_or(0),
-                    ),
-                    open: saved.cold_open,
-                }));
-                saved.cold_open
             }
             Head::Loose => true,
         };

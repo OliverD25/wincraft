@@ -1,25 +1,14 @@
 //! The changes the user makes to the arrangement: move a chat or a group,
 //! hide, fold, rename, colour, a new group, and ungroup. Each one only
-//! changes Fleet's own list. None of them loses a chat: a chat leaves
-//! a group only by going into another one.
+//! changes Fleet's own list. None of them loses a chat: one that leaves its
+//! group stands in "All chats".
 
-use std::collections::HashMap;
-
-use super::arrange::{home, inbox, next_id, Family, NEW_ID};
-use super::model::group_name;
+use super::arrange::next_id;
+use super::order::ALL_ID;
 use super::store::{Colour, Group, Saved};
 
 /// The name a new group starts with; it opens for renaming at once.
 pub const NEW_GROUP_NAME: &str = "New group";
-
-/// Where a moved chat lands.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Spot {
-    /// Just above this chat, in its group.
-    Before(String),
-    /// At the end of this group.
-    End(String),
-}
 
 /// Where a moved group lands.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,41 +17,30 @@ pub enum GroupSpot {
     End,
 }
 
-/// The group and place of a saved chat.
-pub fn find(saved: &Saved, key: &str) -> Option<(usize, usize)> {
-    saved
-        .groups
-        .iter()
-        .enumerate()
-        .find_map(|(g, group)| group.chats.iter().position(|k| k == key).map(|at| (g, at)))
+/// The id of the group a chat is in; `ALL_ID` for one that is in none.
+pub fn group_of<'a>(saved: &'a Saved, key: &str) -> &'a str {
+    let mut groups = saved.groups.iter();
+    let own = groups.find(|group| group.chats.iter().any(|chat| chat == key));
+    own.map_or(ALL_ID, |group| group.id.as_str())
 }
 
 fn group_at(saved: &Saved, id: &str) -> Option<usize> {
     saved.groups.iter().position(|group| group.id == id)
 }
 
-/// Moves a chat (and the forks under it) to a spot. A favorite moves in
-/// its project group too: that is where it goes back when it is removed.
-pub fn place_chat(saved: &mut Saved, key: &str, spot: &Spot) {
-    let target_ok = match spot {
-        Spot::Before(other) => other != key && find(saved, other).is_some(),
-        Spot::End(group) => group_at(saved, group).is_some(),
-    };
-    let Some((from, at)) = find(saved, key).filter(|_| target_ok) else {
+/// Moves a chat (and the forks under it) into a group, or with `ALL_ID` out
+/// of the one it is in. A favorite moves too: that is where it goes back
+/// when it is removed.
+pub fn move_to(saved: &mut Saved, key: &str, group: &str) {
+    let to = group_at(saved, group);
+    if to.is_none() && group != ALL_ID {
         return;
-    };
-    saved.groups[from].chats.remove(at);
-    match spot {
-        Spot::Before(other) => {
-            if let Some((g, at)) = find(saved, other) {
-                saved.groups[g].chats.insert(at, key.to_string());
-            }
-        }
-        Spot::End(group) => {
-            if let Some(g) = group_at(saved, group) {
-                saved.groups[g].chats.push(key.to_string());
-            }
-        }
+    }
+    for group in &mut saved.groups {
+        group.chats.retain(|chat| chat != key);
+    }
+    if let Some(to) = to {
+        saved.groups[to].chats.push(key.to_string());
     }
 }
 
@@ -85,6 +63,9 @@ pub fn fold_group(saved: &mut Saved, id: &str) {
     if id == super::favorites::GROUP_ID {
         saved.favorites_folded = !saved.favorites_folded;
     }
+    if id == ALL_ID {
+        saved.all_folded = !saved.all_folded;
+    }
     if let Some(g) = group_at(saved, id) {
         saved.groups[g].folded = !saved.groups[g].folded;
     }
@@ -92,6 +73,7 @@ pub fn fold_group(saved: &mut Saved, id: &str) {
 
 pub fn fold_all(saved: &mut Saved, folded: bool) {
     saved.favorites_folded = folded;
+    saved.all_folded = folded;
     for group in &mut saved.groups {
         group.folded = folded;
     }
@@ -105,11 +87,6 @@ pub fn rename(saved: &mut Saved, id: &str, name: &str) {
     };
     if name.is_empty() || saved.groups[g].name == name {
         return;
-    }
-    if saved.groups[g].id == NEW_ID {
-        // A renamed "New" is the user's own group now; chats of a new
-        // project must not keep landing in it.
-        saved.groups[g].id = next_id(saved);
     }
     saved.groups[g].name = name.to_string();
     saved.groups[g].keep = true;
@@ -139,7 +116,7 @@ pub fn new_group(saved: &mut Saved, after: Option<&str>, with: Option<&str>) -> 
         },
     );
     if let Some(key) = with {
-        place_chat(saved, key, &Spot::End(id.clone()));
+        move_to(saved, key, &id);
     }
     id
 }
@@ -171,65 +148,7 @@ pub fn step_group(saved: &mut Saved, id: &str, up: bool) {
     }
 }
 
-/// Removes a group. Each of its chats goes back to its project folder: to
-/// the group that holds that folder's chats, else to a group made for the
-/// folder where this one was. A chat with no folder goes to "New"; in
-/// "New" itself such a chat stays, so the group stays with it.
-pub fn ungroup(saved: &mut Saved, id: &str, families: &[Family]) {
-    let Some(mut at) = group_at(saved, id) else {
-        return;
-    };
-    let group = saved.groups.remove(at);
-    let originals: HashMap<&str, &str> = families
-        .iter()
-        .filter_map(|f| Some((f.key.as_str(), f.folder.as_deref()?)))
-        .collect();
-    let lowered: HashMap<&str, String> = originals
-        .iter()
-        .map(|(key, folder)| (*key, folder.to_lowercase()))
-        .collect();
-    let mut stay = Vec::new();
-    let mut made = 0;
-    for key in group.chats {
-        let folder = lowered.get(key.as_str()).cloned();
-        let to = match home(saved, &lowered, folder.as_deref()) {
-            Some(to) => to,
-            None => match originals.get(key.as_str()) {
-                Some(original) => {
-                    let new = Group {
-                        id: next_id(saved),
-                        name: group_name(original),
-                        folder,
-                        ..Group::default()
-                    };
-                    saved.groups.insert(at + made, new);
-                    made += 1;
-                    at + made - 1
-                }
-                None if group.id == NEW_ID => {
-                    stay.push(key);
-                    continue;
-                }
-                None => {
-                    let before = saved.groups.len();
-                    let to = inbox(saved);
-                    if saved.groups.len() > before {
-                        // "New" was made at the top: the rest moved down.
-                        at += 1;
-                    }
-                    to
-                }
-            },
-        };
-        saved.groups[to].chats.push(key);
-    }
-    if !stay.is_empty() {
-        saved.groups.insert(
-            at.min(saved.groups.len()),
-            Group {
-                chats: stay,
-                ..group
-            },
-        );
-    }
+/// Removes a group. Its chats stand in "All chats" then.
+pub fn ungroup(saved: &mut Saved, id: &str) {
+    saved.groups.retain(|group| group.id != id);
 }

@@ -8,6 +8,7 @@ use crate::core::claude_hold::Request;
 use crate::core::quick_pins::{self, Held};
 
 use super::super::stats::view::Share;
+use super::super::store::{Group, Saved};
 
 const MINUTE: u64 = 60_000;
 pub const HOUR: u64 = 60 * MINUTE;
@@ -203,10 +204,13 @@ pub const ROWS: [Row; 12] = [
     },
 ];
 
-/// The emoji of a few chats and of two groups (`icons`), set once while
-/// the list has none: own ones, a fork that shows its chat's, chats that
+/// The two groups the user of the scenes made, for all chats of a project.
+const GROUPS: [(&str, &str); 2] = [("invoice-bot", "\u{1f916}"), ("photo-tagger", "\u{1f9ea}")];
+
+/// The user's groups, and the emoji of them and of a few chats (`icons`),
+/// set once while the list has none: own ones, a fork that shows its chat's, chats that
 /// show their group's faded, and chats with none.
-pub fn icons(saved: &mut super::super::store::Saved) {
+pub fn own_look(saved: &mut Saved) {
     if !saved.icons.is_empty() {
         return;
     }
@@ -219,12 +223,16 @@ pub fn icons(saved: &mut super::super::store::Saved) {
     ] {
         saved.icons.insert(id.to_string(), emoji.to_string());
     }
-    for group in &mut saved.groups {
-        group.icon = match group.name.as_str() {
-            "invoice-bot" => Some("\u{1f916}".to_string()),
-            "photo-tagger" => Some("\u{1f9ea}".to_string()),
-            _ => group.icon.take(),
-        };
+    for (at, (project, emoji)) in GROUPS.iter().enumerate() {
+        let own = ROWS.iter().filter(|row| row.project == *project);
+        saved.groups.push(Group {
+            id: format!("g{}", at + 1),
+            name: project.to_string(),
+            keep: true,
+            icon: Some(emoji.to_string()),
+            chats: own.map(|row| row.id.to_string()).collect(),
+            ..Group::default()
+        });
     }
 }
 

@@ -51,7 +51,6 @@ pub struct Shape<'a> {
     pub kept: &'a BTreeMap<String, String>,
     pub quiet_open: &'a BTreeSet<String>,
     pub hidden_open: &'a BTreeSet<String>,
-    pub fold_cold: bool,
     pub now: u64,
 }
 
@@ -67,7 +66,7 @@ pub fn lines(views: &[(String, HostView)], shape: &Shape) -> Vec<ServerLine> {
         for chat in &view.chats {
             if shape.hidden.contains(chat.id.key()) {
                 hidden.push(chat);
-            } else if shape.fold_cold && is_cold(chat) && !shape.kept.contains_key(chat.id.key()) {
+            } else if is_cold(chat) && !shape.kept.contains_key(chat.id.key()) {
                 quiet.push(chat);
             } else {
                 shown.push(chat);

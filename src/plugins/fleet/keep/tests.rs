@@ -52,26 +52,18 @@ fn kept(ids: &[&str]) -> BTreeMap<String, String> {
 
 fn view(saved: Saved) -> View {
     View {
-        fold_cold: true,
         saved,
-        cold_ms: 2 * DAY_MS,
         ..View::default()
     }
 }
 
-/// The ids of the chat lines in a group, and the ids under the cold line.
-fn split(lines: &[Line]) -> (Vec<String>, Vec<String>) {
-    let (mut warm, mut cold) = (Vec::new(), Vec::new());
-    let mut in_cold = false;
-    for line in lines {
-        match line {
-            Line::Cold(_) => in_cold = true,
-            Line::Chat(chat) if in_cold => cold.push(chat.chat.id.to_string()),
-            Line::Chat(chat) => warm.push(chat.chat.id.to_string()),
-            _ => in_cold = false,
-        }
-    }
-    (warm, cold)
+/// The ids of the chat lines, top to bottom.
+fn ids(lines: &[Line]) -> Vec<String> {
+    let one = |line: &Line| match line {
+        Line::Chat(chat) => Some(chat.chat.id.to_string()),
+        _ => None,
+    };
+    lines.iter().filter_map(one).collect()
 }
 
 fn line_of<'a>(lines: &'a [Line], id: &str) -> &'a ChatLine {
@@ -104,18 +96,16 @@ fn row_line(chat: Chat, kept: bool) -> ChatLine {
 }
 
 #[test]
-fn a_kept_chat_never_goes_cold_and_stopping_makes_it_cold_again() {
+fn keeping_a_chat_changes_neither_its_mark_nor_its_place() {
     let chats = vec![idle("local_old", 6), idle("local_new", 0)];
     let mut saved = Saved {
         groups: vec![group(&["local_old", "local_new"])],
-        cold_open: true,
         kept: kept(&["local_old"]),
         ..Saved::default()
     };
     let shown = lines(&chats, &Archived::new(), &view(saved.clone()), NOW);
-    let (warm, cold) = split(&shown);
-    assert_eq!(warm, ["local_old", "local_new"]);
-    assert!(cold.is_empty());
+    let places = ids(&shown);
+    assert_eq!(places, ["local_new", "local_old"], "the newest on top");
     let old = line_of(&shown, "local_old");
     assert!(old.kept);
     assert_eq!(
@@ -127,10 +117,8 @@ fn a_kept_chat_never_goes_cold_and_stopping_makes_it_cold_again() {
 
     set(&mut saved, "local_old", "Chat local_old", false);
     let shown = lines(&chats, &Archived::new(), &view(saved), NOW);
-    assert_eq!(
-        split(&shown),
-        (vec!["local_new".into()], vec!["local_old".into()])
-    );
+    assert_eq!(ids(&shown), places);
+    assert!(!line_of(&shown, "local_old").kept);
 }
 
 #[test]
@@ -147,9 +135,9 @@ fn saved_data_of_a_kept_chat_survives_the_30_day_clean_up() {
     }
     saved.kept = kept(&["local_kept"]);
     let here = vec![idle("local_here", 0)];
-    let saved = arrange(&saved, &here, NOW, DAY_MS);
+    let saved = arrange(&saved, &here, NOW);
     let later = NOW + KEEP_GONE_MS + 1;
-    let saved = arrange(&saved, &here, later, DAY_MS);
+    let saved = arrange(&saved, &here, later);
     assert_eq!(saved.groups[0].chats, ["local_kept", "local_here"]);
     assert!(saved.notes.contains_key("local_kept"));
     assert!(saved.pinned.contains("local_kept"));
@@ -176,8 +164,8 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
     );
     let archived = vec![idle("local_archived", 19), idle("local_other", 3)];
     add_rows(&mut chats, archived, &missing, &saved_kept);
-    let ids: Vec<&str> = chats.iter().map(|chat| chat.id.key()).collect();
-    assert_eq!(ids, ["local_here", "local_archived", "local_gone"]);
+    let found: Vec<&str> = chats.iter().map(|chat| chat.id.key()).collect();
+    assert_eq!(found, ["local_here", "local_archived", "local_gone"]);
     assert_eq!(chats[1].away, Some(Away::Archived));
     assert_eq!(chats[2].away, Some(Away::NotFound));
     assert_eq!(chats[2].title, "Old import");
@@ -188,7 +176,7 @@ fn an_archived_kept_chat_is_listed_with_its_tag_and_a_deleted_one_as_not_found()
         ..Saved::default()
     };
     let shown = lines(&chats, &Archived::new(), &view(saved), NOW);
-    let (warm, _) = split(&shown);
+    let warm = ids(&shown);
     assert_eq!(warm, ["local_here", "local_archived", "local_gone"]);
     let archived = line_of(&shown, "local_archived");
     assert!(archived.kept && !archived.stand_in);
@@ -333,7 +321,6 @@ fn a_kept_server_chat_skips_the_day_limit_and_the_cold_fold() {
         kept: &kept_ids,
         quiet_open: &none,
         hidden_open: &none,
-        fold_cold: true,
         now: NOW,
     };
     let shown = server_view::lines(&views, &shape);

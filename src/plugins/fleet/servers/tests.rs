@@ -394,7 +394,6 @@ fn shape_lines(views: &[(String, HostView)], hidden: &BTreeSet<String>) -> Vec<S
             hidden,
             quiet_open: &none,
             hidden_open: &none,
-            fold_cold: true,
             now: NOW,
         },
     )

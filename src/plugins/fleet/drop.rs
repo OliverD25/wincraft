@@ -1,13 +1,15 @@
 //! Where a dragged chat or group lands, worked out from the lines as they
-//! are on screen, and where Alt+Up and Alt+Down move a chat. No drawing
-//! here, so every rule is tested. The Favorites group is apart: a favorite
-//! lands only among the favorites (`favorite_spot`), and nothing else lands
-//! in it or above it. A chat never lands in the group of the Claude app's
-//! projects either, but that group itself moves among the others.
+//! are on screen. No drawing here, so every rule is tested. A chat lands in
+//! a group, not at a place in it: the newest message decides that. The
+//! Favorites group is apart: a favorite lands only among the favorites
+//! (`favorite_spot`), and nothing else lands in it or above it. A chat never
+//! lands in the group of the Claude app's projects either, but that group
+//! itself moves among the others. "All chats" stays at the end.
 
-use super::edit::{GroupSpot, Spot};
+use super::edit::GroupSpot;
 use super::favorites::GROUP_ID as FAVORITES;
 use super::model::Line;
+use super::order::ALL_ID;
 use super::projects::GROUP_ID as PROJECTS;
 
 /// What a line on screen is, for dragging.
@@ -15,14 +17,13 @@ use super::projects::GROUP_ID as PROJECTS;
 pub enum Kind {
     Group {
         id: String,
-        folded: bool,
     },
     /// A chat row inside a group: `key` is Some for the chat at the top of
     /// its family (the one that can be dragged), None for a fork.
     Chat {
         key: Option<String>,
     },
-    /// The cold line, the hidden line and the rows under them.
+    /// The lines at the end and the rows under them.
     Other,
 }
 
@@ -44,7 +45,6 @@ struct Span {
 /// A group on screen, its header and everything under it.
 struct GroupSpan {
     id: String,
-    folded: bool,
     header: (f32, f32),
     bottom: f32,
     families: Vec<Span>,
@@ -55,11 +55,10 @@ fn spans(lines: &[Placed]) -> Vec<GroupSpan> {
     let mut inside = false;
     for line in lines {
         match &line.kind {
-            Kind::Group { id, folded } => {
+            Kind::Group { id } => {
                 inside = true;
                 groups.push(GroupSpan {
                     id: id.clone(),
-                    folded: *folded,
                     header: (line.top, line.bottom),
                     bottom: line.bottom,
                     families: Vec::new(),
@@ -87,18 +86,10 @@ fn spans(lines: &[Placed]) -> Vec<GroupSpan> {
     groups
 }
 
-/// The project groups on screen, without Favorites.
-fn project_spans(lines: &[Placed]) -> Vec<GroupSpan> {
-    spans(lines)
-        .into_iter()
-        .filter(|group| group.id != FAVORITES)
-        .collect()
-}
-
-/// The groups a chat can go to.
-fn chat_spans(lines: &[Placed]) -> Vec<GroupSpan> {
-    let mut groups = project_spans(lines);
-    groups.retain(|group| group.id != PROJECTS);
+/// The groups on screen that can be moved.
+fn own_spans(lines: &[Placed]) -> Vec<GroupSpan> {
+    let mut groups = spans(lines);
+    groups.retain(|group| group.id != FAVORITES && group.id != ALL_ID);
     groups
 }
 
@@ -118,50 +109,22 @@ pub fn favorite_spot(lines: &[Placed], y: f32) -> Option<(Option<String>, f32)> 
     Some((None, last.bottom))
 }
 
-/// Where a chat dropped at height `y` lands, and the height of the line
-/// that shows it. None over the cold or hidden lines.
-pub fn chat_spot(lines: &[Placed], y: f32) -> Option<(Spot, f32)> {
-    let groups = chat_spans(lines);
-    for group in &groups {
-        if y < group.header.0 {
-            break;
-        }
-        if y < group.header.1 {
-            return Some(match group.families.first() {
-                Some(first) if !group.folded => (Spot::Before(first.key.clone()), group.header.1),
-                _ => (Spot::End(group.id.clone()), group.header.1),
-            });
-        }
-        for (at, family) in group.families.iter().enumerate() {
-            if y < family.top || y >= family.bottom {
-                continue;
-            }
-            if y < (family.top + family.bottom) / 2.0 {
-                return Some((Spot::Before(family.key.clone()), family.top));
-            }
-            return Some(match group.families.get(at + 1) {
-                Some(next) => (Spot::Before(next.key.clone()), family.bottom),
-                None => (Spot::End(group.id.clone()), family.bottom),
-            });
-        }
-    }
-    let last = groups.last()?;
-    (y >= last.bottom && below_groups(lines, y)).then(|| (Spot::End(last.id.clone()), last.bottom))
-}
-
-/// Whether `y` is under the last group but above the cold and hidden
-/// lines, or under everything when they are not there.
-fn below_groups(lines: &[Placed], y: f32) -> bool {
-    lines
-        .iter()
-        .find(|line| line.kind == Kind::Other)
-        .is_none_or(|other| y < other.top)
+/// The group a chat dropped at height `y` goes to ("All chats" takes it out
+/// of its group), and the height of the line that shows it, under the
+/// group's header. None over the group the chat is in, and where no chat
+/// can go.
+pub fn chat_spot(lines: &[Placed], key: &str, y: f32) -> Option<(String, f32)> {
+    let mut groups = spans(lines).into_iter();
+    let over = groups.find(|group| y >= group.header.0 && y < group.bottom)?;
+    let takes = over.id != FAVORITES && over.id != PROJECTS;
+    let there = over.families.iter().any(|family| family.key == key);
+    (takes && !there).then_some((over.id, over.header.1))
 }
 
 /// Where a group dropped at height `y` lands, and the height of the line
 /// that shows it.
 pub fn group_spot(lines: &[Placed], y: f32) -> Option<(GroupSpot, f32)> {
-    let groups = project_spans(lines);
+    let groups = own_spans(lines);
     let first = groups.first()?;
     if y < first.header.0 {
         return Some((GroupSpot::Before(first.id.clone()), first.header.0));
@@ -182,38 +145,6 @@ pub fn group_spot(lines: &[Placed], y: f32) -> Option<(GroupSpot, f32)> {
     (y >= last.bottom).then_some((GroupSpot::End, last.bottom))
 }
 
-/// Where Alt+Up (`up`) or Alt+Down moves the chat `key`: past the chat
-/// above or below it, and from the edge of a group into the next group.
-pub fn step_chat(lines: &[Placed], key: &str, up: bool) -> Option<Spot> {
-    let groups = chat_spans(lines);
-    let (g, at) = groups.iter().enumerate().find_map(|(g, group)| {
-        group
-            .families
-            .iter()
-            .position(|family| family.key == key)
-            .map(|at| (g, at))
-    })?;
-    let group = &groups[g];
-    if up {
-        if at > 0 {
-            return Some(Spot::Before(group.families[at - 1].key.clone()));
-        }
-        let above = groups.get(g.checked_sub(1)?)?;
-        return Some(Spot::End(above.id.clone()));
-    }
-    if at + 1 < group.families.len() {
-        return Some(match group.families.get(at + 2) {
-            Some(next) => Spot::Before(next.key.clone()),
-            None => Spot::End(group.id.clone()),
-        });
-    }
-    let below = groups.get(g + 1)?;
-    Some(match below.families.first() {
-        Some(first) if !below.folded => Spot::Before(first.key.clone()),
-        _ => Spot::End(below.id.clone()),
-    })
-}
-
 /// What each line is for dragging, top to bottom, without its place.
 pub fn kinds(lines: &[Line]) -> Vec<Kind> {
     let mut in_group = false;
@@ -224,7 +155,6 @@ pub fn kinds(lines: &[Line]) -> Vec<Kind> {
                 in_group = true;
                 Kind::Group {
                     id: group.key.clone(),
-                    folded: group.folded,
                 }
             }
             Line::Chat(chat) if in_group && !chat.hidden => Kind::Chat {
@@ -235,7 +165,7 @@ pub fn kinds(lines: &[Line]) -> Vec<Kind> {
             Line::Outside(_) | Line::Sub(_) if in_group => Kind::Chat { key: None },
             Line::Outside(_) | Line::Sub(_) => Kind::Other,
             Line::Chat(_) => Kind::Other,
-            Line::Cold(_) | Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => {
+            Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => {
                 in_group = false;
                 Kind::Other
             }

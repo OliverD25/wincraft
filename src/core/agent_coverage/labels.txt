@@ -256,7 +256,6 @@ Remove the group icon
 
 [chats.add]
 Add a chat…
-Add a chat… {n}
 Add a chat… ({n} not shown)
 Add to WinCraft Chats
 
@@ -303,7 +302,7 @@ Move up
 Move down
 
 [groups.ungroup]
-Ungroup (chats go back to their folder)
+Ungroup (chats go to All chats)
 
 [tabs.open]
 Keep open
@@ -576,7 +575,6 @@ Show the chat
 Copy the command line
 Copy the PID
 Settings of this page
-Cold chats {n}
 
 [text]
 Old
@@ -590,6 +588,7 @@ Best match
 Update ready
 Nothing matches
 Cold chats
+All chats
 Windows
 Bitwarden CLI is not installed
 Sign in to Bitwarden first
@@ -714,7 +713,6 @@ N and 0–9 keep their keys
 Esc clears the search.
 Hidden chats and server chats are not searched.
 {n} chats
-New
 Favorites
 Asks you
 Stopped
