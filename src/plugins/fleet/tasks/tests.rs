@@ -15,10 +15,7 @@ const LIST: &str = "## Open\n\n### 1. Ready one\n- **State:** Ready\n- **Kind:**
                     - **State:** Waits for your answer.\n";
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("wincraft-tasks-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    dir
+    crate::core::test_folder::make(&format!("wincraft-tasks-{name}"))
 }
 
 fn write(path: &Path, text: &str) {

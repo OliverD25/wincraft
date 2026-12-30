@@ -52,9 +52,7 @@ fn mark(deck: &mut Deck, id: &str, mark: Mark) {
 
 /// The Inbox with a question of several answers held for chat a2.
 fn held_deck(name: &str) -> (Deck, PathBuf) {
-    let dir = std::env::temp_dir().join(format!("wincraft-inbox-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = crate::core::test_folder::make(&format!("wincraft-inbox-{name}"));
     let request = Request {
         id: name.into(),
         session: "cli-a2".into(),

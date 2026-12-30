@@ -461,9 +461,7 @@ impl crate::search::SearchProvider for Places {
 /// A folder of the test's own under the temp folder, so tests running at
 /// the same time do not remove each other's.
 fn scratch_folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("wincraft-tips-{}-{name}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+    crate::core::test_folder::make(&format!("wincraft-tips-{name}"))
 }
 
 /// A palette over one test row per target, typed into so the rows show,

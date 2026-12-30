@@ -69,11 +69,8 @@ fn news() -> News {
 
 fn news_deck(settings: Settings, name: &str) -> Deck {
     let mut deck = Deck::new(sample(), settings);
-    let dir = std::env::temp_dir().join(format!("wincraft-news-ui-{}-{name}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    let file = dir.join("fleet.news.json");
-    let _ = std::fs::remove_file(&file);
-    deck.state.news.file = Some(file);
+    let dir = crate::core::test_folder::make(&format!("wincraft-news-ui-{name}"));
+    deck.state.news.file = Some(dir.join("fleet.news.json"));
     deck.state.news.take(news());
     deck.settle();
     deck
@@ -268,15 +265,14 @@ fn a_done_chat_with_no_reply_known_can_be_marked_seen_too() {
     let mut chats = sample();
     chats[7].mark = Mark::DoneNotSeen;
     let mut deck = Deck::new(chats, Settings::default());
-    let file = std::env::temp_dir().join(format!("wincraft-done-{}.json", std::process::id()));
-    deck.state.news.file = Some(file.clone());
+    let dir = crate::core::test_folder::make("wincraft-done");
+    deck.state.news.file = Some(dir.join("fleet.news.json"));
     deck.state.news.tab = Tab::Inbox;
     let painted = deck.settle();
     assert_eq!(inbox::count(&deck.state), 2);
     deck.click(painted.at(view::MARK_ALL));
     assert!(!deck.settle().has("Chat h"));
     assert_eq!(inbox::count(&deck.state), 1);
-    let _ = std::fs::remove_file(file);
 }
 
 #[test]

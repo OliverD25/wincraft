@@ -26,6 +26,8 @@ pub mod list;
 pub mod snapshot;
 pub mod spaces;
 pub mod terminal;
+#[cfg(test)]
+mod test_folder;
 pub mod time;
 pub mod view;
 pub mod workers;

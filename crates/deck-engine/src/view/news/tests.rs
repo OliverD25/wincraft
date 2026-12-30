@@ -284,9 +284,7 @@ fn a_closed_window_keeps_the_marks_only() {
 }
 
 fn temp_file(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("deck-news-{}-{name}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    dir.join("news.json")
+    crate::test_folder::make(&format!("deck-news-{name}")).join("news.json")
 }
 
 #[test]

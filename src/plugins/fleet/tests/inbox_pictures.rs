@@ -8,6 +8,7 @@ use super::deck::Deck;
 use super::pictures::{as_mini, save};
 use super::screen::Screen;
 use super::*;
+use crate::core::app::tests::as_app;
 use crate::core::claude_hold::Request;
 use crate::core::config::ThemeChoice;
 use crate::plugins::fleet::answer::held::{held, Board, Handle};
@@ -15,7 +16,7 @@ use crate::plugins::fleet::inbox::Part;
 use crate::plugins::fleet::news::collect::{Item, News};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::window::Pick;
-use crate::plugins::fleet::Settings;
+use crate::plugins::fleet::{demo, servers, Settings};
 
 const MAIN: &str = "Photo tagger: roadmap and stage 1";
 
@@ -192,7 +193,7 @@ fn with_question(deck: &mut Deck) {
     };
     let chat = ("Lab".to_string(), Some("lab".to_string()));
     let now = crate::core::clock::now_ms();
-    let mut board = Board::new(std::env::temp_dir().join("wincraft-inbox-picture"));
+    let mut board = Board::new(crate::core::test_folder::make("wincraft-inbox-picture"));
     board.add(held(&request, chat, now, 120, true).expect("held"));
     deck.state.answers = Handle::new(board);
     deck.settle();
@@ -217,4 +218,48 @@ fn inbox_pictures() {
     as_mini(&mut deck);
     deck.screen.size += vec2(0.0, 60.0);
     save("inbox", "mini", dark, deck);
+}
+
+/// The Inbox with the right part open. In a window of 810 px the names, the
+/// number of new replies and the time have the least room.
+#[test]
+#[ignore]
+fn inbox_beside_pictures() {
+    let beside = |mode, size: [f32; 2]| {
+        let mut deck = scene(mode, size);
+        deck.settings.right_part = true;
+        deck.settings.list_width = 439;
+        deck.settings.projects = true;
+        let (_, engine, _) = demo::picture("parts", NOW);
+        deck.state.page.engine = Some(engine);
+        deck.state.servers = servers::Deck::answered("home1", Vec::new());
+        deck.settle();
+        deck
+    };
+    let pick = |deck: &mut Deck, id: &str| {
+        deck.state.selected = Some(Pick::Chat(id.into()));
+        deck.settle();
+    };
+    let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
+    let slim = [810.0, 1390.0];
+    as_app(&crate::FLEET, || {
+        let mut deck = beside(dark, slim);
+        pick(&mut deck, "lab");
+        save("inbox", "beside-question", dark, deck);
+        let mut deck = beside(light, slim);
+        unfolded(&mut deck);
+        save("inbox", "beside-reply", light, deck);
+        let mut deck = beside(light, [1463.0, 900.0]);
+        pick(&mut deck, "photo");
+        deck.state.news.tab = Tab::Chats;
+        for key in [Key::ArrowRight, Key::ArrowDown] {
+            deck.key(key);
+        }
+        save("inbox", "window-sub", light, deck);
+        let mut deck = beside(dark, [1463.0, 900.0]);
+        pick(&mut deck, "set");
+        deck.key(Key::ArrowRight);
+        deck.key(Key::ArrowRight);
+        save("inbox", "sub", dark, deck);
+    });
 }

@@ -27,9 +27,7 @@ fn reply(key: &str) -> Item {
 
 #[test]
 fn every_way_to_read_an_item_writes_the_marks_file() {
-    let dir = std::env::temp_dir().join(format!("wincraft-news-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    let file = dir.join("news.json");
+    let file = crate::core::test_folder::make("wincraft-news").join("news.json");
     let ways: [fn(&mut NewsUi); 4] = [
         |ui| ui.toggle("r1", NOW),
         |ui| ui.read_more("r1", NOW),
@@ -50,7 +48,6 @@ fn every_way_to_read_an_item_writes_the_marks_file() {
         assert_eq!(ui.count, 0);
         assert!(Marks::load(&file, NOW).has("r1"));
     }
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

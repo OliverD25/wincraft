@@ -57,10 +57,7 @@ fn hold(request: &Request, chat: (String, Option<String>), now: u64, hold_s: u64
 }
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("deck-engine-held-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+    crate::test_folder::make(&format!("deck-engine-held-{name}"))
 }
 
 fn question_request(id: &str) -> Request {

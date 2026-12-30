@@ -554,11 +554,8 @@ mod tests {
     }
 
     fn scratch(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("wincraft-usage-test-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir.join("palette_usage.json")
+        crate::core::test_folder::make(&format!("wincraft-usage-test-{name}"))
+            .join("palette_usage.json")
     }
 
     #[test]

@@ -89,6 +89,9 @@ pub mod taskbar_order;
 pub mod taskbar_popup;
 pub mod taskbar_scope;
 pub mod terminal_window;
+#[cfg(test)]
+#[path = "../../crates/deck-engine/src/test_folder.rs"]
+pub mod test_folder;
 pub mod theme;
 pub mod tips;
 pub mod traits;
