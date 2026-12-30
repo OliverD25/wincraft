@@ -35,7 +35,7 @@ pub struct Held {
     /// The Inbox keeps two lines, so another tab is not another height.
     tab: Tab,
     two_lines: bool,
-    /// `Cache::sorted` then.
+    /// How often the rows got another order until then.
     sorted: u64,
     /// From the top of what shows of the list to the row's top.
     under: f32,
@@ -52,11 +52,12 @@ pub fn picked(ui: &Ui, rect: Rect, pick: &Pick, two_lines: bool, state: &mut Dec
     }
     let pass = ui.ctx().cumulative_pass_nr();
     let view = ui.clip_rect().y_range();
+    let sorted = state.cache.sorted + state.projects.listed.moved;
     let now = Held {
         pick: pick.clone(),
         tab: state.news.tab,
         two_lines,
-        sorted: state.cache.sorted,
+        sorted,
         under: rect.top() - view.min,
         in_view: rect.bottom() > view.min && rect.top() < view.max,
         pass,
@@ -65,7 +66,7 @@ pub fn picked(ui: &Ui, rect: Rect, pick: &Pick, two_lines: bool, state: &mut Dec
     let before = state.held.take().filter(|before| {
         before.pick == *pick
             && before.tab == state.news.tab
-            && (before.two_lines != two_lines || before.sorted != state.cache.sorted)
+            && (before.two_lines != two_lines || before.sorted != sorted)
             && before.in_view
             && before.pass + 1 >= pass
     });

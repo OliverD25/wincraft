@@ -22,14 +22,26 @@ use crate::plugins::fleet::{demo, menu, rows, Settings};
 /// Where the right part starts.
 const RIGHT: f32 = 361.0;
 
+/// What the sub-session that works does now, and what the other asks.
+const STEP: &str = "Running the import tests";
+const QUESTION: &str = "Which of the two ways do you want?";
+
 /// The shop with six sub-sessions: one works, one asks, one has a reply
 /// nobody saw, and three are quiet. The law chat has one.
 pub(super) fn deck_of(size: [f32; 2], settings: Settings) -> Deck {
     let mut chats = garden();
     for chat in &mut chats {
         match chat.id.key() {
-            "feed" => chat.mark = Mark::Working,
-            "search" => chat.mark = Mark::AsksYou,
+            "feed" => {
+                chat.mark = Mark::Working;
+                chat.text = Some(STEP.into());
+                chat.full = Some("Two of the three imports work again.".into());
+            }
+            "search" => {
+                chat.mark = Mark::AsksYou;
+                chat.text = Some(QUESTION.into());
+                chat.full = chat.text.clone();
+            }
             "draft" => (chat.mark, chat.news) = (Mark::DoneNotSeen, true),
             "design" => chat.title = "Garden shop: the design (fork)".into(),
             _ => {}
@@ -129,7 +141,7 @@ fn the_ones_that_work_ask_or_have_a_reply_have_a_thin_line() {
     let name = on(&painted, "Fix the feed import", false).expect("the name");
     let main = on(&painted, "Garden shop", false).expect("the main chat");
     assert!(name.left() > main.left() + 20.0, "further in");
-    let text = on(&painted, "The feed import works", false).expect("its text");
+    let text = on(&painted, STEP, false).expect("its text");
     assert!((text.center().y - name.center().y).abs() < 2.0, "one line");
     let count = |(text, at): &(String, Rect)| {
         text == "6" && at.left() > main.right() && (at.center().y - main.center().y).abs() < 3.0
@@ -566,6 +578,31 @@ fn the_command_names_a_sub_session_and_what_is_wanted() {
     assert_eq!((plan.from, plan.to), (Choice::Hide, Choice::Auto));
     let wrong = cli::plan(&saved, &all, "Shop", "hide").expect_err("a main chat");
     assert!(wrong.0.contains("not a sub-session"), "{wrong:?}");
+}
+
+#[test]
+fn a_question_and_a_step_show_at_all_three_places_and_a_thin_line_never_says_last() {
+    let mut deck = deck();
+    for (id, words) in [("search", QUESTION), ("feed", STEP)] {
+        deck.state.selected = Some(Pick::Chat(id.into()));
+        let painted = deck.settle();
+        let there = |right: bool| {
+            let all = painted.rects.iter();
+            all.filter(|(text, at)| text.starts_with(&words[..8]) && (at.left() > RIGHT) == right)
+                .count()
+        };
+        let texts = &painted.texts;
+        assert_eq!((there(false), there(true)), (1, 2), "{id}: {texts:?}");
+    }
+    for kind in [Mark::Idle(Age::Fresh), Mark::Background] {
+        deck_engine::list::subs::choose(&mut deck.state.saved, "price", Choice::Show);
+        mark(&mut deck, "price", kind);
+        let painted = deck.settle();
+        assert!(on(&painted, "It asked which shop", false).is_some());
+        let last =
+            |(text, at): &&(String, Rect)| text.contains("Last: It asked") && at.left() < RIGHT;
+        assert_eq!(painted.rects.iter().find(last), None, "{kind:?}");
+    }
 }
 
 /// The list and the sub-sessions at the right, to look at next to section 39

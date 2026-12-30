@@ -9,6 +9,7 @@ use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
 use std::sync::Arc;
 
+use deck_engine::list::spaces::SpaceLine;
 use deck_engine::list::status::LAST;
 use deck_engine::list::subs;
 
@@ -25,7 +26,6 @@ use super::labels::{chats_label, hidden_label, jobs_label, time_label};
 use super::marks;
 use super::model::{ChatLine, GroupLine, HiddenLine, InboxRow, Line, Mark};
 use super::news::draw::Badge;
-use super::projects;
 use super::sections::{END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
 use super::store::Colour;
@@ -104,7 +104,7 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
             let base = if two && c.depth == 0 { ROW_TWO } else { ROW };
             base + if c.note.is_some() { NOTE } else { 0.0 }
         }
-        Line::Space(_) if two => ROW_TWO,
+        Line::Space(SpaceLine::Space(_)) if two => ROW_TWO,
         Line::Space(_) => ROW,
         Line::Group(_) if first => HEADER,
         Line::Group(_) => HEADER + GROUP_GAP,
@@ -168,8 +168,12 @@ pub(super) fn style(settings: &Settings) -> MarkStyle {
 
 /// The line of text under the name, with the status in words before it when
 /// the setting asks. A stand-in has no status of its own.
-fn line_two(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<LayoutJob> {
-    let words = line.chat.text.as_deref();
+fn line_two(
+    line: &ChatLine,
+    words: Option<&str>,
+    settings: &Settings,
+    tokens: &Tokens,
+) -> Option<LayoutJob> {
     if settings.mark == MarkStyle::ShapesAndWords && !line.stand_in {
         return Some(marks::before(line.chat.mark, words, tokens));
     }
@@ -177,21 +181,22 @@ fn line_two(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<Lay
 }
 
 /// The text after the name, where a row has one line. The round mark says
-/// "Idle" already, and "Last:" takes room a short line needs.
+/// "Idle" already, and "Last:" takes room a short line needs; a thin line
+/// never has it.
 fn beside_name(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<LayoutJob> {
-    let job = if matches!(line.chat.mark, Mark::Idle(_)) {
-        let plain = |words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None);
-        let words = line.chat.text.as_deref();
-        let short = settings.text_beside();
-        let of = |words| match str::strip_prefix(words, LAST) {
-            Some(words) if short => words,
-            _ => words,
-        };
-        words.map(of).map(plain)
-    } else {
-        line_two(line, settings, tokens)
-    };
-    job.filter(|_| has_beside(line, settings))
+    if !has_beside(line, settings) {
+        return None;
+    }
+    let idle = matches!(line.chat.mark, Mark::Idle(_));
+    let mut words = line.chat.text.as_deref();
+    if line.depth > 0 || (idle && settings.text_beside()) {
+        words = words.map(|words| words.strip_prefix(LAST).unwrap_or(words));
+    }
+    if idle {
+        return words
+            .map(|words| text::job(words, theme::regular(SMALL), tokens.text_secondary, None));
+    }
+    line_two(line, words, settings, tokens)
 }
 
 /// How far from a row's left end the mark of a chat at this depth stands.
@@ -317,7 +322,7 @@ pub fn chat(
     let name_x = quick.map_or(x, |rect| x + rect.width() + GAP);
     parts(&painter, row, name_x, line, look);
     if has_two(line, settings) {
-        if let Some(job) = line_two(line, settings, tokens) {
+        if let Some(job) = line_two(line, line.chat.text.as_deref(), settings, tokens) {
             let replies = line.inbox.as_ref().filter(|inbox| inbox.open.is_some());
             let taken = replies.map_or(0.0, |inbox| more(&painter, row, inbox, tokens));
             let room = row.right() - PAD_RIGHT - taken - x;
@@ -355,21 +360,15 @@ pub fn more_rect(row: Rect) -> Rect {
     )
 }
 
-/// The arrow of the replies of a row of the Inbox, with the number of new
-/// ones before it when there are several. Returns the room they take.
+/// The arrow of the replies of a row of the Inbox. Returns the room it
+/// takes.
 fn more(painter: &Painter, row: Rect, inbox: &InboxRow, tokens: &Tokens) -> f32 {
     let right = row.right() - PAD_RIGHT;
     let middle = row.top() + LINE_TWO_MIDDLE;
     let at = pos2(right - CHEVRON, middle - CHEVRON / 2.0);
     let folded = inbox.open != Some(true);
     chevron(painter, at, folded, tokens.text_secondary);
-    let mut taken = CHEVRON;
-    if inbox.new > 1 {
-        let badge = Badge::lay(painter, &inbox.new.to_string(), tokens);
-        taken += GAP + badge.width;
-        badge.paint(painter, pos2(right - taken, middle), tokens.accent);
-    }
-    taken + PART_GAP
+    CHEVRON + PART_GAP
 }
 
 /// The name and its parts after the mark, and the time at the right edge.
@@ -390,6 +389,15 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         let after = beside(&time);
         put(painter, after + PART_GAP, middle, time);
         right = after;
+    }
+    let new = line.inbox.as_ref().map_or(0, |inbox| inbox.new);
+    if new > 1 {
+        let badge = Badge::lay(painter, &new.to_string(), tokens);
+        let at = right - badge.width;
+        if at >= left + LEAST_NAME {
+            badge.paint(painter, pos2(at, middle), tokens.accent);
+            right = at - PART_GAP;
+        }
     }
     if let Some(looks) = line.subs.eye {
         let rect = eye_rect(row, settings);
@@ -659,12 +667,7 @@ pub fn group(
         tokens.text_secondary,
     );
     let mut right = rect.right() - GROUP_PAD;
-    let no_projects = projects::rows::is_empty(line);
-    let count = if no_projects {
-        String::new()
-    } else if line.key == projects::GROUP_ID && line.folded {
-        projects::projects_label(line.chats)
-    } else if line.folded {
+    let count = if line.folded {
         chats_label(line.chats)
     } else {
         line.chats.to_string()
@@ -672,7 +675,7 @@ pub fn group(
     let count = galley(painter, &count, SMALL, tokens.text_secondary);
     right -= count.size().x;
     put(painter, right, middle, count);
-    if line.folded && !no_projects && look.settings.mark != MarkStyle::Off {
+    if line.folded && look.settings.mark != MarkStyle::Off {
         right -= PART_GAP + marks::SIZE;
         marks::shape(
             painter,
@@ -719,10 +722,7 @@ pub fn group(
         tokens,
     );
     let name = cut(painter, job, right - PART_GAP - name_left);
-    let wide = put(painter, name_left, middle, name);
-    if no_projects {
-        projects::draw::beta(painter, (name_left + wide + PART_GAP, middle), tokens);
-    }
+    put(painter, name_left, middle, name);
     room
 }
 

@@ -107,6 +107,7 @@ fn the_threads_are_counted_in_words() {
             name: String::new(),
             doing: Doing::Idle,
             as_of: 0,
+            newest: None,
             threads: doing.iter().map(thread).collect(),
             link: String::new(),
         }

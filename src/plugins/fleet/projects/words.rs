@@ -85,8 +85,3 @@ pub fn threads(space: &Space) -> String {
     }
     parts.join(", ")
 }
-
-/// "2 projects", the header's count while the group is folded.
-pub fn projects(count: usize) -> String {
-    counted(count as u64, "project")
-}

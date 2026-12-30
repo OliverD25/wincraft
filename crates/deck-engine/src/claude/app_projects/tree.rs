@@ -60,10 +60,20 @@ pub(super) fn project(id: &str, value: Value<'_, '_>) -> Result<Project, Problem
         name,
         doing,
         as_of: written,
+        newest: newest(tree),
         threads: threads(tree, rows.take(ROW_LIMIT), &link),
         link,
     });
     Ok(project)
+}
+
+/// The newest message of the main chat and of all threads, also of those
+/// that rest.
+fn newest(tree: Value<'_, '_>) -> Option<u64> {
+    let rows = |name: &str| list(tree.get(name).and_then(|part| part.get("rows")));
+    let threads = rows("threadList").filter_map(|row| time(row, "last_reply_at"));
+    let messages = rows("chat").filter_map(|row| time(row, "created_at"));
+    threads.chain(messages).max()
 }
 
 fn list<'a, 'd>(value: Option<Value<'a, 'd>>) -> impl Iterator<Item = Value<'a, 'd>> {

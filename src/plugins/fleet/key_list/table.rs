@@ -16,6 +16,7 @@ pub enum Place {
     Answer,
     TasksTab,
     InboxTab,
+    ProjectsTab,
     ServersTab,
     StatsTab,
     StatsPage,
@@ -30,7 +31,7 @@ pub enum Place {
 
 impl Place {
     /// In the order of the box.
-    pub const ALL: [Place; 16] = [
+    pub const ALL: [Place; 17] = [
         Place::Everywhere,
         Place::OpenTabs,
         Place::List,
@@ -44,6 +45,7 @@ impl Place {
         Place::RoadmapPage,
         Place::TasksTab,
         Place::InboxTab,
+        Place::ProjectsTab,
         Place::ServersTab,
         Place::StatsTab,
         Place::Outside,
@@ -59,6 +61,7 @@ impl Place {
             Place::Answer => "A question on the card or in the Inbox",
             Place::TasksTab => "The tab Tasks",
             Place::InboxTab => "The tab Inbox",
+            Place::ProjectsTab => "The tab Projects",
             Place::ServersTab => "The tab Servers",
             Place::StatsTab => "The tab Stats",
             Place::StatsPage => "The page Stats",
@@ -229,6 +232,12 @@ pub const TABLE: &[Entry] = table! {
         ["Delete"] "Take the chat out of Handled and older replies";
         ["Enter"] "Go to the right part, or fold the part";
         ["Ctrl+Enter"] "Open the chat; its replies are seen then";
+    ProjectsTab:
+        ["\u{2191}", "\u{2193}"] "The project or the thread above or below";
+        ["Home", "End"] "The first or the last one";
+        ["Enter"] "Open it in the Claude app";
+        ["Ctrl+C"] "Copy its name";
+        ["Esc"] "Give the keyboard back to the window before";
     ServersTab:
         ["\u{2191}", "\u{2193}"] "The line above or below";
         ["Home", "End"] "The first or the last line";

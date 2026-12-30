@@ -12,7 +12,6 @@ use super::super::menu::{Choice, Context, Item};
 use super::super::menu_keys;
 use super::super::note;
 use super::super::open_app;
-use super::super::projects;
 use super::super::quick_number;
 use super::super::window::{DeckUi, Pick};
 use super::start_rename;
@@ -106,7 +105,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
             let new = edit::new_group(saved, Some(&id), None);
             start_rename(state, &new, edit::NEW_GROUP_NAME);
         }
-        Choice::Step(up) => projects::step_group(state, &id, up),
+        Choice::Step(up) => edit::step_group(saved, &id, up),
         Choice::Ungroup => edit::ungroup(saved, &id),
     }
 }

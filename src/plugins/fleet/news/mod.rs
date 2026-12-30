@@ -20,7 +20,8 @@ use crate::core::{config, renamed};
 
 use super::window::DeckUi;
 
-/// The window's tabs. Servers shows only while a server is listed.
+/// The window's tabs. Projects shows only while its setting is on, and
+/// Servers only while a server is listed.
 /// Stats is always last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
@@ -30,6 +31,8 @@ pub enum Tab {
     Inbox,
     /// The tasks on the user in the projects' task lists (`tasks`).
     Tasks,
+    /// The Claude app's projects (`projects::tab`).
+    Projects,
     Servers,
     Stats,
 }
@@ -118,7 +121,7 @@ impl NewsUi {
     }
 }
 
-/// Builds the News items again from what was read last, and marks the
+/// Builds the replies again from what was read last, and marks the
 /// chats that have an unseen reply. Called with each build of the chats.
 pub fn refresh(state: &mut DeckUi, known: &[AgentChat], engine: &Engine, now: u64) {
     if state.news.marks.is_none() {

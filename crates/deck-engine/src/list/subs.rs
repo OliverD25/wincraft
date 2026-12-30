@@ -11,7 +11,8 @@ use std::collections::{HashMap, HashSet};
 use super::chat::{Archived, Chat};
 use super::mark::Mark;
 use super::model::{ChatLine, View};
-use super::outside::{climb, is_sub, newest};
+use super::order::{sort_subs, Times};
+use super::outside::{climb, is_sub};
 use super::store::Saved;
 use super::tree::Tree;
 
@@ -117,10 +118,10 @@ pub struct Block {
     pub main: String,
     /// The main chat's name; empty for one nobody knows.
     pub name: String,
-    /// Those in Fleet, and those the user chose something for, in the order
-    /// they were made.
+    /// Those in Fleet, and those the user chose something for, the newest
+    /// message first.
     pub rows: Vec<String>,
-    /// The others, the newest activity first.
+    /// The others, in the same order.
     pub more: Vec<String>,
 }
 
@@ -140,6 +141,7 @@ pub(super) fn blocks(
     stand_ins: &HashSet<String>,
     (view, saved): (&View, &Saved),
     archived: &Archived,
+    times: &Times,
 ) -> Blocks {
     let chats = tree.chats;
     let chat_at = |id: &str| tree.by_id.get(id).map(|at| &chats[*at]);
@@ -193,10 +195,8 @@ pub(super) fn blocks(
         part.push(id.to_string());
     }
     for block in blocks.values_mut() {
-        block.more.sort_by_cached_key(|id| {
-            let at = chat_at(id).map_or(0, newest);
-            (std::cmp::Reverse(at), id.clone())
-        });
+        sort_subs(&mut block.rows, times);
+        sort_subs(&mut block.more, times);
     }
     blocks
 }

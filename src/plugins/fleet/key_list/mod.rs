@@ -183,6 +183,7 @@ fn here(state: &DeckUi) -> Vec<Place> {
         Tab::Inbox => here.extend([Place::InboxTab, Place::List]),
         Tab::Tasks if walk::over(state) => here.push(Place::Task),
         Tab::Tasks => here.push(Place::TasksTab),
+        Tab::Projects => here.push(Place::ProjectsTab),
         Tab::Servers => here.push(Place::ServersTab),
         Tab::Stats => here.push(Place::StatsTab),
     }

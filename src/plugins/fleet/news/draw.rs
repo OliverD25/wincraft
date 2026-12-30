@@ -15,6 +15,7 @@ use super::super::inbox;
 use super::super::list;
 use super::super::model::Line as ChatLine;
 use super::super::page::walk;
+use super::super::projects;
 use super::super::rows::Look;
 use super::super::scale::{self, Tips};
 use super::super::servers;
@@ -87,7 +88,12 @@ pub(in crate::plugins::fleet) fn body(
         below = super::super::by_agent::line(ui, below, &mut state.agents, look.tokens);
     }
     let mut list_ui = ui.new_child(egui::UiBuilder::new().max_rect(below));
-    if state.news.tab == Tab::Servers && !state.servers.is_on() {
+    let gone = match state.news.tab {
+        Tab::Servers => !state.servers.is_on(),
+        Tab::Projects => !state.projects.on,
+        _ => false,
+    };
+    if gone {
         state.news.tab = Tab::Chats;
     }
     // The picked chat's page shows the same numbers as the mark.
@@ -98,6 +104,7 @@ pub(in crate::plugins::fleet) fn body(
         Tab::Inbox => inbox::draw::show(&mut list_ui, look, state, to_host),
         Tab::Tasks if walk::over(state) => walk::show(&mut list_ui, below, look, state, to_host),
         Tab::Tasks => super::super::tasks::show(&mut list_ui, look, state, to_host),
+        Tab::Projects => projects::tab::show(&mut list_ui, look, state, to_host),
         Tab::Servers => servers::tab::draw::show(&mut list_ui, look, state),
         Tab::Chats if state.find.active() && lines.is_empty() => {
             find::no_match(&mut list_ui, &state.find.text, look.tokens);
@@ -202,6 +209,7 @@ fn name_of(tab: Tab) -> &'static str {
         Tab::Chats => view::CHATS,
         Tab::Inbox => inbox::TAB,
         Tab::Tasks => super::super::tasks::TAB,
+        Tab::Projects => projects::TAB,
         Tab::Servers => servers::tab::view::TAB,
         Tab::Stats => stats::view::TAB,
     }
@@ -217,7 +225,7 @@ fn font_of(on: bool, size: f32) -> egui::FontId {
 
 /// The tabs, laid out: "Chats", "Inbox" with the count of chats that need the
 /// user, "Tasks" with the count of ready tasks in the projects' task lists,
-/// "Servers" with its red count of problems while a server is listed, and
+/// "Projects" while its setting is on, "Servers" with its red count of problems while a server is listed, and
 /// "Stats".
 pub(in crate::plugins::fleet) struct Strip {
     tabs: Vec<TabWords>,
@@ -246,7 +254,7 @@ impl Strip {
         };
         let lay = |tab: Tab, less: Less, size: f32| {
             let (number, colour) = match tab {
-                Tab::Chats | Tab::Stats => (0, tokens.accent),
+                Tab::Chats | Tab::Projects | Tab::Stats => (0, tokens.accent),
                 Tab::Inbox => (inbox::count(state), inbox::colour(state, tokens)),
                 Tab::Tasks => (state.tasks.ready(), tokens.accent),
                 Tab::Servers => (problems.len(), tokens.danger),
@@ -271,7 +279,7 @@ impl Strip {
             }
         };
         let all = |less, size| -> Vec<TabWords> {
-            let tabs = super::keys::tabs(state.servers.is_on());
+            let tabs = super::keys::tabs(state);
             tabs.iter().map(|&tab| lay(tab, less, size)).collect()
         };
         let fit = |tabs: &[TabWords]| {
@@ -299,15 +307,15 @@ impl Strip {
 
     /// The most the tabs take, whichever is on, with `pad` at both sides of
     /// their words and a number of two digits on each that can have one.
-    pub fn widest(painter: &Painter, servers: bool, pad: f32, tokens: &Tokens) -> f32 {
+    pub fn widest(painter: &Painter, state: &DeckUi, pad: f32, tokens: &Tokens) -> f32 {
         let count = PART_GAP + Badge::lay(painter, "99", tokens).width;
-        let tabs = super::keys::tabs(servers).iter();
-        tabs.map(|&tab| {
+        let tabs = super::keys::tabs(state).into_iter();
+        tabs.map(|tab| {
             let wide = |on: bool| {
                 let words = galley(painter, name_of(tab), font_of(on, 1.0), tokens.text_primary);
                 words.size().x
             };
-            let count = if matches!(tab, Tab::Chats | Tab::Stats) {
+            let count = if matches!(tab, Tab::Chats | Tab::Projects | Tab::Stats) {
                 0.0
             } else {
                 count
@@ -330,7 +338,7 @@ impl Strip {
         let mut x = left;
         let digits = state.tab_keys.on(Row::Top);
         for one in self.tabs {
-            let number = super::keys::digit_of(one.tab, state.servers.is_on());
+            let number = super::keys::digit_of(one.tab, state);
             let (tab, width) = (one.tab, one.width(pad));
             let on = state.news.tab == tab;
             let rect = Rect::from_min_size(pos2(x, strip.bottom() - high), vec2(width, high));

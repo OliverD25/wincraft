@@ -9,7 +9,7 @@ const PINS: &str = "home2/-home-x/1";
 
 /// A list as an older version saved it: an automatic folder group left
 /// alone, one of each kind the user changed, "New", a group made by hand,
-/// and the place of the spaces.
+/// and the place the spaces had.
 const OLD: &str = r#"{
   "version": 1,
   "groups": [
@@ -55,12 +55,11 @@ fn only_the_groups_the_user_did_not_touch_go() {
             "g2 My beta: b1 favb",
             "g3 Gamma: c1",
             "g4 Delta: d1 gone",
-            "spaces Projects: ",
             "g5 By hand: h1 coldh",
             "g6 Empty: "
         ]
     );
-    assert!(saved.groups[4].folded && saved.groups[1].colour == Some(Colour::Red));
+    assert!(saved.groups[3].folded && saved.groups[1].colour == Some(Colour::Red));
     assert!(!wanted(&saved), "once");
     let after = saved.clone();
     apply(&mut saved);
@@ -90,7 +89,7 @@ fn every_chat_is_still_listed_once() {
     chats[11] = cold("coldh", None, 9);
     let mut saved = old();
     apply(&mut saved);
-    saved.groups[4].folded = false;
+    saved.groups[3].folded = false;
     saved.favorites_folded = false;
     let view = View {
         saved,

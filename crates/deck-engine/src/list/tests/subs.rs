@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::*;
 use crate::chats::ChatRecord;
 use crate::list::keep;
+use crate::list::order::{times, Times};
 use crate::list::outside::Attic;
 use crate::list::subs::{
     automatic, block_of, choice, choose, rows, short_name, under, wants_line, Block, Choice, Eye,
@@ -76,13 +77,35 @@ fn the_listed_ones_stand_as_thin_lines_under_their_main_chat() {
     assert_eq!(
         got,
         ["G All chats 1", "C shop 0", "C feed 1", "C icons 1"],
-        "in the order they were made, also one of a sub-session"
+        "one of a sub-session too, and no message is newer than another"
     );
     let all = lines(&family(), &Archived::new(), &View::default(), NOW);
     assert_eq!(chat_line(&all, "shop").subs.count, 4);
     let feed = chat_line(&all, "feed");
     assert_eq!(feed.subs.short.as_deref(), Some("Feed"), "Chat feed");
     assert_eq!((feed.subs.count, feed.subs.eye), (0, None));
+}
+
+#[test]
+fn a_new_message_puts_a_sub_session_on_top_once_the_rows_may_move() {
+    let mut saved = Saved::default();
+    let order = |saved: &Saved, times: &Arc<Times>| {
+        let view = View {
+            times: Some(Arc::clone(times)),
+            ..of(saved.clone())
+        };
+        let thin = shown(&family(), &view)[2..].to_vec();
+        (thin, block(&family(), &view, "shop").rows)
+    };
+    let before = Arc::new(times(&family(), &saved));
+    let (thin, rows) = order(&saved, &before);
+    assert_eq!(thin, ["C feed 1", "C icons 1"]);
+    assert_eq!(rows, ["design", "feed", "texts", "icons"]);
+    saved.messages.insert("icons".into(), NOW);
+    assert_eq!(order(&saved, &before), (thin, rows), "they rest");
+    let (thin, rows) = order(&saved, &Arc::new(times(&family(), &saved)));
+    assert_eq!(thin, ["C icons 1", "C feed 1"]);
+    assert_eq!(rows, ["icons", "design", "feed", "texts"], "both alike");
 }
 
 #[test]

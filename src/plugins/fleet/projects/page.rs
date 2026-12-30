@@ -119,7 +119,6 @@ fn doing(line: &SpaceLine) -> Doing {
     match line {
         SpaceLine::Space(space) => space.doing,
         SpaceLine::Thread(line) => line.thread.doing,
-        SpaceLine::Says(_) => Doing::Idle,
     }
 }
 
@@ -157,7 +156,6 @@ fn facts(ui: &mut Ui, line: &SpaceLine, look: &Look, focused: bool) -> bool {
                 line.as_of,
                 words::OPEN_THREAD,
             ),
-            SpaceLine::Says(_) => return false,
         };
         if matches!(line, SpaceLine::Thread(_)) && doing == Doing::Asks {
             let (size, high) = BIG;

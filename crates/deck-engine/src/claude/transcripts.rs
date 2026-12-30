@@ -106,7 +106,7 @@ pub struct Transcripts {
     wanted_by_deck: Mutex<Vec<String>>,
     /// The last turns of Fleet's chats.
     turns: Mutex<HashMap<String, Turn>>,
-    /// The finished replies of Fleet's chats, for its News tab.
+    /// The finished replies of Fleet's chats, for its tab Inbox.
     replies: Mutex<HashMap<String, Arc<Vec<Reply>>>>,
     /// The ssh calls of Fleet's chats.
     launches: Mutex<HashMap<String, Arc<Vec<Launch>>>>,

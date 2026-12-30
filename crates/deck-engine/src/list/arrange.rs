@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::model::Chat;
 use super::outside::is_sub;
+use super::spaces::GROUP_ID as SPACES;
 use super::store::{Saved, KEEP_GONE_MS, VERSION};
 use super::subs::{self, Choice};
 use super::tree::{families, Family, Tree};
@@ -30,6 +31,7 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64) -> Saved {
         .collect();
     let mut out = saved.clone();
     out.version = out.version.max(VERSION);
+    out.groups.retain(|group| group.id != SPACES);
     let live: HashSet<&str> = chats
         .iter()
         .map(|chat| chat.id.key())

@@ -1,8 +1,8 @@
 //! The keyboard on the tabs (design sections 13 and 14). In a window without
-//! the right part Ctrl+Tab and Ctrl+Shift+Tab go round Chats, Inbox, Tasks,
-//! Servers (while a server is listed) and Stats on any tab; with it they go
-//! round the open chats (`chat_tabs`). The Inbox has the keys of the Chats
-//! tab and a few of its own (`inbox::keys`); on Stats, Left and Right pick
+//! the right part Ctrl+Tab and Ctrl+Shift+Tab go round the tabs that show;
+//! with it they go round the open chats (`chat_tabs`). The Inbox has the
+//! keys of the Chats tab and a few of its own (`inbox::keys`), Projects has
+//! those of the Chats tab; on Stats, Left and Right pick
 //! Today or 7 days; the Servers tab's own keys are in `servers::tab`.
 
 use egui::{Key, Ui};
@@ -14,6 +14,7 @@ use super::super::inbox;
 use super::super::keys::{self, Asked};
 use super::super::model::Line as ChatLine;
 use super::super::page::walk;
+use super::super::projects;
 use super::super::window::DeckUi;
 use super::Tab;
 
@@ -40,8 +41,8 @@ pub(in crate::plugins::fleet) fn keys(
     }
     let right_part = state.page.shown && !mini;
     if let Some(back) = switch_pressed(ui).filter(|_| !busy && !right_part) {
-        let tabs = tabs(state.servers.is_on());
-        state.news.tab = keys::step_round(tabs, state.news.tab, back).unwrap_or_default();
+        let tabs = tabs(state);
+        state.news.tab = keys::step_round(&tabs, state.news.tab, back).unwrap_or_default();
         state.keyboard = true;
         return Asked::default();
     }
@@ -70,6 +71,10 @@ pub(in crate::plugins::fleet) fn keys(
             Asked::default()
         }
         Tab::Tasks => crate::plugins::fleet::tasks::keys(ui, state, to_host, busy),
+        Tab::Projects => {
+            let lines = projects::tab::lines(state);
+            keys::keys(ui, &lines, state, to_host, menu_was_open, mini)
+        }
         Tab::Servers => crate::plugins::fleet::servers::tab::keys::keys(ui, state, busy),
         Tab::Stats => {
             if !busy {
@@ -80,24 +85,31 @@ pub(in crate::plugins::fleet) fn keys(
     }
 }
 
-/// The tabs in their order: Servers only while a server is listed.
-pub fn tabs(servers_on: bool) -> &'static [Tab] {
-    if servers_on {
-        &[Tab::Chats, Tab::Inbox, Tab::Tasks, Tab::Servers, Tab::Stats]
-    } else {
-        &[Tab::Chats, Tab::Inbox, Tab::Tasks, Tab::Stats]
-    }
+/// The tabs in their order: Projects only while its setting is on, Servers
+/// only while a server is listed.
+pub fn tabs(state: &DeckUi) -> Vec<Tab> {
+    let all = [
+        (Tab::Chats, true),
+        (Tab::Inbox, true),
+        (Tab::Tasks, true),
+        (Tab::Projects, state.projects.on),
+        (Tab::Servers, state.servers.is_on()),
+        (Tab::Stats, true),
+    ];
+    let shown = all.into_iter().filter(|(_, shows)| *shows);
+    shown.map(|(tab, _)| tab).collect()
 }
 
-/// The digit that opens a tab with Alt. 4 is kept free for Projects, so
-/// Servers and Stats keep theirs.
-pub fn digit_of(tab: Tab, servers_on: bool) -> usize {
+/// The digit that opens a tab with Alt. Servers and Stats keep theirs with
+/// and without Projects.
+pub fn digit_of(tab: Tab, state: &DeckUi) -> usize {
     match tab {
         Tab::Chats => 1,
         Tab::Inbox => 2,
         Tab::Tasks => 3,
+        Tab::Projects => 4,
         Tab::Servers => 5,
-        Tab::Stats if servers_on => 6,
+        Tab::Stats if state.servers.is_on() => 6,
         Tab::Stats => 5,
     }
 }

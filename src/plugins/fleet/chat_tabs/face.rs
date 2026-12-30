@@ -52,7 +52,6 @@ pub fn of(state: &DeckUi, tab: &Tab) -> Option<Face> {
             let (doing, project) = match &line {
                 SpaceLine::Space(space) => (space.doing, projects::NAME.to_string()),
                 SpaceLine::Thread(line) => (line.thread.doing, line.space.clone()),
-                SpaceLine::Says(_) => return None,
             };
             Some(Face {
                 name: line.name().to_string(),

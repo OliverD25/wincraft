@@ -20,8 +20,9 @@ settings.*
 ## What it shows
 
 - **Chats**: every chat with a mark that says working, done and not seen yet,
-  waiting for a background job, idle, stopped or failed. You put the chats into
-  groups and order them yourself; rows do not move on their own.
+  waiting for a background job, idle, stopped or failed. The newest message is
+  on top. You can put chats into groups of your own, and a sub-session shows
+  while it works, asks or has a new reply.
 - **Who needs you**: after **Connect to Claude Code**, a chat that asks you
   something or needs your approval says so, and a card above the taskbar shows
   the question. You can answer it there.
@@ -31,6 +32,8 @@ settings.*
 - **Inbox**: the chats that ask you, then the new replies, each chat once.
   You read a reply there without opening the chat.
 - **Tasks**: the open tasks in the `docs/my-tasks.md` files of your projects.
+- **Projects**: the projects of the Claude app with their active threads (beta).
+  It is off until you turn it on.
 - **Stats**: how many tokens each chat used, today and in 7 days.
 - **The picked chat**: a wide window shows one chat at the right: its question,
   its plan, your tasks, its context, and an estimate of what it cost.

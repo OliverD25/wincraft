@@ -39,11 +39,11 @@ pub fn had_groups(saved: &Saved) -> bool {
 pub fn apply(saved: &mut Saved) {
     saved
         .groups
-        .retain(|group| group.id == SPACES || is_own(group));
+        .retain(|group| group.id != SPACES && is_own(group));
     if let Some(at) = saved.groups.iter().position(|group| group.id == NEW_ID) {
         saved.groups[at].id = next_id(saved);
     }
-    for group in saved.groups.iter_mut().filter(|group| group.id != SPACES) {
+    for group in &mut saved.groups {
         group.keep = true;
     }
     saved.one_list = true;

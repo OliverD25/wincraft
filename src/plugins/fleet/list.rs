@@ -101,7 +101,6 @@ pub(super) fn rows_of(
         .saved
         .groups
         .iter()
-        .filter(|group| group.id != projects::GROUP_ID)
         .map(|group| (group.id.clone(), group.name.clone()))
         .chain([(ALL_ID.to_string(), ALL_NAME.to_string())])
         .collect();
@@ -159,7 +158,7 @@ pub(super) fn rows_of(
         let pick = match line {
             Line::Group(g) => Some(Pick::Group(g.key.clone())),
             Line::Chat(c) => Some(Pick::Chat(c.chat.id.to_string())),
-            Line::Space(space) => projects::pick_of(space),
+            Line::Space(space) => Some(projects::pick_of(space)),
             Line::Sub(_) => family::pick_of(line),
             _ => None,
         };
@@ -230,7 +229,7 @@ pub(super) fn rows_of(
                     can_open: true,
                     colour: &|colour| rows::colour_of(colour, look.tokens),
                 };
-                if let Some((response, pick)) = response.zip(pick) {
+                if let Some(pick) = pick {
                     let choice = popup(&response, state, &pick, &projects::ITEMS, &menu);
                     choice
                         .iter()
@@ -372,10 +371,13 @@ fn group_line(
         edit::fold_group(&mut state.saved, &line.key);
         state.selected = Some(pick.clone());
     }
+    // The projects a search found: nothing to fold, name or move.
+    if line.key == projects::GROUP_ID {
+        return;
+    }
     // Favorites and "All chats" keep their names and their places.
     let fixed = [favorites::GROUP_ID, ALL_ID].contains(&line.key.as_str());
-    let own_name = !fixed && line.key != projects::GROUP_ID;
-    if response.double_clicked() && own_name {
+    if response.double_clicked() && !fixed {
         start_rename(state, &line.key, &line.name);
     }
     if response.drag_started_by(egui::PointerButton::Primary) && !fixed {
@@ -383,8 +385,6 @@ fn group_line(
     }
     let items = if fixed {
         menu::favorites_items(line.folded)
-    } else if line.key == projects::GROUP_ID {
-        projects::group_items(line.folded)
     } else {
         menu::group_items(line.folded, line.icon.is_some())
     };
@@ -503,7 +503,9 @@ fn chat_line(
     // keyboard is has the frame, the note box and the menu of a key.
     let has_keys = line.subs.eye.is_some() == subs::has_keys(state);
     let selected = has_keys && state.selected.as_ref() == Some(&pick);
-    let marked = draw.marked == Some(line.chat.id.key());
+    // Picked at the right: here it, or its main chat, has the quiet mark.
+    let at_right = !has_keys && line.subs.eye.is_none() && state.selected.as_ref() == Some(&pick);
+    let marked = at_right || draw.marked == Some(line.chat.id.key());
     let mut row_painter = draw.painter.clone();
     if state.drag.as_ref() == Some(&pick) {
         row_painter.multiply_opacity(0.4);

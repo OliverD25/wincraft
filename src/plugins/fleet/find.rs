@@ -18,6 +18,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use deck_engine::spaces::Spaces;
 use egui::{Key, Ui};
 
 use super::keys::Asked;
@@ -168,10 +169,10 @@ pub(super) fn lines(state: &mut DeckUi, settings: &Settings, now: u64) -> Arc<Ve
         };
         let filtered = filter_where(&all, &wanted, &state.saved);
         let (mut lines, mut counts) = (filtered.lines, (filtered.matched, filtered.total));
-        if let Some(found) = projects::shown(state, settings) {
-            let (matched, total) =
-                projects::rows::add(&mut lines, &state.saved, &found, Some(&needle));
-            counts = (counts.0 + matched, counts.1 + total);
+        let projects = projects::shown(state, settings);
+        if let Some(Spaces::Found(spaces)) = projects.as_deref() {
+            let matched = projects::rows::found(&mut lines, spaces, &needle);
+            counts = (counts.0 + matched, counts.1 + spaces.len());
         }
         let lines = Arc::new(lines);
         if text_changed {
@@ -203,7 +204,7 @@ pub fn matches(lines: &[Line]) -> Vec<Pick> {
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => {
                 Some(Pick::Chat(chat.chat.id.to_string()))
             }
-            Line::Space(space) => projects::pick_of(space),
+            Line::Space(space) => Some(projects::pick_of(space)),
             line => super::family::pick_of(line),
         })
         .collect()

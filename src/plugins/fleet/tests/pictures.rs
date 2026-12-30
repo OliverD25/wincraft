@@ -521,7 +521,7 @@ pub(super) fn paint(file: &Path, scale: f32, mut deck: Deck) {
     deck.screen.canvas.as_ref().expect("a canvas").save(file);
 }
 
-/// The Claude app's projects in the list, to look at next to section 30 of
+/// The Claude app's projects on their tab, to look at next to section 30 of
 /// `design/claude-design/Fleet.dc.html`.
 #[test]
 #[ignore]
@@ -535,6 +535,7 @@ fn projects_pictures() {
             deck.settings.projects = true;
             let found = found.unwrap_or_else(|| demo::spaces(deck.now));
             deck.state.projects.found = Some(Arc::new(found));
+            deck.state.news.tab = Tab::Projects;
             deck.state.selected = picked;
             deck.state.scroll_to_selected = true;
             // The rows alone are for a close look.
@@ -544,15 +545,13 @@ fn projects_pictures() {
             paint(&file, scale, deck);
         });
     };
-    let (window, list) = ([1463.0, 1598.0], [360.0, 860.0]);
+    let (window, list) = ([1463.0, 900.0], [400.0, 400.0]);
     let thread = Some(pick("garden/photo"));
     picture("thread", dark, window, None, thread);
-    picture("project", light, window, None, Some(pick("garden")));
     picture("rows", light, list, None, None);
+    picture("narrow", dark, [330.0, 400.0], None, None);
     let broken = Spaces::Unreadable("a test".into());
     picture("unreadable", dark, list, Some(broken), None);
-    let empty = Spaces::Found(Vec::new());
-    picture("empty", light, list, Some(empty), None);
     as_app(&crate::FLEET, || projects_switch(dark));
 }
 

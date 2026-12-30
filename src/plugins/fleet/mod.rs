@@ -273,7 +273,7 @@ pub struct Settings {
     pub tasks_order: tasks::order::Order,
     /// The favorite chats in their order.
     pub favorites: Vec<String>,
-    /// The Claude app's projects show in the list.
+    /// The Claude app's projects have a tab.
     pub projects: bool,
 }
 

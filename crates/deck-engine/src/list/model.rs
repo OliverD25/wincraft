@@ -208,7 +208,7 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
         .map(|family| family.missing.clone())
         .collect();
     let outside = Outside::new(&tree, &stand_ins, (view, &saved), archived, now);
-    let blocks = subs::blocks(&tree, &stand_ins, (view, &saved), archived);
+    let blocks = subs::blocks(&tree, &stand_ins, (view, &saved), archived, &times);
     order::sort(&mut families, &tree, &times);
     let order: Vec<String> = families.iter().map(|f| family_key(&tree, f)).collect();
     let mut by_key: HashMap<String, Family> = order.iter().cloned().zip(families).collect();

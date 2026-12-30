@@ -2,9 +2,9 @@
 //! are on screen. No drawing here, so every rule is tested. A chat lands in
 //! a group, not at a place in it: the newest message decides that. The
 //! Favorites group is apart: a favorite lands only among the favorites
-//! (`favorite_spot`), and nothing else lands in it or above it. A chat never
-//! lands in the group of the Claude app's projects either, but that group
-//! itself moves among the others. "All chats" stays at the end.
+//! (`favorite_spot`), and nothing else lands in it or above it. Nothing
+//! lands among the projects a search found either. "All chats" stays at the
+//! end.
 
 use super::edit::GroupSpot;
 use super::favorites::GROUP_ID as FAVORITES;
@@ -89,7 +89,7 @@ fn spans(lines: &[Placed]) -> Vec<GroupSpan> {
 /// The groups on screen that can be moved.
 fn own_spans(lines: &[Placed]) -> Vec<GroupSpan> {
     let mut groups = spans(lines);
-    groups.retain(|group| group.id != FAVORITES && group.id != ALL_ID);
+    groups.retain(|group| ![FAVORITES, ALL_ID, PROJECTS].contains(&group.id.as_str()));
     groups
 }
 

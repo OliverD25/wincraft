@@ -190,7 +190,10 @@ fn perform(ui: &Ui, act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Act::Pick(slot) => {
             go(state, slot);
             // Enter opens the chat then, as after a click in the list.
-            let to_list = matches!(state.news.tab, TopTab::Chats | TopTab::Inbox);
+            let to_list = matches!(
+                state.news.tab,
+                TopTab::Chats | TopTab::Inbox | TopTab::Projects
+            );
             page::keys::go(ui, state, !to_list);
         }
         Act::Close(slot) => close(state, &[slot], slot),

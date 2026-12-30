@@ -25,6 +25,7 @@ pub fn spaces(now: u64) -> Spaces {
             name: "Garden shop website".to_string(),
             doing: Doing::Works,
             as_of: ago(8),
+            newest: Some(ago(9)),
             threads: vec![
                 thread("photo", "Choose the photo style", Doing::Asks, ago(21)),
                 thread("plants", "Write the plant pages", Doing::Works, ago(9)),
@@ -36,6 +37,7 @@ pub fn spaces(now: u64) -> Spaces {
             name: "Bakery newsletter".to_string(),
             doing: Doing::Idle,
             as_of: ago(26),
+            newest: Some(ago(95)),
             threads: Vec::new(),
             link: "claude://code/project/bakery".to_string(),
         },

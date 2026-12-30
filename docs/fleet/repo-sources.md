@@ -8,7 +8,8 @@ change the text in the same commit. "Deck readme" is
 
 | Claim | Source |
 |---|---|
-| the status marks, and that rows do not move | deck readme, "Status marks" and the list at the top |
+| the status marks, the newest message on top, the groups and when a sub-session shows | deck readme, "Status marks", the list at the top and "Sub-sessions" |
+| Projects, a beta that is off at first | deck readme, "Claude Projects (beta)"; src/plugins/fleet/projects/tab.rs |
 | Inbox, Tasks, Stats, The picked chat, Servers, Mini mode | the deck readme's sections of these names |
 | servers are off until names are entered, and nothing on them is changed | deck readme, "Homelab servers" |
 | "needs approval" and "asks you" after **Connect to Claude Code**; what the button writes, the copy of the file, and that Disconnect takes it out | src/plugins/fleet/hook_link.rs; src/core/claude_hook/settings.rs and its tests |

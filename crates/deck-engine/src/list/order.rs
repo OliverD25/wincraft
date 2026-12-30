@@ -28,7 +28,8 @@ const KEEP_MS: u64 = super::store::KEEP_GONE_MS;
 /// The last turn of a chat quiet for longer than this may never be read.
 const READ_WITHIN_MS: u64 = super::model::DAY_MS;
 
-/// When the newest message of each family came, by the family's key.
+/// When the newest message of each family came, by the family's key, and
+/// that of each sub-session by its own id.
 pub type Times = HashMap<String, u64>;
 
 /// When the agent finished its last reply, as far as its files say. A turn
@@ -90,18 +91,29 @@ fn message_at(chat: &Chat, saved: &Saved) -> u64 {
 pub fn times(chats: &[Chat], saved: &Saved) -> Times {
     let hidden = hidden_chats(chats, &saved.hidden);
     let tree = Tree::new(chats, |_| true);
-    families(&tree)
-        .iter()
-        .map(|family| {
+    let mut times = Times::new();
+    for family in families(&tree) {
+        for at in family.members.iter().filter(|at| Some(**at) != family.top) {
+            let chat = &chats[*at];
+            times.insert(chat.id.to_string(), message_at(chat, saved));
+        }
+        let newest = {
             let counts = |at: &&usize| {
                 Some(**at) == family.top
                     || !hidden.contains(*at) && !saved.not_needed.contains(chats[**at].id.key())
             };
             let members = family.members.iter().filter(counts);
-            let newest = members.map(|at| message_at(&chats[*at], saved)).max();
-            (family_key(&tree, family), newest.unwrap_or(0))
-        })
-        .collect()
+            members.map(|at| message_at(&chats[*at], saved)).max()
+        };
+        times.insert(family_key(&tree, &family), newest.unwrap_or(0));
+    }
+    times
+}
+
+/// The sub-sessions of one chat, the newest message on top: the thin lines
+/// and the list at the right have this one order.
+pub(super) fn sort_subs(ids: &mut [String], times: &Times) {
+    ids.sort_by_cached_key(|id| Reverse(times.get(id).copied().unwrap_or(0)));
 }
 
 /// The newest message on top. Families of the same time stay as they were.

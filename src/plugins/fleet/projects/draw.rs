@@ -1,6 +1,5 @@
 //! How the projects look in the list (design section 30): a project's row
-//! with its box and the "beta" mark, a thread's row under it, and the row
-//! of words that stands in the place of all projects.
+//! with its box and the "beta" mark, and the thin line of a thread under it.
 
 use deck_engine::list::spaces::{mark, SpaceLine};
 use egui::text::LayoutJob;
@@ -19,7 +18,6 @@ use super::super::marks;
 use super::super::model::Mark;
 use super::super::parts::click_opens;
 use super::super::rows::{self, cut, put, Look};
-use super::super::scale::Tips;
 use super::super::sizes;
 use super::super::window::DeckUi;
 use super::super::MarkStyle;
@@ -91,11 +89,8 @@ pub fn row(
     line: &SpaceLine,
     look: &Look,
     state: &mut DeckUi,
-) -> Option<Response> {
-    let Some(pick) = super::pick_of(line) else {
-        says(ui, painter, rect, line.name(), look.tokens);
-        return None;
-    };
+) -> Response {
+    let pick = super::pick_of(line);
     let id = ui.id().with(("cd-project", line.key()));
     let response = ui.interact(rect, id, Sense::click());
     let selected = state.selected.as_ref() == Some(&pick);
@@ -108,7 +103,7 @@ pub fn row(
             super::open(line);
         }
     }
-    Some(response)
+    response
 }
 
 fn back(painter: &Painter, rect: Rect, (selected, hovered): (bool, bool), tokens: &Tokens) {
@@ -118,22 +113,6 @@ fn back(painter: &Painter, rect: Rect, (selected, hovered): (bool, bool), tokens
         painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
     } else if hovered {
         painter.rect_filled(rect, 0.0, tokens.hover_bg);
-    }
-}
-
-fn says(ui: &Ui, painter: &Painter, rect: Rect, words: &str, tokens: &Tokens) {
-    let middle = rect.center().y;
-    let left = rect.left() + LEFT;
-    let grey = tokens.text_secondary;
-    cube(painter, pos2(left, middle - CUBE / 2.0), CUBE, grey);
-    let left = left + CUBE + GAP;
-    let job = text::job(words, theme::regular(SIZE), grey, None);
-    let galley = cut(painter, job, rect.right() - RIGHT - left);
-    let elided = galley.elided;
-    put(painter, left, middle, galley);
-    if elided {
-        let id = ui.id().with("cd-projects-say");
-        ui.interact(rect, id, Sense::hover()).tip(words);
     }
 }
 
@@ -161,7 +140,6 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
             under: words::thread(line.thread.doing).to_string(),
             time: Some(time_label(line.thread.since, look.now)),
         },
-        SpaceLine::Says(_) => return,
     };
     let project = parts.time.is_none();
     let mut x = rect.left() + LEFT + if project { 0.0 } else { UNDER };
@@ -201,7 +179,8 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
     }
     // The round mark of a thread says "Idle" already.
     let says = project || !matches!(parts.mark, Mark::Idle(_));
-    if settings.text_beside() && says && right - after >= LEAST_NAME {
+    let beside = settings.text_beside() || (!project && settings.text);
+    if beside && says && right - after >= LEAST_NAME {
         let style = if project {
             MarkStyle::Shapes
         } else {
@@ -210,7 +189,7 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
         let under = cut(painter, under(&parts, style, tokens), right - after);
         put(painter, after, middle, under);
     }
-    if settings.two_lines() {
+    if project && settings.two_lines() {
         let under = under(&parts, settings.mark, tokens);
         let under = cut(painter, under, rect.right() - RIGHT - x);
         put(painter, x, rect.top() + TEXT_MIDDLE, under);

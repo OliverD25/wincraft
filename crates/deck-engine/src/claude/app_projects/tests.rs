@@ -161,6 +161,8 @@ fn threads_that_wait_come_first_and_dense_and_sparse_arrays_read_alike() {
         let space = found(app.reader().read()).remove(0);
         assert_eq!(space.id, GARDEN);
         assert_eq!(space.as_of, 1_800_000_000_000);
+        // 2026-01-09 10:00:00 UTC, of a quiet thread, which has no row.
+        assert_eq!(space.newest, Some(1_767_952_800_000));
         assert_eq!(space.link, "claude://code/project/chan_01GardenShop");
         let threads: Vec<(&str, Doing)> = space
             .threads

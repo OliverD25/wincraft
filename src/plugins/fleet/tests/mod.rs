@@ -116,7 +116,6 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Space(s) => match s {
                 SpaceLine::Space(space) => format!("P {}", space.name),
                 SpaceLine::Thread(line) => format!("T {}", line.thread.name),
-                SpaceLine::Says(words) => format!("W {words}"),
             },
         })
         .collect()

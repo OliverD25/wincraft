@@ -3,7 +3,7 @@
 Feature: fleet
 Status: approved 2026-11-15
 Updated: 2026-12-15
-Relies on: `Win+Alt+X`, `Win+Alt+Z`, `Open Fleet`, `News`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
+Relies on: `Win+Alt+X`, `Win+Alt+Z`, `Open Fleet`, `Inbox`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
 
 ## The problem
 You run five or ten Claude Code chats at once in the Claude desktop app.
@@ -18,10 +18,11 @@ glance which chat needs you, and you get there with one key.
 - See at once which chat needs approval, asks you a question, works, or
   finished while you were away.
 - Jump to the chat that waited longest with `Win+Alt+X` and `Enter`.
-- Read every reply of the last 24 hours on the News tab, so no answer gets
+- Read every reply of the last 7 days on the tab Inbox, so no answer gets
   lost.
 - See how full each chat's context is before it compacts.
-- Keep your chats in your own groups and order; rows never jump around.
+- Keep your chats in your own groups, the newest message on top; rows never
+  move while you are at them.
 - Watch Claude chats on your own servers too, over ssh.
 - Answer a chat's question or approval from a card above the taskbar,
   without opening the chat.
@@ -32,12 +33,13 @@ glance which chat needs you, and you get there with one key.
   (source: src/plugins/fleet/README.md, "Status marks").
 - `Win+Alt+X` brings it forward with the chat that waits longest selected;
   `Enter` opens it (source: docs/ui-map.md, Fleet "Keyboard").
-- News tab: every reply finished in the last 24 hours, newest first
-  (source: src/plugins/fleet/README.md, "News").
+- Inbox: the chats that ask you, then the new replies, newest first; the
+  replies of the last 7 days stay there (source:
+  src/plugins/fleet/README.md, "Inbox").
 - Context ring: fills as the context grows; full is the point where Claude
   Code compacts (source: README, "The context ring").
-- Rows move only by your drag or `Alt+Up` / `Alt+Down` (source: README,
-  intro list).
+- Rows rest while you press the mouse, a menu is open or you type (source:
+  README, intro list).
 - Mini mode: a 30 px column of status marks (source: docs/ui-map.md,
   Fleet "Mini mode").
 - Tray icon with a red badge counting the chats that wait for you (source:

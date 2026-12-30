@@ -1,6 +1,7 @@
-//! The group "Claude Projects": what it shows and where, its keys, clicks
-//! and page, and that it counts nowhere else. The projects are invented,
-//! and nothing is opened: `OPENED` holds the links.
+//! The tab Projects: when it shows, its rows and their order, its keys,
+//! clicks and page, that a search in the list finds them, and that they
+//! count nowhere. The projects are invented, and nothing is opened: `OPENED`
+//! holds the links.
 
 use std::sync::Arc;
 
@@ -12,14 +13,13 @@ use super::screen::{Painted, Screen};
 use super::*;
 use crate::core::config::ThemeChoice;
 use crate::plugins::fleet::drop::{chat_spot, group_spot, kinds, Placed};
-use crate::plugins::fleet::edit::{self, GroupSpot};
-use crate::plugins::fleet::menu::{self, Item};
+use crate::plugins::fleet::menu;
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::Page;
 use crate::plugins::fleet::projects::tests::{COPIED, OPENED};
-use crate::plugins::fleet::projects::{self, GROUP_ID, NAME};
+use crate::plugins::fleet::projects::{self, NAME};
 use crate::plugins::fleet::window::{self, Pick};
-use crate::plugins::fleet::{demo, mini, select, store, MarkStyle, Settings};
+use crate::plugins::fleet::{demo, mini, select, MarkStyle, Settings};
 
 const GARDEN: &str = "claude://code/project/garden";
 const PHOTO: &str = "claude://code/project/garden?thread=photo";
@@ -37,8 +37,14 @@ fn deck_of(found: Spaces, settings: Settings, width: f32) -> Deck {
     deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
     deck.screen = Screen::sized(ThemeChoice::Dark, vec2(width, 900.0));
     deck.state.projects.found = Some(Arc::new(found));
+    deck.state.news.tab = Tab::Projects;
     deck.settle();
     deck
+}
+
+/// The lines of the tab.
+fn listed(deck: &Deck) -> Vec<String> {
+    shape(&projects::tab::lines(&deck.state))
 }
 
 fn deck(width: f32) -> Deck {
@@ -75,42 +81,95 @@ fn headers(deck: &Deck) -> Vec<String> {
 }
 
 #[test]
-fn off_shows_no_group_and_on_shows_it_after_the_groups_and_before_all_chats() {
-    let mut deck = deck_of(demo::spaces(NOW), Settings::default(), 400.0);
-    assert!(!headers(&deck).contains(&NAME.to_string()), "off");
-    assert!(!deck.settle().has("Garden shop website"));
+fn the_tab_shows_only_while_the_setting_is_on_and_the_list_has_no_group() {
+    let alt_4 = |deck: &mut Deck| {
+        deck.state.news.tab = Tab::Chats;
+        deck.key_with(Key::Num4, Modifiers::ALT);
+        deck.state.news.tab
+    };
+    let mut deck = deck_of(demo::spaces(NOW), Settings::default(), 700.0);
+    assert_eq!(deck.state.news.tab, Tab::Chats, "off: no such tab");
+    assert_eq!(alt_4(&mut deck), Tab::Chats);
+    assert!(!deck.settle().has("Projects"));
     let before = shape(&deck.lines());
     deck.settings.projects = true;
-    deck.build();
-    let after = shape(&deck.lines());
-    let at = after.iter().position(|line| line == "G Claude Projects 2");
-    let at = at.expect("the group");
+    let painted = deck.settle();
+    assert!(painted.texts.iter().any(|text| text == "Projects"));
     assert_eq!(
-        after[at..at + 5],
-        [
-            "G Claude Projects 2",
-            "P Garden shop website",
-            "T Choose the photo style",
-            "T Write the plant pages",
-            "P Bakery newsletter",
-        ]
+        shape(&deck.lines()),
+        before,
+        "the list has no group of them"
     );
-    assert!(after[at + 5].starts_with("G All chats"), "{after:?}");
-    let mut rest = after.clone();
-    rest.drain(at..at + 5);
-    assert_eq!(rest, before, "no other line changed");
+    let at = painted.at("Projects");
+    assert!(deck.rest(at, 12).has("Projects (Alt+4)"));
+    assert_eq!(alt_4(&mut deck), Tab::Projects);
+    let rows = [
+        "P Garden shop website",
+        "T Choose the photo style",
+        "T Write the plant pages",
+        "P Bakery newsletter",
+    ];
+    assert_eq!(listed(&deck), rows);
+    let painted = deck.settle();
+    let mut tops: Vec<f32> = rows.iter().map(|row| painted.at(&row[2..]).y).collect();
+    assert_eq!(tops[2] - tops[1], 22.0, "a thread is a thin line");
+    tops.sort_by(f32::total_cmp);
+    assert_eq!(tops[1], painted.at("Choose the photo style").y);
     deck.settings.projects = false;
-    deck.build();
-    assert_eq!(shape(&deck.lines()), before, "off again");
+    deck.settle();
+    assert_eq!(deck.state.news.tab, Tab::Chats, "off again");
 }
 
 #[test]
-fn before_the_first_read_there_is_no_group() {
+fn servers_and_stats_keep_their_digits() {
+    let mut deck = deck(500.0);
+    deck.key_with(Key::Num5, Modifiers::ALT);
+    assert_eq!(deck.state.news.tab, Tab::Stats);
+    let mut order = Vec::new();
+    for _ in 0..5 {
+        deck.key_with(Key::Tab, Modifiers::CTRL);
+        order.push(deck.state.news.tab);
+    }
+    let all = [
+        Tab::Chats,
+        Tab::Inbox,
+        Tab::Tasks,
+        Tab::Projects,
+        Tab::Stats,
+    ];
+    assert_eq!(order, all);
+}
+
+#[test]
+fn the_newest_message_is_on_top_but_not_while_the_user_is_at_the_rows() {
+    let mut deck = deck(400.0);
+    let first = |deck: &Deck| listed(deck)[0].clone();
+    let newer = || {
+        let Spaces::Found(mut spaces) = demo::spaces(NOW) else {
+            unreachable!()
+        };
+        spaces[1].newest = Some(NOW);
+        Some(Arc::new(Spaces::Found(spaces)))
+    };
+    assert_eq!(first(&deck), "P Garden shop website");
+    deck.state.rows_rest = true;
+    deck.state.projects.found = newer();
+    projects::tab::track(&mut deck.state);
+    assert_eq!(first(&deck), "P Garden shop website", "it waits");
+    assert!(deck.state.projects.listed.late);
+    deck.state.rows_rest = false;
+    projects::tab::track(&mut deck.state);
+    assert_eq!(first(&deck), "P Bakery newsletter");
+    assert!(!deck.state.projects.listed.late);
+}
+
+#[test]
+fn before_the_first_read_the_tab_is_empty() {
     let mut deck = deck(400.0);
     deck.state.projects.found = None;
     let painted = deck.settle();
-    assert!(!painted.has(NAME));
-    assert!(!painted.has("cannot read"));
+    assert!(!painted.has("Garden") && !painted.has("cannot read") && !painted.has("No projects"));
+    assert_eq!(deck.state.news.tab, Tab::Projects);
 }
 
 #[test]
@@ -118,7 +177,7 @@ fn each_kind_of_row_says_its_words_in_every_look() {
     let mut deck = deck(400.0);
     let painted = deck.settle();
     let betas = painted.texts.iter().filter(|text| *text == "beta").count();
-    assert_eq!(betas, 2, "at each project, not at the header");
+    assert_eq!(betas, 2, "at each project");
     for words in [
         "as of 8 minutes ago",
         "as of 26 minutes ago",
@@ -164,7 +223,7 @@ fn a_narrow_list_cuts_names_and_no_text_lies_over_another() {
 }
 
 #[test]
-fn a_copy_that_cannot_be_read_and_an_empty_one_have_one_row_and_beta_at_the_header() {
+fn a_copy_that_cannot_be_read_and_an_empty_one_say_so() {
     let states = [
         (
             Spaces::Unreadable("version 9".into()),
@@ -181,92 +240,36 @@ fn a_copy_that_cannot_be_read_and_an_empty_one_have_one_row_and_beta_at_the_head
         let painted = deck.settle();
         assert!(painted.has(&words), "{:?}", painted.texts);
         assert!(!painted.has("version 9"), "the reason is for the log");
-        let header = painted.at(NAME).y;
-        let betas: Vec<_> = painted.rects.iter().filter(|(t, _)| t == "beta").collect();
-        assert_eq!(betas.len(), 1);
-        assert!((betas[0].1.center().y - header).abs() < 3.0);
-        assert!(!painted.texts.iter().any(|text| text == "0"));
-        let picks = crate::plugins::fleet::keys::picks(&deck.lines());
-        assert!(!picks.iter().any(|pick| matches!(pick, Pick::Space(_))));
-        deck.click(painted.at(&words));
+        for key in [Key::ArrowDown, Key::Enter] {
+            deck.key(key);
+        }
         assert_eq!(opened(), Vec::<String>::new());
-        edit::fold_group(&mut deck.state.saved, GROUP_ID);
-        assert!(!deck.settle().has(&words), "folded");
     }
 }
 
 #[test]
-fn the_group_folds_and_moves_and_the_file_keeps_both() {
-    let mut deck = deck(400.0);
-    let last = headers(&deck);
-    assert_eq!(last[last.len() - 2], NAME);
-    deck.state.selected = Some(Pick::Group(GROUP_ID.into()));
-    deck.key_with(Key::ArrowUp, Modifiers::ALT);
-    deck.key(Key::Enter);
-    let painted = deck.settle();
-    assert!(painted.has("2 projects"), "folded: {:?}", painted.texts);
-    assert!(!painted.has("Garden shop website"));
-    let moved = headers(&deck);
-    assert_eq!(moved[moved.len() - 3], NAME);
-
-    let text = store::text(&deck.state.saved).unwrap();
-    let read: Saved = serde_json::from_str(&text).unwrap();
-    deck.state.saved = arrange(&read, &deck.state.chats, NOW);
-    deck.build();
-    assert_eq!(headers(&deck), moved);
-    // Off and on again, it stands where it stood.
-    deck.settings.projects = false;
-    deck.build();
-    assert!(!headers(&deck).contains(&NAME.to_string()));
-    deck.settings.projects = true;
-    deck.build();
-    assert_eq!(headers(&deck), moved);
-}
-
-#[test]
-fn a_file_of_an_older_version_still_loads_and_the_group_comes_last() {
+fn a_file_with_the_group_of_an_older_version_still_loads() {
     let old = r#"{ "version": 1, "groups": [
         { "id": "g1", "name": "Mine", "keep": true, "chats": ["b1"] },
+        { "id": "spaces", "name": "Claude Projects", "folded": true },
         { "id": "g2", "name": "Rest", "chats": ["a1", "a2", "n", "h", "gone"] }
     ] }"#;
     let mut deck = deck(400.0);
     deck.state.saved = serde_json::from_str(old).unwrap();
     deck.build();
     let names = headers(&deck);
-    assert_eq!(names[..3], ["Mine", "Rest", NAME], "{names:?}");
+    assert_eq!(names[..2], ["Mine", "Rest"], "{names:?}");
+    assert!(!names.contains(&NAME.to_string()));
+    assert_eq!(listed(&deck).len(), 4);
 }
 
 #[test]
-fn a_new_list_gets_the_group_once_and_no_group_of_a_project() {
-    let mut saved = Saved::default();
-    projects::place(&mut saved, NAME);
-    projects::place(&mut saved, NAME);
-    assert_eq!(saved.groups.len(), 1);
-    let saved = arrange(&saved, &sample(), NOW);
-    let names: Vec<&str> = saved.groups.iter().map(|g| g.name.as_str()).collect();
-    assert_eq!(names, [NAME]);
-}
-
-#[test]
-fn a_hidden_group_of_projects_takes_no_step_of_the_other_groups() {
+fn no_chat_and_no_group_lands_among_the_projects_a_search_found() {
     let mut deck = deck(400.0);
-    deck.state.selected = Some(Pick::Group(GROUP_ID.into()));
-    deck.key_with(Key::ArrowUp, Modifiers::ALT);
-    deck.settings.projects = false;
-    deck.state.projects.found = None;
+    deck.state.news.tab = Tab::Chats;
+    deck.state.find.start("photo", false);
     deck.settle();
-    let names = headers(&deck);
-    let last = deck.state.saved.groups.last().unwrap().id.clone();
-    deck.state.selected = Some(Pick::Group(last));
-    deck.key_with(Key::ArrowUp, Modifiers::ALT);
-    deck.settle();
-    assert_ne!(headers(&deck), names, "one press moves it past what shows");
-}
-
-#[test]
-fn no_chat_lands_in_the_group_but_other_groups_move_past_it() {
-    let deck = deck(400.0);
-    let lines = deck.lines();
+    let lines = crate::plugins::fleet::find::lines(&mut deck.state, &deck.settings, NOW);
     let rows = kinds(&lines).into_iter().enumerate();
     let placed: Vec<Placed> = rows
         .map(|(at, kind)| Placed {
@@ -275,19 +278,12 @@ fn no_chat_lands_in_the_group_but_other_groups_move_past_it() {
             bottom: at as f32 * 20.0 + 20.0,
         })
         .collect();
-    let header = lines
-        .iter()
-        .position(|line| matches!(line, Line::Group(g) if g.key == GROUP_ID))
-        .unwrap();
-    for at in header..header + 5 {
-        assert_eq!(
-            chat_spot(&placed, "h", at as f32 * 20.0 + 5.0),
-            None,
-            "{at}"
-        );
+    assert_eq!(placed.len(), 3);
+    for at in 0..placed.len() {
+        let y = at as f32 * 20.0 + 5.0;
+        assert_eq!(chat_spot(&placed, "h", y), None, "{at}");
+        assert_eq!(group_spot(&placed, y), None, "{at}");
     }
-    let (spot, _) = group_spot(&placed, header as f32 * 20.0 + 5.0).unwrap();
-    assert_eq!(spot, GroupSpot::Before(GROUP_ID.into()));
 }
 
 #[test]
@@ -311,24 +307,20 @@ fn a_waiting_thread_counts_nowhere() {
     let without: usize = deck.state.cache.counts.iter().map(|(_, n)| n).sum();
     assert_eq!(chats, without, "the header counts chats only");
     deck.settings.projects = true;
-    for folded in [false, true] {
-        deck.build();
-        let pick = select::open_pick(&deck.lines(), None);
-        assert_eq!(pick, Some(Pick::Chat("a1".into())), "folded: {folded}");
-        edit::fold_group(&mut deck.state.saved, GROUP_ID);
-    }
+    deck.build();
+    let pick = select::open_pick(&deck.lines(), None);
+    assert_eq!(pick, Some(Pick::Chat("a1".into())));
     deck.state.news.tab = Tab::Inbox;
     assert!(!deck.settle().has("Choose the photo style"));
     deck.settings.mini = true;
     deck.build();
-    assert!(!headers(&deck).contains(&NAME.to_string()));
     assert!(!mini::items(&deck.lines()).is_empty());
 }
 
 #[test]
 fn the_keys_pick_open_and_copy_a_row_and_nothing_else() {
     let mut deck = deck(400.0);
-    deck.state.selected = Some(Pick::Group(GROUP_ID.into()));
+    deck.state.selected = None;
     for pick in [garden(), thread("photo"), thread("plants")] {
         deck.key(Key::ArrowDown);
         assert_eq!(deck.state.selected, Some(pick));
@@ -419,29 +411,6 @@ fn the_menus_hold_only_what_fits_a_project() {
     }
     deck.click(up.at(menu::OPEN_IN_APP));
     assert_eq!(opened(), [GARDEN]);
-    let items = projects::group_items(false);
-    for not in [
-        Item::Rename,
-        Item::Colour,
-        Item::SetGroupIcon,
-        Item::Ungroup,
-    ] {
-        assert!(!items.contains(&not), "{not:?}");
-    }
-    assert!(items.contains(&Item::MoveUp) && items.contains(&Item::FoldGroup));
-    // F2 and a double-click do not rename the group.
-    deck.state.selected = Some(Pick::Group(GROUP_ID.into()));
-    deck.key(Key::F2);
-    let at = row(&deck.settle(), NAME);
-    press(&mut deck, at, 2, Modifiers::NONE);
-    assert!(deck.state.renaming.is_none());
-    // A chat's "Move to group" does not offer it.
-    let painted = deck.settle();
-    deck.right_click(row(&painted, "Chat a2"));
-    let up = deck.settle();
-    deck.click(up.at(menu::MOVE_TO));
-    let names = |text: &&String| text.as_str() == NAME;
-    assert_eq!(deck.settle().texts.iter().filter(names).count(), 1);
 }
 
 #[test]
@@ -480,9 +449,7 @@ fn the_page_says_what_the_row_is_and_opens_it() {
     let painted = deck.settle();
     assert!(painted.has("None is active"));
     assert!(painted.has("Open the project in the Claude app"));
-    // A group picked after it keeps the page, a chat takes it.
-    deck.state.selected = Some(Pick::Group(GROUP_ID.into()));
-    assert!(deck.settle().has("None is active"));
+    // A chat takes the page.
     deck.state.selected = Some(Pick::Chat("b1".into()));
     assert!(!deck.settle().has("None is active"));
 }
@@ -533,6 +500,7 @@ fn a_picked_row_that_disappears_leaves_an_empty_page_and_opens_nothing() {
 #[test]
 fn a_search_finds_projects_and_threads_by_name() {
     let mut deck = deck(400.0);
+    deck.state.news.tab = Tab::Chats;
     let mut search = |words: &str| {
         deck.state.find.start(words, false);
         deck.settle();

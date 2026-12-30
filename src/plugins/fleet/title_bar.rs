@@ -37,7 +37,7 @@ const TAB_PAD: f32 = 9.0;
 fn with_tabs(ui: &Ui, width: f32, look: &Look, state: &DeckUi) -> Option<f32> {
     let factor = state.sizes.factor(Part::List);
     let tabs = in_list_pixels(ui, factor, || {
-        Strip::widest(ui.painter(), state.servers.is_on(), TAB_PAD, look.tokens)
+        Strip::widest(ui.painter(), state, TAB_PAD, look.tokens)
     });
     let needs = header::TABS_LEFT + (tabs + find::ICON_ROOM) * factor + header::AFTER_TABS;
     (needs <= width).then(|| (HEIGHT * factor).round())

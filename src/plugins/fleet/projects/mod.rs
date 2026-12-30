@@ -1,11 +1,12 @@
-//! The Claude app's projects in the list (a small beta): the group "Claude
-//! Projects" with a row per project, and under it the threads that work or
-//! wait for the user. Off until the user turns the setting on; while it is
-//! off nothing of the app's copy is read. A row only says and opens: it is
-//! in no count, on no other tab, and nothing pops up for it.
+//! The Claude app's projects (a small beta): the tab Projects with a row per
+//! project, and under it a thin line for each thread that works or waits for
+//! the user. Off until the user turns the setting on; while it is off there
+//! is no tab, and nothing of the app's copy is read. A row only says and
+//! opens: it is in no count and not in the Inbox, and nothing pops up for it.
 //!
 //! - `read`: the thread that reads the copy while the setting is on.
-//! - `rows`: the lines of the group, and where they go in the list.
+//! - `tab`: the tab, and the order of the projects.
+//! - `rows`: the lines, and those that a search in the list finds.
 //! - `draw`: a row, the icon and the "beta" mark.
 //! - `page`: the right part while a row is picked.
 //! - `words`: what they say.
@@ -14,6 +15,7 @@ pub(super) mod draw;
 pub(super) mod page;
 mod read;
 pub(super) mod rows;
+pub(super) mod tab;
 #[cfg(test)]
 pub mod tests;
 mod words;
@@ -29,24 +31,23 @@ use windows_sys::Win32::Foundation::HWND;
 use crate::core::{agents, claude_app};
 
 use super::demo;
-use super::edit;
 use super::menu::{Choice, Item};
 use super::open_app;
 use super::window::{DeckUi, Pick};
 use super::Settings;
 use read::{Poller, Wake};
 
-pub use deck_engine::list::spaces::{place, GROUP_ID};
+pub use deck_engine::list::spaces::GROUP_ID;
 
 pub const KEY: &str = "claude_projects";
 pub const LABEL: &str = "Claude Projects (beta)";
 pub const HELP: &str =
-    "Lists the Claude app's projects and their active threads. Fleet only reads them.";
-/// The name of the group.
+    "Adds the tab Projects: the Claude app's projects and their active threads. Fleet only reads them.";
+/// The tab.
+pub const TAB: &str = "Projects";
+/// Whose projects they are: the group that a search finds them in, and the
+/// tab of a project at the top of the right part.
 pub const NAME: &str = "Claude Projects";
-
-/// "2 projects", in the header of the folded group.
-pub(super) use words::projects as projects_label;
 
 /// The menu of a row.
 pub(super) const ITEMS: [Item; 2] = [Item::OpenInApp, Item::Copy];
@@ -58,12 +59,17 @@ pub struct Projects {
     pub(super) found: Option<Arc<Spaces>>,
     /// The row the right part is about: the one picked last.
     page: Option<String>,
+    /// The setting is on: the tab shows.
+    pub(super) on: bool,
+    /// What the tab lists.
+    pub(super) listed: tab::Listed,
 }
 
 impl Projects {
     /// Starts and stops the reading with the setting, and takes what was
     /// read. It never waits for the disk.
     pub(super) fn tick(&mut self, on: bool, wake: Wake) {
+        self.on = on;
         if demo::on() {
             let now = crate::core::clock::now_ms();
             let made = || Arc::new(demo::spaces(now));
@@ -91,8 +97,8 @@ impl Projects {
     }
 }
 
-/// What the list shows of the projects: nothing while the setting is off,
-/// before the first read, in mini mode, or while the list shows another
+/// What a search in the list looks through: nothing while the setting is
+/// off, before the first read, in mini mode, or while the list shows another
 /// agent's chats only.
 pub(super) fn shown(state: &DeckUi, settings: &Settings) -> Option<Arc<Spaces>> {
     let other_agent = state.agents.only(settings.mini).is_some_and(|a| a != AGENT);
@@ -102,23 +108,21 @@ pub(super) fn shown(state: &DeckUi, settings: &Settings) -> Option<Arc<Spaces>> 
     state.projects.found.clone()
 }
 
-pub(super) fn pick_of(line: &SpaceLine) -> Option<Pick> {
-    line.key().map(Pick::Space)
+pub(super) fn pick_of(line: &SpaceLine) -> Pick {
+    Pick::Space(line.key())
 }
 
-/// The row picked by `key`, also while its group is folded.
+/// The row picked by `key`, on whichever tab.
 pub(super) fn find(state: &DeckUi, key: &str) -> Option<SpaceLine> {
     let Some(Spaces::Found(spaces)) = state.projects.found.as_deref() else {
         return None;
     };
-    rows::all(spaces).find(|line| line.key().as_deref() == Some(key))
+    rows::all(spaces).find(|line| line.key() == key)
 }
 
 /// Opens the project or the thread in the Claude app through its link.
 pub(super) fn open(line: &SpaceLine) {
-    let Some(link) = line.link() else {
-        return;
-    };
+    let link = line.link();
     #[cfg(test)]
     tests::OPENED.with_borrow_mut(|opened| opened.push(link.to_string()));
     open_app::open_once(line.name(), open_app::show_failed_notice, |finished| {
@@ -154,28 +158,5 @@ pub(super) fn chosen(state: &DeckUi, line: &SpaceLine, choice: &Choice) {
         Choice::Open => open(line),
         Choice::Copy => copy(state, line),
         _ => {}
-    }
-}
-
-/// The menu of the group's header: folding and moving. Its name is fixed,
-/// and it has no colour and no icon of the user's.
-pub(super) fn group_items(folded: bool) -> Vec<Item> {
-    let mut items = super::menu::favorites_items(folded);
-    items.extend([Item::Separator, Item::MoveUp, Item::MoveDown]);
-    items
-}
-
-/// Moves a group one place up or down. The place of the projects does not
-/// count while they do not show, or the key would seem to do nothing.
-pub(super) fn step_group(state: &mut DeckUi, id: &str, up: bool) {
-    let before = |state: &DeckUi| {
-        let mut both = state.saved.groups.iter().map(|group| group.id.as_str());
-        both.find(|at| *at == id || *at == GROUP_ID) == Some(GROUP_ID)
-    };
-    let first = before(state);
-    edit::step_group(&mut state.saved, id, up);
-    let passed = id != GROUP_ID && before(state) != first;
-    if passed && state.projects.found.is_none() {
-        edit::step_group(&mut state.saved, id, up);
     }
 }

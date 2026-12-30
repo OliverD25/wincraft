@@ -59,11 +59,13 @@ fn first(painted: &Painted) -> &'static str {
 fn f1_opens_it_with_the_keys_of_the_place_first() {
     let mut deck = deck(1463.0, 1598.0);
     deck.state.selected = Some(Pick::Chat("a1".to_string()));
+    deck.settings.projects = true;
     deck.settle();
     let tabs = [
         (Tab::Chats, Place::List),
         (Tab::Inbox, Place::InboxTab),
         (Tab::Tasks, Place::TasksTab),
+        (Tab::Projects, Place::ProjectsTab),
         (Tab::Stats, Place::StatsTab),
     ];
     for (tab, place) in tabs {

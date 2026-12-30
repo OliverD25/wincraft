@@ -217,7 +217,7 @@ pub fn build(given: &Given, tasks: &mut TasksUi, engine: &Engine) -> View {
         asks: chat.mark.asks_user(),
         branch: chat.branch.clone(),
         model: model(chat, engine),
-        text: chat.full.clone().or_else(|| chat.text.clone()),
+        text: said(chat),
         plan: plan(knows, stats),
         tasks: tasks_of(chat, tasks, now),
         context: context(chat, knows, read),
@@ -228,6 +228,17 @@ pub fn build(given: &Given, tasks: &mut TasksUi, engine: &Engine) -> View {
         desk: given.desk.clone(),
         _held: (given.stats.clone(), given.usage.clone()),
     }
+}
+
+/// The question, or the last thing the chat said. Of a sub-session that
+/// works it is the step it is at, as on its two rows.
+fn said(chat: &Chat) -> Option<String> {
+    let step = chat.parent.is_some() && chat.mark == Mark::Working;
+    let (first, other) = match step {
+        true => (&chat.text, &chat.full),
+        false => (&chat.full, &chat.text),
+    };
+    first.as_ref().or(other.as_ref()).cloned()
 }
 
 fn model(chat: &Chat, engine: &Engine) -> Option<String> {

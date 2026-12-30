@@ -30,7 +30,7 @@ fn first_key(place: Place) -> &'static str {
 }
 
 /// The lines that fold, in the order the keys go over them.
-const LINES: [Place; 12] = [
+const LINES: [Place; 13] = [
     Place::Subs,
     Place::Search,
     Place::Answer,
@@ -41,6 +41,7 @@ const LINES: [Place; 12] = [
     Place::RoadmapPage,
     Place::TasksTab,
     Place::InboxTab,
+    Place::ProjectsTab,
     Place::ServersTab,
     Place::StatsTab,
 ];
@@ -85,10 +86,13 @@ fn from_every_place_it_all_fits_when_it_opens() {
     };
     let mut lists = deck(TALL.0, TALL.1);
     lists.state.servers = servers::Deck::answered("rdekeylist", Vec::new());
+    lists.settings.projects = true;
+    lists.settle();
     for (tab, place) in [
         (Tab::Chats, Place::List),
         (Tab::Inbox, Place::InboxTab),
         (Tab::Tasks, Place::TasksTab),
+        (Tab::Projects, Place::ProjectsTab),
         (Tab::Servers, Place::ServersTab),
         (Tab::Stats, Place::StatsTab),
     ] {
@@ -145,10 +149,10 @@ fn the_keys_mark_a_line_and_fold_it() {
     }
     deck.key(Key::ArrowDown);
     assert!(
-        list(&deck).folds.is_marked(LINES[11]),
+        list(&deck).folds.is_marked(LINES[12]),
         "it stops at the end"
     );
-    for _ in 0..4 {
+    for _ in 0..5 {
         deck.key(Key::ArrowUp);
     }
     let place = Place::RoadmapPage;

@@ -21,6 +21,8 @@ pub struct Space {
     pub doing: Doing,
     /// When the agent's app wrote down what is said here, in ms.
     pub as_of: u64,
+    /// The newest message in it, in ms: of its main chat or of any thread.
+    pub newest: Option<u64>,
     /// The threads that work or wait for the user: those that wait first,
     /// then the newest first.
     pub threads: Vec<Thread>,
@@ -41,7 +43,7 @@ pub struct Thread {
 /// What one look at an agent's spaces found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Spaces {
-    /// By name, ignoring case, so that rows do not jump. Empty: none was
+    /// By name, ignoring case. Empty: none was
     /// opened on this PC.
     Found(Vec<Space>),
     /// They cannot be read now: why, for the log. It never holds a name or

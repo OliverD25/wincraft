@@ -1,39 +1,32 @@
-//! The group of an agent's spaces in the arrangement, and what a row of it
-//! is picked by and opens.
+//! What a row of an agent's spaces is picked by and opens, and the group
+//! they had in the list before.
 
-use super::super::spaces::{mark, place, SpaceLine, ThreadLine, GROUP_ID};
+use super::super::spaces::{mark, SpaceLine, ThreadLine, GROUP_ID};
 use super::*;
 use crate::spaces::{Doing, Space, Thread};
 
-fn ids(saved: &Saved) -> Vec<&str> {
-    saved.groups.iter().map(|g| g.name.as_str()).collect()
-}
-
 #[test]
-fn the_group_gets_one_place_at_the_end() {
+fn the_group_that_an_older_version_saved_goes_and_the_others_stay() {
     let chats = [chat("a", Some(r"E:\code\Alpha"), 1)];
     let mut saved = grouped(&chats);
-    place(&mut saved, "Spaces");
-    place(&mut saved, "Another name");
-    assert_eq!(ids(&saved), ["Alpha", "Spaces"]);
-    let more = [chats[0].clone(), chat("b", Some(r"E:\code\Beta"), 2)];
-    let saved = arrange(&saved, &more, NOW);
-    assert_eq!(ids(&saved), ["Alpha", "Spaces"]);
-}
-
-#[test]
-fn an_empty_group_of_spaces_stays_where_the_user_put_it_and_folded() {
-    let chats = [
-        chat("a", Some(r"E:\code\Alpha"), 1),
-        chat("b", Some(r"E:\code\Beta"), 2),
-    ];
-    let mut saved = grouped(&chats);
-    place(&mut saved, "Spaces");
-    saved.groups.swap(1, 2);
-    saved.groups[1].folded = true;
-    let again = arrange(&saved, &chats, NOW);
-    assert_eq!(again.groups[1].id, GROUP_ID);
-    assert!(again.groups[1].folded);
+    let group = Group {
+        id: GROUP_ID.into(),
+        name: "Spaces".into(),
+        folded: true,
+        ..Group::default()
+    };
+    saved.groups.insert(0, group);
+    let text = text(&saved).expect("written");
+    let read: Saved = serde_json::from_str(&text).expect("read");
+    let names = |saved: &Saved| -> Vec<String> {
+        saved
+            .groups
+            .iter()
+            .map(|group| group.name.clone())
+            .collect()
+    };
+    assert_eq!(names(&read), ["Spaces", "Alpha"]);
+    assert_eq!(names(&arrange(&read, &chats, NOW)), ["Alpha"]);
 }
 
 #[test]
@@ -50,20 +43,16 @@ fn a_row_is_picked_by_its_ids_and_opens_its_own_link() {
         name: "Garden".into(),
         doing: Doing::Works,
         as_of: NOW,
+        newest: Some(NOW),
         threads: vec![thread.clone()],
         link: "app://s".into(),
     };
     let row = SpaceLine::Thread(ThreadLine::new(&space, &thread));
-    assert_eq!(row.key().as_deref(), Some("s/t"));
-    assert_eq!(
-        (row.name(), row.link()),
-        ("Water the beds", Some("app://s/t"))
-    );
+    assert_eq!(row.key(), "s/t");
+    assert_eq!((row.name(), row.link()), ("Water the beds", "app://s/t"));
     let row = SpaceLine::Space(space);
-    assert_eq!(row.key().as_deref(), Some("s"));
-    assert_eq!((row.name(), row.link()), ("Garden", Some("app://s")));
-    let row = SpaceLine::Says("No spaces".into());
-    assert_eq!((row.key(), row.link()), (None, None));
+    assert_eq!(row.key(), "s");
+    assert_eq!((row.name(), row.link()), ("Garden", "app://s"));
     assert_eq!(mark(Doing::Asks), Mark::AsksYou);
     assert_eq!(mark(Doing::Works), Mark::Working);
     assert_eq!(mark(Doing::Idle), Mark::Idle(Age::Fresh));

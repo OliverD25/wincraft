@@ -28,13 +28,16 @@ use super::super::ID;
 use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY, FIRST_EVERY, FIRST_FOR};
 
 /// Builds the lines again when the chats, the arrangement or the view
-/// changed since they were built last, and sorts the Inbox, on every tab.
+/// changed since they were built last, and sorts the Inbox and the projects, on
+/// every tab.
 pub(in crate::plugins::fleet) fn build(
     state: &mut DeckUi,
     settings: &super::super::Settings,
     now: u64,
 ) {
     build_lines(state, settings, now);
+    state.projects.on = settings.projects;
+    projects::tab::track(state);
     super::super::family::read_words(state, settings.mini);
     super::super::handled_rows::track(state, now);
 }
@@ -44,9 +47,6 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
-    if projects.is_some() {
-        projects::place(&mut state.saved, projects::NAME);
-    }
     super::super::subs::hold(state, now);
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
@@ -78,10 +78,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         .filter(|chat| listed::listed(chat, only_open, wanted(chat)));
     state.agents.look(shown);
     let built = model::build(&state.chats, &state.archived, &view, now);
-    let mut lines = super::super::find::of_agent(state, settings, now).unwrap_or(built.lines);
-    if let Some(found) = &projects {
-        projects::rows::add(&mut lines, &view.saved, found, None);
-    }
+    let lines = super::super::find::of_agent(state, settings, now).unwrap_or(built.lines);
     state.cache = Cache {
         built: state.built,
         saved: view.saved,

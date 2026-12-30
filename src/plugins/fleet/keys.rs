@@ -229,7 +229,7 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
             Line::Group(group) => Some(Pick::Group(group.key.clone())),
             Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.to_string())),
             Line::Add(_) => Some(Pick::Add),
-            Line::Space(space) => projects::pick_of(space),
+            Line::Space(space) => Some(projects::pick_of(space)),
             Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::pick_of(line),
             Line::Hidden(_) => None,
         })
@@ -474,7 +474,7 @@ pub fn keys(
             if pressed.enter || pressed.space {
                 edit::fold_group(&mut state.saved, &id);
             }
-            if pressed.rename && id != projects::GROUP_ID {
+            if pressed.rename {
                 let name = state.saved.groups.iter().find(|g| g.id == id);
                 if let Some(name) = name.map(|g| g.name.clone()) {
                     start_rename(state, &id, &name);
@@ -596,7 +596,7 @@ fn move_picked(state: &mut DeckUi, up: bool) {
                 return;
             }
         }
-        Some(Pick::Group(id)) => projects::step_group(state, &id, up),
+        Some(Pick::Group(id)) => edit::step_group(&mut state.saved, &id, up),
         Some(Pick::Add | Pick::Space(_)) | None => {}
         Some(Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. }) => {}
     }

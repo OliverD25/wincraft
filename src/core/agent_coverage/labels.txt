@@ -470,6 +470,7 @@ About
 Settings
 Chats
 Tasks
+Projects
 Servers
 Sessions
 Roadmap

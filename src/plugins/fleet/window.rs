@@ -444,7 +444,7 @@ impl PluginWindow for DeckWindow {
             let now = claude_sessions::now_ms();
             state.rows_rest = super::list::hold::rests(ui.ctx(), &state);
             build(&mut state, &settings, now);
-            if state.cache.late || state.inbox.late {
+            if state.cache.late || state.inbox.late || state.projects.listed.late {
                 ui.ctx()
                     .request_repaint_after(super::list::hold::LOOK_AGAIN);
             }
