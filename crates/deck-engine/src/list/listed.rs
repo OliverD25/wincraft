@@ -11,7 +11,7 @@ use super::arrange::hidden_chats;
 use super::model::{Chat, ChatLine, Line, Mark, View};
 use super::outside::{is_sub, newest};
 use super::store::Saved;
-use super::subs::automatic;
+use super::subs::{self, automatic, Choice};
 use super::tree::Tree;
 
 /// The line at the end of the list over the chats "Only open windows"
@@ -35,9 +35,9 @@ impl AddLine {
 }
 
 /// Whether the user wants the chat in the list always: "Always keep", or
-/// "Show in the list" on a sub-session.
+/// "Show in the list" on a sub-session, and did not hide it after that.
 pub fn is_wanted(saved: &Saved, id: &str) -> bool {
-    saved.kept.contains_key(id) || saved.shown_subs.contains(id)
+    subs::choice(saved, id) == Choice::Show
 }
 
 /// Whether the chat is in Fleet; `kept` says the user wants it there always.

@@ -1,7 +1,7 @@
 //! The invented projects of the Claude app. They show only in a scene or a
 //! test that turns the setting on, so the other pictures stay as they are.
 
-use deck_engine::spaces::{Doing, Space, Spaces, Thread};
+use deck_engine::spaces::{doing_of, Doing, Space, Spaces, Thread};
 
 const MIN: u64 = 60_000;
 
@@ -19,17 +19,18 @@ fn thread(id: &str, name: &str, doing: Doing, since: u64) -> Thread {
 /// at `now`.
 pub fn spaces(now: u64) -> Spaces {
     let ago = |minutes: u64| now.saturating_sub(minutes * MIN);
+    let threads = vec![
+        thread("photo", "Choose the photo style", Doing::Asks, ago(21)),
+        thread("plants", "Write the plant pages", Doing::Works, ago(9)),
+    ];
     Spaces::Found(vec![
         Space {
             id: "garden".to_string(),
             name: "Garden shop website".to_string(),
-            doing: Doing::Works,
+            doing: doing_of(Doing::Works, &threads),
             as_of: ago(8),
             newest: Some(ago(9)),
-            threads: vec![
-                thread("photo", "Choose the photo style", Doing::Asks, ago(21)),
-                thread("plants", "Write the plant pages", Doing::Works, ago(9)),
-            ],
+            threads,
             link: "claude://code/project/garden".to_string(),
         },
         Space {

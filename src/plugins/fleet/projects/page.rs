@@ -8,7 +8,7 @@ use egui::{pos2, vec2, Key, Rect, ScrollArea, Ui, UiBuilder};
 
 use crate::core::theme;
 
-use super::super::enter;
+use super::super::enter::{self, Enter};
 use super::super::keys::{hide_pressed, Asked};
 use super::super::labels::time_label;
 use super::super::marks;
@@ -167,7 +167,7 @@ fn facts(ui: &mut Ui, line: &SpaceLine, look: &Look, focused: bool) -> bool {
         let age = words::as_of(as_of, look.now);
         lines::pair_in(ui, words::STATE, &age, tokens.text_secondary, tokens);
         ui.add_space(14.0);
-        let button = Button::new(open, "Enter", Kind::Main).add(ui, tokens);
+        let button = Button::new(open, "Ctrl+Enter", Kind::Main).add(ui, tokens);
         if focused {
             buttons::ring(ui, button.rect, tokens);
         }
@@ -180,8 +180,8 @@ fn facts(ui: &mut Ui, line: &SpaceLine, look: &Look, focused: bool) -> bool {
         .inner
 }
 
-/// The keyboard while the right part has it: Enter or Space opens, Esc goes
-/// back to the list.
+/// The keyboard while the right part has it: Enter, Ctrl+Enter or Space
+/// opens, Esc goes back to the list.
 pub fn keys(ui: &Ui, state: &mut DeckUi) -> Asked {
     let pressed = |key: Key| ui.input(|i| i.key_pressed(key));
     if pressed(Key::Escape) {
@@ -189,7 +189,8 @@ pub fn keys(ui: &Ui, state: &mut DeckUi) -> Asked {
         return Asked::default();
     }
     let ctrl = ui.input(|i| i.modifiers.command);
-    if !ctrl && (enter::fresh(ui) || pressed(Key::Space)) {
+    let opens = enter::fresh(ui) || enter::pressed(ui) == Some(Enter::Open);
+    if opens || !ctrl && pressed(Key::Space) {
         let picked = state.projects.page.clone();
         if let Some(line) = picked.and_then(|key| super::find(state, &key)) {
             super::open(&line);

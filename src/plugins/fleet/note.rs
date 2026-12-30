@@ -223,6 +223,7 @@ pub fn count(text: &str) -> String {
 /// The open box in `room`: Enter or a click elsewhere saves, Esc keeps the
 /// old note, and an empty box changes nothing.
 pub(super) fn field(ui: &mut Ui, room: Rect, state: &mut DeckUi, look: &Look) {
+    state.edit_missed = 0;
     let Some(edit) = state.noting.as_mut() else {
         return;
     };

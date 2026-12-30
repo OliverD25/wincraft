@@ -184,13 +184,14 @@ fn each_kind_of_row_says_its_words_in_every_look() {
         "Needs your answer",
         "Working",
         "21 min",
-        "9 min",
+        "1 h",
     ] {
         assert!(painted.texts.iter().any(|text| text == words), "{words}");
     }
     deck.settings.mark = MarkStyle::ShapesAndWords;
     let painted = deck.settle();
     assert!(painted.has("Asks you \u{b7} Needs your answer"));
+    assert!(painted.has("Asks you \u{b7} as of 8 minutes ago"));
     assert!(painted.has("Idle \u{b7} as of 26 minutes ago"));
     deck.settings.text = false;
     let painted = deck.settle();
@@ -326,10 +327,10 @@ fn the_keys_pick_open_and_copy_a_row_and_nothing_else() {
         assert_eq!(deck.state.selected, Some(pick));
     }
     deck.key(Key::ArrowUp);
-    deck.key(Key::Enter);
+    deck.key_with(Key::Enter, Modifiers::COMMAND);
     assert_eq!(opened(), [PHOTO]);
     deck.key(Key::ArrowUp);
-    deck.key(Key::Enter);
+    deck.key_with(Key::Enter, Modifiers::COMMAND);
     assert_eq!(opened(), [GARDEN]);
     deck.frame(vec![Event::Copy]);
     assert_eq!(
@@ -351,7 +352,7 @@ fn the_keys_pick_open_and_copy_a_row_and_nothing_else() {
         deck.key(key);
         assert_eq!(deck.state.selected, Some(garden()), "{key:?}");
     }
-    deck.key_with(Key::Enter, Modifiers::COMMAND);
+    deck.key_with(Key::Enter, Modifiers::COMMAND | Modifiers::SHIFT);
     deck.key_with(Key::ArrowUp, Modifiers::ALT);
     deck.key_with(Key::ArrowDown, Modifiers::ALT);
     assert_eq!(deck.state.selected, Some(garden()));
@@ -455,6 +456,43 @@ fn the_page_says_what_the_row_is_and_opens_it() {
 }
 
 #[test]
+fn enter_goes_to_the_button_at_the_right_and_a_second_one_presses_it() {
+    for searched in [false, true] {
+        let mut deck = deck(1463.0);
+        if searched {
+            deck.state.news.tab = Tab::Chats;
+            deck.state.find.start("photo", false);
+            deck.settle();
+        }
+        deck.state.selected = Some(thread("photo"));
+        let painted = deck.settle();
+        assert!(painted.texts.iter().any(|text| text == "Ctrl+Enter"));
+        deck.key(Key::Enter);
+        assert_eq!(opened(), Vec::<String>::new());
+        assert!(deck.state.page.focused, "{searched}");
+        deck.key(Key::Enter);
+        assert_eq!(opened(), [PHOTO]);
+        deck.key_with(Key::Enter, Modifiers::COMMAND);
+        assert_eq!(opened(), [PHOTO], "there too");
+        deck.key(Key::Escape);
+        assert!(!deck.state.page.focused);
+        deck.key_with(Key::Enter, Modifiers::COMMAND);
+        assert_eq!(opened(), [PHOTO], "at once from the row");
+    }
+}
+
+#[test]
+fn a_project_says_when_its_newest_message_came() {
+    let mut deck = deck(400.0);
+    let painted = deck.settle();
+    let garden = painted.at("Garden shop website");
+    let mut times = painted.rects.iter();
+    let time = times.find(|(text, at)| text == "9 min" && (at.center().y - garden.y).abs() < 2.0);
+    let (_, time) = time.expect("the time of the project");
+    assert!(time.right() > 385.0, "at the right end: {time:?}");
+}
+
+#[test]
 fn ctrl_1_and_ctrl_2_change_no_page_of_a_project() {
     let mut deck = deck(1463.0);
     deck.state.selected = Some(garden());
@@ -525,7 +563,7 @@ fn a_search_finds_projects_and_threads_by_name() {
     deck.settle();
     assert_eq!(deck.state.selected, Some(garden()), "the first match");
     deck.key(Key::ArrowDown);
-    deck.key(Key::Enter);
+    deck.key_with(Key::Enter, Modifiers::COMMAND);
     assert_eq!(opened(), [PHOTO]);
     assert_eq!(deck.state.find.counts().0, 1);
 }

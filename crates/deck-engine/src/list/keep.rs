@@ -51,14 +51,11 @@ pub fn can_keep(line: &ChatLine) -> bool {
 
 /// The kept chats of the agents on this machine that are not listed now.
 /// Server chats come from their servers, and forks in a terminal are
-/// never kept.
-pub fn missing(
-    engine: &Engine,
-    chats: &[Chat],
-    kept: &BTreeMap<String, String>,
-) -> HashSet<String> {
+/// never kept, and a sub-session the user hid gets no row of its own.
+pub fn missing(engine: &Engine, chats: &[Chat], saved: &Saved) -> HashSet<String> {
     let listed: HashSet<&str> = chats.iter().map(|chat| chat.id.key()).collect();
-    kept.keys()
+    let kept = saved.kept.keys();
+    kept.filter(|id| !saved.not_needed.contains(*id))
         .filter(|id| !listed.contains(id.as_str()) && engine.is_here(&id.as_str().into()))
         .cloned()
         .collect()

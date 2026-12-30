@@ -235,7 +235,8 @@ pub const TABLE: &[Entry] = table! {
     ProjectsTab:
         ["\u{2191}", "\u{2193}"] "The project or the thread above or below";
         ["Home", "End"] "The first or the last one";
-        ["Enter"] "Open it in the Claude app";
+        ["Enter"] "Go to the right part; there Enter opens it";
+        ["Ctrl+Enter"] "Open it in the Claude app";
         ["Ctrl+C"] "Copy its name";
         ["Esc"] "Give the keyboard back to the window before";
     ServersTab:

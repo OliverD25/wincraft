@@ -469,7 +469,14 @@ pub fn keys(
                 state.add_open = !state.add_open;
             }
         }
-        Pick::Space(key) => projects::pressed(state, &key, (pressed.enter, pressed.copy)),
+        Pick::Space(key) => {
+            let part = pressed.enter && !mini && enter::has_room(ui, state);
+            if part {
+                enter::to_part(ui, state);
+            }
+            let opens = pressed.open || pressed.enter && !part;
+            projects::pressed(state, &key, (opens, pressed.copy));
+        }
         Pick::Group(id) => {
             if pressed.enter || pressed.space {
                 edit::fold_group(&mut state.saved, &id);

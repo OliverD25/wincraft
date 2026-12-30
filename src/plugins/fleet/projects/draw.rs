@@ -121,8 +121,9 @@ struct Parts<'a> {
     mark: Mark,
     name: &'a str,
     under: String,
-    /// A thread's last message; None for a project.
-    time: Option<String>,
+    is_project: bool,
+    /// The last message in it.
+    newest: Option<u64>,
 }
 
 fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
@@ -132,16 +133,18 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
             mark: mark(space.doing),
             name: &space.name,
             under: words::as_of(space.as_of, look.now),
-            time: None,
+            is_project: true,
+            newest: space.newest,
         },
         SpaceLine::Thread(line) => Parts {
             mark: mark(line.thread.doing),
             name: &line.thread.name,
             under: words::thread(line.thread.doing).to_string(),
-            time: Some(time_label(line.thread.since, look.now)),
+            is_project: false,
+            newest: line.thread.since,
         },
     };
-    let project = parts.time.is_none();
+    let project = parts.is_project;
     let mut x = rect.left() + LEFT + if project { 0.0 } else { UNDER };
     let at = pos2(x, rect.top() + MARK_TOP);
     let style = rows::style(settings);
@@ -155,12 +158,19 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
         cube(painter, pos2(x, top), CUBE, tokens.text_primary);
         x += CUBE + GAP;
     }
+    let beta_room = if project {
+        beta_width(painter, tokens) + PART_GAP
+    } else {
+        0.0
+    };
     let mut right = rect.right() - RIGHT;
-    if let Some(time) = parts.time.as_deref().filter(|_| settings.time) {
+    // A project the app has no message of says no time.
+    if settings.time && (parts.newest.is_some() || !project) {
         let font = theme::regular(SMALL);
-        let time = painter.layout_job(text::job(time, font, tokens.text_secondary, None));
+        let time = time_label(parts.newest, look.now);
+        let time = painter.layout_job(text::job(&time, font, tokens.text_secondary, None));
         let left = right - time.size().x;
-        if left - PART_GAP >= x + LEAST_NAME {
+        if left - PART_GAP >= x + LEAST_NAME + beta_room {
             put(painter, left, middle, time);
             right = left - PART_GAP;
         }
@@ -169,7 +179,6 @@ fn paint(painter: &Painter, rect: Rect, line: &SpaceLine, look: &Look) {
     let name = find::marked(parts.name, font, tokens.text_primary, look.find, tokens);
     let mut after = x;
     if project {
-        let beta_room = beta_width(painter, tokens) + PART_GAP;
         let name = cut(painter, name, right - x - beta_room);
         after += put(painter, x, middle, name) + PART_GAP;
         beta(painter, (after, middle), tokens);

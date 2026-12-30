@@ -555,8 +555,8 @@ impl Target for Host {
         subs_cli::door_plan(who, wanted)
     }
 
-    fn set_sub(&mut self, id: &str, wanted: SubChoice) -> bool {
-        subs_cli::door_set(id, wanted)
+    fn set_sub(&mut self, id: &str, wanted: SubChoice, kept: Option<&str>) -> bool {
+        subs_cli::door_set(id, wanted, kept)
     }
 
     fn sub_choice(&self, id: &str) -> Option<SubChoice> {

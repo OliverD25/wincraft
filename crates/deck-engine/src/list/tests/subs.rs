@@ -129,17 +129,37 @@ fn the_choice_of_the_user_is_stronger_than_the_rule_until_it_is_taken_back() {
 }
 
 #[test]
-fn always_keep_shows_it_and_another_choice_ends_the_keeping() {
+fn always_keep_shows_it_and_only_automatic_ends_the_keeping() {
     let mut saved = Saved::default();
     choose(&mut saved, "texts", Choice::Hide);
     keep::set(&mut saved, "texts", "Chat texts", true);
     assert_eq!(choice(&saved, "texts"), Choice::Show);
-    for other in [Choice::Hide, Choice::Auto] {
-        keep::set(&mut saved, "texts", "Chat texts", true);
-        choose(&mut saved, "texts", other);
-        assert_eq!(choice(&saved, "texts"), other);
-        assert!(saved.kept.is_empty());
-    }
+    choose(&mut saved, "texts", Choice::Auto);
+    assert_eq!(choice(&saved, "texts"), Choice::Auto);
+    assert!(saved.kept.is_empty());
+}
+
+#[test]
+fn hiding_a_kept_one_wins_and_showing_it_again_has_the_mark() {
+    let mut saved = Saved::default();
+    keep::set(&mut saved, "design", "Shop design", true);
+    choose(&mut saved, "design", Choice::Hide);
+    assert_eq!(choice(&saved, "design"), Choice::Hide);
+    assert!(!shown(&family(), &of(saved.clone())).contains(&"C design 1".to_string()));
+    choose(&mut saved, "design", Choice::Show);
+    assert_eq!(
+        saved.kept.get("design").map(String::as_str),
+        Some("Shop design")
+    );
+}
+
+#[test]
+fn a_kept_one_below_an_old_hidden_one_keeps_its_mark() {
+    let old = r#"{"version":1,"hidden":["design"],"kept":{"icons":"Shop icons"}}"#;
+    let saved: Saved = serde_json::from_str(old).expect("an old file loads");
+    let now = arrange(&saved, &family(), NOW);
+    assert_eq!(choice(&now, "icons"), Choice::Hide);
+    assert!(now.kept.contains_key("icons"));
 }
 
 #[test]

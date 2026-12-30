@@ -448,6 +448,8 @@ no window.
 
 - Its note, group, pin, Quick access number and hidden state are never
   dropped, also after 30 days out of the Claude app's list.
+- A kept sub-session that you hide from the list keeps its mark, and has it
+  again when you show it. **Automatic** ends the keeping.
 - When the Claude app archives a kept chat, it stays in its group with a
   small grey **archived** tag. A click opens it with the app's link.
 - When the app no longer has a kept chat at all, its row stays with its
@@ -590,7 +592,10 @@ projects is read.
   of your projects on this PC and writes it seldom while a project is quiet, so
   an old time is normal. The copy is only read, about every 10 seconds, and only
   when it changed.
-- A click or `Enter` opens the project or the thread in the Claude app. The
+- At the right of a project stands when its newest message came. Its mark says
+  that it asks you while any of its threads does.
+- A click or `Ctrl+Enter` opens the project or the thread in the Claude app.
+  `Enter` goes to the button in the right part; there it opens it too. The
   answer to a question is given there: the copy does not hold the question.
 - The search on **Chats** finds projects and threads by name too. Projects are
   no favorites, have no notes and no Quick access numbers, and cannot be hidden

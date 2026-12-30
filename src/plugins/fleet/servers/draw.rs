@@ -17,6 +17,7 @@ use crate::plugins::fleet::keep;
 use crate::plugins::fleet::list::hold;
 use crate::plugins::fleet::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
 use crate::plugins::fleet::model::{ChatLine, HiddenLine, Line};
+use crate::plugins::fleet::news;
 use crate::plugins::fleet::parts;
 use crate::plugins::fleet::rows::{self, Look, FOLD_GAP, FOLD_LINE, ROW, ROW_TWO};
 use crate::plugins::fleet::sections;
@@ -85,17 +86,15 @@ pub fn with_job_lines(words: String, jobs: &[&super::jobs::Job], now: u64) -> St
 
 /// Goes to a PC chat on the Chats tab and picks it.
 pub fn show_chat(state: &mut DeckUi, id: &str) {
-    state.news.tab = crate::plugins::fleet::news::Tab::Chats;
+    news::turn_to(state, news::Tab::Chats);
     state.selected = Some(Pick::Chat(id.to_string()));
     state.scroll_to_selected = true;
-    state.keyboard = true;
 }
 
 /// Opens the Servers tab at a server's card.
 pub fn open_card(state: &mut DeckUi, server: &str) {
-    state.news.tab = crate::plugins::fleet::news::Tab::Servers;
+    news::turn_to(state, news::Tab::Servers);
     state.servers.tab.focus(server);
-    state.keyboard = true;
 }
 
 /// Draws the server groups below what the list drew so far.

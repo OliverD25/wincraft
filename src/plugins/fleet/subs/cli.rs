@@ -20,6 +20,9 @@ pub struct Plan {
     pub name: String,
     pub from: Choice,
     pub to: Choice,
+    /// The name it is marked "Always keep" with, for Undo: Automatic takes
+    /// the mark away.
+    pub kept: Option<String>,
 }
 
 /// The words after `wincraft chats sub`: the chat (a name may have spaces),
@@ -54,6 +57,7 @@ pub fn plan(saved: &Saved, known: &[Known], who: &str, wanted: &str) -> Result<P
     }
     Ok(Plan {
         from: choice(saved, &chat.id),
+        kept: saved.kept.get(&chat.id).cloned(),
         id: chat.id,
         name: chat.title,
         to,
@@ -70,9 +74,17 @@ pub fn door_plan(who: &str, wanted: &str) -> Result<Plan, Usage> {
     })
 }
 
-/// The door's change; false when the list could not be written.
-pub fn door_set(id: &str, wanted: Choice) -> bool {
-    with_saved(true, |saved, _| choose(saved, id, wanted)).is_some()
+/// The door's change; false when the list could not be written. Undo gives
+/// `kept`, the mark that was there.
+pub fn door_set(id: &str, wanted: Choice, kept: Option<&str>) -> bool {
+    with_saved(true, |saved, _| put(saved, id, wanted, kept)).is_some()
+}
+
+pub fn put(saved: &mut Saved, id: &str, wanted: Choice, kept: Option<&str>) {
+    choose(saved, id, wanted);
+    if let Some(name) = kept {
+        saved.kept.insert(id.to_string(), name.to_string());
+    }
 }
 
 /// The door's read-back, to verify a change.

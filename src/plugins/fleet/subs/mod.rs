@@ -81,6 +81,14 @@ pub struct SubsUi {
     area: Option<Rect>,
 }
 
+impl SubsUi {
+    /// The keyboard is in the left part again, on a row of its own.
+    pub(super) fn let_go(&mut self) {
+        self.focused = false;
+        self.from = None;
+    }
+}
+
 /// The list at the right has the keyboard now.
 pub(super) fn has_keys(state: &DeckUi) -> bool {
     state.subs.focused && state.page.shown
@@ -378,6 +386,16 @@ pub(super) fn arrived(ui: &Ui, state: &mut DeckUi) {
     let asked = state.subs.coming.take();
     if let Some((_, pick)) = asked.filter(|(at, _)| now - at < COMES_S) {
         take(ui, state, pick);
+    }
+}
+
+/// The mouse picked a line at the right while the keyboard was elsewhere:
+/// `before` was the pick until then.
+pub(super) fn picked_by_mouse(state: &mut DeckUi, before: Option<Pick>) {
+    let is_row =
+        |pick: &Pick| matches!(pick, Pick::Chat(id) if on_inbox(state) && state.inbox.has_row(id));
+    if let Some(row) = before.filter(is_row) {
+        state.subs.from = Some(row);
     }
 }
 

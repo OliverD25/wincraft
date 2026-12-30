@@ -581,6 +581,36 @@ fn the_command_names_a_sub_session_and_what_is_wanted() {
 }
 
 #[test]
+fn a_kept_one_has_its_mark_after_h_twice_and_after_undo() {
+    let mut deck = deck();
+    let name = "Compare prices".to_string();
+    deck.state.saved.kept.insert("price".into(), name.clone());
+    made_again(&mut deck);
+    deck.state.selected = Some(Pick::Chat("price".into()));
+    deck.settle();
+    deck.key(Key::H);
+    assert_eq!(choice(&deck.state.saved, "price"), Choice::Hide);
+    made_again(&mut deck);
+    deck.key(Key::H);
+    assert_eq!(choice(&deck.state.saved, "price"), Choice::Show);
+    assert_eq!(deck.state.saved.kept.get("price"), Some(&name));
+
+    let known = [Known {
+        id: "price".into(),
+        title: name.clone(),
+        is_sub: true,
+    }];
+    let saved = &mut deck.state.saved;
+    for wanted in ["hide", "auto"] {
+        let plan = cli::plan(saved, &known, "price", wanted).expect("a plan");
+        cli::put(saved, &plan.id, plan.to, None);
+        cli::put(saved, &plan.id, plan.from, plan.kept.as_deref());
+        assert_eq!(choice(saved, "price"), Choice::Show, "{wanted}");
+        assert_eq!(saved.kept.get("price"), Some(&name), "{wanted}");
+    }
+}
+
+#[test]
 fn a_question_and_a_step_show_at_all_three_places_and_a_thin_line_never_says_last() {
     let mut deck = deck();
     for (id, words) in [("search", QUESTION), ("feed", STEP)] {

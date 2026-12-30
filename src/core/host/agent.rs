@@ -229,9 +229,9 @@ pub(super) trait Target {
     fn sub_plan(&self, _who: &str, _wanted: &str) -> Result<SubPlan, (String, String)> {
         Err(no_list())
     }
-    /// Saves whether a sub-session has a line; false when the list could not
-    /// be written.
-    fn set_sub(&mut self, _id: &str, _wanted: SubChoice) -> bool {
+    /// Saves whether a sub-session has a line, and for Undo the "Always keep"
+    /// mark it had; false when the list could not be written.
+    fn set_sub(&mut self, _id: &str, _wanted: SubChoice, _kept: Option<&str>) -> bool {
         false
     }
     fn sub_choice(&self, _id: &str) -> Option<SubChoice> {
@@ -278,6 +278,7 @@ pub(super) enum Undo {
     Sub {
         id: String,
         from: SubChoice,
+        kept: Option<String>,
     },
     Tab {
         id: String,
@@ -676,8 +677,8 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
                 log::warn!("agent undo of the icon of {id}: the list could not be written");
             }
         }
-        Undo::Sub { id, from } => {
-            if !target.set_sub(id, *from) {
+        Undo::Sub { id, from, kept } => {
+            if !target.set_sub(id, *from, kept.as_deref()) {
                 log::warn!("agent undo of the line of {id}: the list could not be written");
             }
         }

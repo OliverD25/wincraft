@@ -27,7 +27,7 @@ pub(super) fn sub(target: &mut dyn Target, request: &Request) -> Outcome {
     if request.dry_run {
         return Outcome::reply(agent_door::changed(action, true, &changes, None));
     }
-    let written = target.set_sub(&plan.id, plan.to);
+    let written = target.set_sub(&plan.id, plan.to, None);
     let passed = written && target.sub_choice(&plan.id) == Some(plan.to);
     let what = match plan.to {
         SubChoice::Show => format!("put {} into the list", plan.name),
@@ -37,6 +37,7 @@ pub(super) fn sub(target: &mut dyn Target, request: &Request) -> Outcome {
     let undo = Undo::Sub {
         id: plan.id,
         from: plan.from,
+        kept: plan.kept,
     };
     let verify = Verify { passed, checks: 1 };
     finish(action, changes, verify, what, Some(undo)).of(format!("Line of {}", plan.name))

@@ -160,9 +160,7 @@ fn top(state: &mut DeckUi, to: To) {
         _ => step_round(&tabs, state.news.tab, to == To::Before),
     };
     if let Some(next) = next {
-        state.news.tab = next;
-        state.keyboard = true;
-        state.page.focused = false;
+        news::turn_to(state, next);
     }
 }
 

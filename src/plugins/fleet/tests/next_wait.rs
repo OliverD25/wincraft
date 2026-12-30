@@ -84,7 +84,7 @@ fn a_folded_group_stays_folded() {
 fn a_menu_or_a_box_keeps_the_key() {
     let mut deck = two_waiting();
     deck.state.renaming = Some(Rename {
-        id: "a1".into(),
+        id: deck.state.saved.groups[0].id.clone(),
         text: "name".into(),
         fresh: true,
         focused: false,

@@ -11,6 +11,7 @@ use egui::{Context, Popup, Rect, Ui};
 
 use super::super::news::Tab;
 use super::super::window::{DeckUi, Pick};
+use super::super::{edit, note, subs};
 
 /// After a click the rows rest this long, so the second click of a
 /// double-click meets the same row.
@@ -18,12 +19,52 @@ const AFTER_CLICK_S: f32 = 0.5;
 /// How soon to look again whether rows that wait may move.
 pub const LOOK_AGAIN: Duration = Duration::from_millis(500);
 
-/// Whether no row may move now.
+/// A field that was asked for is drawn on the next frame. One that is not on
+/// this many frames has no row any more.
+const FIELD_COMES: u8 = 1;
+
+/// Ends what is no longer on the screen, so that nothing the user cannot see
+/// holds the rows or the keys. Called at the start of each frame.
+pub fn let_go(ctx: &Context, state: &mut DeckUi, mini: bool) {
+    let tab = state.news.tab;
+    if mini || tab != Tab::Inbox {
+        state.answer_typing = false;
+        state.answer_focus = None;
+    }
+    if mini || tab != Tab::Chats {
+        state.drag = None;
+    }
+    let has_menus = matches!(tab, Tab::Chats | Tab::Inbox | Tab::Projects);
+    if mini || !(has_menus || subs::has_keys(state)) {
+        state.menu_for = None;
+    }
+    if state.renaming.is_none() && state.noting.is_none() {
+        state.edit_missed = 0;
+        return;
+    }
+    if state.edit_missed <= FIELD_COMES {
+        state.edit_missed += 1;
+        ctx.request_repaint();
+        return;
+    }
+    // As when the row is scrolled out of view: what was typed is saved.
+    if let Some(rename) = state.renaming.take() {
+        edit::rename(&mut state.saved, &rename.id, &rename.text);
+    }
+    if let Some(edit) = state.noting.take() {
+        note::set(&mut state.saved, &edit.id, &edit.text);
+    }
+}
+
+/// Whether no row may move now. Each reason is something on the screen:
+/// `let_go` ended the others.
 pub fn rests(ctx: &Context, state: &DeckUi) -> bool {
     let mouse =
         ctx.input(|i| i.pointer.any_down() || i.pointer.time_since_last_click() < AFTER_CLICK_S);
     let menu = state.menu_for.is_some() || Popup::is_any_open(ctx);
-    let types_a_search = state.find.open && state.in_front && !state.page.focused;
+    let at_right = state.page.focused || subs::has_keys(state);
+    let at_the_search = state.find.open && state.news.tab == Tab::Chats && !at_right;
+    let types_a_search = at_the_search && state.in_front;
     let answers = state.in_front && (state.answer_typing || state.answer_focus.is_some());
     let types = state.renaming.is_some() || state.noting.is_some() || types_a_search || answers;
     mouse || menu || types || state.drag.is_some() || state.icon_picker.is_some()

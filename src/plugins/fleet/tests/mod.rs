@@ -219,6 +219,7 @@ mod find;
 mod frame_cost;
 mod golden;
 mod handled;
+mod held_rows;
 mod icons;
 mod inbox;
 mod inbox_moves;

@@ -276,7 +276,7 @@ impl Engine {
         let known = self.chats(times.0);
         let row = |known: &AgentChat| while_closed(known, times);
         let mut chats: Vec<Chat> = known.iter().map(row).collect();
-        let missing = keep::missing(self, &chats, &saved.kept);
+        let missing = keep::missing(self, &chats, saved);
         if !known.is_empty() && !missing.is_empty() {
             let archived = keep::archived_chats(self, &missing, times.0);
             let archived = archived.iter().map(row).collect();

@@ -56,6 +56,9 @@ pub struct View {
     pub times: Option<Arc<Times>>,
     /// The favorite chats in their order (`favorites`).
     pub favorites: Vec<String>,
+    /// The group whose name the user types now: it has its line also with
+    /// no chat in it.
+    pub named: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -229,7 +232,8 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
         let mine: HashSet<&String> = group.chats.iter().collect();
         let mine = order.iter().filter(|key| mine.contains(key));
         let families: Vec<Family> = mine.filter_map(|key| by_key.remove(key)).collect();
-        if families.is_empty() && !(group.keep && !view.only_open) {
+        let named = view.named.as_ref() == Some(&group.id);
+        if families.is_empty() && !named && !(group.keep && !view.only_open) {
             continue;
         }
         let head = GroupLine {

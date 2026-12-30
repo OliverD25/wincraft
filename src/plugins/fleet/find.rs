@@ -120,7 +120,7 @@ pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<
     };
     let all = model::lines(&state.chats, &state.archived, &view, now);
     let wanted = |_: &Head, chat: &model::ChatLine| state.agents.shows(&chat.chat);
-    Some(filter_where(&all, &wanted, &state.saved).lines)
+    Some(filter_where(&all, &wanted, &state.saved, state.named()).lines)
 }
 
 /// The view the search builds its lines from: the user's, unfolded.
@@ -135,6 +135,7 @@ fn view(state: &DeckUi, settings: &Settings) -> View {
         times: (state.cache.sorted > 0).then(|| Arc::clone(&state.cache.times)),
         favorites: state.favorites.list.clone(),
         held: Default::default(),
+        named: state.named().map(str::to_string),
     }
 }
 
@@ -167,7 +168,7 @@ pub(super) fn lines(state: &mut DeckUi, settings: &Settings, now: u64) -> Arc<Ve
                     || chat_hits(chat, &needle)
                     || agents.names.hits(chat, &needle))
         };
-        let filtered = filter_where(&all, &wanted, &state.saved);
+        let filtered = filter_where(&all, &wanted, &state.saved, state.named());
         let (mut lines, mut counts) = (filtered.lines, (filtered.matched, filtered.total));
         let projects = projects::shown(state, settings);
         if let Some(Spaces::Found(spaces)) = projects.as_deref() {

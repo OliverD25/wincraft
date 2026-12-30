@@ -326,13 +326,16 @@ fn the_cards_hotkey_shows_what_waits_with_its_first_chat_picked() {
         keep_open: true,
         ..Default::default()
     }));
-    let state = std::sync::Arc::new(std::sync::Mutex::new(Default::default()));
+    let mut at_right = crate::plugins::fleet::window::DeckUi::default();
+    at_right.subs.focused = true;
+    let state = std::sync::Arc::new(std::sync::Mutex::new(at_right));
     let mut window = DeckWindow::new(shared.clone(), std::sync::Arc::clone(&state));
     window.open();
     {
         let state = state.lock().unwrap();
         assert_eq!(state.news.tab, Tab::Inbox);
         assert!(state.first_wait && state.keyboard);
+        assert!(!state.subs.focused, "the list at the right lets go");
     }
     assert!(!shared.lock().unwrap().waits_wanted, "asked for once");
 

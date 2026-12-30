@@ -123,6 +123,8 @@ pub(super) struct Cache {
     view: (bool, bool, bool),
     /// The sub-sessions whose line stays for now.
     held: Arc<std::collections::BTreeSet<String>>,
+    /// The group whose name is typed.
+    named: Option<String>,
     /// Each main chat's sub-sessions.
     pub(super) blocks: deck_engine::list::subs::Blocks,
     /// The times the rows are sorted by, and how often they changed.
@@ -139,6 +141,13 @@ pub(super) struct Cache {
     pub(super) waiting_ids: Vec<String>,
     /// No chat window is open, so all chats show (design section 23).
     pub(super) all_shown: bool,
+}
+
+impl DeckUi {
+    /// The group whose name the user types now.
+    pub(super) fn named(&self) -> Option<&str> {
+        self.renaming.as_ref().map(|rename| rename.id.as_str())
+    }
 }
 
 impl Cache {
@@ -185,6 +194,8 @@ pub(super) struct DeckUi {
     pub renaming: Option<Rename>,
     /// The note box open on a chat's row.
     pub(super) noting: Option<super::note::NoteEdit>,
+    /// Frames since the field of a rename or a note was drawn last.
+    pub(super) edit_missed: u8,
     /// The icon window, while it is open (`icons::picker`).
     pub(super) icon_picker: Option<super::icons::picker::Picker>,
     /// The held questions and approvals, shared with the card.
@@ -342,9 +353,8 @@ impl PluginWindow for DeckWindow {
             }
             let waits = std::mem::take(&mut shared.waits_wanted);
             if waits {
-                state.news.tab = super::news::Tab::Inbox;
+                super::news::turn_to(&mut state, super::news::Tab::Inbox);
                 state.first_wait = true;
-                state.keyboard = true;
             }
             if let Some(id) = shared.pick_wanted.take() {
                 state.selected = Some(Pick::Chat(id));
@@ -442,6 +452,7 @@ impl PluginWindow for DeckWindow {
             super::one_list::step(&mut state);
             let settings = shared.settings.clone();
             let now = claude_sessions::now_ms();
+            super::list::hold::let_go(ui.ctx(), &mut state, settings.mini);
             state.rows_rest = super::list::hold::rests(ui.ctx(), &state);
             build(&mut state, &settings, now);
             if state.cache.late || state.inbox.late || state.projects.listed.late {

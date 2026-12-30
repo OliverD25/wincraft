@@ -35,6 +35,18 @@ fn a_choice_is_set_read_back_and_undone() {
 }
 
 #[test]
+fn undo_gives_the_always_keep_mark_back() {
+    let mut target = fake();
+    target.subs.insert("a".into(), SubChoice::Show);
+    target.kept = Some("Chat a".into());
+    let outcome = ask(&mut target, "chats.sub", "a", Some(json!("auto")), false);
+    assert_eq!(target.kept, None, "Automatic ends it");
+    undo(&mut target, outcome.done.unwrap().undo.as_ref().unwrap());
+    assert_eq!(target.sub_choice("a"), Some(SubChoice::Show));
+    assert_eq!(target.kept.as_deref(), Some("Chat a"));
+}
+
+#[test]
 fn the_same_choice_changes_nothing_and_one_that_does_not_stick_fails() {
     let mut target = fake();
     let same = ask(&mut target, "chats.sub", "a", Some(json!("auto")), false);

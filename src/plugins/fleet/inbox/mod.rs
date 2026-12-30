@@ -74,6 +74,9 @@ pub struct InboxUi {
     /// under the mouse or while the user types.
     pub now: Parts,
     shown: Parts,
+    /// The held questions whose controls the tab shows, by id: a new one
+    /// waits too, for its controls push down what is below.
+    held: Vec<String>,
     replies: Replies,
     made: Option<Made>,
     /// Rows wait to move.
@@ -126,6 +129,16 @@ impl InboxUi {
 
     pub fn new_replies(&self, id: &str) -> usize {
         self.replies.unseen(id)
+    }
+
+    pub fn has_row(&self, id: &str) -> bool {
+        self.picks
+            .iter()
+            .any(|at| matches!(at, At::Chat(of) if of == id))
+    }
+
+    pub fn shows_held(&self, id: &str) -> bool {
+        self.held.iter().any(|held| held == id)
     }
 
     /// The rows of the PC chats, as drawn last.
@@ -200,6 +213,18 @@ pub(super) fn track(state: &mut DeckUi, servers: &[ServerLine], views: &[(String
         let (open, shown) = (&mut inbox.open, &inbox.shown);
         inbox.let_go.take_if(|id| !shown.replies.contains(id));
         open.retain(|id, _| Part::ALL.iter().any(|part| shown.of(*part).contains(id)));
+    }
+    // The host thread may use the board: then they stay for one frame.
+    let Ok(board) = state.answers.try_lock() else {
+        return;
+    };
+    let held: Vec<String> = board.open().map(|held| held.id.clone()).collect();
+    inbox.held.retain(|id| held.contains(id));
+    let nothing = first && inbox.held.is_empty();
+    if !rests || acted || nothing {
+        inbox.held = held;
+    } else {
+        inbox.late |= held.len() > inbox.held.len();
     }
 }
 

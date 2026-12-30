@@ -180,6 +180,7 @@ fn window_frame(
     let tokens = crate::core::theme::Tokens::get(ui.ctx());
     crate::plugins::fleet::favorites::frame(state, settings, &bridge.to_host);
     let settings = &*settings;
+    crate::plugins::fleet::list::hold::let_go(ui.ctx(), state, settings.mini);
     state.rows_rest = crate::plugins::fleet::list::hold::rests(ui.ctx(), state);
     window::build(state, settings, now);
     let lines = crate::plugins::fleet::find::lines(state, settings, now);

@@ -4,6 +4,7 @@
 use egui::{pos2, Key, Modifiers};
 
 use super::deck::{sample, Deck};
+use super::inbox_moves::typing_deck;
 use super::*;
 use crate::core::ui_bridge::{ArrangeAction, HostRequest};
 use crate::plugins::fleet::header::Click;
@@ -365,10 +366,10 @@ fn ctrl_t_asks_for_stay_on_top_and_plain_t_does_not() {
 
 #[test]
 fn ctrl_t_waits_while_an_answer_is_being_typed() {
-    let mut deck = deck();
-    deck.state.answer_typing = true;
+    let (mut deck, dir) = typing_deck("pin");
     deck.key_with(Key::T, Modifiers::COMMAND);
     assert!(deck.clicked.is_empty());
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]

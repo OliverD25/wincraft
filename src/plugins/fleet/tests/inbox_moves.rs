@@ -44,14 +44,14 @@ fn news(deck: &mut Deck, recent: Vec<Item>) {
     });
 }
 
-fn mark(deck: &mut Deck, id: &str, mark: Mark) {
+pub(super) fn mark(deck: &mut Deck, id: &str, mark: Mark) {
     let chat = deck.state.chats.iter_mut().find(|chat| chat.id == id);
     chat.expect("a chat of the deck").mark = mark;
     deck.state.built = Some(std::time::Instant::now());
 }
 
 /// The Inbox with a question of several answers held for chat a2.
-fn held_deck(name: &str) -> (Deck, PathBuf) {
+pub(super) fn held_deck(name: &str) -> (Deck, PathBuf) {
     let dir = crate::core::test_folder::make(&format!("wincraft-inbox-{name}"));
     let request = Request {
         id: name.into(),
@@ -124,6 +124,67 @@ fn a_half_written_answer_stays_whole_when_replies_come_and_the_chat_changes() {
         })
     );
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The same, with the keyboard in the field for an own answer.
+pub(super) fn typing_deck(name: &str) -> (Deck, PathBuf) {
+    let (mut deck, dir) = held_deck(name);
+    let painted = deck.settle();
+    deck.click(painted.at(OTHER));
+    deck.settle();
+    assert!(deck.state.answer_typing);
+    (deck, dir)
+}
+
+/// Holds one more question, for this chat.
+fn ask_too(deck: &Deck, id: &str, chat: Option<&str>) {
+    let request = Request {
+        id: id.into(),
+        session: format!("cli-{id}"),
+        tool_name: "AskUserQuestion".into(),
+        tool_input: serde_json::json!({"questions": [{
+            "question": "Which way?",
+            "options": [{"label": "Left"}, {"label": "Right"}]
+        }]}),
+        ..Request::default()
+    };
+    let chat = (format!("Asker {id}"), chat.map(str::to_string));
+    let held = held(&request, chat, clock::now_ms(), 120, true).expect("held");
+    deck.state.answers.lock().unwrap().add(held);
+}
+
+#[test]
+fn a_second_question_does_not_push_the_one_in_use_down() {
+    // Of a chat that has no row yet, of one whose row is above, and of one
+    // Fleet does not list.
+    for (at, chat) in [Some("h"), Some("n"), None].into_iter().enumerate() {
+        let (mut deck, dir) = held_deck(&format!("second{at}"));
+        if chat == Some("n") {
+            mark(&mut deck, "n", Mark::NeedsApproval);
+        }
+        for _ in 0..8 {
+            deck.frame(Vec::new());
+        }
+        let painted = deck.settle();
+        deck.click(painted.at(OTHER));
+        deck.frame(vec![Event::Text("te".into())]);
+        let before = deck.settle().at("Which colours?");
+        assert!(deck.state.answer_typing);
+        ask_too(&deck, "two", chat);
+        for _ in 0..20 {
+            deck.frame(Vec::new());
+        }
+        let painted = deck.settle();
+        assert_eq!(painted.at("Which colours?"), before, "{chat:?}");
+        assert!(!painted.has("Which way?"), "{chat:?}: it waits");
+        assert!(deck.state.inbox.late);
+        deck.state.in_front = false;
+        let painted = deck.settle();
+        let ways = painted.texts.iter().filter(|text| *text == "Which way?");
+        assert_eq!(ways.count(), 1, "{chat:?}: then it shows once");
+        assert!(!deck.state.inbox.late);
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 #[test]

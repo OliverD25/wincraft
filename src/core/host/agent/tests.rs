@@ -37,6 +37,8 @@ pub(super) struct Fake {
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
     pub(super) subs: BTreeMap<String, SubChoice>,
+    /// The "Always keep" mark of the sub-session.
+    pub(super) kept: Option<String>,
     pub(super) tabs: Vec<String>,
     bookmarks: crate::search::bookmarks::Shared,
     /// How often the windows were told that a bookmark changed.
@@ -176,6 +178,7 @@ pub(super) fn fake() -> Fake {
         list_off: None,
         icons: BTreeMap::new(),
         subs: BTreeMap::new(),
+        kept: None,
         tabs: Vec::new(),
         bookmarks: Default::default(),
         told: 0,
@@ -439,10 +442,12 @@ impl Target for Fake {
             name: format!("Chat {who}"),
             from: self.sub_choice(who).unwrap_or_default(),
             to: SubChoice::of_word(wanted).unwrap_or_default(),
+            kept: self.kept.clone(),
         })
     }
-    fn set_sub(&mut self, id: &str, wanted: SubChoice) -> bool {
+    fn set_sub(&mut self, id: &str, wanted: SubChoice, kept: Option<&str>) -> bool {
         if !self.deaf {
+            self.kept = kept.map(str::to_string);
             self.subs.insert(id.to_string(), wanted);
         }
         true

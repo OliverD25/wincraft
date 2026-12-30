@@ -38,16 +38,21 @@ fn open_now(board: &Handle) -> Vec<Held> {
 }
 
 impl Panels {
-    /// What is held now, after Ctrl+Enter was done. `lines`: the rows of the
+    /// What is held now and shows on the tab, after Ctrl+Enter was done. `lines`: the rows of the
     /// tab.
     pub fn begin(ui: &Ui, lines: &[Line], state: &DeckUi, to_host: &HostChannel) -> Panels {
         let board = state.answers.clone();
-        let mut open = open_now(&board);
+        let shown = |board: &Handle| {
+            let mut open = open_now(board);
+            open.retain(|held| state.inbox.shows_held(&held.id));
+            open
+        };
+        let mut open = shown(&board);
         let keyed = keyed_panel(ui, &open, state);
         if chord(ui, keyed.is_some()) && IN_APP_BUTTON {
             if let Some(id) = keyed.as_deref() {
                 answer(lines, &board, id, Done::Reply(Reply::PASS), to_host);
-                open = open_now(&board);
+                open = shown(&board);
             }
         }
         Panels {

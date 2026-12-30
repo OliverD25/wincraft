@@ -16,6 +16,7 @@ use crate::core::ui_bridge::HostChannel;
 use super::super::enter;
 use super::super::family;
 use super::super::keys::{hide_pressed, step, Asked};
+use super::super::parts;
 use super::super::projects;
 use super::super::roadmap;
 use super::super::window::DeckUi;
@@ -29,14 +30,15 @@ const COMES_S: f64 = 2.0;
 
 /// Gives the keyboard to the right part, or back to the list.
 pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
-    state.subs.focused = false;
-    let page = &mut state.page;
-    page.focused = to_page;
     if !to_page {
+        parts::to_list(state);
         // The search box had it before.
         state.find.focus = state.find.open;
         return;
     }
+    state.subs.focused = false;
+    let page = &mut state.page;
+    page.focused = true;
     // The search box, or a button Tab went to, would take the keys too.
     ui.memory_mut(|memory| {
         if let Some(id) = memory.focused() {

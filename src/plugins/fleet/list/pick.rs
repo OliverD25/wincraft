@@ -10,6 +10,7 @@ use super::super::edit;
 use super::super::keep;
 use super::super::menu::{Choice, Context, Item};
 use super::super::menu_keys;
+use super::super::news;
 use super::super::note;
 use super::super::open_app;
 use super::super::quick_number;
@@ -93,8 +94,8 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Choice::MoveTo(group) => edit::move_to(saved, &id, &group),
         Choice::NewWith => {
             // The new group's name field is on the Chats tab.
-            state.news.tab = super::super::news::Tab::Chats;
             let new = edit::new_group(saved, act.group.as_deref(), Some(&id));
+            news::turn_to(state, news::Tab::Chats);
             start_rename(state, &new, edit::NEW_GROUP_NAME);
         }
         Choice::Rename => start_rename(state, &id, &act.title),

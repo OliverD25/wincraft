@@ -53,7 +53,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
     let same_own = cache.favorites == state.favorites.list && cache.projects == projects;
     let same_order = !cache.late || state.rows_rest;
-    let same = same && cache.held == state.subs.held;
+    let same = same && cache.held == state.subs.held && cache.named.as_deref() == state.named();
     if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
     }
@@ -67,6 +67,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         times: Some(sort_times(state)),
         favorites: state.favorites.list.clone(),
         held: Arc::clone(&state.subs.held),
+        named: state.named().map(str::to_string),
     };
     open_app::show_opening(&mut state.chats);
     state.waits = super::super::waits::build(&state.chats, &state.archived, &view, now);
@@ -84,6 +85,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         saved: view.saved,
         view: view_now,
         held: view.held,
+        named: view.named,
         blocks: built.blocks,
         times: Arc::clone(&state.cache.times),
         sorted: state.cache.sorted,

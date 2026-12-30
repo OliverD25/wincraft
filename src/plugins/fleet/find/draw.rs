@@ -177,6 +177,10 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
         if entered == Enter::InApp {
             return;
         }
+        if entered == Enter::Part && !state.find.from_mini && enter::has_room(ui, state) {
+            parts::to_part(ui, state, (true, repeat));
+            return;
+        }
         projects::pressed(state, key, (true, false));
         if state.find.from_mini {
             close(state);

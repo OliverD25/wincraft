@@ -170,7 +170,7 @@ pub(super) fn rows_of(
             sections::group_rule(&painter, rect, look.tokens);
         }
         if !ui.is_rect_visible(rect) {
-            end_hidden_rename(line, state);
+            end_hidden_rename(ui, rect, line, state);
             if own_keys {
                 note::end_hidden(line, state);
             }
@@ -411,11 +411,18 @@ pub(super) fn start_rename(state: &mut DeckUi, id: &str, name: &str) {
 }
 
 /// A group being renamed was scrolled out of view: its name is saved and
-/// the rename ends, so the list's keys work again.
-fn end_hidden_rename(line: &Line, state: &mut DeckUi) {
+/// the rename ends, so the list's keys work again. One that only begins
+/// scrolls into view: a new group can be under the end of the window.
+fn end_hidden_rename(ui: &Ui, rect: Rect, line: &Line, state: &mut DeckUi) {
     let Line::Group(group) = line else {
         return;
     };
+    let begins = |rename: &Rename| rename.id == group.key && !rename.focused;
+    if state.renaming.as_ref().is_some_and(begins) {
+        state.edit_missed = 0;
+        ui.scroll_to_rect_animation(rect, None, egui::style::ScrollAnimation::none());
+        return;
+    }
     if let Some(rename) = state.renaming.take_if(|r| r.id == group.key) {
         edit::rename(&mut state.saved, &rename.id, &rename.text);
     }
@@ -424,6 +431,7 @@ fn end_hidden_rename(line: &Line, state: &mut DeckUi) {
 /// The name of a group being renamed: Enter or a click elsewhere saves,
 /// Esc puts the old name back.
 fn rename_field(ui: &mut Ui, room: Rect, state: &mut DeckUi, look: &Look) {
+    state.edit_missed = 0;
     let Some(rename) = state.renaming.as_mut() else {
         return;
     };

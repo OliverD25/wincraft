@@ -15,6 +15,7 @@ use super::super::inbox;
 use super::super::list;
 use super::super::model::Line as ChatLine;
 use super::super::page::walk;
+use super::super::parts;
 use super::super::projects;
 use super::super::rows::Look;
 use super::super::scale::{self, Tips};
@@ -363,6 +364,7 @@ impl Strip {
             }
             if response.clicked() {
                 state.news.tab = tab;
+                parts::to_list(state);
             }
             if digits {
                 tab_keys::chip(&painter, (rect, pad), number, tokens);

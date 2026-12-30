@@ -17,7 +17,7 @@ pub struct Space {
     /// The agent's own id for it.
     pub id: String,
     pub name: String,
-    /// What its main chat does.
+    /// What it does as a whole (`doing_of`).
     pub doing: Doing,
     /// When the agent's app wrote down what is said here, in ms.
     pub as_of: u64,
@@ -38,6 +38,16 @@ pub struct Thread {
     /// Its last message, in ms.
     pub since: Option<u64>,
     pub link: String,
+}
+
+/// What a space does: it asks while its main chat or any thread asks, else
+/// it does what its main chat does.
+pub fn doing_of(main: Doing, threads: &[Thread]) -> Doing {
+    let asks = |thread: &Thread| thread.doing == Doing::Asks;
+    if threads.iter().any(asks) {
+        return Doing::Asks;
+    }
+    main
 }
 
 /// What one look at an agent's spaces found.

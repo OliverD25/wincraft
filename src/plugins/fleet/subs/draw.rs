@@ -145,6 +145,7 @@ fn all(
     to_host: &HostChannel,
 ) {
     let had_keys = has_keys(state);
+    let before = state.selected.clone();
     let heights: Vec<f32> = list
         .rows
         .iter()
@@ -198,6 +199,9 @@ fn all(
     }
     state.subs.seen.clone_from(&state.selected);
     if hit && ui.input(|i| i.pointer.any_click()) {
+        if !had_keys {
+            super::picked_by_mouse(state, before);
+        }
         // The row that was clicked has the keyboard, not the page above it.
         state.page.focused = false;
         state.subs.focused = true;

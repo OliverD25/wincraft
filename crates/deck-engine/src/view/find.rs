@@ -133,7 +133,7 @@ pub struct Filtered {
 /// fold state from `saved`; a part with no match is left out.
 pub fn filter(all: &[Line], needle: &str, saved: &Saved) -> Filtered {
     let wanted = |head: &Head, chat: &ChatLine| in_group(head, needle) || chat_hits(chat, needle);
-    filter_where(all, &wanted, saved)
+    filter_where(all, &wanted, saved, None)
 }
 
 /// The part is a group of the user's whose name matches. "All chats" is no
@@ -143,11 +143,13 @@ pub fn in_group(head: &Head, needle: &str) -> bool {
 }
 
 /// The lines of `all` (built from `unfolded`) with the chats that `wanted`
-/// picks, in the same shape as `filter`.
+/// picks, in the same shape as `filter`. The group `named` stays also with
+/// none of them.
 pub fn filter_where(
     all: &[Line],
     wanted: &dyn Fn(&Head, &ChatLine) -> bool,
     saved: &Saved,
+    named: Option<&str>,
 ) -> Filtered {
     let mut lines = Vec::new();
     let (mut matched, mut total) = (0, 0);
@@ -159,7 +161,8 @@ pub fn filter_where(
             .filter(|chat| !chat.stand_in)
             .map(|chat| &chat.chat)
             .collect();
-        if found.is_empty() {
+        let is_named = matches!(&head, Head::Group(g) if named == Some(g.key.as_str()));
+        if found.is_empty() && !is_named {
             continue;
         }
         matched += real.len();

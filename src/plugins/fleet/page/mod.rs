@@ -55,7 +55,7 @@ use super::keys::step_round;
 use super::marks;
 use super::model::{Chat, Mark};
 use super::news::draw::Badge;
-use super::news::Tab;
+use super::news::{self, Tab};
 use super::projects;
 use super::roadmap;
 use super::rows::Look;
@@ -801,8 +801,7 @@ fn perform(act: Act, chat: &Chat, view: &View, state: &mut DeckUi, to_host: &Hos
             if let Some(path) = &view.tasks.path {
                 state.tasks.reveal(path);
             }
-            state.news.tab = Tab::Tasks;
-            state.page.focused = false;
+            news::turn_to(state, Tab::Tasks);
         }
         Act::Desk => {
             if let Some(address) = &view.desk {

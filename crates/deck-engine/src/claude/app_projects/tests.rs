@@ -211,6 +211,31 @@ fn the_main_chat_says_whether_it_works_asks_or_rests() {
 }
 
 #[test]
+fn a_project_asks_when_a_thread_asks_whatever_the_main_chat_does() {
+    let one = |status| {
+        vec![thread(
+            "cmsg_01OneThread",
+            status,
+            "2026-01-02T10:00:00Z",
+            "One",
+        )]
+    };
+    for (worker, status, doing) in [
+        ("running", "needs_input", Doing::Asks),
+        ("idle", "needs_input", Doing::Asks),
+        ("idle", "working", Doing::Idle),
+        ("running", "idle", Doing::Works),
+    ] {
+        let app = App::new();
+        let session = coordinator("Garden shop website", worker, "", "");
+        let value = value(1.0, vec![session], one(status), Vec::new());
+        app.put("000001.log", &log(&[database(), entry(2, GARDEN, &value)]));
+        let space = &found(app.reader().read())[0];
+        assert_eq!(space.doing, doing, "{worker} {status}");
+    }
+}
+
+#[test]
 fn what_cannot_be_named_or_linked_is_left_out_and_the_newest_account_counts() {
     let app = App::new();
     let nameless = value(1.0, Vec::new(), Vec::new(), Vec::new());

@@ -108,7 +108,14 @@ fn a_kept_chat_of_an_agent_that_is_not_connected_is_not_called_gone() {
         ("local_gone".to_string(), String::new()),
         ("agent:made-up:7".to_string(), String::new()),
         ("home2/-home-x/0f3a".to_string(), String::new()),
+        ("local_hidden".to_string(), String::new()),
     ]);
-    let missing = keep::missing(crate::core::agents::engine(), &[], &kept);
+    let saved = Saved {
+        kept,
+        // The user hid this sub-session, so it gets no row of its own.
+        not_needed: ["local_hidden".to_string()].into(),
+        ..Saved::default()
+    };
+    let missing = keep::missing(crate::core::agents::engine(), &[], &saved);
     assert_eq!(missing.into_iter().collect::<Vec<_>>(), ["local_gone"]);
 }

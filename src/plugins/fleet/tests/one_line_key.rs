@@ -4,6 +4,7 @@
 use egui::{vec2, Event, Key, Modifiers, Rect};
 
 use super::deck::{sample, Deck};
+use super::inbox_moves::typing_deck;
 use super::screen::{Painted, Screen};
 use super::*;
 use crate::core::config::ThemeChoice;
@@ -93,8 +94,11 @@ fn ctrl_l_does_nothing_while_the_row_is_grey_in_mini_mode_or_with_an_open_field(
     };
     assert!(quiet(&|deck| deck.settings.text = false), "grey");
     assert!(quiet(&|deck| deck.settings.mini = true), "mini mode");
-    assert!(quiet(&|deck| deck.state.answer_typing = true), "an answer");
     assert!(!quiet(&|_| ()), "else it does");
+    let (mut deck, dir) = typing_deck("one-line");
+    deck.key_with(Key::L, CTRL);
+    assert!(deck.clicked.is_empty(), "an answer");
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]

@@ -42,8 +42,8 @@ pub(in crate::plugins::fleet) fn keys(
     let right_part = state.page.shown && !mini;
     if let Some(back) = switch_pressed(ui).filter(|_| !busy && !right_part) {
         let tabs = tabs(state);
-        state.news.tab = keys::step_round(&tabs, state.news.tab, back).unwrap_or_default();
-        state.keyboard = true;
+        let next = keys::step_round(&tabs, state.news.tab, back).unwrap_or_default();
+        super::turn_to(state, next);
         return Asked::default();
     }
     if let Some(asked) = find::keys(ui, state, busy, mini) {

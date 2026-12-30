@@ -96,3 +96,29 @@ fn right_reads_the_reply_and_then_goes_to_the_sub_sessions() {
     deck.key(Key::ArrowRight);
     assert!(has_keys(&deck.state), "it has no reply to unfold");
 }
+
+#[test]
+fn left_goes_back_to_the_row_the_mouse_came_from_too() {
+    let mut deck = on_the_inbox();
+    deck.state.selected = Some(Pick::Chat("draft".into()));
+    deck.settle();
+    deck.key(Key::ArrowRight);
+    deck.key(Key::ArrowRight);
+    assert!(has_keys(&deck.state));
+    let painted = deck.settle();
+    deck.click(
+        on(&painted, "Try a new search", false)
+            .expect("its row")
+            .center(),
+    );
+    assert!(!has_keys(&deck.state));
+    let painted = deck.settle();
+    deck.click(
+        on(&painted, "Price check", true)
+            .expect("a line at the right")
+            .center(),
+    );
+    assert!(has_keys(&deck.state));
+    deck.key(Key::ArrowLeft);
+    assert_eq!(picked(&deck), "search", "not the row of the last key");
+}

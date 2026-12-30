@@ -18,6 +18,7 @@ pub use deck_engine::view::news::{collect, lines as view, Board, Marks};
 
 use crate::core::{config, renamed};
 
+use super::parts;
 use super::window::DeckUi;
 
 /// The window's tabs. Projects shows only while its setting is on, and
@@ -35,6 +36,14 @@ pub enum Tab {
     Projects,
     Servers,
     Stats,
+}
+
+/// Turns to a tab by a key or a command: the keyboard goes to its list, also
+/// from the right part.
+pub(super) fn turn_to(state: &mut DeckUi, tab: Tab) {
+    state.news.tab = tab;
+    state.keyboard = true;
+    parts::to_list(state);
 }
 
 pub fn path() -> PathBuf {

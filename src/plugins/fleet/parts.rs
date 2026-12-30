@@ -159,8 +159,7 @@ pub(super) fn body(
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
     if let Some(at) = pressed {
         if left.contains(at) {
-            state.page.focused = false;
-            state.subs.focused = false;
+            to_list(state);
         } else if page.contains(at) && !subs::is_at(state, at) {
             page::keys::pressed(ui, state);
         }
@@ -291,6 +290,12 @@ fn narrow_again(now: Place, from: Place, to: Place) -> Place {
     }
 }
 
+/// The left part has the keyboard, whichever list of the right part had it.
+pub(super) fn to_list(state: &mut DeckUi) {
+    state.page.focused = false;
+    state.subs.let_go();
+}
+
 /// Ctrl+Right or Ctrl+Left: the keyboard goes to that part. The right part
 /// is shown first, and gets the keyboard once it is there.
 pub(super) fn to_part(ui: &Ui, state: &mut DeckUi, (right, repeat): (bool, bool)) {
@@ -334,18 +339,17 @@ pub(super) fn keys(
         return Asked::default();
     }
     if state.page.shown && !mini && !keys::busy(ui, state, menu_was_open) {
-        let (other, to_list) = ui.input(|i| {
-            let list = i.modifiers.command && i.key_pressed(Key::F);
-            (i.key_pressed(Key::F6), list)
+        let (other, search) = ui.input(|i| {
+            let search = i.modifiers.command && i.key_pressed(Key::F);
+            (i.key_pressed(Key::F6), search)
         });
         if other {
             let at_right = state.page.focused || subs::has_keys(state);
             page::keys::go(ui, state, !at_right);
             return Asked::default();
         }
-        if to_list {
-            state.page.focused = false;
-            state.subs.focused = false;
+        if search {
+            to_list(state);
         }
         if state.page.focused {
             return page::keys::keys(ui, state, to_host, now);

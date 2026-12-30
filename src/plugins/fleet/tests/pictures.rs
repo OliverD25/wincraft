@@ -548,6 +548,8 @@ fn projects_pictures() {
     let (window, list) = ([1463.0, 900.0], [400.0, 400.0]);
     let thread = Some(pick("garden/photo"));
     picture("thread", dark, window, None, thread);
+    let user = [810.0, 900.0];
+    picture("project", dark, user, None, Some(pick("garden")));
     picture("rows", light, list, None, None);
     picture("narrow", dark, [330.0, 400.0], None, None);
     let broken = Spaces::Unreadable("a test".into());

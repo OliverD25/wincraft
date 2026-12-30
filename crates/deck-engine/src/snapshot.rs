@@ -130,7 +130,7 @@ impl Engine {
     /// archived chats are read only when a kept chat is missing.
     fn add_kept(&self, chats: &mut Vec<Chat>, given: &Given, adds: &mut dyn Adds) {
         let kept = &given.saved.kept;
-        let missing = keep::missing(self, chats, kept);
+        let missing = keep::missing(self, chats, given.saved);
         if missing.is_empty() {
             return;
         }

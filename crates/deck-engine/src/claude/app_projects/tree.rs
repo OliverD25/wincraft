@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use super::cursor::Bad;
 use super::keys::id_of;
 use super::v8::Value;
-use crate::spaces::{Doing, Space, Thread};
+use crate::spaces::{doing_of, Doing, Space, Thread};
 use crate::time::parse_iso;
 
 /// No project has more threads or messages than this; past it a broken file
@@ -51,17 +51,18 @@ pub(super) fn project(id: &str, value: Value<'_, '_>) -> Result<Project, Problem
         .and_then(|list| list.get("rows"))
         .and_then(Value::items)
         .ok_or(Problem::Shape)?;
-    let Some((name, doing)) = overview(tree) else {
+    let Some((name, main)) = overview(tree) else {
         return Ok(project);
     };
     let link = format!("claude://code/project/{id}");
+    let threads = threads(tree, rows.take(ROW_LIMIT), &link);
     project.space = Some(Space {
         id: id.to_string(),
         name,
-        doing,
+        doing: doing_of(main, &threads),
         as_of: written,
         newest: newest(tree),
-        threads: threads(tree, rows.take(ROW_LIMIT), &link),
+        threads,
         link,
     });
     Ok(project)

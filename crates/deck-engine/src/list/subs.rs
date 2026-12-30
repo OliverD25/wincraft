@@ -54,8 +54,9 @@ pub fn choice(saved: &Saved, id: &str) -> Choice {
     }
 }
 
-/// Saves the user's choice. "Always keep" ends with any other choice than
-/// Show, for it says the same.
+/// Saves the user's choice. "Always keep" says the same as Show, so it ends
+/// with Automatic. A hidden one keeps the mark: it counts again as soon as
+/// the chat is shown.
 pub fn choose(saved: &mut Saved, id: &str, choice: Choice) {
     saved.not_needed.remove(id);
     saved.shown_subs.remove(id);
@@ -68,7 +69,7 @@ pub fn choose(saved: &mut Saved, id: &str, choice: Choice) {
         }
         Choice::Auto => {}
     }
-    if choice != Choice::Show {
+    if choice == Choice::Auto {
         saved.kept.remove(id);
     }
 }

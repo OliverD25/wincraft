@@ -140,11 +140,11 @@ fn copy(state: &DeckUi, line: &SpaceLine) {
 }
 
 /// The list's keys on a picked row.
-pub(super) fn pressed(state: &DeckUi, key: &str, (enter, copies): (bool, bool)) {
-    let Some(line) = find(state, key).filter(|_| enter || copies) else {
+pub(super) fn pressed(state: &DeckUi, key: &str, (opens, copies): (bool, bool)) {
+    let Some(line) = find(state, key).filter(|_| opens || copies) else {
         return;
     };
-    if enter {
+    if opens {
         open(&line);
     }
     if copies {
