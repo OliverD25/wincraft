@@ -139,6 +139,30 @@ fn the_ones_that_work_ask_or_have_a_reply_have_a_thin_line() {
 }
 
 #[test]
+fn no_text_lies_on_another_at_any_width() {
+    for size in [
+        [810.0, 1390.0],
+        [800.0, 500.0],
+        [420.0, 700.0],
+        [1463.0, 900.0],
+    ] {
+        for one_line in [false, true] {
+            let settings = Settings {
+                list_width: 439,
+                one_line,
+                ..Settings::default()
+            };
+            let mut deck = deck_of(size, settings);
+            deck.key(Key::ArrowRight);
+            let painted = deck.settle();
+            assert_eq!(subs::has_keys(&deck.state), size[0] >= 800.0, "{size:?}");
+            let clashes = painted.clashes();
+            assert!(clashes.is_empty(), "{size:?} {one_line}: {clashes:?}");
+        }
+    }
+}
+
+#[test]
 fn a_line_stays_a_moment_and_while_it_is_picked_or_rows_rest() {
     let mut deck = deck();
     mark(&mut deck, "feed", Mark::Idle(Age::Fresh));
