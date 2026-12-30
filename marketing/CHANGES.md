@@ -215,3 +215,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-30 | claude-deck | On a chat in the list, Enter goes to it in the right part, Ctrl+Enter opens it and Ctrl+Shift+Enter shows it in the Claude app | e06a35cb | open
 - 2026-12-30 | claude-deck | A file that a step of a task names and that is not there is grey and says "(file not found)" | 1be9b053 | open
 - 2026-12-30 | claude-deck | A right-click anywhere on a step of a task with one file opens the menu of that file, also on a step that is done | 207c43e9 | open
+- 2026-12-30 | claude-deck | Leaving full screen with F11 no longer shows the apps behind for a moment when Fleet was maximized | 5a005aeb | open
