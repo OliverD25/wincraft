@@ -137,6 +137,7 @@ pub(super) fn add_lines(lines: &mut Vec<Line>, tree: &Tree, open: bool) {
             hidden: false,
             adding: true,
             icon: Default::default(),
+            inbox: None,
             no_window: false,
             note: None,
         })));

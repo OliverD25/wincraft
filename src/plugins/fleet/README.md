@@ -107,11 +107,11 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   rows) and no taskbar button and no Alt+Tab entry, in mini mode too. A
   left click on the icon shows WinCraft Chats at its last place and tab, or
   hides it when it is shown and in front. Its right-click menu:
-  **Show WinCraft Chats** (or **Hide WinCraft Chats**), **Mini mode** (ticked while
+  **Show WinCraft Chats** (or **Hide WinCraft Chats**), **Inbox**, **Mini mode** (ticked while
   on), a line, **Quick settings…** and **All settings…**. The window's
   close and minimise buttons hide it to the tray; its place, tab and
   selection stay. While it is hidden, WinCraft Chats keeps reading your chats
-  (every 3 s) and your servers (every 30 s), so the icon's count, the news
+  (every 3 s) and your servers (every 30 s), so the icon's count, the Inbox
   and the job history stay current; nothing is painted while hidden.
 - With that setting off, WinCraft Chats has a taskbar button of its own instead,
   apart from WinCraft's other windows such as Settings (its own
@@ -207,8 +207,8 @@ How WinCraft tells each status:
   does not unfold by itself.
 - `Up` and `Down` move, `Home` and `End` go to the first and the last line.
 - `F8` shows the next session that waits for you, and `Shift+F8` the one
-  before: the chats of **Waits for you**, in that tab's order, round at the
-  ends. It works from every tab and from both parts, and only picks the row.
+  before: those that need approval, then those that ask, then those that are
+  done, round at the ends. It works from every tab and from both parts, and only picks the row.
   With none waiting a short line says so.
 - `F11` gives the window the whole monitor, over the taskbar, and `F11`
   again brings back the size, the place and the maximized state from
@@ -229,8 +229,9 @@ How WinCraft tells each status:
   **Stats**. See "The picked chat at the right".
 - The keys of the tabs follow one rule: `Alt` is for the tabs at the top,
   `Ctrl` for the pages at the right. `Alt+PgDn` and `Alt+PgUp` go round the
-  tabs, and `Alt+1` to `Alt+6` open one at once, in the order on screen
-  (from the number row, not the number pad). `Ctrl+PgDn` and `Ctrl+PgUp` go
+  tabs, and `Alt` with a digit opens one at once: 1 **Chats**, 2 **Inbox**,
+  3 **Tasks**, 5 **Servers**, 6 **Stats** (5 while no server is listed; from
+  the number row, not the number pad). `Ctrl+PgDn` and `Ctrl+PgUp` go
   round the pages, and the keyboard stays where it is. `Ctrl+Tab` goes round
   the open chats, and in a window without the right part round the tabs at
   the top. Hold `Alt` or `Ctrl`
@@ -245,7 +246,7 @@ How WinCraft tells each status:
   the chat (a hidden right part shows first), and `Ctrl+Enter` opens the chat.
   Where there is no right part for it (mini mode, or a server chat that has no
   page), `Enter` opens it too. On a picked group `Enter` folds it.
-  The three keys work in the search and on **Waits for you** too, and with the
+  The three keys work in the search and on the **Inbox** too, and with the
   keyboard in the right part `Ctrl+Enter` and `Ctrl+Shift+Enter` act on the
   chat shown there (not while you type in a box).
 - `Ctrl+Shift+Enter`
@@ -314,68 +315,53 @@ to 52 px and shows each chat's emoji after its mark; the marks stay in one
 line, and a chat with no icon leaves that place empty. The hover panel
 shows the emoji before the name.
 
-Mini mode is remembered when WinCraft starts again. While some replies
-are unseen (see "News" below), an amber count sits under **Full list**; a
-click on it brings the full window back on the News tab.
+Mini mode is remembered when WinCraft starts again. While chats need you or
+have new replies (see "Inbox" below), their number sits under **Full list**;
+a click on it brings the full window back on the Inbox.
 
-## News
+## Inbox
 
-In the header are the tabs, or under it in a narrow window: **Chats**, the list,
-**News** and some more. With many
-chats at once, a chat can go idle while its last reply matters and nobody
-read it. The News tab shows every reply a chat finished in the last 24
-hours, one block per chat, the chat with the newest reply first:
+With many chats at once, a chat can wait or go idle while nobody read its
+last reply. The tab **Inbox** (`Alt+2`) has every chat that needs you, each
+one once, PC and server chats, Claude Code and Codex:
 
-- **Waits for you**, pinned at the top: the chats that need approval or ask
-  you, each with its question and its replies of the day.
-- **Last 24 hours**: the other chats' finished replies. Server chats are in
-  it too, with the server's icon and name.
-- **Older**, folded at first: each chat's latest reply from before that.
+- **Asks you**: the chats that need approval, then those that ask you; in
+  each, the longest wait first.
+- **New replies**: the chats with a reply you have not seen, the newest on
+  top. **Mark all seen** counts every reply as seen, without opening a chat.
+- **Handled and older replies**, folded at first: the chats that left the two
+  parts above since WinCraft started (at most 10), and the chats whose replies
+  of the last 7 days you have seen.
 
-A block line shows the chat once: the fold arrow, its status mark, its name,
-its project, its server and an amber count of its unseen replies. Under it,
-each reply takes one or two lines, with its time at the right. A chat shows
-all its unseen replies, or only its newest when you have seen them all; the
-others fold into one amber line, "2 earlier replies". A click on that line
-unfolds the chat. A click on the block line's arrow collapses any chat to
-its block line, read or not; the amber count stays, and nothing counts as
-seen. A second click brings the replies back. A chat stays unfolded or
-collapsed until it gets a new reply.
+A click on the line of a part folds it, and it stays so. The number on the
+tab counts the chats of the first two parts. Mini mode and the tray icon show
+the same number.
 
-A reply is **unseen** when the chat finished it after you last opened the
-chat in the Claude app, and you have not opened it here. An unseen reply has
-an amber dot and its text in full colour. A server chat has no "last opened" time, so
-its replies stay unseen until you open them here. The **News** tab shows how
-many replies are unseen; on **Chats**, a row with an unseen reply has an
-amber dot after its name, and the tray tooltip adds ", 4 new replies".
+A row is the normal row of the list, with the question or the newest reply as
+its second line, so one click brings you to the chat. A sub-session is named
+after its main chat: "Garden shop › Design".
 
-- Click a reply to open it in place. It shows the whole reply and counts as
-  seen. A long reply is cut after 11 lines with **Show all**.
-- **Open the chat**, `Enter` or a double-click opens the chat the way the
-  Chats tab does. A click on a block line opens its chat too, and all its
-  replies count as seen.
-- **Only unseen** hides the replies you have seen. **Mark all seen** counts
-  every reply as seen, without opening the chats.
-- Keys: `Alt+PgDn` switches tabs; `↑` `↓` move over group lines, block lines
-  and replies; `Space` or `→` opens a reply and `←` closes it; on a block or
-  group line `→` unfolds and `←` folds (on a block line `←` collapses the
-  chat, `Space` is the arrow); `Enter` opens the chat; `Home` and
-  `End` go to the ends. The digits work only on the Chats tab.
+- The arrow at the right of the second line, or `Space`, shows the replies
+  under the row. One reply opens at once. Several are listed, with the seen
+  ones behind "2 earlier replies"; the row says how many are new.
+- Click a reply to read it in place. It then counts as seen. A long reply is
+  cut after 11 lines with **Show all**.
+- **Open the chat**, `Ctrl+Enter` or a double-click opens the chat the way the
+  Chats tab does, and all its replies count as seen. So does opening it from
+  another tab.
+- Rows rest while you click, read, type or pick an answer, so nothing jumps
+  under the mouse and no half-written answer is lost.
+- Take a row out of the last part with the × that shows at its right while
+  the mouse rests on it, or with `Delete` on the picked row. The chat itself
+  is not changed, and it comes back with its next reply.
+- Keys: `↑` `↓` move over the parts, the chats and the replies; `→` shows more
+  and `←` less; `Home` and `End` go to the ends. The other keys are those of
+  the Chats tab.
 
-The **Waits for you** tab lists only the chats that need approval, ask you,
-or have a reply you have not opened, PC and server chats, in one flat list.
-When you open or answer one, it leaves that list at once. So you do not lose
-track of it, it moves to **Recently handled** at the bottom of the same tab:
-
-- Every chat that left the waiting list, for any reason, goes there, the
-  newest first. Hidden chats never do. It keeps 10; the oldest drops off.
-- A chat that waits again goes back up to the waiting list.
-- Its rows are the normal rows, with their live mark and time, so one click
-  brings you back to the chat.
-- Take a row out with the × that shows at its right while the mouse rests
-  on it, or with `Delete` on the picked row. The chat itself is not changed.
-- The count on the tab counts only the waiting chats. The part lives in
-  memory: it starts empty when WinCraft starts.
+A reply is **new** when the chat finished it after you last opened the chat in
+the Claude app, and you have not opened it here. A server chat has no "last
+opened" time, so its replies stay new until you open them here. On **Chats**,
+a row with a new reply has an amber dot after its name.
 
 How a finished reply is found: Claude's text at the end of a turn, that is
 an answer with no tool call after it before your next message. Words Claude
@@ -420,7 +406,7 @@ the hover panel shows all of it. Double-click the note, or use
 small × at the end of the note while the mouse is on the row, removes it.
 Each chat has its own note, forks too. A note is saved with the list, so
 it stays after a restart and when the chat moves. It
-changes nothing in the real chat. Mini mode, the Board, News and Stats do
+changes nothing in the real chat. Mini mode, the Board and Stats do
 not show notes.
 
 ## Icons
@@ -485,7 +471,7 @@ one is quiet for 3 days or more. A click opens the line: each session has a
 dashed row with its state, its text and the button **Add**, which does what
 **Always keep** does (so do `Enter` and `K` on a picked row).
 
-- They are in no count, in no news and on no card until you add them. One that
+- They are in no count, not in the Inbox and on no card until you add them. One that
   asks you or needs approval comes into the list by itself, as before.
 - A session stands under the nearest chat above it that is in the list.
 - **2 forgotten sub-sessions**, at the end of the list, has all that are quiet
@@ -656,7 +642,7 @@ ring.
 **One line for each chat** (`Ctrl+L`, or the gear, **View**; off by default) puts the text
 after the name, so about half as many chats again fit into the window. A long
 text is cut sooner, and the words "Idle" and "Last:" are left out, because the
-round mark says it. The **Waits for you** tab keeps two lines. The hotkey command
+round mark says it. The **Inbox** keeps two lines. The hotkey command
 **WinCraft Chats: one line for each chat** switches it from anywhere; it has no
 keys until you set some.
 
@@ -701,16 +687,15 @@ a job's command line as the server reports it.
   default, from 1 to 720 (30 days). On the **Servers** tab a chat goes to
   the server's **Cold chats** after the same time.
 - **Show a count on the tray icon**: WinCraft Chats' tray icon shows a red
-  badge with the number of chats that wait for you ("9+" above 9), and its
-  tooltip says it, for example "WinCraft Chats — 2 chats wait for you, 4 new
-  replies". With **Live in the tray (no taskbar button)** off, WinCraft's
-  tray icon says it in its tooltip instead ("WinCraft — 2 chats wait for
-  you"), and only while WinCraft Chats is open.
+  badge with the number of chats in the **Inbox** ("9+" above 9), and its
+  tooltip says it, for example "WinCraft Chats — 3 chats in the Inbox". With **Live in the tray (no taskbar button)** off, WinCraft's
+  tray icon says it in its tooltip instead ("WinCraft — 3 chats in
+  the Inbox"), and only while WinCraft Chats is open.
 - **Notify when a chat needs you**: a card above the taskbar when a chat
   asks you something or waits for your approval (on by default; see
   Notice).
 - **Answer from the card**: a question or an approval from a chat on this
-  PC waits on the card, so you answer it there or in **Waits for you**
+  PC waits on the card, so you answer it there or in the **Inbox**
   (on by default; see "Answer from the card").
 - **Hold until I answer** (off by default): a question or an approval
   stays on the card until you answer it or close the card, and the chat
@@ -804,16 +789,16 @@ below), with either setting.
   window that shows another chat leaves the card up; one whose chat
   WinCraft cannot tell (the main window titled "Claude") lets every held
   question go.
-- The same controls unfold under the chat's row in **Waits for you**.
+- The same controls unfold under the chat's row in the **Inbox**.
 - `Ctrl+Enter` is **Answer in the app** from the keyboard: the question
   goes to the chat and the chat opens. On the card it works from every
-  place, also from **Other**; in **Waits for you** it is for the picked
+  place, also from **Other**; in the **Inbox** it is for the picked
   row or the control that has the keyboard. The link shows the key then.
 - `Win+Alt+Z` (**WinCraft Chats: Answer on the card**; both cards show the
   keys) gives the card the
   keyboard: `1`-`9` pick or tick, `Space` ticks, `Tab` moves, `Enter`
   sends, a letter starts **Other**, `Esc` gives the keyboard back. With the
-  small card it opens the chat; with no card it opens **Waits for you**.
+  small card it opens the chat; with no card it opens the **Inbox**.
 - No hold, and the chat asks in the app at once as before: when the
   chat's window, or a Claude app window that may show it, is in front
   (the app greys a held question out, so it could not be answered
@@ -835,7 +820,7 @@ below), with either setting.
 
 ## Tasks
 
-The **Tasks** tab (the third tab, after **Waits for you**) shows the tasks
+The **Tasks** tab (the third tab, after **Inbox**) shows the tasks
 that wait for you in your projects: the tests, clicks, decisions and
 secrets each project keeps in its `docs/my-tasks.md`. You close a task in
 the project's chat, as before ("done 3"). WinCraft Chats writes one thing into the
@@ -1184,8 +1169,8 @@ picked, and the window does not come to the front.
 ## What agents can read
 
 An agent reads what the window shows, as JSON: `wincraft chats list` and
-`chats show <chat>`, `waits list`, `usage show`, `servers list`, `news list`
-and `roadmap show <project>`. In the Fleet app the same commands start with
+`chats show <chat>`, `inbox list`, `waits list`, `usage show`, `servers
+list`, `news list` and `roadmap show <project>`. In the Fleet app the same commands start with
 `fleet`. They change nothing: no reply counts as seen, and an agent cannot
 answer a question or an approval.
 
@@ -1337,7 +1322,7 @@ copy; WinCraft tells you about those.
 
 - It never archives, closes or sends a message to a chat. A click only
   brings the chat's own window to the front. The one exception is your
-  own answer on the card or in **Waits for you** (see "Answer from the
+  own answer on the card or in the **Inbox** (see "Answer from the
   card"), sent only by your click or key. Three actions you pick
   change something: **Rename the chat…** renames it in the Claude app too
   (see "Privacy" below), **Show in the Claude app** makes the app's main
@@ -1644,7 +1629,7 @@ writes there. It never opens Codex's sign-in file.
   agent's name in grey after the chat's name. Then you can type the agent's
   name in the search (`Ctrl+F`, "codex"), or show only one agent's chats:
   `Ctrl+,`, then **Chats of**. A line on top says "Only Codex chats"; click it
-  to show all again. The counts and **Waits for you** always include every
+  to show all again. The counts and the **Inbox** always include every
   agent, and the filter is off after a restart.
 - When you also have hooks in Codex's `hooks.json`, Codex warns at its start
   that hooks are in two places. Both work.

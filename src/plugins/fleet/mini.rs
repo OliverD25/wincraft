@@ -22,6 +22,7 @@ use super::brand::{self, Brand};
 use super::hover;
 use super::icons::draw as icon_draw;
 use super::icons::Slot;
+use super::inbox;
 use super::marks;
 use super::model::{Chat, Line, Mark};
 use super::news;
@@ -229,11 +230,12 @@ fn column(
         no_windows::mini_icon(ui, info, tokens);
         below = info.bottom();
     }
-    let count = state.news.count;
+    let count = inbox::count(state);
+    let colour = inbox::colour(state, tokens);
     let badge = Rect::from_min_size(pos2(full.left(), below), vec2(full.width(), counted(count)));
-    let news_clicked = news::draw::mini_count(ui, badge, count, tokens);
-    if news_clicked {
-        state.news.tab = news::Tab::News;
+    let inbox_clicked = news::draw::mini_count(ui, badge, (count, colour), tokens);
+    if inbox_clicked {
+        state.news.tab = news::Tab::Inbox;
     }
 
     let items = items(lines);
@@ -318,11 +320,11 @@ fn column(
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
         }
     }
-    back.clicked() || news_clicked || old_clicked
+    back.clicked() || inbox_clicked || old_clicked
 }
 
-/// The room the unseen count takes under the Full list button: none
-/// when every reply was seen.
+/// The room the count of the Inbox takes under the Full list button: none
+/// when it is empty.
 pub fn counted(count: usize) -> f32 {
     if count > 0 {
         news::draw::MINI_COUNT

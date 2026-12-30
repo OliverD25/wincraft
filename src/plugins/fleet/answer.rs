@@ -1,7 +1,7 @@
 //! "Answer from the card": a chat's question (AskUserQuestion) or a
 //! permission it waits for is held by WinCraft's Claude Code hook
 //! (`core::claude_hold`) while the user answers it on Fleet's card or
-//! in the Waits for you tab, for up to "Hold a question on the card"
+//! in the Inbox, for up to "Hold a question on the card"
 //! seconds. Then it goes to the app as before. Nothing is ever answered
 //! without the user's click or key (Principle 1).
 
@@ -12,7 +12,7 @@ use crate::core::traits::{Hotkey, HotkeyAction, PaletteCommand, Risk};
 
 pub const KEY: &str = "answer_from_card";
 pub const LABEL: &str = "Answer from the card";
-pub const HELP: &str = "A question or an approval from a chat on this PC waits on the card, so you can answer it there or in Waits for you without opening the chat. After the hold time it goes to the chat as before. Needs Notify when a chat needs you and the Claude Code hook.";
+pub const HELP: &str = "A question or an approval from a chat on this PC waits on the card, so you can answer it there or in the Inbox without opening the chat. After the hold time it goes to the chat as before. Needs Notify when a chat needs you and the Claude Code hook.";
 pub const HOLD_KEY: &str = "hold_seconds";
 pub const HOLD_LABEL: &str = "Hold a question on the card (seconds)";
 pub const HOLD_HELP: &str = "How long a question or an approval waits on the card before it goes to the chat. A longer time needs Connect to Claude Code again.";
@@ -65,7 +65,7 @@ pub fn command() -> PaletteCommand {
         name: "answer-on-card",
         risk: Risk::Medium,
         label: COMMAND,
-        hint: "The keyboard goes to the card. With no card: what waits for you",
+        hint: "The keyboard goes to the card. With no card: the Inbox",
         words: "answer question approval reply keyboard card",
         confirm: "",
         list: false,

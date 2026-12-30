@@ -38,14 +38,7 @@ fn press(repeat: bool) -> Vec<Event> {
 
 #[test]
 fn ctrl_l_works_on_every_tab_and_in_the_search_box() {
-    for tab in [
-        Tab::Chats,
-        Tab::Waits,
-        Tab::News,
-        Tab::Tasks,
-        Tab::Servers,
-        Tab::Stats,
-    ] {
+    for tab in [Tab::Chats, Tab::Inbox, Tab::Tasks, Tab::Servers, Tab::Stats] {
         let mut deck = deck();
         deck.state.news.tab = tab;
         deck.settle();

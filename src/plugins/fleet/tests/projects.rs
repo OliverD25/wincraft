@@ -301,9 +301,10 @@ fn a_waiting_thread_counts_nowhere() {
     deck.state.cache = Default::default();
     deck.build();
     let cache = &deck.state.cache;
-    assert_eq!((cache.waiting, cache.waiting_ids.len()), (0, 0));
+    assert!(cache.waiting_ids.is_empty());
     assert!(deck.state.waits.lines.is_empty());
     assert_eq!(deck.state.news.count, 0);
+    assert_eq!(crate::plugins::fleet::inbox::count(&deck.state), 0);
     let chats: usize = cache.counts.iter().map(|(_, count)| count).sum();
     deck.settings.projects = false;
     deck.build();
@@ -316,7 +317,7 @@ fn a_waiting_thread_counts_nowhere() {
         assert_eq!(pick, Some(Pick::Chat("a1".into())), "folded: {folded}");
         edit::fold_group(&mut deck.state.saved, GROUP_ID);
     }
-    deck.state.news.tab = Tab::Waits;
+    deck.state.news.tab = Tab::Inbox;
     assert!(!deck.settle().has("Choose the photo style"));
     deck.settings.mini = true;
     deck.build();

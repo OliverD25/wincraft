@@ -1,4 +1,4 @@
-//! Waits for you with a held question or approval: the chat's row unfolds
+//! The Inbox with a held question or approval: the chat's row unfolds
 //! to the answer controls, and an answer there goes to the hook.
 
 use std::path::PathBuf;
@@ -27,7 +27,7 @@ fn scratch(name: &str) -> PathBuf {
     dir
 }
 
-/// The deck on Waits for you, with `request` held for chat a2 (which asks).
+/// The deck on the Inbox, with `request` held for chat a2 (which asks).
 fn held_deck(dir: &std::path::Path, request: Request) -> Deck {
     claude_hold::write_request(dir, &request).unwrap();
     let shown = held(
@@ -42,7 +42,7 @@ fn held_deck(dir: &std::path::Path, request: Request) -> Deck {
     board.add(shown);
     let mut deck = Deck::new(sample(), Settings::default());
     deck.state.answers = Handle::new(board);
-    deck.state.news.tab = Tab::Waits;
+    deck.state.news.tab = Tab::Inbox;
     deck
 }
 
@@ -300,7 +300,7 @@ fn panel_pictures() {
         let mut deck = held_deck(&dir, question("p9", false));
         deck.screen = Screen::sized(mode, egui::vec2(560.0, 700.0));
         deck.state.selected = Some(Pick::Chat("a2".into()));
-        let file = format!("target/shots/card/waits-panel-{name}.png");
+        let file = format!("target/shots/card/inbox-panel-{name}.png");
         let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
         paint(&file, 1.0, deck);
         let _ = std::fs::remove_dir_all(&dir);
@@ -331,13 +331,13 @@ fn the_cards_hotkey_shows_what_waits_with_its_first_chat_picked() {
     window.open();
     {
         let state = state.lock().unwrap();
-        assert_eq!(state.news.tab, Tab::Waits);
+        assert_eq!(state.news.tab, Tab::Inbox);
         assert!(state.first_wait && state.keyboard);
     }
     assert!(!shared.lock().unwrap().waits_wanted, "asked for once");
 
     let mut deck = Deck::new(sample(), Settings::default());
-    deck.state.news.tab = Tab::Waits;
+    deck.state.news.tab = Tab::Inbox;
     deck.state.selected = None;
     deck.state.first_wait = true;
     deck.settle();

@@ -42,7 +42,7 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
         full_screen::leave(state);
     }
     let factor = state.sizes.factor(Part::List);
-    let top = mini::counted(state.news.count)
+    let top = mini::counted(super::inbox::count(state))
         + no_windows::mini_room(state.cache.all_shown)
         + old_mark::mini_room();
     let items = mini::items(lines);
@@ -120,15 +120,15 @@ pub(super) fn give_back(state: &mut DeckUi, to_host: &HostChannel) {
     to_host.send(HostRequest::FocusWindow(before));
 }
 
-/// Hands the tray counts (the chats that wait, the unseen replies) to the
+/// Hands the tray the count of the Inbox, for the
 /// plugin when they changed; the plugin shows them on the host thread.
 /// None: nothing reads any more.
-pub(super) fn tell_tray(shared: &mut Shared, state: &mut DeckUi, counts: Option<(usize, usize)>) {
-    if state.tip_sent == Some(counts) {
+pub(super) fn tell_tray(shared: &mut Shared, state: &mut DeckUi, count: Option<usize>) {
+    if state.tip_sent == Some(count) {
         return;
     }
-    shared.home.counts = counts;
-    state.tip_sent = Some(counts);
+    shared.home.count = count;
+    state.tip_sent = Some(count);
     host::post_to_plugins(TRAY_POST_ID);
 }
 

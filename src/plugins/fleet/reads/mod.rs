@@ -1,11 +1,13 @@
 //! What Fleet's window shows, for agents: `wincraft chats list`, `chats
-//! show`, `waits list`, `usage show`, `servers list` and `news list`,
+//! show`, `inbox list`, `waits list`, `usage show`, `servers list` and `news
+//! list`,
 //! through the agent door. It answers on the UI thread, so it only copies
 //! what the window read last: no file, no ssh, no waiting. It gives what a
 //! person sees there and no more; the command lines of a server's processes
 //! stay out, because they can hold secrets.
 
 mod chats;
+mod inbox;
 mod servers;
 mod tabs;
 
@@ -30,6 +32,7 @@ pub enum Read {
     Usage,
     Servers,
     News(Option<usize>),
+    Inbox(Option<usize>),
 }
 
 /// Rows stop here, so the answer stays well under the size that the door
@@ -62,6 +65,7 @@ fn answer(state: &DeckUi, read: &Read, now: u64) -> Result<Value, Usage> {
         Read::Usage => tabs::usage(state)?,
         Read::Servers => servers::list(state, now),
         Read::News(limit) => tabs::news(state, *limit, now),
+        Read::Inbox(limit) => inbox::list(state, *limit, now),
     };
     data["read_seconds_ago"] = json!(built.elapsed().as_secs());
     Ok(data)

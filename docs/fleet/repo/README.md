@@ -28,7 +28,8 @@ settings.*
 - **Terminals**: a session you started in a terminal yourself is in the list
   too, after **Connect to Claude Code** or **Connect to Codex**. `Enter` on it
   brings its terminal to the front.
-- **News**: the replies your chats finished in the last 24 hours.
+- **Inbox**: the chats that ask you, then the new replies, each chat once.
+  You read a reply there without opening the chat.
 - **Tasks**: the open tasks in the `docs/my-tasks.md` files of your projects.
 - **Stats**: how many tokens each chat used, today and in 7 days.
 - **The picked chat**: a wide window shows one chat at the right: its question,

@@ -71,7 +71,7 @@ pub(super) fn lost_words(answers: usize, other: &str) -> String {
 }
 
 impl Fleet {
-    /// The card and the Waits for you tab use one board.
+    /// The card and the Inbox use one board.
     pub(in crate::plugins::fleet) fn share_answers(&mut self) {
         if let Ok(state) = self.home.state.lock() {
             self.notice.answers = state.answers.clone();

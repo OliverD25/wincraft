@@ -470,7 +470,7 @@ fn of_project(
 
 /// A click in the list on the chat that is picked already.
 fn clicked_chat(ui: &Ui, state: &DeckUi) -> bool {
-    let chats = matches!(state.news.tab, Tab::Chats | Tab::Waits);
+    let chats = matches!(state.news.tab, Tab::Chats | Tab::Inbox);
     let rows = state.parts.rows();
     chats
         && matches!(state.selected, Some(Pick::Chat(_) | Pick::Sub { .. }))

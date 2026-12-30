@@ -25,7 +25,7 @@ enum Place {
     Waits(f32),
     Search(f32),
     Mini,
-    /// A server's chat on the Chats tab, and on Waits for you.
+    /// A server's chat on the Chats tab, and on the Inbox.
     Server(f32),
     ServerWaits(f32),
 }
@@ -90,12 +90,12 @@ impl Place {
         deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
         deck.screen = Screen::sized(ThemeChoice::Dark, vec2(width, 900.0));
         match self {
-            Place::Waits(_) => deck.state.news.tab = Tab::Waits,
+            Place::Waits(_) => deck.state.news.tab = Tab::Inbox,
             Place::Search(_) => deck.state.find.start("b1", false),
             Place::Server(_) | Place::ServerWaits(_) => {
                 with_server(&mut deck);
                 if matches!(self, Place::ServerWaits(_)) {
-                    deck.state.news.tab = Tab::Waits;
+                    deck.state.news.tab = Tab::Inbox;
                 }
             }
             _ => {}

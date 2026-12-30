@@ -28,8 +28,7 @@ use super::super::ID;
 use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY, FIRST_EVERY, FIRST_FOR};
 
 /// Builds the lines again when the chats, the arrangement or the view
-/// changed since they were built last, and looks which chats left the
-/// Waits for you tab, on every tab.
+/// changed since they were built last, and sorts the Inbox, on every tab.
 pub(in crate::plugins::fleet) fn build(
     state: &mut DeckUi,
     settings: &super::super::Settings,
@@ -92,7 +91,6 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         projects,
         lines: Arc::new(lines),
         counts: listed::counts(&chats, only_open, &state.saved.kept),
-        waiting: select::waiting(&chats, only_open, &state.saved.kept),
         waiting_ids: select::waiting_ids(&chats),
         all_shown,
     };
@@ -146,6 +144,7 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
         selected: state.selected.take(),
         news: state.news.carry(),
         handled: std::mem::take(&mut state.handled),
+        inbox: state.inbox.carry(),
         parts: std::mem::take(&mut state.parts),
         chat_tabs: state.chat_tabs.carry(),
         favorites: super::super::favorites::Favs {

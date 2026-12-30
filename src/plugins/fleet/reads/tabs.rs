@@ -1,5 +1,5 @@
-//! `waits list`, `news list` and `usage show`: the tabs Waits for you, News
-//! and Stats.
+//! `waits list`, `news list` and `usage show`: the chats that wait, the
+//! replies, and the tab Stats. The first two are what the Inbox is made of.
 
 use deck_engine::agent::tokens::{Snapshot, Span, Tokens};
 use deck_engine::view::news::collect::Item;
@@ -9,20 +9,25 @@ use serde_json::{json, Value};
 use super::super::icons::cli::Usage;
 use super::super::labels;
 use super::super::model::{Chat, Line, Mark};
-use super::super::window::{DeckUi, Pick};
+use super::super::window::DeckUi;
 use super::chats::row;
 use super::{fit, line, MOST_BYTES};
 use crate::core::agents::engine;
 use crate::core::app::app;
 
+/// What a waiting chat wants of the user.
+pub(super) fn kind(mark: Mark) -> &'static str {
+    match mark {
+        Mark::NeedsApproval => "approval",
+        Mark::AsksYou => "question",
+        _ => "reply",
+    }
+}
+
 pub(super) fn waits(state: &DeckUi, now: u64) -> Value {
     let waiting = |chat: &Chat, server: Option<&str>| {
         let mut row = row(state, chat, server, now);
-        row["kind"] = json!(match chat.mark {
-            Mark::NeedsApproval => "approval",
-            Mark::AsksYou => "question",
-            _ => "reply",
-        });
+        row["kind"] = json!(kind(chat.mark));
         row["text"] = json!(chat.text.as_deref().map(line));
         row
     };
@@ -44,10 +49,7 @@ pub(super) fn waits(state: &DeckUi, now: u64) -> Value {
             rows.push(waiting(chat, Some(server)));
         }
     }
-    let handled = state.waits.order.iter().filter_map(|pick| {
-        let Pick::Chat(id) = pick else {
-            return None;
-        };
+    let handled = state.waits.handled.iter().filter_map(|id| {
         let here = state.chats.iter().find(|chat| chat.id == *id);
         let (server, chat) = match here {
             Some(chat) => (None, chat),

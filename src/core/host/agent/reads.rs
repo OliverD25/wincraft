@@ -1,5 +1,5 @@
-//! The door's reads of the chat list's window: `chats list|show`, `waits
-//! list`, `usage show`, `servers list` and `news list`. The list answers
+//! The door's reads of the chat list's window: `chats list|show`, `inbox
+//! list`, `waits list`, `usage show`, `servers list` and `news list`. The list answers
 //! from what it read last (`fleet::reads`); nothing changes, so there is no
 //! notice and no audit line.
 
@@ -18,6 +18,7 @@ pub(super) fn read(target: &dyn Target, request: &Request) -> Outcome {
         "usage.show" => FleetRead::Usage,
         "servers.list" => FleetRead::Servers,
         "news.list" => FleetRead::News(limit),
+        "inbox.list" => FleetRead::Inbox(limit),
         _ => FleetRead::Chats(limit),
     };
     Outcome::reply(match target.fleet_read(&read) {

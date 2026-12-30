@@ -402,42 +402,6 @@ fn paint_arrow(painter: &Painter, rect: Rect, tokens: &Tokens) {
     painter.line_segment([c + vec2(-4.0, 5.0), c + vec2(4.0, 5.0)], stroke);
 }
 
-/// The small switch of the design: 24 x 13, the knob on the right and the
-/// accent fill when on.
-pub(super) fn paint_switch(painter: &Painter, rect: Rect, on: bool, tokens: &Tokens) {
-    let (fill, border, knob) = if on {
-        (tokens.accent, tokens.accent, tokens.window_bg)
-    } else {
-        (
-            Color32::TRANSPARENT,
-            tokens.text_secondary,
-            tokens.text_secondary,
-        )
-    };
-    painter.rect(
-        rect,
-        rect.height() / 2.0,
-        fill,
-        Stroke::new(1.0, border),
-        StrokeKind::Inside,
-    );
-    painter.circle_filled(knob_centre(rect, on), KNOB_RADIUS, knob);
-}
-
-const KNOB_RADIUS: f32 = 4.0;
-
-/// The knob sits on the track's middle line, with the same gap above,
-/// below and at its end, on either side.
-fn knob_centre(rect: Rect, on: bool) -> egui::Pos2 {
-    let inset = rect.height() / 2.0;
-    let x = if on {
-        rect.right() - inset
-    } else {
-        rect.left() + inset
-    };
-    pos2(x, rect.center().y)
-}
-
 /// A window with a line that cuts off its left part, in the accent while
 /// the right part shows.
 fn paint_right_part(painter: &Painter, rect: Rect, on: bool, tokens: &Tokens) {
@@ -520,27 +484,6 @@ fn paint_pin(painter: &Painter, rect: Rect, on: bool, tokens: &Tokens) {
     }
     painter.add(Shape::closed_line(head, stroke));
     painter.line_segment([at(6.0, 6.5), at(6.0, 11.0)], stroke);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_switch_knob_sits_on_the_middle_line_with_even_gaps() {
-        let track = Rect::from_min_size(pos2(10.0, 20.0), vec2(24.0, 13.0));
-        for on in [false, true] {
-            let centre = knob_centre(track, on);
-            assert_eq!(centre.y, track.center().y, "on: {on}");
-            let side_gap = if on {
-                track.right() - (centre.x + KNOB_RADIUS)
-            } else {
-                centre.x - KNOB_RADIUS - track.left()
-            };
-            let top_gap = centre.y - KNOB_RADIUS - track.top();
-            assert_eq!(side_gap, top_gap, "on: {on}");
-        }
-    }
 }
 
 #[cfg(test)]

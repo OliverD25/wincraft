@@ -5,7 +5,7 @@ use super::*;
 
 #[test]
 fn ctrl_p_opens_it_on_every_tab_and_from_both_parts() {
-    for tab in [Tab::Chats, Tab::Waits, Tab::Tasks, Tab::News, Tab::Stats] {
+    for tab in [Tab::Chats, Tab::Inbox, Tab::Tasks, Tab::Stats] {
         for page in [false, true] {
             let mut deck = deck();
             show(&mut deck, "a1");

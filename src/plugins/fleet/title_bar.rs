@@ -25,7 +25,6 @@ use super::rows::Look;
 use super::scale;
 use super::sizes::Part;
 use super::tab_keys;
-use super::waits;
 use super::window::DeckUi;
 
 /// The bar with the tabs, and the space at both sides of a tab's words, in
@@ -84,17 +83,9 @@ pub(super) fn show(
         let clicked = header::show(ui, top, counts, look.settings, look.tokens, quick, window);
         return (clicked.or(renew), rest);
     }
-    let waiting = waits::count(state);
     let room = (full.width() - header::TABS_LEFT - header::AFTER_TABS) / factor - find::ICON_ROOM;
     let strip = in_list_pixels(ui, factor, || {
-        Strip::lay(
-            ui.painter(),
-            state,
-            look.tokens,
-            waiting,
-            (room, TAB_PAD),
-            factor,
-        )
+        Strip::lay(ui.painter(), state, look.tokens, (room, TAB_PAD), factor)
     });
     let left = top.left() + header::TABS_LEFT;
     let end = left + strip.width() * factor;

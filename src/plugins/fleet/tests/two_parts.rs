@@ -126,7 +126,7 @@ fn the_arrow_keys_change_the_page_and_another_tab_keeps_it() {
     assert!(seen.len() >= 4, "{seen:?}");
     let last = picked(&deck).map(str::to_string);
     let title = format!("Chat {}", last.as_deref().expect("a chat"));
-    for tab in [Tab::Tasks, Tab::News, Tab::Stats] {
+    for tab in [Tab::Tasks, Tab::Inbox, Tab::Stats] {
         deck.state.news.tab = tab;
         let painted = deck.settle();
         assert_eq!(picked(&deck), last.as_deref());

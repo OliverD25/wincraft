@@ -1,5 +1,5 @@
-//! The words after `chats list|show`, `waits list`, `usage show`, `servers
-//! list`, `news list` and `roadmap show`.
+//! The words after `chats list|show`, `inbox list`, `waits list`, `usage
+//! show`, `servers list`, `news list` and `roadmap show`.
 
 use serde_json::{json, Value};
 
@@ -7,7 +7,9 @@ use super::Usage;
 
 /// The lists that take `--limit <n>`.
 pub(super) fn takes_limit(words: &[String]) -> bool {
-    words == ["chats", "list"] || words == ["news", "list"]
+    ["chats", "inbox", "news"]
+        .iter()
+        .any(|noun| words == [*noun, "list"])
 }
 
 /// The most rows, from `--limit <n>` or nothing.

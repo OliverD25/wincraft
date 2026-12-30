@@ -134,7 +134,6 @@ pub(super) struct Cache {
     projects: Option<Arc<deck_engine::spaces::Spaces>>,
     pub(super) lines: Arc<Vec<Line>>,
     pub(super) counts: Vec<(Mark, usize)>,
-    pub(super) waiting: usize,
     pub(super) waiting_ids: Vec<String>,
     /// No chat window is open, so all chats show (design section 23).
     pub(super) all_shown: bool,
@@ -190,7 +189,7 @@ pub(super) struct DeckUi {
     pub answers: super::answer::held::Handle,
     /// An answer's "Other" field has the keyboard: the list's keys wait.
     pub answer_typing: bool,
-    /// The held question whose control has the keyboard in Waits for you.
+    /// The held question whose control has the keyboard in the Inbox.
     pub answer_focus: Option<String>,
     /// A rename or a note ended this frame: its Enter or Esc is not the
     /// list's.
@@ -217,7 +216,7 @@ pub(super) struct DeckUi {
     pub(super) keyboard_coming: Option<Instant>,
     /// The hotkey opened the window: select the row it should.
     select_on_open: bool,
-    /// Waits for you was asked for: its first chat gets the keys.
+    /// The Inbox was asked for: its first chat gets the keys.
     pub first_wait: bool,
     /// The window in front when the list last looked, once chats are in.
     pub(super) front_seen: Option<isize>,
@@ -236,12 +235,12 @@ pub(super) struct DeckUi {
     pub(super) fade: Fade,
     pub(super) waiting_before: Vec<String>,
     pub(super) cache: Cache,
-    pub(super) tip_sent: Option<Option<(usize, usize)>>,
+    pub(super) tip_sent: Option<Option<usize>>,
     /// The homelab servers; dropping it stops reading them.
     pub(super) servers: Deck,
     /// The projects of the Claude app; dropping it stops the reading.
     pub(super) projects: super::projects::Projects,
-    /// The News tab.
+    /// The tab that is on, and the replies.
     pub(super) news: news::NewsUi,
     /// The Stats tab and the token bars.
     pub(super) stats: super::stats::StatsUi,
@@ -249,9 +248,11 @@ pub(super) struct DeckUi {
     pub(super) agents: super::by_agent::Agents,
     /// The search box and what it found.
     pub(super) find: super::find::Find,
-    /// The Waits for you tab's chats, built with the list.
+    /// The chats that wait, built with the list.
     pub(super) waits: super::waits::Waits,
-    /// Its "Recently handled" chats; kept while WinCraft runs.
+    /// The Inbox made of them and of the replies.
+    pub(super) inbox: super::inbox::InboxUi,
+    /// The chats handled lately; kept while WinCraft runs.
     pub(super) handled: super::handled::Handled,
     /// The two parts of the window, and the page in the right one.
     pub(super) parts: parts::PartsUi,
@@ -337,7 +338,7 @@ impl PluginWindow for DeckWindow {
             }
             let waits = std::mem::take(&mut shared.waits_wanted);
             if waits {
-                state.news.tab = super::news::Tab::Waits;
+                state.news.tab = super::news::Tab::Inbox;
                 state.first_wait = true;
                 state.keyboard = true;
             }
@@ -439,7 +440,7 @@ impl PluginWindow for DeckWindow {
             let now = claude_sessions::now_ms();
             state.rows_rest = super::list::hold::rests(ui.ctx(), &state);
             build(&mut state, &settings, now);
-            if state.cache.late {
+            if state.cache.late || state.inbox.late {
                 ui.ctx()
                     .request_repaint_after(super::list::hold::LOOK_AGAIN);
             }
@@ -654,8 +655,8 @@ impl PluginWindow for DeckWindow {
                 return;
             }
             stands.draw_again(ui.ctx(), &state);
-            let counts = Some((state.cache.waiting, state.news.count));
-            tell_tray(&mut shared, &mut state, counts);
+            let count = Some(super::inbox::count(&state));
+            tell_tray(&mut shared, &mut state, count);
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
             // Minimised, it is drawn all the same, for nobody.
             let minimised = unsafe { IsIconic(state.window as HWND) } != 0;

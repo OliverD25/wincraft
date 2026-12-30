@@ -109,7 +109,7 @@ fn a_digit_picks_the_chat_that_holds_that_quick_access_number() {
 }
 
 #[test]
-fn the_tray_count_names_wincraft_and_counts_only_waiting_chats() {
+fn the_tray_count_names_wincraft_and_counts_the_inbox() {
     let mut open = waiting("approve", Mark::NeedsApproval, 3);
     open.window = Some(7.into());
     let chats = vec![
@@ -119,25 +119,38 @@ fn the_tray_count_names_wincraft_and_counts_only_waiting_chats() {
         waiting("done", Mark::DoneNotSeen, 1),
     ];
     assert_eq!(waiting_ids(&chats), ["approve", "asks"]);
+    let count = |only_open| {
+        let settings = crate::plugins::fleet::Settings {
+            only_open,
+            ..Default::default()
+        };
+        let deck = super::deck::Deck::new(chats.clone(), settings);
+        crate::plugins::fleet::inbox::count(&deck.state)
+    };
+    assert_eq!(count(false), 3, "a finished chat has a new reply");
     assert_eq!(
-        super::super::select::waiting(&chats, false, &Default::default()),
-        2
-    );
-    assert_eq!(
-        super::super::select::waiting(&chats, true, &Default::default()),
-        2,
+        count(true),
+        3,
         "a waiting chat is listed with Only open windows too, window or not"
     );
     assert_eq!(
-        tray_tip(true, 2, 0).as_deref(),
-        Some("WinCraft \u{2014} 2 chats wait for you")
+        super::super::inbox::tray_tip(true, 3).as_deref(),
+        Some("WinCraft \u{2014} 3 chats in the Inbox")
     );
     assert_eq!(
-        tray_tip(true, 1, 0).as_deref(),
-        Some("WinCraft \u{2014} 1 chat waits for you")
+        super::super::inbox::tray_tip(true, 1).as_deref(),
+        Some("WinCraft \u{2014} 1 chat in the Inbox")
     );
-    assert_eq!(tray_tip(true, 0, 0), None, "no count, the plain tooltip");
-    assert_eq!(tray_tip(false, 3, 4), None, "the setting is off");
+    assert_eq!(
+        super::super::inbox::tray_tip(true, 0),
+        None,
+        "no count, the plain tooltip"
+    );
+    assert_eq!(
+        super::super::inbox::tray_tip(false, 3),
+        None,
+        "the setting is off"
+    );
 }
 
 #[test]

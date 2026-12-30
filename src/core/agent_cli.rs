@@ -28,7 +28,7 @@ use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
 
 /// The first words that make the arguments an agent command.
-const NOUNS: [&str; 23] = [
+const NOUNS: [&str; 24] = [
     "describe",
     "cmd",
     "coverage",
@@ -42,6 +42,7 @@ const NOUNS: [&str; 23] = [
     "bookmarks",
     "layout",
     "chats",
+    "inbox",
     "waits",
     "usage",
     "servers",
@@ -452,7 +453,7 @@ fn door_or_describe(
             let (who, emoji) = deck_icons::words(kind, &words[2..])?;
             request(kind.action(), Some(who), Some(json!(emoji)))
         }
-        ("chats" | "news" | "servers" | "waits", "list") | ("usage", "show") => {
+        ("chats" | "inbox" | "news" | "servers" | "waits", "list") | ("usage", "show") => {
             let limit = reads::limit(&words[2..])?;
             request(&format!("{noun}.{verb}"), None, limit)
         }

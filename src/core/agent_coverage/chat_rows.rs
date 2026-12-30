@@ -3,7 +3,7 @@
 
 use super::{row, Apps::*, Area, Door::*, OWN_APPROVAL};
 
-pub(super) const AREAS: [Area; 9] = [
+pub(super) const AREAS: [Area; 8] = [
     Area {
         name: "Chats",
         rows: &[
@@ -197,45 +197,47 @@ pub(super) const AREAS: [Area; 9] = [
         ],
     },
     Area {
-        name: "What waits for you",
+        name: "The Inbox",
         rows: &[
+            row(
+                "inbox.read",
+                "See the chats that need you, the new replies and the count",
+                "The tab Inbox",
+                Both,
+                Verb("inbox.list"),
+            ),
             row(
                 "waits.read",
                 "Read the questions and approvals that wait, and the ones handled",
-                "The tab Waits",
+                "The tab Inbox",
                 Both,
                 Verb("waits.list"),
             ),
             row(
                 "waits.answer",
                 "Answer a question or an approval of a chat",
-                "The answer card and the tab Waits",
+                "The answer card and the tab Inbox",
                 Both,
                 Closed(OWN_APPROVAL),
             ),
             row(
                 "waits.remove-handled",
-                "Take a chat out of Recently handled",
-                "The tab Waits",
+                "Take a chat out of Handled and older replies",
+                "The tab Inbox",
                 Both,
                 Gap,
             ),
-        ],
-    },
-    Area {
-        name: "News",
-        rows: &[
             row(
                 "news.read",
                 "Read the replies of the last day",
-                "The tab News",
+                "The tab Inbox, unfold a chat",
                 Both,
                 Verb("news.list"),
             ),
             row(
                 "news.mark-seen",
                 "Mark the replies as seen",
-                "The tab News, Mark all seen",
+                "The tab Inbox, Mark all seen",
                 Both,
                 Gap,
             ),

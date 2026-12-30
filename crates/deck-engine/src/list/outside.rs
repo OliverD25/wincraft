@@ -236,6 +236,7 @@ fn row(chat: &Chat) -> ChatLine {
         hidden: false,
         adding: true,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: None,
     }

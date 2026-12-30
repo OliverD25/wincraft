@@ -10,6 +10,7 @@ use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, Stro
 use std::sync::Arc;
 
 use deck_engine::list::status::LAST;
+use deck_engine::view::inbox::full_name;
 
 use crate::core::agents::engine;
 use crate::core::theme::{self, Tokens};
@@ -22,7 +23,8 @@ use super::favorites;
 use super::find;
 use super::labels::{chats_label, forks_label, hidden_label, jobs_label, time_label};
 use super::marks;
-use super::model::{ChatLine, Fold, GroupLine, HiddenLine, Line, Mark};
+use super::model::{ChatLine, Fold, GroupLine, HiddenLine, InboxRow, Line, Mark};
+use super::news::draw::Badge;
 use super::projects;
 use super::sections::{END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
@@ -55,6 +57,8 @@ const LINE_TWO_MIDDLE: f32 = 25.5;
 /// Where a tree line turns towards its fork.
 const ELBOW: f32 = 11.0;
 const NAME_SIZE: f32 = 13.0;
+/// The room to click for the replies of a row of the Inbox.
+const MORE: f32 = 36.0;
 const SMALL: f32 = 12.0;
 /// A branch or model squeezed below this is left out instead.
 const SMALLEST_TAG: f32 = 24.0;
@@ -333,7 +337,9 @@ pub fn chat(
     parts(&painter, row, name_x, line, look);
     if settings.two_lines() {
         if let Some(job) = line_two(line, settings, tokens) {
-            let room = row.right() - PAD_RIGHT - x;
+            let replies = line.inbox.as_ref().filter(|inbox| inbox.open.is_some());
+            let taken = replies.map_or(0.0, |inbox| more(&painter, row, inbox, tokens));
+            let room = row.right() - PAD_RIGHT - taken - x;
             put(
                 &painter,
                 x,
@@ -356,6 +362,33 @@ pub fn chat(
         tokens,
     );
     quick.or(badge)
+}
+
+/// Where a click on a row of the Inbox shows its replies: at the right, level
+/// with the line of text.
+pub fn more_rect(row: Rect) -> Rect {
+    let middle = row.top() + LINE_TWO_MIDDLE;
+    Rect::from_min_max(
+        pos2(row.right() - PAD_RIGHT - MORE, middle - 8.0),
+        pos2(row.right(), row.bottom().min(middle + 8.0)),
+    )
+}
+
+/// The arrow of the replies of a row of the Inbox, with the number of new
+/// ones before it when there are several. Returns the room they take.
+fn more(painter: &Painter, row: Rect, inbox: &InboxRow, tokens: &Tokens) -> f32 {
+    let right = row.right() - PAD_RIGHT;
+    let middle = row.top() + LINE_TWO_MIDDLE;
+    let at = pos2(right - CHEVRON, middle - CHEVRON / 2.0);
+    let folded = inbox.open != Some(true);
+    chevron(painter, at, folded, tokens.text_secondary);
+    let mut taken = CHEVRON;
+    if inbox.new > 1 {
+        let badge = Badge::lay(painter, &inbox.new.to_string(), tokens);
+        taken += GAP + badge.width;
+        badge.paint(painter, pos2(right - taken, middle), tokens.accent);
+    }
+    taken + PART_GAP
 }
 
 /// The name and its parts after the mark, and the time at the right edge.
@@ -461,6 +494,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         tags.extend(model.map(|m| engine().short_model(&chat.id, m).to_string()));
     }
     let tag = tags.join(" \u{b7} ");
+    let main = line.inbox.as_ref().and_then(|inbox| inbox.main.as_deref());
     let name_job = {
         let colour = if line.stand_in {
             tokens.text_secondary
@@ -468,7 +502,8 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
             tokens.text_primary
         };
         let font = theme::regular(NAME_SIZE);
-        let mut job = find::marked(&chat.title, font, colour, look.find, tokens);
+        let own = full_name(main.map(|_| ""), &chat.title);
+        let mut job = find::marked(&own, font, colour, look.find, tokens);
         if line.stand_in {
             for section in &mut job.sections {
                 section.format.italics = true;
@@ -476,7 +511,13 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         }
         job
     };
-    let name_width = painter.layout_job(name_job.clone()).size().x;
+    let main = main.map(|main| {
+        let font = theme::regular(NAME_SIZE);
+        text::job(main, font, tokens.text_primary, None)
+    });
+    let wide = |job: &LayoutJob| painter.layout_job(job.clone()).size().x;
+    let own_width = wide(&name_job);
+    let name_width = own_width + main.as_ref().map_or(0.0, wide);
     let fixed_width: f32 = fixed
         .iter()
         .chain(roll.iter())
@@ -498,7 +539,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     } else {
         0.0
     };
-    // An unseen reply (the News tab): an amber dot after the name.
+    // An unseen reply: an amber dot after the name.
     let dot = if chat.news { DOT + PART_GAP } else { 0.0 };
     let kept = super::keep::marks(painter, line, tokens);
     let sign = super::window_sign::width(line);
@@ -515,7 +556,13 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
     if chat.terminal.is_some() {
         x += terminal_icon(painter, x, middle, tokens.text_secondary) + GAP;
     }
-    x += put(painter, x, middle, cut(painter, name_job, name_room)) + PART_GAP;
+    let name_end = x + name_room;
+    if let Some(main) = main {
+        // A long name of the main chat leaves room for its sub-session's.
+        let room = (name_room - own_width).max(name_room / 3.0);
+        x += put(painter, x, middle, cut(painter, main, room));
+    }
+    x += put(painter, x, middle, cut(painter, name_job, name_end - x)) + PART_GAP;
     x += super::keep::paint(painter, (x, middle), &chat.id, kept, tokens);
     x += super::window_sign::paint(painter, (x, middle), line, tokens);
     if chat.news {

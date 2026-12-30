@@ -119,6 +119,7 @@ fn lost_line(emit: &Emit, id: &str) -> Line {
         hidden: false,
         adding: false,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: None,
     }))

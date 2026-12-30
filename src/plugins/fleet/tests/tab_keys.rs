@@ -85,11 +85,11 @@ fn alt_and_page_keys_go_round_the_tabs_at_the_top() {
         deck.key_with(key, ALT);
         deck.state.news.tab
     };
-    let all = [Tab::Waits, Tab::Tasks, Tab::News, Tab::Stats, Tab::Chats];
+    let all = [Tab::Inbox, Tab::Tasks, Tab::Stats, Tab::Chats];
     for tab in all {
         assert_eq!(go(&mut deck, Key::PageDown), tab);
     }
-    for tab in [Tab::Stats, Tab::News] {
+    for tab in [Tab::Stats, Tab::Tasks] {
         assert_eq!(go(&mut deck, Key::PageUp), tab);
     }
     assert_eq!(on(&deck.state), Page::Stats, "the right part stays");
@@ -99,7 +99,8 @@ fn alt_and_page_keys_go_round_the_tabs_at_the_top() {
 fn alt_and_a_digit_open_the_tab_at_that_place() {
     let mut deck = scene(1300.0);
     let digits = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5];
-    let five = [Tab::Chats, Tab::Waits, Tab::Tasks, Tab::News, Tab::Stats];
+    // 4 is kept for the tab Projects, so Stats has the digit it had.
+    let five = [Tab::Chats, Tab::Inbox, Tab::Tasks, Tab::Tasks, Tab::Stats];
     for (key, tab) in digits.into_iter().zip(five) {
         deck.key_with(key, ALT);
         assert_eq!(deck.state.news.tab, tab);
@@ -233,19 +234,23 @@ fn a_note_a_rename_and_mini_mode_keep_their_keys() {
 
 #[test]
 fn the_digits_show_while_the_key_is_held_alone_and_nothing_moves() {
-    for (held, row, count) in [(ALT, [true, false], 5), (CTRL, [false, true], 4)] {
+    for (held, row, wanted) in [
+        // 4 is kept for the tab Projects.
+        (ALT, [true, false], ["1", "2", "3", "5"]),
+        (CTRL, [false, true], ["1", "2", "3", "4"]),
+    ] {
         let mut deck = scene(1300.0);
         let before = deck.settle();
         hold(&mut deck, held, 4);
         assert_eq!(shows(&deck), [false, false], "not at once");
         let painted = hold(&mut deck, held, 5);
         assert_eq!(shows(&deck), row);
-        assert_eq!(painted.texts.len(), before.texts.len() + count);
+        assert_eq!(painted.texts.len(), before.texts.len() + 4);
         let mut rest = painted.rects.clone();
         rest.retain(|one| !before.rects.contains(one));
         let mut digits: Vec<&str> = rest.iter().map(|(text, _)| text.as_str()).collect();
         digits.sort_unstable();
-        assert_eq!(digits, ["1", "2", "3", "4", "5"][..count], "only digits");
+        assert_eq!(digits, wanted, "only digits");
         assert!(painted.smallest >= 12.0);
         let painted = deck.frame(up(held));
         assert_eq!(shows(&deck), [false, false]);
@@ -300,8 +305,8 @@ fn only_a_held_key_asks_for_another_frame() {
 fn the_tooltips_name_the_keys() {
     let mut deck = scene(1300.0);
     let painted = deck.settle();
-    let at = painted.at("Waits for you");
-    assert!(deck.rest(at, 12).has("Waits for you (Alt+2)"));
+    let at = painted.at("Inbox");
+    assert!(deck.rest(at, 12).has("Inbox (Alt+2)"));
 }
 
 #[test]

@@ -1,5 +1,5 @@
 //! The board of held questions and approvals (`deck_engine::card::held`),
-//! shared by the card (on the host thread) and the Waits for you tab (on
+//! shared by the card (on the host thread) and the Inbox (on
 //! the UI thread).
 
 use std::ops::Deref;

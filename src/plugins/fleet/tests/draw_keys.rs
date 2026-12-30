@@ -7,6 +7,7 @@ use super::deck::{sample, Deck};
 use super::*;
 use crate::core::ui_bridge::{ArrangeAction, HostRequest};
 use crate::plugins::fleet::header::Click;
+use crate::plugins::fleet::inbox;
 use crate::plugins::fleet::menu;
 use crate::plugins::fleet::mini::{self, Item};
 use crate::plugins::fleet::window::Pick;
@@ -224,7 +225,8 @@ pub(super) fn mark_at(deck: &Deck, id: &str) -> egui::Pos2 {
             _ => false,
         })
         .expect("a mark");
-    pos2(15.0, mini::TOP + tops[at] + 7.0)
+    let top = mini::TOP + mini::counted(inbox::count(&deck.state));
+    pos2(15.0, top + tops[at] + 7.0)
 }
 
 #[test]
@@ -294,7 +296,8 @@ fn mini_mode_paints_a_folded_group_as_one_mark() {
         .iter()
         .position(|i| matches!(i, Item::Group(_)))
         .expect("group");
-    deck.rest(pos2(15.0, mini::TOP + tops[group_at] + 7.0), 4);
+    let top = mini::TOP + mini::counted(inbox::count(&deck.state));
+    deck.rest(pos2(15.0, top + tops[group_at] + 7.0), 4);
 }
 
 #[test]

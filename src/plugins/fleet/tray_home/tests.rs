@@ -18,6 +18,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
         shown,
         vec![
             ("Hide WinCraft Chats".to_string(), false),
+            ("Inbox".to_string(), false),
             ("Mini mode".to_string(), false),
             ("-".to_string(), false),
             ("Quick settings\u{2026}".to_string(), false),
@@ -27,7 +28,7 @@ fn the_menu_offers_hide_while_shown_and_show_while_hidden() {
     let hidden = labels(&menu(false, true, false));
     assert_eq!(hidden[0], ("Show WinCraft Chats".to_string(), false));
     assert_eq!(
-        hidden[1],
+        hidden[2],
         ("Mini mode".to_string(), true),
         "ticked in mini mode"
     );
@@ -50,26 +51,18 @@ fn the_menu_ids_never_clash_with_the_hotkey_actions() {
 }
 
 #[test]
-fn the_tooltip_names_the_list_and_the_badge_counts_what_waits() {
+fn the_tooltip_names_the_list_and_the_badge_is_the_count_of_the_inbox() {
     assert_eq!(
-        tip(true, Some((2, 4))),
-        "WinCraft Chats \u{2014} 2 chats wait for you, 4 new replies"
+        tip(true, Some(6)),
+        "WinCraft Chats \u{2014} 6 chats in the Inbox"
     );
-    assert_eq!(
-        tip(true, Some((0, 1))),
-        "WinCraft Chats \u{2014} 1 new reply"
-    );
-    assert_eq!(tip(true, Some((0, 0))), "WinCraft Chats");
+    assert_eq!(tip(true, Some(0)), "WinCraft Chats");
     assert_eq!(tip(true, None), "WinCraft Chats", "nothing read yet");
-    assert_eq!(
-        tip(false, Some((2, 4))),
-        "WinCraft Chats",
-        "the count is off"
-    );
-    let alone = as_app(&crate::FLEET, || tip(true, Some((2, 0))));
-    assert_eq!(alone, "Fleet \u{2014} 2 chats wait for you");
-    assert_eq!(badge(true, Some((3, 9))), 3, "only the chats that wait");
-    assert_eq!(badge(false, Some((3, 9))), 0);
+    assert_eq!(tip(false, Some(6)), "WinCraft Chats", "the count is off");
+    let alone = as_app(&crate::FLEET, || tip(true, Some(1)));
+    assert_eq!(alone, "Fleet \u{2014} 1 chat in the Inbox");
+    assert_eq!(badge(true, Some(3)), 3);
+    assert_eq!(badge(false, Some(3)), 0);
     assert_eq!(badge(true, None), 0);
 }
 
@@ -241,10 +234,10 @@ fn the_timer_reads_the_chat_windows_with_no_fleet_lock_held() {
             assert!(state.try_lock().is_ok(), "DeckUi is locked");
             read = true;
         },
-        |_, _| (2, 1),
+        |_, _| 3,
     );
     assert!(read);
-    assert_eq!(shared.lock().unwrap().home.counts, Some((2, 1)));
+    assert_eq!(shared.lock().unwrap().home.count, Some(3));
 }
 
 #[test]
@@ -257,7 +250,7 @@ fn the_timer_reads_nothing_while_the_window_shows() {
     let shared = Mutex::new(showing);
     let state = Mutex::new(DeckUi::default());
     read_while_hidden_with(&shared, &state, || panic!("read"), |_, _| panic!("counted"));
-    assert_eq!(shared.lock().unwrap().home.counts, None);
+    assert_eq!(shared.lock().unwrap().home.count, None);
 }
 
 /// The extended style winit writes for Fleet: read from the user's

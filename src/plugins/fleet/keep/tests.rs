@@ -90,6 +90,7 @@ fn row_line(chat: Chat, kept: bool) -> ChatLine {
         hidden: false,
         adding: false,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: None,
     }

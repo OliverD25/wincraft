@@ -12,6 +12,7 @@ use windows_sys::Win32::Foundation::HWND;
 use crate::core::clipboard;
 use crate::core::theme;
 use crate::plugins::fleet::hover;
+use crate::plugins::fleet::inbox;
 use crate::plugins::fleet::keep;
 use crate::plugins::fleet::list::hold;
 use crate::plugins::fleet::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
@@ -142,8 +143,8 @@ pub fn draw_rows(
         if !ui.is_rect_visible(rect) {
             continue;
         }
-        // A chat's id stays the same when "Recently handled" draws it in
-        // a second call.
+        // A chat's id stays the same when the Inbox draws the rows in
+        // more than one call.
         let id = match line {
             ServerLine::Chat { chat, .. } => ui.id().with(("cd-server-chat", &chat.id)),
             _ => ui.id().with(("cd-server-line", at)),
@@ -237,10 +238,11 @@ pub(super) fn row(
                 hidden: false,
                 adding: false,
                 icon: Default::default(),
+                inbox: state.inbox.server_row(&chat.id),
                 no_window: false,
                 note: None,
             };
-            row.chat.news = state.news.unseen_chats.contains(chat.id.key());
+            row.chat.news = row.inbox.is_none() && state.news.unseen_chats.contains(chat.id.key());
             let mut row_painter = painter.clone();
             if *greyed {
                 row_painter.multiply_opacity(OFFLINE_OPACITY);
@@ -248,6 +250,7 @@ pub(super) fn row(
             rows::chat(&row_painter, rect, &row, look, response.hovered(), selected);
             if parts::click_opens(ui, &response, look.settings) {
                 terminal::open(server, chat.folder.as_deref());
+                inbox::opened(state, &chat.id);
             }
             keep::tip(&response, &row);
             chat_menu(&response, state, server, chat, (*pinned, *hidden, *kept));

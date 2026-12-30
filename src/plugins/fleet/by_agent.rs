@@ -5,7 +5,7 @@
 //! The filter is in the quick settings menu (`Ctrl+,`) and is not saved: a
 //! list that hides chats after a restart would surprise. While it is on, a
 //! line over the list says so, and a click on it shows all chats again. The
-//! header's counts, Waits for you and mini mode show the chats of every
+//! header's counts, the Inbox and mini mode show the chats of every
 //! agent all the time, so a chat that needs the user is never missed.
 
 use std::sync::Arc;

@@ -19,7 +19,7 @@ use crate::plugins::fleet::answer::{DEFAULT_TEXT, DEFAULT_WIDTH};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::page::{walk, Page};
 use crate::plugins::fleet::window::{DeckUi, Pick};
-use crate::plugins::fleet::{demo, mini};
+use crate::plugins::fleet::{demo, inbox, mini};
 use crate::plugins::fleet::{quick, quick_view};
 use crate::plugins::fleet::{MarkStyle, Settings};
 
@@ -232,7 +232,8 @@ pub(super) fn as_mini(deck: &mut Deck) {
     deck.build();
     let lines = deck.lines();
     let items = mini::items(&lines);
-    deck.screen.size = mini::size(&items, mini::wide(&lines, &items));
+    let count = mini::counted(inbox::count(&deck.state));
+    deck.screen.size = mini::size(&items, mini::wide(&lines, &items)) + egui::vec2(0.0, count);
 }
 
 /// What the user did on the Tasks page before the picture.
@@ -455,7 +456,6 @@ fn page(mode: ThemeChoice) {
             let from = if scene == "walk" { "parts" } else { scene };
             let mut deck = deck(from, mode, None);
             deck.settings.model = true;
-            deck.state.news.count = deck.state.chats.iter().filter(|chat| chat.news).count();
             // The Fleet app has no QuickJump.
             deck.settings.quick_numbers = false;
             if scene == "mini" {

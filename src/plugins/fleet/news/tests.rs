@@ -32,9 +32,9 @@ fn every_way_to_read_an_item_writes_the_marks_file() {
     let file = dir.join("news.json");
     let ways: [fn(&mut NewsUi); 4] = [
         |ui| ui.toggle("r1", NOW),
-        |ui| ui.read("r1", NOW),
+        |ui| ui.read_more("r1", NOW),
         |ui| ui.read_chat("local_a", NOW),
-        |ui| ui.mark_all(NOW),
+        |ui| ui.mark_all(Vec::new(), NOW),
     ];
     for read in ways {
         let _ = std::fs::remove_file(&file);
@@ -54,31 +54,28 @@ fn every_way_to_read_an_item_writes_the_marks_file() {
 }
 
 #[test]
-fn the_tray_tooltip_adds_the_new_replies() {
+fn the_tray_tooltip_says_the_count_of_the_inbox() {
+    use super::super::inbox::tray_tip;
     assert_eq!(
-        view::tray_tip(true, 2, 4).as_deref(),
-        Some("WinCraft \u{2014} 2 chats wait for you, 4 new replies")
+        tray_tip(true, 6).as_deref(),
+        Some("WinCraft \u{2014} 6 chats in the Inbox")
     );
     assert_eq!(
-        view::tray_tip(true, 0, 1).as_deref(),
-        Some("WinCraft \u{2014} 1 new reply")
+        tray_tip(true, 1).as_deref(),
+        Some("WinCraft \u{2014} 1 chat in the Inbox")
     );
-    assert_eq!(
-        view::tray_tip(true, 1, 0).as_deref(),
-        Some("WinCraft \u{2014} 1 chat waits for you")
-    );
-    assert_eq!(view::tray_tip(true, 0, 0), None);
-    assert_eq!(view::tray_tip(false, 2, 4), None);
+    assert_eq!(tray_tip(true, 0), None);
+    assert_eq!(tray_tip(false, 6), None);
 }
 
 #[test]
 fn a_closed_window_opens_on_the_chats_again() {
     let mut ui = NewsUi {
-        tab: Tab::News,
+        tab: Tab::Inbox,
         ..NewsUi::default()
     };
-    ui.only_unseen = true;
+    ui.board.marks = Some(Marks::default());
     let kept = ui.carry();
     assert_eq!(kept.tab, Tab::Chats);
-    assert!(kept.only_unseen);
+    assert!(kept.board.marks.is_some());
 }

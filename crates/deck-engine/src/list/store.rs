@@ -95,6 +95,10 @@ pub struct Saved {
     /// again.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub one_list: bool,
+    /// The parts of the Inbox the user folded, and the last one when the
+    /// user unfolded it (`view::inbox::Part`).
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub inbox_turned: BTreeSet<String>,
     /// The chats whose line of sub-sessions that are not in the list is
     /// open (`outside`). Older versions ignore this and the next two.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]

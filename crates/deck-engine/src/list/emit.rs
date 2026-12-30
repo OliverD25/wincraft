@@ -115,6 +115,7 @@ impl Emit<'_> {
             hidden: false,
             adding: false,
             icon: Default::default(),
+            inbox: None,
             no_window: false,
             note: None,
             depth: 0,
@@ -176,6 +177,7 @@ impl Emit<'_> {
             hidden: false,
             adding: false,
             icon: Default::default(),
+            inbox: None,
             no_window: self.only_open
                 && chat.window.is_none()
                 && chat.terminal.is_none()

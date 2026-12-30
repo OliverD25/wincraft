@@ -118,11 +118,12 @@ MCP: no MCP server yet (stage A2).
 | Open chats as tabs | Open a chat in a tab that stays | `tabs.open` | The tabs over the right part | both | `tabs open` |
 | Open chats as tabs | Close a tab | `tabs.close` | The tabs over the right part | both | `tabs close` |
 | Open chats as tabs | Change the order of the tabs | `tabs.move` | The tabs, drag one or press Ctrl+Shift+PageUp | both | **missing** |
-| What waits for you | Read the questions and approvals that wait, and the ones handled | `waits.read` | The tab Waits | both | `waits list` |
-| What waits for you | Answer a question or an approval of a chat | `waits.answer` | The answer card and the tab Waits | both | closed: an agent must not approve its own request; waits for stage A4 |
-| What waits for you | Take a chat out of Recently handled | `waits.remove-handled` | The tab Waits | both | **missing** |
-| News | Read the replies of the last day | `news.read` | The tab News | both | `news list` |
-| News | Mark the replies as seen | `news.mark-seen` | The tab News, Mark all seen | both | **missing** |
+| The Inbox | See the chats that need you, the new replies and the count | `inbox.read` | The tab Inbox | both | `inbox list` |
+| The Inbox | Read the questions and approvals that wait, and the ones handled | `waits.read` | The tab Inbox | both | `waits list` |
+| The Inbox | Answer a question or an approval of a chat | `waits.answer` | The answer card and the tab Inbox | both | closed: an agent must not approve its own request; waits for stage A4 |
+| The Inbox | Take a chat out of Handled and older replies | `waits.remove-handled` | The tab Inbox | both | **missing** |
+| The Inbox | Read the replies of the last day | `news.read` | The tab Inbox, unfold a chat | both | `news list` |
+| The Inbox | Mark the replies as seen | `news.mark-seen` | The tab Inbox, Mark all seen | both | **missing** |
 | Tasks | See the tasks that wait for you | `tasks.list` | The tab Tasks | both | `tasks list` |
 | Tasks | Hide a project or a task | `tasks.hide` | The tab Tasks, Hide project; the page Tasks, Hide this task | both | `tasks hide` |
 | Tasks | Show a hidden project or task again | `tasks.show` | The tab Tasks, Show project and Show this task | both | `tasks show` |

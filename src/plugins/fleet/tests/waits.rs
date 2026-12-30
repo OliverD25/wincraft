@@ -1,15 +1,16 @@
-//! The Waits for you tab: which chats it lists and in what order, its
-//! count, its place among the tabs, and the tab drawn in a whole window.
+//! The chats that wait, in their order, as F8 and the Inbox take them; the
+//! place of the Inbox among the tabs, its count, and it in a whole window.
 
 use egui::{Key, Modifiers};
 
 use super::deck::{sample, Deck};
 use super::*;
 use crate::plugins::fleet::edit;
+use crate::plugins::fleet::inbox;
 use crate::plugins::fleet::model;
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::servers::view::ServerLine;
-use crate::plugins::fleet::waits::{self, build, server_chats};
+use crate::plugins::fleet::waits::{build, server_chats};
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::Settings;
 
@@ -109,6 +110,7 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
         hidden,
         adding: false,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: Some("a note".into()),
     }))
@@ -194,7 +196,7 @@ fn a_server_chat_names_its_server_beside_its_branch() {
 /// The badge on the tab: the words painted right after its name on the
 /// strip.
 fn badge(painted: &super::screen::Painted) -> Option<String> {
-    let (_, name) = painted.rects.iter().find(|(t, _)| t == waits::TAB)?;
+    let (_, name) = painted.rects.iter().find(|(t, _)| t == inbox::TAB)?;
     painted
         .rects
         .iter()
@@ -221,7 +223,7 @@ fn the_tab_is_second_and_ctrl_tab_reaches_it_both_ways() {
     deck.settle();
     assert_eq!(deck.state.news.tab, Tab::Chats, "the window opens on Chats");
     ctrl_tab(&mut deck, false);
-    assert_eq!(deck.state.news.tab, Tab::Waits);
+    assert_eq!(deck.state.news.tab, Tab::Inbox);
     ctrl_tab(&mut deck, false);
     assert_eq!(deck.state.news.tab, Tab::Tasks);
     ctrl_tab(&mut deck, true);
@@ -234,8 +236,8 @@ fn the_tab_draws_the_waiting_chats_with_a_count_and_their_keys() {
     let mut deck = Deck::new(sample(), Settings::default());
     let painted = deck.settle();
     assert_eq!(badge(&painted).as_deref(), Some("1"), "one chat asks");
-    deck.click(painted.at(waits::TAB));
-    assert_eq!(deck.state.news.tab, Tab::Waits);
+    deck.click(painted.at(inbox::TAB));
+    assert_eq!(deck.state.news.tab, Tab::Inbox);
     let painted = deck.settle();
     assert!(painted.has("Chat a2"), "{:?}", painted.texts);
     assert!(!painted.has("Chat b1"), "a working chat is not listed");
@@ -261,10 +263,10 @@ fn with_nothing_waiting_the_tab_says_so_and_has_no_count() {
         .filter(|chat| chat.mark != Mark::AsksYou)
         .collect();
     let mut deck = Deck::new(chats, Settings::default());
-    deck.state.news.tab = Tab::Waits;
+    deck.state.news.tab = Tab::Inbox;
     let painted = deck.settle();
     assert!(painted.has("Nothing waits for you."), "{:?}", painted.texts);
-    assert!(painted.has("have a reply you have not opened show here."));
+    assert!(painted.has("have a new reply show here."));
     assert_ne!(badge(&painted).as_deref(), Some("0"), "no badge at 0");
     assert!(
         badge(&painted).is_none_or(|next| next == crate::plugins::fleet::tasks::TAB),

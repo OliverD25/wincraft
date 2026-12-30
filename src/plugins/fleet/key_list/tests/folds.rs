@@ -39,7 +39,7 @@ const LINES: [Place; 11] = [
     Place::SessionsPage,
     Place::RoadmapPage,
     Place::TasksTab,
-    Place::NewsTab,
+    Place::InboxTab,
     Place::ServersTab,
     Place::StatsTab,
 ];
@@ -86,9 +86,8 @@ fn from_every_place_it_all_fits_when_it_opens() {
     lists.state.servers = servers::Deck::answered("rdekeylist", Vec::new());
     for (tab, place) in [
         (Tab::Chats, Place::List),
-        (Tab::Waits, Place::List),
+        (Tab::Inbox, Place::InboxTab),
         (Tab::Tasks, Place::TasksTab),
-        (Tab::News, Place::NewsTab),
         (Tab::Servers, Place::ServersTab),
         (Tab::Stats, Place::StatsTab),
     ] {

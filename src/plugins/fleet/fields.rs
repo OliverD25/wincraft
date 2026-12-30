@@ -42,7 +42,7 @@ fn taskbar_button() -> SettingField {
 }
 
 /// The count's help where the deck is the whole app.
-const COUNT_HELP_ALONE: &str = "A red badge on the tray icon counts the chats that need approval or ask you, and its tooltip also says how many replies you have not seen, for example \"Fleet \u{2014} 2 chats wait for you, 4 new replies\".";
+const COUNT_HELP_ALONE: &str = "A red badge on the tray icon counts the chats in the Inbox: those that need approval, ask you or have a new reply. Its tooltip says it too, for example \"Fleet \u{2014} 3 chats in the Inbox\".";
 
 fn all() -> Vec<SettingField> {
     vec![
@@ -106,13 +106,13 @@ fn all() -> Vec<SettingField> {
         SettingField {
             key: LIVE_KEY,
             label: LIVE_LABEL,
-            help: "Fleet gets a tray icon of its own instead of a taskbar button, and it is not in Alt+Tab. Its \u{d7} button hides it to the tray; a click on its tray icon, its hotkey or the palette brings it back where it was. While it lives in the tray, Fleet keeps reading your chats and servers, so its count and news stay current.",
+            help: "Fleet gets a tray icon of its own instead of a taskbar button, and it is not in Alt+Tab. Its \u{d7} button hides it to the tray; a click on its tray icon, its hotkey or the palette brings it back where it was. While it lives in the tray, Fleet keeps reading your chats and servers, so its count stays current.",
             kind: FieldKind::Toggle,
         },
         SettingField {
             key: TRAY_KEY,
             label: "Show a count on the tray icon",
-            help: "A red badge on Fleet's tray icon counts the chats that need approval or ask you, and its tooltip also says how many replies you have not seen, for example \"Fleet \u{2014} 2 chats wait for you, 4 new replies\". With Live in the tray off, WinCraft's tray icon says it in its tooltip instead, and only while Fleet is open.",
+            help: "A red badge on Fleet's tray icon counts the chats in the Inbox: those that need approval, ask you or have a new reply. Its tooltip says it too, for example \"Fleet \u{2014} 3 chats in the Inbox\". With Live in the tray off, WinCraft's tray icon says it in its tooltip instead, and only while Fleet is open.",
             kind: FieldKind::Toggle,
         },
         SettingField {
@@ -181,7 +181,7 @@ fn all() -> Vec<SettingField> {
         SettingField {
             key: ONE_LINE_KEY,
             label: "One line for each chat",
-            help: "The text stands after the name and not under it, so more chats fit. A long text is cut sooner. The tab Waits for you keeps two lines. It needs the line of text above.",
+            help: "The text stands after the name and not under it, so more chats fit. A long text is cut sooner. The tab Inbox keeps two lines. It needs the line of text above.",
             kind: FieldKind::Toggle,
         },
         SettingField {

@@ -102,6 +102,7 @@ fn line(depth: usize, fold: Fold) -> ChatLine {
         hidden: false,
         adding: false,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: None,
     }

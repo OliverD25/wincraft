@@ -52,9 +52,8 @@ pub(super) fn show(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
-    let waits_tab = state.news.tab == super::news::Tab::Waits;
     // Server chats are not searched.
-    let servers = !waits_tab && !state.find.active() && state.servers.is_on();
+    let servers = !state.find.active() && state.servers.is_on();
     let under = if servers { 0.0 } else { LIST_BOTTOM_PAD };
     let shown = egui::ScrollArea::vertical()
         .auto_shrink(false)
@@ -65,10 +64,8 @@ pub(super) fn show(
                 ui.spacing_mut().item_spacing.y = 0.0;
             }
             let pads = (LIST_TOP_PAD, under);
-            let mut menu_found = rows_of(ui, lines, look, state, to_host, pads).0;
-            if waits_tab {
-                menu_found |= super::handled_rows::show(ui, look, state, to_host);
-            } else if servers || !state.find.active() {
+            let menu_found = rows_of(ui, lines, look, state, to_host, pads).0;
+            if servers || !state.find.active() {
                 super::servers::draw::section(ui, look, state);
             }
             // A menu the keys asked for on a line no longer listed is dropped.
@@ -93,9 +90,9 @@ pub(super) fn rows_of(
     (top_pad, bottom_pad): (f32, f32),
 ) -> (bool, Vec<Rect>) {
     let kinds = kinds(lines);
-    // Waits for you: a flat list that cannot be dragged, with each chat's
-    // own group for its menu.
-    let waits_tab = state.news.tab == super::news::Tab::Waits;
+    // The Inbox: a flat list that cannot be dragged, with each chat's own
+    // group for its menu.
+    let inbox = state.news.tab == super::news::Tab::Inbox;
     let groups: Vec<(String, String)> = state
         .saved
         .groups
@@ -228,7 +225,7 @@ pub(super) fn rows_of(
                 }
             }
             Line::Chat(c) => {
-                let home = waits_tab
+                let home = inbox
                     .then(|| state.waits.groups.get(c.chat.id.key()).cloned())
                     .flatten();
                 let group = home.as_deref().or(group);
@@ -251,7 +248,7 @@ pub(super) fn rows_of(
                     rect,
                     line: c,
                     group,
-                    family: family.filter(|_| !waits_tab),
+                    family: family.filter(|_| !inbox),
                 };
                 let draw = Draw {
                     painter: &painter,
@@ -503,6 +500,7 @@ fn chat_line(
             state.selected = Some(pick.clone());
             if super::parts::click_opens(ui, &response, look.settings) {
                 keep::open(&line.chat, to_host);
+                super::inbox::opened(state, &line.chat.id);
             }
         }
     }

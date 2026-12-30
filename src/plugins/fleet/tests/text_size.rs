@@ -398,8 +398,7 @@ fn scenes(percent: u32) -> Vec<(&'static str, Deck)> {
             deck
         };
         all.push((name, tab(Tab::Chats)));
-        all.push((name, tab(Tab::News)));
-        all.push((name, tab(Tab::Waits)));
+        all.push((name, tab(Tab::Inbox)));
         all.push((name, tab(Tab::Stats)));
         all.push((name, tab(Tab::Tasks)));
         // Its name is its own: the tests run side by side.
@@ -527,7 +526,7 @@ fn text_size_pictures() {
                 ("half", Some([800.0, 900.0])),
                 ("narrow", Some([300.0, 900.0])),
             ] {
-                for tab in [Tab::Chats, Tab::News, Tab::Waits, Tab::Stats, Tab::Tasks] {
+                for tab in [Tab::Chats, Tab::Inbox, Tab::Stats, Tab::Tasks] {
                     let scene = format!("{size}-{name}-{tab:?}").to_lowercase();
                     if !scene.contains(&only) {
                         continue;

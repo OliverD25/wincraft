@@ -23,13 +23,12 @@ fn window(width: f32, percent: u32) -> Deck {
 /// digits on the tabs.
 fn busy(deck: &mut Deck) {
     let some = deck.state.chats.clone();
-    let more = (0..30).map(|at| Chat {
+    let more = (0..87).map(|at| Chat {
         id: format!("busy{at}").into(),
         mark: Mark::AsksYou,
         ..some[0].clone()
     });
     deck.state.chats.extend(more);
-    deck.state.news.count = 88;
     deck.state.quick.update = Some("0.99.10".into());
 }
 
@@ -72,15 +71,17 @@ fn a_wide_window_has_the_tabs_in_its_bar_and_a_narrow_one_under_it() {
     for (width, percent, one) in [
         (1463.0, 100, true),
         (800.0, 100, true),
-        (640.0, 100, false),
+        // With four tabs a window of 640 px has room for one bar.
+        (640.0, 100, true),
+        (540.0, 100, false),
         (400.0, 100, false),
         (1463.0, 150, true),
-        (800.0, 150, false),
+        (640.0, 150, false),
     ] {
         let mut deck = window(width, percent);
         let painted = deck.settle();
         assert_eq!(deck.state.parts.one_bar, one, "{width} at {percent}");
-        let (tab, first) = (painted.at("Waits"), first_line(&painted));
+        let (tab, first) = (painted.at("Inbox"), first_line(&painted));
         let list = percent as f32 / 100.0;
         // The bar or the header, 4 px, and half of a group's name.
         let bar = title_bar::HEIGHT * list;
@@ -100,7 +101,7 @@ fn no_number_and_no_new_version_moves_the_list() {
             let mut deck = window(width as f32, percent);
             let before = (first_line(&deck.settle()), deck.state.parts.one_bar);
             busy(&mut deck);
-            for tab in [Tab::News, Tab::Chats] {
+            for tab in [Tab::Inbox, Tab::Chats] {
                 deck.state.news.tab = tab;
                 deck.settle();
             }
@@ -122,14 +123,14 @@ fn the_smallest_window_with_one_bar_holds_every_number() {
         let width = widths.find(|width| one_bar(*width)).expect("a window");
         let mut deck = window(width, percent);
         busy(&mut deck);
-        for tab in [Tab::Chats, Tab::Waits, Tab::Stats] {
+        for tab in [Tab::Chats, Tab::Inbox, Tab::Stats] {
             deck.state.news.tab = tab;
             let painted = deck.settle();
             assert!(deck.state.parts.one_bar);
-            assert!(painted.has("Waits for you"), "in full at {width}");
+            assert!(painted.has("Inbox"), "in full at {width}");
             let bar = title_bar::HEIGHT * percent as f32 / 100.0;
             let above = |words: &str| painted.at(words).y < bar;
-            assert!(above("88") && above("Tasks") && above("Stats"));
+            assert!(above("90") && above("Tasks") && above("Stats"));
             assert!(painted.cut.is_empty(), "{:?}", painted.cut);
             assert!(painted.clashes().is_empty(), "{:?}", painted.clashes());
         }
@@ -142,10 +143,10 @@ fn the_free_part_of_the_bar_moves_the_window_and_a_tab_does_not() {
     let painted = deck.settle();
     let free = pos2(1000.0, 16.0);
     assert!(drags(&mut deck, free));
-    assert!(!drags(&mut deck, painted.at("News")));
+    assert!(!drags(&mut deck, painted.at("Inbox")));
     assert_eq!(deck.state.news.tab, Tab::Chats, "a drag is no click");
-    deck.click(painted.at("News"));
-    assert_eq!(deck.state.news.tab, Tab::News);
+    deck.click(painted.at("Inbox"));
+    assert_eq!(deck.state.news.tab, Tab::Inbox);
     assert!(deck.clicked.is_empty(), "{:?}", deck.clicked);
     deck.rest(pos2(1100.0, 700.0), 5);
     for _ in 0..2 {

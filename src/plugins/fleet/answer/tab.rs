@@ -1,7 +1,7 @@
-//! The Waits for you tab while WinCraft holds a question or an approval:
-//! the chat's row unfolds to the answer controls (`panel`) right under
-//! it. A held chat Fleet does not list gets its panel at the top,
-//! under its name. The rows are the list's own (`list::rows_of`).
+//! The Inbox while WinCraft holds a question or an approval: the chat's row
+//! unfolds to the answer controls (`panel`) right under it. A held chat Fleet
+//! does not list gets its panel at the top, under its name. The rows are drawn
+//! by `inbox::draw`.
 
 use egui::{RichText, Ui};
 
@@ -12,105 +12,124 @@ use super::IN_APP_BUTTON;
 use crate::core::claude_hold::Reply;
 use crate::core::clock;
 use crate::core::ui_bridge::HostChannel;
-use crate::plugins::fleet::handled_rows;
 use crate::plugins::fleet::keys;
-use crate::plugins::fleet::list::{rows_of, LIST_BOTTOM_PAD, LIST_TOP_PAD};
+use crate::plugins::fleet::list::LIST_TOP_PAD;
 use crate::plugins::fleet::model::Line;
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{DeckUi, Pick};
 use crate::plugins::fleet::{keep, open_app};
 
-/// Draws the tab with the held questions unfolded. Returns false, and
-/// draws nothing, when nothing is held.
-pub fn show(
-    ui: &mut Ui,
-    lines: &[Line],
-    look: &Look,
-    state: &mut DeckUi,
-    to_host: &HostChannel,
-) -> bool {
-    let board = state.answers.clone();
-    let now_open = || -> Vec<Held> {
-        board
-            .lock()
-            .map(|board| board.open().cloned().collect())
-            .unwrap_or_default()
-    };
-    let mut open = now_open();
-    let keyed = keyed_panel(ui, &open, state);
-    if chord(ui, keyed.is_some()) && IN_APP_BUTTON {
-        if let Some(id) = keyed.as_deref() {
-            answer(lines, &board, id, Done::Reply(Reply::PASS), to_host);
-            open = now_open();
+/// The panels of one frame of the tab.
+pub struct Panels {
+    board: Handle,
+    open: Vec<Held>,
+    keyed: Option<String>,
+    /// The space between lines before the rows took it away.
+    spacing: f32,
+    typing: bool,
+    focus: Option<String>,
+}
+
+fn open_now(board: &Handle) -> Vec<Held> {
+    board
+        .lock()
+        .map(|board| board.open().cloned().collect())
+        .unwrap_or_default()
+}
+
+impl Panels {
+    /// What is held now, after Ctrl+Enter was done. `lines`: the rows of the
+    /// tab.
+    pub fn begin(ui: &Ui, lines: &[Line], state: &DeckUi, to_host: &HostChannel) -> Panels {
+        let board = state.answers.clone();
+        let mut open = open_now(&board);
+        let keyed = keyed_panel(ui, &open, state);
+        if chord(ui, keyed.is_some()) && IN_APP_BUTTON {
+            if let Some(id) = keyed.as_deref() {
+                answer(lines, &board, id, Done::Reply(Reply::PASS), to_host);
+                open = open_now(&board);
+            }
+        }
+        Panels {
+            board,
+            open,
+            keyed,
+            spacing: ui.spacing().item_spacing.y,
+            typing: false,
+            focus: None,
         }
     }
-    if open.is_empty() {
-        state.answer_typing = false;
-        state.answer_focus = None;
-        return false;
+
+    pub fn any(&self) -> bool {
+        !self.open.is_empty()
     }
-    let listed = |held: &Held| {
-        lines
-            .iter()
-            .any(|line| matches!(line, Line::Chat(c) if held.shows(&c.chat.id)))
-    };
-    let mut typing = false;
-    let mut focus = None;
-    let mut draw = |ui: &mut Ui, id: &str| {
-        let keyed = keyed.as_deref() == Some(id);
-        let drawn = unfold(ui, &board, id, look, keyed);
-        typing |= drawn.typing;
+
+    /// Whether a question or an approval of this chat is held.
+    pub fn has(&self, chat: &str) -> bool {
+        self.open.iter().any(|held| held.shows(chat))
+    }
+
+    /// The panels of the held chats that are not `listed`, under their names.
+    pub fn loose(
+        &mut self,
+        ui: &mut Ui,
+        lines: &[Line],
+        look: &Look,
+        to_host: &HostChannel,
+        listed: impl Fn(&Held) -> bool,
+    ) {
+        let loose = self.open.iter().filter(|held| !listed(held));
+        let loose: Vec<(String, String)> = loose
+            .map(|held| (held.id.clone(), held.headline()))
+            .collect();
+        for (id, name) in loose {
+            ui.add_space(LIST_TOP_PAD);
+            ui.horizontal(|ui| {
+                ui.add_space(12.0);
+                ui.label(
+                    RichText::new(name)
+                        .size(13.0)
+                        .strong()
+                        .color(look.tokens.text_primary),
+                );
+            });
+            self.draw(ui, &id, lines, look, to_host);
+        }
+    }
+
+    /// The panel under the row of a chat.
+    pub fn under(
+        &mut self,
+        ui: &mut Ui,
+        chat: &str,
+        lines: &[Line],
+        look: &Look,
+        to_host: &HostChannel,
+    ) {
+        let held = self.open.iter().find(|held| held.shows(chat));
+        if let Some(id) = held.map(|held| held.id.clone()) {
+            self.draw(ui, &id, lines, look, to_host);
+        }
+    }
+
+    fn draw(&mut self, ui: &mut Ui, id: &str, lines: &[Line], look: &Look, to_host: &HostChannel) {
+        let keyed = self.keyed.as_deref() == Some(id);
+        let rows = std::mem::replace(&mut ui.spacing_mut().item_spacing.y, self.spacing);
+        let drawn = unfold(ui, &self.board, id, look, keyed);
+        ui.spacing_mut().item_spacing.y = rows;
+        self.typing |= drawn.typing;
         if drawn.focused {
-            focus = Some(id.to_string());
+            self.focus = Some(id.to_string());
         }
         if let Some(done) = drawn.done {
-            answer(lines, &board, id, done, to_host);
+            answer(lines, &self.board, id, done, to_host);
         }
-    };
-    let shown = egui::ScrollArea::vertical()
-        .auto_shrink(false)
-        .show(ui, |ui| {
-            let mut menu_found = false;
-            for held in open.iter().filter(|held| !listed(held)) {
-                ui.add_space(LIST_TOP_PAD);
-                ui.horizontal(|ui| {
-                    ui.add_space(12.0);
-                    ui.label(
-                        RichText::new(held.headline())
-                            .size(13.0)
-                            .strong()
-                            .color(look.tokens.text_primary),
-                    );
-                });
-                draw(ui, &held.id);
-            }
-            let mut start = 0;
-            for (at, line) in lines.iter().enumerate() {
-                let Line::Chat(c) = line else {
-                    continue;
-                };
-                let Some(held) = open.iter().find(|held| held.shows(&c.chat.id)) else {
-                    continue;
-                };
-                let top = if start == 0 { LIST_TOP_PAD } else { 0.0 };
-                menu_found |= rows_of(ui, &lines[start..=at], look, state, to_host, (top, 0.0)).0;
-                draw(ui, &held.id);
-                start = at + 1;
-            }
-            if start < lines.len() {
-                let top = if start == 0 { LIST_TOP_PAD } else { 0.0 };
-                let pads = (top, LIST_BOTTOM_PAD);
-                menu_found |= rows_of(ui, &lines[start..], look, state, to_host, pads).0;
-            }
-            menu_found |= handled_rows::show(ui, look, state, to_host);
-            if !menu_found {
-                state.menu_for = None;
-            }
-        });
-    super::super::sizes::scrolled(ui, shown);
-    state.answer_typing = typing;
-    state.answer_focus = focus;
-    true
+    }
+
+    pub fn end(self, state: &mut DeckUi) {
+        state.answer_typing = self.typing;
+        state.answer_focus = self.focus;
+    }
 }
 
 /// The held panel Ctrl+Enter is for: the one whose control has the

@@ -1,10 +1,11 @@
 //! The news: which replies show where, what is unseen, the read marks and
-//! their file, the lines and the words.
+//! their file, which replies of a chat show and the words. The parts of the
+//! Inbox are tested in `view::inbox`.
 
 use std::collections::HashSet;
 
 use super::collect::{collect, key_of, project_of, Item, News, Source, PER_CHAT};
-use super::lines::{self, ChatFold, Folds, Head, Line};
+use super::lines;
 use super::*;
 use crate::age::Age;
 use crate::agent::Reply;
@@ -207,111 +208,6 @@ fn sample_news() -> News {
     }
 }
 
-fn shape(lines: &[Line]) -> Vec<String> {
-    lines
-        .iter()
-        .map(|line| match line {
-            Line::Head {
-                head,
-                count,
-                folded,
-                dot,
-            } => format!(
-                "{} {count}{}{}",
-                head.name(),
-                if *folded { " folded" } else { "" },
-                if *dot { " dot" } else { "" }
-            ),
-            Line::Block {
-                item, unseen, open, ..
-            } => format!(
-                "[{}]{}{}",
-                item.chat,
-                if *unseen > 0 {
-                    format!(" {unseen}")
-                } else {
-                    String::new()
-                },
-                if *open { "" } else { " folded" }
-            ),
-            Line::Item(item) => item.key.clone(),
-            Line::Earlier { chat, count } => format!("{chat}: {}", lines::earlier(*count)),
-            Line::Empty => "empty".into(),
-        })
-        .collect()
-}
-
-#[test]
-fn the_lines_are_pinned_then_the_day_then_older_folded_with_its_count() {
-    let news = sample_news();
-    let ui = Board::default();
-    let lines = lines::lines(&news, &ui);
-    assert_eq!(
-        shape(&lines),
-        [
-            "Waits for you 1",
-            "[p]",
-            "p",
-            "Last 24 hours 2",
-            "[r1] 1",
-            "r1",
-            "[r2]",
-            "r2",
-            "Older 2 folded dot"
-        ]
-    );
-    let mut ui = Board {
-        only_unseen: true,
-        ..Board::default()
-    };
-    ui.fold(Head::Older, false);
-    let lines = lines::lines(&news, &ui);
-    assert_eq!(
-        shape(&lines),
-        [
-            "Waits for you 1",
-            "[p]",
-            "p",
-            "Last 24 hours 1",
-            "[r1] 1",
-            "r1",
-            "Older 1",
-            "[o1] 1",
-            "o1"
-        ],
-        "only unseen hides seen replies, never a pinned chat"
-    );
-    assert_eq!(
-        lines::picks(&lines)[..3],
-        [
-            "head:Waits for you".to_string(),
-            "chat:Waits for you:p".to_string(),
-            "p".to_string()
-        ]
-    );
-}
-
-#[test]
-fn an_empty_tab_has_its_words_and_pinned_chats_keep_the_day_line() {
-    let nothing = News::default();
-    let lines = lines::lines(&nothing, &Board::default());
-    assert_eq!(shape(&lines), ["empty"]);
-    assert_eq!(
-        lines::EMPTY,
-        "No replies in the last 24 hours. Each reply a chat finishes shows here."
-    );
-    let news = News {
-        recent: Vec::new(),
-        older: Vec::new(),
-        ..sample_news()
-    };
-    let lines = lines::lines(&news, &Board::default());
-    assert_eq!(
-        shape(&lines),
-        ["Waits for you 1", "[p]", "p", "Last 24 hours 0"]
-    );
-}
-
 /// A reply of `chat`, `ago` minutes ago.
 fn said(chat: &str, key: &str, ago: u64, unseen: bool) -> Item {
     Item {
@@ -328,42 +224,6 @@ fn said(chat: &str, key: &str, ago: u64, unseen: bool) -> Item {
         mark: None,
         status: Mark::Idle(Age::Fresh),
     }
-}
-
-fn day(recent: Vec<Item>) -> News {
-    News {
-        recent,
-        ..News::default()
-    }
-}
-
-#[test]
-fn replies_group_into_one_block_per_chat_in_the_order_of_their_newest() {
-    let news = day(vec![
-        said("a", "a1", 1, false),
-        said("b", "b1", 2, true),
-        said("a", "a2", 3, false),
-        said("b", "b2", 10, false),
-    ]);
-    let blocks = lines::by_chat(&news.recent);
-    let keys: Vec<Vec<&str>> = blocks
-        .iter()
-        .map(|block| block.iter().map(|item| item.key.as_str()).collect())
-        .collect();
-    assert_eq!(keys, [["a1", "a2"], ["b1", "b2"]]);
-    let lines = lines::lines(&news, &Board::default());
-    assert_eq!(
-        shape(&lines),
-        [
-            "Last 24 hours 2",
-            "[a]",
-            "a1",
-            "a: 1 earlier reply",
-            "[b] 1",
-            "b1",
-            "b: 1 earlier reply"
-        ]
-    );
 }
 
 #[test]
@@ -401,196 +261,6 @@ fn a_folded_chat_lists_its_unseen_replies_or_its_newest() {
 }
 
 #[test]
-fn a_chat_goes_back_to_the_default_when_it_gets_a_new_reply() {
-    let mut ui = Board::default();
-    ui.take(day(vec![
-        said("a", "a1", 5, false),
-        said("a", "a2", 9, false),
-    ]));
-    ui.fold_chat("a", ChatFold::AllOpen);
-    let news = Arc::clone(&ui.news);
-    assert_eq!(
-        shape(&lines::lines(&news, &ui)),
-        ["Last 24 hours 1", "[a]", "a1", "a2"]
-    );
-    ui.take(day(vec![
-        said("a", "a1", 5, false),
-        said("a", "a2", 9, false),
-    ]));
-    assert_eq!(
-        ui.chat_fold("a"),
-        ChatFold::AllOpen,
-        "the same replies keep it"
-    );
-    ui.fold_chat("a", ChatFold::Collapsed);
-    ui.take(day(vec![
-        said("a", "a0", 1, true),
-        said("a", "a1", 5, false),
-        said("a", "a2", 9, false),
-    ]));
-    assert_eq!(
-        ui.chat_fold("a"),
-        ChatFold::Default,
-        "a new reply is never hidden, a collapsed chat opens again"
-    );
-    let news = Arc::clone(&ui.news);
-    assert_eq!(
-        shape(&lines::lines(&news, &ui)),
-        ["Last 24 hours 1", "[a] 1", "a0", "a: 2 earlier replies"]
-    );
-}
-
-#[test]
-fn the_arrow_collapses_any_chat_and_brings_back_the_default() {
-    use ChatFold::*;
-    assert_eq!(Default.arrow(), Collapsed);
-    assert_eq!(AllOpen.arrow(), Collapsed);
-    assert_eq!(Collapsed.arrow(), Default);
-    assert_eq!(Collapsed.right(), Default);
-    assert_eq!(Default.right(), AllOpen);
-    assert_eq!(AllOpen.right(), AllOpen);
-    assert_eq!(Default.left(), Collapsed);
-    assert_eq!(AllOpen.left(), Collapsed);
-}
-
-#[test]
-fn a_collapsed_chat_shows_only_its_block_line_with_its_count() {
-    let mut ui = Board::default();
-    ui.take(day(vec![
-        said("a", "a1", 1, true),
-        said("a", "a2", 2, true),
-        said("b", "b1", 3, false),
-    ]));
-    let unread = shape(&lines::lines(&Arc::clone(&ui.news), &ui));
-    assert_eq!(
-        unread[..4],
-        ["Last 24 hours 2", "[a] 2", "a1", "a2"],
-        "an unread chat lists its replies by default"
-    );
-    ui.fold_chat("a", ChatFold::Collapsed);
-    let news = Arc::clone(&ui.news);
-    let lines = lines::lines(&news, &ui);
-    assert_eq!(
-        shape(&lines),
-        ["Last 24 hours 2", "[a] 2 folded", "[b]", "b1"],
-        "the count stays and the arrow points right"
-    );
-    assert_eq!(ui.count, 2, "collapsing marks nothing seen");
-    assert_eq!(
-        lines::picks(&lines),
-        [
-            "head:Last 24 hours",
-            "chat:Last 24 hours:a",
-            "chat:Last 24 hours:b",
-            "b1"
-        ]
-    );
-}
-
-#[test]
-fn collapsing_closes_the_open_reply_and_moves_the_keyboard_to_the_block_line() {
-    let mut question = said("w", "wait:w", 1, true);
-    question.mark = Some(Mark::AsksYou);
-    let mut ui = Board::default();
-    ui.take(News {
-        pinned: vec![question],
-        recent: vec![said("w", "w1", 2, true), said("a", "a1", 3, true)],
-        older: Vec::new(),
-    });
-    ui.open = Some("w1".into());
-    ui.selected = Some("w1".into());
-    ui.fold_chat("w", ChatFold::Collapsed);
-    assert_eq!(ui.open, None);
-    assert_eq!(
-        ui.selected.as_deref(),
-        Some("chat:Waits for you:w"),
-        "a waiting chat's reply sits in its pinned block"
-    );
-    ui.open = Some("a1".into());
-    ui.selected = Some("a1".into());
-    ui.fold_chat("w", ChatFold::Default);
-    ui.fold_chat("w", ChatFold::Collapsed);
-    assert_eq!(
-        (ui.open.as_deref(), ui.selected.as_deref()),
-        (Some("a1"), Some("a1")),
-        "another chat's reply stays open"
-    );
-    ui.fold_chat("a", ChatFold::Collapsed);
-    assert_eq!(ui.selected.as_deref(), Some("chat:Last 24 hours:a"));
-}
-
-#[test]
-fn only_unseen_hides_a_block_with_no_unseen_reply_but_never_a_waiting_chat() {
-    let mut question = said("w", "wait:w", 1, true);
-    question.mark = Some(Mark::AsksYou);
-    let news = News {
-        pinned: vec![question],
-        recent: vec![
-            said("w", "w1", 2, false),
-            said("a", "a1", 3, false),
-            said("b", "b1", 4, true),
-        ],
-        older: Vec::new(),
-    };
-    assert_eq!(
-        shape(&lines::lines(&news, &Board::default())),
-        [
-            "Waits for you 1",
-            "[w]",
-            "wait:w",
-            "w: 1 earlier reply",
-            "Last 24 hours 2",
-            "[a]",
-            "a1",
-            "[b] 1",
-            "b1"
-        ],
-        "a waiting chat's replies sit in its pinned block, not twice"
-    );
-    let ui = Board {
-        only_unseen: true,
-        ..Board::default()
-    };
-    assert_eq!(
-        shape(&lines::lines(&news, &ui)),
-        [
-            "Waits for you 1",
-            "[w]",
-            "wait:w",
-            "Last 24 hours 1",
-            "[b] 1",
-            "b1"
-        ]
-    );
-}
-
-#[test]
-fn the_keys_go_over_groups_blocks_and_replies_and_skip_the_earlier_line() {
-    let news = day(vec![
-        said("a", "a1", 1, true),
-        said("a", "a2", 2, false),
-        said("b", "b1", 3, false),
-    ]);
-    let lines = lines::lines(&news, &Board::default());
-    assert_eq!(
-        lines::picks(&lines),
-        [
-            "head:Last 24 hours",
-            "chat:Last 24 hours:a",
-            "a1",
-            "chat:Last 24 hours:b",
-            "b1"
-        ]
-    );
-    assert_eq!(
-        lines::of_block_key("chat:Last 24 hours:a"),
-        Some((Head::Recent, "a"))
-    );
-    assert_eq!(lines::of_block_key("a1"), None);
-    assert_eq!(lines::of_block_key("head:Older"), None);
-}
-
-#[test]
 fn a_long_open_reply_is_cut_after_eleven_lines_with_show_all() {
     assert_eq!(lines::cut(5, false), (5, None));
     assert_eq!(lines::cut(11, false), (11, None));
@@ -603,15 +273,14 @@ fn a_long_open_reply_is_cut_after_eleven_lines_with_show_all() {
 }
 
 #[test]
-fn a_closed_window_keeps_the_marks_and_the_switch_only() {
+fn a_closed_window_keeps_the_marks_only() {
     let mut ui = Board {
-        only_unseen: true,
         marks: Some(Marks::default()),
         open: Some("x".into()),
         ..Board::default()
     };
     let kept = ui.carry();
-    assert!(kept.only_unseen && kept.marks.is_some() && kept.open.is_none());
+    assert!(kept.marks.is_some() && kept.open.is_none());
 }
 
 fn temp_file(name: &str) -> std::path::PathBuf {
@@ -634,12 +303,13 @@ fn the_tab_counts_unseen_replies_and_reading_marks_them_seen() {
     assert_eq!(ui.count, 1, "opening an item reads it");
     ui.toggle("r1");
     assert_eq!(ui.open, None, "a second click closes it");
-    ui.mark_all();
+    ui.mark_all(vec![("d@5".into(), NOW)]);
     assert_eq!(ui.count, 0);
     assert!(ui.unseen_chats.is_empty());
     let saved = ui.to_save().expect("something was read").clone();
     assert!(ui.to_save().is_none(), "the app writes a change once");
     assert!(saved.has("r1") && saved.has("o1") && saved.has("r2"));
+    assert!(saved.has("d@5"), "one that no item stands for");
     assert!(!saved.has("p"), "a pinned chat has no mark");
 }
 

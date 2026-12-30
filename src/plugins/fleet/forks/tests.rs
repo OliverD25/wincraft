@@ -230,6 +230,7 @@ fn the_menu_of_a_terminal_fork_is_open_and_copy_only() {
         hidden: false,
         adding: false,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: None,
     };
@@ -262,6 +263,7 @@ fn line(chat: Chat) -> ChatLine {
         hidden: false,
         adding: false,
         icon: Default::default(),
+        inbox: None,
         no_window: false,
         note: None,
     }

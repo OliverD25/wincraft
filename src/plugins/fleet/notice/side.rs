@@ -20,6 +20,7 @@ use crate::core::{
 use super::super::answer::card::Hit;
 use super::super::answer::held::Handle;
 use super::super::answer::window::AnswerWindow;
+use super::super::inbox;
 use super::super::model::Chat;
 use super::super::open_app::{self, OpenWay};
 use super::super::select::waits;
@@ -42,7 +43,7 @@ pub(in crate::plugins::fleet) struct NoticeSide {
     pub(super) listener: Option<Listener>,
     timer: bool,
     pub(super) hover: bool,
-    /// The held questions and approvals, shared with the Waits for you tab.
+    /// The held questions and approvals, shared with the Inbox.
     pub(in crate::plugins::fleet) answers: Handle,
     /// The answer card, and the held question it shows.
     pub(super) answer: Option<AnswerWindow>,
@@ -320,7 +321,7 @@ impl Fleet {
             return;
         }
         let waits = match self.home.state.lock() {
-            Ok(state) => !waiting_now(&state).is_empty(),
+            Ok(state) => inbox::count(&state) > 0 || !waiting_now(&state).is_empty(),
             Err(_) => false,
         };
         if !waits {

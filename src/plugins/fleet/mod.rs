@@ -36,6 +36,7 @@ mod header;
 mod hook_link;
 mod hover;
 pub mod icons;
+mod inbox;
 mod jump;
 mod keep;
 mod key_list;
@@ -433,7 +434,7 @@ pub struct Shared {
     pub picked: Option<(String, String)>,
     /// The next `open` picks this chat (the card's "more" words).
     pub pick_wanted: Option<String>,
-    /// The next `open` shows Waits for you with its first chat picked.
+    /// The next `open` shows the Inbox with its first chat picked.
     pub waits_wanted: bool,
     /// The next `open` brings the window back after an update.
     pub after_update: bool,

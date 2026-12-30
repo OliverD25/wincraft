@@ -243,6 +243,60 @@ fn the_news_give_the_first_words_of_each_reply() {
 }
 
 #[test]
+fn the_inbox_gives_each_chat_once_with_the_count_of_the_tab() {
+    let mut chats = sample();
+    chats[7].mark = Mark::DoneNotSeen;
+    let mut deck = deck(chats);
+    let item = |chat: &str, at: u64, unseen: bool| Item {
+        key: format!("{chat}@{at}"),
+        chat: chat.into(),
+        title: format!("Chat {chat}"),
+        project: None,
+        server: None,
+        folder: None,
+        window: None,
+        at,
+        text: "The page is ready.".into(),
+        unseen,
+        mark: None,
+        status: Mark::DoneNotSeen,
+    };
+    deck.state.news.take(News {
+        recent: vec![
+            item("f", NOW - 1_000, true),
+            item("f", NOW - 2_000, true),
+            item("n", NOW - 3_000, false),
+        ],
+        ..News::default()
+    });
+    deck.build();
+    let data = read(&deck, Read::Inbox(None));
+    let rows = data["inbox"].as_array().unwrap();
+    let shown: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|row| (row["part"].as_str().unwrap(), row["id"].as_str().unwrap()))
+        .collect();
+    let wanted = [
+        ("asks", "a2"),
+        ("new-replies", "f"),
+        ("new-replies", "h"),
+        ("older", "n"),
+    ];
+    assert_eq!(shown, wanted);
+    assert_eq!(data["count"], json!(3));
+    assert_eq!(crate::plugins::fleet::inbox::count(&deck.state), 3);
+    let fork = &rows[1];
+    assert_eq!(fork["shown_name"], "Chat a1 \u{203a} Chat f");
+    assert_eq!(
+        (&fork["main_chat"], &fork["new_replies"], &fork["text"]),
+        (&json!("Chat a1"), &json!(2), &json!("The page is ready."))
+    );
+    assert_eq!(rows[0]["kind"], "question");
+    let cut = read(&deck, Read::Inbox(Some(1)));
+    assert_eq!((&cut["count"], &cut["more"]), (&json!(3), &json!(3)));
+}
+
+#[test]
 fn a_server_gives_its_load_and_no_command_line() {
     let mut deck = deck(sample());
     let none = read(&deck, Read::Servers);

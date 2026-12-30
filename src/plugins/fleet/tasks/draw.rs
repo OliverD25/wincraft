@@ -16,8 +16,8 @@ use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::{HostChannel, HostRequest};
 use crate::ui::widgets::text;
 
-use super::super::news::draw::chevron;
 use super::super::page::{self, walk};
+use super::super::rows::chevron;
 use super::super::rows::Look;
 use super::super::scale::Tips;
 use super::super::sizes;

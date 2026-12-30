@@ -23,7 +23,7 @@ pub struct Stands {
     /// The search box is open, and what is typed in it.
     search: (bool, String),
     task: Option<tasks::Pick>,
-    news: Option<String>,
+    inbox: super::inbox::Stands,
     page: page::Stands,
     tabs: (u64, Option<(usize, bool)>),
     /// A box is open over the window.
@@ -38,7 +38,7 @@ impl Stands {
             tab: state.news.tab,
             search: (state.find.open, state.find.text.clone()),
             task: state.tasks.selected.clone(),
-            news: state.news.selected.clone(),
+            inbox: state.inbox.stands(),
             page: page::Stands::of(state),
             tabs: state.chat_tabs.stands(),
             over: state.over.is_open(),

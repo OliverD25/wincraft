@@ -10,10 +10,10 @@ pub enum Place {
     OpenTabs,
     List,
     Search,
-    /// The answer card, and a held question in Waits for you.
+    /// The answer card, and a held question in the Inbox.
     Answer,
     TasksTab,
-    NewsTab,
+    InboxTab,
     ServersTab,
     StatsTab,
     StatsPage,
@@ -40,7 +40,7 @@ impl Place {
         Place::SessionsPage,
         Place::RoadmapPage,
         Place::TasksTab,
-        Place::NewsTab,
+        Place::InboxTab,
         Place::ServersTab,
         Place::StatsTab,
         Place::Outside,
@@ -52,9 +52,9 @@ impl Place {
             Place::OpenTabs => "The open chats as tabs",
             Place::List => "The list of chats",
             Place::Search => "The search in the list",
-            Place::Answer => "A question on the card or in Waits for you",
+            Place::Answer => "A question on the card or in the Inbox",
             Place::TasksTab => "The tab Tasks",
-            Place::NewsTab => "The tab News",
+            Place::InboxTab => "The tab Inbox",
             Place::ServersTab => "The tab Servers",
             Place::StatsTab => "The tab Stats",
             Place::StatsPage => "The page Stats",
@@ -133,7 +133,6 @@ pub const TABLE: &[Entry] = table! {
         ["Alt+\u{2191}", "\u{2193}"] "Move the favorite or the group";
         ["Ctrl+C"] "Copy the name of the chat";
         ["Shift+F10"] "The menu of the chat or the group";
-        ["Delete"] "On Waits for you: take the chat out of Recently handled";
         ["Esc"] "Give the keyboard back to the window before";
     Search:
         ["\u{2191}", "\u{2193}"] "The match above or below";
@@ -207,13 +206,14 @@ pub const TABLE: &[Entry] = table! {
         ["\u{2192}"] "Unfold the project, or open the task";
         ["\u{2190}"] "Fold the project, or go to the project of the task";
         ["Esc"] "Give the keyboard back to the window before";
-    NewsTab:
-        ["\u{2191}", "\u{2193}"] "The line or the reply above or below";
+    InboxTab:
+        ["\u{2191}", "\u{2193}"] "The part, the chat or the reply above or below";
         ["Home", "End"] "The first or the last one";
-        ["Enter"] "Open the chat";
-        ["Space"] "Open or close the reply";
-        ["\u{2192}", "\u{2190}"] "Show more of the chat or the reply, or less";
-        ["Esc"] "Give the keyboard back to the window before";
+        ["Space"] "Show the replies of the chat or fold them away; on a reply: open or close it";
+        ["\u{2192}", "\u{2190}"] "Show more of the part, the chat or the reply, or less";
+        ["Delete"] "Take the chat out of Handled and older replies";
+        ["Enter"] "Go to the right part, or fold the part";
+        ["Ctrl+Enter"] "Open the chat; its replies are seen then";
     ServersTab:
         ["\u{2191}", "\u{2193}"] "The line above or below";
         ["Home", "End"] "The first or the last line";

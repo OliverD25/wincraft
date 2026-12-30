@@ -34,6 +34,7 @@ use super::chat_tabs;
 use super::edit;
 use super::enter::{self, Enter};
 use super::family;
+use super::inbox;
 use super::keep;
 use super::list::start_rename;
 use super::menu;
@@ -343,16 +344,6 @@ pub fn keys(
     };
     let mut picks = picks(lines);
     picks.extend(state.servers.keyed.iter().map(|(pick, _)| pick.clone()));
-    if state.news.tab == super::news::Tab::Waits {
-        // "Recently handled" comes after the server chats that wait.
-        super::handled::last(&mut picks, &state.waits.order);
-        // A server's chat is known only once it was drawn.
-        if let Some(first) = picks.first().filter(|_| state.first_wait) {
-            state.selected = Some(first.clone());
-            state.scroll_to_selected = true;
-            state.first_wait = false;
-        }
-    }
     let by_digit = pressed
         .digit
         .and_then(|n| quick_chat(n, &quick_pins::held()?, &picks));
@@ -365,9 +356,9 @@ pub fn keys(
             .selected
             .as_ref()
             .is_some_and(|pick| state.servers.target(pick).is_some());
-        // Waits for you keeps its own order.
-        let waits_tab = state.news.tab == super::news::Tab::Waits;
-        if !on_server && !waits_tab {
+        // The Inbox keeps its own order.
+        let inbox = state.news.tab == super::news::Tab::Inbox;
+        if !on_server && !inbox {
             move_picked(state, pressed.up);
         }
         return asked;
@@ -413,6 +404,9 @@ pub fn keys(
                 enter::to_part(ui, state);
             } else {
                 servers::open_terminal(&target.server, target.folder.as_deref());
+                if let Pick::Chat(id) = &picked {
+                    inbox::opened(state, id);
+                }
             }
         }
         if pressed.copy {
@@ -476,6 +470,7 @@ pub fn keys(
                 enter::to_part(ui, state);
             } else if entered || pressed.open {
                 keep::open(&line.chat, to_host);
+                inbox::opened(state, &id);
             }
             if pressed.show_in_app && menu::can_show_in_app(line) {
                 open_app::show_in_app(&line.chat.id, &line.chat.title);

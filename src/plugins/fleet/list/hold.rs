@@ -31,7 +31,7 @@ pub fn rests(ctx: &Context, state: &DeckUi) -> bool {
 /// The picked row, as it was drawn last.
 pub struct Held {
     pick: Pick,
-    /// Waits for you keeps two lines, so another tab is not another height.
+    /// The Inbox keeps two lines, so another tab is not another height.
     tab: Tab,
     two_lines: bool,
     /// `Cache::sorted` then.

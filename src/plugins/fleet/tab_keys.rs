@@ -153,9 +153,11 @@ pub fn frame(ui: &Ui, state: &mut DeckUi) {
 
 /// Turns to a tab at the top, and the keyboard goes to the list.
 fn top(state: &mut DeckUi, to: To) {
-    let tabs = news::keys::tabs(state.servers.is_on());
+    let servers = state.servers.is_on();
+    let tabs = news::keys::tabs(servers);
+    let own = |tab: &&news::Tab, at| news::keys::digit_of(**tab, servers) == at + 1;
     let next = match to {
-        To::At(at) => tabs.get(at).copied(),
+        To::At(at) => tabs.iter().find(|tab| own(tab, at)).copied(),
         _ => step_round(tabs, state.news.tab, to == To::Before),
     };
     if let Some(next) = next {

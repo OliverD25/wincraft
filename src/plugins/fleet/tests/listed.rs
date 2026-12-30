@@ -9,7 +9,6 @@ use deck_engine::view::search;
 
 use crate::plugins::fleet::find::palette::{self, Searched};
 use crate::plugins::fleet::keep::{KEEP, STOP};
-use crate::plugins::fleet::select;
 use crate::search::Action;
 
 fn kept(ids: &[&str]) -> BTreeMap<String, String> {
@@ -39,7 +38,12 @@ fn five() -> Vec<Chat> {
 fn the_waiting_count_follows_the_lists_rule() {
     let mut chats = five();
     chats[1].mark = Mark::Working;
-    assert_eq!(select::waiting(&chats, true, &BTreeMap::new()), 2);
+    let settings = crate::plugins::fleet::Settings {
+        only_open: true,
+        ..Default::default()
+    };
+    let deck = super::deck::Deck::new(chats, settings);
+    assert_eq!(crate::plugins::fleet::inbox::count(&deck.state), 2);
 }
 
 fn searched(kept: bool, can_keep: bool) -> Searched {

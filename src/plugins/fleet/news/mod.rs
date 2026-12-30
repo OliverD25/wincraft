@@ -1,18 +1,12 @@
-//! Fleet's News tab (design sections 13 and 14). What it lists, what
-//! counts as unseen and how a chat's block folds is
-//! `deck_engine::view::news`; server chats are in it too.
+//! The tabs at the top of the list, and the replies the tab Inbox shows
+//! (`inbox`). What counts as unseen is `deck_engine::view::news`; server
+//! chats are in it too.
 //!
-//! - `view`: the lines the tab shows, the counts and the words.
-//! - `draw`: the tabs strip, the tab, the mini mode count.
-//! - `groups`: drawing a chat's block line, its replies and the
-//!   "earlier replies" line.
-//! - `keys`: the keyboard on the tab.
+//! - `draw`: the tabs strip, the tab that is on, the mini mode count.
+//! - `keys`: the keyboard on the tab that is on.
 
 pub mod draw;
-mod groups;
-mod head;
 pub mod keys;
-pub mod view;
 
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
@@ -20,7 +14,7 @@ use std::path::{Path, PathBuf};
 use deck_engine::agent::AgentChat;
 use deck_engine::engine::Engine;
 use deck_engine::view::news::collect::{Given, Source};
-pub use deck_engine::view::news::{collect, Board, Marks};
+pub use deck_engine::view::news::{collect, lines as view, Board, Marks};
 
 use crate::core::{config, renamed};
 
@@ -32,11 +26,10 @@ use super::window::DeckUi;
 pub enum Tab {
     #[default]
     Chats,
-    /// The chats that wait for the user (`waits`).
-    Waits,
+    /// The chats that need the user, and the replies (`inbox`).
+    Inbox,
     /// The tasks on the user in the projects' task lists (`tasks`).
     Tasks,
-    News,
     Servers,
     Stats,
 }
@@ -55,8 +48,7 @@ fn save(path: &Path, marks: &Marks, now: u64) {
     }
 }
 
-/// The News part of the window's state: the tab, and the news as the user
-/// left it. Every way to read an item here also writes the marks file.
+/// The tab that is on, and the replies as the user left them. Every way to read an item here also writes the marks file.
 #[derive(Debug, Default)]
 pub struct NewsUi {
     pub tab: Tab,
@@ -80,7 +72,7 @@ impl DerefMut for NewsUi {
 }
 
 impl NewsUi {
-    /// What a closed window keeps: the marks and the switch.
+    /// What a closed window keeps: the marks.
     pub fn carry(&mut self) -> NewsUi {
         NewsUi {
             tab: Tab::default(),
@@ -100,9 +92,10 @@ impl NewsUi {
         }
     }
 
-    /// Marks every reply in the tab read ("Mark all seen").
-    pub fn mark_all(&mut self, now: u64) {
-        self.board.mark_all();
+    /// Marks every reply read ("Mark all seen"), and the `more` ones that no
+    /// item stands for.
+    pub fn mark_all(&mut self, more: Vec<(String, u64)>, now: u64) {
+        self.board.mark_all(more);
         self.save_marks(now);
     }
 
@@ -118,9 +111,9 @@ impl NewsUi {
         self.save_marks(now);
     }
 
-    /// Marks one item seen.
-    pub fn read(&mut self, key: &str, now: u64) {
-        self.board.read(key);
+    /// Marks an answer seen that no item stands for.
+    pub fn read_more(&mut self, key: &str, now: u64) {
+        self.board.mark_read([(key, now)]);
         self.save_marks(now);
     }
 }

@@ -13,6 +13,7 @@ fn each_read_asks_the_list_for_its_own_part_and_changes_nothing() {
         ("chats.list", "", Some(json!(3)), "Chats(Some(3))"),
         ("chats.show", "local_a", None, "Chat(\"local_a\")"),
         ("waits.list", "", None, "Waits"),
+        ("inbox.list", "", Some(json!(2)), "Inbox(Some(2))"),
         ("usage.show", "", None, "Usage"),
         ("servers.list", "", None, "Servers"),
         ("news.list", "", Some(json!(1)), "News(Some(1))"),

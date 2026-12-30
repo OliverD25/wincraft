@@ -592,7 +592,7 @@ fn in_a_narrow_window_the_task_lies_over_the_list() {
     let painted = deck.click(painted.at("2. Test the forecast on the phone (about"));
     assert!(painted.has(ALL) && painted.has("4. Pull the list down."));
     assert!(!painted.has("acme-shop"), "the list is covered");
-    assert!(painted.has("News"), "the tabs are not");
+    assert!(painted.has("Inbox"), "the tabs are not");
     deck.key(Key::Space);
     assert_eq!(said(&mut deck), ["4"]);
     deck.key(Key::W);

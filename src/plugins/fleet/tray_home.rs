@@ -58,7 +58,7 @@ pub struct Home {
     pub close_wanted: bool,
     /// The chats that wait and the unseen replies, as read last; None
     /// when nothing reads.
-    pub counts: Option<(usize, usize)>,
+    pub count: Option<usize>,
     /// The window and the style it was given last.
     styled: Option<(isize, bool)>,
     /// The window and whether it was put on top last (`keep_level`).
@@ -103,7 +103,7 @@ impl Fleet {
         }
         self.set_timer(false);
         if let Ok(mut shared) = self.shared.lock() {
-            shared.home.counts = None;
+            shared.home.count = None;
         }
         self.publish_tray();
     }
@@ -122,7 +122,7 @@ impl Fleet {
         if !live && (hidden || !open) {
             // Nothing shows now, so nothing is counted any more.
             if let Ok(mut shared) = self.shared.lock() {
-                shared.home.counts = None;
+                shared.home.count = None;
                 shared.home.close_wanted = hidden;
             }
         }
@@ -174,16 +174,16 @@ impl Fleet {
     /// icon while it lives in the tray, else in WinCraft's tooltip as
     /// before.
     pub(super) fn publish_tray(&mut self) {
-        let (live, count_on, counts) = match self.shared.lock() {
+        let (live, count_on, count) = match self.shared.lock() {
             Ok(shared) => (
                 shared.settings.tray_home && self.home.running,
                 shared.settings.tray_count,
-                shared.home.counts,
+                shared.home.count,
             ),
             Err(_) => return,
         };
-        let wincraft_tip = match (live, counts) {
-            (false, Some((waiting, news))) => super::select::tray_tip(count_on, waiting, news),
+        let wincraft_tip = match (live, count) {
+            (false, Some(count)) => super::inbox::tray_tip(count_on, count),
             _ => None,
         };
         if wincraft_tip != self.home.tip_set {
@@ -192,8 +192,8 @@ impl Fleet {
         }
         let own = live.then(|| OwnTray {
             icon: taskbar::tray_icon(),
-            tip: tip(count_on, counts),
-            badge: badge(count_on, counts),
+            tip: tip(count_on, count),
+            badge: badge(count_on, count),
         });
         if own != self.home.own_set {
             self.home.own_set = own.clone();
@@ -261,6 +261,13 @@ impl Fleet {
                 }
                 self.open();
             }
+            MENU_INBOX => {
+                if let Ok(mut shared) = self.shared.lock() {
+                    shared.waits_wanted = true;
+                    shared.keep_open = true;
+                }
+                self.open();
+            }
             MENU_HIDE => {
                 if let Ok(mut shared) = self.shared.lock() {
                     shared.home.hide_wanted = true;
@@ -308,7 +315,7 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
             });
             let lines = Arc::clone(&state.cache.lines);
             front::follow(state, &lines);
-            (state.cache.waiting, state.news.count)
+            super::inbox::count(state)
         },
     );
 }
@@ -320,21 +327,21 @@ fn read_while_hidden_with(
     shared: &Mutex<Shared>,
     state: &Mutex<DeckUi>,
     read_chats: impl FnOnce(),
-    count: impl FnOnce(&mut DeckUi, &super::Settings) -> (usize, usize),
+    count: impl FnOnce(&mut DeckUi, &super::Settings) -> usize,
 ) {
     let settings = match shared.lock() {
         Ok(shared) if shared.settings.tray_home && !shown(&shared) => shared.settings.clone(),
         _ => return,
     };
     read_chats();
-    let counts = {
+    let count = {
         let Ok(mut state) = state.lock() else {
             return;
         };
         count(&mut state, &settings)
     };
     if let Ok(mut shared) = shared.lock() {
-        shared.home.counts = Some(counts);
+        shared.home.count = Some(count);
     }
 }
 

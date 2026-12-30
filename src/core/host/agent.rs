@@ -311,7 +311,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 37] = [
+pub(super) const ACTIONS: [&str; 38] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -340,6 +340,7 @@ pub(super) const ACTIONS: [&str; 37] = [
     "layout.desktop",
     "chats.list",
     "chats.show",
+    "inbox.list",
     "waits.list",
     "usage.show",
     "servers.list",
@@ -398,8 +399,8 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "layout.save" => layout::layout_save(target, request),
         "layout.forget" => layout::layout_forget(target, request),
         "layout.desktop" => layout::layout_desktop(target, request),
-        "chats.list" | "chats.show" | "waits.list" | "usage.show" | "servers.list"
-        | "news.list" => reads::read(target, request),
+        "chats.list" | "chats.show" | "inbox.list" | "waits.list" | "usage.show"
+        | "servers.list" | "news.list" => reads::read(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),

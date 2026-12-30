@@ -2,8 +2,6 @@
 //! selects, and what the tray tooltip
 //! says.
 
-use std::collections::BTreeMap;
-
 use egui::Key;
 
 use super::model::{Chat, Line, Mark};
@@ -102,15 +100,6 @@ pub fn front_pick(lines: &[Line], front: isize, home: Option<(isize, &str)>) -> 
         .find_map(|line| shown(line, &|chat| chat.window == Some(front.into())))
 }
 
-/// How many listed chats wait for the user.
-pub fn waiting(chats: &[Chat], only_open: bool, kept: &BTreeMap<String, String>) -> usize {
-    chats
-        .iter()
-        .filter(|chat| super::listed::listed(chat, only_open, kept.contains_key(chat.id.key())))
-        .filter(|chat| waits(chat.mark))
-        .count()
-}
-
 /// The ids of the chats that wait now, to see when a new one starts.
 pub fn waiting_ids(chats: &[Chat]) -> Vec<String> {
     chats
@@ -123,10 +112,4 @@ pub fn waiting_ids(chats: &[Chat]) -> Vec<String> {
 /// Whether a chat waits now that did not wait before.
 pub fn new_wait(before: &[String], now: &[String]) -> bool {
     now.iter().any(|id| !before.contains(id))
-}
-
-/// The tray tooltip for this many waiting chats and unseen replies; it
-/// always names WinCraft. None leaves the plain tooltip.
-pub fn tray_tip(on: bool, count: usize, news: usize) -> Option<String> {
-    super::news::view::tray_tip(on, count, news)
 }

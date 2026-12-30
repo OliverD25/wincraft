@@ -325,7 +325,7 @@ Other: type your own answer
 Other
 
 [waits.remove-handled]
-Remove from Recently handled
+Remove from this list
 
 [news.mark-seen]
 Mark all seen
@@ -529,7 +529,6 @@ Maximize (F11: full screen)
 Restore
 Leave full screen (F11)
 Waits
-News
 Stats
 Search chats (Ctrl+F)
 Clear the search (Esc)
@@ -570,7 +569,6 @@ Show hidden tasks
 Close hidden tasks
 Old and hidden projects ({n})
 Show all · {n} lines
-Only unseen
 Show the chat
 Copy the command line
 Copy the PID
@@ -875,7 +873,9 @@ An open task
 The page Sessions
 The page Roadmap
 The tab Tasks
-The tab News
+The tab Inbox
+Inbox
+New replies
 The tab Servers
 The tab Stats
 From any app
@@ -917,10 +917,10 @@ WinCraft Chats cannot read the state of 1 task in the queue.
 Reading the roadmap…
 No session waits for you
 Asks
-Recently handled
+Handled and older replies
 1 of 3
 Nothing waits for you.
-Chats that ask you, need your OK or have a reply you have not opened show here.
+Chats that ask you, need your OK or have a new reply show here.
 Next number:
 Old and hidden projects
 Tasks in a project
@@ -936,8 +936,6 @@ Partly ready
 Waits for your answer
 Reading the task lists of your projects…
 Nothing waits for you in your projects.
-Last 24 hours
-Older
 Not seen yet
 CPU {n}% · RAM {n}% · Disk {n} GB free · Up {time}
 Offline · last seen {time} ago

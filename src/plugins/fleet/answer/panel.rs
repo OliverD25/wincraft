@@ -1,4 +1,4 @@
-//! The answer controls under a chat's row in the Waits for you tab: the
+//! The answer controls under a chat's row in the Inbox: the
 //! same question, options, check boxes, "Other" line, steps, countdown and
 //! buttons as the card, drawn with egui. Both edit the same held question
 //! (`held::Board`), so a pick on one shows on the other.

@@ -7,7 +7,7 @@ use egui::{pos2, vec2, Rect, Sense, Stroke, Ui};
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::button::{self, Kind};
 
-use super::super::news::draw::chevron;
+use super::super::rows::chevron;
 use super::super::window::DeckUi;
 use super::draw::{
     back, button_row, clickable, put, ring, scroll, selected, words, Act, GAP, INDENT, NAME, PAD,

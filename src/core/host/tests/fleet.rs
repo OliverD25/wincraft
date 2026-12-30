@@ -149,6 +149,7 @@ fn its_one_icon_has_the_decks_menu_and_the_hosts_entries() {
             labels(menu),
             [
                 "Show Fleet",
+                "Inbox",
                 "Mini mode",
                 "-",
                 "Quick settings\u{2026}",

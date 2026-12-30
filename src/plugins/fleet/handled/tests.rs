@@ -102,13 +102,6 @@ fn removing_by_hand_takes_out_only_that_chat() {
 }
 
 #[test]
-fn the_part_comes_last_for_the_keys() {
-    let mut picks = ids(&["w1", "h1", "w2", "s1", "h2"]);
-    last(&mut picks, &ids(&["h2", "gone", "h1"]));
-    assert_eq!(picks, ids(&["w1", "w2", "s1", "h2", "h1"]));
-}
-
-#[test]
 fn after_a_removal_the_next_row_is_picked_else_the_one_above() {
     let order = ids(&["a", "b", "c"]);
     assert_eq!(neighbour(&order, &"b".to_string()), Some("c".to_string()));

@@ -22,7 +22,7 @@ pub use crate::agent::Reply;
 
 /// A reply is cut to this many characters.
 pub const REPLY_CAP: usize = 4000;
-/// How many finished replies are kept per chat, newest last: the News tab
+/// How many finished replies are kept per chat, newest last: the Inbox
 /// shows at most 20 of the last 24 hours, plus the newest older one.
 pub const KEEP_REPLIES: usize = 21;
 

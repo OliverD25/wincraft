@@ -419,10 +419,10 @@ impl Run<'_> {
     }
 
     fn tabs_and_pages(&mut self) {
-        for _ in 0..3 * 5 {
+        for _ in 0..4 * 4 {
             self.key("key.tab", (Key::PageDown, Modifiers::ALT), Effect::Tab);
         }
-        for _ in 0..5 {
+        for _ in 0..4 {
             self.key("key.tab", (Key::PageDown, Modifiers::ALT), Effect::Tab);
             std::thread::sleep(Duration::from_millis(400));
             let name = format!("frame.tab.{}", word(&self.meter.look().tab));

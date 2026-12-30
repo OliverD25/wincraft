@@ -175,10 +175,10 @@ fn here(state: &DeckUi) -> Vec<Place> {
     }
     match state.news.tab {
         Tab::Chats if state.find.open => here.extend([Place::Search, Place::List]),
-        Tab::Chats | Tab::Waits => here.push(Place::List),
+        Tab::Chats => here.push(Place::List),
+        Tab::Inbox => here.extend([Place::InboxTab, Place::List]),
         Tab::Tasks if walk::over(state) => here.push(Place::Task),
         Tab::Tasks => here.push(Place::TasksTab),
-        Tab::News => here.push(Place::NewsTab),
         Tab::Servers => here.push(Place::ServersTab),
         Tab::Stats => here.push(Place::StatsTab),
     }

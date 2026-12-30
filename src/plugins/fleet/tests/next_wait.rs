@@ -55,7 +55,7 @@ fn f8_goes_round_the_waiting_sessions_in_the_tabs_order() {
 #[test]
 fn it_works_from_every_tab_and_keeps_the_tab() {
     let mut deck = two_waiting();
-    for tab in [Tab::Chats, Tab::Waits, Tab::Tasks, Tab::News, Tab::Stats] {
+    for tab in [Tab::Chats, Tab::Inbox, Tab::Tasks, Tab::Stats] {
         deck.state.news.tab = tab;
         deck.state.selected = None;
         deck.settle();

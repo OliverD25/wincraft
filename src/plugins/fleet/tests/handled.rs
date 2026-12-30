@@ -1,17 +1,17 @@
-//! "Recently handled" on the Waits for you tab, in a whole window: a chat
-//! that stops waiting moves there, at most ten, back to the waiting part
-//! when it waits again, out by the × or Delete, and the tab's count is
-//! only the waiting chats.
+//! The handled chats in the last part of the Inbox, in a whole window: a
+//! chat that stops waiting moves there, at most ten, back up when it waits
+//! again, out by the × or Delete, and it is not counted.
 
 use egui::{pos2, Key};
 
 use super::deck::{sample, Deck};
 use super::screen::WIDTH;
 use super::*;
-use crate::plugins::fleet::handled::{MOST, TITLE};
-use crate::plugins::fleet::handled_rows::{cross_rect, NOTHING};
+use crate::plugins::fleet::handled::MOST;
+use crate::plugins::fleet::handled_rows::cross_rect;
+use crate::plugins::fleet::inbox::draw::NOTHING;
+use crate::plugins::fleet::inbox::{self, Part, EMPTY};
 use crate::plugins::fleet::news::Tab;
-use crate::plugins::fleet::waits::{self, EMPTY};
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::Settings;
 
@@ -24,6 +24,17 @@ fn mark(deck: &mut Deck, id: &str, mark: Mark) {
 
 fn handled(deck: &Deck) -> Vec<String> {
     deck.state.handled.ids().to_vec()
+}
+
+fn title() -> &'static str {
+    Part::Older.name()
+}
+
+/// The Inbox with its last part unfolded.
+fn open(deck: &mut Deck) {
+    deck.state.news.tab = Tab::Inbox;
+    let turned = &mut deck.state.saved.inbox_turned;
+    turned.insert(Part::Older.key().to_string());
 }
 
 /// The sample, with one more chat that asks: "a2" and "w".
@@ -41,18 +52,18 @@ fn two_waiting() -> Deck {
 fn a_chat_that_stops_waiting_moves_to_the_part_even_from_another_tab() {
     let mut deck = two_waiting();
     assert_eq!(deck.state.news.tab, Tab::Chats);
-    assert_eq!(waits::count(&deck.state), 2);
+    assert_eq!(inbox::count(&deck.state), 2);
     mark(&mut deck, "a2", Mark::Working);
     deck.settle();
     assert_eq!(handled(&deck), ["a2"], "caught while Chats is on");
-    assert_eq!(waits::count(&deck.state), 1, "the part is not counted");
-    deck.state.news.tab = Tab::Waits;
+    assert_eq!(inbox::count(&deck.state), 1, "the part is not counted");
+    open(&mut deck);
     let painted = deck.settle();
-    assert!(painted.has(TITLE), "{:?}", painted.texts);
+    assert!(painted.has(title()), "{:?}", painted.texts);
     assert!(painted.has("Chat a2") && painted.has("Chat w"));
     assert!(
-        painted.at("Chat w").y < painted.at(TITLE).y
-            && painted.at(TITLE).y < painted.at("Chat a2").y,
+        painted.at("Chat w").y < painted.at(title()).y
+            && painted.at(title()).y < painted.at("Chat a2").y,
         "the waiting chat, then the header, then the handled chat"
     );
     assert!(!painted.has(NOTHING), "a chat still waits");
@@ -69,15 +80,15 @@ fn a_hidden_chat_never_moves_to_the_part() {
 #[test]
 fn with_only_handled_chats_the_tab_says_nothing_waits_above_them() {
     let mut deck = Deck::new(sample(), Settings::default());
-    deck.state.news.tab = Tab::Waits;
+    open(&mut deck);
     deck.settle();
     mark(&mut deck, "a2", Mark::Working);
     let painted = deck.settle();
-    assert_eq!(waits::count(&deck.state), 0);
-    assert!(painted.has(NOTHING) && painted.has(TITLE) && painted.has("Chat a2"));
+    assert_eq!(inbox::count(&deck.state), 0);
+    assert!(painted.has(NOTHING) && painted.has(title()) && painted.has("Chat a2"));
     let second = EMPTY.lines().nth(1).expect("two lines");
     assert!(!painted.has(second), "not the whole empty words");
-    assert!(painted.at(NOTHING).y < painted.at(TITLE).y);
+    assert!(painted.at(NOTHING).y < painted.at(title()).y);
 }
 
 #[test]
@@ -100,7 +111,7 @@ fn it_keeps_ten_and_the_oldest_drops_off() {
     assert_eq!(ids.len(), MOST);
     assert_eq!(ids[0], format!("c{MOST}"), "the newest first");
     assert!(!ids.contains(&"c0".to_string()), "the oldest dropped off");
-    deck.state.news.tab = Tab::Waits;
+    open(&mut deck);
     let painted = deck.settle();
     assert!(painted.has(&format!("Chat c{MOST}")) && !painted.texts.iter().any(|t| t == "Chat c0"));
 }
@@ -108,25 +119,26 @@ fn it_keeps_ten_and_the_oldest_drops_off() {
 #[test]
 fn a_chat_that_waits_again_goes_back_to_the_waiting_part() {
     let mut deck = two_waiting();
-    deck.state.news.tab = Tab::Waits;
+    open(&mut deck);
     mark(&mut deck, "a2", Mark::Working);
     deck.settle();
     mark(&mut deck, "a2", Mark::NeedsApproval);
     let painted = deck.settle();
     assert!(handled(&deck).is_empty());
-    assert!(!painted.has(TITLE), "no header with no handled chat");
-    assert_eq!(waits::count(&deck.state), 2);
+    assert!(!painted.has(title()), "no header with no handled chat");
+    assert_eq!(inbox::count(&deck.state), 2);
     assert!(painted.has("Chat a2"));
 }
 
 #[test]
 fn the_keys_reach_the_part_after_the_waiting_chats() {
     let mut deck = two_waiting();
-    deck.state.news.tab = Tab::Waits;
+    open(&mut deck);
     mark(&mut deck, "a2", Mark::Working);
     deck.settle();
     deck.key(Key::ArrowDown);
     assert_eq!(deck.state.selected, Some(Pick::Chat("w".into())));
+    deck.key(Key::ArrowDown);
     deck.key(Key::ArrowDown);
     assert_eq!(deck.state.selected, Some(Pick::Chat("a2".into())));
     deck.key(Key::Home);
@@ -137,7 +149,7 @@ fn the_keys_reach_the_part_after_the_waiting_chats() {
 #[test]
 fn delete_takes_the_picked_row_out_and_changes_nothing_else() {
     let mut deck = two_waiting();
-    deck.state.news.tab = Tab::Waits;
+    open(&mut deck);
     mark(&mut deck, "a2", Mark::Working);
     deck.settle();
     let before = deck.state.saved.clone();
@@ -147,18 +159,19 @@ fn delete_takes_the_picked_row_out_and_changes_nothing_else() {
     deck.key(Key::Delete);
     assert_eq!(handled(&deck), ["a2"], "Delete on a waiting chat");
     deck.key(Key::ArrowDown);
+    deck.key(Key::ArrowDown);
     deck.key(Key::Delete);
     assert!(handled(&deck).is_empty());
     assert_eq!(deck.state.saved, before, "the chat itself is not changed");
     let painted = deck.settle();
-    assert!(!painted.has(TITLE) && painted.has("Chat w"));
-    assert_eq!(waits::count(&deck.state), 1);
+    assert!(!painted.has(title()) && painted.has("Chat w"));
+    assert_eq!(inbox::count(&deck.state), 1);
 }
 
 #[test]
 fn the_cross_on_the_row_under_the_mouse_takes_it_out() {
     let mut deck = two_waiting();
-    deck.state.news.tab = Tab::Waits;
+    open(&mut deck);
     mark(&mut deck, "a2", Mark::Working);
     let painted = deck.settle();
     let name = painted.at("Chat a2");
@@ -173,6 +186,6 @@ fn the_cross_on_the_row_under_the_mouse_takes_it_out() {
         Some(Pick::Chat("a2".into())),
         "the click was the ×'s, not the row's"
     );
-    assert!(!painted.has(TITLE));
-    assert_eq!(waits::count(&deck.state), 1);
+    assert!(!painted.has(title()));
+    assert_eq!(inbox::count(&deck.state), 1);
 }

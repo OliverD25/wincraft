@@ -1,6 +1,6 @@
-//! F8 and Shift+F8: the next, or the one before, of the sessions in Waits
-//! for you shows at the right, by picking its row. From every tab and from
-//! both parts, in the tab's order, round at the ends. It only shows.
+//! F8 and Shift+F8: the next, or the one before, of the sessions that
+//! wait (`waits`) shows at the right, by picking its row. From every tab and
+//! from both parts, the most urgent first, round at the ends. It only shows.
 
 use egui::{pos2, Id, Key, Rect, Ui};
 
@@ -27,7 +27,7 @@ fn asked(events: &[egui::Event]) -> Option<bool> {
     })
 }
 
-/// The PC chats as the tab lists them, then the server chats.
+/// The PC chats that wait, then the server chats.
 fn waiting(state: &DeckUi) -> Vec<&str> {
     let pc = state.waits.lines.iter().filter_map(|line| match line {
         Line::Chat(line) => Some(line.chat.id.key()),

@@ -93,7 +93,7 @@ fn they_do_not_do_what_the_plain_arrows_do() {
 
 #[test]
 fn they_work_from_every_tab_of_the_list() {
-    for tab in [Tab::Waits, Tab::Tasks, Tab::News, Tab::Stats] {
+    for tab in [Tab::Inbox, Tab::Tasks, Tab::Stats] {
         let mut deck = scene(1463.0);
         deck.state.news.tab = tab;
         deck.settle();

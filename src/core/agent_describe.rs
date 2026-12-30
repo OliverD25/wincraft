@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 54] = [
+pub const VERBS: [Verb; 55] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -318,6 +318,13 @@ pub const VERBS: [Verb; 54] = [
         name: "chats.show",
         usage: "wincraft chats show <chat>",
         summary: "One chat as its page Stats in Fleet shows it: what it says now, model, branch, context, tokens, the open tasks of its project. <chat> is its id or name. Its plan and costs only while it is the picked chat",
+        risk: Risk::Low,
+        changes: false,
+    },
+    Verb {
+        name: "inbox.list",
+        usage: "wincraft inbox list",
+        summary: "The tab Inbox in Fleet, each chat once: those that ask or need approval, those with new replies, then the handled and older ones; count is the number on the tab. --limit <n> gives the first n. Only the user answers",
         risk: Risk::Low,
         changes: false,
     },

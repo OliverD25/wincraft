@@ -6,6 +6,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{WS_EX_APPWINDOW, WS_EX_TOOLWIN
 
 use crate::core::off_taskbar;
 
+use super::super::inbox;
 use crate::core::app::app;
 use crate::core::tray::MenuItem;
 
@@ -16,6 +17,7 @@ pub const MENU_HIDE: u32 = 12;
 pub const MENU_MINI: u32 = 13;
 pub const MENU_QUICK: u32 = 14;
 pub const MENU_SETTINGS: u32 = 15;
+pub const MENU_INBOX: u32 = 16;
 
 pub const SHOW_LABEL: &str = "Show Fleet";
 pub const HIDE_LABEL: &str = "Hide Fleet";
@@ -23,7 +25,7 @@ pub const MINI_LABEL: &str = "Mini mode";
 pub const QUICK_LABEL: &str = "Quick settings\u{2026}";
 pub const SETTINGS_LABEL: &str = "All settings\u{2026}";
 
-/// The right-click menu: Show or Hide, Mini mode with its tick, a line,
+/// The right-click menu: Show or Hide, Inbox, Mini mode with its tick, a line,
 /// Quick settings and All settings. Quit stays on WinCraft's own icon. Where
 /// the deck is the whole app (`alone`) the host adds Settings, the update
 /// check and Quit below, and All settings is left out: it would be a second
@@ -40,6 +42,11 @@ pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
         } else {
             entry(MENU_SHOW, SHOW_LABEL, false)
         },
+        MenuItem::Entry {
+            id: MENU_INBOX,
+            label: inbox::TAB.to_string(),
+            checked: false,
+        },
         entry(MENU_MINI, MINI_LABEL, mini),
         MenuItem::Separator,
         entry(MENU_QUICK, QUICK_LABEL, false),
@@ -50,23 +57,17 @@ pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
     items
 }
 
-/// The tooltip of Fleet's icon: "Fleet — 2 chats wait for you,
-/// 4 new replies" while the count is on and there is something to say,
-/// else the plain name.
-pub fn tip(count_on: bool, counts: Option<(usize, usize)>) -> String {
-    let (waiting, news) = counts.unwrap_or_default();
-    super::super::select::tray_tip(count_on, waiting, news)
+/// The tooltip of Fleet's icon: "Fleet — 3 chats in the Inbox" while the
+/// count is on and there is something to say, else the plain name.
+pub fn tip(count_on: bool, count: Option<usize>) -> String {
+    inbox::tray_tip(count_on, count.unwrap_or_default())
         .map(|text| text.replacen(app().name, app().list_name, 1))
         .unwrap_or_else(|| app().list_name.to_string())
 }
 
-/// The number on the badge: the chats that wait for you, while the count
-/// is on.
-pub fn badge(count_on: bool, counts: Option<(usize, usize)>) -> usize {
-    match (count_on, counts) {
-        (true, Some((waiting, _))) => waiting,
-        _ => 0,
-    }
+/// The number on the badge: the count of the Inbox, while it is on.
+pub fn badge(count_on: bool, count: Option<usize>) -> usize {
+    count.filter(|_| count_on).unwrap_or_default()
 }
 
 /// Whether Fleet counts as in front for the show-or-hide toggle. A

@@ -1,4 +1,4 @@
-//! Drawing the Servers tab: one card per server, styled like the News
+//! Drawing the Servers tab: one card per server, styled like the Tasks
 //! tab's blocks. The header has the fold arrow, the server icon, the name,
 //! the online dot and the health; a click folds the card, and its menu
 //! opens a terminal there or copies the name. Under it the section titles
@@ -9,7 +9,7 @@ use egui::{pos2, vec2, Color32, CursorIcon, Painter, Rect, Response, Sense, Stro
 
 use crate::core::theme::{self, Tokens};
 use crate::plugins::fleet::menu::COPY;
-use crate::plugins::fleet::news::draw::chevron;
+use crate::plugins::fleet::rows::chevron;
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::DeckUi;
 use crate::ui::widgets::text;

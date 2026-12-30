@@ -213,7 +213,7 @@ fn the_line_opens_by_a_click_and_add_puts_the_chat_into_the_list() {
     }
     assert!(painted.clashes().is_empty(), "{:?}", painted.clashes());
     assert_eq!(deck.state.cache.counts, counts, "they count nowhere");
-    assert!(deck.state.waits.lines.is_empty(), "nor on Waits for you");
+    assert!(deck.state.waits.lines.is_empty(), "nor in the Inbox");
 
     deck.click(painted.at("Fix the feed import"));
     assert_eq!(deck.state.selected, Some(sub("feed", false)));

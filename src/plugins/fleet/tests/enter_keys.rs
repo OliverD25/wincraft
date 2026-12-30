@@ -1,5 +1,5 @@
 //! Enter, Ctrl+Enter and Ctrl+Shift+Enter on a chat: in the list, in the
-//! search box, on "Waits for you" and with the keyboard in the right part.
+//! search box, on the Inbox and with the keyboard in the right part.
 
 use std::sync::Arc;
 
@@ -206,14 +206,14 @@ fn the_search_box_has_the_same_three_keys() {
 }
 
 #[test]
-fn waits_for_you_has_the_same_three_keys() {
+fn the_inbox_has_the_same_three_keys() {
     for (held, focused, expected) in [
         (Modifiers::NONE, true, NOTHING),
         (CTRL, false, (1, Vec::new())),
         (CTRL_SHIFT, false, shown()),
     ] {
         let mut deck = scene(1463.0);
-        deck.state.news.tab = Tab::Waits;
+        deck.state.news.tab = Tab::Inbox;
         deck.settle();
         deck.state.selected = Some(Pick::Chat(ID.into()));
         deck.settle();

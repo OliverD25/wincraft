@@ -1,14 +1,12 @@
-//! The "Recently handled" part of the Waits for you tab, as plain data:
-//! the chats that left the waiting part, newest first, at most `MOST`. A
-//! chat leaves the waiting part when the user opens or answers it, or when
-//! it changes in any other way. A chat that waits again goes back to the
-//! waiting part; the user can take a chat out by hand, which never changes
-//! the chat itself. It lives in memory only, so it starts empty with
-//! WinCraft.
+//! The chats that waited and do not any more, as plain data: the newest
+//! first, at most `MOST`. They stand first in the last part of the Inbox. A
+//! chat stops waiting when the user opens or answers it, or when it changes
+//! in any other way. One that waits again leaves this list; the user can take
+//! a chat out by hand, which never changes the chat itself. It lives in
+//! memory only, so it starts empty with WinCraft.
 
-pub const TITLE: &str = "Recently handled";
-/// The tooltip of the × on a row of the part.
-pub const REMOVE: &str = "Remove from Recently handled";
+/// The tooltip of the × on a row of the Inbox's last part.
+pub const REMOVE: &str = "Remove from this list";
 /// The most chats the part keeps; the oldest drops off first.
 pub const MOST: usize = 10;
 
@@ -61,18 +59,6 @@ impl Handled {
         self.ids.retain(|kept| kept != id);
         self.ids.len() != had
     }
-}
-
-/// Moves the picks that are in `order` to the end, in that order, so the
-/// keys reach the part's rows after every row above it.
-pub fn last<T: PartialEq + Clone>(picks: &mut Vec<T>, order: &[T]) {
-    let present: Vec<T> = order
-        .iter()
-        .filter(|pick| picks.contains(pick))
-        .cloned()
-        .collect();
-    picks.retain(|pick| !order.contains(pick));
-    picks.extend(present);
 }
 
 /// The row to pick after `gone` left `order`: the next one, else the one

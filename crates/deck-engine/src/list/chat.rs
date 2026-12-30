@@ -37,7 +37,7 @@ pub struct Chat {
     pub fork: Option<Fork>,
     /// Set for a chat that runs in a terminal: where it runs.
     pub terminal: Option<String>,
-    /// The chat has a reply the user has not seen (the News tab): its row
+    /// The chat has a reply the user has not seen (the Inbox): its row
     /// gets an amber dot after the name.
     pub news: bool,
     /// For Server job: the servers its jobs run on, for the hover panel's

@@ -96,9 +96,22 @@ pub struct GroupLine {
     pub roll_since: Option<u64>,
 }
 
+/// What a row of the Inbox shows besides the chat.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct InboxRow {
+    /// The name of the main chat of a sub-session.
+    pub main: Option<String>,
+    /// How many of its replies are new.
+    pub new: usize,
+    /// Whether its replies show under it; None when it has none to read.
+    pub open: Option<bool>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChatLine {
     pub chat: Chat,
+    /// What only a row of the Inbox shows.
+    pub inbox: Option<Box<InboxRow>>,
     /// A grey stand-in for an archived or missing chat that forks hang
     /// under; its title says so.
     pub stand_in: bool,
@@ -281,6 +294,7 @@ fn hidden_lines(
             hidden: true,
             adding: false,
             icon: Default::default(),
+            inbox: None,
             no_window: false,
             note: None,
         })));

@@ -118,7 +118,7 @@ fn building_the_lines_is_cached_until_the_chats_or_the_view_change() {
             .map(|c| c.1),
         Some(1)
     );
-    assert_eq!(state.cache.waiting, 1);
+    assert_eq!(crate::plugins::fleet::inbox::count(&state), 1);
     assert_eq!(state.cache.waiting_ids, ["a2"]);
     window::build(&mut state, &settings, NOW);
     assert!(
@@ -276,16 +276,16 @@ fn giving_the_keyboard_back_forgets_a_window_that_is_gone() {
 fn the_tray_tip_is_handed_over_once() {
     let mut shared = crate::plugins::fleet::Shared::default();
     let mut state = DeckUi::default();
-    modes::tell_tray(&mut shared, &mut state, Some((2, 0)));
-    assert_eq!(shared.home.counts, Some((2, 0)));
-    shared.home.counts = None;
-    modes::tell_tray(&mut shared, &mut state, Some((2, 0)));
+    modes::tell_tray(&mut shared, &mut state, Some(2));
+    assert_eq!(shared.home.count, Some(2));
+    shared.home.count = None;
+    modes::tell_tray(&mut shared, &mut state, Some(2));
     assert!(
-        shared.home.counts.is_none(),
-        "the same counts are not sent again"
+        shared.home.count.is_none(),
+        "the same count is not sent again"
     );
     modes::tell_tray(&mut shared, &mut state, None);
-    assert!(shared.home.counts.is_none());
+    assert!(shared.home.count.is_none());
     assert_eq!(state.tip_sent, Some(None));
 }
 
