@@ -217,3 +217,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-30 | claude-deck | A right-click anywhere on a step of a task with one file opens the menu of that file, also on a step that is done | 207c43e9 | open
 - 2026-12-30 | claude-deck | Leaving full screen with F11 no longer shows the apps behind for a moment when Fleet was maximized | 5a005aeb | open
 - 2026-12-30 | claude-deck | The list puts the chat with the newest message on top: Favorites, your own groups, then All chats; the groups made by project folder, Cold chats and the setting Fold idle chats are gone | 04ec41fe | open
+- 2026-12-30 | claude-deck | Sub-sessions are thin lines that show only while they work, ask or have a new reply; all of them are at the bottom of the right part, with an eye to show or hide each one in the list | 86e0de65 | open
