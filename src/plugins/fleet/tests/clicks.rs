@@ -199,14 +199,14 @@ fn with_the_setting_on_double_click_one_click_only_picks_everywhere() {
 }
 
 #[test]
-fn the_page_shows_the_clicked_chat_and_enter_opens_the_picked_one() {
+fn the_page_shows_the_clicked_chat_and_ctrl_enter_opens_the_picked_one() {
     for press in [Press::One, Press::Ctrl] {
         let (mut deck, at) = Place::Chats(1000.0).deck(Settings::default());
         opens(&mut deck, at, press);
         deck.settle();
         assert_eq!(deck.state.page.chat.as_deref(), Some("b1"), "{press:?}");
         deck.requests();
-        deck.key(Key::Enter);
+        deck.key_with(Key::Enter, egui::Modifiers::COMMAND);
         assert_eq!(windows_opened(&deck), 1);
     }
 }

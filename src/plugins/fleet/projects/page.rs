@@ -8,6 +8,7 @@ use egui::{pos2, vec2, Key, Rect, ScrollArea, Ui, UiBuilder};
 
 use crate::core::theme;
 
+use super::super::enter;
 use super::super::keys::{hide_pressed, Asked};
 use super::super::labels::time_label;
 use super::super::marks;
@@ -190,7 +191,7 @@ pub fn keys(ui: &Ui, state: &mut DeckUi) -> Asked {
         return Asked::default();
     }
     let ctrl = ui.input(|i| i.modifiers.command);
-    if !ctrl && (pressed(Key::Enter) || pressed(Key::Space)) {
+    if !ctrl && (enter::fresh(ui) || pressed(Key::Space)) {
         let picked = state.projects.page.clone();
         if let Some(line) = picked.and_then(|key| super::find(state, &key)) {
             super::open(&line);

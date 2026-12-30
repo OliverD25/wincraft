@@ -96,8 +96,8 @@ fn a_click_in_the_list_opens_the_chat_and_a_click_on_its_tab_does_not() {
     click_tab(&mut deck, "Chat b1");
     assert_eq!(row(&deck), "a1 >b1?");
     assert!(!opens(&deck), "it only shows its page");
-    deck.key(Key::Enter);
-    assert!(opens(&deck), "Enter opens it");
+    deck.key_with(Key::Enter, CTRL);
+    assert!(opens(&deck), "Ctrl+Enter opens it");
 }
 
 #[test]
@@ -471,7 +471,7 @@ fn a_task_opened_on_the_tasks_tab_picks_no_tab() {
 }
 
 #[test]
-fn a_chat_in_a_folded_group_keeps_its_tab_and_enter_opens_it() {
+fn a_chat_in_a_folded_group_keeps_its_tab_and_ctrl_enter_opens_it() {
     let mut deck = with_tabs(&["a1", "b1"]);
     let groups = &mut deck.state.saved.groups;
     let beta = groups.iter_mut().find(|group| group.name == "Beta");
@@ -483,7 +483,7 @@ fn a_chat_in_a_folded_group_keeps_its_tab_and_enter_opens_it() {
     assert_eq!(row(&deck), "a1 >b1");
     let hidden = |text: &(String, egui::Rect)| text.0 == "Chat b1" && text.1.left() < LIST;
     assert!(!deck.settle().rects.iter().any(hidden), "it stays folded");
-    deck.key(Key::Enter);
+    deck.key_with(Key::Enter, CTRL);
     let asked = deck.requests();
     assert!(asked
         .iter()

@@ -127,6 +127,8 @@ pub struct WalkUi {
     remarked: Option<(remark::Of, f64)>,
     /// The step whose box was changed last, for the line under it.
     ticked: Option<String>,
+    /// When the files of the open task were looked for.
+    looked: Option<Looked>,
     /// The project and the task that showed last.
     seen: Option<(PathBuf, Option<u32>)>,
     /// What a test's clicks would have put on the clipboard and opened.
@@ -134,6 +136,15 @@ pub struct WalkUi {
     pub clip: Vec<String>,
     #[cfg(test)]
     pub links: Vec<String>,
+}
+
+/// The task, its framed step, the window's keyboard and the frame, as of
+/// the last draw.
+#[derive(Clone)]
+struct Looked {
+    of: (PathBuf, u32, Option<String>),
+    focused: bool,
+    pass: u64,
 }
 
 /// Where the user is on the page, for a tab that does not show: the project
@@ -181,6 +192,12 @@ impl WalkUi {
     }
 
     /// A chat was picked: the page is about its project again.
+    /// As when the window comes to the front.
+    #[cfg(test)]
+    pub fn look_again(&mut self) {
+        self.looked = None;
+    }
+
     pub fn follow_chat(&mut self) {
         self.from_tab = None;
     }
@@ -396,6 +413,7 @@ pub(in crate::plugins::fleet) fn show(
         return;
     };
     state.page.walk.settle(&shown);
+    look_for_files(ui, &shown, state);
     let face = Face {
         look,
         tokens: look.tokens,
@@ -464,7 +482,7 @@ pub(in crate::plugins::fleet) fn show(
     // Its step is not in the frame any more.
     state.page.walk.menu_for = None;
     let time = ui.input(|i| i.time);
-    if matches!(act, Some(Act::Menu { .. })) {
+    if matches!(act, Some(Act::Menu { .. } | Act::MenuAny { .. })) {
         // The menu of a marked text has the click when both are there.
         if let Some(menu) = act.take_if(|_| !select::has_menu(ui.ctx())) {
             act::perform(menu, &shown, (look.now, time), state, to_host);
@@ -477,6 +495,27 @@ pub(in crate::plugins::fleet) fn show(
     if let Some(act) = picked.or(act) {
         act::perform(act, &shown, (look.now, time), state, to_host);
         ui.ctx().request_repaint();
+    }
+}
+
+/// Looks for the files of the open task again: when the task comes into view,
+/// when the step in the frame changes and when the window comes to the front.
+fn look_for_files(ui: &Ui, shown: &Shown, state: &mut DeckUi) {
+    let Some(number) = shown.number else {
+        return;
+    };
+    let step = task::framed(shown, state);
+    let now = Looked {
+        of: (shown.project.path.clone(), number, step),
+        focused: ui.input(|i| i.focused),
+        pass: ui.ctx().cumulative_pass_nr(),
+    };
+    let was = state.page.walk.looked.replace(now.clone());
+    let same = was.is_some_and(|was| {
+        was.of == now.of && now.pass <= was.pass + 1 && (was.focused || !now.focused)
+    });
+    if !same {
+        state.tasks.look_again(&shown.project.path);
     }
 }
 

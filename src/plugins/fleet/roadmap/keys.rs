@@ -9,6 +9,7 @@ use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::enter;
 use super::super::keys::step;
 use super::super::page::keys::{LINE, SCREEN};
 use super::super::window::DeckUi;
@@ -46,7 +47,7 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel) {
         page.at = next;
         page.scroll_to_stop = true;
     }
-    if pressed(Key::Enter) || pressed(Key::Space) {
+    if enter::fresh(ui) || pressed(Key::Space) {
         let mut all = page.stops.iter();
         let on = all.find(|spot| Some(&spot.stop) == page.at.as_ref());
         if let Some(act) = on.map(|spot| spot.act.clone()) {

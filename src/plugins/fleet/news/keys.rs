@@ -75,7 +75,7 @@ pub(in crate::plugins::fleet) fn keys(
         return asked;
     }
     match state.news.tab {
-        Tab::Chats => keys::keys(ui, lines, state, to_host, menu_was_open),
+        Tab::Chats => keys::keys(ui, lines, state, to_host, menu_was_open, mini),
         Tab::Waits => {
             if !busy {
                 crate::plugins::fleet::handled_rows::delete_key(ui, state);
@@ -87,7 +87,7 @@ pub(in crate::plugins::fleet) fn keys(
                 .chain(waits.handled.iter())
                 .cloned()
                 .collect();
-            keys::keys(ui, &lines, state, to_host, menu_was_open)
+            keys::keys(ui, &lines, state, to_host, menu_was_open, mini)
         }
         Tab::Tasks if walk::over(state) => {
             if !busy {

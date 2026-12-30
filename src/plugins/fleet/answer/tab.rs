@@ -133,7 +133,7 @@ fn keyed_panel(ui: &Ui, open: &[Held], state: &DeckUi) -> Option<String> {
     Some(held.id.clone())
 }
 
-/// Takes Ctrl+Enter out of this frame's keys, so that no control and no
+/// Takes Ctrl+Enter (not with Shift) out of this frame's keys, so that no control and no
 /// row acts on it too; true when it was pressed. A held key counts once:
 /// its repeats are taken also when no panel is for it.
 fn chord(ui: &Ui, keyed: bool) -> bool {
@@ -146,7 +146,7 @@ fn chord(ui: &Ui, keyed: bool) -> bool {
                 repeat,
                 modifiers,
                 ..
-            } if modifiers.command => {
+            } if modifiers.command && !modifiers.shift => {
                 pressed |= keyed && !repeat;
                 !(keyed || *repeat)
             }

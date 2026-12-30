@@ -4,6 +4,7 @@
 mod pictures;
 mod real;
 mod rules;
+mod step_clicks;
 mod window;
 
 use std::path::PathBuf;
@@ -70,6 +71,11 @@ impl Drop for Folder {
 
 /// A folder with the files of `STEP`, and Fleet with the task open.
 fn on_task(name: &str, mode: ThemeChoice, size: [f32; 2]) -> (Deck, Folder) {
+    on_steps(name, mode, size, STEP)
+}
+
+/// The same with other steps.
+fn on_steps(name: &str, mode: ThemeChoice, size: [f32; 2], steps: &str) -> (Deck, Folder) {
     let own = format!("fleet-open-with-{name}-{}", std::process::id());
     let root = std::env::temp_dir().join(own);
     for file in [
@@ -86,11 +92,13 @@ fn on_task(name: &str, mode: ThemeChoice, size: [f32; 2]) -> (Deck, Folder) {
     let path = PathBuf::from("C:\\code\\weather-api");
     let project = deck.state.tasks.project_of(&path.to_string_lossy());
     let mut project = project.cloned().expect("the project");
-    let text = format!("### 2. Cut the film\n\n- **State:** Ready\n\n{STEP}");
+    let text = format!("### 2. Cut the film\n\n- **State:** Ready\n\n{steps}");
     project.tasks = parse::tasks(&text).into();
     project.file = root.join("docs").join("my-tasks.md");
     let named = files::named(&project.tasks);
     project.files = Arc::new(files::there(&named, &project.file, &project.path));
+    let surely = files::surely(&project.tasks);
+    project.gone = Arc::new(files::gone(&surely, &project.file, &project.path));
     project.modified += std::time::Duration::from_secs(1);
     deck.state.tasks.set_projects(vec![project]);
     (deck, Folder(root))

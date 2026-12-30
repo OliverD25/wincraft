@@ -5,6 +5,8 @@
 //! and in the main folder: a worktree has no files that git ignores. The
 //! folder of the list may be a link into another folder; then both are tried.
 
+mod surely;
+
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
@@ -34,6 +36,41 @@ pub fn named(tasks: &[Task]) -> Files {
         });
     }
     found
+}
+
+/// The names of a list, of codes and of links, that are surely files.
+pub fn surely(tasks: &[Task]) -> Files {
+    let mut found = Files::new();
+    for task in tasks {
+        steps::read(&task.raw, task.line).each_text(|pieces| {
+            for piece in pieces {
+                let (words, separated) = match piece {
+                    Piece::Code(words) => (words.clone(), true),
+                    Piece::Link { url, .. } => (url.replace("%20", " "), false),
+                    _ => continue,
+                };
+                let named = match piece {
+                    Piece::Link { url, .. } => url,
+                    _ => &words,
+                };
+                if words.len() <= LONGEST && surely::is_a_file(&words, separated) {
+                    found.insert(named.clone());
+                }
+            }
+        });
+    }
+    found
+}
+
+/// Those of `surely` that are not on the disk now.
+pub fn gone(surely: &Files, list: &Path, repo: &Path) -> Files {
+    let places = Places::of(list, repo);
+    let is_gone = |words: &&String| {
+        path_and_line(&words.replace("%20", " ")).is_some()
+            && places.by_code(words).is_none()
+            && places.by_link(words).is_none()
+    };
+    surely.iter().filter(is_gone).cloned().collect()
 }
 
 /// Those of `named` that are on the disk now. `repo`: the main folder.

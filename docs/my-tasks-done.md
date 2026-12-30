@@ -2,6 +2,12 @@
 
 Moved here from my-tasks.md when closed. Newest first. Agents read this file only when asked about past tasks.
 
+- 131. Try the tabs for chats, update both apps, then try five small things (added 2026-12-26, done 2026-12-30): works on Fleet 0.25.1, all 16 steps ticked; the right-click failed first because the practice film was gone.
+- 125. Try Update all, then clear a picked option (added 2026-12-24, done 2026-12-30): works, on the user's word; Update all brought Fleet 0.25.1 and WinCraft 0.42.0 in one step on 2026-12-29 at 23:26 (the log).
+- 128. Connect Claude to Fleet itself, with one click (added 2026-12-25, done 2026-12-30): moved at 01:31; all eight hook lines in Claude's settings start fleet.exe, none starts WinCraft. A card through the new connection was not seen yet.
+- 130. See the palette open on the main monitor (added 2026-12-26, done 2026-12-30): works, on the user's word.
+- 133. Try the five new keys of Fleet (added 2026-12-27, done 2026-12-30): works on Fleet 0.25.1, on the user's word; one fault left in step 7: what is around Fleet flashes for a moment when `F11` ends full screen. Sent to the coding session; a new short task follows when the fix is out.
+- 134. Try the session switcher and the new key on the card (added 2026-12-27, done 2026-12-30): works, all 9 steps ticked in Fleet; the log shows five sessions opened by letting go of the key and one list closed with nothing opened. The log has no tap quick enough to skip the list (step 5 rests on the tick).
 - 121. Try Fleet 0.14.2: more chats, sub-sessions, the roadmap, answers that stay (added 2026-12-24, done 2026-12-29): all 15 steps, step 15 on the user's word; the log of Fleet 0.24.1 shows no answer card since 19:42.
 - 136. Report the false alarm on Fleet to Microsoft (added 2026-12-29, done 2026-12-29): Fleet 0.23.0 sent at 19:49, submission bd15f4b3-9ede-4420-8f94-3fd33a0d0bab, no answer from Microsoft yet.
 - 127. Report the false alarm on WinCraft to Microsoft (added 2026-12-25, done 2026-12-29): sent, on the user's word; no submission number noted.

@@ -42,7 +42,8 @@ use super::page::{self, walk};
 use super::projects;
 use super::rows::Look;
 use super::window::{DeckUi, Pick};
-use rules::{Many, Of, Row};
+pub use rules::Of;
+use rules::{Many, Row};
 
 /// How high the row is, in the points of the right part.
 pub const HEIGHT: f32 = 34.0;
@@ -516,24 +517,19 @@ pub fn stay_picked(state: &mut DeckUi) {
     }
 }
 
-/// Enter in the list opens the chat of the picked tab too when the list does
-/// not show it: it is in a folded group, or filtered out.
-pub fn open_picked(state: &DeckUi, to_host: &HostChannel) {
-    let tab = state.chat_tabs.row.picked().filter(|_| state.page.shown);
-    let Some(tab) = tab else {
-        return;
-    };
+/// What the picked tab shows, when it is the picked line too. The list may
+/// not show that line: it is in a folded group, or filtered out.
+pub fn picked_tab(state: &DeckUi) -> Option<Of> {
+    let tab = state.chat_tabs.row.picked().filter(|_| state.page.shown)?;
     let is_picked = match (&tab.of, &state.selected) {
         (Of::Chat(of), Some(Pick::Chat(id) | Pick::Sub { id, .. })) => of == id,
         (Of::Space(of), Some(Pick::Space(key))) => of == key,
         _ => false,
     };
-    if is_picked {
-        open_in_app(state, &tab.of, to_host);
-    }
+    is_picked.then(|| tab.of.clone())
 }
 
-fn open_in_app(state: &DeckUi, of: &Of, to_host: &HostChannel) {
+pub fn open_in_app(state: &DeckUi, of: &Of, to_host: &HostChannel) {
     match of {
         Of::Chat(id) => {
             if let Some(chat) = state.chats.iter().find(|chat| chat.id == *id) {

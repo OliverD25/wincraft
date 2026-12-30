@@ -67,6 +67,12 @@ pub(super) enum Act {
         at: Pos2,
         by_key: bool,
     },
+    /// A right-click on a step, beside its names: the menu of its file,
+    /// when only one of these is there.
+    MenuAny {
+        tos: Vec<To>,
+        at: Pos2,
+    },
     /// What was picked in that menu.
     Picked(Pick, Target),
 }
@@ -119,6 +125,15 @@ pub(super) fn perform(
         Act::Menu { to, at, by_key } => {
             if let Some(file) = file_of(&to, project) {
                 state.open_with.open(file, at, by_key);
+            }
+            return;
+        }
+        Act::MenuAny { tos, at } => {
+            let mut found: Vec<(PathBuf, usize)> =
+                tos.iter().filter_map(|to| file_of(to, project)).collect();
+            found.dedup_by(|a, b| a.0 == b.0);
+            if let [only] = found.as_slice() {
+                state.open_with.open(only.clone(), at, false);
             }
             return;
         }
@@ -370,7 +385,7 @@ pub fn copy(state: &mut DeckUi, words: &str) -> bool {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_act: Act {
-        Act::Open(_) | Act::All | Act::Next(_) | Act::Read | Act::File | Act::Why | Act::On(_) | Act::Link(_) | Act::Menu{..} => to::no(to::LOOKS),
+        Act::Open(_) | Act::All | Act::Next(_) | Act::Read | Act::File | Act::Why | Act::On(_) | Act::Link(_) | Act::Menu{..} | Act::MenuAny{..} => to::no(to::LOOKS),
         Act::Check | Act::Chat | Act::Remark(_) | Act::Report => to::row("chats.open"),
         Act::Hide => to::row("tasks.hide"),
         Act::Done(_) | Act::Undo(_) | Act::Wrong(_) | Act::Save(_) => to::row("tasks.tick"),

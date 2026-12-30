@@ -157,6 +157,7 @@ pub(super) fn answer(
             "number": task.number,
             "step": step_name,
             "files": files,
+            "missing": missing(step, project),
         });
         return agent_door::ok(action, data);
     };
@@ -203,6 +204,22 @@ pub(super) fn answer(
         checks: 1,
     };
     agent_door::changed(action, false, &changes, Some(verify))
+}
+
+/// The names of the step that are surely files and are not there.
+fn missing<'a>(step: &'a Step, project: &Project) -> Vec<&'a str> {
+    let mut found: Vec<&str> = Vec::new();
+    for piece in step.words.iter().chain(&step.see) {
+        let name = match piece {
+            Piece::Code(words) | Piece::File(words) => words,
+            Piece::Link { url, .. } => url,
+            _ => continue,
+        };
+        if project.gone.contains(name) && !found.contains(&name.as_str()) {
+            found.push(name);
+        }
+    }
+    found
 }
 
 /// The files and folders of the project that the step names, each once.

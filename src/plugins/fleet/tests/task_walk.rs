@@ -777,6 +777,7 @@ fn a_file_named_in_a_step_opens() {
     project.file = root.join("docs").join("my-tasks.md");
     project.files =
         files::there(&files::named(&project.tasks), &project.file, &project.path).into();
+    project.gone = files::gone(&files::surely(&project.tasks), &project.file, &project.path).into();
     deck.state.tasks.set_projects(vec![project]);
     let opened = |deck: &Deck| -> Vec<String> {
         let opened = deck.state.page.opened.iter();

@@ -136,9 +136,17 @@ pub fn show_failed_notice(title: &str) -> String {
 /// Makes the app's main window show the chat, also when the chat has a
 /// window of its own.
 pub(super) fn show_in_app(id: &str, title: &str) {
+    #[cfg(test)]
+    SHOWN.with_borrow_mut(|shown| shown.push(id.to_string()));
     if !agents::show_chat(id) {
         say(show_failed_notice(title.trim()));
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The chats a test asked to see in the app's main window.
+    pub(super) static SHOWN: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// What the row says while the chat is being opened in the app.

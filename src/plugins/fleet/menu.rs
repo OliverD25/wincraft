@@ -404,12 +404,17 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::Open => {
                 let row = ui.add_enabled(
                     context.can_open,
-                    egui::Button::new(OPEN).shortcut_text("Enter"),
+                    egui::Button::new(OPEN).shortcut_text("Ctrl+Enter"),
                 );
                 Some((row, Choice::Open))
             }
-            Item::OpenInApp => Some(plain(ui, OPEN_IN_APP, "Enter", Choice::Open)),
-            Item::ShowInApp => Some(plain(ui, SHOW_IN_APP, "Ctrl+Enter", Choice::ShowInApp)),
+            Item::OpenInApp => Some(plain(ui, OPEN_IN_APP, "Ctrl+Enter", Choice::Open)),
+            Item::ShowInApp => Some(plain(
+                ui,
+                SHOW_IN_APP,
+                "Ctrl+Shift+Enter",
+                Choice::ShowInApp,
+            )),
             Item::Favorite(true) => {
                 Some(plain(ui, super::favorites::ADD, "", Choice::Favorite(true)))
             }

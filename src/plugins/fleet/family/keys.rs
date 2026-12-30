@@ -8,6 +8,7 @@ use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::enter as entered;
 use super::super::keys::step;
 use super::super::page::keys::SCREEN;
 use super::super::window::DeckUi;
@@ -41,7 +42,8 @@ pub(in crate::plugins::fleet) fn keys(ui: &Ui, state: &mut DeckUi, to_host: &Hos
     let Some(at) = own.at.clone().filter(|at| own.stops.contains(at)) else {
         return;
     };
-    let enter = pressed(Key::Enter) || pressed(Key::Space);
+    let plain = ui.input(|i| i.modifiers.is_none());
+    let enter = plain && entered::fresh(ui) || pressed(Key::Space);
     let Stop::Chat(id) = &at else {
         if enter {
             perform(state, &Act::Fold(at), to_host);

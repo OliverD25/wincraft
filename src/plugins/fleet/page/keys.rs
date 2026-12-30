@@ -13,6 +13,7 @@ use egui::{Key, Ui};
 
 use crate::core::ui_bridge::HostChannel;
 
+use super::super::enter;
 use super::super::family;
 use super::super::keys::{hide_pressed, step, Asked};
 use super::super::projects;
@@ -128,6 +129,7 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
         quick: ctrl && pressed(Key::Comma),
         hide: ui.input(|i| hide_pressed(&i.events)),
     };
+    enter::on_page(ui, state, to_host);
     if page == Page::Tasks {
         walk::keys::keys(ui, state, to_host, now, false);
         return asked;
@@ -172,7 +174,7 @@ pub fn keys(ui: &Ui, state: &mut DeckUi, to_host: &HostChannel, now: u64) -> Ask
         page.control = next;
         page.scroll_to_control = true;
     }
-    if pressed(Key::Enter) || pressed(Key::Space) {
+    if enter::fresh(ui) || pressed(Key::Space) {
         if let Some(control) = page.control.clone().filter(|c| page.controls.contains(c)) {
             super::press(&control, state, to_host);
         }

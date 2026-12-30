@@ -1,6 +1,6 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-29. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-30. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
 Next number: 137
@@ -10,12 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [128](#t128) | Connect Claude to Fleet itself, with one click | click | about 1 min |
-| [134](#t134) | Set the key of the session switcher and try it, then `Ctrl+Enter` on the card | test | about 5 min |
-| [133](#t133) | `F11` again, and `Enter` on a step (steps 7 to 9) | test | about 1 min |
-| [125](#t125) | Say if you saw the update notice, then clear a picked option (step 6) | test | about 3 min |
-| [131](#t131) | Try the tabs, the right-click menu and four small things (the update is done) | test | about 14 min |
-| [130](#t130) | The palette opens on the main monitor | test | about 1 min |
 
 ## Waiting
 
@@ -25,189 +19,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
-
-<a id="t133"></a>
-### 133. Try the five new keys of Fleet (about 5 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
-- **You do:** try `F11` again and the key `Enter` on a step.
-- **Next:** step 7
-- **Kind:** test · **Added:** 2026-12-27 (PC)
-
-**Steps**
-
-- [x] 1. The update ran on 2026-12-27 21:18: one notice, "Updated: Fleet 0.22.0. WinCraft is up to date." (the log).
-- [x] 2. Press `Win+Alt+X`, then `Ctrl+→`, then `Ctrl+←`.
-  **You see:** the keyboard goes to the right part of Fleet, then back to the list of chats.
-- [x] 3. Press `Ctrl+P`, type a few letters of a session's name, press `Enter`.
-  **You see:** a box with matching sessions. `Enter` shows the picked session at the right.
-- [x] 4. Press `Ctrl+P`, then `Enter` with nothing typed.
-  **You see:** the session you looked at before.
-- [x] 5. Press `F1`, then type "tab".
-  **You see:** the list of all keys, first those for the place where you are. Typing leaves only the keys that match. Press `Esc` until the list is closed.
-- [x] 6. Press `F8`.
-  **You see:** the next session that waits for you. When none waits, "No session waits for you" shows at the top right for a moment.
-- [ ] 7. Press `Win+Alt+X`, `F11`, and `F11` again.
-  **You see:** Fleet covers the whole monitor, and the taskbar is hidden. No other window flashes up, the screen does not go dark, and no NVIDIA message appears. Then Fleet is back at its old size and place.
-- [ ] 8. In Fleet open this task and press `Enter` on this step.
-  **You see:** the step gets its tick, and the frame goes to the next step.
-- [ ] 9. Go back to step 8 with `↑` and press `Enter` twice, with a short break.
-  **You see:** the first press takes the tick back, the second one sets it again.
-
-**Report:** "133 done", or which step looked wrong.
-
-**Done when:** all 9 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you asked for a better key than `F6`, for a quick jump as in VS Code, and for a good use of the F keys.
-- **Also new:** the gear menu of Fleet has the rows **Find a session (Ctrl+P)** and **All keys (F1)**.
-- **Good to know:** `F6` still works. For a session on a server, `Enter` in the quick jump opens a terminal there.
-- **The fault in step 7** (2026-12-27, Fleet 0.22.0): the taskbar stayed in view, and the app behind flashed up for a moment.
-- **Step 7 on Fleet 0.22.1** (2026-12-27): no flash any more, but the screen went dark for a second or more. Proven the same day: Windows takes a window of exactly the monitor's size for a full-screen game. The fix makes Fleet one pixel larger.
-
-</details>
-
-<a id="t134"></a>
-### 134. Try the session switcher and the new key on the card (about 5 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
-- **You do:** set one key, then switch between sessions with it.
-- **Next:** step 2
-- **Kind:** test · **Added:** 2026-12-27 (PC)
-
-**Steps**
-
-- [x] 1. The update to Fleet 0.23.0 ran on 2026-12-28 at about 15:24 (checked: the installed file is the public one).
-- [x] 2. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**, then **Hotkeys** in the left list.
-  **You see:** a row **Switch between sessions** with no key.
-- [x] 3. Click that row. Hold `Alt`, press the key above `Tab`, let go, then press `Enter`.
-  **You see:** the row shows the new key.
-- [ ] 4. Open two or three chats in the Claude app, one after the other, about 10 seconds in each.
-- [ ] 5. Hold `Alt`, tap the key above `Tab` once, quickly, and let go of `Alt`.
-  **You see:** the chat you were in before opens in the Claude app. No list flashes up.
-- [ ] 6. Hold `Alt` and tap the same key twice. Look at the list, then let go of `Alt`.
-  **You see:** a list of your sessions, the last one first. The framed session opens when you let go.
-- [ ] 7. Hold `Alt`, tap the key once, wait for the list, and press `Esc`.
-  **You see:** the list closes and nothing opens.
-- [ ] 8. In any chat write "ask me a simple question like blue or yellow". When the card shows, press `Win+Alt+Z`, then `Ctrl+Enter`.
-  **You see:** the card shows `Ctrl+Enter` beside **Answer in the app**. The chat comes to the front with the question.
-- [ ] 9. Put Fleet on the main monitor and press `F11`. Write the same request in a chat on another monitor.
-  **You see:** the card with the question shows, also while Fleet covers the main monitor. Press `F11` in Fleet at the end.
-
-**Report:** "134 done", or which step looked wrong.
-
-**Done when:** all 9 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** you asked for a key that goes through Fleet's sessions as `Alt+Tab` goes through windows, and for a way from the card to the chat with the keyboard.
-- **Not proven before:** opening a session by letting go of the key. On the test copy of 2026-12-27 the log shows no chosen session. So steps 5 and 6 matter most.
-- **Good to know:** a chat that you open inside the Claude app counts after 2 to 6 seconds (measured 2026-12-28), because the app writes it down late. `Shift` goes back up in the list.
-
-</details>
-
-<a id="t131"></a>
-### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC runs Fleet 0.25.1 and WinCraft 0.42.0 since 23:26.
-- **You do:** open three tabs in Fleet, update both apps in one go, then try five more new things.
-- **Next:** Part A, step 1
-- **Kind:** test · **Added:** 2026-12-26 (PC)
-
-**Steps**
-
-**Part A. Tabs for chats, with the keyboard alone**
-
-- [ ] 1. Press `Win+Alt+X`. Move to a chat with the arrow keys and press `T`. Do this for three chats.
-  **You see:** three tabs over the right part of Fleet, one for each chat.
-- [ ] 2. Hold `Ctrl` and press `Tab` a few times. Then let go of `Ctrl`.
-  **You see:** the list "Open tabs, last used first". Letting go opens the marked chat.
-- [ ] 3. Press `Ctrl+W`, then `Ctrl+Shift+T`.
-  **You see:** the tab closes, then it comes back.
-
-**Part B. The update**
-
-- [x] 4. The update ran on 2026-12-26 21:14: one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0" (the log).
-- [ ] 5. Look at Fleet. It was updated on 2026-12-27 at 21:18.
-  **You see:** the tabs that you had open before this update are there.
-
-**Part C. Win+Alt+Z goes to the question**
-
-- [ ] 6. Copy this line, send it in any chat of the Claude app, then click into another program at once: `Test: ask me 2 short questions in one AskUserQuestion call: color and size.`
-  **You see:** after some seconds Fleet's card, with the line "Win+Alt+Z: answer with the keyboard".
-- [ ] 7. Press `Win+Alt+Z`. Pick an answer with a number key and press `Enter`. Do the same for the second question.
-  **You see:** Claude gets both answers, and you did not touch the mouse.
-- [ ] 8. When no card shows, press `Win+Alt+Z` again.
-  **You see:** Fleet opens on **Waits for you**. If no chat waits, a message says "no chat needs you now".
-
-**Part D. The order of the tasks**
-
-- [ ] 9. In Fleet click a WinCraft chat and press `Ctrl+2`. If one task is open, press `Esc` to see all tasks. Press `S` three times.
-  **You see:** the button at the right goes to **Oldest first**, then **Newest first**, then **As in the file**, and the tasks change their order.
-
-**Part E. The blue line of a window that stays on top**
-
-- [ ] 10. In Fleet press `Ctrl+T`. Press it again to switch it off.
-  **You see:** a blue line round Fleet's window, then no blue line.
-- [ ] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
-  **You see:** a blue line round that window. You can tell at a glance which window stays on top.
-
-**Part F. A right-click on a file**
-
-- [ ] 12. Right-click the name `target/practice-film.mp4` in this step and click **Open the containing folder**.
-  **You see:** File Explorer opens the folder, and the film is selected in it.
-- [ ] 13. Right-click `target/practice-film.mp4` in this step and pick KMPlayer under **Open with**.
-  **You see:** KMPlayer plays a short test picture with a tone, 8 seconds.
-- [ ] 14. Right-click `target/practice-film.mp4` in this step and click **Add an app to this list…**. Pick the program file of your film editor.
-  **You see:** the film opens in your editor.
-- [ ] 15. Right-click `target/practice-film.mp4` in this step once more. Then press `Esc`.
-  **You see:** your editor is the first app under **Open with**. A normal click on a film still opens your player.
-- [ ] 16. Right-click `target/practice-film.mp4` in this step and click **Choose another app…**. Pick any app and open the film once.
-  **You see:** Windows' own window with a list of apps, then the film in the app you picked. Your default player did not change.
-
-**Report:** "131 done", or the step that looked wrong and what you saw.
-
-**Done when:** all 16 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** two points of roadmap stage D14 'Tabs for chats' need your own try: three or more tabs with the keyboard alone, and seeing at a glance which window is on top.
-- **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
-- **Changed 2026-12-26:** you chose to update once, when WinCraft 0.39.0 and Fleet 0.21.0 are both ready. Part F came with them.
-- **After the test:** an agent deletes the practice film.
-
-</details>
-
-<a id="t128"></a>
-### 128. Connect Claude to Fleet itself, with one click (about 1 minute)
-
-- **State:** Ready. Checked 2026-12-29: Fleet 0.25.1 runs on this PC; Claude's six lines still start WinCraft's file.
-- **You do:** one click in Fleet's settings.
-- **Next:** step 1
-- **Kind:** click · **Added:** 2026-12-25 (PC)
-
-**Steps**
-
-- [ ] 1. Right-click Fleet's icon in the tray (next to the clock), click **Settings…**.
-  **You see:** a window with the title "Fleet settings".
-- [ ] 2. Click **Chats** in the side menu. Find the row **Connection through WinCraft**.
-  **You see:** its button is **Move to Fleet**.
-- [ ] 3. Click **Move to Fleet**.
-  **You see:** a message that starts with "Claude Code starts Fleet itself now." The row goes away.
-- [ ] 4. Write "128 done" in the chat.
-
-**Done when:** the agent sees fleet.exe in all six lines, and the next question shows its card.
-
-<details><summary>Background</summary>
-
-- **Why:** you connected Claude in WinCraft before Fleet was an app of its own.
-  When Defender removed WinCraft on 2026-12-25, Fleet's answer cards stopped too.
-  One connection still serves both apps after this.
-- **Changed 2026-12-26:** Fleet 0.19.0 does it with one click; before, it was Disconnect and then Connect.
-- **Agent can check:** the hook lines in the user's Claude settings.json.
-
-</details>
 
 <a id="t100"></a>
 ### 100. Clear the red Chrome icons with Ctrl+M (about 5 minutes)
@@ -256,67 +67,6 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
-
-</details>
-
-<a id="t125"></a>
-### 125. Try Update all, then clear a picked option (about 4 minutes)
-
-- **State:** Ready to test. Checked 2026-12-29: **Update all** brought Fleet 0.25.1 and WinCraft 0.42.0 at 23:26 (WinCraft's log).
-- **You do:** say if you saw the update notice, then clear a picked option in Fleet.
-- **Next:** step 6
-- **Kind:** test · **Added:** 2026-12-24 (PC)
-
-**Steps**
-
-- [x] 1. WinCraft is updated to 0.36.0 (2026-12-24 23:12; the log).
-- [x] 2-4. **Update all** ran on 2026-12-25 14:30: Fleet is 0.18.2, and one notice said "Updated: Fleet 0.18.2. WinCraft is up to date." (both logs).
-- [x] 5. The update ran on 2026-12-26 18:25: one step brought WinCraft 0.37.0 and Fleet 0.20.0 (both logs).
-- [ ] 6. Nothing to run: you ran **Update all** on 2026-12-29 at 23:26, and it worked. Did you see one notice, "Updated: WinCraft 0.42.0, Fleet 0.25.1"? If yes, tick this step. If no, tell this chat.
-- [ ] 7. Press `Win+Alt+X`, open the tab **Tasks** at the right and this task 125. Click "Option A" below the steps. You see: its circle is filled.
-- [ ] 8. Click "Option A" again. You see: the circle is empty again. Leave both options empty.
-
-**Options**
-
-- **Option A.** Only for practice in steps 7 and 8.
-- **Option B.** Only for practice.
-
-**Report:** tell this chat "125 done", or which step looked wrong.
-
-**Done when:** all 8 steps look right.
-
-<details><summary>Background</summary>
-
-- **Changed 2026-12-29:** step 6 asked for one more **Update all**. You ran it yourself at 23:26 and it updated both apps in one step, so only the notice is left to confirm.
-- **Changed 2026-12-26:** step 5 was split in two, because WinCraft 0.37.0 came out.
-- **Why:** you want to update both apps at once (2026-12-24). You chose the palette command, one row **Update ready** for both, one notice for both, and to keep the two single commands.
-
-</details>
-
-<a id="t130"></a>
-### 130. See the palette open on the main monitor (about 1 minute)
-
-- **State:** Ready to test. Checked 2026-12-29: this PC has WinCraft 0.41.1, and an agent turned the switch on at 18:26.
-- **You do:** check one switch, then open the palette with the mouse on the other monitor.
-- **Next:** step 1
-- **Kind:** test · **Added:** 2026-12-26 (PC)
-
-**Steps**
-
-- [ ] 1. Right-click WinCraft's icon in the tray (next to the clock), click **Settings…**, then **General**. Look at the row **Open on the main monitor**, under **Palette hotkey**.
-  **You see:** the switch is on. If it is off, click it.
-- [ ] 2. Move the mouse to the left monitor and press `Alt+Space`.
-  **You see:** the palette opens on the big monitor in the middle, not on the left one. Press `Esc`.
-
-**Report:** "130 done", or where the palette opened.
-
-**Done when:** the palette opens on the main monitor while the mouse is on the other one.
-
-<details><summary>Background</summary>
-
-- **Why:** you wanted WinCraft's windows on the main monitor. Until 0.37.0 they opened where the mouse was.
-- **Not changed:** a strip that you open from a taskbar button still opens at that button. Fleet has no such switch.
-- **An agent may turn the switch on** right after your update.
 
 </details>
 

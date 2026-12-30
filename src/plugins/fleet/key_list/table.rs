@@ -122,8 +122,8 @@ pub const TABLE: &[Entry] = table! {
         ["\u{2191}", "\u{2193}"] "The line above or below";
         ["Home", "End"] "The first or the last line";
         ["0\u{2013}9"] "The chat with that Quick access number";
-        ["Enter"] "Open the chat, or fold the group";
-        ["Ctrl+Enter"] "Show the chat in the Claude app\u{2019}s main window";
+        ["Enter"] "Go to the right part, or fold the group";
+        ["Ctrl+Enter", "Ctrl+Shift+Enter"] "Open the chat, or in the main app";
         ["\u{2190}", "\u{2192}"] "Fold or unfold the group or the forks";
         ["Space"] "Fold or unfold the group";
         ["T"] "Open the chat in a tab that stays";
@@ -137,7 +137,9 @@ pub const TABLE: &[Entry] = table! {
         ["Esc"] "Give the keyboard back to the window before";
     Search:
         ["\u{2191}", "\u{2193}"] "The match above or below";
-        ["Enter"] "Open the picked chat";
+        ["Enter"] "Go to the picked chat in the right part";
+        ["Ctrl+Enter"] "Open the picked chat";
+        ["Ctrl+Shift+Enter"] "Show it in the Claude app\u{2019}s main window";
         ["Ctrl+F"] "Select what is typed";
         ["Esc"] "Clear and close the search";
     Answer:

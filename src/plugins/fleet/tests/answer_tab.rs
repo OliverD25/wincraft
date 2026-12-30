@@ -207,6 +207,24 @@ fn windowed(dir: &std::path::Path, request: Request) -> Deck {
 }
 
 #[test]
+fn ctrl_shift_enter_leaves_the_answer_card_alone() {
+    if !IN_APP_BUTTON {
+        return;
+    }
+    let dir = scratch("shift-chord");
+    let mut deck = windowed(&dir, question("k4", false));
+    deck.state.selected = Some(Pick::Chat("a2".into()));
+    deck.settle();
+    let ctrl_shift = Modifiers {
+        shift: true,
+        ..CTRL
+    };
+    deck.key_with(Key::Enter, ctrl_shift);
+    assert_eq!(end(&deck, "k4"), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn ctrl_enter_on_the_picked_row_answers_in_the_app_once_and_opens_the_chat() {
     if !IN_APP_BUTTON {
         return;

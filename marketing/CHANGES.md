@@ -212,3 +212,6 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-29 | claude-deck | Fleet is a smaller download: 18.5 MB instead of 21.4 MB, without the WinCraft tools it never used | adf93fcc | open
 - 2026-12-29 | claude-deck | Fleet's memory no longer grows when the list of sessions shows new icons | c4c9f40b | open
 - 2026-12-29 | core | Start with Windows sets up its task in Task Scheduler directly, without a hidden helper program or a temporary file | 85ea2d51 | open
+- 2026-12-30 | claude-deck | On a chat in the list, Enter goes to it in the right part, Ctrl+Enter opens it and Ctrl+Shift+Enter shows it in the Claude app | e06a35cb | open
+- 2026-12-30 | claude-deck | A file that a step of a task names and that is not there is grey and says "(file not found)" | 1be9b053 | open
+- 2026-12-30 | claude-deck | A right-click anywhere on a step of a task with one file opens the menu of that file, also on a step that is done | 207c43e9 | open

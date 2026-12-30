@@ -13,8 +13,10 @@ use crate::core::theme::{self, Tokens};
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
+use super::super::enter::{self, Enter};
 use super::super::model::Line;
 use super::super::open_app::open_chat;
+use super::super::parts;
 use super::super::projects;
 use super::super::scale::Tips;
 use super::super::window::{DeckUi, Pick};
@@ -130,14 +132,29 @@ fn close(state: &mut DeckUi) {
 }
 
 /// The keys of the box, read before its text field so the field never
-/// gets them: Up and Down move over the matches, Enter opens the picked
-/// chat, Esc clears and closes.
+/// gets them: Up and Down move over the matches, the Enter keys act on the
+/// picked chat as in the list (`enter`), Esc clears and closes.
 fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) {
-    let (up, down, enter, esc) = ui.ctx().input_mut(|i| {
+    // With the keyboard in the right part its keys are not the box's.
+    if state.page.focused {
+        return;
+    }
+    let repeat = enter::repeats(ui);
+    let (up, down, entered, esc) = ui.ctx().input_mut(|i| {
+        let ctrl_shift = Modifiers::COMMAND.plus(Modifiers::SHIFT);
+        // Most keys held first: a pattern also matches with keys it lacks.
+        let entered = [
+            (ctrl_shift, Enter::InApp),
+            (Modifiers::COMMAND, Enter::Open),
+            (Modifiers::NONE, Enter::Part),
+        ]
+        .into_iter()
+        .find(|(held, _)| i.consume_key(*held, Key::Enter))
+        .map(|(_, asked)| asked);
         (
             i.consume_key(Modifiers::NONE, Key::ArrowUp),
             i.consume_key(Modifiers::NONE, Key::ArrowDown),
-            i.consume_key(Modifiers::NONE, Key::Enter),
+            entered,
             i.consume_key(Modifiers::NONE, Key::Escape),
         )
     });
@@ -152,11 +169,14 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
             state.scroll_to_selected = true;
         }
     }
-    if !enter {
+    let Some(entered) = entered else {
         return;
-    }
+    };
     let picked = state.selected.clone().filter(|pick| picks.contains(pick));
     if let Some(Pick::Space(key)) = &picked {
+        if entered == Enter::InApp {
+            return;
+        }
         projects::pressed(state, key, (true, false));
         if state.find.from_mini {
             close(state);
@@ -171,12 +191,20 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
         _ => None,
     });
     if let Some(line) = line {
-        open_chat(
-            line.chat.window.map(isize::from),
-            &line.chat.id,
-            &line.chat.title,
-            to_host,
-        );
+        match entered {
+            Enter::Part if enter::has_part(ui, state, &id, state.find.from_mini) => {
+                // The key is taken already, so `to_part` cannot see it.
+                parts::to_part(ui, state, (true, repeat));
+                return;
+            }
+            Enter::InApp => enter::show_in_app(state, &id),
+            _ => open_chat(
+                line.chat.window.map(isize::from),
+                &line.chat.id,
+                &line.chat.title,
+                to_host,
+            ),
+        }
         if state.find.from_mini {
             close(state);
         }
@@ -265,7 +293,8 @@ pub fn field(ui: &mut Ui, room: Rect, lines: &[Line], state: &mut DeckUi, to_hos
         .vertical_align(egui::Align::Center)
         .desired_width(boxed.width().max(0.0));
     let response = ui.put(boxed, edit);
-    if !busy && !response.has_focus() {
+    // With the keyboard in the right part its keys must not come here.
+    if !busy && !state.page.focused && !response.has_focus() {
         response.request_focus();
     }
     let focus = std::mem::take(&mut state.find.focus);

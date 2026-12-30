@@ -290,7 +290,7 @@ fn narrow_again(now: Place, from: Place, to: Place) -> Place {
 
 /// Ctrl+Right or Ctrl+Left: the keyboard goes to that part. The right part
 /// is shown first, and gets the keyboard once it is there.
-fn to_part(ui: &Ui, state: &mut DeckUi, (right, repeat): (bool, bool)) {
+pub(super) fn to_part(ui: &Ui, state: &mut DeckUi, (right, repeat): (bool, bool)) {
     if state.page.shown {
         if state.page.focused != right {
             page::keys::go(ui, state, right);

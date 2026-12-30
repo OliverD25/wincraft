@@ -46,6 +46,7 @@ mod draw_old;
 pub mod files;
 pub mod hide;
 mod keys;
+mod look;
 pub(super) mod open;
 pub mod order;
 pub mod parse;
@@ -140,6 +141,8 @@ struct Background {
     latest: Option<(Arc<Vec<Project>>, read::Homes)>,
     /// What the user did in the tasks, when its file changed.
     memory: Option<walks::Fresh>,
+    /// The files of one project, looked for again.
+    looked: Option<look::Looked>,
     /// The chats were not read yet: read again soon.
     soon: bool,
 }
@@ -203,6 +206,13 @@ impl TasksUi {
             self.hidden = hidden.clone();
         }
         let settled = self.walks.settle(wake);
+        let looked = match self.background.try_lock() {
+            Ok(mut background) => background.looked.take(),
+            Err(_) => None,
+        };
+        if let Some(looked) = looked {
+            self.take_looked(looked);
+        }
         if let Ok(mut background) = self.background.try_lock() {
             if let Some((latest, homes)) = background.latest.take() {
                 let memory = background.memory.take();
