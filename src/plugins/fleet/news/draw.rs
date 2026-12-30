@@ -15,7 +15,6 @@ use super::super::inbox;
 use super::super::list;
 use super::super::model::Line as ChatLine;
 use super::super::page::walk;
-use super::super::parts;
 use super::super::projects;
 use super::super::rows::Look;
 use super::super::scale::{self, Tips};
@@ -95,6 +94,7 @@ pub(in crate::plugins::fleet) fn body(
         _ => false,
     };
     if gone {
+        // Nobody turned to it, so the keyboard stays where it is.
         state.news.tab = Tab::Chats;
     }
     // The picked chat's page shows the same numbers as the mark.
@@ -363,8 +363,7 @@ impl Strip {
                 painter.rect_filled(line, 0.0, tokens.accent);
             }
             if response.clicked() {
-                state.news.tab = tab;
-                parts::to_list(state);
+                super::turn_to(state, tab);
             }
             if digits {
                 tab_keys::chip(&painter, (rect, pad), number, tokens);

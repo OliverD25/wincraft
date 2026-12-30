@@ -255,7 +255,7 @@ pub(super) fn keys(ui: &Ui, state: &mut DeckUi, busy: bool, mini: bool) -> Optio
         if !ctrl_f && letter.is_none() {
             return None;
         }
-        state.news.tab = super::news::Tab::Chats;
+        super::news::turn_to(state, super::news::Tab::Chats);
         let text = letter.map(String::from).unwrap_or_default();
         state.find.start(&text, mini);
         return Some(Asked {

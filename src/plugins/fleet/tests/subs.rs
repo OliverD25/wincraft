@@ -607,7 +607,33 @@ fn a_kept_one_has_its_mark_after_h_twice_and_after_undo() {
         cli::put(saved, &plan.id, plan.from, plan.kept.as_deref());
         assert_eq!(choice(saved, "price"), Choice::Show, "{wanted}");
         assert_eq!(saved.kept.get("price"), Some(&name), "{wanted}");
+        assert!(!saved.shown_subs.contains("price"), "{wanted}");
     }
+}
+
+#[test]
+fn a_note_opens_at_the_right_also_when_the_menu_lies_over_the_list() {
+    let settings = Settings {
+        list_width: 439,
+        page_text: 160,
+        ..Settings::default()
+    };
+    let mut deck = deck_of([810.0, 1390.0], settings);
+    deck.state.sizes.agree(&deck.settings);
+    let painted = deck.settle();
+    let row = row_at(&painted, "Price check");
+    deck.right_click(row.center());
+    let item = deck.settle().at(menu::ADD_NOTE);
+    assert!(item.x < 430.0, "over the list: {item:?}");
+    deck.click(item);
+    for _ in 0..10 {
+        deck.frame(Vec::new());
+    }
+    assert!(subs::has_keys(&deck.state));
+    deck.frame(vec![Event::Text("Ask the shop".into())]);
+    deck.key(Key::Enter);
+    let note = deck.state.saved.notes.get("price");
+    assert_eq!(note.map(String::as_str), Some("Ask the shop"));
 }
 
 #[test]

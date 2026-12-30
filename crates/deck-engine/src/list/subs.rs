@@ -61,6 +61,8 @@ pub fn choose(saved: &mut Saved, id: &str, choice: Choice) {
     saved.not_needed.remove(id);
     saved.shown_subs.remove(id);
     match choice {
+        // The keep mark says it already, and one key ends that.
+        Choice::Show if saved.kept.contains_key(id) => {}
         Choice::Show => {
             saved.shown_subs.insert(id.to_string());
         }

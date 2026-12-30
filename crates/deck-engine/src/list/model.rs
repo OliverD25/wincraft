@@ -233,7 +233,10 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
         let mine = order.iter().filter(|key| mine.contains(key));
         let families: Vec<Family> = mine.filter_map(|key| by_key.remove(key)).collect();
         let named = view.named.as_ref() == Some(&group.id);
-        if families.is_empty() && !named && !(group.keep && !view.only_open) {
+        // With "Only open windows" a group whose chats do not show is left
+        // out, but one with none stays: the user drops chats into it.
+        let stays = group.keep && (!view.only_open || group.chats.is_empty());
+        if families.is_empty() && !named && !stays {
             continue;
         }
         let head = GroupLine {

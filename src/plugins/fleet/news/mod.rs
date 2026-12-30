@@ -38,7 +38,7 @@ pub enum Tab {
     Stats,
 }
 
-/// Turns to a tab by a key or a command: the keyboard goes to its list, also
+/// Turns to a tab, whichever way the user asked for it: the keyboard goes to its list, also
 /// from the right part.
 pub(super) fn turn_to(state: &mut DeckUi, tab: Tab) {
     state.news.tab = tab;

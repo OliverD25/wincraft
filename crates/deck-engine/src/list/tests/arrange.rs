@@ -52,7 +52,7 @@ fn a_chat_that_is_gone_keeps_its_place_for_30_days() {
 }
 
 #[test]
-fn an_empty_group_stays_but_shows_only_with_all_chats() {
+fn an_empty_group_shows_always_and_one_whose_chats_do_not_show_only_with_all() {
     let chats = vec![chat("a", Some(WC), 1)];
     let mut saved = grouped(&chats);
     saved.groups[0].chats.clear();
@@ -63,6 +63,8 @@ fn an_empty_group_stays_but_shows_only_with_all_chats() {
     let shown = |view: &View| shape(&lines(&chats, &Archived::new(), view, NOW));
     assert_eq!(shown(&view)[0], "G WinCraft 0");
     view.only_open = true;
+    assert_eq!(shown(&view), ["G WinCraft 0", "+ 1"]);
+    view.saved.groups[0].chats.push("a".into());
     assert_eq!(shown(&view), ["+ 1"]);
 }
 

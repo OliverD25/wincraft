@@ -8,7 +8,7 @@
 //! keyboard to the right part (and shows it first), Ctrl+Left back to the
 //! list; F6 takes it to the other part, Esc back to the list.
 
-use egui::{pos2, CursorIcon, Key, Rect, Response, Sense, Ui, UiBuilder};
+use egui::{pos2, CursorIcon, Key, Order, Pos2, Rect, Response, Sense, Ui, UiBuilder};
 use serde_json::Value;
 use windows_sys::Win32::Foundation::HWND;
 
@@ -157,7 +157,12 @@ pub(super) fn body(
     let factor = state.sizes.factor(Part::Page);
     let page = chat_tabs::below(state, right, factor);
     let pressed = ui.input(|i| i.pointer.interact_pos().filter(|_| i.pointer.any_pressed()));
-    if let Some(at) = pressed {
+    // A menu can lie over the other part: that one gets no keyboard by it.
+    let on_a_menu = |at: &Pos2| {
+        let layer = ui.ctx().layer_id_at(*at);
+        layer.is_some_and(|layer| layer.order >= Order::Foreground)
+    };
+    if let Some(at) = pressed.filter(|at| !on_a_menu(at)) {
         if left.contains(at) {
             to_list(state);
         } else if page.contains(at) && !subs::is_at(state, at) {

@@ -235,7 +235,7 @@ fn column(
     let badge = Rect::from_min_size(pos2(full.left(), below), vec2(full.width(), counted(count)));
     let inbox_clicked = news::draw::mini_count(ui, badge, (count, colour), tokens);
     if inbox_clicked {
-        state.news.tab = news::Tab::Inbox;
+        news::turn_to(state, news::Tab::Inbox);
     }
 
     let items = items(lines);

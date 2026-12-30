@@ -81,10 +81,10 @@ pub fn door_set(id: &str, wanted: Choice, kept: Option<&str>) -> bool {
 }
 
 pub fn put(saved: &mut Saved, id: &str, wanted: Choice, kept: Option<&str>) {
-    choose(saved, id, wanted);
     if let Some(name) = kept {
         saved.kept.insert(id.to_string(), name.to_string());
     }
+    choose(saved, id, wanted);
 }
 
 /// The door's read-back, to verify a change.

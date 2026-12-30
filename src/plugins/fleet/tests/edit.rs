@@ -148,7 +148,7 @@ fn ungroup_leaves_its_chats_in_all_chats_and_loses_none() {
 }
 
 #[test]
-fn an_empty_group_the_user_made_shows_unless_only_open_windows_is_on() {
+fn an_empty_group_the_user_made_shows_also_with_only_open_windows() {
     let chats = vec![chat("a", Some(WC), 1)];
     let mut saved = grouped(&chats);
     new_group(&mut saved, None, None);
@@ -160,5 +160,9 @@ fn an_empty_group_the_user_made_shows_unless_only_open_windows_is_on() {
     assert_eq!(shape(&got), ["G WinCraft 1", "C a 0", "G New group 0"]);
     view.only_open = true;
     let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(shape(&got), ["+ 1"], "only the Add line, for the chat");
+    assert_eq!(
+        shape(&got),
+        ["G New group 0", "+ 1"],
+        "not the one whose chat does not show"
+    );
 }

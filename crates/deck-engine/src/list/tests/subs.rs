@@ -147,6 +147,7 @@ fn hiding_a_kept_one_wins_and_showing_it_again_has_the_mark() {
     assert_eq!(choice(&saved, "design"), Choice::Hide);
     assert!(!shown(&family(), &of(saved.clone())).contains(&"C design 1".to_string()));
     choose(&mut saved, "design", Choice::Show);
+    assert!(saved.shown_subs.is_empty(), "one mark, so one key ends it");
     assert_eq!(
         saved.kept.get("design").map(String::as_str),
         Some("Shop design")
