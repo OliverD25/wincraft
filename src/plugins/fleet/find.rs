@@ -7,7 +7,7 @@
 //! lives only in memory: after a restart the box is closed.
 //!
 //! The keys: Ctrl+F, or a letter that is not N, opens the box (N and the
-//! digits keep their jobs in the list). In the box every key types; Up and
+//! digits keep their jobs in the list, and H while a sub-session is picked). In the box every key types; Up and
 //! Down move over the matches, Enter opens the picked chat, Esc clears and
 //! closes the box. The palette's rows for the chats are in `palette`.
 
@@ -23,6 +23,7 @@ use egui::{Key, Ui};
 use super::keys::Asked;
 use super::model::{self, Line, View};
 use super::projects;
+use super::subs;
 use super::window::{DeckUi, Pick};
 use super::Settings;
 
@@ -111,9 +112,14 @@ impl Find {
 /// not in it.
 pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<Vec<Line>> {
     state.agents.only(settings.mini)?;
-    let all = model::lines(&state.chats, &state.archived, &view(state, settings), now);
+    let view = View {
+        subs_open: false,
+        held: Arc::clone(&state.subs.held),
+        ..view(state, settings)
+    };
+    let all = model::lines(&state.chats, &state.archived, &view, now);
     let wanted = |_: &Head, chat: &model::ChatLine| state.agents.shows(&chat.chat);
-    Some(filter_where(&all, &wanted, &state.saved, now).lines)
+    Some(filter_where(&all, &wanted, &state.saved).lines)
 }
 
 /// The view the search builds its lines from: the user's, unfolded.
@@ -127,6 +133,7 @@ fn view(state: &DeckUi, settings: &Settings) -> View {
         saved: unfolded(&state.saved),
         times: (state.cache.sorted > 0).then(|| Arc::clone(&state.cache.times)),
         favorites: state.favorites.list.clone(),
+        held: Default::default(),
     }
 }
 
@@ -159,7 +166,7 @@ pub(super) fn lines(state: &mut DeckUi, settings: &Settings, now: u64) -> Arc<Ve
                     || chat_hits(chat, &needle)
                     || agents.names.hits(chat, &needle))
         };
-        let filtered = filter_where(&all, &wanted, &state.saved, now);
+        let filtered = filter_where(&all, &wanted, &state.saved);
         let (mut lines, mut counts) = (filtered.lines, (filtered.matched, filtered.total));
         if let Some(found) = projects::shown(state, settings) {
             let (matched, total) =
@@ -241,6 +248,8 @@ pub(super) fn keys(ui: &Ui, state: &mut DeckUi, busy: bool, mini: bool) -> Optio
     let chats_tab = state.news.tab == super::news::Tab::Chats;
     if !state.find.open {
         let letter = letter.filter(|_| chats_tab || mini);
+        let is_h = |letter: &char| matches!(letter, 'h' | 'H') && !mini && subs::takes_h(state);
+        let letter = letter.filter(|letter| !is_h(letter));
         if !ctrl_f && letter.is_none() {
             return None;
         }

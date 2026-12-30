@@ -216,7 +216,7 @@ fn a_sub_session_is_named_after_its_main_chat() {
     mark(&mut deck, "f", Mark::AsksYou);
     let painted = deck.settle();
     let main = painted.at("Chat a1");
-    let own = painted.at("\u{203a} Chat f");
+    let own = painted.at("\u{203a} Side work");
     assert!((main.y - own.y).abs() < 1.0 && main.x < own.x);
     assert!(painted.clashes().is_empty(), "{:?}", painted.clashes());
 }

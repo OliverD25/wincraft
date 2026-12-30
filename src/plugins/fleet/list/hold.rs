@@ -24,7 +24,8 @@ pub fn rests(ctx: &Context, state: &DeckUi) -> bool {
         ctx.input(|i| i.pointer.any_down() || i.pointer.time_since_last_click() < AFTER_CLICK_S);
     let menu = state.menu_for.is_some() || Popup::is_any_open(ctx);
     let types_a_search = state.find.open && state.in_front && !state.page.focused;
-    let types = state.renaming.is_some() || state.noting.is_some() || types_a_search;
+    let answers = state.in_front && (state.answer_typing || state.answer_focus.is_some());
+    let types = state.renaming.is_some() || state.noting.is_some() || types_a_search || answers;
     mouse || menu || types || state.drag.is_some() || state.icon_picker.is_some()
 }
 

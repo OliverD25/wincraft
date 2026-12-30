@@ -41,7 +41,6 @@ fn listed() -> (Vec<Chat>, View) {
     ];
     let mut saved = grouped(&chats);
     edit::fold_all(&mut saved, true);
-    saved.folded_chats.insert("parent".into());
     saved.hidden.insert("hid".into());
     let view = View {
         saved,
@@ -77,8 +76,7 @@ fn it_lists_the_waiting_chats_of_folded_groups_and_forks_but_not_hidden_ones() {
     );
     for line in waits.lines.iter() {
         let Line::Chat(c) = line else { continue };
-        assert_eq!(c.fold, Fold::None);
-        assert!(c.rails.is_empty());
+        assert_eq!(c.subs, Default::default());
     }
     assert!(waits.groups.contains_key("p") && waits.groups.contains_key("d"));
     assert!(
@@ -101,9 +99,6 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
         chat: waiting(id, r"E:\a\Alpha", mark, MIN),
         stand_in: false,
         depth: 1,
-        rails: vec![true],
-        last: true,
-        fold: Fold::None,
         favorite: true,
         badge: None,
         kept: false,
@@ -111,6 +106,7 @@ fn row(id: &str, mark: Mark, hidden: bool) -> Line {
         adding: false,
         icon: Default::default(),
         inbox: None,
+        subs: Default::default(),
         no_window: false,
         note: Some("a note".into()),
     }))

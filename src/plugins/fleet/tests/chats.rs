@@ -153,8 +153,6 @@ fn labels_say_one_or_many() {
     assert_eq!(cold_count(1, (1, 1)), "1 chat \u{b7} 1 day");
     assert_eq!(jobs_label(1), "1 job");
     assert_eq!(jobs_label(2), "2 jobs");
-    assert_eq!(forks_label(1), "1 fork");
-    assert_eq!(forks_label(3), "3 forks");
     assert_eq!(chats_label(1), "1 chat");
     assert_eq!(chats_label(3), "3 chats");
     assert_eq!(days_label((1, 9)), "1 \u{2013} 9 days");

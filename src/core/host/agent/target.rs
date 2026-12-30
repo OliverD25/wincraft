@@ -21,8 +21,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{
-    dispatch, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan, TabPlan, TabStand,
-    Target,
+    dispatch, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan, SubChoice, SubPlan,
+    TabPlan, TabStand, Target,
 };
 use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
@@ -41,6 +41,7 @@ use crate::core::ui_bridge::{
 };
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::reads;
+use crate::plugins::fleet::subs_cli;
 use crate::plugins::fleet::tabs_door;
 use crate::search::bookmarks;
 use crate::search::providers::shell;
@@ -548,6 +549,18 @@ impl Target for Host {
 
     fn deck_icon(&self, kind: IconKind, id: &str) -> Option<String> {
         deck_icons::door_read(kind, id)
+    }
+
+    fn sub_plan(&self, who: &str, wanted: &str) -> Result<SubPlan, (String, String)> {
+        subs_cli::door_plan(who, wanted)
+    }
+
+    fn set_sub(&mut self, id: &str, wanted: SubChoice) -> bool {
+        subs_cli::door_set(id, wanted)
+    }
+
+    fn sub_choice(&self, id: &str) -> Option<SubChoice> {
+        subs_cli::door_read(id)
     }
 
     fn fleet_read(&self, read: &reads::Read) -> Result<Value, (String, String)> {

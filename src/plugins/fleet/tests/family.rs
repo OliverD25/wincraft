@@ -1,5 +1,5 @@
-//! The sub-sessions that are not in Fleet: the lines in the list and the
-//! page Sessions, by mouse and by keys, on the invented chats of the
+//! The sub-sessions that are not in Fleet: the line of the forgotten ones
+//! and the page Sessions, by mouse and by keys, on the invented chats of the
 //! design's section 32. Which chats they are is tested in
 //! `deck_engine::list::outside` and `deck_engine::list::kin`. The tests run
 //! as WinCraft, which says "WinCraft Chats" where the Fleet app says "Fleet".
@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use deck_engine::chats::ChatRecord;
-use deck_engine::list::outside::is_sub;
 use egui::{Key, Modifiers};
 
 use super::deck::Deck;
@@ -18,7 +17,7 @@ use crate::core::ui_bridge::{ArrangeAction, HostRequest};
 use crate::plugins::fleet::family::{self, Stop};
 use crate::plugins::fleet::page::Page;
 use crate::plugins::fleet::window::Pick;
-use crate::plugins::fleet::{demo, rows, MarkStyle, Settings};
+use crate::plugins::fleet::{demo, MarkStyle, Settings};
 
 const HOUR: u64 = 60 * MIN;
 
@@ -64,13 +63,12 @@ pub(in crate::plugins::fleet) fn garden() -> Vec<Chat> {
         "The new icons are on the page.",
         13 * HOUR,
     );
-    let mut feed = named(
+    let feed = named(
         "feed",
         "Fix the feed import",
         "The feed import works again.",
         2 * HOUR,
     );
-    feed.mark = Mark::DoneNotSeen;
     let search = named(
         "search",
         "Try a new search",
@@ -135,7 +133,7 @@ pub(in crate::plugins::fleet) fn garden() -> Vec<Chat> {
     ]
 }
 
-/// The list with the drawing's chats, two of them marked "Not needed", and
+/// The list with the drawing's chats, two of them hidden from the list, and
 /// the page of the main chat beside it.
 pub(super) fn drawn(size: [f32; 2], right_part: bool) -> Deck {
     let settings = Settings {
@@ -160,6 +158,7 @@ pub(super) fn drawn(size: [f32; 2], right_part: bool) -> Deck {
     });
     deck.state.family.attic = Arc::new(archived.collect());
     deck.state.family.started = ["feed", "price"].map(String::from).into();
+    deck.state.saved.shown_subs.clear();
     deck.state.saved.not_needed = ["draft", "trial"].map(String::from).into();
     deck.state.selected = Some(Pick::Chat("shop".into()));
     deck.screen = Screen::sized(ThemeChoice::Dark, size.into());
@@ -186,93 +185,22 @@ fn at(deck: &Deck) -> Option<&str> {
     }
 }
 
-fn sub(id: &str, forgotten: bool) -> Pick {
-    Pick::Sub {
-        id: id.into(),
-        forgotten,
-    }
+fn sub(id: &str) -> Pick {
+    Pick::Sub { id: id.into() }
 }
 
 #[test]
-fn the_line_opens_by_a_click_and_add_puts_the_chat_into_the_list() {
+fn the_menu_of_a_forgotten_one_hides_it_from_the_list() {
     let mut deck = list();
-    let painted = deck.settle();
-    assert!(painted.has("1 quiet for 6 days"), "{:?}", painted.texts);
-    assert!(painted.has("1 more, not in WinCraft Chats"));
-    assert!(!painted.has("Fix the feed import"), "folded at first");
-    let counts = deck.state.cache.counts.clone();
-    deck.click(painted.at("3 more, not in WinCraft Chats"));
-    assert!(deck.state.saved.outside_open.contains("shop"));
-    let painted = deck.settle();
-    for words in [
-        "Done \u{b7} The feed import works again.",
-        "Idle \u{b7} Two ways are compared.",
-        "Add",
-    ] {
-        assert!(painted.has(words), "{words}: {:?}", painted.texts);
-    }
-    assert!(painted.clashes().is_empty(), "{:?}", painted.clashes());
-    assert_eq!(deck.state.cache.counts, counts, "they count nowhere");
-    assert!(deck.state.waits.lines.is_empty(), "nor in the Inbox");
-
-    deck.click(painted.at("Fix the feed import"));
-    assert_eq!(deck.state.selected, Some(sub("feed", false)));
-    assert!(deck.state.saved.kept.is_empty(), "a click only picks it");
-    deck.click(painted.at("Add"));
-    assert!(deck.state.saved.kept.contains_key("feed"));
-    assert_eq!(deck.state.selected, Some(Pick::Chat("feed".into())));
-    let painted = deck.settle();
-    assert!(painted.has("2 more, not in WinCraft Chats"));
-    assert_ne!(deck.state.cache.counts, counts, "now it counts");
-    assert_eq!(deck.state.waits.lines.len(), 1);
-}
-
-#[test]
-fn the_keys_fold_the_line_and_add_a_chat() {
-    let mut deck = list();
-    deck.state.selected = Some(Pick::Chat("design".into()));
-    deck.key(Key::ArrowDown);
-    let line = Pick::Outside("shop".into());
-    assert_eq!(deck.state.selected, Some(line.clone()));
-    for (key, open) in [
-        (Key::ArrowRight, true),
-        (Key::ArrowLeft, false),
-        (Key::Space, true),
-        (Key::Enter, false),
-        (Key::Enter, true),
-    ] {
-        deck.key(key);
-        assert_eq!(!deck.state.saved.outside_open.is_empty(), open, "{key:?}");
-    }
-    deck.key(Key::ArrowDown);
-    assert_eq!(deck.state.selected, Some(sub("feed", false)));
-    deck.key(Key::ArrowDown);
-    deck.key(Key::K);
-    assert_eq!(deck.state.selected, Some(Pick::Chat("search".into())));
-    assert_eq!(deck.state.saved.kept.keys().collect::<Vec<_>>(), ["search"]);
-    deck.state.selected = Some(sub("price", false));
-    deck.key(Key::Enter);
-    assert_eq!(deck.state.saved.kept.len(), 2);
-}
-
-#[test]
-fn the_menu_of_a_row_marks_it_not_needed() {
-    let mut deck = list();
-    deck.state.saved.outside_open = ["shop".to_string()].into();
+    deck.state.saved.forgotten_open = true;
     let row = deck.settle().at("Price check");
     let painted = deck.right_click(row);
-    for words in ["Open", "Always keep", "Not needed", "Copy the name"] {
+    for words in ["Open", "Always keep", "Hide from the list", "Copy the name"] {
         assert!(painted.has(words), "{words}: {:?}", painted.texts);
     }
-    deck.click(painted.at("Not needed"));
+    deck.click(painted.at("Hide from the list"));
     assert!(deck.state.saved.not_needed.contains("price"));
-    let painted = deck.settle();
-    assert!(
-        painted.has("2 more, not in WinCraft Chats"),
-        "{:?}",
-        painted.texts
-    );
-    assert!(painted.has("1 forgotten sub-session"));
+    assert!(deck.settle().has("1 forgotten sub-session"));
 }
 
 #[test]
@@ -292,7 +220,7 @@ fn the_forgotten_ones_stand_at_the_end_with_their_main_chat() {
         assert!(painted.has(words), "{words}: {:?}", painted.texts);
     }
     deck.key(Key::ArrowDown);
-    assert_eq!(deck.state.selected, Some(sub("price", true)));
+    assert_eq!(deck.state.selected, Some(sub("price")));
     deck.key(Key::ArrowDown);
     deck.key(Key::Enter);
     assert!(deck.state.saved.kept.contains_key("codes"));
@@ -311,50 +239,25 @@ fn every_style_of_the_rows_draws_the_lines() {
             deck.settings.one_line = one_line;
             deck.settings.text = text;
             deck.settings.list_text = percent;
-            deck.state.saved.outside_open = ["shop".to_string()].into();
             deck.state.saved.forgotten_open = true;
             let painted = deck.settle();
             let clashes = painted.clashes();
             assert!(clashes.is_empty(), "{one_line} {width}: {clashes:?}");
-            assert!(painted.has("Fix the"), "{:?}", painted.texts);
-            assert!(lines || !painted.has("Two ways"));
+            assert!(painted.has("Price"), "{:?}", painted.texts);
+            assert!(lines || !painted.has("which shop"));
         }
     }
-    let two = Settings::default().two_lines();
-    assert!(two);
-    let lines = list().lines();
-    let line = lines.iter().find(|line| matches!(line, Line::Outside(_)));
-    assert_eq!(rows::height(line.expect("the line"), false, two), 24.0);
 }
 
 #[test]
-fn mini_mode_shows_none_of_them() {
-    let mut deck = list();
-    deck.state.saved.outside_open = ["shop".to_string()].into();
-    deck.settle();
-    let items = |deck: &Deck| {
-        let lines = deck.lines();
-        crate::plugins::fleet::mini::items(&lines).len()
-    };
-    let with = items(&deck);
-    deck.state
-        .chats
-        .retain(|chat| chat.window.is_some() || !is_sub(chat));
-    deck.state.cache = Default::default();
-    deck.settle();
-    assert_eq!(items(&deck), with);
-}
-
-#[test]
-fn a_search_finds_a_sub_session_and_arrows_reach_it() {
+fn a_search_finds_one_that_has_no_line() {
     let mut deck = list();
     deck.state.find.open = true;
     deck.state.find.text = "feed import".into();
     let painted = deck.settle();
-    assert!(painted.has("Garden shop"), "{:?}", painted.texts);
-    assert!(painted.has("Fix the"));
+    assert!(painted.has("Fix the"), "{:?}", painted.texts);
     assert!(!painted.has("Price check") && !painted.has("Law library"));
-    assert!(!deck.state.saved.outside_open.contains("shop"));
+    assert!(deck.state.saved.shown_subs.is_empty());
 }
 
 #[test]
@@ -369,13 +272,13 @@ fn they_give_no_news_and_their_words_are_read_while_they_show() {
 
     let read =
         |deck: &Deck, id: &str| family::rows_shown(&deck.state, deck.settings.mini).contains(id);
-    assert!(!read(&deck, "search"));
-    deck.state.saved.outside_open = ["shop".to_string()].into();
+    assert!(!read(&deck, "price"));
+    deck.state.saved.forgotten_open = true;
     deck.settle();
-    assert!(read(&deck, "search"));
-    deck.state.saved.outside_open.clear();
+    assert!(read(&deck, "price"));
+    deck.state.saved.forgotten_open = false;
     deck.settle();
-    assert!(!read(&deck, "search"));
+    assert!(!read(&deck, "price"));
 }
 
 #[test]
@@ -393,7 +296,7 @@ fn the_page_shows_the_family_part_by_part() {
         "1 \u{b7} it may belong here",
         "Opened by you \u{b7} Twelve texts are ready to read.",
         "11 archived",
-        "2 marked \"Not needed\"",
+        "2 hidden from the list",
         "Keys: \u{2191} \u{2193} pick a session",
     ] {
         assert!(painted.has(words), "{words}: {:?}", painted.texts);
@@ -403,13 +306,13 @@ fn the_page_shows_the_family_part_by_part() {
 }
 
 #[test]
-fn the_pages_keys_pick_add_mark_and_take_back() {
+fn the_pages_keys_pick_add_hide_and_take_back() {
     let mut deck = page();
-    deck.key(Key::N);
+    deck.key(Key::H);
     assert!(deck.state.saved.not_needed.contains("feed"));
     let painted = deck.settle();
     assert!(
-        painted.has("Take back"),
+        painted.has("Automatic"),
         "the row stays: {:?}",
         painted.texts
     );
@@ -421,8 +324,8 @@ fn the_pages_keys_pick_add_mark_and_take_back() {
     deck.settle();
     assert_eq!(at(&deck), Some("search"));
     let painted = deck.settle();
-    assert!(!painted.has("Take back"), "it went to the folded part");
-    assert!(painted.has("3 marked \"Not needed\""));
+    assert!(!painted.has("Automatic"), "it went to the folded part");
+    assert!(painted.has("3 hidden from the list"));
     deck.key(Key::A);
     assert!(deck.state.saved.kept.contains_key("search"));
     deck.settle();
@@ -430,7 +333,7 @@ fn the_pages_keys_pick_add_mark_and_take_back() {
     assert_eq!(deck.state.saved.kept.len(), 1, "it is in the list already");
 
     deck.key(Key::End);
-    assert_eq!(deck.state.family.at, Some(Stop::NotNeeded));
+    assert_eq!(deck.state.family.at, Some(Stop::Hidden));
     deck.key(Key::Enter);
     let painted = deck.settle();
     assert!(painted.has("First draft"), "{:?}", painted.texts);
@@ -464,10 +367,10 @@ fn the_buttons_do_the_same_as_the_keys() {
             .map(|(_, rect)| rect.center())
             .unwrap_or_else(|| panic!("no {name} in the row"))
     };
-    deck.click(button(&painted, "Not needed"));
+    deck.click(button(&painted, "Hide from the list"));
     assert!(deck.state.saved.not_needed.contains("price"));
     let painted = deck.settle();
-    deck.click(button(&painted, "Take back"));
+    deck.click(button(&painted, "Automatic"));
     assert!(!deck.state.saved.not_needed.contains("price"));
     let painted = deck.settle();
     deck.click(button(&painted, "Add to WinCraft Chats"));
@@ -477,7 +380,7 @@ fn the_buttons_do_the_same_as_the_keys() {
 #[test]
 fn a_picked_sub_session_shows_the_family_of_its_main_chat() {
     let mut deck = page();
-    deck.state.selected = Some(sub("search", false));
+    deck.state.selected = Some(Pick::Chat("search".into()));
     let painted = deck.settle();
     for words in [
         "Main chat",
@@ -537,8 +440,8 @@ fn large_text_in_the_narrowest_page_keeps_every_button_inside() {
         deck.settings.page_text = percent;
         deck.key_with(Key::Num3, Modifiers::COMMAND);
         let painted = deck.settle();
-        assert!(painted.has("Not needed") && painted.has("Open"));
-        let names = ["Add to WinCraft Chats", "Open", "Not needed"];
+        assert!(painted.has("Hide from the list") && painted.has("Open"));
+        let names = ["Add to WinCraft Chats", "Open", "Hide from the list"];
         for (text, at) in &painted.rects {
             let inside = at.right() <= 800.0;
             assert!(

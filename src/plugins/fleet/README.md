@@ -42,10 +42,10 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   are in **All chats**. A notice says so once, and the old list stays beside
   the new one as `fleet.list.before-one-list.json`. If that copy cannot be
   made, the file of the old list is not changed.
-- A forked chat, or a chat started by another chat, hangs under it with thin
-  tree lines. Click the small arrow to fold a chat's forks; folded, it shows
-  the most urgent status of the family. When the chat a fork came from was
-  archived, a grey stand-in keeps the tree whole.
+- A sub-session (a forked chat, or a chat started by another chat) has a thin
+  line under its main chat while it works, asks you or has a reply you did not
+  see. All of them are at the right, under the page. See "Sub-sessions". When
+  the chat a fork came from was archived, a grey stand-in holds its line.
   A chat that you moved to the top level in the Claude app stands on its own
   here too.
 - Click a group's header to fold it. A thin line runs above each group but
@@ -149,8 +149,8 @@ marks.
 The marks of chats that work or wait for you move: **Asks you** and
 **Needs approval** breathe (a little bigger and lighter, and back, in
 1.2 s), the **Working** ring turns once in 2 s, and the **Background** mark
-turns once in 4 s. A folded group or folded forks show their most urgent
-mark, and it moves too; mini mode moves its marks the same way. The
+turns once in 4 s. A folded group shows its most urgent mark, and it
+moves too; mini mode moves its marks the same way. The
 header's counts, the notice card and the tray badge stay still. The
 setting **Animate status marks** decides it: **Follow Windows** (the
 default: only while Windows' animation effects are on), **Always** or
@@ -203,8 +203,7 @@ How WinCraft tells each status:
 - `Win+Alt+X` brings WinCraft Chats to the front with the keyboard in it. The
   chat that has waited longest (Needs approval or Asks you) is selected;
   with none waiting, the row you used last. When that chat is inside a
-  folded group or under a folded chat, the folded line is selected; it
-  does not unfold by itself.
+  folded group, the folded line is selected; it does not unfold by itself.
 - `Up` and `Down` move, `Home` and `End` go to the first and the last line.
 - `F8` shows the next session that waits for you, and `Shift+F8` the one
   before: those that need approval, then those that ask, then those that are
@@ -221,7 +220,7 @@ How WinCraft tells each status:
   to the tray it is still full screen; after a restart it has its old size.
 - `0` to `9` pick the chat that holds that Quick access number: the same
   chat that `` Win+` `` and the digit opens. A digit that no shown chat holds
-  does nothing. Forks and chats without a number use the arrows, `Home`,
+  does nothing. Sub-sessions and chats without a number use the arrows, `Home`,
   `End` and the search.
 - `Ctrl+2` opens the page **Tasks** at the right and gives it the keyboard;
   again, and it goes back to **Stats** and to the list. `Ctrl+3` does the
@@ -240,8 +239,9 @@ How WinCraft tells each status:
 - **Switch between sessions**, a hotkey you set yourself, goes to the session
   you were in before, from any program. See "Switch between sessions".
 - `F1` lists all these keys in the window. See "All keys".
-- `Left` folds the picked group (or the picked chat's forks), `Right`
-  unfolds it.
+- `Left` folds the picked group, `Right` unfolds it. On a chat `Right` goes to
+  its sub-sessions at the right, and `Left` or `Esc` comes back. `H` hides the
+  picked sub-session from the list or shows it again.
 - On a picked chat `Enter` moves the keyboard to the right part, which shows
   the chat (a hidden right part shows first), and `Ctrl+Enter` opens the chat.
   Where there is no right part for it (mini mode, or a server chat that has no
@@ -373,24 +373,23 @@ nothing is read twice. Which replies you read here is kept in
 ## Your own order
 
 - Drag a group's header to move the group. Drag a chat onto another group to
-  put it there, or onto **All chats** to take it out of its group; a
-  line under the header shows the group. Its place in the group follows from
-  its newest message. A chat takes its forks
-  along. A drag that starts on a fork moves the whole family: the fork stays
-  under its chat. Hidden chats cannot be dragged. With the keyboard, pick a
+  put it there, or onto **All chats** to take it out of its group; that
+  group gets a frame, its header and all its rows. Its place in the group
+  follows from its newest message. A chat takes its sub-sessions
+  along. A drag that starts on the line of one moves the whole family. Hidden chats cannot be dragged. With the keyboard, pick a
   group or a favorite with the arrow keys and press `Alt+Up` or `Alt+Down`.
   On any other chat a notice says that the newest message decides its place.
 - Double-click a group's header, or pick it and press `F2`, to rename it:
   `Enter` saves, `Esc` puts the old name back. Scrolling the group out of
   sight saves the new name too.
 - Right-click a chat (or press the Menu key or `Shift+F10`) to open it,
-  add it to favorites, hide it, copy its name, fold its forks, move it to
+  add it to favorites, hide it, copy its name, move it to
   another group (or to **All chats**), or start a new group with it.
 - Right-click a group to rename it, fold it (or all groups), give it a
   colour, make a new group, move it up or down, or ungroup it.
   **Ungroup (chats go to All chats)** removes the group and keeps its
   chats in the list. No chat is ever lost.
-- A hidden chat leaves the list, with its forks. The line
+- A hidden chat leaves the list, with its sub-sessions. The line
   **N hidden chats** at the end lists them; right-click one and pick
   **Show this chat** to bring it back.
 
@@ -461,30 +460,52 @@ no window.
   chat. Terminal forks and grey stand-ins cannot be kept. Mini mode shows
   no bookmark.
 
-## Sub-sessions that are not in the list
+## Sub-sessions
 
 A sub-session is a chat that another chat started, or that was forked from
-one. With **Only open windows** on, one with no window is not in the list. So
-that you do not lose it, a thin line under its main chat says
-**3 more, not in WinCraft Chats**, and at the right "1 quiet for 6 days" when
-one is quiet for 3 days or more. A click opens the line: each session has a
-dashed row with its state, its text and the button **Add**, which does what
-**Always keep** does (so do `Enter` and `K` on a picked row).
+one. A main chat with sub-sessions has a small grey sign with their number
+after its name.
+
+**In the list** a sub-session has one thin line under its main chat: its mark,
+its short name, its text and the time. The short name leaves out the words of
+the main chat's name and "(fork)".
+
+- **Automatic**, at first for all: the line is there while the sub-session
+  works, asks you, needs approval or has a reply you did not see, and a few
+  seconds more. It never goes while it is picked, while you press the mouse, a
+  menu is open or you type.
+- **Show in the list** and **Hide from the list** are your own choice. It is
+  stronger than the rule and holds after a restart, until you pick
+  **Automatic**. All three are in the right-click menu; `H` and the eye at the
+  right turn between show and hide.
+- One that you hid and that asks you is still on **Waits for you**, on the card
+  and in the counts.
+- Sessions you marked **Not needed** in an older version are hidden from the
+  list now: it was the same idea.
+
+**At the right**, at the bottom under every page, **Sub-sessions of {chat}** has
+all of them. It takes at most 40% of the height; a click on its title folds it.
+`Right` on a chat goes there, `Up` and `Down` move, `Left` or `Esc` goes back.
+The keys of the list of chats work there too.
+
+With **Only open windows** on, a sub-session that is quiet and has no window is
+not in WinCraft Chats. So that you do not lose it, the last line at the right
+says **3 more, not in WinCraft Chats**, and "1 quiet for 6 days" when one is
+quiet for 3 days or more. A click opens the line: each session has a dashed row
+with the button **Add**, which does what **Always keep** does (so does `K`).
 
 - They are in no count, not in the Inbox and on no card until you add them. One that
-  asks you or needs approval comes into the list by itself, as before.
-- A session stands under the nearest chat above it that is in the list.
+  works, asks you or has a new reply comes in by itself.
 - **2 forgotten sub-sessions**, at the end of the list, has all that are quiet
   for 3 days or more, also those whose main chat is not in the list. Each says
   "From" and its main chat.
 - The page **Sessions** at the right shows the whole family of the picked
-  chat: those not in the list, those in it, the chats of the same project
+  chat: those not in the app, those in it, the chats of the same project
   folder with no link to it (the last 30 days, at most 20), the archived ones
-  and those you marked. `↑` `↓` pick one, `A` adds it, `Enter` opens it and
-  `N` marks it **Not needed**.
-- **Not needed** takes a session off these lines and into a folded part of the
-  page. Only WinCraft Chats remembers it: nothing is closed, archived or
-  deleted. **Take back** or `N` again undoes it, and so does adding the chat.
+  and those hidden from the list. `↑` `↓` pick one, `A` adds it, `Enter` opens it
+  and `H` hides it from the list or takes that back.
+
+`wincraft chats sub <chat> show|hide|auto` does the same from a terminal.
 
 ## Search
 
@@ -580,8 +601,8 @@ projects is read.
 ## Favorites
 
 Right-click a chat and pick **Add to favorites**. It moves into
-**Favorites**, the first group, above all project groups, with its forks
-under it. The group's header has a small star. Only a chat at the top of
+**Favorites**, the first group, above all project groups, with the lines of
+its sub-sessions under it. The group's header has a small star. Only a chat at the top of
 its family can be a favorite: not a fork and not a server chat.
 
 The favorites also hold the first Quick access numbers: favorite 1 holds
@@ -997,7 +1018,7 @@ other part, and `Esc` comes back to the list. While you type, `Ctrl+→` and
 
 Its pages are **Stats** (`Ctrl+1`), **Tasks** (`Ctrl+2`), for a chat with
 sub-sessions or with other chats in its project folder **Sessions**
-(`Ctrl+3`; see "Sub-sessions that are not in the list"), and for a project
+(`Ctrl+3`; see "Sub-sessions"), and for a project
 that has a `docs/roadmap.md` **Roadmap** (`Ctrl+4`). The keys work
 from anywhere in the window, and so do `Ctrl+PgDn` (the next page) and
 `Ctrl+PgUp` (the one before). With the keyboard in the page `←` and `→` change
@@ -1226,8 +1247,8 @@ the English and the Ukrainian keyboard layout.
 
 The list has the sessions of this PC that you were in, the last one first. It
 shows 12 of them, and more scroll. Sub-sessions are there when you were in
-them. Hidden sessions, those marked **Not needed**, archived ones and those
-on a server are not. A session in a terminal opens its terminal. While a
+them. One that is hidden from the list is there too. Hidden chats, archived ones
+and those on a server are not. A session in a terminal opens its terminal. While a
 session is in front, the mark starts on the second row, else on the first.
 
 The key you hold is the one of your hotkey, so other keys work as well. With a

@@ -46,6 +46,7 @@ fn a_chat_is_named_by_its_id_or_its_whole_name() {
     let known = |id: &str, title: &str| Known {
         id: id.into(),
         title: title.into(),
+        is_sub: false,
     };
     let all = [known("1", "One"), known("2", "Two"), known("3", "two")];
     assert_eq!(called(&all, "3").unwrap().id, "3");

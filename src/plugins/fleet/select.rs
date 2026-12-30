@@ -30,8 +30,8 @@ pub fn waits(mark: Mark) -> bool {
 /// The row the hotkey selects: the shown chat that has waited longest
 /// (approval first when two began at the same time), else the row used
 /// last if it is still shown, else the first chat. A waiting chat inside a
-/// folded group or under a folded chat is picked by the line that holds
-/// it, which shows its mark; nothing unfolds by itself.
+/// folded group is picked by the line that holds it, which shows its mark;
+/// nothing unfolds by itself.
 pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
     let chats = || {
         lines.iter().filter_map(|line| match line {

@@ -1,27 +1,25 @@
-//! The sub-sessions in the list: the line "3 more, not in Fleet" under a
-//! main chat, the line of the forgotten ones at the end, and under each of
-//! them, while it is open, a dashed row with "Add" for each chat.
+//! The line "3 more, not in Fleet" in the list at the right, the line of the
+//! forgotten sub-sessions at the end of the list of chats, and under that
+//! one, while it is open, a dashed row with "Add" for each chat.
 
 use egui::{pos2, vec2, Color32, Id, Painter, Rect, Response, Sense, Shape, Stroke, Ui};
 use egui::{CursorIcon, StrokeKind};
 
-use deck_engine::list::outside::{ForgottenLine, OutsideLine, Place, SubLine};
+use deck_engine::list::outside::{ForgottenLine, OutsideLine, SubLine};
 
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
-use super::super::favorites::draw::room as badge_room;
 use super::super::find;
 use super::super::labels::time_label;
 use super::super::marks;
-use super::super::model::{Line, Mark};
+use super::super::model::Line;
 use super::super::page::select;
 use super::super::rows::{self, chevron, cut, put, Look, CHEVRON};
 use super::super::scale::Tips;
 use super::super::sections;
 use super::super::sizes;
 use super::super::window::{DeckUi, Pick};
-use super::super::MarkStyle;
 use super::words;
 
 const LINE: f32 = 24.0;
@@ -29,7 +27,7 @@ const LINE: f32 = 24.0;
 const CARD: f32 = 26.0;
 const CARD_TWO: f32 = 38.0;
 const CARD_GAP: f32 = 2.0;
-/// The dashed frame starts this far left of the marks of the listed forks.
+/// The dashed frame starts this far left of the marks of the sub-sessions.
 const CARD_OUT: f32 = 4.0;
 const CARD_RIGHT: f32 = 8.0;
 const CARD_PAD: f32 = 9.0;
@@ -57,11 +55,6 @@ pub fn height(line: &Line, first: bool, two: bool) -> f32 {
         _ if two => CARD_TWO + CARD_GAP,
         _ => CARD + CARD_GAP,
     }
-}
-
-/// Where the mark of a listed fork stands at this place.
-fn column(row: Rect, place: &Place) -> f32 {
-    row.left() + badge_room(place.badge) + rows::mark_left(place.depth)
 }
 
 /// The arrow, the words after it and the words at the right end, which go
@@ -127,9 +120,7 @@ pub fn outside(
     let id = ui.id().with(("cd-outside", &line.main));
     let pick = Pick::Outside(line.main.clone());
     foldable(ui, painter, row, id, (pick, line.open), state, tokens);
-    let lines = row.translate(vec2(badge_room(line.place.badge), 0.0));
-    rows::rails(painter, lines, &line.place.rails, tokens.border);
-    let mark = column(row, &line.place);
+    let mark = row.left() + rows::mark_left(0);
     let left = mark + (marks::SIZE - CHEVRON) / 2.0;
     let quiet = words::quiet(line);
     fold_line(
@@ -218,26 +209,14 @@ pub fn sub(
     state: &mut DeckUi,
 ) -> (Response, bool) {
     let tokens = look.tokens;
-    let lines = row.translate(vec2(badge_room(line.place.badge), 0.0));
-    rows::rails(painter, lines, &line.place.rails, tokens.border);
-    let place = if line.forgotten {
-        // They stand as far in as those under a main chat.
-        &Place {
-            depth: 1,
-            ..Place::default()
-        }
-    } else {
-        &line.place
-    };
     let card = Rect::from_min_max(
-        pos2(column(row, place) - CARD_OUT, row.top()),
+        pos2(row.left() + rows::mark_left(1) - CARD_OUT, row.top()),
         pos2(row.right() - CARD_RIGHT, row.bottom() - CARD_GAP),
     );
-    let key = (line.line.chat.id.key(), line.forgotten);
+    let key = line.line.chat.id.key();
     let response = ui.interact(card, ui.id().with(("cd-sub", key)), Sense::click());
     let pick = Pick::Sub {
-        id: key.0.to_string(),
-        forgotten: line.forgotten,
+        id: key.to_string(),
     };
     let selected = state.selected.as_ref() == Some(&pick);
     if selected {
@@ -254,7 +233,7 @@ pub fn sub(
     if response.clicked() {
         state.selected = Some(pick);
     } else if response.middle_clicked() {
-        super::super::chat_tabs::open_to_stay(state, key.0);
+        super::super::chat_tabs::open_to_stay(state, key);
     }
     let right = card.right() - 7.0;
     let ends = (right, card.center().y);
@@ -265,8 +244,8 @@ pub fn sub(
     let on_add = add.contains_pointer();
     add.tip(words::ADD_TIP);
     if clicked {
-        super::keep::set(&mut state.saved, key.0, &line.line.chat.title, true);
-        state.selected = Some(Pick::Chat(key.0.to_string()));
+        super::keep::set(&mut state.saved, key, &line.line.chat.title, true);
+        state.selected = Some(Pick::Chat(key.to_string()));
     }
     words_of(painter, card, text_right, line, look);
     let rests = response.hovered() && !on_add;
@@ -319,25 +298,13 @@ fn words_of(painter: &Painter, card: Rect, right: f32, line: &SubLine, look: &Lo
     let name = find::marked(&chat.title, theme::regular(NAME), grey, look.find, tokens);
     let name = cut(painter, name, name_right - x);
     let after = x + put(painter, x, middle, name) + PART_GAP;
-    let status = settings.mark == MarkStyle::ShapesAndWords && !line.forgotten;
     let plain = words::text(chat).map(job);
     if settings.two_lines() {
-        let text = if status {
-            Some(marks::before(chat.mark, chat.text.as_deref(), tokens))
-        } else {
-            plain
-        };
-        if let Some(text) = text {
+        if let Some(text) = plain {
             put(painter, x, top + TEXT_MIDDLE, cut(painter, text, right - x));
         }
     } else if settings.text_beside() && name_right - after >= LEAST_NAME {
-        // The round mark says "Idle" already.
-        let text = if status && !matches!(chat.mark, Mark::Idle(_)) {
-            Some(marks::before(chat.mark, chat.text.as_deref(), tokens))
-        } else {
-            plain
-        };
-        if let Some(text) = text {
+        if let Some(text) = plain {
             put(
                 painter,
                 after,

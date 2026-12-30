@@ -2,6 +2,8 @@
 
 use egui::{pos2, vec2, Rect};
 
+use deck_engine::list::subs::Eye;
+
 use super::screen::Screen;
 use super::*;
 use crate::core::config::ThemeChoice;
@@ -32,15 +34,13 @@ pub(super) fn line_of(chat: Chat) -> ChatLine {
         chat,
         stand_in: false,
         depth: 0,
-        rails: Vec::new(),
-        last: false,
-        fold: Fold::None,
         favorite: false,
         badge: None,
         hidden: false,
         adding: false,
         icon: Default::default(),
         inbox: None,
+        subs: Default::default(),
         no_window: false,
         note: None,
     }
@@ -322,36 +322,39 @@ fn forks_stand_ins_and_folded_parents_are_drawn_differently() {
     let top = line_of(chat("p", Some(r"E:\code\WinCraft"), 1));
     let mut child = line_of(fork("f", "p", 2));
     child.depth = 1;
-    child.rails = vec![true];
-    let mut last = child.clone();
-    last.last = true;
-    let mut open = top.clone();
-    open.fold = Fold::Open;
-    let mut folded = top.clone();
-    folded.fold = Fold::Folded(3);
+    child.subs.short = Some("the short one".into());
+    let mut main = top.clone();
+    main.subs.count = 3;
+    let mut at_right = child.clone();
+    at_right.depth = 0;
+    at_right.subs.eye = Some(Eye {
+        open: true,
+        own: false,
+    });
+    let mut closed = at_right.clone();
+    closed.subs.eye = Some(Eye {
+        open: false,
+        own: true,
+    });
     let mut stand = top.clone();
     stand.stand_in = true;
     stand.chat.title = "Old one \u{b7} archived".into();
-    let mut stand_folded = stand.clone();
-    stand_folded.fold = Fold::Folded(2);
     let mut hidden = top.clone();
     hidden.hidden = true;
 
     let base = shapes(&top, &look_settings);
-    assert!(
-        shapes(&child, &look_settings).shapes > base.shapes,
-        "tree line"
-    );
-    assert!(shapes(&last, &look_settings).shapes > 0);
-    assert!(
-        shapes(&open, &look_settings).shapes > base.shapes,
-        "chevron"
-    );
-    let f = shapes(&folded, &look_settings);
-    assert!(f.has("3"), "the number of hidden forks: {:?}", f.texts);
+    let thin = shapes(&child, &look_settings);
+    assert!(thin.has("the short one") && !thin.has("Chat f"));
+    let name = |painted: &super::screen::Painted, words: &str| painted.at(words);
+    assert!(name(&thin, "the short one").x > name(&base, "Chat p").x);
+    let f = shapes(&main, &look_settings);
+    assert!(f.shapes > base.shapes && f.has("3"), "{:?}", f.texts);
+    let open = shapes(&at_right, &look_settings);
+    let struck = shapes(&closed, &look_settings);
+    assert!(open.shapes > thin.shapes, "the eye");
+    assert_eq!(struck.shapes, open.shapes + 1, "the line through it");
     let s = shapes(&stand, &look_settings);
     assert!(s.has("archived"));
-    assert!(shapes(&stand_folded, &look_settings).has("Old one"));
     assert!(shapes(&hidden, &look_settings).has("Chat p"));
     let off = Settings {
         mark: MarkStyle::Off,
@@ -378,7 +381,7 @@ fn a_long_name_is_cut_and_a_narrow_row_does_not_panic() {
     long.jobs = 12;
     long.text = Some("x".repeat(300));
     let mut line = line_of(long);
-    line.fold = Fold::Folded(9);
+    line.subs.count = 9;
     for width in [40.0, 90.0, 160.0, 360.0] {
         let look = Look {
             tokens: &tokens,
@@ -574,8 +577,6 @@ fn row_heights_and_the_drawn_body() {
     assert_eq!(rows::body(&k, whole).bottom(), whole.bottom());
     assert_eq!(rows::body(&h, whole).height(), rows::FOLD_LINE);
     assert_eq!(rows::body(&c, whole), whole, "a chat row has no gap above");
-    let chevron = rows::chevron_rect(whole, 1);
-    assert!(chevron.left() > rows::chevron_rect(whole, 0).left());
 }
 
 #[test]

@@ -69,8 +69,8 @@ impl Visits {
     }
 
     /// The chats the user was in by now, the latest first, and the one the
-    /// window in front shows. Hidden chats, those marked "Not needed" and
-    /// those gone from their app are left out.
+    /// window in front shows. Hidden chats and those gone from their
+    /// app are left out; a sub-session hidden from the list is not.
     pub fn now(&self, chats: &[Chat], saved: &Saved, now: u64) -> (Vec<Visit>, Option<String>) {
         let mut all = self.clone();
         let current = all.work_out(chats, now);
@@ -79,10 +79,7 @@ impl Visits {
             .iter()
             .enumerate()
             .filter(|(at, chat)| {
-                chat.away.is_none()
-                    && chat.server.is_none()
-                    && !hidden.contains(at)
-                    && !saved.not_needed.contains(chat.id.key())
+                chat.away.is_none() && chat.server.is_none() && !hidden.contains(at)
             })
             .filter_map(|(at, chat)| {
                 let last = all.last_in(chat, u64::MAX)?;

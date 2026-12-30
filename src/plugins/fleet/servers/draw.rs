@@ -16,7 +16,7 @@ use crate::plugins::fleet::inbox;
 use crate::plugins::fleet::keep;
 use crate::plugins::fleet::list::hold;
 use crate::plugins::fleet::menu::{COPY, FORK, HIDE, PIN, SHOW, UNPIN};
-use crate::plugins::fleet::model::{ChatLine, Fold, HiddenLine, Line};
+use crate::plugins::fleet::model::{ChatLine, HiddenLine, Line};
 use crate::plugins::fleet::parts;
 use crate::plugins::fleet::rows::{self, Look, FOLD_GAP, FOLD_LINE, ROW, ROW_TWO};
 use crate::plugins::fleet::sections;
@@ -225,22 +225,10 @@ pub(super) fn row(
             kept,
         } => {
             let mut row = ChatLine {
-                chat: (**chat).clone(),
-                stand_in: false,
-                depth: 0,
-                rails: Vec::new(),
-                last: false,
-                fold: Fold::None,
-                // A server chat is never a favorite; its pin is its own.
-                favorite: false,
-                badge: None,
+                // Never a favorite; the pin of a server chat is its own.
                 kept: *kept,
-                hidden: false,
-                adding: false,
-                icon: Default::default(),
                 inbox: state.inbox.server_row(&chat.id),
-                no_window: false,
-                note: None,
+                ..ChatLine::of((**chat).clone())
             };
             row.chat.news = row.inbox.is_none() && state.news.unseen_chats.contains(chat.id.key());
             let mut row_painter = painter.clone();

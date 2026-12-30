@@ -217,12 +217,3 @@ fn only_the_last_part_is_folded_at_first_and_each_turns() {
     turned.extend([Part::Asks, Part::Older].map(|part| part.key().to_string()));
     assert_eq!(folded(&turned), [true, false, false]);
 }
-
-#[test]
-fn a_sub_session_is_named_after_its_main_chat() {
-    assert_eq!(
-        full_name(Some("Garden shop"), "Cart page"),
-        "Garden shop \u{203a} Cart page"
-    );
-    assert_eq!(full_name(None, "Travel diary"), "Travel diary");
-}

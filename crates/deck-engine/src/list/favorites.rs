@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use super::emit::{most_urgent, Emit};
-use super::model::{stand_in, Chat, ChatLine, Fold, GroupLine, Line, Mark};
+use super::model::{stand_in, Chat, ChatLine, GroupLine, Line, Mark};
 use super::store::Saved;
 use super::tree::Family;
 
@@ -66,16 +66,12 @@ pub(super) fn group(
         .filter_map(|(_, family, _)| family.as_ref())
         .flat_map(|family| family.members.iter().map(|at| &shown[*at]))
         .collect();
-    let lost = rows
-        .iter()
-        .filter(|(_, family, _)| family.is_none())
-        .count();
     let urgent = most_urgent(members.iter().copied());
     emit.lines.push(Line::Group(GroupLine {
         key: GROUP_ID.to_string(),
         name: GROUP_NAME.to_string(),
         colour: None,
-        chats: members.len() + lost,
+        chats: rows.len(),
         folded: saved.favorites_folded,
         icon: None,
         roll: urgent.map_or(Mark::Unknown, |chat| chat.mark),
@@ -107,20 +103,9 @@ fn gone(chats: &[Chat], id: &str) -> bool {
 
 fn lost_line(emit: &Emit, id: &str) -> Line {
     Line::Chat(Box::new(ChatLine {
-        chat: stand_in(emit.archived, id, None, 0),
         stand_in: true,
-        depth: 0,
-        rails: Vec::new(),
-        last: false,
-        fold: Fold::None,
         favorite: true,
         badge: emit.badge,
-        kept: false,
-        hidden: false,
-        adding: false,
-        icon: Default::default(),
-        inbox: None,
-        no_window: false,
-        note: None,
+        ..ChatLine::of(stand_in(emit.archived, id, None, 0))
     }))
 }

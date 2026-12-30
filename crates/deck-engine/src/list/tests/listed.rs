@@ -11,6 +11,13 @@ fn quiet(id: &str, minutes_ago: u64) -> Chat {
     }
 }
 
+fn keeps(ids: &[&str]) -> Saved {
+    Saved {
+        kept: kept(ids),
+        ..Saved::default()
+    }
+}
+
 fn kept(ids: &[&str]) -> BTreeMap<String, String> {
     ids.iter()
         .map(|id| (id.to_string(), format!("Chat {id}")))
@@ -80,9 +87,9 @@ fn the_counts_follow_the_same_rule() {
     let mut chats = five();
     chats[1].mark = Mark::Working;
     chats[4].mark = Mark::Working;
-    let none = BTreeMap::new();
+    let none = Saved::default();
     assert_eq!(
-        counts(&chats, true, &kept(&["kept"])),
+        counts(&chats, true, &keeps(&["kept"])),
         vec![
             (Mark::NeedsApproval, 1),
             (Mark::AsksYou, 1),

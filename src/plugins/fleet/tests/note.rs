@@ -54,6 +54,7 @@ fn the_note_goes_on_its_own_chat_and_makes_that_row_taller() {
         fork("f", "a", 3),
     ];
     let mut saved = Saved::default();
+    saved.shown_subs.insert("f".into());
     saved
         .notes
         .insert("b".into(), "Ask about the colours".into());
@@ -79,6 +80,7 @@ fn the_note_goes_on_its_own_chat_and_makes_that_row_taller() {
     assert_eq!(height("a", true), rows::ROW_TWO);
     assert_eq!(height("b", true), rows::ROW_TWO + rows::NOTE);
     assert_eq!(height("b", false), rows::ROW + rows::NOTE);
+    assert_eq!(height("f", true), rows::ROW + rows::NOTE);
 }
 
 #[test]

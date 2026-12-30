@@ -1,19 +1,17 @@
 //! The sub-sessions that are not in the list (design section 32). A
 //! sub-session is a chat that was forked from another one or started by it.
-//! One that is open, but that the list does not show, stands behind a line
-//! under its main chat, the nearest chat above it that the list does show:
-//! "3 more, not in Fleet". Those that were quiet for `QUIET_MS` stand behind
-//! one more line at the end of the list, also when their main chat is not
-//! listed. They are in no count until the user adds them, which does what
-//! "Always keep" does.
+//! One that is open, but that is not in Fleet, stands behind the line "3
+//! more, not in Fleet" at the end of its main chat's sub-sessions (`subs`).
+//! Those that were quiet for `QUIET_MS` stand behind one line at the end of
+//! the list, also when their main chat is not listed. They are in no count
+//! until the user adds them, which does what "Always keep" does.
 
 use std::collections::{HashMap, HashSet};
 
 use super::chat::{Archived, Chat};
-use super::emit::Emit;
 use super::listed::in_list;
 use super::mark::Mark;
-use super::model::{ChatLine, Fold, Line, View, DAY_MS};
+use super::model::{ChatLine, Line, View, DAY_MS};
 use super::status::LAST;
 use super::store::Saved;
 use super::tree::Tree;
@@ -26,18 +24,7 @@ pub type Attic = HashMap<String, ChatRecord>;
 /// A sub-session is forgotten when nothing happened in it for this long.
 pub const QUIET_MS: u64 = 3 * DAY_MS;
 
-/// Where a line of the sub-sessions stands under its main chat.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Place {
-    /// The depth a listed fork of the main chat has.
-    pub depth: usize,
-    /// The tree lines that go on past it, as in `ChatLine::rails`.
-    pub rails: Vec<bool>,
-    /// It stands in the Favorites group, after the room of the badges.
-    pub badge: bool,
-}
-
-/// "3 more, not in Fleet", under a main chat.
+/// "3 more, not in Fleet", at the end of a main chat's sub-sessions.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OutsideLine {
     /// The id of the main chat.
@@ -48,7 +35,6 @@ pub struct OutsideLine {
     pub quiet: usize,
     pub days: u64,
     pub open: bool,
-    pub place: Place,
 }
 
 /// "2 forgotten sub-sessions", at the end of the list.
@@ -58,14 +44,12 @@ pub struct ForgottenLine {
     pub open: bool,
 }
 
-/// A sub-session under one of the two lines.
+/// A sub-session under the line of the forgotten ones.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SubLine {
-    /// The chat as any row holds it. Under the line of the forgotten ones
-    /// its text starts with the name of its main chat.
+    /// The chat as any row holds it, its text with the name of its main chat
+    /// before it.
     pub line: ChatLine,
-    pub place: Place,
-    pub forgotten: bool,
 }
 
 /// A chat that was forked from another one or started by it.
@@ -123,10 +107,9 @@ pub(super) fn climb<'a>(
     (seen, None)
 }
 
-/// The sub-sessions the list does not show, newest activity first.
+/// The sub-sessions that are not in Fleet, newest activity first.
 #[derive(Default)]
 pub(super) struct Outside<'a> {
-    under: HashMap<String, Vec<&'a Chat>>,
     /// Each with the name of its main chat, when that is known.
     forgotten: Vec<(&'a Chat, Option<String>)>,
 }
@@ -156,6 +139,7 @@ impl<'a> Outside<'a> {
         subs.sort_by(|a, b| newest(b).cmp(&newest(a)).then_with(|| a.id.cmp(&b.id)));
         let chat_at = |id: &str| tree.by_id.get(id).map(|at| &chats[*at]);
         let attic = &view.attic;
+        subs.retain(|sub| quiet_days(sub, now).is_some());
         for sub in subs {
             let parent_of = |id: &str| match chat_at(id) {
                 Some(chat) => chat.parent.as_deref(),
@@ -167,22 +151,17 @@ impl<'a> Outside<'a> {
                 let kept = tree.by_id.get(id).is_some_and(|at| tree.kept[*at]);
                 kept || stand_ins.contains(*id)
             });
-            if quiet_days(sub, now).is_some() {
-                let name = |id: &str| {
-                    let title = chat_at(id).map(|chat| &chat.title);
-                    let title = title.or_else(|| attic.get(id).map(|record| &record.title));
-                    title.or_else(|| archived.get(id)).cloned()
-                };
-                let from = match listed {
-                    Some(id) => name(id),
-                    None => above.iter().rev().find_map(|id| name(id)),
-                };
-                let from = from.filter(|name| !name.is_empty());
-                out.forgotten.push((sub, from));
-            }
-            if let Some(id) = listed {
-                out.under.entry(id.to_string()).or_default().push(sub);
-            }
+            let name = |id: &str| {
+                let title = chat_at(id).map(|chat| &chat.title);
+                let title = title.or_else(|| attic.get(id).map(|record| &record.title));
+                title.or_else(|| archived.get(id)).cloned()
+            };
+            let from = match listed {
+                Some(id) => name(id),
+                None => above.iter().rev().find_map(|id| name(id)),
+            };
+            let from = from.filter(|name| !name.is_empty());
+            out.forgotten.push((sub, from));
         }
         out
     }
@@ -200,13 +179,12 @@ impl<'a> Outside<'a> {
             return;
         }
         for (chat, from) in &self.forgotten {
-            let mut line = row(chat);
+            let mut line = ChatLine {
+                adding: true,
+                ..ChatLine::of((*chat).clone())
+            };
             line.chat.text = from_words(from.as_deref(), chat.text.as_deref());
-            lines.push(Line::Sub(Box::new(SubLine {
-                line,
-                place: Place::default(),
-                forgotten: true,
-            })));
+            lines.push(Line::Sub(Box::new(SubLine { line })));
         }
     }
 }
@@ -221,32 +199,11 @@ fn from_words(from: Option<&str>, text: Option<&str>) -> Option<String> {
     }
 }
 
-/// The chat as the row of a chat that a click can add.
-fn row(chat: &Chat) -> ChatLine {
-    ChatLine {
-        chat: chat.clone(),
-        stand_in: false,
-        depth: 0,
-        rails: Vec::new(),
-        last: false,
-        fold: Fold::None,
-        favorite: false,
-        badge: None,
-        kept: false,
-        hidden: false,
-        adding: true,
-        icon: Default::default(),
-        inbox: None,
-        no_window: false,
-        note: None,
-    }
-}
-
 impl OutsideLine {
     pub fn new<'a>(
         main: &str,
         chats: impl Iterator<Item = &'a Chat>,
-        (open, place): (bool, Place),
+        open: bool,
         now: u64,
     ) -> OutsideLine {
         let mut line = OutsideLine {
@@ -255,7 +212,6 @@ impl OutsideLine {
             quiet: 0,
             days: 0,
             open,
-            place,
         };
         for chat in chats {
             line.chats += 1;
@@ -265,39 +221,5 @@ impl OutsideLine {
             }
         }
         line
-    }
-}
-
-impl Emit<'_> {
-    /// The line of the sub-sessions of the chat `main` that the list does
-    /// not show and, while it is open, a row for each of them.
-    pub(super) fn outside_lines(&mut self, main: &str, depth: usize, rails: &[bool]) {
-        let outside = self.outside;
-        let Some(chats) = outside.under.get(main) else {
-            return;
-        };
-        let place = Place {
-            depth,
-            rails: rails.to_vec(),
-            badge: self.badge.is_some(),
-        };
-        let open = self.subs_open || self.outside_open.contains(main);
-        let subs = chats.iter().copied();
-        self.lines.push(Line::Outside(OutsideLine::new(
-            main,
-            subs,
-            (open, place.clone()),
-            self.now,
-        )));
-        if !open {
-            return;
-        }
-        for chat in chats {
-            self.lines.push(Line::Sub(Box::new(SubLine {
-                line: row(chat),
-                place: place.clone(),
-                forgotten: false,
-            })));
-        }
     }
 }

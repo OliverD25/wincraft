@@ -3,15 +3,14 @@
 //! word. Groups keep their fold state and shrink to their
 //! matches; their counts count the matches. Hidden chats are not searched.
 
-use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use crate::list::emit::most_urgent;
 use crate::list::icons;
-use crate::list::model::{self, ChatLine, Fold, GroupLine, Line, View};
+use crate::list::model::{self, ChatLine, GroupLine, Line, View};
 use crate::list::order::ALL_ID;
-use crate::list::outside::{OutsideLine, Place, SubLine};
 use crate::list::store::Saved;
+use crate::list::subs::Looks;
 
 /// The text as it is matched: trimmed and in lower case.
 pub fn needle(text: &str) -> String {
@@ -118,7 +117,6 @@ pub fn unfolded(saved: &Saved) -> Saved {
     for group in &mut saved.groups {
         group.folded = false;
     }
-    saved.folded_chats.clear();
     saved.all_folded = false;
     saved
 }
@@ -133,27 +131,9 @@ pub struct Filtered {
 /// The lines of `all` (built from `unfolded`) that match `needle`. A group
 /// whose name matches shows whole. Groups take their
 /// fold state from `saved`; a part with no match is left out.
-pub fn filter(all: &[Line], needle: &str, saved: &Saved, now: u64) -> Filtered {
+pub fn filter(all: &[Line], needle: &str, saved: &Saved) -> Filtered {
     let wanted = |head: &Head, chat: &ChatLine| in_group(head, needle) || chat_hits(chat, needle);
-    filter_where(all, &wanted, saved, now)
-}
-
-/// The sub-sessions under each main chat, from lines where all are open.
-fn subs_of(all: &[Line]) -> HashMap<&str, Vec<&SubLine>> {
-    let mut subs: HashMap<&str, Vec<&SubLine>> = HashMap::new();
-    let mut main = None;
-    for line in all {
-        match line {
-            Line::Outside(line) => main = Some(line.main.as_str()),
-            Line::Sub(sub) => {
-                if let Some(main) = main {
-                    subs.entry(main).or_default().push(sub);
-                }
-            }
-            _ => main = None,
-        }
-    }
-    subs
+    filter_where(all, &wanted, saved)
 }
 
 /// The part is a group of the user's whose name matches. "All chats" is no
@@ -168,32 +148,12 @@ pub fn filter_where(
     all: &[Line],
     wanted: &dyn Fn(&Head, &ChatLine) -> bool,
     saved: &Saved,
-    now: u64,
 ) -> Filtered {
     let mut lines = Vec::new();
-    let subs = subs_of(all);
     let (mut matched, mut total) = (0, 0);
     for (head, chats) in parts(all) {
         total += chats.iter().filter(|chat| !chat.stand_in).count();
-        // A main chat is found by a sub-session that is not in the list too,
-        // and then its line shows the found ones, open.
-        let mut under: HashMap<&str, Under> = HashMap::new();
-        let mut found: Vec<&ChatLine> = Vec::new();
-        for chat in chats {
-            let id = chat.chat.id.key();
-            let own = subs.get(id).map_or(&[][..], Vec::as_slice);
-            let hits = own.iter().copied().filter(|sub| wanted(&head, &sub.line));
-            let hits: Vec<&SubLine> = hits.collect();
-            let itself = wanted(&head, chat);
-            if itself || !hits.is_empty() {
-                found.push(chat);
-            }
-            let open = !hits.is_empty() && !itself;
-            let subs = if itself { own.to_vec() } else { hits };
-            if !subs.is_empty() {
-                under.insert(id, Under { subs, open });
-            }
-        }
+        let found = found(chats, |chat| wanted(&head, chat));
         let real: Vec<&model::Chat> = found
             .iter()
             .filter(|chat| !chat.stand_in)
@@ -206,9 +166,10 @@ pub fn filter_where(
         let open = match head {
             Head::Group(group) => {
                 let folded = saved.is_folded(&group.key);
+                let mains = found.iter().filter(|line| line.depth == 0);
                 let urgent = most_urgent(real.iter().copied());
                 lines.push(Line::Group(GroupLine {
-                    chats: real.len(),
+                    chats: mains.count(),
                     folded,
                     roll: urgent.map_or(model::Mark::Unknown, |chat| chat.mark),
                     roll_since: urgent.and_then(|chat| chat.since),
@@ -219,7 +180,7 @@ pub fn filter_where(
             Head::Loose => true,
         };
         if open {
-            with_subs(&mut lines, tree(&found), &under, saved, now);
+            lines.extend(found.into_iter().map(|row| Line::Chat(Box::new(row))));
         }
     }
     Filtered {
@@ -229,112 +190,25 @@ pub fn filter_where(
     }
 }
 
-/// The sub-sessions a found chat shows, and whether a match opens them.
-struct Under<'a> {
-    subs: Vec<&'a SubLine>,
-    open: bool,
-}
-
-/// The rows, and under each main chat and its forks the line of its other
-/// sub-sessions.
-fn with_subs(
-    lines: &mut Vec<Line>,
-    rows: Vec<ChatLine>,
-    under: &HashMap<&str, Under>,
-    saved: &Saved,
-    now: u64,
-) {
-    if under.is_empty() {
-        lines.extend(rows.into_iter().map(|row| Line::Chat(Box::new(row))));
-        return;
-    }
-    let add = |lines: &mut Vec<Line>, main: &str, place: Place| {
-        let Some(Under { subs, open }) = under.get(main) else {
-            return;
-        };
-        let open = *open || saved.outside_open.contains(main);
-        let chats = subs.iter().map(|sub| &sub.line.chat);
-        lines.push(Line::Outside(OutsideLine::new(
-            main,
-            chats,
-            (open, place.clone()),
-            now,
-        )));
-        for sub in subs.iter().filter(|_| open) {
-            lines.push(Line::Sub(Box::new(SubLine {
-                place: place.clone(),
-                ..(*sub).clone()
-            })));
+/// The rows left. A sub-session whose main chat is not among them stands
+/// alone, as a row like any other with its whole name.
+fn found(chats: Vec<&ChatLine>, wanted: impl Fn(&ChatLine) -> bool) -> Vec<ChatLine> {
+    let mut has_main = false;
+    let mut rows = Vec::new();
+    for chat in chats {
+        let is_wanted = wanted(chat);
+        if chat.depth == 0 {
+            has_main = is_wanted;
         }
-    };
-    // The chats whose forks may still follow, the nearest last.
-    let mut above: Vec<(String, Place)> = Vec::new();
-    let mut seen: HashSet<String> = HashSet::new();
-    for row in rows {
-        while above.last().is_some_and(|(_, p)| p.depth > row.depth) {
-            if let Some((main, place)) = above.pop() {
-                add(lines, &main, place);
+        if is_wanted {
+            let mut row = chat.clone();
+            if row.depth > 0 && !has_main {
+                (row.depth, row.subs) = (0, Looks::default());
             }
+            rows.push(row);
         }
-        let mut rails = row.rails.clone();
-        if row.depth > 0 {
-            rails.push(!row.last);
-        }
-        let place = Place {
-            depth: row.depth + 1,
-            rails,
-            badge: row.badge.is_some(),
-        };
-        if seen.insert(row.chat.id.to_string()) {
-            above.push((row.chat.id.to_string(), place));
-        }
-        lines.push(Line::Chat(Box::new(row)));
     }
-    while let Some((main, place)) = above.pop() {
-        add(lines, &main, place);
-    }
-}
-
-/// The tree lines of the rows left: a fork whose chat is not shown moves
-/// to the top level, and the rails and ends follow the rows that are left.
-fn tree(found: &[&ChatLine]) -> Vec<ChatLine> {
-    let mut depth_of: HashMap<&str, usize> = HashMap::new();
-    let mut depths = Vec::with_capacity(found.len());
-    for line in found {
-        let depth = match line.chat.parent.as_deref().and_then(|p| depth_of.get(p)) {
-            Some(parent) if line.depth > 0 => parent + 1,
-            _ => 0,
-        };
-        depth_of.insert(&line.chat.id, depth);
-        depths.push(depth);
-    }
-    let mut out = Vec::with_capacity(found.len());
-    for (at, line) in found.iter().enumerate() {
-        let depth = depths[at];
-        let later = &depths[at + 1..];
-        let goes_on = |level: usize| {
-            later
-                .iter()
-                .take_while(|d| **d > level)
-                .any(|d| *d == level + 1)
-        };
-        let mut line = (*line).clone();
-        line.rails = (0..depth.saturating_sub(1)).map(goes_on).collect();
-        line.last = depth == 0
-            || !later
-                .iter()
-                .take_while(|d| **d >= depth)
-                .any(|d| *d == depth);
-        line.depth = depth;
-        let has_forks = found[at + 1..]
-            .iter()
-            .any(|other| other.chat.parent.as_deref() == Some(line.chat.id.key()));
-        if line.fold != Fold::None {
-            line.fold = if has_forks { Fold::Open } else { Fold::None };
-        }
-        out.push(line);
-    }
-    out
+    rows
 }
 
 /// The view with every chat in it that is not hidden: nothing folded, and
@@ -343,6 +217,7 @@ pub fn everything(view: &View) -> View {
     View {
         only_open: false,
         hidden_open: false,
+        subs_open: true,
         saved: unfolded(&view.saved),
         ..view.clone()
     }

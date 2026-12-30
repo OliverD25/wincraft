@@ -29,6 +29,7 @@ const COMES_S: f64 = 2.0;
 
 /// Gives the keyboard to the right part, or back to the list.
 pub fn go(ui: &Ui, state: &mut DeckUi, to_page: bool) {
+    state.subs.focused = false;
     let page = &mut state.page;
     page.focused = to_page;
     if !to_page {

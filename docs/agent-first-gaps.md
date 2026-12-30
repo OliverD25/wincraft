@@ -105,7 +105,7 @@ MCP: no MCP server yet (stage A2).
 | Chats | Keep a chat in the list always, or stop | `chats.keep` | The menu of a chat, Always keep | both | **missing** |
 | Chats | Write a note on a chat, or remove it | `chats.note` | The menu of a chat, Add a note | both | **missing** |
 | Chats | Hide a chat, or show it again | `chats.hide` | The menu of a chat, Hide this chat | both | **missing** |
-| Chats | Mark a sub-session as not needed, or take that back | `chats.not-needed` | The menu of a chat; the page Sessions | both | **missing** |
+| Chats | Show a sub-session in the list, hide it, or leave it to the rule | `chats.sub` | The eye and the menu of a sub-session; the page Sessions | both | `chats sub` |
 | Chats | Rename a chat, also in its app | `chats.rename` | The menu of a chat, Rename the chat | both | **missing** |
 | Chats | Start a fork of a chat | `chats.fork` | The menu of a chat, Fork in a terminal | both | **missing** |
 | Chats | Put a chat into a group, or into a new one | `chats.move-to-group` | The menu of a chat, Move to group | both | **missing** |

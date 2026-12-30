@@ -11,6 +11,7 @@ use crate::core::{claude_app, claude_windows, front_watch};
 
 use super::model::Line;
 use super::select;
+use super::subs;
 use super::window::{viewport_id, DeckUi};
 use super::ID;
 
@@ -48,6 +49,7 @@ pub(super) fn follow(state: &mut DeckUi, lines: &[Line]) {
     let home = claude_app::home_chat();
     let home = home.as_ref().map(|(hwnd, id)| (*hwnd, id.as_str()));
     let pick = select::front_pick(lines, front, home);
+    let pick = pick.or_else(|| subs::in_front(state, front));
     // The same window can show another chat (the main window after a
     // link), and the data can name a window's chat a moment later: a new
     // answer counts like a new window in front.

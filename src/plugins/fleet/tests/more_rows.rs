@@ -151,6 +151,31 @@ fn mark(name: &str) -> Mark {
     }
 }
 
+/// Names for the chats that are only there to be many.
+const THINGS: [&str; 12] = [
+    "Bread oven",
+    "Bike repair",
+    "Map of trails",
+    "Choir songs",
+    "Seed catalog",
+    "Night sky",
+    "Coffee roasting",
+    "School play",
+    "Ferry times",
+    "Stamp album",
+    "Chess club",
+    "Wood shop",
+];
+const PARTS: [&str; 10] = [
+    "plan", "photos", "budget", "notes", "website", "poster", "letters", "survey", "calendar",
+    "clean-up",
+];
+
+/// "Bread oven plan", and so on: a name of its own for up to 120 chats.
+pub(super) fn name(at: usize) -> String {
+    format!("{} {}", THINGS[at % 12], PARTS[at / 12 % 10])
+}
+
 fn chats() -> Vec<Chat> {
     let mut all: Vec<Chat> = Vec::new();
     let mut parent = String::new();
@@ -176,11 +201,15 @@ fn chats() -> Vec<Chat> {
     }
     for at in 0..2 {
         all.push(Chat {
+            title: name(118 + at as usize),
             window: Some((2000 + at).into()),
             ..cold(&format!("cold{at}"), Some(r"E:\work\Other"), 100)
         });
     }
-    all.extend((0..118).map(|at| chat(&format!("away{at}"), Some(r"E:\work\Other"), 200)));
+    all.extend((0..118).map(|at| Chat {
+        title: name(at),
+        ..chat(&format!("away{at}"), Some(r"E:\work\Other"), 200)
+    }));
     all
 }
 
@@ -234,11 +263,15 @@ fn the_drawings_list_is_as_high_as_the_drawing_says() {
     // The drawing folds the two chats that are idle for long into a line; now
     // they have rows like all others.
     for (one_line, drawn_high, row) in [(false, 1020.0, ROW_TWO), (true, 732.0, ROW)] {
-        let wanted = drawn_high + 2.0 * row;
         let mut deck = drawn(&THREE, one_line, 820.0);
         let painted = deck.settle();
         assert!(deck.state.parts.one_bar);
         let chats = deck.lines();
+        // A sub-session has one line since then.
+        let subs = chats
+            .iter()
+            .filter(|line| matches!(line, Line::Chat(row) if row.depth > 0));
+        let wanted = drawn_high + 2.0 * row - subs.count() as f32 * (row - ROW);
         let chats = chats.iter().filter(|line| matches!(line, Line::Chat(_)));
         assert_eq!(chats.count(), 26);
         for words in ["Add a chat\u{2026} (118 not shown)", "9 jobs"] {

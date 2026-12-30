@@ -4,7 +4,7 @@
 //! favorites and the groups keep the user's own order; in a group and in
 //! "All chats" the newest message is on top (`order`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use super::arrange::{arrange, family_key, hidden_chats, hidden_roots};
@@ -12,6 +12,7 @@ use super::emit::{most_urgent, Emit};
 use super::order::{self, Times, ALL_ID, ALL_NAME};
 use super::outside::{Attic, ForgottenLine, Outside, OutsideLine, SubLine};
 use super::store::{Colour, Saved};
+use super::subs::{self, Blocks, Choice, Looks};
 use super::tree::{families, Family};
 
 pub use super::chat::{stand_in, stand_in_title, Archived, Away, Chat, Fill};
@@ -41,9 +42,12 @@ pub struct View {
     /// The chats "Only open windows" does not show are listed under the
     /// "Add a chat…" line.
     pub add_open: bool,
-    /// Every line of sub-sessions that are not in the list is open
-    /// (`outside`), for the search.
+    /// Every sub-session has its line, also one that is not in Fleet, for
+    /// the search.
     pub subs_open: bool,
+    /// The sub-sessions whose line stays for now, though the rule
+    /// (`subs::automatic`) does not want it any more.
+    pub held: Arc<BTreeSet<String>>,
     /// The archived chats that came from another chat.
     pub attic: Arc<Attic>,
     pub saved: Saved,
@@ -55,15 +59,6 @@ pub struct View {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Fold {
-    /// No forks.
-    None,
-    Open,
-    /// Folded, with how many forks it hides.
-    Folded(usize),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Line {
     Group(GroupLine),
     /// Boxed: a chat line holds the chat and its words, much more than the
@@ -71,9 +66,11 @@ pub enum Line {
     Chat(Box<ChatLine>),
     Hidden(HiddenLine),
     Add(super::listed::AddLine),
-    /// The sub-sessions of a chat that are not in the list, and a row for
-    /// each while the line is open (`outside`).
+    /// The sub-sessions of a chat that are not in Fleet, in the list at the
+    /// right only (`subs`).
     Outside(OutsideLine),
+    /// The forgotten ones of all chats, and a row for each while the line is
+    /// open (`outside`).
     Forgotten(ForgottenLine),
     Sub(Box<SubLine>),
     /// A row of the group of spaces. `lines` makes none: the app adds them.
@@ -115,14 +112,11 @@ pub struct ChatLine {
     /// A grey stand-in for an archived or missing chat that forks hang
     /// under; its title says so.
     pub stand_in: bool,
-    /// 0 for a chat at the top of its family.
+    /// 0 for a chat at the top of its family, 1 for a sub-session: a thin
+    /// line under its main chat.
     pub depth: usize,
-    /// For each level between the top and this chat's own: whether the
-    /// tree line there goes on past this row.
-    pub rails: Vec<bool>,
-    /// The last fork of its chat: its line ends at this row.
-    pub last: bool,
-    pub fold: Fold,
+    /// How it stands in its family (`subs`).
+    pub subs: Looks,
     /// A favorite: it shows in the Favorites group (`favorites`).
     pub favorite: bool,
     /// The number box at the row's very left, in the Favorites group only.
@@ -141,6 +135,32 @@ pub struct ChatLine {
     pub icon: super::icons::Slot,
 }
 
+impl ChatLine {
+    /// The plain row of a chat, with nothing the user or the view adds.
+    pub fn of(chat: Chat) -> ChatLine {
+        ChatLine {
+            chat,
+            stand_in: false,
+            depth: 0,
+            subs: Looks::default(),
+            favorite: false,
+            badge: None,
+            kept: false,
+            hidden: false,
+            adding: false,
+            no_window: false,
+            note: None,
+            icon: Default::default(),
+            inbox: None,
+        }
+    }
+
+    /// A thin line under its main chat, or a row of the list at the right.
+    pub fn is_sub(&self) -> bool {
+        self.depth > 0 || self.subs.eye.is_some()
+    }
+}
+
 /// The line that holds the chats the user hid from the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HiddenLine {
@@ -148,10 +168,21 @@ pub struct HiddenLine {
     pub open: bool,
 }
 
+/// The list, and each main chat's sub-sessions.
+pub struct Built {
+    pub lines: Vec<Line>,
+    pub blocks: Blocks,
+}
+
+/// The lines of the list alone.
+pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<Line> {
+    build(chats, archived, view, now).lines
+}
+
 /// The lines of the list, top to bottom: the favorites, the user's groups
 /// in their order, "All chats", and the line of hidden chats. `archived`
 /// names the chats forks came from that are no longer listed.
-pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<Line> {
+pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Built {
     let saved = arrange(&view.saved, chats, now);
     let hidden = hidden_chats(chats, &saved.hidden);
     let shown: Vec<Chat> = chats
@@ -164,32 +195,34 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
         Some(times) => Arc::clone(times),
         None => Arc::new(order::times(chats, &saved)),
     };
-    let tree = super::listed::tree(&shown, view, &saved.kept);
+    let tree = super::listed::tree(&shown, view, &saved);
     let mut families = families(&tree);
+    // A missing chat with nothing under it but what the user hid is no row.
+    families.retain(|family| {
+        let hidden = |at: &usize| subs::choice(&saved, shown[*at].id.key()) == Choice::Hide;
+        family.top.is_some() || !family.members.iter().all(hidden)
+    });
     let stand_ins: HashSet<String> = families
         .iter()
         .filter(|family| family.top.is_none())
         .map(|family| family.missing.clone())
         .collect();
     let outside = Outside::new(&tree, &stand_ins, (view, &saved), archived, now);
+    let blocks = subs::blocks(&tree, &stand_ins, (view, &saved), archived);
     order::sort(&mut families, &tree, &times);
     let order: Vec<String> = families.iter().map(|f| family_key(&tree, f)).collect();
     let mut by_key: HashMap<String, Family> = order.iter().cloned().zip(families).collect();
     let mut emit = Emit {
         tree: &tree,
-        folded: &saved.folded_chats,
         favorites: &view.favorites,
         badge: None,
-        kept: &saved.kept,
-        notes: &saved.notes,
+        saved: &saved,
         archived,
         only_open: view.only_open,
-        outside: &outside,
-        outside_open: &saved.outside_open,
+        blocks: &blocks,
         subs_open: view.subs_open,
-        now,
+        held: &view.held,
         lines: Vec::new(),
-        drawn: Default::default(),
     };
     super::favorites::group(&mut emit, &mut by_key, &shown, chats, &saved);
     for group in &saved.groups {
@@ -232,7 +265,7 @@ pub fn lines(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Vec<
     }
     hidden_lines(&mut lines, chats, archived, &saved, view.hidden_open);
     super::icons::apply(&mut lines, chats, &saved);
-    lines
+    Built { lines, blocks }
 }
 
 /// The header with its count and roll-up and, unless it is folded, its
@@ -245,7 +278,7 @@ fn part(emit: &mut Emit, head: GroupLine, families: &[Family], shown: &[Chat]) {
     let urgent = most_urgent(members.iter().copied());
     let folded = head.folded;
     emit.lines.push(Line::Group(GroupLine {
-        chats: members.len(),
+        chats: families.len(),
         roll: urgent.map_or(Mark::Unknown, |chat| chat.mark),
         roll_since: urgent.and_then(|chat| chat.since),
         ..head
@@ -282,21 +315,10 @@ fn hidden_lines(
             None => (stand_in(archived, &id, None, 0), true),
         };
         lines.push(Line::Chat(Box::new(ChatLine {
-            chat,
             stand_in,
-            depth: 0,
-            rails: Vec::new(),
-            last: false,
-            fold: Fold::None,
-            favorite: false,
-            badge: None,
             kept: !stand_in && saved.kept.contains_key(&id),
             hidden: true,
-            adding: false,
-            icon: Default::default(),
-            inbox: None,
-            no_window: false,
-            note: None,
+            ..ChatLine::of(chat)
         })));
     }
 }

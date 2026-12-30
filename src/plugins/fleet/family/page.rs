@@ -22,6 +22,7 @@ use super::super::page::lines;
 use super::super::rows::{chevron, put, Look, CHEVRON};
 use super::super::scale::Tips;
 use super::super::sizes;
+use super::super::subs;
 use super::super::window::DeckUi;
 use super::super::MarkStyle;
 use super::rows::{button, button_width, BUTTON};
@@ -75,9 +76,9 @@ pub(super) fn acts_of(member: &Member) -> Vec<(&'static str, Act)> {
         None => {}
     }
     let mark = if member.unneeded {
-        words::TAKE_BACK
+        subs::words::AUTOMATIC
     } else {
-        words::NOT_NEEDED
+        subs::words::HIDE
     };
     let mark = (mark, Act::Mark(id.clone()));
     let add = (words::ADD_TO, Act::Add(id));
@@ -168,7 +169,7 @@ fn stops(kin: &Kin, archived_open: bool, marked_open: bool) -> Vec<Stop> {
     stops.extend(chats(&kin.inside));
     stops.extend(chats(&kin.folder));
     stops.extend((!kin.archived.is_empty()).then_some(Stop::Archived));
-    stops.extend((!kin.unneeded.is_empty()).then_some(Stop::NotNeeded));
+    stops.extend((!kin.unneeded.is_empty()).then_some(Stop::Hidden));
     if archived_open {
         stops.extend(chats(&kin.archived));
     }
@@ -211,10 +212,10 @@ fn family(
         lines::small(ui, &words::older(kin.older), tokens);
     }
     let archived = words::archived(kin.archived.len());
-    let marked = words::marked(kin.unneeded.len());
+    let marked = words::hidden(kin.unneeded.len());
     let folds = [
         (Stop::Archived, &archived, archived_open, &kin.archived),
-        (Stop::NotNeeded, &marked, marked_open, &kin.unneeded),
+        (Stop::Hidden, &marked, marked_open, &kin.unneeded),
     ];
     let folds = folds.map(|(stop, name, open, members)| {
         let there = !members.is_empty();
@@ -234,7 +235,7 @@ fn family(
         part(ui, words::ARCHIVED, &kin.archived);
     }
     if marked_open && !kin.unneeded.is_empty() {
-        part(ui, words::MARKED, &kin.unneeded);
+        part(ui, words::HIDDEN, &kin.unneeded);
     }
     ui.add_space(18.0);
     let font = theme::regular(TEXT);
@@ -407,7 +408,8 @@ fn row(ui: &mut Ui, member: &Member, rows: &Rows, acts: &mut Vec<Act>) {
         );
         let response = match act {
             Act::Add(_) => response.tip(words::ADD_TIP),
-            Act::Mark(_) => response.tip(words::own(words::NOT_NEEDED_TIP)),
+            Act::Mark(_) if member.unneeded => response.tip(words::AUTOMATIC_TIP),
+            Act::Mark(_) => response.tip(words::own(words::HIDE_TIP)),
             _ => response,
         };
         if response.clicked() {
@@ -492,7 +494,7 @@ crate::core::agent_coverage::enums::covered! {
     covered_act: Act {
         Act::Add(_) => to::row("chats.add"),
         Act::Open(_) => to::row("chats.open"),
-        Act::Mark(_) => to::row("chats.not-needed"),
+        Act::Mark(_) => to::row("chats.sub"),
         Act::Pick(_) | Act::Fold(_) => to::no(to::LOOKS),
     }
 }

@@ -1,11 +1,12 @@
 //! `inbox list`: the tab Inbox, its three parts top to bottom, each chat
 //! once. `count` is the number on the tab, in mini mode and in the tray.
 
-use deck_engine::view::inbox::full_name;
+use deck_engine::list::subs::under;
 use serde_json::{json, Value};
 
 use super::super::inbox::{self, Part};
 use super::super::labels;
+use super::super::subs;
 use super::super::window::DeckUi;
 use super::chats::row;
 use super::tabs::kind;
@@ -22,13 +23,18 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
                 Some((Some(server.as_str()), chat))
             })?,
         };
-        let main = inbox::main_of(chat, |id| match server {
-            None => state.waits.row(id).map(|line| &line.chat),
-            Some(_) => {
-                let mut chats = views.iter().flat_map(|(_, view)| &view.chats);
-                chats.find(|chat| chat.id == *id)
-            }
-        });
+        let known = |id: &str| {
+            let mut chats = views.iter().flat_map(|(_, view)| &view.chats);
+            chats.find(|chat| chat.id == *id)
+        };
+        let main = match server {
+            None => subs::main_name(state, chat),
+            Some(_) => inbox::main_of(chat, known),
+        };
+        let shown = match &main {
+            Some(main) => format!("{main}{}", under(main, &chat.title)),
+            None => chat.title.clone(),
+        };
         let newest = inbox.newest(id).filter(|_| part != Part::Asks);
         let text = newest.map(|item| item.text.as_str());
         let at = newest.map(|item| item.at).or(chat.since);
@@ -38,7 +44,7 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
             Part::Asks => kind(chat.mark),
             _ => "reply",
         });
-        row["shown_name"] = json!(full_name(main.as_deref(), &chat.title));
+        row["shown_name"] = json!(shown);
         row["main_chat"] = json!(main);
         row["new_replies"] = json!(inbox.new_replies(id));
         row["text"] = json!(text.or(chat.text.as_deref()).map(line));

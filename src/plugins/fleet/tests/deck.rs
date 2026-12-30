@@ -41,6 +41,7 @@ pub fn sample() -> Vec<Chat> {
     asks.mark = Mark::AsksYou;
     asks.text = Some("Which one?".into());
     let mut child = fork("f", "a1", 4);
+    child.title = "Side work".into();
     child.folder = Some(r"E:\a\Alpha".into());
     let mut orphan = fork("x", "gone", 6);
     orphan.folder = Some(r"E:\b\Beta".into());

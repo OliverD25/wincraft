@@ -53,7 +53,7 @@ fn cold(id: &str, folder: Option<&str>, days: u64) -> Chat {
 }
 
 /// The lines as short words: "G name count", "C id depth", "S title",
-/// "H count", "+ count", "> main count depth", "- id",
+/// "H count", "+ count", "> main count", "- id",
 /// "? count".
 fn shape(lines: &[Line]) -> Vec<String> {
     lines
@@ -65,7 +65,7 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Space(s) => format!("P {}", s.name()),
-            Line::Outside(o) => format!("> {} {} {}", o.main, o.chats, o.place.depth),
+            Line::Outside(o) => format!("> {} {}", o.main, o.chats),
             Line::Forgotten(f) => format!("? {}", f.chats),
             Line::Sub(s) => format!("- {}", s.line.chat.id),
         })
@@ -107,11 +107,12 @@ fn grouped(chats: &[Chat]) -> Saved {
     }
 }
 
-/// A saved arrangement with only this chat's forks folded.
-fn folded_chat(id: &str) -> Saved {
+/// The saved arrangement with every sub-session shown by the user.
+fn all_subs(chats: &[Chat], saved: Saved) -> Saved {
+    let subs = chats.iter().filter(|chat| chat.parent.is_some());
     Saved {
-        folded_chats: BTreeSet::from([id.to_string()]),
-        ..Saved::default()
+        shown_subs: subs.map(|chat| chat.id.to_string()).collect(),
+        ..saved
     }
 }
 
@@ -126,4 +127,5 @@ mod order;
 mod outside;
 mod spaces;
 mod store;
+mod subs;
 mod visits;

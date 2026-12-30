@@ -1,4 +1,4 @@
-//! Dragging a chat or group in the list: the drop line, the row lifted under the mouse, scrolling at the edges and the drop.
+//! Dragging a chat or group in the list: what shows where it lands, the row lifted under the mouse, scrolling at the edges and the drop.
 //! A favorite moves only inside the Favorites group, and while it is held
 //! the rows already show the numbers they would get.
 
@@ -20,7 +20,16 @@ const LIFT: f32 = 10.0;
 const EDGE: f32 = 24.0;
 const EDGE_STEP: f32 = 8.0;
 
-/// While a chat or group is dragged: the drop line where it would land,
+/// What shows where a held line would land.
+enum Lands {
+    /// Between two lines, at this height.
+    At(f32),
+    /// Somewhere in this group, from its header to its end: the newest
+    /// message decides the place, so no line promises one.
+    In(f32, f32),
+}
+
+/// While a chat or group is dragged: the group or the place where it would land,
 /// the row lifted under the mouse, scrolling at the edges, and the drop
 /// when the button is let go. Esc stops the drag.
 pub(super) fn dragging(
@@ -60,9 +69,12 @@ pub(super) fn dragging(
     }
     let spot = match &pick {
         Pick::Chat(key) => {
-            drop::chat_spot(placed, key, at.y).map(|(group, y)| (Some(group), None, y))
+            let spot = drop::chat_spot(placed, key, at.y);
+            spot.map(|(group, (top, bottom))| (Some(group), None, Lands::In(top, bottom)))
         }
-        Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), y)),
+        Pick::Group(_) => {
+            drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), Lands::At(y)))
+        }
         Pick::Add | Pick::Space(_) => None,
         Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => None,
     };
@@ -80,8 +92,15 @@ pub(super) fn dragging(
         return;
     }
     let painter = scale::over(ui, "cd-drag").with_clip_rect(ui.clip_rect());
+    if let Some((_, _, Lands::In(top, bottom))) = spot {
+        rows::drop_group(
+            &painter,
+            area.with_min_y(top).with_max_y(bottom),
+            look.tokens,
+        );
+    }
     lifted(&painter, area, at, lines, &pick, look, None);
-    if let Some((_, _, y)) = spot {
+    if let Some((_, _, Lands::At(y))) = spot {
         rows::drop_line(&painter, area, y, look.tokens);
     }
     let clip = ui.clip_rect();

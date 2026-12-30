@@ -1,7 +1,7 @@
 //! The user's own arrangement of the deck's list, kept in one small file
 //! next to the window's place: the groups (name, colour, fold, order), which
-//! chat sits in which group and where, folded forks, hidden and pinned
-//! chats, whether the Favorites group is folded, the user's notes on
+//! chat sits in which group and where, the choice for each sub-session
+//! (`subs`), hidden and pinned chats, whether the Favorites group is folded, the user's notes on
 //! chats, the emoji of chats and groups, and when each chat had its last
 //! message. All of it is about the deck's list only; nothing here touches a
 //! real chat.
@@ -74,8 +74,6 @@ pub struct Group {
 pub struct Saved {
     pub version: u32,
     pub groups: Vec<Group>,
-    /// Chats whose forks are folded.
-    pub folded_chats: BTreeSet<String>,
     /// Chats left out of the list (with everything below them).
     pub hidden: BTreeSet<String>,
     /// Before favorites: chats kept at the top of their group. Now only
@@ -99,17 +97,24 @@ pub struct Saved {
     /// user unfolded it (`view::inbox::Part`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub inbox_turned: BTreeSet<String>,
-    /// The chats whose line of sub-sessions that are not in the list is
-    /// open (`outside`). Older versions ignore this and the next two.
+    /// The chats whose line of sub-sessions that are not in Fleet is open
+    /// (`outside`). Older versions ignore this and the next four.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub outside_open: BTreeSet<String>,
     /// The line of the forgotten sub-sessions is open.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub forgotten_open: bool,
-    /// Sub-sessions the user marked "Not needed": they show under neither
-    /// line. The mark is only ours; nothing happens to the chat.
+    /// Sub-sessions the user hid from the list (`subs::Choice::Hide`). Its
+    /// name is that of the mark before, "Not needed", so that what was marked
+    /// stays hidden. It is only ours; nothing happens to the chat.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub not_needed: BTreeSet<String>,
+    /// Sub-sessions the user wants in the list always (`subs::Choice::Show`).
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub shown_subs: BTreeSet<String>,
+    /// The list of a chat's sub-sessions at the right is folded to its title.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub subs_folded: bool,
     /// Saved chats that are not listed now, with when they were first
     /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.
     pub gone: BTreeMap<String, u64>,

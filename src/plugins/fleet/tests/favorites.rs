@@ -466,10 +466,7 @@ fn the_badge_sits_first_with_its_digit_and_an_empty_place_keeps_names_in_line() 
     // The middles of two names of nearly the same width.
     assert!((a.x - c.x).abs() < 1.0, "names stay in line");
     assert!(b.x < a.x, "a row outside Favorites has no place for it");
-    assert!(
-        draw::badge_rect(row).left()
-            < rows::chevron_rect(draw::shifted(row, chat_line(&got, "a")), 0).left()
-    );
+    assert!(draw::badge_rect(row).right() < a.x);
     let group = GroupLine {
         key: favorites::GROUP_ID.into(),
         name: favorites::GROUP_NAME.into(),

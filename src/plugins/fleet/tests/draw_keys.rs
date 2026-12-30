@@ -83,7 +83,7 @@ fn using_the_keyboard_paints_no_digit_boxes() {
 }
 
 #[test]
-fn left_and_right_fold_a_group_and_the_forks_of_a_chat() {
+fn left_and_right_fold_a_group_and_change_nothing_on_a_chat() {
     let mut deck = deck();
     let alpha = group_named(&deck, "Alpha");
     deck.state.selected = Some(Pick::Group(alpha.clone()));
@@ -112,17 +112,12 @@ fn left_and_right_fold_a_group_and_the_forks_of_a_chat() {
         .any(|g| g.id == alpha && !g.folded));
     deck.settle();
     deck.state.selected = Some(Pick::Chat("a1".into()));
-    deck.key(Key::ArrowLeft);
-    assert!(deck.state.saved.folded_chats.contains("a1"));
-    deck.key(Key::ArrowRight);
-    assert!(!deck.state.saved.folded_chats.contains("a1"));
-    deck.state.selected = Some(Pick::Chat("n".into()));
     let before = deck.state.saved.clone();
     deck.key(Key::ArrowLeft);
-    assert_eq!(
-        deck.state.saved, before,
-        "a chat with no forks has nothing to fold"
-    );
+    deck.state.selected = Some(Pick::Chat("n".into()));
+    deck.key(Key::ArrowLeft);
+    deck.key(Key::ArrowRight);
+    assert_eq!(deck.state.saved, before, "a chat has nothing to fold");
 }
 
 #[test]
@@ -151,10 +146,7 @@ fn enter_folds_a_group_brings_a_window_forward_and_f2_renames() {
     )));
     deck.state.selected = Some(Pick::Chat("gone".into()));
     deck.key(Key::Enter);
-    assert!(
-        deck.state.saved.folded_chats.contains("gone"),
-        "Enter on a stand-in folds it"
-    );
+    assert!(deck.requests().is_empty(), "a stand-in has nothing to open");
     deck.state.selected = Some(Pick::Group(beta));
     deck.key(Key::F2);
     let rename = deck.state.renaming.as_ref().expect("renaming");
@@ -198,7 +190,6 @@ fn shift_f10_opens_the_menu_of_the_picked_line() {
     deck.key_with(Key::F10, Modifiers::SHIFT);
     let painted = deck.settle();
     assert!(painted.has(menu::HIDE), "{:?}", painted.texts);
-    assert!(painted.has(menu::FOLD_FORKS), "a1 has a fork");
     deck.key(Key::Escape);
     let after = deck.settle();
     assert!(!after.has(menu::HIDE), "Esc closes the menu");

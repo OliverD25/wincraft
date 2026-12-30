@@ -30,7 +30,7 @@ fn the_list_shows_groups_chats_forks_and_the_header() {
         "Chat old",
         "Chat a1",
         "Chat a2",
-        "Chat f",
+        "Side work",
         "Chat b1",
         "Which one?",
         "Reading the files",
@@ -101,19 +101,17 @@ fn a_click_on_a_group_folds_it_and_on_a_chat_with_a_window_brings_it_forward() {
 }
 
 #[test]
-fn a_click_on_the_fold_arrow_folds_the_forks_and_a_stand_in_folds_by_any_click() {
+fn a_click_picks_a_stand_in_and_a_chat_with_forks_has_nothing_to_fold() {
     let mut deck = deck();
     let painted = deck.settle();
     let mut row = painted.at("Chat a1");
     row.x = 12.0 + 5.0;
     deck.click(row);
-    assert!(deck.state.saved.folded_chats.contains("a1"));
+    assert_eq!(deck.state.selected, Some(Pick::Chat("a1".into())));
     let painted = deck.settle();
-    assert!(!painted.has("Chat f"));
-    assert!(painted.has(&forks_label(1)), "{:?}", painted.texts);
+    assert!(painted.has("Side work"), "its line stays");
     deck.click(painted.at("Chat not found"));
-    let stand_in = deck.state.saved.folded_chats.contains("gone");
-    assert!(stand_in, "{:?}", deck.state.saved.folded_chats);
+    assert_eq!(deck.state.selected, Some(Pick::Chat("gone".into())));
 }
 
 #[test]
@@ -293,7 +291,7 @@ fn dragging_a_chat_to_another_place_moves_it_and_escape_stops_the_drag() {
 fn dragging_a_fork_moves_its_whole_family() {
     let mut deck = deck();
     let painted = deck.settle();
-    let from = painted.at("Chat f");
+    let from = painted.at("Side work");
     let to = pos2(from.x + 20.0, painted.at("Chat b1").y + 4.0);
     let before = deck.state.saved.clone();
     let press = |pressed, at| Event::PointerButton {

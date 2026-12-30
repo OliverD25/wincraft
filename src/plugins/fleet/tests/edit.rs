@@ -72,10 +72,6 @@ fn hide_fold_rename_and_colour_change_only_the_list() {
     assert!(saved.hidden.contains("a"));
     hide(&mut saved, "a", false);
     assert!(saved.hidden.is_empty());
-    fold_chat(&mut saved, "a");
-    assert!(saved.folded_chats.contains("a"));
-    fold_chat(&mut saved, "a");
-    assert!(saved.folded_chats.is_empty());
     let wc = group_id(&saved, "WinCraft");
     fold_group(&mut saved, &wc);
     assert!(saved.groups[1].folded);

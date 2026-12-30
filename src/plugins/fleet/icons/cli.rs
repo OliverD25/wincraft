@@ -85,6 +85,8 @@ pub fn words(kind: Kind, rest: &[String]) -> Result<(String, String), Usage> {
 pub struct Known {
     pub id: String,
     pub title: String,
+    /// Another chat started it, or it is a fork.
+    pub is_sub: bool,
 }
 
 /// What a change does.
@@ -133,6 +135,7 @@ pub fn plan(
                 None if saved.icons.contains_key(who) => Known {
                     id: who.to_string(),
                     title: who.to_string(),
+                    is_sub: false,
                 },
                 None => one(
                     known
@@ -225,6 +228,7 @@ pub(in crate::plugins::fleet) fn known_from_sessions() -> Vec<Known> {
         .into_iter()
         .map(|known| Known {
             id: known.record.id.to_string(),
+            is_sub: known.record.parent.is_some(),
             title: known.record.title,
         })
         .collect()
@@ -232,7 +236,10 @@ pub(in crate::plugins::fleet) fn known_from_sessions() -> Vec<Known> {
 
 /// Runs `work` on the list as Fleet has it, and writes it when
 /// `change` says so. None when the list cannot be written.
-fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> Option<R> {
+pub(in crate::plugins::fleet) fn with_saved<R>(
+    change: bool,
+    work: impl FnOnce(&mut Saved, &[Known]) -> R,
+) -> Option<R> {
     if let Some(state) = live() {
         let mut state = state.lock().ok()?;
         if state.written.is_some() {
@@ -242,6 +249,7 @@ fn with_saved<R>(change: bool, work: impl FnOnce(&mut Saved, &[Known]) -> R) -> 
                 .map(|chat| Known {
                     id: chat.id.to_string(),
                     title: chat.title.clone(),
+                    is_sub: chat.parent.is_some(),
                 })
                 .collect();
             let done = work(&mut state.saved, &known);

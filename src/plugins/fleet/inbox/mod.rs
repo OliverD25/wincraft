@@ -30,6 +30,7 @@ use super::model::{Chat, InboxRow, Line, Mark};
 use super::news::Tab;
 use super::servers::view::ServerLine;
 use super::servers::HostView;
+use super::subs;
 use super::window::{DeckUi, Pick};
 
 pub const TAB: &str = "Inbox";
@@ -190,8 +191,7 @@ pub(super) fn track(state: &mut DeckUi, servers: &[ServerLine], views: &[(String
         inbox.now = arrange(&inbox.replies, &given, listed);
         inbox.made = Some(made);
     }
-    let writes = state.in_front && (state.answer_typing || state.answer_focus.is_some());
-    let rests = state.news.tab == Tab::Inbox && (state.rows_rest || writes);
+    let rests = state.news.tab == Tab::Inbox && state.rows_rest;
     let acted = std::mem::take(&mut inbox.acted);
     let first = inbox.shown == Parts::default();
     inbox.late = inbox.shown != inbox.now && rests && !acted && !first;
@@ -245,7 +245,8 @@ fn made_of(state: &DeckUi, servers: &[ServerLine], views: &[(String, HostView)])
     let on_servers = on_servers
         .map(|chat| chat.id.to_string())
         .filter(|id| !state.saved.hidden.contains(id));
-    let stays = match &state.selected {
+    // Also while the keyboard is on the sub-sessions of the row.
+    let stays = match subs::came_from(state).or(state.selected.as_ref()) {
         Some(Pick::Chat(id)) if state.inbox.shown.replies.contains(id) => Some(id.clone()),
         _ => None,
     };
@@ -383,7 +384,8 @@ fn go(state: &mut DeckUi, at: At) {
     }
 }
 
-/// The name of the main chat of a sub-session: the last known one above it.
+/// The name of the main chat of a sub-session on a server: the last known one
+/// above it. For those of this PC the list knows it (`subs::main_name`).
 pub(super) fn main_of<'a>(chat: &Chat, known: impl Fn(&str) -> Option<&'a Chat>) -> Option<String> {
     /// Parents can make a loop.
     const DEEPEST: usize = 20;

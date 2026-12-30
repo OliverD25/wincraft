@@ -21,6 +21,7 @@ use super::super::servers::draw::draw_rows;
 use super::super::servers::view::ServerLine;
 use super::super::servers::{self, HostView};
 use super::super::sizes;
+use super::super::subs;
 use super::super::window::{empty_words, DeckUi, Pick};
 use super::super::Settings;
 use super::replies::{self, Shown};
@@ -325,8 +326,7 @@ impl Tab<'_> {
         let newest = replies.newest(id).filter(|_| part != Part::Asks);
         if let Some(line) = state.waits.row(id) {
             let mut line = super::super::waits::flat(line);
-            let known = |id: &str| state.waits.row(id).map(|line| &line.chat);
-            line.inbox = Some(Box::new(more(main_of(&line.chat, known))));
+            line.inbox = Some(Box::new(more(subs::main_name(state, &line.chat))));
             says(&mut line.chat, newest);
             return Some(Row::Pc(Line::Chat(Box::new(line))));
         }

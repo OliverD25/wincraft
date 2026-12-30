@@ -99,11 +99,11 @@ pub(super) const AREAS: [Area; 8] = [
                 Gap,
             ),
             row(
-                "chats.not-needed",
-                "Mark a sub-session as not needed, or take that back",
-                "The menu of a chat; the page Sessions",
+                "chats.sub",
+                "Show a sub-session in the list, hide it, or leave it to the rule",
+                "The eye and the menu of a sub-session; the page Sessions",
                 Both,
-                Gap,
+                Verb("chats.sub"),
             ),
             row(
                 "chats.rename",

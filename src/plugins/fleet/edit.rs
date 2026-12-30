@@ -53,12 +53,6 @@ pub fn hide(saved: &mut Saved, id: &str, on: bool) {
     }
 }
 
-pub fn fold_chat(saved: &mut Saved, id: &str) {
-    if !saved.folded_chats.remove(id) {
-        saved.folded_chats.insert(id.to_string());
-    }
-}
-
 pub fn fold_group(saved: &mut Saved, id: &str) {
     if id == super::favorites::GROUP_ID {
         saved.favorites_folded = !saved.favorites_folded;

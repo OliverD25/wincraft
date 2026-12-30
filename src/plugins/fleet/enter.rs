@@ -65,9 +65,11 @@ pub fn repeats(ui: &Ui) -> bool {
 
 /// Whether the right part shows this chat, or can be shown with it.
 pub fn has_part(ui: &Ui, state: &DeckUi, id: &str, mini: bool) -> bool {
-    if mini || !state.chats.iter().any(|chat| chat.id == id) {
-        return false;
-    }
+    !mini && state.chats.iter().any(|chat| chat.id == id) && has_room(ui, state)
+}
+
+/// Whether the right part shows, or can be shown.
+pub fn has_room(ui: &Ui, state: &DeckUi) -> bool {
     // A maximized window is not made wider.
     state.page.shown
         || !(maximize::is(state.window) || state.full.is_some())

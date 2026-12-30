@@ -286,7 +286,7 @@ fn the_inbox_gives_each_chat_once_with_the_count_of_the_tab() {
     assert_eq!(data["count"], json!(3));
     assert_eq!(crate::plugins::fleet::inbox::count(&deck.state), 3);
     let fork = &rows[1];
-    assert_eq!(fork["shown_name"], "Chat a1 \u{203a} Chat f");
+    assert_eq!(fork["shown_name"], "Chat a1 \u{203a} Side work");
     assert_eq!(
         (&fork["main_chat"], &fork["new_replies"], &fork["text"]),
         (&json!("Chat a1"), &json!(2), &json!("The page is ready."))

@@ -11,9 +11,6 @@ use std::sync::Arc;
 use super::news::collect::{key_of, Item, News};
 use super::news::Marks;
 
-/// Between the name of a main chat and its sub-session.
-pub const UNDER: &str = " \u{203a} ";
-
 /// The three parts of the tab.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Part {
@@ -46,14 +43,6 @@ impl Part {
     /// way than they are at first.
     pub fn is_folded(self, turned: &std::collections::BTreeSet<String>) -> bool {
         (self == Part::Older) != turned.contains(self.key())
-    }
-}
-
-/// "Garden shop › Cart page": a sub-session with its main chat before it.
-pub fn full_name(main: Option<&str>, own: &str) -> String {
-    match main {
-        Some(main) => format!("{main}{UNDER}{own}"),
-        None => own.to_string(),
     }
 }
 

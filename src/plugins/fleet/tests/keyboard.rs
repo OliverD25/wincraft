@@ -167,34 +167,6 @@ fn a_chat_that_starts_waiting_is_new_once() {
 #[test]
 fn a_waiting_chat_out_of_sight_is_picked_by_the_line_that_holds_it() {
     let mut chats = vec![
-        chat("rust", Some(r"E:\code\WinCraft"), 1),
-        fork("design", "rust", 20),
-        waiting("seen", Mark::AsksYou, 2),
-    ];
-    chats[1].mark = Mark::NeedsApproval;
-    chats[1].since = Some(NOW - 9 * MIN);
-    let view = View {
-        saved: folded_chat("rust"),
-        ..View::default()
-    };
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(
-        open_pick(&got, None),
-        Some(Pick::Chat("rust".into())),
-        "the folded chat holds the fork that waits longest"
-    );
-
-    let mut gone_waits = vec![fork("deck", "gone", 30), waiting("seen", Mark::AsksYou, 2)];
-    gone_waits[0].mark = Mark::AsksYou;
-    gone_waits[0].since = Some(NOW - 9 * MIN);
-    let view = View {
-        saved: folded_chat("gone"),
-        ..View::default()
-    };
-    let got = lines(&gone_waits, &Archived::new(), &view, NOW);
-    assert_eq!(open_pick(&got, None), Some(Pick::Chat("gone".into())));
-
-    let mut chats = vec![
         waiting("far", Mark::NeedsApproval, 9),
         waiting("near", Mark::AsksYou, 2),
     ];

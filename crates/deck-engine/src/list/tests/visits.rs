@@ -65,7 +65,7 @@ fn without_notes_the_word_of_the_app_counts_and_never_seen_ones_are_left_out() {
 }
 
 #[test]
-fn hidden_not_needed_gone_and_server_chats_are_left_out() {
+fn hidden_gone_and_server_chats_are_left_out() {
     let mut gone = seen("gone", 1);
     gone.away = Some(Away::Archived);
     let mut far = seen("far", 1);
@@ -78,12 +78,16 @@ fn hidden_not_needed_gone_and_server_chats_are_left_out() {
         parent: Some("a".into()),
         ..seen("sub", 2)
     };
+    let marked = Chat {
+        parent: Some("a".into()),
+        ..seen("marked", 1)
+    };
     let chats = [
         gone,
         far,
         seen("hidden", 1),
         under,
-        seen("marked", 1),
+        marked,
         sub,
         seen("a", 9),
     ];
@@ -93,7 +97,11 @@ fn hidden_not_needed_gone_and_server_chats_are_left_out() {
         ..Saved::default()
     };
     let (all, _) = order(&Visits::default(), &chats, &saved);
-    assert_eq!(all, ["sub", "a"], "a sub-session the user was in is there");
+    assert_eq!(
+        all,
+        ["marked", "sub", "a"],
+        "a sub-session the user was in is there, also one hidden from the list"
+    );
 }
 
 #[test]

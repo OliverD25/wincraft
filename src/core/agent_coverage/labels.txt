@@ -272,9 +272,10 @@ Remove the note
 Hide this chat
 Show this chat
 
-[chats.not-needed]
-Not needed
-Take back
+[chats.sub]
+Automatic
+Hide from the list
+Show in the list
 
 [chats.rename]
 Rename the chat…
@@ -474,6 +475,8 @@ Sessions
 Roadmap
 Cold
 {n} hidden chats
+{n} hidden from the list
+Sub-sessions of {chat}
 {n} forgotten sub-sessions
 1 forgotten sub-session
 {n} more, not in WinCraft Chats
@@ -536,8 +539,6 @@ Fold the group
 Unfold the group
 Fold all groups
 Unfold all groups
-Fold its forks
-Unfold its forks
 Copy the name
 Copy the folder path
 Close (Esc)
@@ -752,14 +753,6 @@ Last: {sentence}
 You stopped it
 The last request failed
 WinCraft cannot read this chat's state
-A fork needs approval
-A fork asks you
-A fork is done
-A fork works
-A fork runs jobs
-A fork is idle
-A fork was stopped
-A fork failed
 {name} · {status} · {time}
 needs approval
 asks you
@@ -778,7 +771,6 @@ Context size not known yet
 {n}% of the last 7 days
 {n}% of today
 No open window
-{n} forks
 {title} · archived
 Chat not found
 {n} quiet for {n} days
@@ -832,7 +824,6 @@ In WinCraft Chats
 Same project folder, no link to this chat
 {n} older
 {n} archived
-{n} marked "Not needed"
 Started by this chat
 Started by the main chat
 Started by another chat

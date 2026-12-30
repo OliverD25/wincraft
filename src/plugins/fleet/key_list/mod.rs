@@ -27,6 +27,7 @@ use super::overlay::{Act, Content};
 use super::page::{self, walk, Page};
 use super::projects;
 use super::rows::Look;
+use super::subs;
 use super::switcher;
 use super::window::DeckUi;
 use draw::Item;
@@ -172,6 +173,9 @@ fn here(state: &DeckUi) -> Vec<Place> {
             here.push(Place::OpenTabs);
         }
         return here;
+    }
+    if subs::has_keys(state) {
+        return vec![Place::Subs, Place::List];
     }
     match state.news.tab {
         Tab::Chats if state.find.open => here.extend([Place::Search, Place::List]),

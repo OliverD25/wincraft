@@ -19,6 +19,7 @@ pub mod outside;
 pub mod spaces;
 pub mod status;
 pub mod store;
+pub mod subs;
 mod tree;
 pub mod visits;
 

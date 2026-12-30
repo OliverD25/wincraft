@@ -14,18 +14,18 @@ pub const PAGE_TIP: &str = "Sessions (Ctrl+3)";
 pub const ADD: &str = "Add";
 pub const ADD_TO: &str = "Add to Fleet";
 pub const OPEN: &str = "Open";
-pub const NOT_NEEDED: &str = "Not needed";
-pub const TAKE_BACK: &str = "Take back";
 pub const QUIET: &str = "quiet for 3 days or more";
 pub const OUTSIDE: &str = "Not in Fleet";
 pub const INSIDE: &str = "In Fleet";
 pub const FOLDER: &str = "Same project folder, no link to this chat";
 pub const MAIN: &str = "Main chat";
 pub const ARCHIVED: &str = "Archived";
-pub const MARKED: &str = "Marked \"Not needed\"";
-pub const KEYS: &str = "Keys: \u{2191} \u{2193} pick a session \u{b7} A adds it to Fleet \u{b7} Enter opens it \u{b7} N marks it \"Not needed\"";
-pub const NOT_NEEDED_TIP: &str =
-    "Takes it off this page and out of the list's lines. Only Fleet remembers it: nothing is closed, archived or deleted.";
+pub const HIDDEN: &str = "Hidden from the list";
+pub const KEYS: &str = "Keys: \u{2191} \u{2193} pick a session \u{b7} A adds it to Fleet \u{b7} Enter opens it \u{b7} H hides it from the list";
+pub const HIDE_TIP: &str =
+    "It gets no line in the list. Your choice stays until you pick Automatic. Only Fleet remembers it: nothing is closed, archived or deleted.";
+pub const AUTOMATIC_TIP: &str =
+    "It is in the list while it works, asks you or has a reply you did not see.";
 pub const ADD_TIP: &str = "Puts it into the list, as Always keep does.";
 
 pub fn own(words: &str) -> String {
@@ -84,8 +84,8 @@ pub fn archived(chats: usize) -> String {
     format!("{chats} archived")
 }
 
-pub fn marked(chats: usize) -> String {
-    format!("{chats} marked \"Not needed\"")
+pub fn hidden(chats: usize) -> String {
+    format!("{chats} hidden from the list")
 }
 
 /// The chat's text without the "Last:" before it.

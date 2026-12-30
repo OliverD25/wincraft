@@ -94,16 +94,14 @@ pub(super) enum Pick {
     Add,
     /// A project of the Claude app or a thread of one (`projects`).
     Space(String),
-    /// The line of a chat's sub-sessions that are not in Fleet (`family`),
-    /// by the id of the chat.
+    /// The line of a chat's sub-sessions that are not in Fleet, in the list
+    /// at the right (`subs`), by the id of the chat.
     Outside(String),
     /// The line of the forgotten sub-sessions.
     Forgotten,
-    /// A sub-session under one of these lines. The same one can stand under
-    /// both.
+    /// A sub-session under that line.
     Sub {
         id: String,
-        forgotten: bool,
     },
 }
 
@@ -123,6 +121,10 @@ pub(super) struct Cache {
     pub(super) built: Option<Instant>,
     saved: Saved,
     view: (bool, bool, bool),
+    /// The sub-sessions whose line stays for now.
+    held: Arc<std::collections::BTreeSet<String>>,
+    /// Each main chat's sub-sessions.
+    pub(super) blocks: deck_engine::list::subs::Blocks,
     /// The times the rows are sorted by, and how often they changed.
     pub(super) times: Arc<super::order::Times>,
     pub(super) sorted: u64,
@@ -266,6 +268,8 @@ pub(super) struct DeckUi {
     pub(super) open_with: super::open_with::OpenWith,
     /// The keys of both rows of tabs, and the digits they show.
     pub(super) tab_keys: super::tab_keys::TabKeys,
+    /// The list of the picked chat's sub-sessions, at the right.
+    pub(super) subs: super::subs::SubsUi,
     /// The sub-sessions that are not in Fleet, and the page Sessions.
     pub(super) family: super::family::FamilyUi,
     /// The text sizes of the two parts.
@@ -594,7 +598,7 @@ impl PluginWindow for DeckWindow {
             super::icons::picker::show(ui.ctx(), &mut state, &tokens, settings.mini);
             commit(&mut state);
             super::chat_tabs::save_soon(ui.ctx(), &mut state);
-            shared.picked = picked_chat(&lines, &state);
+            shared.picked = picked_chat(&state);
             match clicked {
                 Some(Click::OnlyOpen) => {
                     shared.settings.only_open = !settings.only_open;

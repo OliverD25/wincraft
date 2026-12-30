@@ -21,7 +21,7 @@ fn family() -> Vec<Chat> {
 
 /// The family's lines with p's crab and Alpha's tools.
 fn with_icons(chats: &[Chat]) -> (Vec<Line>, Saved) {
-    let mut saved = grouped(chats);
+    let mut saved = all_subs(chats, grouped(chats));
     saved.icons.insert("p".into(), CRAB.into());
     for group in saved.groups.iter_mut().filter(|g| g.name == "Alpha") {
         group.icon = Some(TOOLS.into());
@@ -77,7 +77,11 @@ fn a_chat_shows_its_own_emoji_else_its_parents_else_its_groups_faded() {
 
 #[test]
 fn a_list_without_any_emoji_keeps_no_place_for_one() {
-    let got = lines(&family(), &Archived::new(), &View::default(), NOW);
+    let view = View {
+        saved: all_subs(&family(), Saved::default()),
+        ..View::default()
+    };
+    let got = lines(&family(), &Archived::new(), &view, NOW);
     for id in ["p", "f", "q", "r"] {
         assert_eq!(chat_line(&got, id).icon, Slot::Off, "{id}");
     }

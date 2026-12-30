@@ -1,4 +1,4 @@
-//! The lines of the list: groups, the fork tree, and folds.
+//! The lines of the list: groups, stand-ins, and folds.
 
 use super::*;
 use crate::chats::{Activity, Ask, ChatRecord, Doing, Wait};
@@ -38,62 +38,6 @@ fn the_users_groups_come_first_and_all_other_chats_after_them() {
 }
 
 #[test]
-fn forks_hang_under_their_chat_with_tree_lines() {
-    let chats = vec![
-        chat("rust", Some(r"E:\code\WinCraft"), 1),
-        fork("deck", "rust", 30),
-        fork("design", "rust", 20),
-        fork("coder", "design", 25),
-    ];
-    let got = lines(&chats, &Archived::new(), &View::default(), NOW);
-    assert_eq!(
-        shape(&got),
-        [
-            "G All chats 4",
-            "C rust 0",
-            "C design 1",
-            "C coder 2",
-            "C deck 1"
-        ]
-    );
-    let design = chat_line(&got, "design");
-    assert_eq!(design.fold, Fold::Open);
-    assert!(!design.last);
-    assert!(design.rails.is_empty());
-    let coder = chat_line(&got, "coder");
-    assert!(coder.last);
-    assert_eq!(coder.rails, vec![true], "design's line goes on to deck");
-    let deck = chat_line(&got, "deck");
-    assert!(deck.last);
-    assert_eq!(deck.fold, Fold::None);
-    assert_eq!(chat_line(&got, "rust").fold, Fold::Open);
-}
-
-#[test]
-fn a_folded_chat_shows_its_forks_most_urgent_status() {
-    let mut chats = vec![
-        Chat {
-            mark: Mark::Working,
-            ..chat("rust", Some(r"E:\code\WinCraft"), 1)
-        },
-        fork("design", "rust", 20),
-        fork("coder", "design", 25),
-    ];
-    chats[2].mark = Mark::AsksYou;
-    chats[2].since = Some(NOW - 7 * MIN);
-    let view = View {
-        saved: folded_chat("rust"),
-        ..View::default()
-    };
-    let got = lines(&chats, &Archived::new(), &view, NOW);
-    assert_eq!(shape(&got), ["G All chats 3", "C rust 0"]);
-    let rust = chat_line(&got, "rust");
-    assert_eq!(rust.fold, Fold::Folded(2));
-    assert_eq!(rust.chat.mark, Mark::AsksYou);
-    assert_eq!(rust.chat.since, Some(NOW - 7 * MIN));
-}
-
-#[test]
 fn a_folded_group_shows_its_count_and_most_urgent_status() {
     let mut chats = vec![
         chat("a", Some(r"E:\NewsHQ"), 1),
@@ -123,11 +67,15 @@ fn a_fork_of_an_archived_or_missing_chat_keeps_a_stand_in() {
         fork("lost", "never", 40),
     ];
     let archived = Archived::from([("gone".to_string(), "WinCraft Rust".to_string())]);
-    let got = lines(&chats, &archived, &View::default(), NOW);
+    let view = View {
+        saved: all_subs(&chats, Saved::default()),
+        ..View::default()
+    };
+    let got = lines(&chats, &archived, &view, NOW);
     assert_eq!(
         shape(&got),
         [
-            "G All chats 3",
+            "G All chats 2",
             "S WinCraft Rust \u{b7} archived",
             "C other 1",
             "C deck 1",
@@ -135,20 +83,6 @@ fn a_fork_of_an_archived_or_missing_chat_keeps_a_stand_in() {
             "C lost 1",
         ]
     );
-    assert!(chat_line(&got, "deck").last);
-    assert!(!chat_line(&got, "other").last);
-
-    let view = View {
-        saved: folded_chat("gone"),
-        ..View::default()
-    };
-    let mut urgent = chats.clone();
-    urgent[0].mark = Mark::Working;
-    let got = lines(&urgent, &archived, &view, NOW);
-    let stand_in = chat_line(&got, "gone");
-    assert!(stand_in.stand_in);
-    assert_eq!(stand_in.fold, Fold::Folded(2));
-    assert_eq!(stand_in.chat.mark, Mark::Working);
 }
 
 #[test]
@@ -159,10 +93,15 @@ fn a_chat_that_names_itself_or_a_loop_still_shows_once() {
     a.parent = Some("b".into());
     let mut b = chat("b", Some(r"E:\x"), 3);
     b.parent = Some("a".into());
-    let got = lines(&[own, a, b], &Archived::new(), &View::default(), NOW);
+    let chats = [own, a, b];
+    let view = View {
+        saved: all_subs(&chats, Saved::default()),
+        ..View::default()
+    };
+    let got = lines(&chats, &Archived::new(), &view, NOW);
     let ids: Vec<String> = shape(&got);
     assert_eq!(ids.iter().filter(|line| line.starts_with("C ")).count(), 3);
-    assert_eq!(ids[0], "G All chats 3");
+    assert_eq!(ids[0], "G All chats 2");
 }
 
 #[test]
@@ -181,24 +120,18 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
     let got = lines(&chats, &Archived::new(), &view, NOW);
     assert_eq!(
         shape(&got),
-        [
-            "G All chats 2",
-            "C rust 0",
-            "C design 1",
-            "> rust 1 1",
-            "+ 2"
-        ]
+        ["G All chats 1", "C rust 0", "+ 2"],
+        "the fork's window keeps it; the quiet fork has no line"
     );
-    assert!(chat_line(&got, "design").last);
-    assert_eq!(counts(&chats, true, &Default::default()), vec![]);
+    assert_eq!(counts(&chats, true, &Saved::default()), vec![]);
     chats[1].mark = Mark::Working;
     chats[3].mark = Mark::Working;
     assert_eq!(
-        counts(&chats, true, &Default::default()),
+        counts(&chats, true, &Saved::default()),
         vec![(Mark::Working, 1)]
     );
     assert_eq!(
-        counts(&chats, false, &Default::default()),
+        counts(&chats, false, &Saved::default()),
         vec![(Mark::Working, 2)]
     );
 }
@@ -226,40 +159,12 @@ fn the_header_counts_only_the_marks_it_shows_in_its_order() {
     chats[3].mark = Mark::Working;
     chats[4].mark = Mark::Failed;
     assert_eq!(
-        counts(&chats, false, &Default::default()),
+        counts(&chats, false, &Saved::default()),
         vec![
             (Mark::NeedsApproval, 1),
             (Mark::Working, 2),
             (Mark::DoneNotSeen, 1)
         ]
-    );
-}
-
-#[test]
-fn a_folded_chat_says_when_a_fork_is_the_most_urgent() {
-    let mut chats = vec![
-        chat("rust", Some(r"E:\code\WinCraft"), 1),
-        fork("design", "rust", 20),
-    ];
-    chats[0].text = Some("Last: Done.".into());
-    chats[1].mark = Mark::NeedsApproval;
-    chats[1].text = Some("Waits for your OK to run a command".into());
-    let view = View {
-        saved: folded_chat("rust"),
-        ..View::default()
-    };
-    let lines = lines(&chats, &Archived::new(), &view, NOW);
-    let rust = chat_line(&lines, "rust");
-    assert_eq!(rust.chat.mark, Mark::NeedsApproval);
-    assert_eq!(
-        rust.chat.text.as_deref(),
-        Some("A fork needs approval: Waits for your OK to run a command")
-    );
-    // Open, each keeps its own line.
-    let lines = crate::list::model::lines(&chats, &Archived::new(), &View::default(), NOW);
-    assert_eq!(
-        chat_line(&lines, "rust").chat.text.as_deref(),
-        Some("Last: Done.")
     );
 }
 

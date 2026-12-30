@@ -1,7 +1,6 @@
 == demo, all
-group Favorites | chats 4 | NeedsApproval | 3 min
+group Favorites | chats 3 | NeedsApproval | 3 min
   chat Add Stripe checkout to the cart | NeedsApproval | Waits for your OK to run a command | 3 min
-    chat Split the order model | Idle(Fresh) | Last: The order model is split in three files. | 25 min
   chat Choose the forecast storage | AsksYou | Which database should the weather-api use? | 1 min
   chat Fix the flaky forecast cache test | Working | Editing a file | 42 s
 group invoice-bot | chats 3 | Idle(Fresh) | 14 min
@@ -18,14 +17,12 @@ group All chats | chats 3 | Working | 2 min
 == demo, open windows
 group Favorites | chats 3 | NeedsApproval | 3 min
   chat Add Stripe checkout to the cart | NeedsApproval | Waits for your OK to run a command | 3 min
-outside 1 | open false
   chat Choose the forecast storage | AsksYou | Which database should the weather-api use? | 1 min
   chat Fix the flaky forecast cache test | Working | Editing a file | 42 s
 add 9 | open false
 == files, all
-group All chats | chats 12 | NeedsApproval | 3 min
+group All chats | chats 11 | NeedsApproval | 3 min
   chat Ask about the schema | AsksYou | Which database should it use? | 2 min
-    chat Ask again in a fork | Idle(Cooling) | Last: Done. | 1 h
   chat Deploy the site | NeedsApproval | Waits for your OK to run a command | 3 min
   chat Write the tests | Working | Editing a file | 4 min
   chat Check the server | WaitsOnServer | Waits on home2 · uptime | 5 min
@@ -34,13 +31,11 @@ group All chats | chats 12 | NeedsApproval | 3 min
   chat Try another layout | Stopped | You stopped it | 40 min
   chat Summarise the log | Failed | API Error: 529 Overloaded | 45 min
   chat The lost chat · archived | Unknown | - | –
-    chat Fork of a lost chat | Idle(Cooling) | - | 1 h
   chat Draft the post | Idle(Cooling) | Last: The draft is ready. | 4 h
   chat Old idea | Idle(Frozen) | - | 8 days
 == files, open windows
 group All chats | chats 3 | NeedsApproval | 3 min
   chat Ask about the schema | AsksYou | Which database should it use? | 2 min
-outside 1 | open false
   chat Deploy the site | NeedsApproval | Waits for your OK to run a command | 3 min
   chat Write the tests | Working | Editing a file | 4 min
 add 9 | open false

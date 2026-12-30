@@ -1,9 +1,11 @@
 //! The keyboard on the Inbox. Up and Down go over the parts, the rows and the
 //! replies under an unfolded row; Home and End to the first and the last. On
 //! a part Right unfolds, Left folds, Enter and Space do both. On a row Right
-//! shows its new replies and then every one, Left folds them away, Space does
-//! both, and Delete takes it out of the last part. On a reply Space or Right
-//! opens it in place, Left closes it and then goes to its row.
+//! shows its new replies, Left folds them away, Space does both, and Delete
+//! takes it out of the last part. Right on a row that shows them, or has none,
+//! goes to its sub-sessions at the right. On a reply Space or Right opens it in
+//! place, Right again shows every reply, Left closes it and then goes to its
+//! row.
 //!
 //! These keys are taken before the list's own (`fleet::keys`), which do the
 //! rest: Enter, Ctrl+Enter, the digits, K, N, T and the menu.
@@ -12,6 +14,7 @@ use egui::{Event, Key, Ui};
 
 use super::super::handled;
 use super::super::keys::step;
+use super::super::subs;
 use super::super::window::{DeckUi, Pick};
 use super::{At, Part};
 
@@ -141,6 +144,9 @@ fn on_row(state: &mut DeckUi, id: &str, key: Key, now: u64) -> bool {
     }
     match key {
         Key::Space => super::unfold(state, id, now),
+        // The list's own Right goes to the sub-sessions. With none there is
+        // more to show here.
+        Key::ArrowRight if is_open && subs::has_any(state, id) => return false,
         Key::ArrowRight if is_open => super::show_all(state, id),
         Key::ArrowRight => super::unfold(state, id, now),
         Key::ArrowLeft if is_open => super::unfold(state, id, now),
@@ -154,7 +160,7 @@ fn on_reply(state: &mut DeckUi, chat: String, reply: &str, key: Key, now: u64) -
     match key {
         Key::Space => state.news.toggle(reply, now),
         Key::ArrowRight if !is_open => state.news.toggle(reply, now),
-        Key::ArrowRight => {}
+        Key::ArrowRight => super::show_all(state, &chat),
         Key::ArrowLeft if is_open => state.news.open = None,
         Key::ArrowLeft => super::go(state, At::Chat(chat)),
         _ => return false,

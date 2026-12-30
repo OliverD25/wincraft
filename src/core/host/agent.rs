@@ -15,7 +15,9 @@ use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand, LayoutSnapshot, ShortcutChange};
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 pub(super) use crate::plugins::fleet::reads::Read as FleetRead;
+pub(super) use crate::plugins::fleet::subs_cli::Plan as SubPlan;
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
+pub(super) use deck_engine::list::subs::Choice as SubChoice;
 
 mod bookmarks;
 mod find;
@@ -31,6 +33,7 @@ mod pins;
 mod reads;
 mod record;
 mod settings;
+mod subs;
 mod tabs;
 pub(super) mod target;
 #[cfg(test)]
@@ -222,6 +225,18 @@ pub(super) trait Target {
     fn deck_icon(&self, _kind: IconKind, _id: &str) -> Option<String> {
         None
     }
+    /// What `wincraft chats sub` would change in Fleet's list.
+    fn sub_plan(&self, _who: &str, _wanted: &str) -> Result<SubPlan, (String, String)> {
+        Err(no_list())
+    }
+    /// Saves whether a sub-session has a line; false when the list could not
+    /// be written.
+    fn set_sub(&mut self, _id: &str, _wanted: SubChoice) -> bool {
+        false
+    }
+    fn sub_choice(&self, _id: &str) -> Option<SubChoice> {
+        None
+    }
 }
 
 fn no_list() -> (String, String) {
@@ -258,6 +273,11 @@ pub(super) enum Undo {
         kind: IconKind,
         id: String,
         from: Option<String>,
+    },
+    /// The choice for a sub-session's line.
+    Sub {
+        id: String,
+        from: SubChoice,
     },
     Tab {
         id: String,
@@ -311,7 +331,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 38] = [
+pub(super) const ACTIONS: [&str; 39] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -346,6 +366,7 @@ pub(super) const ACTIONS: [&str; 38] = [
     "servers.list",
     "news.list",
     "chats.icon",
+    "chats.sub",
     "groups.icon",
     "tabs.list",
     "tabs.open",
@@ -402,6 +423,7 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "chats.list" | "chats.show" | "inbox.list" | "waits.list" | "usage.show"
         | "servers.list" | "news.list" => reads::read(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
+        "chats.sub" => subs::sub(target, request),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),
         "tabs.open" | "tabs.close" => tabs::tabs_set(target, request, action == "tabs.open"),
@@ -652,6 +674,11 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
         Undo::Icon { kind, id, from } => {
             if !target.set_deck_icon(*kind, id, from.as_deref()) {
                 log::warn!("agent undo of the icon of {id}: the list could not be written");
+            }
+        }
+        Undo::Sub { id, from } => {
+            if !target.set_sub(id, *from) {
+                log::warn!("agent undo of the line of {id}: the list could not be written");
             }
         }
         Undo::Bookmark { now, was } => bookmarks::put_back(target, now.as_deref(), was.as_ref()),

@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use deck_engine::agent::session::{SessionStats, StepState};
 use deck_engine::list::arrange::hidden_chats;
 use deck_engine::list::listed::in_list;
+use deck_engine::list::subs::choice;
 use deck_engine::view::news::collect::project_of;
 use deck_engine::view::stats::bars::group_of;
 use deck_engine::view::waits::waits;
@@ -14,6 +15,7 @@ use serde_json::{json, Value};
 use super::super::icons::cli::{Known, Usage};
 use super::super::labels;
 use super::super::model::{Chat, Line, View};
+use super::super::subs;
 use super::super::tabs_door::called;
 use super::super::window::DeckUi;
 use super::{cut, fit, MOST_BYTES, WHOLE};
@@ -76,7 +78,11 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
         row["favorite"] = json!(state.favorites.list.iter().any(|own| own == key));
         row["kept"] = json!(state.saved.kept.contains_key(key));
         row["hidden"] = json!(hidden);
-        row["in_list"] = json!(!hidden && shown.contains(&id));
+        let main = subs::main_of(state, &id);
+        let line = main.is_none() || subs::has_line(state, chat);
+        row["in_list"] = json!(!hidden && line && shown.contains(&id));
+        row["sub_of"] = json!(main);
+        row["sub_choice"] = json!(main.map(|_| choice(&state.saved, key).word()));
         row["open_window"] = json!(chat.window.is_some());
         row["new_reply"] = json!(chat.news);
         row["forked_from"] = json!(chat.parent.as_ref().map(|id| id.to_string()));
@@ -124,6 +130,7 @@ pub(super) fn show(state: &DeckUi, who: &str, now: u64) -> Result<Value, Usage> 
     let known: Vec<Known> = all
         .iter()
         .map(|(_, chat)| Known {
+            is_sub: chat.parent.is_some(),
             id: chat.id.to_string(),
             title: chat.title.clone(),
         })

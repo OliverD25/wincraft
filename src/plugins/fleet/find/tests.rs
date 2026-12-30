@@ -88,7 +88,7 @@ fn ids(lines: &[Line]) -> Vec<String> {
 fn found(text: &str) -> Filtered {
     let chats = chats();
     let saved = saved_for(&chats);
-    filter(&all_lines(&chats, &saved), &needle(text), &saved, NOW)
+    filter(&all_lines(&chats, &saved), &needle(text), &saved)
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn a_chat_matches_by_name_note_and_project_and_a_group_by_its_name() {
     let shown = ids(&filtered.lines);
     assert_eq!(
         shown,
-        ["G verdict_ai_code 3", "C vp 0", "C vd 1", "C ls 0"],
+        ["G verdict_ai_code 2", "C vp 0", "C vd 1", "C ls 0"],
         "the whole group by its name"
     );
 }
@@ -136,7 +136,7 @@ fn hidden_chats_are_never_searched_and_counts_count_the_matches() {
     assert_eq!(filtered.matched, 5, "{shown:?}");
     assert_eq!(count_text(filtered.matched, filtered.total), "5 of 6");
     assert!(
-        shown.contains(&"G verdict_ai_code 3".to_string()),
+        shown.contains(&"G verdict_ai_code 2".to_string()),
         "{shown:?}"
     );
 }
@@ -146,7 +146,7 @@ fn empty_groups_go_folded_groups_keep_their_fold() {
     let chats = chats();
     let mut saved = saved_for(&chats);
     let lines = all_lines(&chats, &saved);
-    let shown = ids(&filter(&lines, "design", &saved, NOW).lines);
+    let shown = ids(&filter(&lines, "design", &saved).lines);
     assert!(
         !shown.iter().any(|l| l.starts_with("G newsroom")),
         "{shown:?}"
@@ -159,16 +159,16 @@ fn empty_groups_go_folded_groups_keep_their_fold() {
     for group in &mut saved.groups {
         group.folded = group.name == "verdict_ai_code";
     }
-    let filtered = filter(&lines, "verdictai", &saved, NOW);
-    assert_eq!(ids(&filtered.lines), ["G verdict_ai_code 2"]);
+    let filtered = filter(&lines, "verdictai", &saved);
+    assert_eq!(ids(&filtered.lines), ["G verdict_ai_code 1"]);
     let Line::Group(group) = &filtered.lines[0] else {
         panic!("a group line");
     };
     assert!(group.folded, "the folded group stays folded");
     let lone = all_lines(&chats, &Saved::default());
-    let filtered = filter(&lone, "law", &Saved::default(), NOW);
+    let filtered = filter(&lone, "law", &Saved::default());
     assert_eq!(ids(&filtered.lines), ["G All chats 1", "C ls 0"]);
-    let none = filter(&lone, "all chats", &Saved::default(), NOW);
+    let none = filter(&lone, "all chats", &Saved::default());
     assert!(none.lines.is_empty(), "the heading is no chat's group");
 }
 
@@ -176,7 +176,7 @@ fn empty_groups_go_folded_groups_keep_their_fold() {
 fn a_chat_found_by_its_project_shows_the_project_in_its_tag() {
     let chats = chats();
     let saved = saved_for(&chats);
-    let lines = filter(&all_lines(&chats, &saved), "data", &saved, NOW).lines;
+    let lines = filter(&all_lines(&chats, &saved), "data", &saved).lines;
     let line = lines
         .iter()
         .find_map(|line| match line {

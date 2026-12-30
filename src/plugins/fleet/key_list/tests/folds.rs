@@ -30,7 +30,8 @@ fn first_key(place: Place) -> &'static str {
 }
 
 /// The lines that fold, in the order the keys go over them.
-const LINES: [Place; 11] = [
+const LINES: [Place; 12] = [
+    Place::Subs,
     Place::Search,
     Place::Answer,
     Place::StatsPage,
@@ -121,6 +122,13 @@ fn from_every_place_it_all_fits_when_it_opens() {
     let mut task = scene("parts", ThemeChoice::Dark, Some([TALL.0, TALL.1]));
     walked(&mut task, "task");
     check(&mut task, Place::Task);
+    let mut subs = scene("parts", ThemeChoice::Dark, Some([TALL.0, TALL.1]));
+    let mut chats = subs.state.chats.iter();
+    let main = chats.find_map(|chat| chat.parent.clone());
+    subs.state.selected = main.map(|main| Pick::Chat(main.to_string()));
+    subs.settle();
+    subs.key(Key::ArrowRight);
+    check(&mut subs, Place::Subs);
     // The four others are never the place itself.
     assert_eq!(seen.len(), Place::ALL.len() - 4, "{seen:?}");
 }
@@ -137,7 +145,7 @@ fn the_keys_mark_a_line_and_fold_it() {
     }
     deck.key(Key::ArrowDown);
     assert!(
-        list(&deck).folds.is_marked(LINES[10]),
+        list(&deck).folds.is_marked(LINES[11]),
         "it stops at the end"
     );
     for _ in 0..4 {
@@ -282,7 +290,9 @@ fn an_unfolded_group_moves_only_what_is_below_it() {
         assert_eq!(was.left(), is.left());
         for ((title, old), (_, new)) in before.iter().zip(&after) {
             assert_eq!(old.left(), new.left(), "{title} keeps its column");
-            if old.left() != was.left() || old.top() < was.top() {
+            // An open group's title starts further left than a folded one's.
+            let beside = (old.left() - was.left()).abs() > 20.0;
+            if beside || old.top() < was.top() {
                 assert_eq!(old.top(), new.top(), "{title} by {place:?}");
             }
         }
