@@ -4,10 +4,11 @@
 //! back this way after a restart. Mini mode is never maximized.
 
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
+use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowLongPtrW, IsZoomed, SetWindowLongPtrW, SetWindowPlacement, ShowWindow, GWL_EXSTYLE,
-    GWL_STYLE, SHOW_WINDOW_CMD, SW_MAXIMIZE, SW_RESTORE, SW_SHOW, SW_SHOWMAXIMIZED,
-    WINDOWPLACEMENT, WS_EX_TOOLWINDOW, WS_MAXIMIZE,
+    GWL_STYLE, SHOW_WINDOW_CMD, SM_CXPADDEDBORDER, SM_CXSIZEFRAME, SW_MAXIMIZE, SW_RESTORE,
+    SW_SHOW, SW_SHOWMAXIMIZED, WINDOWPLACEMENT, WS_EX_TOOLWINDOW, WS_MAXIMIZE,
 };
 
 use crate::core::monitors::{self, Rect, Screen};
@@ -62,9 +63,36 @@ pub(super) fn forget(window: isize) {
     }
 }
 
-/// Maximized again in one step, with `own` as the size it gets back later.
-/// `ShowWindow` would need that size on screen first.
-pub(super) fn from_full(window: isize, own: Rect) {
+/// The other way round from `forget`: maximized again, with its size as it is.
+pub(super) fn remember(window: isize) {
+    let handle = window as HWND;
+    unsafe {
+        let style = GetWindowLongPtrW(handle, GWL_STYLE);
+        SetWindowLongPtrW(handle, GWL_STYLE, style | WS_MAXIMIZE as isize);
+    }
+}
+
+/// The size of the window maximized on the monitor it is on: the work area,
+/// with the frame beyond its edges as Windows places it.
+pub(super) fn size(window: isize) -> Option<Rect> {
+    let handle = window as HWND;
+    let screens = monitors::screens();
+    let at = monitors::screen_of(handle, &screens)?;
+    let frame = unsafe {
+        let dpi = GetDpiForWindow(handle);
+        GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi)
+    };
+    Some(grown(screens[at].work, frame))
+}
+
+fn grown([left, top, right, bottom]: Rect, by: i32) -> Rect {
+    [left - by, top - by, right + by, bottom + by]
+}
+
+/// Notes `own` as the size a maximized window gets back later. It must be
+/// maximized already (`remember`): Windows shows any other window in that
+/// size first.
+pub(super) fn keep_own(window: isize, own: Rect) {
     let handle = window as HWND;
     let [mut left, mut top, mut right, mut bottom] = own;
     let tool = unsafe { GetWindowLongPtrW(handle, GWL_EXSTYLE) } as u32 & WS_EX_TOOLWINDOW != 0;
@@ -181,6 +209,11 @@ mod tests {
         assert_eq!(show_how(true, big, None), SW_SHOW);
         assert_eq!(show_how(false, Some(BEFORE), None), SW_SHOW);
         assert_eq!(show_how(false, None, None), SW_SHOW);
+    }
+
+    #[test]
+    fn the_frame_is_beyond_the_work_area() {
+        assert_eq!(grown(LEFT, 8), [-8, -8, 1928, 1040]);
     }
 
     #[test]

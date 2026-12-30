@@ -112,30 +112,37 @@ pub(super) fn leave(state: &mut DeckUi) {
     if state.window == 0 {
         return;
     }
-    let back = here(full.back, state.window);
-    shell::mark(state.window, false);
-    quiet::own_full(0);
+    back_to(state.window, full);
     // The border and the round corners are set again (`reveal`).
     state.border = None;
-    let rect = place::rect_now(state.window, back);
-    if full.maximized {
-        if full.raised {
-            level::lower(state.window);
-        }
-        maximize::from_full(state.window, rect);
-        // The kept place never changed: it still says "maximized".
-    } else {
-        let level = if full.raised {
-            Some(HWND_NOTOPMOST)
-        } else {
-            None
-        };
-        put(state.window, rect, level, 0);
-        // Inside the work area, when the monitors changed meanwhile.
-        place::apply(state.window, back);
-    }
+    // Maximized, the kept place never changed: it still says so.
     keep_place(state);
     log::info!("Fleet: full screen ended");
+}
+
+/// Gives the window its size, place and level from before `full`.
+fn back_to(window: isize, full: Full) {
+    let back = here(full.back, window);
+    shell::mark(window, false);
+    quiet::own_full(0);
+    let rect = place::rect_now(window, back);
+    let level = if full.raised {
+        Some(HWND_NOTOPMOST)
+    } else {
+        None
+    };
+    if full.maximized {
+        // First the mark, then the size: the other way round the small size
+        // is on screen first, with the apps behind all round it.
+        maximize::remember(window);
+        let whole = maximize::size(window).unwrap_or(rect);
+        put(window, whole, level, SWP_FRAMECHANGED);
+        maximize::keep_own(window, rect);
+    } else {
+        put(window, rect, level, 0);
+        // Inside the work area, when the monitors changed meanwhile.
+        place::apply(window, back);
+    }
 }
 
 /// `back` moved to the monitor the window is on now, as a maximized window's
