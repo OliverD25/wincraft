@@ -1,9 +1,9 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-30. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2026-12-31. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 137
+Next number: 138
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -16,6 +16,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
+| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | deploy Fleet 0.26.0 and 0.27.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -67,6 +68,90 @@ wrong.
   after a Chrome restart, while WindowDeck showed no orange card. You
   chose that `Ctrl+M` clears the red, and that WinCraft never does it by
   itself. It was not yet tried on real Chrome windows.
+
+</details>
+
+<a id="t137"></a>
+### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 12 minutes)
+
+- **State:** Wait: deploy Fleet 0.26.0 and 0.27.0. Checked 2026-12-31: the code of both is on main, neither version is public.
+- **You do:** look at the new list and try its keys in your own Fleet.
+- **Next:** Part A, step 1, after the update
+- **Kind:** test · **Added:** 2026-12-31 (PC)
+
+An agent asks you before it updates Fleet, and says here when you can start.
+Only the Fleet app changes. WinCraft needs nothing.
+
+**Steps**
+
+**Part A. The list and the Enter keys** (Wait: Fleet 0.27.0)
+
+- [ ] 1. Press `Win+Alt+X`, then `Alt+1`.
+   You see: **Favorites** in your own order, then your own groups, then
+   **All chats** with the newest message on top. **Cold chats** and the
+   group **New** are gone.
+- [ ] 2. Pick a chat with the arrow keys and press `Enter`.
+   You see: the keyboard is in the right part. `Esc` goes back to the list.
+- [ ] 3. Press `Ctrl+Enter`.
+   You see: the chat opens. Come back to Fleet with `Win+Alt+X`.
+- [ ] 4. Pick a chat and press `Ctrl+Shift+Enter`.
+   You see: the main window of the Claude app shows this chat.
+
+**Part B. Sub-sessions** (Wait: Fleet 0.27.0)
+
+- [ ] 1. In Fleet, pick a chat with a small grey sign and a number after its
+   name.
+   You see: at the bottom right **Sub-sessions of** and the name of this chat,
+   with only its own sub-sessions.
+- [ ] 2. Press `→`, then `↓` or `↑`, then `←`.
+   You see: the keyboard goes to the sub-sessions, moves there, and comes back
+   to the chat.
+- [ ] 3. Press `→` again, then `H` two times.
+   You see: the eye of this sub-session changes each time, and its thin line
+   under the chat at the left goes or comes. The eye has the accent colour,
+   because it is your own choice now.
+- [ ] 4. Right-click the same sub-session and pick **Automatic**.
+   You see: the eye is grey again, and Fleet decides by itself.
+
+**Part C. Inbox and Projects** (Wait: Fleet 0.27.0)
+
+- [ ] 1. In Fleet, press `Alt+2`.
+   You see: the tab **Inbox** with **Asks you**, **New replies** and
+   **Handled and older replies**. A part with no chats does not show.
+- [ ] 2. Press `Alt+4`.
+   You see: the tab **Projects** with your Claude Projects, the newest message
+   on top.
+- [ ] 3. Pick a project with the arrow keys and press `Enter`.
+   You see: the keyboard is on the button **Open the project in the Claude
+   app**. Nothing opens yet.
+
+**Part D. A task page and the full screen** (Wait: Fleet 0.27.0)
+
+- [ ] 1. Open this task in Fleet and look at this name:
+   `clips/fleet-test-not-there.mp4`.
+   You see: the name is grey, with "(file not found)" after it. That is right,
+   because this file does not exist.
+- [ ] 2. Right-click on the words of this step, not on the name `docs/ui-map.md`.
+   You see: a menu with **Open** and **Open the containing folder**. Close it
+   with `Esc`.
+- [ ] 3. In Fleet, press `F11`, wait a second, and press `F11` again. Do it
+   three times.
+   You see: no windows from behind flash for a moment.
+
+**Report:** tell this chat "137 done", or which part and step looked wrong.
+
+**Done when:** Parts A to D work.
+
+<details><summary>Why and history</summary>
+
+- **Why:** on 2026-12-30 you asked for the new Enter keys and the menu on the
+  whole step, and reported the flash after `F11`. The same evening you approved
+  the drawing of the new list.
+- **New on purpose:** "Not needed" is now **Hide from the list**, so chats you
+  marked before count as hidden by you. The number on the tray icon counts new
+  replies too. A group of yours stays in the list while it is empty.
+- **History:** one task for both versions, because they come soon after each
+  other.
 
 </details>
 
