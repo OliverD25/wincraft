@@ -1,7 +1,7 @@
-"""Puts section 39 into Fleet.dc.html: options for the Inbox, the list by newest message, sub-sessions and Claude Projects.
+"""Puts section 39 into Fleet.dc.html: the Inbox, the list by newest message, sub-sessions at the right and the tab Projects.
 
-Options only, nothing is chosen yet. All chats are invented. Run from the repo
-root, after make_fleet_chattabs.py and before make_fleet_nav.py:
+Approved by the creator on 2026-12-30 (stage D15). All chats are invented. Run
+from the repo root, after make_fleet_chattabs.py and before make_fleet_nav.py:
 python -I -X utf8 design/claude-design/make_fleet_inbox.py
 Safe to run twice."""
 import re
@@ -66,149 +66,141 @@ def mark(kind):
 
 
 BOX = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4.5l5-2.5 5 2.5v5l-5 2.5-5-2.5zM2 4.5l5 2.5 5-2.5M7 7v5" fill="none" stroke="#bab6b6" stroke-width="1.2"/></svg>'
-TRAY = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9l2-6h8l2 6v4H2zM2 9h3.5l1 2h3l1-2H14" fill="none" stroke="#f3f2f2" stroke-width="1.3" stroke-linejoin="round"/></svg>'
 FOLD = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" fill="none" stroke="#bab6b6" stroke-width="1.4"/></svg>'
 STAR = '<span style="color:#e1ad66">★</span>'
+FORK = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 2v8M3 6h4a2 2 0 0 0 2-2V2" fill="none" stroke="#7d7979" stroke-width="1.3"/></svg>'
+EYE = '<path d="M1 7s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" fill="none" stroke="{c}" stroke-width="1.2"/><circle cx="7" cy="7" r="1.8" fill="{c}"/>'
+AUTO, SHOW, HIDE = "auto", "show", "hide"
 
-FAV = [
-    ("Garden shop", "work", "Running the tests", "4 min", [("Design", "done")]),
-    ("Law library", "idle", "Last: The search finds the old laws too, also by number.", "3 h", [("Tasks", "asks")]),
-    ("News desk", "idle", "Last: All ten sources are read every morning.", "6 h", []),
-]
-SHOPS = [
-    ("Seed store", "asks", "Which tax rate should the checkout use?", "12 min", []),
-    ("Tool rental", "idle", "Last: The calendar shows the free days.", "2 d", []),
-]
-ALL = [
-    ("Photo tagger", "work", "Editing a file", "1 min", [("Lab", "work"), ("Lab 2", "done")]),
+# name, state, text, time, sub-sessions (name, state, text, time, the user's choice)
+CHATS = [
+    ("Photo tagger: roadmap and stage 1", "work", "Editing a file", "1 min", [
+        ("Lab", "asks", "Which of the two models should I keep?", "4 min", AUTO),
+        ("Tasks&Design", "idle", "Last: The three icons are on the page.", "3 h", SHOW),
+        ("Old lab", "idle", "Last: The first model finds 7 of 10 faces.", "6 d", AUTO),
+        ("Night run", "work", "Running a command", "2 min", HIDE)]),
     ("Weather app", "asks", "Which database should keep the forecasts?", "8 min", []),
-    ("Travel diary", "done", "The map page is ready.", "25 min", []),
-    ("Recipe box", "idle", "Last: The recipes print on one page each.", "2 h", [("Shopping list", "idle")]),
-    ("Invoice reader", "idle", "Last: 38 of 40 invoices are read correctly.", "5 h", []),
-    ("Chess trainer", "idle", "Last: The hints show one move only.", "1 d", []),
-    ("Music player", "idle", "Last: The list keeps its order now.", "2 d", []),
-    ("Home server", "idle", "Last: The backup runs at night.", "4 d", []),
+    ("Garden shop master session", "idle", "Last: The new checkout is live and tested on a phone.", "2 h", [
+        ("Tasks&Design", "done", "Section 12 has the new cart page.", "25 min", AUTO)]),
+    ("Travel diary", "idle", "Last: The map page is ready.", "5 h", []),
+    ("Law library", "idle", "Last: The search finds the old laws too, also by number.", "1 d", [
+        ("city-first address search", "idle", "Last: The list starts with the city.", "1 d", AUTO),
+        ("Tasks", "idle", "Last: Two tasks are closed.", "2 d", AUTO)]),
+    ("Recipe box", "idle", "Last: The recipes print on one page each.", "2 d", []),
     ("Old blog move", "idle", "Last: All 212 posts are moved.", "9 d", []),
-    ("Budget sheet", "idle", "Last: The totals are right.", "12 d", []),
 ]
-PICK = "Photo tagger"
 
 
-def tag(name, kind):
-    look = {"asks": " xq", "done": " xd"}.get(kind, "")
-    return f'<span class="xtg{look}">{mark(kind)}{name}</span>'
+def num(n):
+    return f'<span style="flex:none;display:inline-block;width:20px;height:20px;border-radius:10px;background:#6cb2f2;color:#141312;font:700 13px/20px Segoe UI;text-align:center">{n}</span>'
 
 
-def row(chat, how, picked=True, inside=False):
-    name, kind, text, time, subs = chat
-    cls = "xr" + (" xpk" if picked and name == PICK else "") + (" xin" if inside else "")
-    tags = "".join(tag(*s) for s in subs)
-    if how == "C":
-        tags = '<span style="display:inline-flex;gap:3px">' + "".join(mark(k) for _, k in subs) + "</span>" if subs else ""
-    first = f'<span class="xnm">{name}</span>' + (f'<span class="xsp"></span>{tags}' if how in "AC" else "")
-    second = f'<span class="xtx">{text}</span>' + (tags if how == "B" else "")
-    return (f'<div class="{cls}">{mark(kind)}<div class="xbo"><div class="xl">{first}<span class="xtm">{time}</span></div>'
-            f'<div class="xl">{second}</div></div></div>')
+def key(k):
+    return f'<span style="display:inline-block;border:1px solid #e1ad66;border-bottom-width:3px;border-radius:5px;padding:0 8px;font:600 14px/20px Segoe UI;background:#2d2b2b;color:#f3f2f2">{k}</span>'
+
+
+def eye(choice, listed):
+    """In the list if bright, not in it if struck through; a dot: your own choice."""
+    color = "#e1ad66" if choice != AUTO else "#7d7979"
+    line = "" if listed else f'<path d="M2 12L12 2" stroke="{color}" stroke-width="1.3"/>'
+    return f'<svg width="14" height="14" viewBox="0 0 14 14" style="flex:none" aria-hidden="true">{EYE.format(c=color)}{line}</svg>'
+
+
+def listed(sub):
+    return sub[4] == SHOW or (sub[4] == AUTO and sub[1] != "idle")
 
 
 def group(words, count, line=False, star=False):
     return f'<div class="xgh{" xln" if line else ""}">{FOLD}{STAR if star else ""}<span>{words}</span><i>{count}</i></div>'
 
 
-def chats(how):
-    return (group("Favorites", 3, star=True) + "".join(row(c, how) for c in FAV)
-            + group("Shops", 2, True) + "".join(row(c, how) for c in SHOPS)
-            + group("All chats", len(ALL), True) + "".join(row(c, how) for c in ALL))
+def row(name, kind, text, time, sign="", picked=False, style=""):
+    return (f'<div class="xr{" xpk" if picked else ""}" style="{style}">{mark(kind)}<div class="xbo"><div class="xl"><span class="xnm">{name}</span>{sign}<span class="xtm">{time}</span></div>'
+            f'<div class="xl"><span class="xtx">{text}</span></div></div></div>')
 
 
-def today():
-    """The list as Fleet 0.25 shows it: sub-sessions on lines of their own, folder groups, cold chats."""
-    def fam(chat):
-        out = row((*chat[:4], []), "A")
-        for sub, kind in chat[4]:
-            words = {"asks": "May I close the three old tasks?", "done": "The new icons are on the page.", "work": "Running a command", "idle": "Last: Sorted by shop."}[kind]
-            out += row((f"{chat[0]} {sub}", kind, words, chat[3], []), "A", False, True)
-        return out
-    pick = {c[0]: c for c in ALL}
-    out = group("Favorites", 3, star=True) + "".join(map(fam, FAV)) + group("Shops", 2, True) + "".join(map(fam, SHOPS))
-    for folder, names in (("New", ("Recipe box", "Travel diary", "Photo tagger")), ("weather-app", ("Weather app",)), ("invoice-bot", ("Invoice reader",)), ("chess", ("Chess trainer",)), ("music", ("Music player",))):
-        out += group(folder, len(names), True) + "".join(fam(pick[n]) for n in names)
-    return out + '<div class="xgh xln" style="color:#8fb0d0;font-weight:400">' + FOLD + "Cold chats 3</div>"
+def thin(sub, sign=""):
+    return (f'<div class="xr" style="height:22px;padding-left:40px">{mark(sub[1])}<span class="xnm" style="max-width:60%">{sub[0]}</span>'
+            f'<span class="xtx">{sub[2]}</span>{sign}<span class="xtm">{sub[3]}</span></div>')
 
 
-def tabs(on="Chats", inbox=True, extra="", old=False):
-    items = [("Chats", ""), ("Waits for you", '<span class="xbd xhot">6</span>'), ("Tasks", '<span class="xbd">9</span>'), ("News", '<span class="xbd">3</span>'), ("Servers", ""), ("Stats", "")] if old else (
-        [("Chats", "")] + ([("Inbox", '<span class="xbd xhot">6</span>')] if inbox else []) + ([(extra, "")] if extra else []) + [("Tasks", '<span class="xbd">9</span>'), ("Servers", ""), ("Stats", "")])
+def chat(c, picked=False, sign="", notes=None):
+    count = f'<span style="display:inline-flex;align-items:center;gap:2px;color:#7d7979;font-size:12px">{FORK}{len(c[4])}</span>' if c[4] else ""
+    return row(*c[:4], count + sign, picked) + "".join(thin(s, (notes or {}).get(s[0], "")) for s in c[4] if listed(s))
+
+
+def tabs(on="Chats"):
+    items = [("Chats", ""), ("Inbox", '<span class="xbd xhot">4</span>'), ("Tasks", '<span class="xbd">9</span>'), ("Projects", ""), ("Servers", ""), ("Stats", "")]
     return '<div class="xtbs">' + "".join(f'<span{" class=xon" if n == on else ""}>{n}{b}</span>' for n, b in items) + "</div>"
 
 
-def top(right=""):
-    return ('<div class="xtop"><b>Fleet</b>' + f'<span class="xcnt">{mark("asks")}3</span><span class="xcnt">{mark("work")}3</span><span class="xcnt">{mark("done")}3</span><span class="xsp"></span>'
-            + right + '<span class="xwb">⚙</span><span class="xwb">–</span><span class="xwb">□</span><span class="xwb">×</span></div>')
+def left(pick, notes=False):
+    signs = {"Lab": num(1), "Tasks&Design": num(2)} if notes else {}
+    out = tabs() + group("Favorites", 2, star=True)
+    for at, c in enumerate(CHATS):
+        if at == 2:
+            out += group("All chats", len(CHATS) - 2, True)
+        out += chat(c, at == pick, num(3) if notes and at == 4 else "", signs if at == 0 else None)
+    return out
 
 
-def page(strip=False, height=0):
-    bar = ""
-    if strip:
-        bar = f'<div class="xst"><span class="xon">{mark("work")}Main chat</span><span>{mark("work")}Photo tagger Lab</span><span>{mark("done")}Photo tagger Lab 2</span></div>'
-    return (f'<div class="xrgt"><div class="xtbs"><span class="xon">{mark("work")}Photo tagger</span><span>{mark("asks")}Weather app</span></div>{bar}'
-            f'<div class="xpg"><h4>{mark("work")}Photo tagger</h4><div style="display:flex;gap:16px;margin:12px 0 16px;color:#bab6b6"><span style="color:#f3f2f2;border-bottom:2px solid #e1ad66;padding-bottom:4px">Stats</span><span>Tasks</span><span>Sessions</span></div>'
-            '<div style="color:#8fb0d0;font-weight:600">Working · 1 min</div><div style="font-size:16px;line-height:22px;margin-top:8px">Editing a file</div><span class="xbtn">Open the chat</span></div></div>')
+def right(at, stand=None, fold=False, notes=False, menu=False):
+    c = CHATS[at]
+    name, kind, text, time = c[:4] if stand is None else (c[0] + " › " + c[4][stand][0], *c[4][stand][1:4])
+    words, color = {"work": ("Working", "#8fb0d0"), "asks": ("Asks you", "#e88a4a"), "done": ("Done", "#8fbf7f"), "idle": ("Idle", "#bab6b6")}[kind]
+    short = c[0].split(":")[0]
+    arrow = f'<span style="display:inline-block;transform:rotate(-90deg);line-height:0">{FOLD}</span>' if fold else FOLD
+    subs = "" if fold else "".join(row(*s[:4], '<span class="xsp"></span>' + eye(s[4], listed(s)), n == stand, "padding:0 14px 0 16px") for n, s in enumerate(c[4]))
+    pop = ""
+    if menu:
+        line = lambda words, keys="", on=False: f'<div style="display:flex;gap:10px;height:26px;align-items:center;padding:0 12px{";background:#3d3224" if on else ""}"><span style="width:12px;color:#e1ad66">{"✓" if words == "Automatic" else ""}</span><span>{words}</span><span style="margin-left:auto;color:#7d7979">{keys}</span></div>'
+        pop = ('<div style="position:absolute;right:26px;bottom:26px;width:250px;background:#2d2b2b;border:1px solid #6b6868;border-radius:6px;padding:4px 0;box-shadow:0 8px 24px #000a">'
+               + line("Open the chat", "Ctrl+Enter") + '<div style="border-top:1px solid #444141;margin:4px 0"></div>' + line("Show in the list", "H", True) + line("Hide from the list", "H") + line("Automatic") + "</div>")
+    box = (f'<div style="flex:1"></div><div style="border-top:1px solid #6b6868;background:#211f1e;padding-bottom:{0 if fold else 6}px"><div class="xgh" style="padding:0 14px 0 12px">{arrow}<span>Sub-sessions of {short}</span>{num(4) if notes else ""}<i>{len(c[4])}</i></div>{subs}</div>') if c[4] else ""
+    return (f'<div class="xrgt" style="display:flex;flex-direction:column"><div class="xtbs"><span class="xon">{mark(kind)}{short if stand is None else c[4][stand][0]}</span></div>'
+            f'<div style="padding:12px 16px"><div style="font-size:16px;line-height:21px;font-weight:600">{name}</div><div style="display:flex;gap:16px;color:#bab6b6;margin-top:8px"><span style="color:#f3f2f2;border-bottom:2px solid #e1ad66;padding-bottom:4px">Stats</span><span>Tasks</span><span>Roadmap</span></div>'
+            f'<div style="color:{color};font-weight:600;margin-top:10px">{words} · {time}</div><div style="font-size:15px;line-height:20px;margin-top:2px">{text}</div></div>{box}{pop}</div>')
 
 
-def window(left, right, bar="", over=""):
-    return f'<div class="ibx">{top(bar)}<div class="xcols"><div class="xlft">{left}</div>{right}</div>{over}</div>'
+def window(a, b):
+    return f'<div class="ibx"><div class="xcols"><div class="xlft">{a}</div>{b}</div></div>'
 
 
-def narrow(body):
-    return f'<div class="ibx xn">{body}</div>'
+def step(words, body, picture):
+    return f'<div class="cap" style="font-size:15px;margin-top:22px"><b>{words}</b></div><p class="ibc">{body}</p>{picture}'
 
 
-def option(letter, words, good, bad, body, pick=False):
-    star = ' <span style="color:#e1ad66">(my pick)</span>' if pick else ""
-    return (f'<div style="margin-top:22px" data-o="{letter}"><div class="cap" style="font-size:15px"><b>{letter}. {words}</b>{star}</div>'
-            f'<p class="ibc"><span class="ibp">Good:</span> {good}<br><span class="ibm">Costs:</span> {bad}</p>{body}</div>')
+def inbox():
+    asks = [("Photo tagger: roadmap and stage 1 › Lab", "asks", "Which of the two models should I keep?", "4 min"), ("Weather app", "asks", "Which database should keep the forecasts?", "8 min")]
+    news = [("Garden shop master session › Tasks&Design", "done", "Section 12 has the new cart page.", "25 min"), ("Travel diary", "done", "The map page is ready.", "5 h")]
+    return (tabs("Inbox") + group("Asks you", 2) + "".join(row(*c, picked=n == 1) for n, c in enumerate(asks))
+            + f'<div class="xgh xln">{FOLD}<span>New replies</span><i style="color:#e1ad66">Mark all seen</i></div>' + "".join(row(*c) for c in news)
+            + f'<div class="xgh xln" style="color:#bab6b6;font-weight:400"><span style="display:inline-block;transform:rotate(-90deg);line-height:0">{FOLD}</span><span>Handled and older replies</span><i>14</i></div>')
 
 
-def inbox_rows():
-    asks = [("Weather app", "asks", "Which database should keep the forecasts?", "8 min", []), ("Seed store", "asks", "Which tax rate should the checkout use?", "12 min", []), ("Law library › Tasks", "asks", "May I close the three old tasks?", "40 min", [])]
-    news = [("Photo tagger › Lab 2", "done", "The second try finds 9 of 10 faces.", "6 min", []), ("Garden shop › Design", "done", "The new icons are on the page.", "18 min", []), ("Travel diary", "done", "The map page is ready.", "25 min", [])]
-    return (group("Asks you", 3) + "".join(row(c, "A", False) for c in asks)
-            + '<div class="xgh xln">' + FOLD + '<span>New replies</span><i style="color:#e1ad66">Mark all seen</i></div>' + "".join(row(c, "A", False) for c in news)
-            + '<div class="xgh xln" style="color:#bab6b6;font-weight:400">' + '<span style="display:inline-block;transform:rotate(-90deg);line-height:0">' + FOLD + "</span><span>Handled and older replies</span><i>14</i></div>")
+def projects():
+    beta = BOX + '<span class="xbt">beta</span>'
+    return ('<div class="ibx xn">' + tabs("Projects") + row("Kitchen plans", "asks", "as of 8 minutes ago", "14 min", beta)
+            + thin(("Tiles", "asks", "Needs your answer", "14 min")) + thin(("Lights", "work", "Working", "20 min"))
+            + row("Reading club", "idle", "as of 2 hours ago", "3 h", beta) + "</div>")
 
 
 def build():
-    sub = ("<h3 style='margin-top:26px'>39a. Where the sub-sessions go</h3>"
-           "<p class='ibc'>Each window is 810 px wide, as your upright one. A sub-session's name is cut to what differs from its main chat: \"Photo tagger Lab\" becomes \"Lab\". A click on it shows that sub-session at the right.</p>"
-           + '<div style="margin-top:14px"><div class="cap" style="font-size:15px"><b>Today, to compare</b>: sub-sessions on lines of their own, folder groups, Cold chats</div>' + window(tabs(old=True) + today(), page()) + "</div>"
-           + option("A", "Small tags at the end of the name's line", "no extra line. The grey text stays whole.", "a long chat name is cut earlier. Two tags fit, then \"+1\".", window(tabs() + chats("A"), page()))
-           + option("B", "Small tags at the end of the grey text's line", "no extra line. The chat's name keeps its whole line, and three tags fit.", "the grey text is cut earlier, only in rows with sub-sessions.", window(tabs() + chats("B"), page()), True)
-           + option("C", "A strip above the page at the right", "whole names, and room for many. The list is the calmest.", "names show only for the chat you picked. In the list you see only the marks.", window(tabs() + chats("C"), page(True))))
-    how = "B"
-    pop = f'<div class="xpop"><div class="xgh" style="height:34px;font-size:14px">Inbox<i>Ctrl+I</i></div>{inbox_rows()}</div>'
-    button = f'<span class="xcnt" style="background:#3d3224;border:1px solid #e1ad66;border-radius:5px;padding:2px 7px">{TRAY}<span class="xbd xhot">6</span></span>'
-    inbox = ("<h3 style='margin-top:40px'>39b. Where the Inbox button goes</h3>"
-             "<p class='ibc'>What is inside is the same in all three: first the chats that ask you, then the new replies, then what is handled. It takes the place of the tabs Waits for you and News.</p>"
-             + option("1", "A tab, right after Chats", "it stands where Waits for you stands now, with the same key Alt+2. You go down the Inbox at the left and read each chat at the right.", "while the Inbox is open, you do not see the chat list.", window(tabs("Inbox") + inbox_rows(), page()), True)
-             + option("2", "A button in the title row, as in Discord", "it opens over the window from every tab, and closes with Esc. One tab less in the row.", "it covers the page at the right while it is open, and it is one more button in the title row.", window(tabs(inbox=False) + chats(how), page(), button, pop))
-             + option("3", "A line on top of the chat list", "the count is always the first thing in the list, near the chats.", "it takes one line, and it is not there on the other tabs.",
-                      window(tabs(inbox=False) + f'<div class="xibr">{TRAY}<span>Inbox</span><span class="xtx" style="font-weight:400">3 ask you, 3 new replies</span><span class="xbd xhot">6</span></div>' + chats(how), page())))
-    plans = ("Kitchen plans", "asks", "as of 8 minutes ago", "14 min", [("Tiles", "asks"), ("Lights", "work")])
-    prow = row(plans, "B", False).replace("Kitchen plans</span>", f'Kitchen plans</span>{BOX}<span class="xbt">beta</span>')
-    second = row(("Reading club", "idle", "as of 2 hours ago", "3 h", []), "B", False).replace("Reading club</span>", f'Reading club</span>{BOX}<span class="xbt">beta</span>')
-    some = lambda a, b: "".join(row(c, "B", False) for c in ALL[a:b])
-    projects = ("<h3 style='margin-top:40px'>39c. Where the Claude Projects go</h3>"
-                "<p class='ibc'>Only the list is drawn here. The threads of a project look like sub-sessions, because they are the same idea.</p>"
-                + option("x", "As rows in All chats", "one list for everything. A project moves up with its newest message, and its threads are tags.", "projects are not together in one place. The box and \"beta\" tell them apart.", narrow(tabs() + group("All chats", 12) + some(0, 2) + prow + some(2, 4) + second + some(4, 6)), True)
-                + option("y", "A tab of their own", "projects are together, with room for each thread's text.", "one more tab, and one more place to look.",
-                         narrow(tabs("Projects", extra="Projects") + prow.replace('<span class="xtg xq">', '<span class="xtg xq" style="display:none">').replace('<span class="xtg">', '<span class="xtg" style="display:none">')
-                                + row(("Tiles", "asks", "Needs your answer", "14 min", []), "A", False, True) + row(("Lights", "work", "Working", "20 min", []), "A", False, True) + second))
-                + option("z", "A group above All chats", "together, and near your own groups. No new tab.", "it takes lines above your chats, also when nothing is new there.",
-                         narrow(tabs() + group("Shops", 2) + "".join(row(c, "B", False) for c in SHOPS) + group("Claude Projects", 2, True) + prow + second + group("All chats", 10, True) + some(0, 4))))
-    return ('<section data-part="inbox-1230">' + CSS + "<h2>39. Inbox, a list like a messenger, sub-sessions (options, 2026-12-30)</h2>"
-            "<p class='ibc'>Decided so far: Waits for you and News become one Inbox. Favorites stay on top in your own order, then the groups you named, then all other chats, newest message first. "
-            "A chat moves up when you write to it, when its reply is finished and when it asks you, also when that happens in one of its sub-sessions. Cold chats and the automatic folder groups go away.</p>" + sub + inbox + projects + "</section>")
+    subs = ("<h3 style='margin-top:26px'>39a. The list and the sub-sessions</h3>"
+            + step("You pick a chat with four sub-sessions",
+                   f'{num(1)} "Lab" asks you, so Fleet gives it a thin line. {num(2)} "Tasks&Design" is quiet, but you told Fleet to show it. {num(3)} Law library has two quiet ones: only the number.<br>{num(4)} All sub-sessions of the picked chat, never those of another chat. The eye says whether one stands in the left list; an eye in the accent colour is your own choice.',
+                   window(left(0, True), right(0, notes=True)))
+            + step("Show or hide one yourself", f'A click on the eye, or {key("H")} on the sub-session, shows or hides it. Your choice stays until you pick Automatic in the right-click menu. A hidden one that asks you still stands in the Inbox.',
+                   window(left(0), right(0, 2, menu=True)))
+            + step("With the keyboard", f'{key("→")} goes from a chat to its first sub-session at the right, {key("↓")} to the next, {key("←")} back to the chat. Enter, Ctrl+Enter, Ctrl+Shift+Enter, F8 and Ctrl+P work on sub-sessions as on chats.',
+                   window(left(-1), right(0, 1)))
+            + step("Folded to one line", "A click on the title folds the list, and it stays so. It takes at most 40% of the height and scrolls then. A chat with no sub-sessions has no such list.", window(left(4), right(4, fold=True))))
+    box = ("<h3 style='margin-top:40px'>39b. Inbox</h3>" + step("One tab for Waits for you and News, Alt+2", "First the chats that ask you, then the new replies, then what is handled. The chat you pick shows at the right.", window(inbox(), right(1))))
+    pro = ("<h3 style='margin-top:40px'>39c. Projects</h3>" + step("The Claude Projects (beta) have a tab, Alt+4", "It stands where News was, so Tasks keeps Alt+3. The tab shows only while the setting Claude Projects is on.", projects()))
+    rules = ("<h3 style='margin-top:40px'>39d. The order of the list</h3><ul class='ibc'><li>Favorites on top, in your own order.</li><li>Then the groups you made or renamed, newest message on top inside each.</li><li>Then All chats, newest message on top. No Cold chats, no group New, no automatic folder groups.</li>"
+             "<li>A chat moves up when you write to it, when its reply is finished and when it asks you, also when that happens in one of its sub-sessions. It does not move while it works.</li></ul>")
+    return ('<section data-part="inbox-1230">' + CSS + "<h2>39. Inbox, a list like a messenger, sub-sessions at the right (decided 2026-12-30)</h2>"
+            "<p class='ibc'>Chosen after a Q&amp;A with nine drawings. Each window is 810 px wide, like an upright one.</p>" + subs + box + pro + rules + "</section>")
 
 
 if __name__ == "__main__":

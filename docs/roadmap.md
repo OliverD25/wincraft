@@ -1,7 +1,7 @@
 # Roadmap: WinCraft
 
 Project: WinCraft
-Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app)
+Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app); D15: Inbox and one list (Deck app)
 Notion card: none
 Board: none
 Updated: 2026-12-30
@@ -96,6 +96,24 @@ Done when:
 - ✅ the switch brings WinCraft's list back with everything that was in it (met 2026-12-23: tools/two-apps-test.ps1, steps "list on" and "killed, list on", with the real programs; src/core/host/tests/list_off.rs)
 - after 14 days in which nothing removed Fleet from the creator's PC, the list is gone from WinCraft
 Links: plan [roadmap/stage-D11-one-chat-app.md](roadmap/stage-D11-one-chat-app.md)
+
+## Stage D15: Inbox and one list
+
+Status: current (added and planned 2026-12-30 on the creator's click, after a Q&A)
+Size: M
+Goal: Fleet's list reads like a messenger, and one Inbox holds all that needs the creator.
+Scope:
+- one tab Inbox in place of Waits for you and News
+- the newest message on top; Favorites and own groups above; no Cold chats
+- active sub-sessions as thin lines, all of the picked chat's own at the right
+- each sub-session can be shown or hidden by hand
+- Claude Projects in a tab of their own
+Done when:
+- the creator finds all questions and new replies in the Inbox, and opens a sub-session with the keyboard alone (test task)
+- a sub-session shown or hidden by hand stays so after a restart
+- the first start moves no chat out of the creator's own groups or Favorites
+- the limits of tools/fleet-limits.json hold with 200 chats
+Links: plan [roadmap/stage-D15-inbox-and-one-list.md](roadmap/stage-D15-inbox-and-one-list.md)
 
 ## Stage D7: Your own plugins
 
