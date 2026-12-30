@@ -10,7 +10,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [131](#t131) | Try the right-click on a file again (Part F, steps 12-16) | test | about 4 min |
 
 ## Waiting
 
@@ -20,79 +19,6 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
-
-<a id="t131"></a>
-### 131. Try the tabs for chats, update both apps, then try five small things (about 15 minutes)
-
-- **State:** Partly ready: steps 12-16. Checked 2026-12-30: Fleet finds the practice film again and offers KMPlayer for it.
-- **You do:** try the right-click on a file again, steps 12-16.
-- **Next:** Part F, step 12
-- **Kind:** test · **Added:** 2026-12-26 (PC)
-
-**Steps**
-
-**Part A. Tabs for chats, with the keyboard alone**
-
-- [x] 1. Press `Win+Alt+X`. Move to a chat with the arrow keys and press `T`. Do this for three chats.
-  **You see:** three tabs over the right part of Fleet, one for each chat.
-- [x] 2. Hold `Ctrl` and press `Tab` a few times. Then let go of `Ctrl`.
-  **You see:** the list "Open tabs, last used first". Letting go opens the marked chat.
-- [x] 3. Press `Ctrl+W`, then `Ctrl+Shift+T`.
-  **You see:** the tab closes, then it comes back.
-
-**Part B. The update**
-
-- [x] 4. The update ran on 2026-12-26 21:14: one notice, "Updated: WinCraft 0.39.0, Fleet 0.21.0" (the log).
-- [x] 5. Look at Fleet. It was updated on 2026-12-27 at 21:18.
-  **You see:** the tabs that you had open before this update are there.
-
-**Part C. Win+Alt+Z goes to the question**
-
-- [x] 6. Copy this line, send it in any chat of the Claude app, then click into another program at once: `Test: ask me 2 short questions in one AskUserQuestion call: color and size.`
-  **You see:** after some seconds Fleet's card, with the line "Win+Alt+Z: answer with the keyboard".
-- [x] 7. Press `Win+Alt+Z`. Pick an answer with a number key and press `Enter`. Do the same for the second question.
-  **You see:** Claude gets both answers, and you did not touch the mouse.
-- [x] 8. When no card shows, press `Win+Alt+Z` again.
-  **You see:** Fleet opens on **Waits for you**. If no chat waits, a message says "no chat needs you now".
-
-**Part D. The order of the tasks**
-
-- [x] 9. In Fleet click a WinCraft chat and press `Ctrl+2`. If one task is open, press `Esc` to see all tasks. Press `S` three times.
-  **You see:** the button at the right goes to **Oldest first**, then **Newest first**, then **As in the file**, and the tasks change their order.
-
-**Part E. The blue line of a window that stays on top**
-
-- [x] 10. In Fleet press `Ctrl+T`. Press it again to switch it off.
-  **You see:** a blue line round Fleet's window, then no blue line.
-- [x] 11. Click into any other window, for example Notepad. Press `Alt+Space`, type "always on top", pick **Window: Toggle Always on Top**, press `Enter`. Do the same again to switch it off.
-  **You see:** a blue line round that window. You can tell at a glance which window stays on top.
-
-**Part F. A right-click on a file**
-
-- [ ] 12. Press `F5` in Fleet first. Then right-click the name `target/practice-film.mp4` in this step and click **Open the containing folder**.
-  **You see:** File Explorer opens the folder, and the film is selected in it.
-- [ ] 13. Right-click `target/practice-film.mp4` in this step and pick KMPlayer under **Open with**.
-  **You see:** KMPlayer plays a short test picture with a tone, 8 seconds.
-- [ ] 14. Right-click `target/practice-film.mp4` in this step and click **Add an app to this list…**. Pick the program file of your film editor.
-  **You see:** the film opens in your editor.
-- [ ] 15. Right-click `target/practice-film.mp4` in this step once more. Then press `Esc`.
-  **You see:** your editor is the first app under **Open with**. A normal click on a film still opens your player.
-- [ ] 16. Right-click `target/practice-film.mp4` in this step and click **Choose another app…**. Pick any app and open the film once.
-  **You see:** Windows' own window with a list of apps, then the film in the app you picked. Your default player did not change.
-
-**Report:** "131 done", or the step that looked wrong and what you saw.
-
-**Done when:** all 16 steps look right.
-
-<details><summary>Background</summary>
-
-- **Why:** two points of roadmap stage D14 'Tabs for chats' need your own try: three or more tabs with the keyboard alone, and seeing at a glance which window is on top.
-- **After the test:** leave Fleet running for about a day. An agent records its memory. Hiding its window is fine.
-- **Changed 2026-12-26:** you chose to update once, when WinCraft 0.39.0 and Fleet 0.21.0 are both ready. Part F came with them.
-- **After the test:** an agent deletes the practice film.
-- **Steps 12 to 16 did not work at first** (2026-12-30): the practice film was gone, because the `target` folder was deleted. An agent made it again at 01:27. Press `F5` in Fleet once; the name then has a button **Open** and its right-click menu.
-
-</details>
 
 <a id="t100"></a>
 ### 100. Clear the red Chrome icons with Ctrl+M (about 5 minutes)
