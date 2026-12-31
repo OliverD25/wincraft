@@ -1,6 +1,7 @@
 //! The sub-sessions of a chat (design section 39): the thin lines in the
-//! list, the list at the right, the eye, the keys and the menu, on the
-//! invented chats of the page Sessions. Which chat has a line is tested in
+//! list, the rows under the title at the right, the eye, the keys and the
+//! menu, on the invented chats of the page Sessions. The three views are in
+//! `subs_views`. Which chat has a line is tested in
 //! `deck_engine::list::subs`.
 
 use egui::{pos2, vec2, Event, Key, Modifiers, Rect};
@@ -15,6 +16,7 @@ use crate::core::config::ThemeChoice;
 use crate::plugins::fleet::header::Click;
 use crate::plugins::fleet::icons::cli::Known;
 use crate::plugins::fleet::page::Page;
+use crate::plugins::fleet::subs::view::View;
 use crate::plugins::fleet::subs::{self, cli};
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::{demo, menu, rows, Settings};
@@ -62,8 +64,16 @@ pub(super) fn deck_of(size: [f32; 2], settings: Settings) -> Deck {
     deck
 }
 
+/// Two lines for each at the right: a row with its text and its eye.
+fn as_rows() -> Settings {
+    Settings {
+        subs_right: View::Two,
+        ..Settings::default()
+    }
+}
+
 pub(super) fn deck() -> Deck {
-    deck_of([1000.0, 1390.0], Settings::default())
+    deck_of([1000.0, 1390.0], as_rows())
 }
 
 fn thin(deck: &Deck) -> Vec<String> {
@@ -91,24 +101,20 @@ pub(super) fn on(painted: &Painted, words: &str, right: bool) -> Option<Rect> {
     found.map(|(_, at)| *at)
 }
 
-fn block_top(painted: &Painted) -> f32 {
-    on(painted, "Sub-sessions of", true)
-        .expect("the list")
-        .top()
+/// The text of this kind in the block under the title at the right.
+pub(super) fn in_block(deck: &Deck, painted: &Painted, words: &str) -> Option<Rect> {
+    let mut all = painted.rects.iter();
+    let found =
+        all.find(|(text, at)| text.contains(words) && subs::is_at(&deck.state, at.center()));
+    found.map(|(_, at)| *at)
 }
 
-/// The row of this name in the list at the right.
-fn row_at(painted: &Painted, words: &str) -> Rect {
-    let top = block_top(painted);
-    let mut all = painted.rects.iter();
-    let found = all.find(|(text, at)| text.contains(words) && at.left() > RIGHT && at.top() > top);
-    found
-        .unwrap_or_else(|| panic!("{words}: {:?}", painted.texts))
-        .1
+pub(super) fn row_at(deck: &Deck, painted: &Painted, words: &str) -> Rect {
+    in_block(deck, painted, words).unwrap_or_else(|| panic!("{words}: {:?}", painted.texts))
 }
 
 fn eye_of(deck: &Deck, painted: &Painted, words: &str) -> egui::Pos2 {
-    let name = row_at(painted, words);
+    let name = row_at(deck, painted, words);
     let right = deck.screen.size.x;
     let row = Rect::from_min_max(pos2(RIGHT, name.top() - 3.0), pos2(right, name.bottom()));
     rows::eye_rect(row, &deck.settings).center()
@@ -119,7 +125,7 @@ fn made_again(deck: &mut Deck) {
     deck.settle();
 }
 
-fn mark(deck: &mut Deck, id: &str, mark: Mark) {
+pub(super) fn mark(deck: &mut Deck, id: &str, mark: Mark) {
     let mut chats = deck.state.chats.iter_mut();
     let chat = chats.find(|chat| chat.id == id).expect("a chat");
     (chat.mark, chat.news) = (mark, false);
@@ -134,9 +140,9 @@ fn the_ones_that_work_ask_or_have_a_reply_have_a_thin_line() {
     let feed = lines
         .iter()
         .find(|line| matches!(line, Line::Chat(row) if row.chat.id == "feed"));
-    let two = deck.settings.two_lines();
-    assert!(two);
-    assert_eq!(rows::height(feed.expect("a line"), false, two), 22.0);
+    assert!(deck.settings.two_lines());
+    let feed = feed.expect("a line");
+    assert_eq!(rows::height(feed, false, &deck.settings), 22.0);
     let painted = deck.settle();
     let name = on(&painted, "Fix the feed import", false).expect("the name");
     let main = on(&painted, "Garden shop", false).expect("the main chat");
@@ -162,7 +168,7 @@ fn no_text_lies_on_another_at_any_width() {
             let settings = Settings {
                 list_width: 439,
                 one_line,
-                ..Settings::default()
+                ..as_rows()
             };
             let mut deck = deck_of(size, settings);
             deck.key(Key::ArrowRight);
@@ -205,82 +211,76 @@ fn a_line_stays_a_moment_and_while_it_is_picked_or_rows_rest() {
 }
 
 #[test]
-fn the_list_at_the_right_has_the_whole_family_and_no_other() {
+fn the_block_has_the_whole_family_and_no_other_and_no_room_for_none() {
     let mut deck = deck();
     let painted = deck.settle();
-    assert!(on(&painted, "Sub-sessions of Garden shop", true).is_some());
+    let heading = row_at(&deck, &painted, "Sub-sessions 6");
     for name in ["The design", "Fix the feed", "Price check", "Trial page"] {
-        row_at(&painted, name);
+        row_at(&deck, &painted, name);
     }
-    let top = block_top(&painted);
-    assert!(!painted
-        .rects
-        .iter()
-        .any(|(text, at)| at.top() > top && at.left() > RIGHT && text.contains("Old court")));
+    assert!(in_block(&deck, &painted, "Old court").is_none());
+    assert!(!painted.has("Sub-sessions of"));
     assert!(painted.clashes().is_empty(), "{:?}", painted.clashes());
+    let pages = |painted: &Painted| on(painted, "Stats", true).expect("the pages").top();
+    let with = pages(&painted);
     // The same one for a picked sub-session, with the names in the title.
     deck.state.selected = Some(Pick::Chat("price".into()));
     let painted = deck.settle();
-    assert_eq!(block_top(&painted), top);
+    assert_eq!(row_at(&deck, &painted, "Sub-sessions 6"), heading);
     assert!(on(&painted, "\u{203a} Price check", true).is_some());
     deck.state.selected = Some(Pick::Chat("codes".into()));
     let painted = deck.settle();
-    assert!(on(&painted, "Sub-sessions of Law library", true).is_some());
-    for alone in ["desk", "nobody"] {
-        deck.state.selected = Some(Pick::Chat(alone.into()));
-        assert!(!deck.settle().has("Sub-sessions of"), "{alone}");
-    }
+    row_at(&deck, &painted, "Sub-sessions 1");
+    deck.state.selected = Some(Pick::Chat("nobody".into()));
+    assert!(!deck.settle().has("Sub-sessions"));
+    deck.state.selected = Some(Pick::Chat("desk".into()));
+    let painted = deck.settle();
+    assert!(!painted.has("Sub-sessions"));
+    let without = pages(&painted);
+    assert!(with > without + 6.0 * rows::ROW_TWO, "{with} {without}");
 }
 
 #[test]
-fn it_stands_under_every_page_and_takes_no_more_than_its_part() {
-    let mut deck = deck_of([1000.0, 700.0], Settings::default());
+fn it_stands_over_every_page_and_takes_a_third_at_most() {
+    let size = [1000.0, 700.0];
+    let mut deck = deck_of(size, as_rows());
     let mut tops = Vec::new();
-    for page in [Page::Stats, Page::Tasks, Page::Sessions] {
+    for page in [Page::Stats, Page::Tasks, Page::Sessions, Page::Roadmap] {
         deck.state.page.page = page;
-        tops.push(block_top(&deck.settle()));
+        let painted = deck.settle();
+        let pages = on(&painted, "Stats", true).expect("the pages").top();
+        let heading = row_at(&deck, &painted, "Sub-sessions 6").top();
+        assert!(heading < pages, "{page:?}");
+        tops.push((heading, pages));
     }
     assert!(tops.iter().all(|top| *top == tops[0]), "{tops:?}");
-    let high = 700.0 - tops[0];
-    assert!((200.0..=700.0 * 0.4).contains(&high), "{high}");
+    let high = tops[0].1 - tops[0].0;
+    assert!((180.0..=700.0 / 3.0 + 10.0).contains(&high), "{high}");
     // The wheel over it moves its rows, not the page.
     let painted = deck.settle();
-    let first = row_at(&painted, "Fix the feed").top();
-    let at = pos2(700.0, 690.0);
+    let words = "Trial page";
+    assert!(in_block(&deck, &painted, words).is_none_or(|at| at.bottom() > tops[0].1 - 40.0));
+    let at = pos2(700.0, tops[0].0 + 60.0);
     deck.frame(vec![Event::PointerMoved(at)]);
-    deck.frame(vec![Event::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: vec2(0.0, -60.0),
-        phase: egui::TouchPhase::Move,
-        modifiers: Modifiers::NONE,
-    }]);
+    for _ in 0..4 {
+        deck.frame(vec![Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -90.0),
+            phase: egui::TouchPhase::Move,
+            modifiers: Modifiers::NONE,
+        }]);
+    }
     for _ in 0..10 {
         deck.settle();
     }
     let painted = deck.settle();
-    let now = painted.rects.iter().find(|(text, at)| {
-        text.contains("Fix the feed") && at.left() > RIGHT && at.top() != tops[0]
-    });
-    assert!(now.is_none_or(|(_, at)| at.top() < first), "{now:?}");
-}
-
-#[test]
-fn a_click_on_the_title_folds_it_and_the_page_stays_where_it_is() {
-    let mut deck = deck_of([1000.0, 900.0], Settings::default());
-    deck.key_with(Key::Num3, Modifiers::COMMAND);
-    let painted = deck.settle();
-    let words = "Not in WinCraft Chats";
-    let before = on(&painted, "In WinCraft Chats", true).or(on(&painted, words, true));
-    let title = on(&painted, "Sub-sessions of", true).expect("the title");
-    deck.click(title.center());
-    assert!(deck.state.saved.subs_folded);
-    let painted = deck.settle();
-    assert!(block_top(&painted) > title.top() + 100.0);
-    let after = on(&painted, "In WinCraft Chats", true).or(on(&painted, words, true));
-    assert_eq!(before, after, "the page did not move");
-    deck.state.selected = Some(Pick::Chat("law".into()));
-    deck.settle();
-    assert!(deck.state.saved.subs_folded, "for every chat");
+    let first = in_block(&deck, &painted, "The design");
+    let last = in_block(&deck, &painted, words);
+    assert!(first.is_none() || last.is_some(), "{first:?} {last:?}");
+    assert_eq!(
+        on(&painted, "Stats", true).map(|at| at.top()),
+        Some(tops[0].1)
+    );
 }
 
 #[test]
@@ -300,7 +300,7 @@ fn the_eye_shows_and_hides_and_the_menu_gives_the_choice_back() {
         "though it works"
     );
 
-    let row = row_at(&painted, "Fix the feed").center();
+    let row = row_at(&deck, &painted, "Fix the feed").center();
     let shown = deck.right_click(row);
     for words in [
         "Show in the list",
@@ -370,9 +370,8 @@ fn from_a_thin_line_right_goes_to_the_same_one_and_left_to_its_chat() {
 }
 
 #[test]
-fn right_unfolds_the_list_and_brings_a_hidden_right_part() {
+fn right_brings_a_hidden_right_part() {
     let mut deck = deck();
-    deck.state.saved.subs_folded = true;
     deck.settings.right_part = false;
     deck.settle();
     deck.key(Key::ArrowRight);
@@ -380,7 +379,7 @@ fn right_unfolds_the_list_and_brings_a_hidden_right_part() {
     assert_eq!(picked(&deck), "shop", "nothing moves before it shows");
     deck.settings.right_part = true;
     deck.settle();
-    assert!(subs::has_keys(&deck.state) && !deck.state.saved.subs_folded);
+    assert!(subs::has_keys(&deck.state));
     assert_ne!(picked(&deck), "shop");
 }
 
@@ -479,7 +478,7 @@ fn a_click_on_a_row_gives_it_the_keyboard() {
     let mut deck = deck();
     deck.state.page.page = Page::Tasks;
     let painted = deck.settle();
-    deck.click(row_at(&painted, "Trial page").center());
+    deck.click(row_at(&deck, &painted, "Trial page").center());
     assert_eq!(picked(&deck), "trial");
     assert!(subs::has_keys(&deck.state) && !deck.state.page.focused);
     let left = deck.settle().at("News desk");
@@ -506,24 +505,24 @@ fn one_that_asks_is_counted_and_reached_though_it_is_hidden() {
 fn those_not_in_fleet_come_last_under_a_line_that_opens() {
     let settings = Settings {
         only_open: true,
-        ..Settings::default()
+        ..as_rows()
     };
     let mut deck = deck_of([1000.0, 1390.0], settings);
     let painted = deck.settle();
     let more = "2 more, not in WinCraft Chats";
-    let line = row_at(&painted, more);
+    let line = row_at(&deck, &painted, more);
     let hidden = |painted: &Painted| !painted.has("Trial page");
     assert!(hidden(&painted));
     deck.click(line.center());
     let painted = deck.settle();
-    assert!(row_at(&painted, "Trial page").top() > row_at(&painted, more).top());
+    assert!(row_at(&deck, &painted, "Trial page").top() > row_at(&deck, &painted, more).top());
     deck.key(Key::ArrowLeft);
     assert_eq!(picked(&deck), "shop", "from that line too");
     deck.key(Key::ArrowRight);
     deck.key(Key::End);
     deck.key(Key::H);
     let painted = deck.settle();
-    row_at(&painted, "1 more, not in WinCraft Chats");
+    row_at(&deck, &painted, "1 more, not in WinCraft Chats");
     assert_eq!(thin(&deck).len(), 4);
 }
 
@@ -616,12 +615,12 @@ fn a_note_opens_at_the_right_also_when_the_menu_lies_over_the_list() {
     let settings = Settings {
         list_width: 439,
         page_text: 160,
-        ..Settings::default()
+        ..as_rows()
     };
     let mut deck = deck_of([810.0, 1390.0], settings);
     deck.state.sizes.agree(&deck.settings);
     let painted = deck.settle();
-    let row = row_at(&painted, "Price check");
+    let row = row_at(&deck, &painted, "Price check");
     deck.right_click(row.center());
     let item = deck.settle().at(menu::ADD_NOTE);
     assert!(item.x < 430.0, "over the list: {item:?}");
@@ -659,51 +658,4 @@ fn a_question_and_a_step_show_at_all_three_places_and_a_thin_line_never_says_las
             |(text, at): &&(String, Rect)| text.contains("Last: It asked") && at.left() < RIGHT;
         assert_eq!(painted.rects.iter().find(last), None, "{kind:?}");
     }
-}
-
-/// The list and the sub-sessions at the right, to look at next to section 39
-/// of the design: `cargo test sub_session_pictures -- --ignored`, in
-/// `target/shots/subs`.
-#[test]
-#[ignore]
-fn sub_session_pictures() {
-    use super::canvas::Canvas;
-    let size = [810.0, 1390.0];
-    let settings = |one_line| Settings {
-        list_width: 439,
-        one_line,
-        ..Settings::default()
-    };
-    let paint = |name: &str, mode, size: [f32; 2], one_line, keys: &[Key]| {
-        crate::core::app::tests::as_app(&crate::FLEET, || {
-            let mut deck = deck_of(size, settings(one_line));
-            deck.screen = Screen::sized(mode, size.into());
-            deck.screen.canvas = Some(Canvas::new(1.5));
-            choose_two(&mut deck);
-            deck.settle();
-            for key in keys {
-                deck.key(*key);
-            }
-            let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/shots/subs");
-            super::pictures::paint(&folder.join(name), 1.5, deck);
-        });
-    };
-    let choose = [Key::ArrowRight, Key::ArrowDown, Key::ArrowDown];
-    paint("list-dark.png", ThemeChoice::Dark, size, false, &[]);
-    paint("list-light.png", ThemeChoice::Light, size, false, &[]);
-    paint("one-line-dark.png", ThemeChoice::Dark, size, true, &[]);
-    paint("picked-dark.png", ThemeChoice::Dark, size, false, &choose);
-    paint(
-        "wide-light.png",
-        ThemeChoice::Light,
-        [1463.0, 900.0],
-        false,
-        &choose,
-    );
-}
-
-/// One shown and one hidden by the user.
-fn choose_two(deck: &mut Deck) {
-    deck_engine::list::subs::choose(&mut deck.state.saved, "price", Choice::Show);
-    deck_engine::list::subs::choose(&mut deck.state.saved, "design", Choice::Hide);
 }

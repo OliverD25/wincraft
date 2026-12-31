@@ -137,7 +137,7 @@ pub fn draw_rows(
         rects.push(rect);
         if let ServerLine::Chat { chat, .. } = line {
             let pick = Pick::Chat(chat.id.to_string());
-            hold::picked(ui, rect, &pick, two, state);
+            hold::picked(ui, rect, &pick, look.settings.shape(), state);
         }
         if !ui.is_rect_visible(rect) {
             continue;

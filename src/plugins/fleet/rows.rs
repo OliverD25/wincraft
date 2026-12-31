@@ -2,8 +2,8 @@
 //! line of a sub-session, or the line of hidden chats. Sizes are the design
 //! page's: a 22 px row (34 px with a line of text under the name, 22 px more
 //! with a note), a 24 px group header (`sections`), a 24 px hidden line. A
-//! sub-session's line is always 22 px and starts 26 px further in. The line
-//! above a group is in `sections`.
+//! sub-session's line starts 26 px further in and has a height of its own
+//! setting (`subs::view`). The line above a group is in `sections`.
 
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{pos2, vec2, Color32, Galley, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2};
@@ -30,6 +30,7 @@ use super::sections::{END_LINE, GROUP_GAP, GROUP_NAME, HEADER};
 use super::stats::{bar, RowShares};
 use super::store::Colour;
 use super::subs::eye;
+use super::subs::view::{self, View};
 use super::token_mark;
 use super::{MarkStyle, Settings};
 
@@ -43,7 +44,7 @@ pub const NOTE: f32 = 22.0;
 /// The space above a fold line.
 pub const FOLD_GAP: f32 = 4.0;
 const PAD_LEFT: f32 = 12.0;
-const PAD_RIGHT: f32 = 10.0;
+pub(super) const PAD_RIGHT: f32 = 10.0;
 const GROUP_PAD: f32 = 10.0;
 /// How much further in the line of a sub-session starts.
 const SUB: f32 = 26.0;
@@ -95,13 +96,14 @@ pub struct Look<'a> {
     pub agents: &'a Names,
 }
 
-/// The height a line takes, its gap above included. `two` is the setting
-/// for the line of text; every chat row then has it, so rows line up. Only
-/// the thin line of a sub-session has never two.
-pub fn height(line: &Line, first: bool, two: bool) -> f32 {
+/// The height a line takes, its gap above included. With the line of text
+/// every chat row has it, so rows line up; sub-sessions have a view of their
+/// own. Buttons are placed by `list::place` and `subs::lay`.
+pub fn height(line: &Line, first: bool, settings: &Settings) -> f32 {
+    let two = settings.two_lines();
     match line {
         Line::Chat(c) => {
-            let base = if two && c.depth == 0 { ROW_TWO } else { ROW };
+            let base = if has_two(c, settings) { ROW_TWO } else { ROW };
             base + if c.note.is_some() { NOTE } else { 0.0 }
         }
         Line::Space(SpaceLine::Space(_)) if two => ROW_TWO,
@@ -126,13 +128,18 @@ pub fn body(line: &Line, rect: Rect) -> Rect {
 
 /// The row has the line of text under the name.
 fn has_two(line: &ChatLine, settings: &Settings) -> bool {
-    line.depth == 0 && settings.two_lines()
+    match view::of(line, settings) {
+        Some(view) => settings.text && view == View::Two,
+        None => settings.two_lines(),
+    }
 }
 
-/// The text stands beside the name: with one line for each chat, and always
-/// on the thin line of a sub-session.
+/// The text stands beside the name.
 fn has_beside(line: &ChatLine, settings: &Settings) -> bool {
-    settings.text_beside() || (line.depth > 0 && settings.text)
+    match view::of(line, settings) {
+        Some(view) => settings.text && view == View::One,
+        None => settings.text_beside(),
+    }
 }
 
 /// The eye of a sub-session's row at the right, as large as a click on it.
@@ -181,15 +188,15 @@ fn line_two(
 }
 
 /// The text after the name, where a row has one line. The round mark says
-/// "Idle" already, and "Last:" takes room a short line needs; a thin line
-/// never has it.
+/// "Idle" already, and "Last:" takes room a short line needs; the line of a
+/// sub-session never has it.
 fn beside_name(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<LayoutJob> {
     if !has_beside(line, settings) {
         return None;
     }
     let idle = matches!(line.chat.mark, Mark::Idle(_));
     let mut words = line.chat.text.as_deref();
-    if line.depth > 0 || (idle && settings.text_beside()) {
+    if line.is_sub() || idle {
         words = words.map(|words| words.strip_prefix(LAST).unwrap_or(words));
     }
     if idle {

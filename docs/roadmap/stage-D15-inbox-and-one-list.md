@@ -73,6 +73,16 @@ Lines marked "(default)" were chosen while planning, not by the creator.
   `Ctrl+P` and the right-click menu work as on a chat.
 - Mini mode shows the marks of the listed ones only (default).
 
+**Changed 2026-12-31 by the creator:** the list at the bottom of the right part
+is gone, with its title that folds. All sub-sessions stand between the title of
+the chat and the names of the pages, on every page; a chat with none takes no
+space, and they take at most a third of the height (default). There are three
+views: two lines each, one line each, and small buttons with only the mark and
+the short name. The list and the right part each keep their own view: at first
+one line in the list and buttons at the right. Three small icons at the right
+and `Ctrl+Shift+L` switch it. As buttons they have no eye, and at the right they
+keep the order they were made in (both default).
+
 ## Part 3: the tab Inbox
 
 - `Alt+2`, in the place of **Waits for you**. The tabs: Chats, Inbox, Tasks,

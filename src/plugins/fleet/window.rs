@@ -124,6 +124,8 @@ pub(super) struct Cache {
     view: (bool, bool, bool),
     /// The sub-sessions whose line stays for now.
     held: Arc<std::collections::BTreeSet<String>>,
+    /// The sub-sessions stand in the order they were made in.
+    steady: bool,
     /// The group whose name is typed.
     named: Option<String>,
     /// Each main chat's sub-sessions.
@@ -588,6 +590,11 @@ impl PluginWindow for DeckWindow {
             }
             if !copy_asks && keys::one_line_asked(ui, &state, &settings, menu_was_open) {
                 clicked = Some(Click::OneLine);
+            }
+            let view = super::subs::view::asked(ui, &mut state, &settings, menu_was_open);
+            if let Some(view) = view.filter(|_| !copy_asks) {
+                super::subs::view::set(&mut shared.settings, view, &to_host);
+                ui.ctx().request_repaint();
             }
             if update.is_some() && keys::update_asked(ui, &state, menu_was_open) {
                 clicked = Some(Click::Update);

@@ -1,5 +1,6 @@
-//! The keyboard while the list of sub-sessions has it. Left or Esc goes back
-//! to the chat in the list, and a digit goes to the chat with that Quick
+//! The keyboard while the sub-sessions at the right have it. Left or Esc goes
+//! back to the chat in the list; with small buttons Left and Right go to the
+//! button beside first. A digit goes to the chat with that Quick
 //! access number there. Everything else is what the list of chats does with
 //! a key (`keys`): Up, Down, Home and End, the Enter keys, N, K, T, H, F2,
 //! Ctrl+C and the menu key.
@@ -14,6 +15,7 @@ use super::super::model::Line;
 use super::super::page;
 use super::super::select::NUMBER_KEYS;
 use super::super::window::DeckUi;
+use super::buttons;
 
 /// The keys of one frame; `lines` are those of the list of chats.
 pub fn keys(
@@ -37,7 +39,11 @@ pub fn keys(
             };
         }
         let plain = |key: Key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
-        if plain(Key::Escape) || plain(Key::ArrowLeft) {
+        let (left, right) = (plain(Key::ArrowLeft), plain(Key::ArrowRight));
+        if (left || right) && step_aside(state, right) {
+            return Asked::default();
+        }
+        if plain(Key::Escape) || left {
             super::leave(ui, state);
             return Asked::default();
         }
@@ -53,4 +59,19 @@ pub fn keys(
         }
     }
     keys::keys(ui, &family.rows, state, to_host, menu_was_open, false)
+}
+
+/// Left or Right between the buttons. False where there is none to go to:
+/// Right then opens the line of those not in Fleet, as in the other views.
+fn step_aside(state: &mut DeckUi, right: bool) -> bool {
+    let Some(picked) = state.selected.clone() else {
+        return false;
+    };
+    let Some(next) = buttons::beside(&state.subs.spots, &picked, right) else {
+        return false;
+    };
+    state.selected = Some(next);
+    state.scroll_to_selected = true;
+    state.keyboard = true;
+    true
 }

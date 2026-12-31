@@ -111,7 +111,7 @@ pub fn times(chats: &[Chat], saved: &Saved) -> Times {
 }
 
 /// The sub-sessions of one chat, the newest message on top: the thin lines
-/// and the list at the right have this one order.
+/// and the block at the right have this one order.
 pub(super) fn sort_subs(ids: &mut [String], times: &Times) {
     ids.sort_by_cached_key(|id| Reverse(times.get(id).copied().unwrap_or(0)));
 }

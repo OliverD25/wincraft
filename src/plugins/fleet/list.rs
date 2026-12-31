@@ -6,10 +6,11 @@
 mod drag;
 pub(super) mod hold;
 mod pick;
+mod place;
 
 use std::time::Duration;
 
-use egui::{pos2, vec2, Key, Painter, Rect, Sense, Ui};
+use egui::{vec2, Key, Painter, Rect, Sense, Ui};
 
 use crate::core::theme;
 use crate::core::ui_bridge::HostChannel;
@@ -31,9 +32,12 @@ use super::scale::Tips;
 use super::sections;
 use super::sizes;
 use super::subs;
+use super::subs::view::View;
 use super::window::{DeckUi, Pick, Rename};
+use super::Settings;
 use drag::dragging;
 use pick::{apply, popup, Act};
+use place::places;
 
 pub(super) const LIST_TOP_PAD: f32 = 4.0;
 pub(super) const LIST_BOTTOM_PAD: f32 = 6.0;
@@ -56,6 +60,18 @@ pub(super) fn show(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
+    // A button has no room to show why a search found it.
+    let searched;
+    let settings = if look.find.is_empty() {
+        look.settings
+    } else {
+        searched = Settings {
+            subs_list: View::One,
+            ..look.settings.clone()
+        };
+        &searched
+    };
+    let look = &Look { settings, ..*look };
     // Server chats are not searched.
     let servers = !state.find.active() && state.servers.is_on();
     let under = if servers { 0.0 } else { LIST_BOTTOM_PAD };
@@ -111,20 +127,12 @@ pub(super) fn rows_of(
     let marked = subs::marked_main(state, lines).filter(|_| !inbox);
     let noting = state.noting.as_ref().filter(|_| own_keys);
     let noting = noting.map(|n| n.id.clone());
-    let height_of = |at: usize, line: &Line| {
-        rows::height(line, at == 0, look.settings.two_lines())
-            + note::extra(line, noting.as_deref())
-    };
-    let total: f32 = lines
-        .iter()
-        .enumerate()
-        .map(|(at, line)| height_of(at, line))
-        .sum::<f32>()
-        + top_pad
-        + bottom_pad;
+    let (places, high) = places(ui.painter(), lines, width, noting.as_deref(), look);
+    let total = high + top_pad + bottom_pad;
     let (area, _) = ui.allocate_exact_size(vec2(width, total), Sense::hover());
     let painter = ui.painter_at(area);
-    let mut top = area.top() + top_pad;
+    let from = area.min.to_vec2() + vec2(0.0, top_pad);
+    state.subs.thin.clear();
     let mut placed = Vec::with_capacity(lines.len());
     let mut rects = Vec::with_capacity(lines.len());
     let mut resting: Option<(Rect, &Chat, Option<&str>)> = None;
@@ -132,16 +140,13 @@ pub(super) fn rows_of(
     let mut group: Option<&str> = None;
     let mut family: Option<&str> = None;
     let mut menu_found = false;
-    for (at, (line, kind)) in lines.iter().zip(&kinds).enumerate() {
-        let height = height_of(at, line);
-        let whole = Rect::from_min_size(pos2(area.left(), top), vec2(width, height));
-        top += height;
-        let rect = rows::body(line, whole);
+    for (at, ((line, kind), place)) in lines.iter().zip(&kinds).zip(&places).enumerate() {
+        let rect = rows::body(line, place.rect.translate(from));
         rects.push(rect);
         placed.push(Placed {
             kind: kind.clone(),
             top: rect.top(),
-            bottom: rect.bottom(),
+            bottom: place.bottom + from.y,
         });
         match line {
             Line::Group(g) => {
@@ -164,7 +169,10 @@ pub(super) fn rows_of(
         };
         menu_found |= own_keys && pick.is_some() && pick == state.menu_for;
         if let Some(pick) = &pick {
-            hold::picked(ui, rect, pick, look.settings.two_lines(), state);
+            hold::picked(ui, rect, pick, look.settings.shape(), state);
+            if let Some(block) = place.block {
+                state.subs.thin.push((pick.clone(), rect, block));
+            }
         }
         if matches!(line, Line::Forgotten(_)) && at > 0 {
             sections::group_rule(&painter, rect, look.tokens);
@@ -172,7 +180,7 @@ pub(super) fn rows_of(
         if !ui.is_rect_visible(rect) {
             end_hidden_rename(ui, rect, line, state);
             if own_keys {
-                note::end_hidden(line, state);
+                note::end_hidden(ui, rect, line, state);
             }
             continue;
         }
@@ -202,7 +210,7 @@ pub(super) fn rows_of(
                 }
             }
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
-            // Only the list at the right has it (`subs`).
+            // Only the block at the right has it (`subs`).
             Line::Outside(_) => {}
             Line::Forgotten(line) => family::forgotten(ui, &painter, rect, line, look, state),
             Line::Sub(sub) => {
@@ -261,6 +269,7 @@ pub(super) fn rows_of(
                     line: c,
                     group,
                     family: family.filter(|_| !inbox),
+                    note: place.note.map(|note| note.translate(from)),
                 };
                 let draw = Draw {
                     painter: &painter,
@@ -304,12 +313,13 @@ pub(super) fn hover_panel(
     }
 }
 
-/// One chat's row outside the list: a sub-session's at the right. True when
-/// the mouse rests on it.
+/// One chat's row outside the list: a sub-session's at the right, with the
+/// box of the note that is written on a button. True when the mouse rests on
+/// it.
 pub(super) fn single(
     ui: &mut Ui,
     painter: &Painter,
-    rect: Rect,
+    (rect, note): (Rect, Option<Rect>),
     line: &ChatLine,
     look: &Look,
     state: &mut DeckUi,
@@ -331,6 +341,7 @@ pub(super) fn single(
         line,
         group: None,
         family: None,
+        note,
     };
     let mut acts = Vec::new();
     let rests = chat_line(ui, &draw, &row, state, &mut acts, to_host);
@@ -483,6 +494,8 @@ struct Row<'a> {
     /// The chat at the top of its family. A drag that starts on a fork
     /// moves this chat with all its forks.
     family: Option<&'a str>,
+    /// Under a line of buttons: the box of the note that is written.
+    note: Option<Rect>,
 }
 
 /// One chat row. True when the mouse rests on it, for the hover panel.
@@ -510,15 +523,18 @@ fn chat_line(
     // The same sub-session can stand here and at the right: the one where the
     // keyboard is has the frame, the note box and the menu of a key.
     let has_keys = line.subs.eye.is_some() == subs::has_keys(state);
-    let selected = has_keys && state.selected.as_ref() == Some(&pick);
+    let is_button = subs::view::of(line, look.settings) == Some(View::Buttons);
+    let picked = state.selected.as_ref() == Some(&pick);
+    let selected = has_keys && picked;
     // Picked at the right: here it, or its main chat, has the quiet mark.
-    let at_right = !has_keys && line.subs.eye.is_none() && state.selected.as_ref() == Some(&pick);
+    let at_right = !has_keys && line.subs.eye.is_none() && picked;
     let marked = at_right || draw.marked == Some(line.chat.id.key());
     let mut row_painter = draw.painter.clone();
     if state.drag.as_ref() == Some(&pick) {
         row_painter.multiply_opacity(0.4);
     }
-    let room = rows::note_room(row.rect, line, look.settings);
+    let under = || rows::note_room(row.rect, line, look.settings);
+    let room = row.note.unwrap_or_else(under);
     let noting = state.noting.as_ref().filter(|_| has_keys);
     let noting = noting.is_some_and(|n| n.id == line.chat.id);
     let without_note;
@@ -531,17 +547,27 @@ fn chat_line(
     } else {
         line
     };
-    if marked && !hovered {
-        row_painter.rect_filled(row.rect, 0.0, look.tokens.selection_bg);
-    }
-    let quick_box = rows::chat(&row_painter, row.rect, painted, look, hovered, selected);
+    let quick_box = if is_button {
+        let looks = subs::buttons::Looks {
+            hovered,
+            selected,
+            quiet: !selected && (picked || marked),
+        };
+        subs::buttons::chat(&row_painter, row.rect, line, look, looks);
+        None
+    } else {
+        if marked && !hovered {
+            row_painter.rect_filled(row.rect, 0.0, look.tokens.selection_bg);
+        }
+        rows::chat(&row_painter, row.rect, painted, look, hovered, selected)
+    };
     if noting {
         note::field(ui, room, state, look);
     }
     let chip = line
         .note
         .as_deref()
-        .filter(|_| !noting)
+        .filter(|_| !noting && !is_button)
         .map(|words| note::hit(draw.painter, room, words, look.tokens, hovered));
     let pointer = response.interact_pointer_pos();
     let on_chip = chip.is_some_and(|chip| pointer.is_some_and(|at| chip.rect.contains(at)));
@@ -549,7 +575,8 @@ fn chat_line(
         .and_then(|chip| chip.cross)
         .is_some_and(|cross| pointer.is_some_and(|at| cross.contains(at)));
     let here = selected || (marked && !subs::has_keys(state));
-    sizes::picked(ui, row.rect, here, &mut state.scroll_to_selected);
+    let seen = row.note.map_or(row.rect, |note| row.rect.union(note));
+    sizes::picked(ui, seen, here, &mut state.scroll_to_selected);
     if let Some(lead) = lead.filter(|_| response.drag_started_by(egui::PointerButton::Primary)) {
         state.drag = Some(Pick::Chat(lead.to_string()));
         state.selected = Some(pick.clone());
@@ -581,14 +608,16 @@ fn chat_line(
     }
     quick_number::tip(&response, quick_box, &line.chat.id);
     keep::tip(&response, line);
-    super::window_sign::tip(&response, line);
+    if !is_button {
+        super::window_sign::tip(&response, line);
+    }
     let items = menu::chat_items(line, row.group.is_some());
     let items = menu::with_quick(items, line, quick_number::state(&line.chat.id));
     let items = menu::with_choice(items, subs::choice_of(state, line));
     let for_other = state.menu_for.take_if(|_| !has_keys);
     let choice = popup(&response, state, &pick, &items, draw.menu);
     state.menu_for = for_other.or(state.menu_for.take());
-    if let Some(looks) = line.subs.eye {
+    if let Some(looks) = line.subs.eye.filter(|_| !is_button) {
         let rect = rows::eye_rect(row.rect, look.settings);
         let eye = ui.interact(rect, id.with("eye"), Sense::click());
         if eye.clicked() {

@@ -1,4 +1,4 @@
-//! The line "3 more, not in Fleet" in the list at the right, the line of the
+//! The line "3 more, not in Fleet" at the right, the line of the
 //! forgotten sub-sessions at the end of the list of chats, and under that
 //! one, while it is open, a dashed row with "Add" for each chat.
 

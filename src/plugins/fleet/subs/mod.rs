@@ -1,18 +1,24 @@
 //! The sub-sessions of the picked chat (design section 39). The engine says
 //! which of them have a thin line in the list and who is in a family
 //! (`deck_engine::list::subs`). Here is what the window adds: a line that
-//! stays a moment longer, the list at the bottom of the right part, and what
-//! the eye, the key H and the menu change.
+//! stays a moment longer, the block under the chat's title at the right, and
+//! what the eye, the key H and the menu change.
 //!
+//! - `view`: the three views, one for each side, and what switches them.
+//! - `buttons`: the view of small buttons, on both sides.
 //! - `cli`: the agent's command.
-//! - `draw`: the list at the right.
+//! - `lay`: where each one stands in the block at the right.
+//! - `draw`: that block.
 //! - `eye`: the eye of a row there, and the sign after a main chat's name.
-//! - `keys`: the keyboard while that list has it.
+//! - `keys`: the keyboard while that block has it.
 
+pub(super) mod buttons;
 pub mod cli;
 mod draw;
 pub(super) mod eye;
 mod keys;
+mod lay;
+pub(super) mod view;
 pub(super) mod words;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -31,10 +37,14 @@ use super::page::{self, walk};
 use super::projects;
 use super::scale;
 use super::window::{DeckUi, Pick};
+use super::Settings;
 
+use buttons::Spot;
 pub use deck_engine::list::subs::Choice;
-pub(super) use draw::{room, show};
+pub(super) use draw::{place, show};
 pub(super) use keys::keys;
+pub(super) use lay::room;
+use view::View;
 
 /// A line stays this long after its last reason ended, so one that stops and
 /// starts again does not blink.
@@ -48,11 +58,13 @@ pub(super) struct Made {
     lines: Arc<Vec<Line>>,
     chat: String,
     open: bool,
+    steady: bool,
     family: Option<Arc<Family>>,
 }
 
 pub(super) struct Family {
     pub main: String,
+    /// The main chat's name; empty for one nobody knows.
     pub name: String,
     /// All of them, also those not in Fleet.
     pub count: usize,
@@ -62,7 +74,7 @@ pub(super) struct Family {
 #[derive(Default)]
 pub struct SubsUi {
     /// The list at the right has the keyboard. Never together with
-    /// `page.focused`, which is the page above it.
+    /// `page.focused`, which is the page under it.
     pub focused: bool,
     /// The row of the Inbox the key → came from: ← goes back to it, for the
     /// main chat need not stand there.
@@ -79,6 +91,15 @@ pub struct SubsUi {
     seen: Option<Pick>,
     /// Where the list is in the window, as drawn last.
     area: Option<Rect>,
+    /// At the right they stand in the order they were made: buttons that
+    /// changed places with each new message could need another line.
+    steady: bool,
+    /// Where the buttons are, as drawn last: at the right, and in the list.
+    /// Empty in the other views.
+    spots: Vec<Spot>,
+    pub(super) thin: Vec<Spot>,
+    /// The view one of the three icons asked for.
+    asks_view: Option<View>,
 }
 
 impl SubsUi {
@@ -108,7 +129,8 @@ fn picked_id(state: &DeckUi) -> Option<&str> {
 
 /// Which lines stay for now: that of the picked sub-session, all of them
 /// while rows may not move, and each a few seconds after its reason ended.
-pub(super) fn hold(state: &mut DeckUi, now: u64) {
+pub(super) fn hold(state: &mut DeckUi, settings: &Settings, now: u64) {
+    state.subs.steady = settings.subs_right == View::Buttons;
     let picked = picked_id(state).map(str::to_string);
     let before = std::mem::take(&mut state.subs.wanted);
     let mut wanted = HashMap::new();
@@ -227,6 +249,22 @@ pub(super) fn flip_picked(state: &mut DeckUi) {
     }
 }
 
+/// Up or Down from `from` while the sub-sessions are buttons: to the line of
+/// buttons above or below. None in the other views and for any other line.
+pub(super) fn between_lines(
+    state: &DeckUi,
+    picks: &[Pick],
+    from: Option<&Pick>,
+    up: bool,
+) -> Option<Pick> {
+    let spots = if has_keys(state) {
+        &state.subs.spots
+    } else {
+        &state.subs.thin
+    };
+    buttons::above_or_below(spots, picks, from?, up)
+}
+
 /// The list for the chat the right part shows. None for a chat with no
 /// sub-sessions, for a project, and for one opened on the Tasks tab.
 fn family(state: &mut DeckUi, now: u64) -> Option<Arc<Family>> {
@@ -242,8 +280,10 @@ fn family(state: &mut DeckUi, now: u64) -> Option<Arc<Family>> {
         state.saved.outside_open.contains(&block.main)
             || block.more.iter().any(|one| Some(one.as_str()) == picked)
     });
+    let steady = state.subs.steady;
     let made = state.subs.made.as_ref().filter(|made| {
-        made.chat == id && made.open == open && Arc::ptr_eq(&made.lines, &state.cache.lines)
+        let same = (made.open, made.steady) == (open, steady);
+        same && made.chat == id && Arc::ptr_eq(&made.lines, &state.cache.lines)
     });
     if let Some(made) = made {
         return made.family.clone();
@@ -253,9 +293,35 @@ fn family(state: &mut DeckUi, now: u64) -> Option<Arc<Family>> {
         lines: Arc::clone(&state.cache.lines),
         chat: id,
         open,
+        steady,
         family: family.clone(),
     });
     family
+}
+
+/// The sub-sessions in the order they stand at the right: the newest message
+/// first, or that they were made in.
+fn in_order(state: &DeckUi, ids: &[String]) -> Vec<String> {
+    let mut ids = ids.to_vec();
+    if state.subs.steady {
+        let chats = state.chats.iter();
+        let made: HashMap<&str, u64> = chats.map(|chat| (chat.id.key(), chat.created)).collect();
+        ids.sort_by_key(|id| (made.get(id.as_str()).copied(), id.clone()));
+    }
+    ids
+}
+
+/// The lines of the list with the sub-sessions of each chat in the order they
+/// were made in: as buttons they would change places with each new message.
+pub(super) fn as_made(mut lines: Vec<Line>) -> Vec<Line> {
+    let is_thin = |line: &Line| matches!(line, Line::Chat(row) if row.depth > 0);
+    for subs in lines.chunk_by_mut(|a, b| is_thin(a) && is_thin(b)) {
+        subs.sort_by_cached_key(|line| match line {
+            Line::Chat(row) => (row.chat.created, row.chat.id.to_string()),
+            _ => Default::default(),
+        });
+    }
+    lines
 }
 
 fn lines_of(state: &DeckUi, block: &Block, open: bool, now: u64) -> Family {
@@ -266,7 +332,7 @@ fn lines_of(state: &DeckUi, block: &Block, open: bool, now: u64) -> Family {
         .map(|chat| chat.id.key())
         .collect();
     let of = |ids: &[String]| {
-        let rows = rows(ids, block, chats, saved, &listed).into_iter();
+        let rows = rows(&in_order(state, ids), block, chats, saved, &listed).into_iter();
         rows.map(|row| Line::Chat(Box::new(row)))
     };
     let mut lines: Vec<Line> = of(&block.rows).collect();
@@ -299,7 +365,7 @@ pub(super) fn drawn(state: &DeckUi) -> Option<Arc<Family>> {
 
 /// The sub-sessions whose rows show at the right now, for their last words.
 pub(super) fn rows_shown(state: &DeckUi) -> Vec<String> {
-    let family = drawn(state).filter(|_| state.page.shown && !state.saved.subs_folded);
+    let family = drawn(state).filter(|_| state.page.shown);
     let rows = family.iter().flat_map(|family| &family.rows);
     let ids = rows.filter_map(|line| match line {
         Line::Chat(row) => Some(row.chat.id.to_string()),
@@ -309,25 +375,24 @@ pub(super) fn rows_shown(state: &DeckUi) -> Vec<String> {
 }
 
 /// The key → on a chat: its first sub-session at the right gets the
-/// keyboard, or the same one when it is a sub-session. A folded list unfolds,
-/// and a hidden right part shows first. False for a chat with none.
+/// keyboard, or the same one when it is a sub-session. A hidden right part
+/// shows first. False for a chat with none.
 pub(super) fn enter(ui: &Ui, state: &mut DeckUi, id: &str, mini: bool) -> bool {
     let Some(block) = block_of(&state.cache.blocks, id) else {
         return false;
     };
     let first = if block.main == id {
-        block.rows.first().map(String::as_str)
+        in_order(state, &block.rows).into_iter().next()
     } else {
-        Some(id)
+        Some(id.to_string())
     };
     let pick = match first {
-        Some(first) => Pick::Chat(first.to_string()),
+        Some(first) => Pick::Chat(first),
         None => Pick::Outside(block.main.clone()),
     };
     if mini || !enter::has_room(ui, state) {
         return false;
     }
-    state.saved.subs_folded = false;
     state.subs.from = state.selected.clone().filter(|_| on_inbox(state));
     if state.page.shown {
         take(ui, state, pick);

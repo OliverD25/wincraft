@@ -23,6 +23,7 @@ use super::super::projects;
 use super::super::reading;
 use super::super::select;
 use super::super::store;
+use super::super::subs::view::View as SubsView;
 use super::super::taskbar;
 use super::super::ID;
 use super::{Cache, DeckUi, Pick, ASK_EVERY, BUILD_EVERY, FIRST_EVERY, FIRST_FOR};
@@ -47,12 +48,14 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
-    super::super::subs::hold(state, now);
+    super::super::subs::hold(state, settings, now);
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
     let same_own = cache.favorites == state.favorites.list && cache.projects == projects;
     let same_order = !cache.late || state.rows_rest;
+    let steady = settings.subs_list == SubsView::Buttons;
+    let same_own = same_own && cache.steady == steady;
     let same = same && cache.held == state.subs.held && cache.named.as_deref() == state.named();
     if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
@@ -80,11 +83,16 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     state.agents.look(shown);
     let built = model::build(&state.chats, &state.archived, &view, now);
     let lines = super::super::find::of_agent(state, settings, now).unwrap_or(built.lines);
+    let lines = match steady {
+        true => super::super::subs::as_made(lines),
+        false => lines,
+    };
     state.cache = Cache {
         built: state.built,
         saved: view.saved,
         view: view_now,
         held: view.held,
+        steady,
         named: view.named,
         blocks: built.blocks,
         times: Arc::clone(&state.cache.times),

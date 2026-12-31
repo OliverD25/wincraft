@@ -14,7 +14,7 @@ use crate::plugins::fleet::again::Stands;
 use crate::plugins::fleet::header::{self, Click};
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{self, DeckUi};
-use crate::plugins::fleet::{keys, mini, on_top, overlay, parts, title_bar, Settings};
+use crate::plugins::fleet::{keys, mini, on_top, overlay, parts, subs, title_bar, Settings};
 
 pub struct Deck {
     pub screen: Screen,
@@ -179,7 +179,8 @@ fn window_frame(
 ) {
     let tokens = crate::core::theme::Tokens::get(ui.ctx());
     crate::plugins::fleet::favorites::frame(state, settings, &bridge.to_host);
-    let settings = &*settings;
+    let kept = settings;
+    let settings = &*kept;
     crate::plugins::fleet::list::hold::let_go(ui.ctx(), state, settings.mini);
     state.rows_rest = crate::plugins::fleet::list::hold::rests(ui.ctx(), state);
     window::build(state, settings, now);
@@ -248,6 +249,11 @@ fn window_frame(
     }
     if !settings.mini && keys::right_part_asked(ui, state, menu_was_open) {
         hit = Some(Click::RightPart);
+    }
+    let view = subs::view::asked(ui, state, settings, menu_was_open);
+    if let Some(view) = view {
+        subs::view::set(kept, view, &bridge.to_host);
+        ui.ctx().request_repaint();
     }
     stands.draw_again(ui.ctx(), state);
     hit.into_iter().for_each(|click| clicked.push(click));

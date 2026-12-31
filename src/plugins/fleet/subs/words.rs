@@ -1,4 +1,4 @@
-//! What the list of sub-sessions says.
+//! What the sub-sessions say.
 
 pub const SHOW: &str = "Show in the list";
 pub const HIDE: &str = "Hide from the list";
@@ -6,16 +6,9 @@ pub const AUTOMATIC: &str = "Automatic";
 /// Before the choice that holds now, in the menu.
 pub const CHOSEN: &str = "\u{2713} ";
 
-const OF: &str = "Sub-sessions of";
-
-/// "Sub-sessions of Photo tagger", for a chat called "Photo tagger: roadmap
-/// and stage 1".
-pub fn title(main: &str) -> String {
-    let short = main.split(':').next().map(str::trim);
-    match short.filter(|name| !name.is_empty()).unwrap_or(main.trim()) {
-        "" => "Sub-sessions".to_string(),
-        name => format!("{OF} {name}"),
-    }
+/// "Sub-sessions 3".
+pub fn heading(count: usize) -> String {
+    format!("Sub-sessions {count}")
 }
 
 /// What a click on the eye does.

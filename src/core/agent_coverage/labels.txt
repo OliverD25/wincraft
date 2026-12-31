@@ -451,6 +451,11 @@ Enabled
 [setting: fleet.one_line]
 WinCraft Chats: one line for each chat
 
+[setting: fleet.sub_sessions_in_list]
+Two lines
+One line
+Buttons
+
 [moves]
 Bitwarden: Search
 Switch between sessions
@@ -486,7 +491,6 @@ Roadmap
 Cold
 {n} hidden chats
 {n} hidden from the list
-Sub-sessions of {chat}
 {n} forgotten sub-sessions
 1 forgotten sub-session
 {n} more, not in WinCraft Chats
@@ -626,6 +630,8 @@ Off
 One click
 Double-click
 4 hours
+Sub-sessions
+Sub-sessions {n}
 A day
 A week
 Open tabs

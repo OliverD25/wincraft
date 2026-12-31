@@ -114,6 +114,8 @@ pub enum Pick {
     /// A row of the View submenu's on/off settings.
     View(usize),
     Mark(super::MarkStyle),
+    /// How the sub-sessions of one side look.
+    Subs(super::subs::view::Side, super::subs::view::View),
     /// The View submenu's **Token mark** row: on or off.
     TokenFlip,
     TokenStyle(super::token_mark::Style),
@@ -392,6 +394,7 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> Opti
         Pick::Flip(at) => TOGGLES.get(at)?,
         Pick::View(_)
         | Pick::Mark(_)
+        | Pick::Subs(..)
         | Pick::TokenFlip
         | Pick::TokenStyle(_)
         | Pick::TokenCounts(_) => {
@@ -552,6 +555,7 @@ crate::core::agent_coverage::enums::covered! {
         Pick::FleetApp => to::row("commands.high-risk"),
         Pick::Flip(_) | Pick::View(_) => to::At::AnyOf("settings.change"),
         Pick::Mark(_) => to::At::Settings(&["fleet.status_mark"]),
+        Pick::Subs(..) => to::At::Settings(&["fleet.sub_sessions_in_list", "fleet.sub_sessions_at_right"]),
         Pick::TokenFlip | Pick::TokenStyle(_) => to::At::Settings(&["fleet.token_mark"]),
         Pick::TokenCounts(_) => to::At::Settings(&["fleet.token_mark_counts"]),
         Pick::Agent(_) => to::no(to::LOOKS),

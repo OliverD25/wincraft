@@ -9,7 +9,7 @@ pub enum Place {
     Everywhere,
     OpenTabs,
     List,
-    /// The list of sub-sessions at the right.
+    /// The sub-sessions at the right.
     Subs,
     Search,
     /// The answer card, and a held question in the Inbox.
@@ -111,6 +111,7 @@ pub const TABLE: &[Entry] = table! {
         ["Ctrl+M"] "Mini mode";
         ["Ctrl+T"] "Stay on top";
         ["Ctrl+L"] "One line for each chat";
+        ["Ctrl+Shift+L"] "Sub-sessions here: two lines, one line or buttons";
         ["Ctrl+,"] "Quick settings";
         ["Ctrl++", "\u{2212}", "0"] "Larger text, smaller text, the first size";
         ["Ctrl+W"] "Close the picked tab; with none open, hide the window";
@@ -135,7 +136,7 @@ pub const TABLE: &[Entry] = table! {
         ["Ctrl+Enter", "Ctrl+Shift+Enter"] "Open the chat, or in the main app";
         ["\u{2190}", "\u{2192}"] "Fold or unfold the group";
         ["\u{2192}"] "On a chat: to its sub-sessions at the right";
-        ["\u{2190}"] "On the line of a sub-session: to its chat";
+        ["\u{2190}"] "On a sub-session: to its chat, or the button before it";
         ["H"] "Hide the sub-session from the list, or show it again";
         ["Space"] "Fold or unfold the group";
         ["T"] "Open the chat in a tab that stays";
@@ -153,7 +154,8 @@ pub const TABLE: &[Entry] = table! {
         ["Enter"] "Go to its page";
         ["Ctrl+Enter", "Ctrl+Shift+Enter"] "Open it, or in the main app";
         ["T", "N", "K"] "A tab that stays, a note, Always keep: as in the list";
-        ["\u{2190}", "Esc"] "Back to the chat in the list";
+        ["\u{2190}", "\u{2192}"] "As buttons: the one before or after";
+        ["\u{2190}", "Esc"] "Back to the chat in the list; as buttons \u{2190} from the first";
     Search:
         ["\u{2191}", "\u{2193}"] "The match above or below";
         ["Enter"] "Go to the picked chat in the right part";

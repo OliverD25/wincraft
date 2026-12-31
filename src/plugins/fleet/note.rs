@@ -81,6 +81,8 @@ pub(super) fn start(state: &mut DeckUi, id: &str) {
         fresh: true,
         focused: false,
     });
+    // The box makes its row higher, or stands under a line of buttons.
+    state.scroll_to_selected = true;
 }
 
 /// The extra height of a row whose box is open but has no note yet.
@@ -92,11 +94,18 @@ pub(super) fn extra(line: &Line, noting: Option<&str>) -> f32 {
 }
 
 /// A row being noted was scrolled out of view: the note is saved and the
-/// box closes, so the list's keys work again.
-pub(super) fn end_hidden(line: &Line, state: &mut DeckUi) {
+/// box closes, so the list's keys work again. A note that only begins
+/// scrolls its row into view.
+pub(super) fn end_hidden(ui: &Ui, rect: Rect, line: &Line, state: &mut DeckUi) {
     let Line::Chat(chat) = line else {
         return;
     };
+    let begins = |edit: &NoteEdit| edit.id == chat.chat.id && !edit.focused;
+    if state.noting.as_ref().is_some_and(begins) {
+        state.edit_missed = 0;
+        ui.scroll_to_rect_animation(rect, None, egui::style::ScrollAnimation::none());
+        return;
+    }
     if let Some(edit) = state.noting.take_if(|n| n.id == chat.chat.id) {
         set(&mut state.saved, &edit.id, &edit.text);
     }

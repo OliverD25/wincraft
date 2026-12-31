@@ -227,3 +227,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-31 | claude-deck | New setting Switch between sessions on the main monitor (off by default): the list of the hotkey opens in the middle of the main monitor, wherever you work | 3e27b1bf | open
 - 2026-12-31 | claude-deck | Chat tabs no longer pile up: only you keep a tab, one you did not use for a day closes by itself, you can pin a tab, and a list shows the open tabs and the last 20 closed ones | 14598a08 | open
 - 2026-12-31 | claude-deck | The tray icon and the taskbar button show the same number: orange for the chats that ask you, blue for new replies when nobody asks; exact up to 99, and the tooltip says both | daa742ea | open
+- 2026-12-31 | claude-deck | The sub-sessions of a chat stand under its title on every page, and you choose how they look: two lines, one line, or small buttons; the list at the left has the same choice, and Ctrl+Shift+L switches it | 49d8592a | open
