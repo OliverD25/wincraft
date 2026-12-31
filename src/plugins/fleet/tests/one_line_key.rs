@@ -74,9 +74,11 @@ fn ctrl_l_works_on_the_right_parts_pages() {
 #[test]
 fn a_key_held_down_counts_once_and_other_keys_do_nothing() {
     let mut deck = deck();
+    // Ctrl+Shift+L is the key of the sub-sessions (`subs_views`).
     deck.key_with(Key::L, CTRL | Modifiers::SHIFT);
     deck.key_with(Key::L, CTRL | Modifiers::ALT);
     assert!(deck.clicked.is_empty());
+    assert!(!deck.settings.one_line);
     deck.frame(press(false));
     for _ in 0..5 {
         deck.frame(press(true));

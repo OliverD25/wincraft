@@ -11,6 +11,7 @@ use crate::plugins::fleet::favorites;
 use crate::plugins::fleet::header::Click;
 use crate::plugins::fleet::menu;
 use crate::plugins::fleet::order::ALL_NAME;
+use crate::plugins::fleet::subs::view::View;
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::Settings;
 
@@ -288,8 +289,13 @@ fn dragging_a_chat_to_another_place_moves_it_and_escape_stops_the_drag() {
 }
 
 #[test]
-fn dragging_a_fork_moves_its_whole_family() {
+fn dragging_a_fork_moves_its_whole_family_in_every_view() {
+    View::ALL.into_iter().for_each(drags_the_family);
+}
+
+fn drags_the_family(view: View) {
     let mut deck = deck();
+    deck.settings.subs_list = view;
     let painted = deck.settle();
     let from = painted.at("Side work");
     let to = pos2(from.x + 20.0, painted.at("Chat b1").y + 4.0);

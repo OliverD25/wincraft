@@ -125,6 +125,8 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Job count",
             "Model name",
             "Quick access numbers",
+            "Sub-sessions in the list",
+            "Sub-sessions at the right",
             "Token mark",
             "Token mark counts",
             "Servers (ssh names)",
@@ -155,6 +157,8 @@ fn the_row_fields_sit_under_view() {
                 | "animate_marks"
                 | "show_text"
                 | "one_line"
+                | "sub_sessions_in_list"
+                | "sub_sessions_at_right"
                 | "show_time"
                 | "show_branch"
                 | "show_jobs"

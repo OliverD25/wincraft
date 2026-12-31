@@ -70,12 +70,16 @@ fn the_note_goes_on_its_own_chat_and_makes_that_row_taller() {
         Some("Ask about the colours")
     );
     assert_eq!(chat_line(&got, "f").note.as_deref(), Some("Throwaway"));
-    let height = |id: &str, two| {
+    let height = |id: &str, two: bool| {
+        let settings = Settings {
+            one_line: !two,
+            ..Settings::default()
+        };
         let line = got
             .iter()
             .find(|line| matches!(line, Line::Chat(c) if c.chat.id == id))
             .expect("listed");
-        rows::height(line, false, two)
+        rows::height(line, false, &settings)
     };
     assert_eq!(height("a", true), rows::ROW_TWO);
     assert_eq!(height("b", true), rows::ROW_TWO + rows::NOTE);

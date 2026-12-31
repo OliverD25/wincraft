@@ -307,7 +307,7 @@ fn every_status_gives_a_row_the_same_height() {
                 let mut line = line_of(chat("a", None, 1));
                 (line.chat.mark, line.chat.text) = (mark, text);
                 let line = Line::Chat(Box::new(line));
-                assert_eq!(rows::height(&line, false, settings.two_lines()), wanted);
+                assert_eq!(rows::height(&line, false, &settings), wanted);
             }
         }
     }

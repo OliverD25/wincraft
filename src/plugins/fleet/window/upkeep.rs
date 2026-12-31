@@ -47,7 +47,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
-    super::super::subs::hold(state, now);
+    super::super::subs::hold(state, settings, now);
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);

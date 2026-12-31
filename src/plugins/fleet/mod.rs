@@ -123,6 +123,8 @@ use crate::core::ui_bridge::ArrangeAction;
 use crate::core::ui_bridge::{ActionKind, ListRow, SubList};
 use crate::core::{claude_windows, host, instance, quick_pins, renamed, window_actions};
 
+use subs::view::Side;
+
 const ID: &str = "fleet";
 const ACTION_OPEN: u32 = 1;
 const ACTION_MINI: u32 = 2;
@@ -235,6 +237,9 @@ pub struct Settings {
     /// The text stands after the name, so a chat takes one line. It means
     /// nothing while `text` is off.
     pub one_line: bool,
+    /// How the sub-sessions look in the list, and at the right.
+    pub subs_list: subs::view::View,
+    pub subs_right: subs::view::View,
     pub fade: bool,
     /// The list of "Switch between sessions" opens on the main monitor.
     pub switcher_on_main: bool,
@@ -299,6 +304,8 @@ impl Default for Settings {
             quick_numbers: true,
             text: true,
             one_line: false,
+            subs_list: Side::List.first(),
+            subs_right: Side::Right.first(),
             fade: true,
             switcher_on_main: false,
             tray_count: true,
@@ -335,6 +342,11 @@ impl Settings {
     /// Whether a row has its text after the name.
     pub fn text_beside(&self) -> bool {
         self.text && self.one_line
+    }
+
+    /// What gives the rows of the list their heights.
+    pub fn shape(&self) -> list::hold::Shape {
+        (self.two_lines(), self.subs_list)
     }
 
     /// The cold time in ms.
@@ -378,6 +390,8 @@ impl Settings {
             quick_numbers: flag(QUICK_NUMBERS_KEY, defaults.quick_numbers),
             text: flag(TEXT_KEY, defaults.text),
             one_line: flag(ONE_LINE_KEY, defaults.one_line),
+            subs_list: Side::List.read(settings),
+            subs_right: Side::Right.read(settings),
             fade: flag(FADE_KEY, defaults.fade),
             switcher_on_main: flag(switcher::MAIN_KEY, defaults.switcher_on_main),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
@@ -652,6 +666,9 @@ impl WinCraftPlugin for Fleet {
         defaults[RIGHT_KEY] = Value::Bool(true);
         defaults[projects::KEY] = Value::Bool(false);
         defaults[ONE_LINE_KEY] = Value::Bool(false);
+        for side in Side::ALL {
+            defaults[side.key()] = Value::from(side.first().label());
+        }
         defaults[switcher::MAIN_KEY] = Value::Bool(false);
         defaults[tasks::order::KEY] = Value::from(tasks::order::AS_FILE);
         defaults[chat_tabs::idle::KEY] = Value::from(chat_tabs::idle::DAY);

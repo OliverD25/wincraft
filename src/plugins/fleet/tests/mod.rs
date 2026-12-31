@@ -255,6 +255,7 @@ mod servers_tab;
 mod stats_tab;
 mod store;
 mod subs;
+mod subs_views;
 mod tab_keys;
 mod task_walk;
 mod tasks_tab;

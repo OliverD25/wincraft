@@ -1,6 +1,7 @@
 //! When rows may move, and what keeps the picked chat in view. It stays
 //! where it is when the rows get another height ("One line for each chat",
-//! or the line of text on or off), for every row above it grows or shrinks.
+//! the line of text on or off, or another view of the sub-sessions), for
+//! every row above it grows or shrinks.
 //! When a new message gives the rows another order, the list scrolls only as
 //! far as the picked chat needs to stay in view.
 
@@ -10,6 +11,7 @@ use egui::containers::scroll_area::{ScrollAreaOutput, State};
 use egui::{Context, Popup, Rect, Ui};
 
 use super::super::news::Tab;
+use super::super::subs::view::View;
 use super::super::window::{DeckUi, Pick};
 use super::super::{edit, note, subs};
 
@@ -33,6 +35,7 @@ pub fn let_go(ctx: &Context, state: &mut DeckUi, mini: bool) {
     }
     if mini || tab != Tab::Chats {
         state.drag = None;
+        state.subs.thin.clear();
     }
     let has_menus = matches!(tab, Tab::Chats | Tab::Inbox | Tab::Projects);
     if mini || !(has_menus || subs::has_keys(state)) {
@@ -70,12 +73,16 @@ pub fn rests(ctx: &Context, state: &DeckUi) -> bool {
     mouse || menu || types || state.drag.is_some() || state.icon_picker.is_some()
 }
 
+/// What gives the rows their heights: the line of text, and the view of the
+/// sub-sessions.
+pub type Shape = (bool, View);
+
 /// The picked row, as it was drawn last.
 pub struct Held {
     pick: Pick,
     /// The Inbox keeps two lines, so another tab is not another height.
     tab: Tab,
-    two_lines: bool,
+    shape: Shape,
     /// How often the rows got another order until then.
     sorted: u64,
     /// From the top of what shows of the list to the row's top.
@@ -87,7 +94,7 @@ pub struct Held {
 }
 
 /// Called for each row with its place, also for a row out of view.
-pub fn picked(ui: &Ui, rect: Rect, pick: &Pick, two_lines: bool, state: &mut DeckUi) {
+pub fn picked(ui: &Ui, rect: Rect, pick: &Pick, shape: Shape, state: &mut DeckUi) {
     if state.selected.as_ref() != Some(pick) {
         return;
     }
@@ -97,7 +104,7 @@ pub fn picked(ui: &Ui, rect: Rect, pick: &Pick, two_lines: bool, state: &mut Dec
     let now = Held {
         pick: pick.clone(),
         tab: state.news.tab,
-        two_lines,
+        shape,
         sorted,
         under: rect.top() - view.min,
         in_view: rect.bottom() > view.min && rect.top() < view.max,
@@ -107,13 +114,13 @@ pub fn picked(ui: &Ui, rect: Rect, pick: &Pick, two_lines: bool, state: &mut Dec
     let before = state.held.take().filter(|before| {
         before.pick == *pick
             && before.tab == state.news.tab
-            && (before.two_lines != two_lines || before.sorted != sorted)
+            && (before.shape != shape || before.sorted != sorted)
             && before.in_view
             && before.pass + 1 >= pass
     });
     let lowest = (view.span() - rect.height()).max(0.0);
     let scroll = before.map_or(0.0, |before| {
-        if before.two_lines != two_lines {
+        if before.shape != shape {
             now.under - before.under.clamp(0.0, lowest)
         } else if now.in_view {
             0.0

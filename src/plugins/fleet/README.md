@@ -241,7 +241,8 @@ How WinCraft tells each status:
 - `F1` lists all these keys in the window. See "All keys".
 - `Left` folds the picked group, `Right` unfolds it. On a chat `Right` goes to
   its sub-sessions at the right, and `Left` or `Esc` comes back. `H` hides the
-  picked sub-session from the list or shows it again.
+  picked sub-session from the list or shows it again. While they are small
+  buttons, all four arrow keys go between them.
 - On a picked chat `Enter` moves the keyboard to the right part, which shows
   the chat (a hidden right part shows first), and `Ctrl+Enter` opens the chat.
   Where there is no right part for it (mini mode, or a server chat that has no
@@ -275,6 +276,9 @@ How WinCraft tells each status:
   pages at the right and in the search box. The picked chat stays where it
   is in the list. It does nothing in mini mode, and while **A line of text**
   is off.
+- `Ctrl+Shift+L` gives the sub-sessions their next look: two lines, one line,
+  buttons. It changes the part that has the keyboard, the list or the right
+  part. Where no sub-session shows it does nothing. See "Sub-sessions".
 - `Ctrl+T` switches **Stay on top**, as a click on the pin does (tooltip
   **Stay on top (Ctrl+T)**). The palette command **WinCraft Chats: Stay on
   top** does the same from anywhere, also while WinCraft Chats is hidden.
@@ -469,7 +473,7 @@ A sub-session is a chat that another chat started, or that was forked from
 one. A main chat with sub-sessions has a small grey sign with their number
 after its name.
 
-**In the list** a sub-session has one thin line under its main chat: its mark,
+**In the list** a sub-session has a line under its main chat: its mark,
 its short name, its text and the time. The one with the newest message is on
 top, here and at the right. The short name leaves out the words of the main
 chat's name and "(fork)".
@@ -487,13 +491,36 @@ chat's name and "(fork)".
 - Sessions you marked **Not needed** in an older version are hidden from the
   list now: it was the same idea.
 
-**At the right**, at the bottom under every page, **Sub-sessions of {chat}** has
-all of them. It takes at most 40% of the height; a click on its title folds it.
-`Right` on a chat goes there, `Up` and `Down` move, `Left` or `Esc` goes back.
-The keys of the list of chats work there too.
+**At the right** all of them stand between the title of the chat and the names
+of the pages, on every page. They take at most a third of the height, then they
+scroll. A chat with none takes no room there. `Right` on a chat goes there, the
+arrow keys move, `Esc` goes back. The keys of the list of chats work there too.
+
+**Three looks.** The list and the right part each keep their own, also after a
+restart:
+
+- **Two lines**: the mark, the name and the time, and under them the question,
+  the step or the last words.
+- **One line**: the same in one line. The list starts with it.
+- **Buttons**: small buttons with only the mark and the short name, as many
+  beside one another as fit. The right part starts with it. A button whose
+  sub-session asks you or needs approval has a frame in the colour of its mark.
+  Rest the mouse on a button for the whole name, the text and the time.
+
+The three small icons at the right end switch the right part. `Ctrl+Shift+L`
+switches the part that has the keyboard. Both are also in the quick settings
+(the gear, **View**) and on the settings page: **Sub-sessions in the list** and
+**Sub-sessions at the right**. In a terminal it is, for example,
+`wincraft setting set fleet.sub_sessions_in_list Buttons`.
+
+With buttons, `Left` and `Right` go to the button beside, `Up` and `Down` to the
+line of buttons above or below, and `Left` on the first one goes back to the
+chat. The buttons at the right keep the order the sub-sessions were made in, so
+a new message moves none of them. They have no eye: `H` and the right-click menu
+do the same.
 
 With **Only open windows** on, a sub-session that is quiet and has no window is
-not in WinCraft Chats. So that you do not lose it, the last line at the right
+not in WinCraft Chats. So that you do not lose it, the last line (or button) at the right
 says **3 more, not in WinCraft Chats**, and "1 quiet for 6 days" when one is
 quiet for 3 days or more. A click opens the line: each session has a dashed row
 with the button **Add**, which does what **Always keep** does (so does `K`).
@@ -753,7 +780,8 @@ a job's command line as the server reports it.
   the line of text is off), **Time in the status**, **Git branch**
   (off by default: the page Stats shows it), **Job
   count**, **Model name**, **Quick access numbers** (the number box on a
-  chat's row), **Token mark** (**Line**, **Fill**, **Signal bars** or
+  chat's row), **Sub-sessions in the list** and **Sub-sessions at the
+  right** (**Two lines**, **One line** or **Buttons**), **Token mark** (**Line**, **Fill**, **Signal bars** or
   **Off**; it was the on/off **Token bar**, and a saved Token bar on
   reads as Line, off as Off), **Token mark counts** (**Today** or **The
   last 7 days**).

@@ -9,7 +9,7 @@
 //! chat.
 //!
 //! - `rows`: the line of the forgotten ones with its rows, and the line of
-//!   the others in the list at the right.
+//!   the others under the title at the right.
 //! - `page`, `keys`: the page Sessions.
 //! - `words`: what they say.
 

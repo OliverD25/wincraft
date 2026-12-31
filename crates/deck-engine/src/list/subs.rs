@@ -1,5 +1,5 @@
 //! The sub-sessions of a chat: which of them have a thin line in the list,
-//! and the whole family for the list at the right. The rule is `automatic`:
+//! and the whole family for the block at the right. The rule is `automatic`:
 //! a sub-session is listed while something goes on in it. The user's own
 //! choice is stronger and stays until the user takes it back.
 //!
@@ -102,11 +102,11 @@ pub struct Looks {
     pub short: Option<String>,
     /// On a main chat: how many sub-sessions it has.
     pub count: usize,
-    /// In the list at the right only.
+    /// In the block at the right only.
     pub eye: Option<Eye>,
 }
 
-/// The eye of a sub-session in the list at the right.
+/// The eye of a sub-session in the block at the right.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Eye {
     /// It has a line in the list.
@@ -204,7 +204,7 @@ pub(super) fn blocks(
     blocks
 }
 
-/// The rows of the list at the right. `lines` are those of the list, which
+/// The rows of the block at the right. `lines` are those of the list, which
 /// say which sub-sessions have one.
 pub fn rows(
     ids: &[String],

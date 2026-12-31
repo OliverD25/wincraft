@@ -17,7 +17,8 @@
 //! the Menu key or Shift+F10 opens its menu. Ctrl+M switches mini mode,
 //! Ctrl+, opens the quick settings, Ctrl+T switches Stay on top, Ctrl+E
 //! shows or hides the right part, Ctrl+Right and Ctrl+Left go to it and back
-//! (`parts`), Ctrl+L switches One line for each chat. The keys of the tabs are in `tab_keys`.
+//! (`parts`), Ctrl+L switches One line for each chat and Ctrl+Shift+L the
+//! view of the sub-sessions (`subs::view`). The keys of the tabs are in `tab_keys`.
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
 //! Enter on one opens a terminal there, unless the right part has its page. On the line of the sub-sessions that
@@ -375,11 +376,9 @@ pub fn keys(
     }
     let next = if pressed.up || pressed.down {
         let marked = subs::marked_main(state, lines).map(Pick::Chat);
-        step(
-            &picks,
-            marked.as_ref().or(state.selected.as_ref()),
-            pressed.up,
-        )
+        let from = marked.as_ref().or(state.selected.as_ref());
+        subs::between_lines(state, &picks, from, pressed.up)
+            .or_else(|| step(&picks, from, pressed.up))
     } else if pressed.home {
         picks.first().cloned()
     } else if pressed.end {
@@ -408,6 +407,12 @@ pub fn keys(
         let plain = ui.input(|i| i.modifiers.is_none());
         match &picked {
             Pick::Chat(id) if plain && !at_right => {
+                if let Some(next) = subs::buttons::beside(&state.subs.thin, &picked, pressed.right)
+                {
+                    state.selected = Some(next);
+                    state.scroll_to_selected = true;
+                    return asked;
+                }
                 if pressed.right {
                     subs::enter(ui, state, id, mini);
                     return asked;

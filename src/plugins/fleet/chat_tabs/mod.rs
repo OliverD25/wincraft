@@ -166,22 +166,17 @@ pub fn right_part(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostCh
         page_rect = below(state, full, 1.0);
         page_rect.min.y += idle::notice(ui, page_rect, look, state);
     }
-    // The page always has the same place in the tree, so it keeps its scroll
-    // when the list of sub-sessions under it grows, folds or goes.
-    let under = subs::room(ui, state, page_rect, look);
-    let whole = page_rect;
-    if let Some((_, high)) = &under {
-        page_rect.max.y -= high;
-    }
+    let under_title = subs::room(ui, state, page_rect, look);
+    let high = under_title.as_ref().map_or(0.0, |block| block.high);
     let mut part = ui.new_child(UiBuilder::new().id_salt("fleet-of-tab").max_rect(page_rect));
     part.set_clip_rect(page_rect.intersect(ui.clip_rect()));
-    page::show(&mut part, look, state, to_host);
+    page::show(&mut part, high, look, state, to_host);
     after(state);
-    if let Some((family, _)) = under {
-        let rect = whole.with_min_y(page_rect.bottom());
-        subs::show(ui, rect, &family, look, state, to_host);
+    if let Some(block) = under_title {
+        let rect = subs::place(page_rect, page::TITLE_ROW, high);
+        subs::show(ui, rect, &block, look, state, to_host);
     }
-    if let Some(slot) = list::switcher(ui, whole, look, state) {
+    if let Some(slot) = list::switcher(ui, page_rect, look, state) {
         state.chat_tabs.switch = None;
         go(state, slot);
         ui.ctx().request_repaint();

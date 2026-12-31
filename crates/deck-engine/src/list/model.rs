@@ -158,7 +158,7 @@ impl ChatLine {
         }
     }
 
-    /// A thin line under its main chat, or a row of the list at the right.
+    /// A thin line under its main chat, or a row of the block at the right.
     pub fn is_sub(&self) -> bool {
         self.depth > 0 || self.subs.eye.is_some()
     }

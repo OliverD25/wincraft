@@ -78,7 +78,8 @@ const COUNTING_EVERY: Duration = Duration::from_millis(500);
 /// The reader looks at a file every 2 seconds.
 const READ_AFTER: Duration = Duration::from_secs(3);
 
-const TITLE_ROW: f32 = 44.0;
+/// The title of the chat; its sub-sessions stand under it (`subs`).
+pub(super) const TITLE_ROW: f32 = 44.0;
 const TITLE: f32 = 18.0;
 const TITLE_PAD: f32 = 20.0;
 const LEAST_MAIN: f32 = 60.0;
@@ -400,8 +401,9 @@ pub(super) fn show_nothing(state: &mut DeckUi) {
     projects::page::leave(state);
 }
 
-/// One frame of the right part, in the whole of `ui`.
-pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
+/// One frame of the right part, in the whole of `ui`, with a gap this high
+/// between the title and the names of the pages.
+pub(super) fn show(ui: &mut Ui, gap: f32, look: &Look, state: &mut DeckUi, to_host: &HostChannel) {
     let full = ui.max_rect();
     ui.painter().rect_filled(full, 0.0, look.tokens.window_bg);
     if take_pick(ui, state) {
@@ -412,7 +414,7 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
     }
     let at = state.page.at;
     let names = Rect::from_min_size(
-        pos2(full.left(), full.top() + TITLE_ROW),
+        pos2(full.left(), full.top() + TITLE_ROW + gap),
         vec2(full.width(), NAMES),
     );
     let below = Rect::from_min_max(pos2(full.left(), names.bottom()), full.max);
@@ -443,7 +445,15 @@ pub(super) fn show(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostC
                 title(ui, full, (None, &away.title), None, look);
                 middle(ui, full, &words::elsewhere(&away.server), look.tokens);
             }
-            None => middle(ui, full, words::PICK, look.tokens),
+            None => {
+                // The chat above the sub-sessions can be gone.
+                let family =
+                    subs::drawn(state).filter(|family| gap > 0.0 && !family.name.is_empty());
+                if let Some(family) = family {
+                    title(ui, full, (None, &family.name), None, look);
+                }
+                middle(ui, full, words::PICK, look.tokens);
+            }
         }
         return;
     };

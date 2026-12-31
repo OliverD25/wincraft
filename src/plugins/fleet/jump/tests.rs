@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use deck_engine::chats::ChatRecord;
 use deck_engine::engine::Engine;
+use deck_engine::list::subs::short_name;
 use egui::{pos2, vec2, Event, Key, Modifiers, PointerButton, Pos2};
 
 use super::super::chat_tabs::rules::Of;
@@ -19,6 +20,7 @@ use crate::plugins::fleet::model::{Chat, DAY_MS};
 use crate::plugins::fleet::news::Tab;
 use crate::plugins::fleet::overlay::Which;
 use crate::plugins::fleet::servers::terminal::OPENED;
+use crate::plugins::fleet::subs::view::View;
 use crate::plugins::fleet::tests::deck::{sample, Deck};
 use crate::plugins::fleet::tests::garden;
 use crate::plugins::fleet::tests::pictures::{deck as scene, walked};
@@ -249,14 +251,14 @@ fn one_that_only_open_windows_leaves_out_shows_too() {
 
 #[test]
 fn a_sub_session_with_no_line_shows_and_nothing_else_changes() {
-    for folded in [false, true] {
+    for view in View::ALL {
         let settings = Settings {
             only_open: true,
+            subs_right: view,
             ..Settings::default()
         };
         let mut deck = Deck::new(garden(), settings);
         deck.state.saved.shown_subs.clear();
-        deck.state.saved.subs_folded = folded;
         deck.state.saved.not_needed = ["search".to_string()].into();
         deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
         deck.screen = Screen::sized(ThemeChoice::Dark, vec2(1463.0, 900.0));
@@ -278,10 +280,12 @@ fn a_sub_session_with_no_line_shows_and_nothing_else_changes() {
             assert_eq!(deck.state.saved, saved);
             assert_eq!(deck.state.selected, Some(own));
             let at_right = |(text, at): &(String, egui::Rect)| {
-                text.contains(&title) && at.left() > 361.0 && at.top() > 500.0
+                text.contains(short_name("Garden shop", &title).as_str())
+                    && at.left() > 361.0
+                    && at.top() > 80.0
             };
             let there = painted.rects.iter().any(at_right);
-            assert_eq!(there, !folded, "its row in the list at the right");
+            assert!(there, "it stands under the title: {view:?}");
         }
     }
 }

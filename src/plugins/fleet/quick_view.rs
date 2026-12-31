@@ -18,6 +18,7 @@ use super::header;
 use super::keys;
 use super::quick::{Pick, Toggle};
 use super::side_menu;
+use super::subs::view::{self, Side, View};
 use super::token_mark::{self, Counts, Style};
 use super::{MarkStyle, Settings, ID};
 
@@ -148,7 +149,27 @@ pub fn items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
             picked = Some(Pick::View(at));
         }
     }
-    token_items(ui, settings).or(picked)
+    subs_items(ui, settings)
+        .or_else(|| token_items(ui, settings))
+        .or(picked)
+}
+
+/// The three views of the sub-sessions, in the list and at the right.
+fn subs_items(ui: &mut Ui, settings: &Settings) -> Option<Pick> {
+    let mut picked = None;
+    for side in Side::ALL {
+        ui.weak(side.label());
+        ui.horizontal(|ui| {
+            for view in View::ALL {
+                let on = side.of(settings) == view;
+                if ui.radio(on, view.label()).clicked() {
+                    picked = Some(Pick::Subs(side, view));
+                }
+            }
+        });
+    }
+    ui.separator();
+    picked
 }
 
 /// **Token mark** with its keys, the three styles under it, a line, and
@@ -225,6 +246,10 @@ pub fn apply(settings: &mut Settings, pick: Pick, to_host: &HostChannel) -> bool
             (toggle.set)(settings, on);
             (toggle.key, Value::Bool(on))
         }
+        Pick::Subs(side, view) => {
+            view::set(settings, (side, view), to_host);
+            return true;
+        }
         Pick::TokenFlip => return save(token_mark::flip(settings), to_host),
         Pick::TokenStyle(style) => return save(token_mark::set_style(settings, style), to_host),
         Pick::TokenCounts(counts) => {
@@ -270,6 +295,7 @@ mod tests {
             .collect();
         let mut menu = vec![MARK];
         menu.extend(TOGGLES.iter().map(|toggle| toggle.label));
+        menu.extend(Side::ALL.map(Side::label));
         menu.extend([token_mark::LABEL, token_mark::COUNTS_LABEL]);
         assert_eq!(view, menu);
         for toggle in &TOGGLES {

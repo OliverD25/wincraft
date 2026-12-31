@@ -1,9 +1,9 @@
-//! The list of sub-sessions at the bottom of the right part, under every
-//! page: a title that folds it, and a row of the list for each.
+//! The sub-sessions of the picked chat under its title, on every page: a
+//! line with their number and the icons of the three views, and a row for
+//! each; or only small buttons, with the icons at the end of their first
+//! line.
 
-use std::sync::Arc;
-
-use egui::{pos2, vec2, CursorIcon, Rect, ScrollArea, Sense, Ui, UiBuilder};
+use egui::{pos2, Rect, ScrollArea, Sense, Ui, UiBuilder};
 
 use crate::core::theme;
 use crate::core::ui_bridge::HostChannel;
@@ -13,49 +13,16 @@ use super::super::family;
 use super::super::list;
 use super::super::model::Line;
 use super::super::note;
-use super::super::rows::{self, chevron, cut, put, Look, CHEVRON};
+use super::super::rows::{self, put, Look};
 use super::super::sizes;
 use super::super::window::{DeckUi, Pick};
-use super::{has_keys, note_area, words, Family};
+use super::lay::{Block, HEAD, PAD, PAD_RIGHT};
+use super::view::{self, View};
+use super::{buttons, has_keys, note_area, words};
 
-const TITLE: f32 = 32.0;
-const NAME: f32 = 13.0;
 const SMALL: f32 = 12.0;
-const PAD: f32 = 12.0;
-const PAD_RIGHT: f32 = 10.0;
-const GAP: f32 = 6.0;
-const UNDER: f32 = 6.0;
-/// It takes at most this part of the height under the tabs, then it scrolls.
-const MOST: f32 = 0.4;
 /// The bar at the row of the picked one while the keyboard is elsewhere.
 const BAR: f32 = 3.0;
-
-fn height_of(line: &Line, state: &DeckUi, look: &Look) -> f32 {
-    let noting = state.noting.as_ref().filter(|_| has_keys(state));
-    let noting = noting.map(|noting| noting.id.as_str());
-    rows::height(line, false, look.settings.two_lines()) + note::extra(line, noting)
-}
-
-/// The list for what the right part shows, and the height it takes of
-/// `page`. Nothing for a chat with no sub-sessions.
-pub fn room(ui: &Ui, state: &mut DeckUi, page: Rect, look: &Look) -> Option<(Arc<Family>, f32)> {
-    let Some(family) = super::family(state, look.now) else {
-        state.subs.focused = false;
-        note_area(ui, state, None);
-        return None;
-    };
-    if state.saved.subs_folded {
-        state.subs.focused = false;
-        return Some((family, TITLE));
-    }
-    let rows: f32 = family
-        .rows
-        .iter()
-        .map(|line| height_of(line, state, look))
-        .sum();
-    let most = (page.height() * MOST).max(TITLE).floor();
-    Some((family, (TITLE + rows + UNDER).min(most)))
-}
 
 fn pick_of(line: &Line) -> Option<Pick> {
     match line {
@@ -64,24 +31,28 @@ fn pick_of(line: &Line) -> Option<Pick> {
     }
 }
 
-/// Draws the list in `rect`, under the page.
+/// Draws the block in `rect`, between the title and the names of the pages.
 pub fn show(
     ui: &mut Ui,
     rect: Rect,
-    list: &Family,
+    block: &Block,
     look: &Look,
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
     note_area(ui, state, Some(rect));
-    let tokens = look.tokens;
-    let painter = ui.painter().with_clip_rect(rect);
-    painter.rect_filled(rect, 0.0, tokens.panel_bg);
-    let edge = theme::line(ui.ctx(), tokens.border);
-    painter.hline(rect.x_range(), rect.top() + 0.5, edge);
-    title(ui, rect, list, look, state);
-    if state.saved.subs_folded {
-        return;
+    let list = &block.family;
+    let view = look.settings.subs_right;
+    let mut below = rect;
+    if view != View::Buttons {
+        let head = rect.with_max_y(rect.top() + HEAD);
+        below.min.y = head.bottom();
+        let count = words::heading(list.count);
+        let colour = look.tokens.text_secondary;
+        let count = text::job(&count, theme::regular(SMALL), colour, None);
+        let painter = ui.painter().with_clip_rect(head);
+        let count = painter.layout_job(count);
+        put(&painter, rect.left() + PAD, head.center().y, count);
     }
     // The picked line went, or another chat is shown now.
     let picks = |pick: &Pick| {
@@ -93,52 +64,20 @@ pub fn show(
         state.subs.focused = false;
     }
     let whole = ui.max_rect();
-    let below = rect.with_min_y(rect.top() + TITLE);
     let mut part = ui.new_child(UiBuilder::new().id_salt("fleet-subs").max_rect(below));
     part.set_clip_rect(below.intersect(ui.clip_rect()));
     let shown = ScrollArea::vertical()
         .id_salt(("fleet-subs", &list.main))
         .auto_shrink(false)
-        .show(&mut part, |ui| all(ui, list, whole, look, state, to_host));
+        .show(&mut part, |ui| all(ui, block, whole, look, state, to_host));
     sizes::scrolled(&part, shown);
-}
-
-fn title(ui: &Ui, rect: Rect, list: &Family, look: &Look, state: &mut DeckUi) {
-    let tokens = look.tokens;
-    let line = rect.with_max_y(rect.top() + TITLE);
-    let id = ui.id().with("fleet-subs-title");
-    let response = ui
-        .interact(line, id, Sense::click())
-        .on_hover_cursor(CursorIcon::PointingHand);
-    if response.clicked() {
-        state.saved.subs_folded = !state.saved.subs_folded;
-        ui.ctx().request_repaint();
-    }
-    let painter = ui.painter().with_clip_rect(line);
-    let middle = line.center().y;
-    let colour = if response.hovered() {
-        tokens.text_primary
-    } else {
-        tokens.text_secondary
-    };
-    let left = line.left() + PAD;
-    let folded = state.saved.subs_folded;
-    chevron(&painter, pos2(left, middle - CHEVRON / 2.0), folded, colour);
-    let count = list.count.to_string();
-    let count = text::job(&count, theme::regular(SMALL), tokens.text_secondary, None);
-    let count = painter.layout_job(count);
-    let right = line.right() - PAD_RIGHT - count.size().x;
-    put(&painter, right, middle, count);
-    let left = left + CHEVRON + GAP;
-    let name = words::title(&list.name);
-    let name = text::job(&name, theme::semibold(NAME), tokens.text_primary, None);
-    let name = cut(&painter, name, right - GAP - left);
-    put(&painter, left, middle, name);
+    let right = rect.right() - PAD_RIGHT;
+    view::icons(ui, (right, rect.top()), view, look.tokens, state);
 }
 
 fn all(
     ui: &mut Ui,
-    list: &Family,
+    block: &Block,
     whole: Rect,
     look: &Look,
     state: &mut DeckUi,
@@ -146,26 +85,25 @@ fn all(
 ) {
     let had_keys = has_keys(state);
     let before = state.selected.clone();
-    let heights: Vec<f32> = list
-        .rows
-        .iter()
-        .map(|line| height_of(line, state, look))
-        .collect();
-    let high = heights.iter().sum::<f32>() + UNDER;
-    let size = vec2(ui.available_width(), high);
+    let as_buttons = look.settings.subs_right == View::Buttons;
+    let size = egui::vec2(ui.available_width(), block.inner);
     let (area, _) = ui.allocate_exact_size(size, Sense::hover());
     let painter = ui.painter_at(area);
-    let mut top = area.top();
+    let from = area.min.to_vec2();
+    let note = block.note.map(|note| note.translate(from));
     let mut resting = None;
     let mut menu_found = false;
     let mut hit = false;
     let picked = state.selected.clone();
     // Picked elsewhere, the row comes into view here too, once.
     let another = picked != state.subs.seen;
-    for (line, high) in list.rows.iter().zip(heights) {
-        let row = Rect::from_min_size(pos2(area.left(), top), vec2(area.width(), high));
-        top += high;
+    state.subs.spots.clear();
+    for (line, place) in block.family.rows.iter().zip(&block.places) {
+        let row = place.translate(from);
         let pick = pick_of(line);
+        if let Some(pick) = pick.clone().filter(|_| as_buttons) {
+            state.subs.spots.push((pick, row, 0));
+        }
         let is_picked = pick.is_some() && pick == picked;
         menu_found |= had_keys && pick.is_some() && pick == state.menu_for;
         if is_picked && another && !had_keys {
@@ -180,18 +118,23 @@ fn all(
         }
         match line {
             Line::Chat(chat) => {
-                if list::single(ui, &painter, row, chat, look, state, to_host) {
+                if list::single(ui, &painter, (row, note), chat, look, state, to_host) {
                     resting = Some((row, &chat.chat, chat.note.as_deref()));
                 }
-                let on_eye = ui.rect_contains_pointer(rows::eye_rect(row, look.settings));
+                let eye = rows::eye_rect(row, look.settings);
+                let on_eye = !as_buttons && ui.rect_contains_pointer(eye);
                 hit |= ui.rect_contains_pointer(row) && !on_eye;
-                if is_picked && !had_keys {
+                if is_picked && !had_keys && !as_buttons {
                     let bar = row.with_max_x(row.left() + BAR);
                     painter.rect_filled(bar, 0.0, look.tokens.accent);
                 }
             }
             Line::Outside(more) => {
-                family::outside(ui, &painter, row, more, look, state);
+                if as_buttons {
+                    buttons::outside(ui, row, more, look, state);
+                } else {
+                    family::outside(ui, &painter, row, more, look, state);
+                }
                 hit |= ui.rect_contains_pointer(row);
             }
             _ => {}
@@ -202,7 +145,7 @@ fn all(
         if !had_keys {
             super::picked_by_mouse(state, before);
         }
-        // The row that was clicked has the keyboard, not the page above it.
+        // The row that was clicked has the keyboard, not the page under it.
         state.page.focused = false;
         state.subs.focused = true;
     }
@@ -210,4 +153,10 @@ fn all(
         state.menu_for = None;
     }
     list::hover_panel(ui, resting, whole, look, state);
+}
+
+/// The top left corner of the block in the right part.
+pub fn place(page: Rect, title: f32, high: f32) -> Rect {
+    let top = page.top() + title;
+    Rect::from_min_max(pos2(page.left(), top), pos2(page.right(), top + high))
 }

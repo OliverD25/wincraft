@@ -549,6 +549,11 @@ fn the_cold_the_hidden_and_the_drop_lines() {
 
 #[test]
 fn row_heights_and_the_drawn_body() {
+    let two = Settings::default();
+    let one = Settings {
+        one_line: true,
+        ..Settings::default()
+    };
     let g = Line::Group(group_line("A", false, None, Mark::Idle(Age::Fresh)));
     let c = Line::Chat(Box::new(line_of(chat("a", None, 1))));
     let k = Line::Forgotten(deck_engine::list::outside::ForgottenLine {
@@ -559,16 +564,16 @@ fn row_heights_and_the_drawn_body() {
         chats: 1,
         open: false,
     });
-    assert_eq!(rows::height(&c, false, false), rows::ROW);
-    assert_eq!(rows::height(&c, false, true), rows::ROW_TWO);
+    assert_eq!(rows::height(&c, false, &one), rows::ROW);
+    assert_eq!(rows::height(&c, false, &two), rows::ROW_TWO);
     // Design section 31: a 24 px header; 4 px more above every group but the
     // first; 26 px for the cold chats' line and 6 px above it.
-    assert_eq!(rows::height(&g, true, true), 24.0, "the first group");
-    assert_eq!(rows::height(&g, false, true), 28.0);
-    assert_eq!(rows::height(&k, false, false), 32.0);
-    assert_eq!(rows::height(&k, true, false), 26.0, "nothing above it");
+    assert_eq!(rows::height(&g, true, &two), 24.0, "the first group");
+    assert_eq!(rows::height(&g, false, &two), 28.0);
+    assert_eq!(rows::height(&k, false, &one), 32.0);
+    assert_eq!(rows::height(&k, true, &one), 26.0, "nothing above it");
     assert_eq!(
-        rows::height(&h, true, false),
+        rows::height(&h, true, &one),
         rows::FOLD_LINE + rows::FOLD_GAP
     );
     let whole = Rect::from_min_size(pos2(0.0, 100.0), vec2(300.0, 42.0));

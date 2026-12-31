@@ -3,6 +3,7 @@
 use crate::core::traits::{FieldKind, SettingField};
 
 use super::chat_tabs::idle;
+use super::subs::view::View;
 use super::*;
 
 /// The heading of the settings that change what the list shows, the name
@@ -227,6 +228,8 @@ fn all() -> Vec<SettingField> {
             help: "The box with a chat's Quick access number from QuickJump, before its name. Off hides the box; the numbers still work.",
             kind: FieldKind::Toggle,
         },
+        subs_view(Side::List),
+        subs_view(Side::Right),
         SettingField {
             key: token_mark::KEY,
             label: token_mark::LABEL,
@@ -312,7 +315,19 @@ fn all() -> Vec<SettingField> {
     ]
 }
 
+fn subs_view(side: Side) -> SettingField {
+    SettingField {
+        key: side.key(),
+        label: side.label(),
+        help: side.help(),
+        kind: FieldKind::Choice(&View::LABELS),
+    }
+}
+
 pub(super) fn group(key: &str) -> Option<&'static str> {
+    if Side::ALL.iter().any(|side| side.key() == key) {
+        return Some(VIEW_GROUP);
+    }
     match key {
         MARK_KEY
         | motion::KEY

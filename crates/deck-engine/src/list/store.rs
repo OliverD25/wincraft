@@ -112,9 +112,6 @@ pub struct Saved {
     /// Sub-sessions the user wants in the list always (`subs::Choice::Show`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub shown_subs: BTreeSet<String>,
-    /// The list of a chat's sub-sessions at the right is folded to its title.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub subs_folded: bool,
     /// Saved chats that are not listed now, with when they were first
     /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.
     pub gone: BTreeMap<String, u64>,
