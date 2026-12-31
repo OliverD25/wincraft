@@ -75,7 +75,14 @@ fn around(face: &Face) -> f32 {
         0.0
     };
     let pin = if face.pinned { PIN + PIN_GAP } else { 0.0 };
-    PAD + pin + marks::SIZE + GAP + icon + GAP + CROSS_BOX + CROSS_RIGHT
+    // A pinned tab has no cross: its name gets the room, and no wrong click
+    // closes it.
+    let end = if face.pinned && !face.news {
+        PAD
+    } else {
+        GAP + CROSS_BOX + CROSS_RIGHT
+    };
+    PAD + pin + marks::SIZE + GAP + icon + end
 }
 
 /// Draws the row in `strip`, and says what was clicked.
@@ -177,23 +184,25 @@ fn tab(
         ),
         vec2(CROSS_BOX, CROSS_BOX),
     );
-    let close = ui.interact(cross, id.with("close"), Sense::click());
+    let close = (!face.pinned).then(|| ui.interact(cross, id.with("close"), Sense::click()));
+    let on_cross = close.as_ref().is_some_and(Response::hovered);
     let dragged = state.chat_tabs.drag == Some(face.slot);
-    let hovered = response.hovered() || close.hovered() || dragged;
+    let hovered = response.hovered() || on_cross || dragged;
     ground(ui, rect, face, hovered, tokens);
     let bright = face.picked || hovered;
     // The name has the room of a cross that does not show.
-    let end = if bright || face.news {
+    let has_cross = bright && !face.pinned;
+    let end = if has_cross || face.news {
         cross.left() - GAP
     } else {
         rect.right() - PAD
     };
     content(painter, rect, end, face, bright, look);
-    if face.picked || hovered {
-        if close.hovered() {
+    if has_cross {
+        if on_cross {
             painter.rect_filled(cross, 4.0, tokens.hover_bg);
         }
-        let colour = if close.hovered() || face.picked {
+        let colour = if on_cross || face.picked {
             tokens.text_primary
         } else {
             tokens.text_secondary
@@ -203,7 +212,8 @@ fn tab(
     } else if face.news {
         painter.circle_filled(cross.center(), DOT / 2.0, tokens.accent);
     }
-    if close.clicked() || response.middle_clicked() || close.middle_clicked() {
+    let closes = |close: &Response| close.clicked() || close.middle_clicked();
+    if response.middle_clicked() || close.as_ref().is_some_and(closes) {
         *act = Some(Act::Close(face.slot));
     } else if response.double_clicked() {
         *act = Some(Act::Keep(face.slot));
@@ -222,7 +232,7 @@ fn tab(
         *act = picked;
     }
     // Over the cross the mouse is over the tab too.
-    if close.hovered() {
+    if let Some(close) = close.filter(Response::hovered) {
         close.tip(CLOSE_TIP);
     } else if !dragged {
         response.clone().tip(tip(face));

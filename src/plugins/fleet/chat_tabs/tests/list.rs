@@ -104,6 +104,33 @@ fn the_menu_pins_a_tab_and_takes_the_pin_off() {
 }
 
 #[test]
+fn a_click_at_the_right_end_of_a_pinned_tab_does_not_close_it() {
+    let mut deck = with_tabs(&["a1", "a2"]);
+    pick(&mut deck, "a1");
+    let end = |deck: &mut Deck| {
+        let painted = deck.settle();
+        let next = on_tab(&painted, "Chat a2");
+        let own = on_tab(&painted, "Chat a1");
+        // The right end of a1: a little left of where a2 begins.
+        egui::pos2(next.x - 50.0, own.y)
+    };
+    deck.key_with(Key::P, CTRL_SHIFT);
+    let pinned = end(&mut deck);
+    for left in 0..12 {
+        deck.click(pinned - egui::vec2(left as f32 * 5.0, 0.0));
+        deck.settle();
+        assert!(row(&deck).contains("a1"), "{left}: {}", row(&deck));
+    }
+    deck.key_with(Key::W, CTRL);
+    deck.settle();
+    assert!(
+        !row(&deck).contains("a1"),
+        "Ctrl+W closes it: {}",
+        row(&deck)
+    );
+}
+
+#[test]
 fn an_archived_chat_leaves_the_closed_ones() {
     let mut deck = mixed();
     deck.state.chats.retain(|chat| chat.id != *"b1");

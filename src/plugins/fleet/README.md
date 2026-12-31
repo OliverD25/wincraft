@@ -1188,8 +1188,8 @@ the tabs says what closed and where to find it.
 - `Ctrl+W`, a middle click or the cross closes a tab, and the one used before
   it shows. `Ctrl+Shift+T` opens the last closed one again, up to 20, also after
   a restart.
-- `Ctrl+Shift+P` pins the picked tab. A pinned tab stands first, never closes by
-  itself, and the menu's "Close all" leaves it.
+- `Ctrl+Shift+P` pins the picked tab. A pinned tab stands first, has no cross and
+  never closes by itself, and the menu's "Close all" leaves it.
 - `Ctrl+Shift+A`, or the button at the end of the row, lists the open tabs with
   when you used each, and under them those closed lately. Enter or a click opens
   one.
