@@ -1,6 +1,7 @@
 //! What surrounds the drawing: the plugin's calls, the window's own
 //! helpers, the kept place, the chat list's first read and the modes.
 
+use deck_engine::view::inbox::Counts;
 use std::time::Duration;
 
 use super::deck::{sample, Deck};
@@ -276,10 +277,14 @@ fn giving_the_keyboard_back_forgets_a_window_that_is_gone() {
 fn the_tray_tip_is_handed_over_once() {
     let mut shared = crate::plugins::fleet::Shared::default();
     let mut state = DeckUi::default();
-    modes::tell_tray(&mut shared, &mut state, Some(2));
-    assert_eq!(shared.home.count, Some(2));
+    let two = Some(Counts {
+        asks: 0,
+        replies: 2,
+    });
+    modes::tell_tray(&mut shared, &mut state, two);
+    assert_eq!(shared.home.count, two);
     shared.home.count = None;
-    modes::tell_tray(&mut shared, &mut state, Some(2));
+    modes::tell_tray(&mut shared, &mut state, two);
     assert!(
         shared.home.count.is_none(),
         "the same count is not sent again"

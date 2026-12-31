@@ -425,6 +425,9 @@ Start empty
 Show in the taskbar and Alt+Tab
 WinCraft Chats: Show in the taskbar and Alt+Tab
 
+[setting: fleet.tray_count]
+Show a count on Fleet's icons
+
 [setting: fleet.token_mark_counts]
 Count the last 7 days
 Count today

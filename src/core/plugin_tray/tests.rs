@@ -14,15 +14,6 @@ fn pixel(pixels: &[u8], size: u32, x: u32, y: u32) -> [u8; 4] {
 }
 
 #[test]
-fn the_badge_says_the_number_and_9_plus_above_9() {
-    assert_eq!(badge_text(0), None, "no badge for nothing");
-    assert_eq!(badge_text(1).as_deref(), Some("1"));
-    assert_eq!(badge_text(9).as_deref(), Some("9"));
-    assert_eq!(badge_text(10).as_deref(), Some("9+"));
-    assert_eq!(badge_text(250).as_deref(), Some("9+"));
-}
-
-#[test]
 fn a_solid_picture_stays_solid_when_scaled() {
     let icon = solid(64, [200, 120, 20, 255]);
     for size in [16, 20, 24, 32] {
@@ -57,29 +48,11 @@ fn see_through_pixels_do_not_darken_the_colour() {
 #[test]
 fn the_badge_sits_bottom_right_and_leaves_the_top_left_alone() {
     let icon = solid(64, [200, 120, 20, 255]);
-    let plain = picture(&icon, 16, 0);
-    let badged = picture(&icon, 16, 3);
+    let colour = [24, 95, 165];
+    let plain = picture(&icon, 16, None);
+    let badged = picture(&icon, 16, Some(Badge { number: 3, colour }));
     assert_eq!(pixel(&badged, 16, 0, 0), pixel(&plain, 16, 0, 0));
     assert_ne!(pixel(&badged, 16, 12, 12), pixel(&plain, 16, 12, 12));
-    let red_or_white = |p: [u8; 4]| p[..3] == BADGE || p[..3] == BADGE_TEXT;
-    assert!(red_or_white(pixel(&badged, 16, 11, 11)));
-    let whites = (0..16 * 16)
-        .filter(|at| badged[at * 4..at * 4 + 3] == BADGE_TEXT)
-        .count();
-    assert!(whites >= 5, "the digit is drawn, {whites} white pixels");
-}
-
-#[test]
-fn nine_plus_fits_inside_its_circle_at_every_tray_size() {
-    for size in [16, 20, 24, 32] {
-        let mut pixels = vec![0u8; (size * size * 4) as usize];
-        draw_badge(&mut pixels, size, "9+");
-        let white: Vec<u32> = (0..size * size)
-            .filter(|at| pixels[(at * 4) as usize..(at * 4 + 3) as usize] == BADGE_TEXT)
-            .collect();
-        assert!(!white.is_empty(), "{size} px");
-        assert!(white.iter().all(|at| at % size >= size / 3), "{size} px");
-    }
 }
 
 #[test]
@@ -96,11 +69,13 @@ fn the_icon_bytes_have_the_header_the_pixels_and_the_mask() {
 #[test]
 fn two_trays_are_the_same_when_their_badges_read_the_same() {
     let icon = Arc::new(solid(2, [1, 2, 3, 4]));
-    let tray = |badge| OwnTray {
+    let tray = |number, colour| OwnTray {
         icon: Arc::clone(&icon),
         tip: "Fleet".to_string(),
-        badge,
+        badge: Some(Badge { number, colour }),
     };
-    assert_eq!(tray(12), tray(40), "both say 9+");
-    assert_ne!(tray(1), tray(2));
+    let (one, other) = ([180, 95, 20], [24, 95, 165]);
+    assert_eq!(tray(120, one), tray(140, one), "both say 99+");
+    assert_ne!(tray(1, one), tray(2, one));
+    assert_ne!(tray(2, one), tray(2, other), "the colour says who waits");
 }

@@ -66,7 +66,7 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   menu of WinCraft Chats' on/off settings, with the same names as on its
   Settings page: **Fade when the mouse is away**, **Only open windows**,
   **Stay on top**, **Mini mode**,
-  **Show a count on the tray icon**, then the submenu **View** with what
+  **Show a count on WinCraft Chats' icons**, then the submenu **View** with what
   each row shows (the same items as the Settings page's **View** heading).
   A click (or `Enter` on a row picked with the arrow keys) turns it on or
   off and saves it at once; the menu stays open. **View** opens in a small
@@ -334,8 +334,9 @@ one once, PC and server chats, Claude Code and Codex:
   of the last 7 days you have seen.
 
 A click on the line of a part folds it, and it stays so. The number on the
-tab counts the chats of the first two parts. Mini mode and the tray icon show
-the same number.
+tab counts the chats of the first two parts. Mini mode shows
+the same number. The tray icon and the taskbar button show the first part, or
+the second when nobody asks.
 
 A row is the normal row of the list, with the question or the newest reply as
 its second line, so one click brings you to the chat. A sub-session is named
@@ -718,11 +719,14 @@ a job's command line as the server reports it.
   an idle chat turns blue, and 2 days later it gets the snowflake; 48 by
   default, from 1 to 720 (30 days). On the **Servers** tab a chat goes to
   the server's **Cold chats** after the same time.
-- **Show a count on the tray icon**: WinCraft Chats' tray icon shows a red
-  badge with the number of chats in the **Inbox** ("9+" above 9), and its
-  tooltip says it, for example "WinCraft Chats — 3 chats in the Inbox". With **Live in the tray (no taskbar button)** off, WinCraft's
-  tray icon says it in its tooltip instead ("WinCraft — 3 chats in
-  the Inbox"), and only while WinCraft Chats is open.
+- **Show a count on WinCraft Chats' icons**: a number on the tray icon and on
+  the window's taskbar button. Orange: the chats that need your approval or ask you. Blue, only
+  when none asks: the chats with a new reply. No number: nothing is new. It
+  is exact up to 99, then "99+". The tray icon's tooltip says both, for
+  example "WinCraft Chats — 2 chats ask you, 11 with new replies". With
+  **Live in the tray (no taskbar button)** on there is no taskbar button.
+  With it off, WinCraft Chats has no tray icon of its own; WinCraft's says
+  it in its tooltip, and only while WinCraft Chats is open.
 - **Notify when a chat needs you**: a card above the taskbar when a chat
   asks you something or waits for your approval (on by default; see
   Notice).

@@ -2,12 +2,14 @@
 //! icon, its tooltip and badge, when a click hides the window, and the
 //! window style that keeps it out of the taskbar and Alt+Tab.
 
+use deck_engine::view::inbox::Counts;
 use windows_sys::Win32::UI::WindowsAndMessaging::{WS_EX_APPWINDOW, WS_EX_TOOLWINDOW};
 
 use crate::core::off_taskbar;
 
 use super::super::inbox;
 use crate::core::app::app;
+use crate::core::plugin_tray::Badge;
 use crate::core::tray::MenuItem;
 
 /// The ids of the tray icon's menu entries, apart from the hotkey and
@@ -57,17 +59,18 @@ pub fn menu(shown: bool, mini: bool, alone: bool) -> Vec<MenuItem> {
     items
 }
 
-/// The tooltip of Fleet's icon: "Fleet — 3 chats in the Inbox" while the
-/// count is on and there is something to say, else the plain name.
-pub fn tip(count_on: bool, count: Option<usize>) -> String {
-    inbox::tray_tip(count_on, count.unwrap_or_default())
+/// The tooltip of Fleet's icon: "Fleet — 2 chats ask you, 11 with new
+/// replies" while the count is on and there is something to say, else the
+/// plain name.
+pub fn tip(count_on: bool, count: Option<Counts>) -> String {
+    inbox::icons::tray_tip(count_on, count.unwrap_or_default())
         .map(|text| text.replacen(app().name, app().list_name, 1))
         .unwrap_or_else(|| app().list_name.to_string())
 }
 
-/// The number on the badge: the count of the Inbox, while it is on.
-pub fn badge(count_on: bool, count: Option<usize>) -> usize {
-    count.filter(|_| count_on).unwrap_or_default()
+/// The number on the icon, while the count is on.
+pub fn badge(count_on: bool, count: Option<Counts>) -> Option<Badge> {
+    count.filter(|_| count_on).and_then(inbox::icons::badge)
 }
 
 /// Whether Fleet counts as in front for the show-or-hide toggle. A

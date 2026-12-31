@@ -21,15 +21,18 @@ struct ITaskbarList2Vtbl {
     mark_fullscreen_window: unsafe extern "system" fn(*mut c_void, HWND, i32) -> HRESULT,
 }
 
+/// The taskbar's object as the interface `iid`, one of those that begin
+/// as `ITaskbarList2` does. Call it on the thread that owns the window.
+pub(in crate::plugins::fleet) fn taskbar_list(iid: &GUID) -> Result<ComPtr, HRESULT> {
+    let list = ComPtr::create(&CLSID_TASKBAR_LIST, iid, CLSCTX_INPROC_SERVER)?;
+    let vtable = unsafe { list.vtable::<ITaskbarList2Vtbl>() };
+    com::check(unsafe { (vtable.hr_init)(list.as_raw()) })?;
+    Ok(list)
+}
+
 pub(super) fn mark(window: isize, full: bool) {
-    let said = ComPtr::create(
-        &CLSID_TASKBAR_LIST,
-        &IID_ITASKBAR_LIST2,
-        CLSCTX_INPROC_SERVER,
-    )
-    .and_then(|list| {
+    let said = taskbar_list(&IID_ITASKBAR_LIST2).and_then(|list| {
         let vtable = unsafe { list.vtable::<ITaskbarList2Vtbl>() };
-        com::check(unsafe { (vtable.hr_init)(list.as_raw()) })?;
         let hwnd = window as HWND;
         com::check(unsafe { (vtable.mark_fullscreen_window)(list.as_raw(), hwnd, i32::from(full)) })
     });

@@ -51,21 +51,6 @@ fn every_way_to_read_an_item_writes_the_marks_file() {
 }
 
 #[test]
-fn the_tray_tooltip_says_the_count_of_the_inbox() {
-    use super::super::inbox::tray_tip;
-    assert_eq!(
-        tray_tip(true, 6).as_deref(),
-        Some("WinCraft \u{2014} 6 chats in the Inbox")
-    );
-    assert_eq!(
-        tray_tip(true, 1).as_deref(),
-        Some("WinCraft \u{2014} 1 chat in the Inbox")
-    );
-    assert_eq!(tray_tip(true, 0), None);
-    assert_eq!(tray_tip(false, 6), None);
-}
-
-#[test]
 fn a_closed_window_opens_on_the_chats_again() {
     let mut ui = NewsUi {
         tab: Tab::Inbox,

@@ -1,11 +1,15 @@
 use super::*;
+use crate::core::plugin_tray::Badge;
 use std::sync::Arc;
 
 fn tray(tip: &str, badge: usize) -> OwnTray {
     OwnTray {
         icon: Arc::new(egui::IconData::default()),
         tip: tip.to_string(),
-        badge,
+        badge: (badge > 0).then_some(Badge {
+            number: badge,
+            colour: [180, 95, 20],
+        }),
     }
 }
 

@@ -10,6 +10,7 @@ pub mod rules;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use deck_engine::view::inbox::Counts;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, KillTimer,
@@ -56,9 +57,8 @@ pub struct Home {
     /// The next `open` closes the hidden window for good: the setting
     /// was switched off while it was hidden.
     pub close_wanted: bool,
-    /// The chats that wait and the unseen replies, as read last; None
-    /// when nothing reads.
-    pub count: Option<usize>,
+    /// The counts of the Inbox as read last; None when nothing reads.
+    pub count: Option<Counts>,
     /// The window and the style it was given last.
     styled: Option<(isize, bool)>,
     /// The window and whether it was put on top last (`keep_level`).
@@ -183,7 +183,7 @@ impl Fleet {
             Err(_) => return,
         };
         let wincraft_tip = match (live, count) {
-            (false, Some(count)) => super::inbox::tray_tip(count_on, count),
+            (false, Some(count)) => super::inbox::icons::tray_tip(count_on, count),
             _ => None,
         };
         if wincraft_tip != self.home.tip_set {
@@ -315,7 +315,7 @@ fn read_while_hidden(shared: &Arc<Mutex<Shared>>, state: &Arc<Mutex<DeckUi>>) {
             });
             let lines = Arc::clone(&state.cache.lines);
             front::follow(state, &lines);
-            super::inbox::count(state)
+            super::inbox::icons::counts(state)
         },
     );
 }
@@ -327,7 +327,7 @@ fn read_while_hidden_with(
     shared: &Mutex<Shared>,
     state: &Mutex<DeckUi>,
     read_chats: impl FnOnce(),
-    count: impl FnOnce(&mut DeckUi, &super::Settings) -> usize,
+    count: impl FnOnce(&mut DeckUi, &super::Settings) -> Counts,
 ) {
     let settings = match shared.lock() {
         Ok(shared) if shared.settings.tray_home && !shown(&shared) => shared.settings.clone(),

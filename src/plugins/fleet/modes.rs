@@ -4,6 +4,7 @@
 
 use std::time::{Duration, Instant};
 
+use deck_engine::view::inbox::Counts;
 use egui::vec2;
 use windows_sys::Win32::Foundation::HWND;
 
@@ -120,10 +121,10 @@ pub(super) fn give_back(state: &mut DeckUi, to_host: &HostChannel) {
     to_host.send(HostRequest::FocusWindow(before));
 }
 
-/// Hands the tray the count of the Inbox, for the
-/// plugin when they changed; the plugin shows them on the host thread.
+/// Hands the tray the counts of the Inbox when they changed; the plugin
+/// shows them on the host thread.
 /// None: nothing reads any more.
-pub(super) fn tell_tray(shared: &mut Shared, state: &mut DeckUi, count: Option<usize>) {
+pub(super) fn tell_tray(shared: &mut Shared, state: &mut DeckUi, count: Option<Counts>) {
     if state.tip_sent == Some(count) {
         return;
     }
