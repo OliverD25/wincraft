@@ -3,7 +3,7 @@
 Updated: 2026-12-31. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
-Next number: 138
+Next number: 139
 Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 ## Ready now
@@ -11,6 +11,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 | # | Task | Kind | Time |
 |---|---|---|---|
 | [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 13 min |
+| [138](#t138) | Fleet: chat tabs that close by themselves, and pinned tabs | test | 5 min |
 
 ## Waiting
 
@@ -74,7 +75,7 @@ wrong.
 <a id="t137"></a>
 ### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 13 minutes)
 
-- **State:** Partly ready: Parts A, C, D and E. Checked 2026-12-31: your Fleet is 0.28.0, the same file as the public one, and the update reported healthy.
+- **State:** Partly ready: Parts A, C, D and E. Checked 2026-12-31: your Fleet is 0.29.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -163,6 +164,60 @@ title of the chat. The steps change with it.
   The agent turned on **Switch between sessions on the main monitor** for you.
 - **History:** one task for Fleet 0.26.0, 0.27.0 and 0.28.0. Your Fleet went
   from 0.25.1 to 0.28.0 in one update.
+
+</details>
+
+<a id="t138"></a>
+### 138. Fleet: chat tabs that close by themselves, and pinned tabs (about 5 minutes)
+
+- **State:** Partly ready: Part A. Checked 2026-12-31: your Fleet is 0.29.0, and your 7 tabs were kept by the update.
+- **You do:** pin a tab, close one and bring it back.
+- **Next:** Part A, step 1
+- **Kind:** test · **Added:** 2026-12-31 (PC)
+
+The tabs are in the row at the top of Fleet's right part, one for each open
+chat.
+
+**Steps**
+
+**Part A. Keep, pin and bring back** (Ready to test)
+
+- [ ] 1. Press `Win+Alt+X`. In the list at the left, click a chat that has no
+   tab. At the right, click the page **Tasks**. Then click another chat without
+   a tab.
+   You see: one tab with a name in italics, the last of the row. The second
+   chat took the place of the first, so no new tab stays.
+- [ ] 2. Double-click that tab.
+   You see: its name is not in italics any more. This tab stays.
+- [ ] 3. Press `Ctrl+Shift+P`.
+   You see: the tab has a pin and stands first in the row.
+- [ ] 4. Click another tab that you do not need, and press `Ctrl+W`. Then press
+   `Ctrl+Shift+A`.
+   You see: a list with **Open tabs** and **Closed lately**. The tab you closed
+   is under **Closed lately**.
+- [ ] 5. Click its name there.
+   You see: the tab is back, on the page it had.
+- [ ] 6. Click the pinned tab and press `Ctrl+Shift+P` again.
+   You see: the pin is gone. Leave it pinned if you like it.
+
+**Part B. A tab closes by itself** (Wait: until 2027-01-01)
+
+- [ ] 1. Look at the row of tabs a day after the update, on 2027-01-01 after
+   04:00.
+   You see: tabs you did not look at for a day are closed. A line under the
+   tabs says so once, with the button **OK**. They are under **Closed lately**
+   (`Ctrl+Shift+A`).
+
+**Report:** tell this chat "138 done", or which part and step looked wrong.
+
+**Done when:** Parts A and B work.
+
+<details><summary>Why and history</summary>
+
+- **Why:** on 2026-12-31 you said that many tabs open which you do not look at
+  and forget. You chose "Keep only by choice, auto-close".
+- **The time is a setting:** **Close unused tabs after**, with 4 hours, a day,
+  a week and never. An agent can change it for you; just say so.
 
 </details>
 
