@@ -207,6 +207,24 @@ fn a_file_of_notes_that_cannot_be_read_is_put_aside() {
 }
 
 #[test]
+fn a_file_of_notes_another_program_holds_is_never_written_over() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let file = File::new("held-notes");
+    let words = "[{\"text\": \"my words\"}]";
+    std::fs::write(&file.0, words).unwrap();
+    let mut alone = std::fs::OpenOptions::new();
+    let held = alone.read(true).share_mode(0).open(&file.0).unwrap();
+    let mut deck = demo_scene();
+    deck.state.page.walk.drafts.load_from(file.0.clone());
+    drop(held);
+    let own = chats_of(&deck, WEATHER);
+    pick(&mut deck, &own[0]);
+    begin_note(&mut deck);
+    deck.state.page.walk.drafts.save();
+    assert_eq!(std::fs::read_to_string(&file.0).unwrap(), words);
+}
+
+#[test]
 fn a_change_of_page_alone_is_saved_for_the_preview() {
     let files = Files::new("preview");
     let mut deck = files.opened(None);

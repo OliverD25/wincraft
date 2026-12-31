@@ -44,8 +44,12 @@ impl Drafts {
     }
 
     pub fn load_from(&mut self, file: PathBuf) {
-        self.all = read(&file);
-        self.file = Some(file);
+        // With no file nothing is saved in this run, so nothing is written
+        // over the words that are still in it.
+        if let Some(all) = read(&file) {
+            self.all = all;
+            self.file = Some(file);
+        }
     }
 
     pub fn save(&mut self) {
@@ -110,19 +114,20 @@ impl Drafts {
 }
 
 /// The notes of the file. One that cannot be read is put aside, so that the
-/// next save does not write over the user's words.
-fn read(file: &Path) -> Vec<Draft> {
+/// next save does not write over the user's words; None when that failed too.
+fn read(file: &Path) -> Option<Vec<Draft>> {
     let failed = match std::fs::read_to_string(file) {
         Ok(text) => match serde_json::from_str(&text) {
-            Ok(all) => return all,
+            Ok(all) => return Some(all),
             Err(err) => err.to_string(),
         },
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
         Err(err) => err.to_string(),
     };
     log::warn!("Fleet: could not read the unfinished notes: {failed}");
     if let Err(err) = std::fs::rename(file, file.with_extension("json.unread")) {
         log::warn!("Fleet: could not put their file aside: {err}");
+        return None;
     }
-    Vec::new()
+    Some(Vec::new())
 }
