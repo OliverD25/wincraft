@@ -224,3 +224,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-30 | claude-deck | The new tab Projects (Alt+4) has the projects of the Claude app with their active threads, the newest message on top; it shows while Claude Projects (beta) is on, and the group in the list is gone | 7b2af9cc | open
 - 2026-12-30 | claude-deck | Sub-sessions stand with the newest message on top, and one that asks or works shows its question or its step in the list and at the right | 7b2af9cc | open
 - 2026-12-31 | claude-deck | On the tab Projects a project shows the question mark while any of its threads asks, and the time of its newest message; Enter goes to the button at the right and Ctrl+Enter opens the Claude app at once | 8a596115 | open
+- 2026-12-31 | claude-deck | New setting Switch between sessions on the main monitor (off by default): the list of the hotkey opens in the middle of the main monitor, wherever you work | 3e27b1bf | open
