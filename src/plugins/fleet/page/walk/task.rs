@@ -126,6 +126,9 @@ pub(super) fn show(
     let walk = &mut state.page.walk;
     let ended = open.ended(walk.marked);
     settle_keys(&open, ended.is_some(), shown.chat, walk);
+    if let Some(framed) = &open.framed {
+        walk.bring_note(framed, |key| open.body.steps().any(|step| step.key == key));
+    }
     let tokens = face.tokens;
     let font = theme::semibold(TITLE);
     let line = (TITLE_LINE, 3);

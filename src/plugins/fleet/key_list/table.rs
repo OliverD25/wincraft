@@ -124,6 +124,8 @@ pub const TABLE: &[Entry] = table! {
         ["Ctrl+W"] "Close the picked tab";
         ["Ctrl+Shift+T"] "Open the tab closed last again";
         ["Ctrl+Shift+PgUp", "PgDn"] "Move the picked tab";
+        ["Ctrl+Shift+P"] "Pin the picked tab, or take the pin off";
+        ["Ctrl+Shift+A"] "The open tabs, and those closed lately";
         ["Shift+F10"] "The menu of the picked tab, from the right part";
     List:
         ["\u{2191}", "\u{2193}"] "The line above or below";

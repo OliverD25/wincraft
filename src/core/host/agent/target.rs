@@ -575,8 +575,8 @@ impl Target for Host {
         tabs_door::door_plan(who)
     }
 
-    fn set_chat_tab(&mut self, id: &str, open: bool) -> bool {
-        tabs_door::door_set(id, open)
+    fn set_chat_tab(&mut self, id: &str, to: TabStand) -> bool {
+        tabs_door::door_set(id, to)
     }
 
     fn chat_tab(&self, id: &str) -> Option<TabStand> {

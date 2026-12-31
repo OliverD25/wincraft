@@ -36,21 +36,21 @@ fn double_click(deck: &mut Deck, at: Pos2) {
     deck.settle();
 }
 
-fn page(deck: &mut Deck, page: Page) {
+pub fn page(deck: &mut Deck, page: Page) {
     deck.state.page.page = page;
     deck.settle();
 }
 
 /// The demo's chats, one of them picked: its project has tasks.
-fn demo_scene() -> Deck {
+pub fn demo_scene() -> Deck {
     let mut deck = pictures::deck("parts", ThemeChoice::Dark, None);
     deck.settle();
     deck
 }
 
-const WEATHER: &str = "C:\\code\\weather-api";
+pub const WEATHER: &str = "C:\\code\\weather-api";
 
-fn chats_of(deck: &Deck, folder: &str) -> Vec<String> {
+pub fn chats_of(deck: &Deck, folder: &str) -> Vec<String> {
     let all = deck.state.chats.iter();
     let own = all.filter(|chat| chat.folder.as_deref() == Some(folder));
     own.map(|chat| chat.id.to_string()).collect()
@@ -116,6 +116,7 @@ fn a_double_click_the_menu_and_t_keep_the_preview() {
         menu::CLOSE,
         menu::CLOSE_OTHERS,
         menu::CLOSE_RIGHT,
+        menu::PIN,
         menu::REOPEN,
     ] {
         assert!(painted.has(label), "{label}");
@@ -128,12 +129,13 @@ fn a_double_click_the_menu_and_t_keep_the_preview() {
     deck.key(Key::T);
     pick(&mut deck, "b1");
     assert_eq!(row(&deck), "a1 a2 h >b1?");
+    assert!(!deck.state.chat_tabs.row.kept().iter().any(|tab| tab.pinned));
     pick(&mut deck, "a1");
     assert_eq!(row(&deck), ">a1 a2 h b1?", "its own tab is picked");
 }
 
 #[test]
-fn another_page_chosen_in_the_preview_keeps_it() {
+fn another_page_chosen_in_the_preview_keeps_no_tab() {
     let mut deck = demo_scene();
     let own = chats_of(&deck, WEATHER);
     pick(&mut deck, &own[0]);
@@ -144,7 +146,7 @@ fn another_page_chosen_in_the_preview_keeps_it() {
     deck.click(tasks.expect("the page's name").1.center());
     deck.settle();
     assert_eq!(on(&deck.state), Page::Tasks);
-    assert_eq!(row(&deck), format!(">{}", own[0]));
+    assert!(row(&deck).ends_with(&format!(">{}?", own[0])));
 
     // The next preview starts on the page shown before it.
     pick(&mut deck, &own[1]);
@@ -156,7 +158,7 @@ fn another_page_chosen_in_the_preview_keeps_it() {
 }
 
 #[test]
-fn a_ticked_step_and_a_note_keep_the_preview() {
+fn a_ticked_step_and_a_note_keep_no_tab() {
     for note in [false, true] {
         let mut deck = demo_scene();
         page(&mut deck, Page::Tasks);
@@ -164,7 +166,7 @@ fn a_ticked_step_and_a_note_keep_the_preview() {
         pick(&mut deck, &own[1]);
         walk::open(&mut deck.state, Path::new(WEATHER), 2);
         deck.settle();
-        assert!(row(&deck).ends_with('?'), "a look keeps nothing");
+        assert!(row(&deck).ends_with('?'), "a look keeps none");
         if note {
             deck.key(Key::W);
             deck.settle();
@@ -179,7 +181,7 @@ fn a_ticked_step_and_a_note_keep_the_preview() {
         }
         deck.settle();
         assert!(
-            row(&deck).ends_with(&own[1]),
+            row(&deck).ends_with(&format!(">{}?", own[1])),
             "note: {note}: {}",
             row(&deck)
         );
@@ -348,8 +350,11 @@ fn a_note_that_was_begun_waits_in_its_tab() {
     deck.key(Key::W);
     deck.settle();
     deck.frame(vec![Event::Text("Half a note".into())]);
-    pick(&mut deck, &own[1]);
-    assert!(!deck.state.page.walk.typing());
+    let mut others = deck.state.chats.iter();
+    let other = others.find(|chat| chat.folder.as_deref() != Some(WEATHER));
+    let other = other.unwrap().id.to_string();
+    let painted = pick(&mut deck, &other);
+    assert!(!deck.state.page.walk.typing() && !painted.has("Half a note"));
     let painted = pick(&mut deck, &own[0]);
     assert!(painted.has("Half a note"));
 }

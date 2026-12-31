@@ -10,6 +10,7 @@
 //! - `list`: every task of the project, and the line to continue.
 //! - `task`: one task; `step` its steps, `note` what looked wrong, `end`
 //!   the report and the options of a decision.
+//! - `drafts`: the notes that were begun and not saved, and their file.
 //! - `pieces`: text with code and links, and what can be copied.
 //! - `remark`: the icon that copies a line for the chat about a step.
 //! - `words`: the words, the ages and the progress.
@@ -17,6 +18,7 @@
 //! - `keys`: the keyboard while the page has it.
 
 mod act;
+mod drafts;
 mod end;
 pub(in crate::plugins::fleet) mod keys;
 mod list;
@@ -25,7 +27,7 @@ mod pieces;
 mod remark;
 mod step;
 mod task;
-pub(super) mod words;
+pub(in crate::plugins::fleet) mod words;
 
 pub(in crate::plugins::fleet) use remark::said as said_copied;
 pub(in crate::plugins::fleet) use step::still_copied;
@@ -87,6 +89,8 @@ pub enum Stop {
 pub(super) struct Note {
     pub step: String,
     pub text: String,
+    /// The saved note it goes on from: that one is no draft.
+    pub was: String,
 }
 
 #[derive(Default)]
@@ -107,6 +111,8 @@ pub struct WalkUi {
     /// How far the keys ask the page to scroll down, in points.
     scroll: f32,
     pub(super) note: Option<Note>,
+    /// The notes that were begun, this one too.
+    pub(in crate::plugins::fleet) drafts: drafts::Drafts,
     /// The note's field has the keyboard this frame.
     typing: bool,
     /// "Why and history" is unfolded.
@@ -148,12 +154,47 @@ struct Looked {
 }
 
 /// Where the user is on the page, for a tab that does not show: the project
-/// with its open task, the step the keys are on, and a note that was begun.
+/// with its open task, and the step the keys are on.
+#[derive(Clone)]
 pub(in crate::plugins::fleet) struct Place {
     of: (PathBuf, Option<u32>),
     at: Option<Stop>,
     drawn: Option<Stop>,
-    note: Option<Note>,
+}
+
+/// A place as the file of the open tabs has it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(in crate::plugins::fleet) struct SavedPlace {
+    pub project: String,
+    pub task: Option<u32>,
+    pub step: Option<String>,
+}
+
+impl Place {
+    pub fn saved(&self) -> SavedPlace {
+        SavedPlace {
+            project: self.of.0.to_string_lossy().into_owned(),
+            task: self.of.1,
+            step: match &self.at {
+                Some(Stop::Step(step)) => Some(step.clone()),
+                _ => None,
+            },
+        }
+    }
+
+    pub fn of_saved(saved: SavedPlace) -> Option<Place> {
+        (!saved.project.is_empty()).then(|| Place {
+            of: (saved.project.into(), saved.task),
+            at: saved.step.map(Stop::Step),
+            drawn: None,
+        })
+    }
+
+    /// Whether a note about a step of its task was begun.
+    pub fn has_draft(&self, drafts: &drafts::Drafts) -> bool {
+        let (project, task) = &self.of;
+        task.is_some_and(|task| drafts.has((project, task)))
+    }
 }
 
 /// What the page shows: a project with its tasks, one of them open or not.
@@ -202,33 +243,91 @@ impl WalkUi {
         self.from_tab = None;
     }
 
-    /// Notes in `place` where the user is now.
-    pub fn note_place(&self, place: &mut Option<Place>) {
+    /// Notes in `place` where the user is now. Whether they went there from
+    /// another place of the page.
+    pub fn note_place(&self, place: &mut Option<Place>) -> bool {
         let Some(of) = &self.seen else {
-            return;
+            return false;
         };
         let known = place.as_ref();
         if known.is_some_and(|p| p.of == *of && p.at == self.at && p.drawn == self.drawn) {
-            return;
+            return false;
         }
+        let moved = known.is_some_and(|p| p.of != *of || p.at != self.at);
         *place = Some(Place {
             of: of.clone(),
             at: self.at.clone(),
             drawn: self.drawn.clone(),
-            note: None,
         });
+        moved
     }
 
-    /// The tab of `place` goes: its note goes along.
-    pub fn take_note(&mut self, place: &mut Place) {
-        if self.seen.as_ref() == Some(&place.of) {
-            place.note = self.note.take();
+    /// What a window that opens next needs of this one.
+    pub fn carry(&mut self) -> WalkUi {
+        WalkUi {
+            drafts: std::mem::take(&mut self.drafts),
+            ..WalkUi::default()
+        }
+    }
+
+    /// The open task, when the page shows one.
+    fn task(&self) -> Option<(PathBuf, u32)> {
+        let (project, number) = self.seen.as_ref()?;
+        Some((project.clone(), (*number)?))
+    }
+
+    /// The text of the note changed: it is kept from now on.
+    fn keep_note(&mut self) {
+        let (Some((project, task)), Some(note)) = (self.task(), &self.note) else {
+            return;
+        };
+        let of = (project.as_path(), task);
+        if note.text.trim().is_empty() || note.text == note.was {
+            self.drafts.drop(of, &note.step);
+        } else {
+            self.drafts.keep(of, &note.step, &note.text);
+        }
+    }
+
+    /// The user saves the note or cancels it.
+    fn end_note(&mut self) -> Option<Note> {
+        let note = self.note.take()?;
+        if let Some((project, task)) = self.task() {
+            self.drafts.drop((&project, task), &note.step);
+        }
+        Some(note)
+    }
+
+    /// Opens the note that was begun about the step in the frame, or one
+    /// whose own step is not in the task any more.
+    fn bring_note(&mut self, framed: &str, has: impl Fn(&str) -> bool) {
+        if self.note.as_ref().is_some_and(|note| note.step == framed) {
+            return;
+        }
+        let Some((project, task)) = self.task() else {
+            return;
+        };
+        let of = (project.as_path(), task);
+        let own = self.drafts.text(of, framed).map(str::to_string);
+        let text = own.or_else(|| {
+            let step = self.drafts.lost(of, has)?;
+            let text = self.drafts.text(of, &step)?.to_string();
+            self.drafts.drop(of, &step);
+            self.drafts.keep(of, framed, &text);
+            Some(text)
+        });
+        if let Some(text) = text {
+            self.note = Some(Note {
+                step: framed.to_string(),
+                text,
+                was: String::new(),
+            });
         }
     }
 
     /// Another tab shows: the page is where its user left it, or starts
     /// afresh.
-    pub fn put(&mut self, place: Option<&mut Place>) {
+    pub fn put(&mut self, place: Option<&Place>) {
         self.leave_task();
         self.at = None;
         self.seen = None;
@@ -242,7 +341,6 @@ impl WalkUi {
         };
         self.at = place.at.clone();
         self.drawn = place.drawn.clone();
-        self.note = place.note.take();
         self.seen = Some(place.of.clone());
     }
 

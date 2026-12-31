@@ -1,6 +1,7 @@
 //! The rules without a window.
 
-use super::super::rules::{dropped_at, reveal, widths, Many, Of, Row, MOST, REOPENS};
+use super::super::memory::REOPENS;
+use super::super::rules::{dropped_at, reveal, widths, Many, Of, Row, MOST, MOST_PINNED};
 use crate::plugins::fleet::page::Page;
 
 fn chat(id: &str) -> Of {
@@ -105,7 +106,7 @@ fn opening_again_leaves_out_what_is_gone_or_open() {
         row.close(slot(&row, id));
     }
     row.open(chat("c"), Page::Stats);
-    let back = row.reopen(|of| *of != chat("b"));
+    let back = row.reopen(|id| id != "b");
     assert_eq!(back, row.find(&chat("a")));
     assert_eq!(names(&row), "a d c");
 
@@ -113,15 +114,16 @@ fn opening_again_leaves_out_what_is_gone_or_open() {
     row.close(slot(&row, "a"));
     row.show(chat("a"), Page::Stats);
     row.reopen(|_| true);
-    assert_eq!(names(&row), "a", "its preview goes");
+    assert_eq!(names(&row), "a", "its preview stays now");
 }
 
 #[test]
-fn only_the_last_ten_closed_tabs_come_back() {
-    let ids: Vec<String> = (0..15).map(|at| format!("c{at}")).collect();
-    let mut row = with(&ids.iter().map(String::as_str).collect::<Vec<_>>());
+fn only_the_last_twenty_closed_tabs_come_back() {
+    let ids: Vec<String> = (0..25).map(|at| format!("c{at}")).collect();
+    let mut row = Row::default();
     for id in &ids {
-        row.close(slot(&row, id));
+        let slot = row.open(chat(id), Page::Stats);
+        row.close(slot);
     }
     let mut back = 0;
     while row.reopen(|_| true).is_some() {
@@ -130,6 +132,64 @@ fn only_the_last_ten_closed_tabs_come_back() {
     assert_eq!(back, REOPENS);
     assert!(row.find(&chat("c4")).is_none());
     assert!(row.find(&chat("c5")).is_some());
+}
+
+#[test]
+fn a_pinned_tab_stands_first_and_the_menu_lines_leave_it() {
+    let mut row = with(&["a", "b", "c", "d"]);
+    assert!(row.pin(slot(&row, "c")) && row.pin(slot(&row, "b")));
+    assert_eq!(names(&row), "c b a d");
+    row.move_to(slot(&row, "c"), 9);
+    assert_eq!(names(&row), "b c a d", "among the pinned ones");
+    row.move_to(slot(&row, "d"), 0);
+    assert_eq!(names(&row), "b c d a", "after the pinned ones");
+    let ids = |row: &Row, many| {
+        let closed = row.many(slot(row, "d"), many);
+        closed
+            .iter()
+            .map(|one| names_of(row, *one))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(&row, Many::All), ["d", "a"]);
+    assert_eq!(ids(&row, Many::Others), ["a"]);
+    row.close(slot(&row, "b"));
+    row.reopen(|_| true);
+    assert_eq!(names(&row), "b c d a", "it is pinned again");
+    assert!(row.unpin(slot(&row, "b")));
+    assert_eq!(names(&row), "c b d a");
+
+    row.show(chat("e"), Page::Stats);
+    assert!(row.pin(slot(&row, "e")), "the preview stays then");
+    assert_eq!(names(&row), "c e b d a");
+    row.show(Of::Space("project".into()), Page::Stats);
+    let space = row.picked().unwrap().slot;
+    assert!(!row.pin(space), "a project cannot stay");
+}
+
+fn names_of(row: &Row, slot: u64) -> String {
+    match &row.get(slot).expect("a tab").of {
+        Of::Chat(id) | Of::Space(id) => id.clone(),
+    }
+}
+
+#[test]
+fn the_limit_never_takes_a_pinned_tab_and_the_preview_has_room() {
+    let ids: Vec<String> = (0..MOST).map(|at| format!("c{at}")).collect();
+    let mut row = with(&ids.iter().map(String::as_str).collect::<Vec<_>>());
+    for id in &ids {
+        let pinned = row.pin(slot(&row, id));
+        assert_eq!(pinned, id != ids.last().unwrap(), "{id}");
+    }
+    assert_eq!(
+        row.kept().iter().filter(|tab| tab.pinned).count(),
+        MOST_PINNED
+    );
+    row.show(chat("look"), Page::Stats);
+    assert_eq!(row.count(), MOST);
+    assert!(row.find(&chat("c19")).is_none(), "the one with no pin");
+    let new = row.open(chat("new"), Page::Stats);
+    assert_eq!(row.count(), MOST);
+    assert!(row.get(new).is_some() && row.find(&chat("c0")).is_some());
 }
 
 #[test]

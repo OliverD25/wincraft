@@ -103,6 +103,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Open a chat with",
             "Text size of the list",
             "Text size of the page at the right",
+            "Close unused tabs after",
             "Only open windows",
             "Fade when the mouse is away",
             "Switch between sessions on the main monitor",

@@ -82,3 +82,55 @@ fn chat_tab_pictures() {
     deck.settle();
     save("text-150-dark", deck);
 }
+
+/// Tabs used at different times, the first one pinned, and two closed ones.
+fn used(mode: ThemeChoice, size: [f32; 2]) -> Deck {
+    const HOUR: u64 = 60 * 60 * 1000;
+    let mut deck = drawn(mode, size, 5);
+    deck.key_with(Key::P, CTRL_SHIFT);
+    for (at, closes, hours) in [(4, true, 20), (3, true, 0), (2, false, 0), (1, false, 10)] {
+        let slot = deck.state.chat_tabs.row.kept()[at].slot;
+        super::super::go(&mut deck.state, slot);
+        deck.settle();
+        if closes {
+            deck.key_with(Key::W, CTRL);
+        }
+        deck.now += hours * HOUR;
+    }
+    let slot = deck.state.chat_tabs.row.kept()[0].slot;
+    super::super::go(&mut deck.state, slot);
+    deck.settle();
+    deck
+}
+
+#[test]
+#[ignore]
+fn chat_tab_pin_and_list_pictures() {
+    let size = [810.0, 1390.0];
+    for (mode, word) in [(ThemeChoice::Dark, "dark"), (ThemeChoice::Light, "light")] {
+        save(&format!("pinned-{word}"), used(mode, size));
+
+        let mut deck = used(mode, size);
+        deck.key_with(Key::A, CTRL_SHIFT);
+        deck.settle();
+        save(&format!("list-{word}"), deck);
+
+        let mut deck = drawn(mode, size, 3);
+        deck.now += 24 * 60 * 60 * 1000;
+        deck.settle();
+        save(&format!("closed-by-itself-{word}"), deck);
+    }
+    // No window with two parts is narrower, and the letters are larger.
+    let mut deck = used(ThemeChoice::Light, [800.0, 900.0]);
+    deck.settings.page_text = 150;
+    deck.settle();
+    deck.key_with(Key::A, CTRL_SHIFT);
+    deck.settle();
+    save("list-narrow-light", deck);
+
+    let mut deck = used(ThemeChoice::Dark, size);
+    let slot = deck.state.chat_tabs.slot();
+    deck.state.chat_tabs.menu_for = Some(slot);
+    deck.settle();
+    save("pin-menu-dark", deck);
+}

@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 56] = [
+pub const VERBS: [Verb; 58] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -387,14 +387,14 @@ pub const VERBS: [Verb; 56] = [
     Verb {
         name: "tabs.list",
         usage: "wincraft tabs list",
-        summary: "Fleet's open tabs, left to right: chat, name, project, page, preview, picked",
+        summary: "Fleet's open tabs, left to right: chat, name, project, page, preview, pinned, picked, used_at; and closed, those closed lately",
         risk: Risk::Low,
         changes: false,
     },
     Verb {
         name: "tabs.open",
         usage: "wincraft tabs open <chat> [--dry-run]",
-        summary: "Open a chat in a tab of Fleet that stays. <chat> is its id (local_...) or name. The tab is not picked and the window stays where it is. With 20 open, the one not used for longest closes",
+        summary: "Open a chat in a tab of Fleet that stays. <chat> is its id (local_...) or name. The tab is not picked and the window stays where it is. With 20 open, the one not used for longest closes, never a pinned one",
         risk: Risk::Low,
         changes: true,
     },
@@ -402,6 +402,20 @@ pub const VERBS: [Verb; 56] = [
         name: "tabs.close",
         usage: "wincraft tabs close <chat> [--dry-run]",
         summary: "Close the tab of a chat in Fleet; the chat goes on",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "tabs.pin",
+        usage: "wincraft tabs pin <chat> [--dry-run]",
+        summary: "Pin the tab of a chat in Fleet: it stands first and never closes by itself. A chat with no tab gets one",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "tabs.unpin",
+        usage: "wincraft tabs unpin <chat> [--dry-run]",
+        summary: "Take the pin off a tab in Fleet; the tab stays open",
         risk: Risk::Low,
         changes: true,
     },

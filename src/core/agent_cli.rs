@@ -472,7 +472,7 @@ fn door_or_describe(
             Cli::Roadmap { project, stage }
         }
         ("tabs", "list") => request("tabs.list", None, None),
-        ("tabs", "open" | "close") => request(
+        ("tabs", "open" | "close" | "pin" | "unpin") => request(
             &format!("tabs.{verb}"),
             Some(
                 rest_from(2)

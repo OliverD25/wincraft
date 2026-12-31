@@ -273,6 +273,8 @@ pub struct Settings {
     pub tasks_sort: tasks::sort::Sort,
     /// How the tasks inside a project are ordered.
     pub tasks_order: tasks::order::Order,
+    /// When a tab that is not used closes by itself.
+    pub close_tabs: chat_tabs::idle::After,
     /// The favorite chats in their order.
     pub favorites: Vec<String>,
     /// The Claude app's projects have a tab.
@@ -317,6 +319,7 @@ impl Default for Settings {
             hidden: tasks::hide::Hidden::default(),
             tasks_sort: tasks::sort::Sort::default(),
             tasks_order: tasks::order::Order::default(),
+            close_tabs: Default::default(),
             favorites: Vec::new(),
             projects: false,
         }
@@ -414,6 +417,7 @@ impl Settings {
             ),
             tasks_sort: tasks::sort::Sort::read(settings),
             tasks_order: tasks::order::Order::read(settings),
+            close_tabs: chat_tabs::idle::After::read(settings),
             favorites: favorites::read(settings),
             projects: flag(projects::KEY, defaults.projects),
         }
@@ -650,6 +654,7 @@ impl WinCraftPlugin for Fleet {
         defaults[ONE_LINE_KEY] = Value::Bool(false);
         defaults[switcher::MAIN_KEY] = Value::Bool(false);
         defaults[tasks::order::KEY] = Value::from(tasks::order::AS_FILE);
+        defaults[chat_tabs::idle::KEY] = Value::from(chat_tabs::idle::DAY);
         defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
         defaults[sizes::LIST_KEY] = Value::from(sizes::LIST_START);
         defaults[sizes::PAGE_KEY] = Value::from(sizes::PAGE_START);

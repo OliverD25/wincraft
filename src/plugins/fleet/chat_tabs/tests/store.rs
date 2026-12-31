@@ -2,15 +2,16 @@
 
 use std::path::PathBuf;
 
+use super::super::save_now;
+use super::super::saving::{load_from, RESTS};
 use super::super::store::{load, of, Saved, SavedTab};
-use super::super::{load_from, save_now, RESTS};
 use super::*;
 use crate::plugins::fleet::page::Page;
 
-struct File(PathBuf);
+pub struct File(pub PathBuf);
 
 impl File {
-    fn new(name: &str) -> Self {
+    pub fn new(name: &str) -> Self {
         let own = format!("wincraft-chat-tabs-{name}-{}.json", std::process::id());
         let path = std::env::temp_dir().join(own);
         let _ = std::fs::remove_file(&path);
@@ -25,11 +26,12 @@ impl Drop for File {
 }
 
 /// A window that opens with this file, before anything is drawn.
-fn opened(file: &File, chats: Vec<Chat>) -> Deck {
+pub fn opened(file: &File, chats: Vec<Chat>) -> Deck {
     let mut deck = Deck::new(chats, Settings::default());
     deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
     deck.screen = Screen::sized(ThemeChoice::Dark, vec2(1463.0, 900.0));
-    load_from(&mut deck.state, file.0.clone());
+    let now = deck.now;
+    load_from(&mut deck.state, file.0.clone(), now);
     deck.settle();
     deck
 }
@@ -100,16 +102,21 @@ fn a_file_with_too_many_twice_and_unknown_words_is_read_as_far_as_it_goes() {
     let tab = |chat: String, page: &str| SavedTab {
         chat,
         page: page.into(),
+        ..SavedTab::default()
     };
     let mut tabs = vec![tab(String::new(), ""), tab("a1".into(), "nonsense")];
     tabs.push(tab("a1".into(), "tasks"));
     tabs.extend((0..40).map(|at| tab(format!("gone{at}"), "stats")));
-    let text = serde_json::to_string(&Saved { tabs, picked: None }).unwrap();
+    let text = serde_json::to_string(&Saved {
+        tabs,
+        ..Saved::default()
+    })
+    .unwrap();
     std::fs::write(&file.0, text).unwrap();
     let mut deck = opened(&file, sample());
     let row = &deck.state.chat_tabs.row;
     assert!(row.count() <= super::super::rules::MOST);
-    assert_eq!(of(row).tabs[0].page, "stats");
+    assert_eq!(of(row, false).tabs[0].page, "stats");
     // The chats that never come are taken away after a while.
     for _ in 0..110 {
         deck.frame(Vec::new());

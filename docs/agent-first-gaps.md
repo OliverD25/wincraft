@@ -117,6 +117,8 @@ MCP: no MCP server yet (stage A2).
 | Open chats as tabs | See the open tabs | `tabs.list` | The tabs over the right part | both | `tabs list` |
 | Open chats as tabs | Open a chat in a tab that stays | `tabs.open` | The tabs over the right part | both | `tabs open` |
 | Open chats as tabs | Close a tab | `tabs.close` | The tabs over the right part | both | `tabs close` |
+| Open chats as tabs | Pin a tab | `tabs.pin` | The menu of a tab, Pin, or Ctrl+Shift+P | both | `tabs pin` |
+| Open chats as tabs | Take the pin off a tab | `tabs.unpin` | The menu of a tab, Unpin, or Ctrl+Shift+P | both | `tabs unpin` |
 | Open chats as tabs | Change the order of the tabs | `tabs.move` | The tabs, drag one or press Ctrl+Shift+PageUp | both | **missing** |
 | The Inbox | See the chats that need you, the new replies and the count | `inbox.read` | The tab Inbox | both | `inbox list` |
 | The Inbox | Read the questions and approvals that wait, and the ones handled | `waits.read` | The tab Inbox | both | `waits list` |
