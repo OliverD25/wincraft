@@ -1172,30 +1172,45 @@ is shown.
 Over the right part is a row of tabs, one for each open chat, as in VS Code.
 A chat you pick in the list shows in the **preview**, the last tab, with its
 name in italics, and the next chat you pick takes its place. To keep it,
-double-click its tab or press `T` in the list. It also stays when you work in
-it: you tick a step, write a note, choose another page or move the tab. A
-middle click on a chat in the list opens it in a tab that stays and leaves the
-Claude app alone.
+double-click its tab, drag it, or press `T` in the list. Only you keep a tab: a
+ticked step, a note or another page does not, so tabs do not pile up. A middle
+click on a chat in the list opens it in a tab that stays and leaves the Claude app
+alone.
+
+A tab you did not look at for a day closes by itself. The setting **Close
+unused tabs after** makes it 4 hours, a week or never. The tab that shows, a
+pinned tab and one with a note you began stay open. The first time, a line under
+the tabs says what closed and where to find it.
 
 - `Ctrl+Tab` goes to the tab you used before; `Ctrl+Shift+Tab` goes the other
   way round. Keep `Ctrl` down and a list shows; each `Tab` goes one on, `Esc`
   leaves it.
 - `Ctrl+W`, a middle click or the cross closes a tab, and the one used before
-  it shows. `Ctrl+Shift+T` opens the last closed one again, up to 10.
+  it shows. `Ctrl+Shift+T` opens the last closed one again, up to 20, also after
+  a restart.
+- `Ctrl+Shift+P` pins the picked tab. A pinned tab stands first, has no cross and
+  never closes by itself, and the menu's "Close all" leaves it.
+- `Ctrl+Shift+A`, or the button at the end of the row, lists the open tabs with
+  when you used each, and under them those closed lately. Enter or a click opens
+  one.
 - Drag a tab to move it, or press `Ctrl+Shift+PgUp` or `Ctrl+Shift+PgDn`.
-- A right-click has all of it. The button at the end lists all tabs.
+- A right-click has all of it.
 - A click on a tab only shows its page. `Ctrl+Enter` opens the chat.
 
-Each tab keeps its page, its task and step and how far it was scrolled.
-At most 20 are open: one more closes the one you did not use for longest. The
+Each tab keeps its page, its task and step and how far it was scrolled. A chat
+with no tab opens where you left it too, if you did something on its page. A
+note you began about a step is saved in a file of its own, and only you take it
+away: save it with Enter or cancel it with Esc.
+At most 20 are open: one more closes the one you did not use for longest, never
+a pinned one. The
 tabs that stay are saved in a small file of their own and are back after a restart; the preview is not. When a chat is
 archived or deleted, its tab closes. A tab that does not show costs nothing:
 nothing is read for it. A project of the Claude app and a chat on a server
 show in the preview only. Mini mode and a window without the right part have
 no tabs.
 
-Agents: `wincraft tabs list`, `wincraft tabs open <chat>` and `wincraft tabs
-close <chat>`, the last two with `--dry-run`. A tab that an agent opens is not
+Agents: `wincraft tabs list`, and `wincraft tabs open`, `close`, `pin` and
+`unpin <chat>`, these with `--dry-run`. A tab that an agent opens is not
 picked, and the window does not come to the front.
 
 ## What agents can read

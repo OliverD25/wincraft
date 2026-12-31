@@ -1,8 +1,11 @@
 //! The open tabs: the rules alone, and the whole window with them.
 
 mod door;
+mod idle;
 mod keys;
+mod list;
 mod pictures;
+mod remembers;
 mod rules;
 mod store;
 mod window;

@@ -23,6 +23,48 @@ pub struct Face {
     pub preview: bool,
     /// The preview can stay.
     pub can_stay: bool,
+    pub pinned: bool,
+    pub used_ms: u64,
+}
+
+/// A tab that was closed lately.
+pub struct Gone {
+    pub chat: String,
+    pub face: Face,
+    pub closed_ms: u64,
+}
+
+/// The tabs closed lately whose chats are there and have no tab now, the
+/// newest first.
+pub fn closed(state: &DeckUi) -> Vec<Gone> {
+    let row = &state.chat_tabs.row;
+    let closed = row.memory.closed().iter().rev();
+    let closed = closed.filter(|closed| super::is_listed(state, &closed.chat));
+    let closed = closed.filter(|closed| row.find(&Of::Chat(closed.chat.clone())).is_none());
+    let gone = closed.filter_map(|closed| {
+        Some(Gone {
+            chat: closed.chat.clone(),
+            face: chat(state, &closed.chat, blank())?,
+            closed_ms: closed.closed_ms,
+        })
+    });
+    gone.collect()
+}
+
+fn blank() -> Face {
+    Face {
+        slot: 0,
+        name: String::new(),
+        project: String::new(),
+        mark: None,
+        icon: Slot::Off,
+        news: false,
+        picked: false,
+        preview: false,
+        can_stay: false,
+        pinned: false,
+        used_ms: 0,
+    }
 }
 
 /// The faces of all tabs, left to right. A saved tab whose chat was not read
@@ -36,14 +78,12 @@ pub fn of(state: &DeckUi, tab: &Tab) -> Option<Face> {
     let row = &state.chat_tabs.row;
     let face = Face {
         slot: tab.slot,
-        name: String::new(),
-        project: String::new(),
-        mark: None,
-        icon: Slot::Off,
-        news: false,
         picked: state.chat_tabs.slot() == tab.slot,
         preview: row.is_preview(tab.slot),
         can_stay: super::can_stay(state, Some(&tab.of)),
+        pinned: tab.pinned,
+        used_ms: tab.used_ms,
+        ..blank()
     };
     match &tab.of {
         Of::Chat(id) => chat(state, id, face),

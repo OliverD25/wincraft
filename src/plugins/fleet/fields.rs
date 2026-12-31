@@ -2,6 +2,7 @@
 
 use crate::core::traits::{FieldKind, SettingField};
 
+use super::chat_tabs::idle;
 use super::*;
 
 /// The heading of the settings that change what the list shows, the name
@@ -81,6 +82,12 @@ fn all() -> Vec<SettingField> {
                 min: sizes::LEAST as f64,
                 max: sizes::MOST as f64,
             },
+        },
+        SettingField {
+            key: idle::KEY,
+            label: idle::LABEL,
+            help: idle::HELP,
+            kind: FieldKind::Choice(&[idle::HOURS, idle::DAY, idle::WEEK, idle::NEVER]),
         },
         SettingField {
             key: ONLY_OPEN_KEY,

@@ -111,8 +111,8 @@ fn help_names_every_verb_and_the_exit_codes() {
     assert!(help_for("dance").is_none());
 }
 
-/// Fleet has no palette, no plugins to switch and no QuickJump pins, so its
-/// map never sends an agent to one.
+/// Fleet has no palette, no plugins to switch and no QuickJump `pins`, so its
+/// map never sends an agent to one. The tabs it can pin are its own.
 #[test]
 fn fleets_map_and_help_list_only_what_fleet_has() {
     use crate::core::app::tests::as_app;
@@ -122,7 +122,7 @@ fn fleets_map_and_help_list_only_what_fleet_has() {
             "wincraft",
             "plugin",
             "palette",
-            "pin",
+            "pins",
             "quick access",
             "bookmark",
         ]

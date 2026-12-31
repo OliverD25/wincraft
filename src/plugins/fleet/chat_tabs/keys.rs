@@ -3,8 +3,9 @@
 //! let go, and while Ctrl stays down a list shows (`list`), in which each
 //! Tab goes one on. Esc and a window that loses the keyboard close it
 //! without a switch. Ctrl+W closes the picked tab, Ctrl+Shift+T opens the
-//! one closed last again, Ctrl+Shift+PgUp and PgDn move the picked one, and
-//! Shift+F10 opens its menu while the right part has the keyboard, or that
+//! one closed last again, Ctrl+Shift+PgUp and PgDn move the picked one,
+//! Ctrl+Shift+P pins it, Ctrl+Shift+A opens the list of all tabs and of those
+//! closed lately, and Shift+F10 opens its menu while the right part has the keyboard, or that
 //! of the file the keys are on (`page::walk`). T in the list is in `keys`.
 //!
 //! They are read and taken before anything is drawn, so no other part of the
@@ -74,6 +75,8 @@ enum Asks {
     Close,
     Reopen,
     Move(bool),
+    Pin,
+    List,
     Nothing,
 }
 
@@ -88,6 +91,9 @@ fn asks(event: &Event, has_tabs: bool) -> Option<Asks> {
         (Key::W, false) => has_tabs.then_some(Asks::Close),
         (Key::T, true) if repeat => Some(Asks::Nothing),
         (Key::T, true) => Some(Asks::Reopen),
+        (Key::P | Key::A, true) if repeat => Some(Asks::Nothing),
+        (Key::P, true) => has_tabs.then_some(Asks::Pin),
+        (Key::A, true) => has_tabs.then_some(Asks::List),
         (Key::PageUp, true) => Some(Asks::Move(false)),
         (Key::PageDown, true) => Some(Asks::Move(true)),
         _ => None,
@@ -142,6 +148,11 @@ fn act(state: &mut DeckUi, asks: Option<Asks>) {
             super::keep_slot(state, slot);
             state.chat_tabs.row.step(slot, right);
         }
+        Some(Asks::Pin) => {
+            let slot = state.chat_tabs.slot();
+            super::turn_pin(state, slot);
+        }
+        Some(Asks::List) => state.chat_tabs.list_asked = true,
         Some(Asks::Nothing) | None => {}
     }
 }
@@ -229,6 +240,8 @@ crate::core::agent_coverage::enums::covered! {
         Asks::Close => to::row("tabs.close"),
         Asks::Reopen => to::row("tabs.open"),
         Asks::Move(_) => to::row("tabs.move"),
+        Asks::Pin => to::row("tabs.pin"),
+        Asks::List => to::no(to::LOOKS),
         Asks::Nothing => to::no(to::INSIDE),
     }
 }

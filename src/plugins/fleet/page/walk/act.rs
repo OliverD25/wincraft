@@ -157,7 +157,7 @@ pub(super) fn perform(
             return;
         }
         Act::Cancel => {
-            walk.note = None;
+            walk.end_note();
             return;
         }
         Act::Copy(place, words) => {
@@ -222,13 +222,15 @@ pub(super) fn perform(
             state.tasks.stand_on(path, number, &step);
             let walk = &mut state.page.walk;
             walk.at = Some(Stop::Step(step.clone()));
+            let was = text.unwrap_or_default();
             walk.note = Some(Note {
                 step,
-                text: text.unwrap_or_default(),
+                text: was.clone(),
+                was,
             });
         }
         Act::Save(send) => {
-            let Some(note) = walk.note.take() else {
+            let Some(note) = walk.end_note() else {
                 return;
             };
             let text = note.text.trim().to_string();

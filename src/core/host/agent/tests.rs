@@ -40,6 +40,7 @@ pub(super) struct Fake {
     /// The "Always keep" mark of the sub-session.
     pub(super) kept: Option<String>,
     pub(super) tabs: Vec<String>,
+    pub(super) pinned_tabs: Vec<String>,
     bookmarks: crate::search::bookmarks::Shared,
     /// How often the windows were told that a bookmark changed.
     pub(super) told: usize,
@@ -180,6 +181,7 @@ pub(super) fn fake() -> Fake {
         subs: BTreeMap::new(),
         kept: None,
         tabs: Vec::new(),
+        pinned_tabs: Vec::new(),
         bookmarks: Default::default(),
         told: 0,
     }
@@ -386,12 +388,20 @@ impl Target for Fake {
             id: who.to_string(),
             name: format!("Chat {who}"),
             from: self.chat_tab(who).unwrap(),
+            can_pin: who != "one_too_many",
         })
     }
-    fn set_chat_tab(&mut self, id: &str, open: bool) -> bool {
+    fn set_chat_tab(&mut self, id: &str, to: TabStand) -> bool {
         self.tabs.retain(|tab| tab != id);
-        if open && !self.deaf {
+        self.pinned_tabs.retain(|tab| tab != id);
+        if self.deaf {
+            return true;
+        }
+        if to != TabStand::Closed {
             self.tabs.push(id.to_string());
+        }
+        if to == TabStand::Pinned {
+            self.pinned_tabs.push(id.to_string());
         }
         true
     }
@@ -457,7 +467,10 @@ impl Target for Fake {
     }
     fn chat_tab(&self, id: &str) -> Option<TabStand> {
         let open = self.tabs.iter().any(|tab| tab == id);
-        Some(if open {
+        let pinned = self.pinned_tabs.iter().any(|tab| tab == id);
+        Some(if pinned {
+            TabStand::Pinned
+        } else if open {
             TabStand::Open
         } else {
             TabStand::Closed

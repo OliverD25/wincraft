@@ -315,6 +315,12 @@ Close the others
 Close those at the right
 Close all
 
+[tabs.pin]
+Pin
+
+[tabs.unpin]
+Unpin
+
 [waits.answer]
 Approve
 Send
@@ -551,7 +557,7 @@ Roadmap (Ctrl+4)
 Notion: Open the desk
 Show all on the Tasks tab
 Read the task lists again (F5)
-All open tabs (Ctrl+Tab)
+Open tabs, and those closed lately (Ctrl+Shift+A)
 Open tabs, last used first
 Continue {number}. {title}
 Continue
@@ -616,6 +622,11 @@ Classic
 Off
 One click
 Double-click
+4 hours
+A day
+A week
+Open tabs
+Closed lately
 View
 Shapes
 Shapes and words

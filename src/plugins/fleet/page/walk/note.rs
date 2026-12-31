@@ -41,6 +41,7 @@ pub(super) fn show(ui: &mut Ui, face: &Face, chat: bool, walk: &mut WalkUi) -> O
     });
     // It marks its own text.
     select::control(&field.inner);
+    let changed = field.inner.changed();
     let line = theme::line(ui.ctx(), tokens.accent);
     let rect = field.response.rect;
     ui.painter()
@@ -80,6 +81,9 @@ pub(super) fn show(ui: &mut Ui, face: &Face, chat: bool, walk: &mut WalkUi) -> O
         ui.painter().galley(at, cancels, egui::Color32::PLACEHOLDER);
     });
     walk.typing = face.keys;
+    if changed {
+        walk.keep_note();
+    }
     if face.keys {
         let (enter, ctrl, esc) = ui.input(|i| {
             (

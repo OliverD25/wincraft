@@ -205,12 +205,14 @@ pub(super) trait Target {
     fn chat_tabs(&self) -> Result<Value, (String, String)> {
         Err(no_list())
     }
-    /// The chat `wincraft tabs open|close` names, and how it stands.
+    /// The chat `wincraft tabs open|close|pin|unpin` names, and how its tab
+    /// stands.
     fn chat_tab_plan(&self, _who: &str) -> Result<TabPlan, (String, String)> {
         Err(no_list())
     }
-    /// Opens or closes the tab of a chat; false when that is out of reach.
-    fn set_chat_tab(&mut self, _id: &str, _open: bool) -> bool {
+    /// Opens, pins or closes the tab of a chat; false when that is out of
+    /// reach.
+    fn set_chat_tab(&mut self, _id: &str, _to: TabStand) -> bool {
         false
     }
     fn chat_tab(&self, _id: &str) -> Option<TabStand> {
@@ -282,7 +284,7 @@ pub(super) enum Undo {
     },
     Tab {
         id: String,
-        open: bool,
+        to: TabStand,
     },
     /// What a change of the saved layout took away.
     Layout {
@@ -332,7 +334,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 39] = [
+pub(super) const ACTIONS: [&str; 41] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -372,6 +374,8 @@ pub(super) const ACTIONS: [&str; 39] = [
     "tabs.list",
     "tabs.open",
     "tabs.close",
+    "tabs.pin",
+    "tabs.unpin",
 ];
 
 pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
@@ -427,7 +431,7 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "chats.sub" => subs::sub(target, request),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),
-        "tabs.open" | "tabs.close" => tabs::tabs_set(target, request, action == "tabs.open"),
+        "tabs.open" | "tabs.close" | "tabs.pin" | "tabs.unpin" => tabs::tabs_set(target, request),
         _ => Outcome::reply(agent_door::failed(
             action,
             &format!("unknown action \"{action}\""),
@@ -689,8 +693,8 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
                 log::warn!("agent undo of the saved layout: {reason}");
             }
         }
-        Undo::Tab { id, open } => {
-            if !target.set_chat_tab(id, *open) {
+        Undo::Tab { id, to } => {
+            if !target.set_chat_tab(id, *to) {
                 log::warn!("agent undo of the tab of {id}: the tabs are out of reach");
             }
         }

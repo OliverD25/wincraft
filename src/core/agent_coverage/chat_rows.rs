@@ -188,6 +188,20 @@ pub(super) const AREAS: [Area; 8] = [
                 Verb("tabs.close"),
             ),
             row(
+                "tabs.pin",
+                "Pin a tab",
+                "The menu of a tab, Pin, or Ctrl+Shift+P",
+                Both,
+                Verb("tabs.pin"),
+            ),
+            row(
+                "tabs.unpin",
+                "Take the pin off a tab",
+                "The menu of a tab, Unpin, or Ctrl+Shift+P",
+                Both,
+                Verb("tabs.unpin"),
+            ),
+            row(
                 "tabs.move",
                 "Change the order of the tabs",
                 "The tabs, drag one or press Ctrl+Shift+PageUp",

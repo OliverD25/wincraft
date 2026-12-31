@@ -150,6 +150,7 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
         handled: std::mem::take(&mut state.handled),
         inbox: state.inbox.carry(),
         parts: std::mem::take(&mut state.parts),
+        page: state.page.carry(),
         chat_tabs: state.chat_tabs.carry(),
         favorites: super::super::favorites::Favs {
             quick: std::mem::take(&mut state.favorites.quick),

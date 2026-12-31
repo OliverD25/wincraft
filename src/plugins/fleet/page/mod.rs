@@ -234,6 +234,14 @@ pub struct PageUi {
 }
 
 impl PageUi {
+    /// What the page of the window that opens next needs of this one.
+    pub fn carry(&mut self) -> PageUi {
+        PageUi {
+            walk: self.walk.carry(),
+            ..PageUi::default()
+        }
+    }
+
     /// The right part does not show any more: nothing is read for it.
     pub fn let_go(&mut self) {
         self.shown = false;

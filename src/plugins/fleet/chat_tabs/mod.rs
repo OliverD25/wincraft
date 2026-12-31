@@ -1,6 +1,8 @@
 //! The open chats as tabs over the right part (stage D14), as in VS Code: a
 //! chat picked in the list shows in the one preview tab, and the tabs that
 //! stay keep their page, their task and step and how far they were scrolled.
+//! Only the user keeps a tab: work on its page does not, so tabs do not pile
+//! up. What the user did is remembered without a tab too (`memory`).
 //!
 //! What the right part shows is still told by one thing, the picked row of
 //! the list (`DeckUi::selected`). Whatever picks a row, `follow` turns the
@@ -10,30 +12,35 @@
 //! read for it.
 //!
 //! - `rules`: the tabs without a window: open, keep, close, reopen, order.
+//! - `memory`: the tabs closed lately, and the places of chats with no tab.
+//! - `idle`: closes the tabs that were not used for a day.
 //! - `face`: the mark, the icon and the name of a tab, from the list.
 //! - `draw`: the row of tabs. `menu`: its right-click menu.
 //! - `list`: all tabs in a list, for Ctrl+Tab and for the button.
-//! - `keys`: the keyboard. `store`: the file. `door`: for agents.
+//! - `keys`: the keyboard. `store`: the file, `saving`: when it is written.
+//! - `door`: for agents.
 
 pub mod door;
 mod draw;
 mod face;
+pub(super) mod idle;
 pub(super) mod keys;
 mod list;
+mod memory;
 mod menu;
 pub(super) mod rules;
+mod saving;
 mod store;
 #[cfg(test)]
 mod tests;
 
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use egui::{pos2, Rect, Ui, UiBuilder};
 
 use crate::core::ui_bridge::HostChannel;
 
-use super::demo;
 use super::family;
 use super::keep;
 use super::model::Line;
@@ -45,14 +52,13 @@ use super::subs;
 use super::window::{DeckUi, Pick};
 pub use rules::Of;
 use rules::{Many, Row};
+pub use saving::{load, save_now, save_soon};
 
 /// How high the row is, in the points of the right part.
 pub const HEIGHT: f32 = 34.0;
 /// A saved tab whose chat is not in the list yet stays for so long, in
 /// seconds: the agents read their chats one after another.
 const COMES_S: f64 = 10.0;
-/// The file is written when nothing changed for this long.
-const RESTS: Duration = Duration::from_millis(500);
 /// So many chats that were shown before are remembered.
 const LEFT: usize = 30;
 
@@ -65,6 +71,12 @@ pub struct ChatTabs {
     drag: Option<u64>,
     /// The keyboard asked for this tab's menu.
     menu_for: Option<u64>,
+    /// The keyboard asked for the list of all tabs.
+    list_asked: bool,
+    /// The user was told once that a tab closed by itself; the words, while
+    /// they show.
+    told: bool,
+    notice: Option<String>,
     /// How far the row is scrolled, and what it was scrolled for last: the
     /// picked tab comes into view when that changes.
     scrolled: f32,
@@ -95,6 +107,7 @@ impl ChatTabs {
         self.switch = None;
         self.drag = None;
         self.menu_for = None;
+        self.list_asked = false;
     }
 
     /// The number of the picked tab, 0 for none: a part of the page that
@@ -140,6 +153,7 @@ pub fn right_part(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostCh
         state.chat_tabs.drag = None;
     }
     follow(ui, state);
+    idle::frame(ui, look, state);
     let full = ui.max_rect();
     let mut page_rect = full;
     if shows(state) {
@@ -150,6 +164,7 @@ pub fn right_part(ui: &mut Ui, look: &Look, state: &mut DeckUi, to_host: &HostCh
             ui.ctx().request_repaint();
         }
         page_rect = below(state, full, 1.0);
+        page_rect.min.y += idle::notice(ui, page_rect, look, state);
     }
     // The page always has the same place in the tree, so it keeps its scroll
     // when the list of sub-sessions under it grows, folds or goes.
@@ -180,22 +195,22 @@ enum Act {
     Close(u64),
     CloseMany(u64, Many),
     Keep(u64),
+    /// Pins it, or takes the pin off.
+    Pin(u64),
     /// Opens the chat in its app.
     Open(u64),
     Reopen,
+    /// Opens the closed tab of this chat again.
+    Back(String),
 }
 
 fn perform(ui: &Ui, act: Act, state: &mut DeckUi, to_host: &HostChannel) {
     match act {
         Act::Pick(slot) => {
             go(state, slot);
-            // Enter opens the chat then, as after a click in the list.
-            let to_list = matches!(
-                state.news.tab,
-                TopTab::Chats | TopTab::Inbox | TopTab::Projects
-            );
-            page::keys::go(ui, state, !to_list);
+            keys_after_pick(ui, state);
         }
+        Act::Pin(slot) => turn_pin(state, slot),
         Act::Close(slot) => close(state, &[slot], slot),
         Act::CloseMany(slot, many) => {
             let closed = state.chat_tabs.row.many(slot, many);
@@ -210,7 +225,22 @@ fn perform(ui: &Ui, act: Act, state: &mut DeckUi, to_host: &HostChannel) {
             }
         }
         Act::Reopen => reopen(state),
+        Act::Back(chat) => {
+            if let Some(slot) = state.chat_tabs.row.reopen_chat(&chat) {
+                go(state, slot);
+                keys_after_pick(ui, state);
+            }
+        }
     }
+}
+
+/// A tab was picked: Enter opens its chat then, as after a click in the list.
+fn keys_after_pick(ui: &Ui, state: &mut DeckUi) {
+    let to_list = matches!(
+        state.news.tab,
+        TopTab::Chats | TopTab::Inbox | TopTab::Projects
+    );
+    page::keys::go(ui, state, !to_list);
 }
 
 /// What the right part shows, if a tab can show it: not a project that was
@@ -249,7 +279,6 @@ fn follow(ui: &Ui, state: &mut DeckUi) {
         return;
     }
     remember(state, ui.input(|i| i.time));
-    leave(state);
     let Some(of) = now else {
         state.chat_tabs.row.unpick();
         return;
@@ -257,16 +286,24 @@ fn follow(ui: &Ui, state: &mut DeckUi) {
     let row = &mut state.chat_tabs.row;
     if let Some(slot) = row.find(&of) {
         row.pick(slot);
-        let place = row.get_mut(slot).map(|tab| &mut tab.place);
-        if let Some(place) = place {
-            place.on = None;
-            state.page.page = place.page;
-            state.page.walk.put(place.walk.as_mut());
-        }
+        put_page(state, slot);
         return;
     }
-    if !row.show(of, state.page.page) {
-        state.page.walk.put(None);
+    let went_on = row.show(of, state.page.page);
+    match row.picked().map(|tab| (tab.slot, tab.place.own)) {
+        // The user did something on the page of this chat before.
+        Some((slot, true)) => put_page(state, slot),
+        _ if !went_on => state.page.walk.put(None),
+        _ => {}
+    }
+}
+
+/// The page is where the user left it in this tab.
+fn put_page(state: &mut DeckUi, slot: u64) {
+    if let Some(tab) = state.chat_tabs.row.get_mut(slot) {
+        tab.place.on = None;
+        state.page.page = tab.place.page;
+        state.page.walk.put(tab.place.walk.as_ref());
     }
 }
 
@@ -331,18 +368,7 @@ pub fn show_chat(state: &mut DeckUi, id: &str) {
     state.page.walk.follow_chat();
 }
 
-/// The picked tab does not show any more. Its record is of the last frame;
-/// only a note that was begun is still on the page.
-fn leave(state: &mut DeckUi) {
-    let slot = state.chat_tabs.slot();
-    let tab = state.chat_tabs.row.get_mut(slot);
-    if let Some(place) = tab.and_then(|tab| tab.place.walk.as_mut()) {
-        state.page.walk.take_note(place);
-    }
-}
-
-/// After the page was drawn: what the picked tab remembers. Another page of
-/// the chat was chosen in the preview: it stays then.
+/// After the page was drawn: what the picked tab remembers.
 fn after(state: &mut DeckUi) {
     let on = page::on(state);
     let page = state.page.page;
@@ -351,32 +377,33 @@ fn after(state: &mut DeckUi) {
     let Some(slot) = row.picked().map(|tab| tab.slot) else {
         return;
     };
-    let mut chosen = false;
     let mut turned = false;
     if let Some(tab) = row.get_mut(slot) {
         if now.as_ref() != Some(&tab.of) {
             return;
         }
         let place = &mut tab.place;
-        chosen = place.on.is_some_and(|before| before != on) && place.page != page;
         turned = place.page != page;
+        let chosen = turned && place.on.is_some_and(|before| before != on);
+        place.own |= chosen;
         place.page = page;
         place.on = Some(on);
         if on == page::Page::Tasks {
-            state.page.walk.note_place(&mut place.walk);
+            let moved = state.page.walk.note_place(&mut place.walk);
+            place.own |= moved;
+            turned |= moved;
         }
     }
     if turned {
         row.rev += 1;
     }
-    if chosen {
-        keep_slot(state, slot);
-    }
 }
 
-/// Closes the tabs whose chat was archived or deleted.
+/// Closes the tabs whose chat was archived or deleted, also those closed
+/// lately.
 fn drop_gone(ui: &Ui, state: &mut DeckUi) {
-    if state.chats.is_empty() || state.chat_tabs.row.is_empty() {
+    let row = &state.chat_tabs.row;
+    if state.chats.is_empty() || row.is_empty() && !row.can_reopen() {
         return;
     }
     let now = ui.input(|i| i.time);
@@ -401,6 +428,7 @@ fn drop_gone(ui: &Ui, state: &mut DeckUi) {
             waits = true;
         }
     }
+    waits |= drop_closed(state, is_late);
     let since = state.chat_tabs.waits.filter(|_| waits);
     state.chat_tabs.waits = since.or(waits.then_some(now));
     if gone.is_empty() {
@@ -413,6 +441,28 @@ fn drop_gone(ui: &Ui, state: &mut DeckUi) {
     if gone.contains(&picked) {
         go_back(state);
     }
+}
+
+/// The same for the tabs closed lately; whether one waits for its chat.
+fn drop_closed(state: &mut DeckUi, is_late: bool) -> bool {
+    let mut waits = false;
+    let mut gone = Vec::new();
+    let chats = &state.chats;
+    for closed in state.chat_tabs.row.memory.closed_mut() {
+        if chats.iter().any(|chat| chat.id == closed.chat) {
+            closed.known = true;
+        } else if closed.known || is_late {
+            gone.push(closed.chat.clone());
+        } else {
+            waits = true;
+        }
+    }
+    let row = &mut state.chat_tabs.row;
+    for chat in gone {
+        row.memory.forget(&chat);
+        row.rev += 1;
+    }
+    waits
 }
 
 /// Picks a tab: the row of its chat is picked, and the rest follows it.
@@ -459,7 +509,6 @@ fn go_back(state: &mut DeckUi) {
 /// it is still there, else the tab used last.
 fn close(state: &mut DeckUi, slots: &[u64], then: u64) {
     let picked = state.chat_tabs.slot();
-    leave(state);
     for slot in slots {
         state.chat_tabs.row.close(*slot);
     }
@@ -487,9 +536,8 @@ fn close_shown(state: &mut DeckUi) -> bool {
 }
 
 fn reopen(state: &mut DeckUi) {
-    leave(state);
     let mut row = std::mem::take(&mut state.chat_tabs.row);
-    let slot = row.reopen(|of| matches!(of, Of::Chat(id) if is_listed(state, id)));
+    let slot = row.reopen(|id| is_listed(state, id));
     state.chat_tabs.row = row;
     if let Some(slot) = slot {
         go(state, slot);
@@ -506,11 +554,26 @@ fn can_stay(state: &DeckUi, of: Option<&Of>) -> bool {
     matches!(of, Some(Of::Chat(id)) if is_listed(state, id))
 }
 
-/// The user worked on the page: a ticked step, a note. Its preview stays.
+/// Pins a tab, or takes its pin off.
+fn turn_pin(state: &mut DeckUi, slot: u64) {
+    let tab = state.chat_tabs.row.get(slot);
+    let Some((of, pinned)) = tab.map(|tab| (tab.of.clone(), tab.pinned)) else {
+        return;
+    };
+    if pinned {
+        state.chat_tabs.row.unpin(slot);
+    } else if can_stay(state, Some(&of)) {
+        state.chat_tabs.row.pin(slot);
+    }
+}
+
+/// The user worked on the page: a ticked step, a note. The chat goes on here
+/// when it shows again, also when another one took its preview.
 pub fn worked(state: &mut DeckUi) {
     let slot = state.chat_tabs.slot();
-    if slot != 0 && state.page.shown {
-        keep_slot(state, slot);
+    let tab = state.chat_tabs.row.get_mut(slot);
+    if let Some(tab) = tab.filter(|_| state.page.shown) {
+        tab.place.own = true;
     }
 }
 
@@ -559,66 +622,13 @@ pub fn open_in_app(state: &DeckUi, of: &Of, to_host: &HostChannel) {
     }
 }
 
-/// Reads the saved tabs, once. The one used last is picked when no chat is.
-pub fn load(state: &mut DeckUi) {
-    if state.chat_tabs.file.is_none() && !demo::on() {
-        load_from(state, store::path());
-    }
-}
-
-fn load_from(state: &mut DeckUi, file: PathBuf) {
-    let saved = store::load(&file);
-    let tabs = &mut state.chat_tabs;
-    store::restore(&mut tabs.row, &saved);
-    tabs.saved_rev = tabs.row.rev;
-    tabs.file = Some(file);
-    if state.selected.is_none() {
-        state.selected = saved.picked.clone().map(Pick::Chat);
-    }
-    state.chat_tabs.written = saved;
-}
-
-/// Saves the tabs a moment after they changed.
-pub fn save_soon(ctx: &egui::Context, state: &mut DeckUi) {
-    let tabs = &mut state.chat_tabs;
-    let rev = tabs.row.rev;
-    if tabs.file.is_none() || rev == tabs.saved_rev {
-        return;
-    }
-    let since = match tabs.unsaved {
-        Some((of, since)) if of == rev => since,
-        _ => Instant::now(),
-    };
-    tabs.unsaved = Some((rev, since));
-    let waited = since.elapsed();
-    if waited < RESTS {
-        ctx.request_repaint_after(RESTS - waited);
-        return;
-    }
-    save_now(state);
-}
-
-/// Saves the tabs when they changed.
-pub fn save_now(state: &mut DeckUi) {
-    let tabs = &mut state.chat_tabs;
-    let Some(file) = tabs.file.as_ref() else {
-        return;
-    };
-    let saved = store::of(&tabs.row);
-    if saved != tabs.written {
-        store::save(file, &saved);
-        tabs.written = saved;
-    }
-    tabs.saved_rev = tabs.row.rev;
-    tabs.unsaved = None;
-}
-
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_act: Act {
         Act::Pick(_) => to::no(to::LOOKS),
         Act::Close(_) | Act::CloseMany(..) => to::row("tabs.close"),
-        Act::Keep(_) | Act::Reopen => to::row("tabs.open"),
+        Act::Keep(_) | Act::Reopen | Act::Back(_) => to::row("tabs.open"),
+        Act::Pin(_) => to::row("tabs.pin"),
         Act::Open(_) => to::row("chats.open"),
     }
 }

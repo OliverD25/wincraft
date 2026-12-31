@@ -9,8 +9,9 @@ use egui::{pos2, vec2, Color32, Galley, Id, Painter, Rect, Response, Sense, Ui, 
 
 use super::super::icons::draw as emoji;
 use super::super::marks;
+use super::super::menu_keys;
 use super::super::rows::Look;
-use super::super::scale::{self, Tips};
+use super::super::scale::Tips;
 use super::super::window::DeckUi;
 use super::super::MarkStyle;
 use super::face::{self, Face};
@@ -35,12 +36,17 @@ const NAME: f32 = 13.0;
 /// The button that lists all tabs.
 const BUTTON: f32 = 46.0;
 const ARROW: f32 = 12.0;
+/// The mark of a pinned tab, before its status mark.
+pub const PIN: f32 = 12.0;
+const PIN_GAP: f32 = 5.0;
 
 pub const CLOSE_TIP: &str = "Close (Ctrl+W)";
-pub const ALL_TIP: &str = "All open tabs (Ctrl+Tab)";
+pub const ALL_TIP: &str = "Open tabs, and those closed lately (Ctrl+Shift+A)";
+pub const PINNED_TIP: &str =
+    "Pinned: it stands first and never closes by itself. Ctrl+Shift+P takes the pin off.";
 pub const MOVE_TIP: &str = "Drag it to move it, or press Ctrl+Shift+PgUp or Ctrl+Shift+PgDn";
 pub const PREVIEW_TIP: &str =
-    "Preview: the next chat you pick takes its place. Double-click it to keep it open, or press T in the list.";
+    "Temporary: the next chat you pick takes its place. Double-click it to keep it open, or press T in the list.";
 
 /// The name of a tab, on one line no wider than `width`.
 pub fn name_job(name: &str, preview: bool, colour: Color32, width: f32) -> LayoutJob {
@@ -68,7 +74,15 @@ fn around(face: &Face) -> f32 {
     } else {
         0.0
     };
-    PAD + marks::SIZE + GAP + icon + GAP + CROSS_BOX + CROSS_RIGHT
+    let pin = if face.pinned { PIN + PIN_GAP } else { 0.0 };
+    // A pinned tab has no cross: its name gets the room, and no wrong click
+    // closes it.
+    let end = if face.pinned && !face.news {
+        PAD
+    } else {
+        GAP + CROSS_BOX + CROSS_RIGHT
+    };
+    PAD + pin + marks::SIZE + GAP + icon + end
 }
 
 /// Draws the row in `strip`, and says what was clicked.
@@ -90,7 +104,10 @@ pub fn show(ui: &mut Ui, strip: Rect, look: &Look, state: &mut DeckUi) -> Option
             (around(face) + name.ceil() + 1.0).min(WIDEST)
         })
         .collect();
-    let wide = widths(&wanted, LEAST, room.width());
+    // The names keep their room beside a pin.
+    let has_pin = faces.iter().any(|face| face.pinned);
+    let least = LEAST + if has_pin { PIN + PIN_GAP } else { 0.0 };
+    let wide = widths(&wanted, least, room.width());
     scroll(ui, room, &faces, &wide, state);
     let mut part = ui.new_child(UiBuilder::new().id_salt("fleet-chat-tabs").max_rect(room));
     part.set_clip_rect(room.intersect(ui.clip_rect()));
@@ -111,7 +128,7 @@ pub fn show(ui: &mut Ui, strip: Rect, look: &Look, state: &mut DeckUi) -> Option
         let line = theme::line(ui.ctx(), tokens.border);
         ui.painter().vline(button.left(), button.y_range(), line);
     }
-    all_button(ui, button, &faces, look).or(act)
+    all_button(ui, button, &faces, look, state).or(act)
 }
 
 /// The wheel over the row, and the picked tab in view whenever another one
@@ -136,7 +153,8 @@ fn scroll(ui: &Ui, room: Rect, faces: &[Face], wide: &[f32], state: &mut DeckUi)
     tabs.scrolled = tabs.scrolled.clamp(0.0, most);
 }
 
-/// The dragged tab goes where the mouse is. The preview stays from then on.
+/// The dragged tab goes where the mouse is, a pinned one among the pinned
+/// ones. The preview stays from then on.
 fn drag(state: &mut DeckUi, slot: u64, faces: &[Face], wide: &[f32], x: f32) {
     let others: Vec<f32> = faces
         .iter()
@@ -166,23 +184,25 @@ fn tab(
         ),
         vec2(CROSS_BOX, CROSS_BOX),
     );
-    let close = ui.interact(cross, id.with("close"), Sense::click());
+    let close = (!face.pinned).then(|| ui.interact(cross, id.with("close"), Sense::click()));
+    let on_cross = close.as_ref().is_some_and(Response::hovered);
     let dragged = state.chat_tabs.drag == Some(face.slot);
-    let hovered = response.hovered() || close.hovered() || dragged;
+    let hovered = response.hovered() || on_cross || dragged;
     ground(ui, rect, face, hovered, tokens);
     let bright = face.picked || hovered;
     // The name has the room of a cross that does not show.
-    let end = if bright || face.news {
+    let has_cross = bright && !face.pinned;
+    let end = if has_cross || face.news {
         cross.left() - GAP
     } else {
         rect.right() - PAD
     };
     content(painter, rect, end, face, bright, look);
-    if face.picked || hovered {
-        if close.hovered() {
+    if has_cross {
+        if on_cross {
             painter.rect_filled(cross, 4.0, tokens.hover_bg);
         }
-        let colour = if close.hovered() || face.picked {
+        let colour = if on_cross || face.picked {
             tokens.text_primary
         } else {
             tokens.text_secondary
@@ -192,7 +212,8 @@ fn tab(
     } else if face.news {
         painter.circle_filled(cross.center(), DOT / 2.0, tokens.accent);
     }
-    if close.clicked() || response.middle_clicked() || close.middle_clicked() {
+    let closes = |close: &Response| close.clicked() || close.middle_clicked();
+    if response.middle_clicked() || close.as_ref().is_some_and(closes) {
         *act = Some(Act::Close(face.slot));
     } else if response.double_clicked() {
         *act = Some(Act::Keep(face.slot));
@@ -211,7 +232,7 @@ fn tab(
         *act = picked;
     }
     // Over the cross the mouse is over the tab too.
-    if close.hovered() {
+    if let Some(close) = close.filter(Response::hovered) {
         close.tip(CLOSE_TIP);
     } else if !dragged {
         response.clone().tip(tip(face));
@@ -221,7 +242,11 @@ fn tab(
 
 /// The whole name, the project, and what can be done.
 fn tip(face: &Face) -> String {
-    let more = if face.preview { PREVIEW_TIP } else { MOVE_TIP };
+    let more = match face {
+        face if face.pinned => PINNED_TIP,
+        face if face.preview => PREVIEW_TIP,
+        _ => MOVE_TIP,
+    };
     let more = if face.preview && !face.can_stay {
         ""
     } else {
@@ -252,6 +277,10 @@ fn content(painter: &Painter, rect: Rect, end: f32, face: &Face, bright: bool, l
     let tokens = look.tokens;
     let middle = rect.center().y;
     let mut x = rect.left() + PAD;
+    if face.pinned {
+        pin(painter, pos2(x, middle), tokens);
+        x += PIN + PIN_GAP;
+    }
     if let Some(mark) = face.mark {
         let at = pos2(x, middle - marks::SIZE / 2.0);
         marks::paint(painter, at, mark, MarkStyle::Shapes, tokens, look.clock);
@@ -273,8 +302,15 @@ fn content(painter: &Painter, rect: Rect, end: f32, face: &Face, bright: bool, l
     );
 }
 
-/// How many tabs there are, and all of them in a menu.
-fn all_button(ui: &Ui, rect: Rect, faces: &[Face], look: &Look) -> Option<Act> {
+/// The mark of a pinned tab, its left end at `at`.
+pub fn pin(painter: &Painter, at: egui::Pos2, tokens: &Tokens) {
+    let rect = Rect::from_min_size(pos2(at.x, at.y - PIN / 2.0), vec2(PIN, PIN));
+    icons::paint(painter, rect, Icon::Pin, tokens.text_secondary);
+}
+
+/// How many tabs there are, and in a menu all of them and those closed
+/// lately. Ctrl+Shift+A opens it too.
+fn all_button(ui: &Ui, rect: Rect, faces: &[Face], look: &Look, state: &mut DeckUi) -> Option<Act> {
     let tokens = look.tokens;
     let id = Id::new("fleet-all-chat-tabs");
     let response = ui.interact(rect.shrink2(vec2(4.0, 4.0)), id, Sense::click());
@@ -300,10 +336,15 @@ fn all_button(ui: &Ui, rect: Rect, faces: &[Face], look: &Look) -> Option<Act> {
     let arrow = Rect::from_min_size(pos2(after, middle - ARROW / 2.0), vec2(ARROW, ARROW));
     icons::paint(painter, arrow, Icon::ChevronDown, tokens.text_secondary);
     let response = response.tip(ALL_TIP);
-    let popup = egui::Popup::menu(&response);
-    let mut chosen = None;
-    scale::menu(popup, response.layer_id, response.rect, |ui| {
-        chosen = list::menu(ui, faces, look);
-    });
-    chosen.map(Act::Pick)
+    let by_key = std::mem::take(&mut state.chat_tabs.list_asked);
+    let is_open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&response));
+    let opens = by_key || response.clicked() && !is_open;
+    if opens {
+        // The list shows where the closed tab went.
+        state.chat_tabs.notice = None;
+    }
+    let at = response.rect.left_bottom();
+    menu_keys::popup_of(&response, opens, by_key, at, |ui| {
+        list::menu(ui, faces, &face::closed(state), look)
+    })
 }
