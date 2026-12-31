@@ -10,13 +10,13 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
+| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 13 min |
 
 ## Waiting
 
 | # | Task | Waits for |
 |---|---|---|
 | [100](#t100) | Clear the red Chrome icons with Ctrl+M | the next red Chrome icon, after a Chrome restart |
-| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | deploy Fleet 0.26.0 and 0.27.0 |
 | [106](#t106) | Free signing of the exe: apply again | until 2027-02-15 |
 
 ## Open
@@ -72,19 +72,18 @@ wrong.
 </details>
 
 <a id="t137"></a>
-### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 12 minutes)
+### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 13 minutes)
 
-- **State:** Wait: deploy Fleet 0.26.0 and 0.27.0. Checked 2026-12-31: the code of both is on main, neither version is public.
+- **State:** Ready to test. Checked 2026-12-31: your Fleet is 0.28.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
-- **Next:** Part A, step 1, after the update
+- **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
 
-An agent asks you before it updates Fleet, and says here when you can start.
-Only the Fleet app changes. WinCraft needs nothing.
+Your Fleet has everything this test needs. WinCraft needs nothing.
 
 **Steps**
 
-**Part A. The list and the Enter keys** (Wait: Fleet 0.27.0)
+**Part A. The list and the Enter keys** (Ready to test)
 
 - [ ] 1. Press `Win+Alt+X`, then `Alt+1`.
    You see: **Favorites** in your own order, then your own groups, then
@@ -97,7 +96,7 @@ Only the Fleet app changes. WinCraft needs nothing.
 - [ ] 4. Pick a chat and press `Ctrl+Shift+Enter`.
    You see: the main window of the Claude app shows this chat.
 
-**Part B. Sub-sessions** (Wait: Fleet 0.27.0)
+**Part B. Sub-sessions** (Ready to test)
 
 - [ ] 1. In Fleet, pick a chat with a small grey sign and a number after its
    name.
@@ -113,7 +112,7 @@ Only the Fleet app changes. WinCraft needs nothing.
 - [ ] 4. Right-click the same sub-session and pick **Automatic**.
    You see: the eye is grey again, and Fleet decides by itself.
 
-**Part C. Inbox and Projects** (Wait: Fleet 0.27.0)
+**Part C. Inbox and Projects** (Ready to test)
 
 - [ ] 1. In Fleet, press `Alt+2`.
    You see: the tab **Inbox** with **Asks you**, **New replies** and
@@ -125,7 +124,7 @@ Only the Fleet app changes. WinCraft needs nothing.
    You see: the keyboard is on the button **Open the project in the Claude
    app**. Nothing opens yet.
 
-**Part D. A task page and the full screen** (Wait: Fleet 0.27.0)
+**Part D. A task page and the full screen** (Ready to test)
 
 - [ ] 1. Open this task in Fleet and look at this name:
    `clips/fleet-test-not-there.mp4`.
@@ -138,9 +137,16 @@ Only the Fleet app changes. WinCraft needs nothing.
    three times.
    You see: no windows from behind flash for a moment.
 
+**Part E. The session list on the main monitor** (Ready to test)
+
+- [ ] 1. Click a window on a monitor that is not the main one. Hold `Alt` and
+   press the key above `Tab`. Keep `Alt` down.
+   You see: the list of sessions in the middle of the main monitor. Press
+   `Esc` to close it and open nothing.
+
 **Report:** tell this chat "137 done", or which part and step looked wrong.
 
-**Done when:** Parts A to D work.
+**Done when:** Parts A to E work.
 
 <details><summary>Why and history</summary>
 
@@ -150,8 +156,10 @@ Only the Fleet app changes. WinCraft needs nothing.
 - **New on purpose:** "Not needed" is now **Hide from the list**, so chats you
   marked before count as hidden by you. The number on the tray icon counts new
   replies too. A group of yours stays in the list while it is empty.
-- **History:** one task for both versions, because they come soon after each
-  other.
+- **Part E:** on 2026-12-31 you asked for this list only on the main monitor.
+  The agent turned on **Switch between sessions on the main monitor** for you.
+- **History:** one task for Fleet 0.26.0, 0.27.0 and 0.28.0. Your Fleet went
+  from 0.25.1 to 0.28.0 in one update.
 
 </details>
 
