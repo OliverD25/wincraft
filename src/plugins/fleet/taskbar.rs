@@ -11,6 +11,8 @@ use crate::core::{appid, ico, instance, plugin_tray};
 
 use super::{brand, is_the_app};
 
+pub mod overlay;
+
 /// The taskbar's name for Fleet's window; a test copy adds its suffix,
 /// so its button never joins the real Fleet's.
 pub(crate) static APP_ID: Name = Name::new(|app| format!("{}.Fleet", app.name));
@@ -51,20 +53,25 @@ pub fn window_icon() -> Arc<egui::IconData> {
     }))
 }
 
-/// The icon next to the clock, at the size Windows shows there.
-pub fn tray_icon() -> Arc<egui::IconData> {
-    static ICONS: Mutex<Vec<Arc<egui::IconData>>> = Mutex::new(Vec::new());
-    let size = plugin_tray::tray_size();
+/// Fleet's icon at `size` pixels.
+fn sized_icon(size: u32) -> egui::IconData {
     let whole = if is_the_app() {
         app().window_icon
     } else {
         ICON_RGBA
     };
+    brand::picture(icon_file(), whole, size)
+}
+
+/// The icon next to the clock, at the size Windows shows there.
+pub fn tray_icon() -> Arc<egui::IconData> {
+    static ICONS: Mutex<Vec<Arc<egui::IconData>>> = Mutex::new(Vec::new());
+    let size = plugin_tray::tray_size();
     let mut icons = ICONS.lock().unwrap_or_else(|broken| broken.into_inner());
     if let Some(icon) = icons.iter().find(|icon| icon.width == size) {
         return Arc::clone(icon);
     }
-    let icon = Arc::new(brand::picture(icon_file(), whole, size));
+    let icon = Arc::new(sized_icon(size));
     icons.push(Arc::clone(&icon));
     icon
 }
@@ -72,6 +79,7 @@ pub fn tray_icon() -> Arc<egui::IconData> {
 /// Gives the window its own taskbar button, with its icon: a button of its
 /// own takes the window's big icon, which egui does not set.
 pub fn own_button(hwnd: isize) {
+    overlay::watch(hwnd);
     ico::set_window_icons(hwnd, icon_file());
     let icon = icon_on_disk();
     let command = relaunch_command();

@@ -96,6 +96,9 @@ fn each_chat_stands_once_and_the_count_is_the_first_two_parts() {
     let parts = case.parts(&replies);
     assert_eq!(shape(&parts), ["w server", "a c", "b d"]);
     assert_eq!(parts.count, 4, "a chat with two new replies counts once");
+    let counts = parts.counts();
+    assert_eq!(counts.asks, parts.asks.len());
+    assert_eq!(counts.asks + counts.replies, parts.count);
     assert_eq!((replies.unseen("a"), replies.unseen("w")), (2, 1));
     assert_eq!(
         replies.newest("w").map(|item| item.key.as_str()),

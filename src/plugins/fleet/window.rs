@@ -13,6 +13,7 @@ mod upkeep;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use deck_engine::view::inbox::Counts;
 use egui::{pos2, Color32, Ui};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::IsIconic;
@@ -248,7 +249,7 @@ pub(super) struct DeckUi {
     pub(super) fade: Fade,
     pub(super) waiting_before: Vec<String>,
     pub(super) cache: Cache,
-    pub(super) tip_sent: Option<Option<usize>>,
+    pub(super) tip_sent: Option<Option<Counts>>,
     /// The homelab servers; dropping it stops reading them.
     pub(super) servers: Deck,
     /// The projects of the Claude app; dropping it stops the reading.
@@ -670,8 +671,8 @@ impl PluginWindow for DeckWindow {
                 return;
             }
             stands.draw_again(ui.ctx(), &state);
-            let count = Some(super::inbox::count(&state));
-            tell_tray(&mut shared, &mut state, count);
+            let counts = super::inbox::icons::counts(&state);
+            tell_tray(&mut shared, &mut state, Some(counts));
             let fade_next = fade_step(ui.ctx(), &mut state, settings.fade);
             // Minimised, it is drawn all the same, for nobody.
             let minimised = unsafe { IsIconic(state.window as HWND) } != 0;
@@ -683,6 +684,10 @@ impl PluginWindow for DeckWindow {
                     .map_or(next, |fade| fade.min(next))
                     .min(front_every(idle_ms)),
             );
+            let on = shared.settings.tray_count;
+            drop(state);
+            drop(shared);
+            taskbar::overlay::show(if on { counts } else { Counts::default() });
         });
     }
 }

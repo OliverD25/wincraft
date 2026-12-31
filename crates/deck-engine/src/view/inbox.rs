@@ -2,8 +2,8 @@
 //! ask (`Part::Asks`), then those with a new reply, the newest first, then
 //! what was handled and the older replies, folded at first.
 //!
-//! `count` is the one number of the Inbox: the tab, mini mode, the tray and
-//! the agents all show it.
+//! `count` is the one number of the Inbox: the tab, mini mode and the agents
+//! show it. Fleet's icons show one half of it (`Counts`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -131,7 +131,22 @@ pub struct Parts {
     pub count: usize,
 }
 
+/// `Parts::count` by its two halves; a chat that asks is not among the
+/// replies.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub asks: usize,
+    pub replies: usize,
+}
+
 impl Parts {
+    pub fn counts(&self) -> Counts {
+        Counts {
+            asks: self.asks.len(),
+            replies: self.count.saturating_sub(self.asks.len()),
+        }
+    }
+
     pub fn of(&self, part: Part) -> &[String] {
         match part {
             Part::Asks => &self.asks,

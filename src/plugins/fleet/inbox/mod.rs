@@ -4,11 +4,13 @@
 //!
 //! - `draw`: the parts and their rows, which are the Chats tab's rows.
 //! - `head`: the line of a part.
+//! - `icons`: what the tray icon and the taskbar button say.
 //! - `replies`: the replies under an unfolded row, read in place.
 //! - `keys`: the keyboard on the tab.
 
 pub(super) mod draw;
 mod head;
+pub(super) mod icons;
 pub(super) mod keys;
 mod replies;
 
@@ -21,7 +23,6 @@ use deck_engine::view::news::collect::{key_of, Item};
 use deck_engine::view::news::Marks;
 use egui::Color32;
 
-use crate::core::app::app;
 use crate::core::clock;
 use crate::core::theme::Tokens;
 
@@ -153,8 +154,8 @@ impl InboxUi {
 }
 
 /// The number of the Inbox: the chats that need approval or ask and those
-/// with a new reply, each once. The tab, mini mode, the tray and the agents
-/// all show this one.
+/// with a new reply, each once. The tab, mini mode and the agents show this
+/// one, the icons one half of it (`icons`).
 pub fn count(state: &DeckUi) -> usize {
     state.inbox.now.count
 }
@@ -173,12 +174,6 @@ pub fn count_words(count: usize) -> String {
         1 => "1 chat in the Inbox".to_string(),
         n => format!("{n} chats in the Inbox"),
     }
-}
-
-/// The tray's tooltip. It always names the app; None leaves the plain one.
-pub fn tray_tip(on: bool, count: usize) -> Option<String> {
-    let words = count_words(count);
-    (on && count > 0).then(|| format!("{} \u{2014} {words}", app().name))
 }
 
 /// Sorts the chats into the parts, when something they are made of changed.

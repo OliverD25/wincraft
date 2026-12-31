@@ -51,19 +51,23 @@ fn the_menu_ids_never_clash_with_the_hotkey_actions() {
 }
 
 #[test]
-fn the_tooltip_names_the_list_and_the_badge_is_the_count_of_the_inbox() {
+fn the_tooltip_names_the_list_and_the_setting_off_clears_both() {
+    let some = Some(Counts {
+        asks: 2,
+        replies: 11,
+    });
     assert_eq!(
-        tip(true, Some(6)),
-        "WinCraft Chats \u{2014} 6 chats in the Inbox"
+        tip(true, some),
+        "WinCraft Chats \u{2014} 2 chats ask you, 11 with new replies"
     );
-    assert_eq!(tip(true, Some(0)), "WinCraft Chats");
+    assert_eq!(tip(true, Some(Counts::default())), "WinCraft Chats");
     assert_eq!(tip(true, None), "WinCraft Chats", "nothing read yet");
-    assert_eq!(tip(false, Some(6)), "WinCraft Chats", "the count is off");
-    let alone = as_app(&crate::FLEET, || tip(true, Some(1)));
-    assert_eq!(alone, "Fleet \u{2014} 1 chat in the Inbox");
-    assert_eq!(badge(true, Some(3)), 3);
-    assert_eq!(badge(false, Some(3)), 0);
-    assert_eq!(badge(true, None), 0);
+    assert_eq!(tip(false, some), "WinCraft Chats", "the count is off");
+    let alone = as_app(&crate::FLEET, || tip(true, some));
+    assert_eq!(alone, "Fleet \u{2014} 2 chats ask you, 11 with new replies");
+    assert_eq!(badge(true, some).map(|badge| badge.number), Some(2));
+    assert_eq!(badge(false, some), None);
+    assert_eq!(badge(true, None), None);
 }
 
 #[test]
@@ -226,6 +230,10 @@ fn the_timer_reads_the_chat_windows_with_no_fleet_lock_held() {
     let shared = Mutex::new(hidden);
     let state = Mutex::new(DeckUi::default());
     let mut read = false;
+    let three = Counts {
+        asks: 1,
+        replies: 2,
+    };
     read_while_hidden_with(
         &shared,
         &state,
@@ -234,10 +242,10 @@ fn the_timer_reads_the_chat_windows_with_no_fleet_lock_held() {
             assert!(state.try_lock().is_ok(), "DeckUi is locked");
             read = true;
         },
-        |_, _| 3,
+        |_, _| three,
     );
     assert!(read);
-    assert_eq!(shared.lock().unwrap().home.count, Some(3));
+    assert_eq!(shared.lock().unwrap().home.count, Some(three));
 }
 
 #[test]

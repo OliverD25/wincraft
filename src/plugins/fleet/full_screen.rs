@@ -35,7 +35,7 @@ use super::place::{self, Place};
 use super::window::{keep_place, DeckUi};
 
 mod level;
-mod shell;
+pub(super) mod shell;
 
 /// What the window had before it covered its monitor.
 #[derive(Clone, Copy, Debug)]

@@ -9,6 +9,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateIconFromResourceEx, DestroyIcon, GetSystemMetrics, HICON, LR_DEFAULTCOLOR, SM_CXSMICON,
 };
 
+pub mod badge;
+
+pub use badge::{Badge, Place};
+
 /// What a plugin's own tray icon shows.
 #[derive(Clone, Debug)]
 pub struct OwnTray {
@@ -16,47 +20,15 @@ pub struct OwnTray {
     pub icon: Arc<egui::IconData>,
     /// The tooltip. It should name the plugin, so the user knows who it is.
     pub tip: String,
-    /// The number on the badge; 0 shows no badge.
-    pub badge: usize,
+    pub badge: Option<Badge>,
 }
 
 impl PartialEq for OwnTray {
     fn eq(&self, other: &Self) -> bool {
         (Arc::ptr_eq(&self.icon, &other.icon) || self.icon == other.icon)
             && self.tip == other.tip
-            && badge_text(self.badge) == badge_text(other.badge)
+            && self.badge.map(Badge::looks) == other.badge.map(Badge::looks)
     }
-}
-
-/// The words on the badge: the number, "9+" above 9, None for 0.
-pub fn badge_text(count: usize) -> Option<String> {
-    match count {
-        0 => None,
-        1..=9 => Some(count.to_string()),
-        _ => Some("9+".to_string()),
-    }
-}
-
-/// The badge's colour: Windows 11's red for things that need you.
-const BADGE: [u8; 3] = [196, 43, 28];
-const BADGE_TEXT: [u8; 3] = [255, 255, 255];
-
-/// Digits and "+" in 3 x 5 pixels, one row per entry, the top bit left.
-fn glyph(ch: char) -> Option<[u8; 5]> {
-    Some(match ch {
-        '0' => [0b111, 0b101, 0b101, 0b101, 0b111],
-        '1' => [0b010, 0b110, 0b010, 0b010, 0b111],
-        '2' => [0b111, 0b001, 0b111, 0b100, 0b111],
-        '3' => [0b111, 0b001, 0b111, 0b001, 0b111],
-        '4' => [0b101, 0b101, 0b111, 0b001, 0b001],
-        '5' => [0b111, 0b100, 0b111, 0b001, 0b111],
-        '6' => [0b111, 0b100, 0b111, 0b101, 0b111],
-        '7' => [0b111, 0b001, 0b001, 0b010, 0b010],
-        '8' => [0b111, 0b101, 0b111, 0b101, 0b111],
-        '9' => [0b111, 0b101, 0b111, 0b001, 0b111],
-        '+' => [0b000, 0b010, 0b111, 0b010, 0b000],
-        _ => return None,
-    })
 }
 
 /// `icon` scaled to `size` x `size` by averaging the pixels each new pixel
@@ -99,69 +71,11 @@ pub fn scaled(icon: &egui::IconData, size: u32) -> Vec<u8> {
     out
 }
 
-/// Puts `colour` over the pixel at `at` with coverage `cover` (0 to 1).
-fn blend(pixels: &mut [u8], at: usize, colour: [u8; 3], cover: f32) {
-    if cover <= 0.0 {
-        return;
-    }
-    let under = f32::from(pixels[at + 3]) / 255.0;
-    let alpha = cover + under * (1.0 - cover);
-    for (channel, value) in colour.iter().enumerate() {
-        let mixed =
-            f32::from(*value) * cover + f32::from(pixels[at + channel]) * under * (1.0 - cover);
-        pixels[at + channel] = (mixed / alpha).round().clamp(0.0, 255.0) as u8;
-    }
-    pixels[at + 3] = (alpha * 255.0).round() as u8;
-}
-
-/// Draws the badge with `text` on the bottom right of a `size` picture: a
-/// red circle with white digits, 3 x 5 pixels each, doubled from 32 px up.
-pub fn draw_badge(pixels: &mut [u8], size: u32, text: &str) {
-    let scale = (size / 16).clamp(1, 2);
-    let glyphs: Vec<[u8; 5]> = text.chars().filter_map(glyph).collect();
-    if glyphs.is_empty() || pixels.len() < (size * size * 4) as usize {
-        return;
-    }
-    let text_width = (glyphs.len() as u32 * 4 - 1) * scale;
-    let diameter = (size as f32 * 0.7).max(text_width as f32 + 2.0 * scale as f32);
-    let radius = diameter / 2.0;
-    let (cx, cy) = (size as f32 - radius, size as f32 - radius);
-    for y in 0..size {
-        for x in 0..size {
-            let distance = ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
-            let cover = (radius - distance + 0.5).clamp(0.0, 1.0);
-            blend(pixels, ((y * size + x) * 4) as usize, BADGE, cover);
-        }
-    }
-    let left = (cx - text_width as f32 / 2.0).round() as i64;
-    let top = (cy - (5 * scale) as f32 / 2.0).round() as i64;
-    for (index, rows) in glyphs.iter().enumerate() {
-        let start = left + i64::from(index as u32 * 4 * scale);
-        for (row, bits) in rows.iter().enumerate() {
-            for column in 0..3u32 {
-                if bits & (0b100 >> column) == 0 {
-                    continue;
-                }
-                for dy in 0..scale {
-                    for dx in 0..scale {
-                        let x = start + i64::from(column * scale + dx);
-                        let y = top + i64::from(row as u32 * scale + dy);
-                        if (0..i64::from(size)).contains(&x) && (0..i64::from(size)).contains(&y) {
-                            let at = ((y as u32 * size + x as u32) * 4) as usize;
-                            blend(pixels, at, BADGE_TEXT, 1.0);
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// The picture of the icon at `size`, with the badge when there is one.
-pub fn picture(icon: &egui::IconData, size: u32, badge: usize) -> Vec<u8> {
+pub fn picture(icon: &egui::IconData, size: u32, badge: Option<Badge>) -> Vec<u8> {
     let mut pixels = scaled(icon, size);
-    if let Some(text) = badge_text(badge) {
-        draw_badge(&mut pixels, size, &text);
+    if let Some(badge) = badge {
+        badge::draw(&mut pixels, size, badge, Place::Corner);
     }
     pixels
 }
@@ -201,7 +115,12 @@ pub fn tray_size() -> u32 {
 /// `free` once the tray no longer shows it.
 pub fn make_icon(tray: &OwnTray) -> HICON {
     let size = tray_size();
-    let bytes = icon_resource(&picture(&tray.icon, size, tray.badge), size);
+    icon_of(&picture(&tray.icon, size, tray.badge), size)
+}
+
+/// A Windows icon of a square RGBA picture; `free` it.
+pub fn icon_of(rgba: &[u8], size: u32) -> HICON {
+    let bytes = icon_resource(rgba, size);
     unsafe {
         CreateIconFromResourceEx(
             bytes.as_ptr(),

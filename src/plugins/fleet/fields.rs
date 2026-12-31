@@ -11,6 +11,7 @@ use super::*;
 const VIEW_GROUP: &str = super::quick_view::VIEW;
 
 pub(super) const BUTTON_LABEL: &str = "Show in the taskbar and Alt+Tab";
+pub(super) const COUNT_LABEL: &str = "Show a count on Fleet's icons";
 pub(super) const LIVE_LABEL: &str = "Live in the tray (no taskbar button)";
 
 pub(super) fn fields() -> Vec<SettingField> {
@@ -43,7 +44,7 @@ fn taskbar_button() -> SettingField {
 }
 
 /// The count's help where the deck is the whole app.
-const COUNT_HELP_ALONE: &str = "A red badge on the tray icon counts the chats in the Inbox: those that need approval, ask you or have a new reply. Its tooltip says it too, for example \"Fleet \u{2014} 3 chats in the Inbox\".";
+const COUNT_HELP_ALONE: &str = "A number on the tray icon and on the taskbar button. Orange: the chats that need your approval or ask you. Blue, only when none asks: the chats with a new reply. The tray icon's tooltip says both, for example \"Fleet \u{2014} 2 chats ask you, 11 with new replies\".";
 
 fn all() -> Vec<SettingField> {
     vec![
@@ -124,8 +125,8 @@ fn all() -> Vec<SettingField> {
         },
         SettingField {
             key: TRAY_KEY,
-            label: "Show a count on the tray icon",
-            help: "A red badge on Fleet's tray icon counts the chats in the Inbox: those that need approval, ask you or have a new reply. Its tooltip says it too, for example \"Fleet \u{2014} 3 chats in the Inbox\". With Live in the tray off, WinCraft's tray icon says it in its tooltip instead, and only while Fleet is open.",
+            label: COUNT_LABEL,
+            help: "A number on Fleet's own icon: on its tray icon with Live in the tray on, on its taskbar button with it off. Orange: the chats that need your approval or ask you. Blue, only when none asks: the chats with a new reply. The tray icon's tooltip says both, for example \"Fleet \u{2014} 2 chats ask you, 11 with new replies\"; with Live in the tray off, WinCraft's tray icon says it, and only while Fleet is open.",
             kind: FieldKind::Toggle,
         },
         SettingField {

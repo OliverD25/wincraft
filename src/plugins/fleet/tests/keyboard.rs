@@ -109,7 +109,7 @@ fn a_digit_picks_the_chat_that_holds_that_quick_access_number() {
 }
 
 #[test]
-fn the_tray_count_names_wincraft_and_counts_the_inbox() {
+fn the_counts_are_those_of_the_inbox() {
     let mut open = waiting("approve", Mark::NeedsApproval, 3);
     open.window = Some(7.into());
     let chats = vec![
@@ -133,24 +133,9 @@ fn the_tray_count_names_wincraft_and_counts_the_inbox() {
         3,
         "a waiting chat is listed with Only open windows too, window or not"
     );
-    assert_eq!(
-        super::super::inbox::tray_tip(true, 3).as_deref(),
-        Some("WinCraft \u{2014} 3 chats in the Inbox")
-    );
-    assert_eq!(
-        super::super::inbox::tray_tip(true, 1).as_deref(),
-        Some("WinCraft \u{2014} 1 chat in the Inbox")
-    );
-    assert_eq!(
-        super::super::inbox::tray_tip(true, 0),
-        None,
-        "no count, the plain tooltip"
-    );
-    assert_eq!(
-        super::super::inbox::tray_tip(false, 3),
-        None,
-        "the setting is off"
-    );
+    let deck = super::deck::Deck::new(chats, crate::plugins::fleet::Settings::default());
+    let counts = crate::plugins::fleet::inbox::icons::counts(&deck.state);
+    assert_eq!((counts.asks, counts.replies), (2, 1), "each chat once");
 }
 
 #[test]

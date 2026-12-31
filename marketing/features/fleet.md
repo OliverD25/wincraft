@@ -3,7 +3,7 @@
 Feature: fleet
 Status: approved 2026-11-15
 Updated: 2026-12-15
-Relies on: `Win+Alt+X`, `Win+Alt+Z`, `Open Fleet`, `Inbox`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on the tray icon`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
+Relies on: `Win+Alt+X`, `Win+Alt+Z`, `Open Fleet`, `Inbox`, `Mini mode`, `Show in the Claude app`, `Rename the chat…`, `Fork in a terminal`, `Connect to Claude Code`, `Live in the tray (no taskbar button)`, `Show a count on Fleet's icons`, `Servers (ssh names)`, `Answer from the card`, `Answer in the app`, `Allow once`, `Win+Alt+U`
 
 ## The problem
 You run five or ten Claude Code chats at once in the Claude desktop app.
@@ -42,8 +42,9 @@ glance which chat needs you, and you get there with one key.
   README, intro list).
 - Mini mode: a 30 px column of status marks (source: docs/ui-map.md,
   Fleet "Mini mode").
-- Tray icon with a red badge counting the chats that wait for you (source:
-  docs/ui-map.md, "Fleet's own tray icon").
+- A number on the tray icon and the taskbar button: orange for the chats that
+  ask you, else blue for new replies (source: docs/ui-map.md, "The number on
+  WinCraft Chats' icons").
 - Servers: lists Claude chats on the ssh names you enter; nothing on a
   server is changed (source: docs/ui-map.md, Fleet "Servers" tab).
 - Answer from the card: a chat's question or approval waits on a card

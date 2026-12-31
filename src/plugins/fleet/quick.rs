@@ -10,7 +10,7 @@
 use egui::{pos2, vec2, Id, Pos2, Rect, Ui};
 use serde_json::Value;
 
-use crate::core::app::Name;
+use crate::core::app::{app, Name};
 use crate::core::other_install::{self, Offer};
 use crate::core::theme::Tokens;
 use crate::core::ui_bridge::{CommandId, HostChannel, HostCommand, HostRequest};
@@ -98,7 +98,7 @@ pub const TOGGLES: [Toggle; 7] = [
         set: |s, on| s.mini = on,
     },
     Toggle {
-        label: "Show a count on the tray icon",
+        label: super::fields::COUNT_LABEL,
         key: super::TRAY_KEY,
         get: |s| s.tray_count,
         set: |s, on| s.tray_count = on,
@@ -206,7 +206,7 @@ fn rows(
     }
     for (at, toggle) in TOGGLES.iter().enumerate().filter(|(_, t)| t.here()) {
         let mut on = (toggle.get)(settings);
-        let response = ui.checkbox(&mut on, toggle.label);
+        let response = ui.checkbox(&mut on, app().list_label(toggle.label));
         if at == 0 && focus_first && update.is_none() {
             response.request_focus();
         }
@@ -441,7 +441,10 @@ mod tests {
         let fields = deck.settings_fields();
         for toggle in TOGGLES.iter().filter(|t| t.key != MINI_KEY && t.here()) {
             let field = fields.iter().find(|field| field.key == toggle.key);
-            assert_eq!(field.map(|field| field.label), Some(toggle.label));
+            assert_eq!(
+                field.map(|field| field.label),
+                Some(app().list_label(toggle.label))
+            );
         }
         assert_eq!(TOGGLES[5].label, super::super::header::MINI_TIP);
     }
