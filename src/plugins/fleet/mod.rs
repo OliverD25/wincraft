@@ -236,6 +236,8 @@ pub struct Settings {
     /// nothing while `text` is off.
     pub one_line: bool,
     pub fade: bool,
+    /// The list of "Switch between sessions" opens on the main monitor.
+    pub switcher_on_main: bool,
     pub tray_count: bool,
     /// A card when a chat starts to need the user.
     pub notify: bool,
@@ -296,6 +298,7 @@ impl Default for Settings {
             text: true,
             one_line: false,
             fade: true,
+            switcher_on_main: false,
             tray_count: true,
             notify: true,
             answer: true,
@@ -373,6 +376,7 @@ impl Settings {
             text: flag(TEXT_KEY, defaults.text),
             one_line: flag(ONE_LINE_KEY, defaults.one_line),
             fade: flag(FADE_KEY, defaults.fade),
+            switcher_on_main: flag(switcher::MAIN_KEY, defaults.switcher_on_main),
             tray_count: flag(TRAY_KEY, defaults.tray_count),
             notify: flag(NOTIFY_KEY, defaults.notify),
             answer: flag(ANSWER_KEY, defaults.answer),
@@ -644,6 +648,7 @@ impl WinCraftPlugin for Fleet {
         defaults[RIGHT_KEY] = Value::Bool(true);
         defaults[projects::KEY] = Value::Bool(false);
         defaults[ONE_LINE_KEY] = Value::Bool(false);
+        defaults[switcher::MAIN_KEY] = Value::Bool(false);
         defaults[tasks::order::KEY] = Value::from(tasks::order::AS_FILE);
         defaults[CLICKS_KEY] = Value::from(parts::ONE_CLICK);
         defaults[sizes::LIST_KEY] = Value::from(sizes::LIST_START);

@@ -3,6 +3,7 @@
 //! is let go, and the hotkeys Fleet has in between.
 
 use windows_sys::Win32::Foundation::{HWND, POINT};
+use windows_sys::Win32::Graphics::Gdi::HMONITOR;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_ALT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWLP_USERDATA};
 
@@ -17,6 +18,24 @@ use super::super::answer::window::answer_proc;
 use super::draw::{self, Painter, Row};
 use super::walk::{Hold, Walk};
 use super::{emoji, LISTEN_CLASS, LIST_CLASS, POST_ID, ROWS};
+
+/// The monitor the list opens on, looked up at each opening: Windows' main
+/// one with the setting on, else the one of the window in front.
+pub fn monitor(on_main: bool) -> HMONITOR {
+    if on_main {
+        taskbar_badges::main_monitor()
+    } else {
+        taskbar_badges::front_monitor()
+    }
+}
+
+/// Where a list `size` big goes in a work area.
+pub fn middle([left, top, right, bottom]: [i32; 4], size: (i32, i32)) -> POINT {
+    POINT {
+        x: (left + right - size.0) / 2,
+        y: (top + bottom - size.1) / 2,
+    }
+}
 
 /// What the list and its hotkeys heard since the last call.
 pub fn heard() -> Vec<Heard> {
@@ -35,10 +54,9 @@ pub struct List {
 }
 
 impl List {
-    /// For so many sessions, on the monitor of the window in front. It has
-    /// its hotkeys at once and is on the screen after `show`.
-    pub fn new(hold: Hold, count: usize) -> Option<List> {
-        let monitor = taskbar_badges::front_monitor();
+    /// For so many sessions, on `monitor`. It has its hotkeys at once and
+    /// is on the screen after `show`.
+    pub fn new(hold: Hold, count: usize, monitor: HMONITOR) -> Option<List> {
         let (work, scale) = taskbar_badges::work_area(monitor)?;
         let mut list = List::make((work, scale), &format_modifiers(hold.held), count)?;
         list.take_hotkeys(hold);
@@ -92,11 +110,7 @@ impl List {
     pub fn draw(&mut self, rows: &[Row], walk: &Walk, now: u64) -> bool {
         let canvas = self.painter.draw(rows, walk, now);
         emoji::make(std::mem::take(&mut self.painter.missing));
-        let [left, top, right, bottom] = self.work;
-        let at = POINT {
-            x: (left + right - canvas.width) / 2,
-            y: (top + bottom - canvas.height) / 2,
-        };
+        let at = middle(self.work, (canvas.width, canvas.height));
         self.window.present(&canvas.into_image(), at)
     }
 

@@ -71,8 +71,7 @@ impl WaitHint {
             );
             windows.extend(present(&image, at));
         }
-        let primary = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
-        windows.extend(line_on(primary, line));
+        windows.extend(line_on(main_monitor(), line));
         Self { windows }
     }
 }
@@ -81,6 +80,11 @@ impl WaitHint {
 pub fn front_monitor() -> HMONITOR {
     let front = unsafe { GetForegroundWindow() };
     unsafe { MonitorFromWindow(front, MONITOR_DEFAULTTOPRIMARY) }
+}
+
+/// Windows' main monitor; its corner is always 0, 0.
+pub fn main_monitor() -> HMONITOR {
+    unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) }
 }
 
 /// A monitor's work area (left, top, right, bottom) and its scale.

@@ -69,7 +69,8 @@ fn switch_real() {
     assert!(all > 10, "{all}");
     let mut early = None;
     for turn in 1..=50 {
-        let mut list = List::new(hold, rows.len()).expect("a list");
+        let mut list =
+            List::new(hold, rows.len(), super::super::list::monitor(false)).expect("a list");
         let mut walk = Walk::new(rows.len(), true, list.fits, NOW);
         assert!(list.draw(&rows, &walk, NOW));
         let window = list_window();

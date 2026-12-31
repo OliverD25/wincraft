@@ -95,6 +95,12 @@ fn all() -> Vec<SettingField> {
             kind: FieldKind::Toggle,
         },
         SettingField {
+            key: switcher::MAIN_KEY,
+            label: switcher::MAIN_LABEL,
+            help: switcher::MAIN_HELP,
+            kind: FieldKind::Toggle,
+        },
+        SettingField {
             key: cold::KEY,
             label: cold::LABEL,
             help: "On the Servers tab, a chat with no activity for this many hours goes to Cold chats. In the list its mark turns blue.",

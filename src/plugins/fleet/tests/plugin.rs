@@ -105,6 +105,7 @@ fn every_setting_of_the_design_page_is_there_and_mini_mode_is_not_one() {
             "Text size of the page at the right",
             "Only open windows",
             "Fade when the mouse is away",
+            "Switch between sessions on the main monitor",
             "Cold after (hours)",
             "Live in the tray (no taskbar button)",
             "Show a count on the tray icon",

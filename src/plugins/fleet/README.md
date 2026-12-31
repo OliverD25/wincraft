@@ -708,6 +708,9 @@ a job's command line as the server reports it.
   Showing all chats." (in mini mode, a blue info icon with that tooltip). It
   goes back to only open windows as soon as one opens; the setting stays on.
   A click opens a chat in the main Claude window, as with the setting off.
+- **Switch between sessions on the main monitor** (off by default): the
+  list of **Switch between sessions** opens in the middle of the main
+  monitor of Windows. Off: on the monitor of the window in front.
 - **Fade when the mouse is away**: 3 seconds after the mouse leaves,
   WinCraft Chats turns half see-through. It is solid again when the mouse comes
   back, when it has the keyboard, or when a chat starts to wait.
@@ -1247,7 +1250,8 @@ the English and the Ukrainian keyboard layout.
 - Hold `Alt`, tap the key and let go: the session you were in before opens,
   ready to type. Two taps open the one before that.
 - Keep `Alt` down for longer than about 0.15 seconds, and the list shows in
-  the middle of the monitor you work on. Each tap moves the mark down.
+  the middle of the monitor you work on, or of the main monitor when the
+  setting for it is on. Each tap moves the mark down.
 - `Shift` with the key, or `↑`, goes back up. `↓`, `PgUp` `PgDn`, `Home` and
   `End` move too. The mouse marks a row, its wheel scrolls, a click opens.
 - `Esc` before you let go: nothing happens, and the list goes. The same when

@@ -46,6 +46,9 @@ use walk::{End, Hold, Keys, Look, Step, Walk};
 
 pub const LABEL: &str = "Switch between sessions";
 pub const ACTION: u32 = 8;
+pub const MAIN_KEY: &str = "switcher_on_main";
+pub const MAIN_LABEL: &str = "Switch between sessions on the main monitor";
+pub const MAIN_HELP: &str = "The list of Switch between sessions opens in the middle of the main monitor of Windows, wherever you work. Off: on the monitor of the window in front.";
 /// So many rows show; more scroll.
 const ROWS: usize = super::jump::ROWS;
 const NONE: &str = "Fleet: there is no session to switch to yet.";
@@ -154,7 +157,11 @@ impl Fleet {
             // alone opens Start.
             mask_key::send("Fleet");
         }
-        let list = List::new(hold, rows.len());
+        let on_main = self
+            .shared
+            .lock()
+            .is_ok_and(|shared| shared.settings.switcher_on_main);
+        let list = List::new(hold, rows.len(), list::monitor(on_main));
         let fits = list.as_ref().map_or(ROWS, |list| list.fits);
         self.switcher.open = Some(Open {
             walk: Walk::new(rows.len(), in_front, fits, pressed),

@@ -335,3 +335,29 @@ fn the_line_with_the_keys_names_what_is_held() {
         "Let go of Alt to open \u{b7} Shift goes back up \u{b7} Esc closes"
     );
 }
+
+#[test]
+fn the_list_opens_on_the_main_monitor_only_with_the_setting_on() {
+    use crate::ui::taskbar_badges::{front_monitor, main_monitor, work_area};
+    let on = |saved| crate::plugins::fleet::Settings::read(&saved).switcher_on_main;
+    assert!(!on(serde_json::json!({})), "off until asked for");
+    assert!(on(serde_json::json!({ MAIN_KEY: true })));
+    assert_eq!(list::monitor(true), main_monitor());
+    let ([left, top, right, bottom], _) = work_area(list::monitor(true)).expect("a monitor");
+    assert!(left >= 0 && top >= 0 && right > left && bottom > top);
+    // Another window can come to the front between two looks.
+    let same = (0..50).any(|_| list::monitor(false) == front_monitor());
+    assert!(same, "as before");
+}
+
+#[test]
+fn the_list_is_in_the_middle_of_any_monitor() {
+    let at = |work, size| {
+        let point = list::middle(work, size);
+        (point.x, point.y)
+    };
+    assert_eq!(at([0, 0, 3840, 2064], (1000, 800)), (1420, 632));
+    // At another scale the list has another size, and it stays in the middle.
+    assert_eq!(at([3840, 0, 6400, 2796], (1750, 1400)), (4245, 698));
+    assert_eq!(at([-1920, 0, 0, 1040], (500, 400)), (-1210, 320));
+}
