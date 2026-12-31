@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 13 min |
+| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 15 min |
 | [138](#t138) | Fleet: chat tabs that close by themselves, and pinned tabs | test | 5 min |
 
 ## Waiting
@@ -73,9 +73,9 @@ wrong.
 </details>
 
 <a id="t137"></a>
-### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 13 minutes)
+### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 15 minutes)
 
-- **State:** Partly ready: Parts A, C, D and E. Checked 2026-12-31: your Fleet is 0.29.0, the same file as the public one, and the update reported healthy.
+- **State:** Ready to test. Checked 2026-12-31: your Fleet is 0.30.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -97,24 +97,23 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - [ ] 4. Pick a chat and press `Ctrl+Shift+Enter`.
    You see: the main window of the Claude app shows this chat.
 
-**Part B. Sub-sessions** (Wait: deploy the new place for sub-sessions)
+**Part B. Sub-sessions under the title** (Ready to test)
 
-Skip this part for now: the sub-sessions move from the bottom to under the
-title of the chat. The steps change with it.
-
-- [ ] 1. In Fleet, pick a chat with a small grey sign and a number after its
+- [ ] 1. In Fleet, click a chat with a small grey sign and a number after its
    name.
-   You see: at the bottom right **Sub-sessions of** and the name of this chat,
-   with only its own sub-sessions.
-- [ ] 2. Press `→`, then `↓` or `↑`, then `←`.
-   You see: the keyboard goes to the sub-sessions, moves there, and comes back
-   to the chat.
-- [ ] 3. Press `→` again, then `H` two times.
-   You see: the eye of this sub-session changes each time, and its thin line
-   under the chat at the left goes or comes. The eye has the accent colour,
-   because it is your own choice now.
-- [ ] 4. Right-click the same sub-session and pick **Automatic**.
-   You see: the eye is grey again, and Fleet decides by itself.
+   You see: at the right, its sub-sessions as small buttons, between the title
+   and **Stats**. Nothing about sub-sessions stands at the bottom any more.
+- [ ] 2. Click the three small icons at the right of these buttons, one after
+   the other.
+   You see: two lines for each sub-session, then one line, then buttons. The
+   list at the left does not change.
+- [ ] 3. Click the same chat in the list, then press `→`.
+   You see: the keyboard is on the first sub-session; its button is filled and
+   has a line at its bottom. `Esc` goes back to the list.
+- [ ] 4. In the list, press `Ctrl+Shift+L` three times.
+   You see: only the sub-sessions at the left change their view, and after the
+   third time they look as before. Nothing changes if no chat has a
+   sub-session line in the list now.
 
 **Part C. Inbox and Projects** (Ready to test)
 
@@ -148,9 +147,18 @@ title of the chat. The steps change with it.
    You see: the list of sessions in the middle of the main monitor. Press
    `Esc` to close it and open nothing.
 
+**Part F. The number on Fleet's icons** (Ready to test)
+
+- [ ] 1. Look at Fleet's button in the taskbar and at its icon beside the clock.
+   You see: the same number on both. Orange: so many chats ask you. Blue: no
+   chat asks, and so many have new replies.
+- [ ] 2. Click Fleet's icon beside the clock until its window is hidden, then
+   click it once more.
+   You see: the window is back, and its taskbar button still has the number.
+
 **Report:** tell this chat "137 done", or which part and step looked wrong.
 
-**Done when:** Parts A to E work.
+**Done when:** Parts A to F work.
 
 <details><summary>Why and history</summary>
 
@@ -162,15 +170,18 @@ title of the chat. The steps change with it.
   replies too. A group of yours stays in the list while it is empty.
 - **Part E:** on 2026-12-31 you asked for this list only on the main monitor.
   The agent turned on **Switch between sessions on the main monitor** for you.
-- **History:** one task for Fleet 0.26.0, 0.27.0 and 0.28.0. Your Fleet went
-  from 0.25.1 to 0.28.0 in one update.
+- **Parts B and F:** on 2026-12-31 you moved the sub-sessions under the title
+  and chose the number on both icons. The agent turned on **Show in the taskbar
+  and Alt+Tab** for you.
+- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0. Task 138 is
+  about the tabs of 0.29.0.
 
 </details>
 
 <a id="t138"></a>
 ### 138. Fleet: chat tabs that close by themselves, and pinned tabs (about 5 minutes)
 
-- **State:** Partly ready: Part A. Checked 2026-12-31: your Fleet is 0.29.0, and your 7 tabs were kept by the update.
+- **State:** Partly ready: Part A. Checked 2026-12-31: your Fleet is 0.30.0, and the tabs were kept by the update to 0.29.0.
 - **You do:** pin a tab, close one and bring it back.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
