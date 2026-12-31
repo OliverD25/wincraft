@@ -113,7 +113,7 @@ Scope:
 Done when:
 - the creator finds all questions and new replies in the Inbox, and opens a sub-session with the keyboard alone (test task)
 - ✅ a sub-session shown or hidden by hand stays so after a restart (met 2026-12-31: tests of the saved choice; public in Fleet 0.27.0)
-- the first start moves no chat out of the creator's own groups or Favorites
+- ✅ the first start moves no chat out of the creator's own groups or Favorites (met 2026-12-31: the creator's first start of 0.28.0; all 7 own groups are the same as before, chat by chat, and all 9 Favorites are there)
 - ✅ the limits of tools/fleet-limits.json hold with 200 chats (met 2026-12-31: the full check and the release of Fleet 0.27.0)
 Links: plan [roadmap/stage-D15-inbox-and-one-list.md](roadmap/stage-D15-inbox-and-one-list.md)
 
