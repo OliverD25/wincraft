@@ -226,3 +226,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2026-12-31 | claude-deck | On the tab Projects a project shows the question mark while any of its threads asks, and the time of its newest message; Enter goes to the button at the right and Ctrl+Enter opens the Claude app at once | 8a596115 | open
 - 2026-12-31 | claude-deck | New setting Switch between sessions on the main monitor (off by default): the list of the hotkey opens in the middle of the main monitor, wherever you work | 3e27b1bf | open
 - 2026-12-31 | claude-deck | Chat tabs no longer pile up: only you keep a tab, one you did not use for a day closes by itself, you can pin a tab, and a list shows the open tabs and the last 20 closed ones | 14598a08 | open
+- 2026-12-31 | claude-deck | The tray icon and the taskbar button show the same number: orange for the chats that ask you, blue for new replies when nobody asks; exact up to 99, and the tooltip says both | daa742ea | open
