@@ -74,7 +74,7 @@ wrong.
 <a id="t137"></a>
 ### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 13 minutes)
 
-- **State:** Ready to test. Checked 2026-12-31: your Fleet is 0.28.0, the same file as the public one, and the update reported healthy.
+- **State:** Partly ready: Parts A, C, D and E. Checked 2026-12-31: your Fleet is 0.28.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -96,7 +96,10 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - [ ] 4. Pick a chat and press `Ctrl+Shift+Enter`.
    You see: the main window of the Claude app shows this chat.
 
-**Part B. Sub-sessions** (Ready to test)
+**Part B. Sub-sessions** (Wait: deploy the new place for sub-sessions)
+
+Skip this part for now: the sub-sessions move from the bottom to under the
+title of the chat. The steps change with it.
 
 - [ ] 1. In Fleet, pick a chat with a small grey sign and a number after its
    name.
