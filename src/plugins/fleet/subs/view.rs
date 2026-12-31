@@ -6,19 +6,22 @@
 use egui::{pos2, vec2, CursorIcon, Key, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Ui};
 use serde_json::Value;
 
-use crate::core::theme::Tokens;
 use crate::core::ui_bridge::HostChannel;
 
 use super::super::keys::busy;
 use super::super::model::{ChatLine, Line};
 use super::super::news::Tab;
 use super::super::quick_view;
+use super::super::rows::Look;
 use super::super::scale::Tips;
 use super::super::window::DeckUi;
 use super::super::Settings;
 use super::has_keys;
 
 pub const KEYS: &str = "Ctrl+Shift+L";
+/// On the icon of two lines while it would look like one line.
+pub const NEEDS_TEXT: &str =
+    "Needs \u{201c}A line of text\u{201d}, which is off (quick settings, View)";
 /// The room of the three icons.
 pub const ICONS: f32 = 3.0 * ICON.x;
 const ICON: egui::Vec2 = vec2(24.0, 24.0);
@@ -43,11 +46,25 @@ impl View {
         View::LABELS[self as usize]
     }
 
-    pub fn next(self) -> View {
-        View::ALL[(self as usize + 1) % View::ALL.len()]
+    /// The view as it looks: with no line of text, two lines are one.
+    fn seen(self, settings: &Settings) -> View {
+        match self {
+            View::Two if !settings.text => View::One,
+            view => view,
+        }
     }
 
-    fn tip(self) -> String {
+    /// The view the key gives next; it leaves out one that looks the same.
+    pub fn next(self, settings: &Settings) -> View {
+        let next = |view: View| View::ALL[(view as usize + 1) % View::ALL.len()];
+        let next = next(self.seen(settings));
+        next.seen(settings)
+    }
+
+    fn tip(self, settings: &Settings) -> String {
+        if self.seen(settings) != self {
+            return NEEDS_TEXT.into();
+        }
         let says = match self {
             View::Two => "Two lines for each sub-session",
             View::One => "One line for each sub-session",
@@ -142,7 +159,7 @@ pub fn asked(
     let asked = by_icon.or_else(|| {
         let quiet = settings.mini || busy(ui, state, menu_was_open) || state.over.is_open();
         let side = with_keys(state).filter(|_| !quiet && pressed(ui))?;
-        Some((side, side.of(settings).next()))
+        Some((side, side.of(settings).next(settings)))
     })?;
     if asked.0 == Side::Right && has_keys(state) {
         state.scroll_to_selected = true;
@@ -173,12 +190,22 @@ fn pressed(ui: &Ui) -> bool {
 }
 
 /// The three icons, the last one ending at `right`.
-pub fn icons(ui: &Ui, (right, top): (f32, f32), now: View, tokens: &Tokens, state: &mut DeckUi) {
+pub fn icons(ui: &Ui, (right, top): (f32, f32), look: &Look, state: &mut DeckUi) {
+    let (tokens, settings) = (look.tokens, look.settings);
+    let now = settings.subs_right.seen(settings);
     let left = right - ICONS;
     for (at, view) in View::ALL.into_iter().enumerate() {
         let rect = Rect::from_min_size(pos2(left + at as f32 * ICON.x, top), ICON);
+        let id = ui.id().with(("fleet-subs-view", at));
+        if view.seen(settings) != view {
+            let stroke = Stroke::new(1.3, tokens.text_disabled);
+            glyph(ui.painter(), rect.center(), view, stroke);
+            ui.interact(rect, id, Sense::hover())
+                .tip(view.tip(settings));
+            continue;
+        }
         let response = ui
-            .interact(rect, ui.id().with(("fleet-subs-view", at)), Sense::click())
+            .interact(rect, id, Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
         let ground = rect.shrink2(vec2(1.0, 2.0));
         let colour = if view == now {
@@ -194,7 +221,7 @@ pub fn icons(ui: &Ui, (right, top): (f32, f32), now: View, tokens: &Tokens, stat
         if response.clicked() && view != now {
             state.subs.asks_view = Some(view);
         }
-        response.tip(view.tip());
+        response.tip(view.tip(settings));
     }
 }
 

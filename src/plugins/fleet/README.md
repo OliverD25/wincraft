@@ -505,7 +505,13 @@ restart:
 - **Buttons**: small buttons with only the mark and the short name, as many
   beside one another as fit. The right part starts with it. A button whose
   sub-session asks you or needs approval has a frame in the colour of its mark.
-  Rest the mouse on a button for the whole name, the text and the time.
+  The picked one is filled and has an accent line at its bottom, thicker while
+  the keyboard is on it. Rest the mouse on a button for the whole name, the text
+  and the time.
+
+While **A line of text** is off, two lines look like one line: `Ctrl+Shift+L`
+leaves that look out and its icon is grey. While you search, each sub-session in
+the list has one line, so you see why it was found.
 
 The three small icons at the right end switch the right part. `Ctrl+Shift+L`
 switches the part that has the keyboard. Both are also in the quick settings
@@ -515,7 +521,7 @@ switches the part that has the keyboard. Both are also in the quick settings
 
 With buttons, `Left` and `Right` go to the button beside, `Up` and `Down` to the
 line of buttons above or below, and `Left` on the first one goes back to the
-chat. The buttons at the right keep the order the sub-sessions were made in, so
+chat. Buttons keep the order the sub-sessions were made in, so
 a new message moves none of them. They have no eye: `H` and the right-click menu
 do the same.
 

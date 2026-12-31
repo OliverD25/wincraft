@@ -123,6 +123,8 @@ pub(super) struct Cache {
     view: (bool, bool, bool),
     /// The sub-sessions whose line stays for now.
     held: Arc<std::collections::BTreeSet<String>>,
+    /// The sub-sessions stand in the order they were made in.
+    steady: bool,
     /// The group whose name is typed.
     named: Option<String>,
     /// Each main chat's sub-sessions.

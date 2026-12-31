@@ -22,15 +22,15 @@ use crate::plugins::fleet::subs::{self, buttons};
 use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::{marks, menu, rows, Fleet, Settings};
 
-const SIZE: [f32; 2] = [810.0, 1390.0];
+pub(super) const SIZE: [f32; 2] = [810.0, 1390.0];
 /// How much larger the right part is drawn at first.
-const LARGER: f32 = 1.15;
+pub(super) const LARGER: f32 = 1.15;
 const KEYS: Modifiers = Modifiers {
     shift: true,
     ..Modifiers::COMMAND
 };
 
-fn with(list: View, right: View) -> Settings {
+pub(super) fn with(list: View, right: View) -> Settings {
     Settings {
         list_width: 439,
         subs_list: list,
@@ -40,14 +40,14 @@ fn with(list: View, right: View) -> Settings {
 }
 
 /// The shop with six sub-sessions, three of them in the list.
-fn deck(list: View, right: View) -> Deck {
+pub(super) fn deck(list: View, right: View) -> Deck {
     deck_of(SIZE, with(list, right))
 }
 
 const NAMES: [&str; 5] = ["Payment test", "Order model", "New texts", "Photos", "Mail"];
 
 /// The shop with only these many, all invented.
-fn many(count: usize, list: View, right: View) -> Deck {
+pub(super) fn many(count: usize, list: View, right: View) -> Deck {
     let mut deck = deck(list, right);
     let mut chats = std::mem::take(&mut deck.state.chats);
     chats.retain(|chat| chat.parent.as_deref() != Some("shop"));
@@ -73,7 +73,7 @@ fn many(count: usize, list: View, right: View) -> Deck {
 }
 
 /// The y of the names of the pages: where the block ends.
-fn pages(painted: &Painted) -> f32 {
+pub(super) fn pages(painted: &Painted) -> f32 {
     on(painted, "Stats", true).expect("the pages").top()
 }
 
@@ -82,7 +82,7 @@ fn right_of(at: &Rect) -> bool {
 }
 
 /// The name's place in the list, or in the block at the right.
-fn left(painted: &Painted, words: &str) -> Rect {
+pub(super) fn left(painted: &Painted, words: &str) -> Rect {
     let mut all = painted.rects.iter();
     let found = all.find(|(text, at)| text.contains(words) && !right_of(at));
     found
@@ -90,7 +90,7 @@ fn left(painted: &Painted, words: &str) -> Rect {
         .1
 }
 
-fn healthy(painted: &Painted, what: &str) {
+pub(super) fn healthy(painted: &Painted, what: &str) {
     assert!(
         painted.clashes().is_empty(),
         "{what}: {:?}",
@@ -573,7 +573,7 @@ fn buttons_wrap_and_the_first_line_leaves_room_for_the_icons() {
 }
 
 /// How well two colours can be told apart, 1 to 21 (WCAG).
-fn contrast(a: Color32, b: Color32) -> f32 {
+pub(super) fn contrast(a: Color32, b: Color32) -> f32 {
     let light = |colour: Color32| {
         let [red, green, blue, _] = egui::Rgba::from(colour).to_array();
         0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05
@@ -639,4 +639,14 @@ fn sub_session_pictures() {
     paint("buttons-25-dark.png", dark, &much, &[]);
     let note = [Key::ArrowRight, Key::N];
     paint("buttons-note-light.png", light, &buttons, &note);
+    let outside = || {
+        let settings = Settings {
+            only_open: true,
+            ..with(View::One, View::Buttons)
+        };
+        deck_of(SIZE, settings)
+    };
+    paint("buttons-outside-dark.png", dark, &outside, &[]);
+    let reached = [Key::ArrowRight, Key::End];
+    paint("buttons-outside-light.png", light, &outside, &reached);
 }

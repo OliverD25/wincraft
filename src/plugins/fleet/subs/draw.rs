@@ -72,7 +72,7 @@ pub fn show(
         .show(&mut part, |ui| all(ui, block, whole, look, state, to_host));
     sizes::scrolled(&part, shown);
     let right = rect.right() - PAD_RIGHT;
-    view::icons(ui, (right, rect.top()), view, look.tokens, state);
+    view::icons(ui, (right, rect.top()), look, state);
 }
 
 fn all(
@@ -112,7 +112,7 @@ fn all(
         if !ui.is_rect_visible(row) {
             if had_keys {
                 sizes::picked(ui, row, is_picked, &mut state.scroll_to_selected);
-                note::end_hidden(line, state);
+                note::end_hidden(ui, row, line, state);
             }
             continue;
         }

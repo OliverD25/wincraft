@@ -311,6 +311,19 @@ fn in_order(state: &DeckUi, ids: &[String]) -> Vec<String> {
     ids
 }
 
+/// The lines of the list with the sub-sessions of each chat in the order they
+/// were made in: as buttons they would change places with each new message.
+pub(super) fn as_made(mut lines: Vec<Line>) -> Vec<Line> {
+    let is_thin = |line: &Line| matches!(line, Line::Chat(row) if row.depth > 0);
+    for subs in lines.chunk_by_mut(|a, b| is_thin(a) && is_thin(b)) {
+        subs.sort_by_cached_key(|line| match line {
+            Line::Chat(row) => (row.chat.created, row.chat.id.to_string()),
+            _ => Default::default(),
+        });
+    }
+    lines
+}
+
 fn lines_of(state: &DeckUi, block: &Block, open: bool, now: u64) -> Family {
     let (chats, saved) = (&state.chats, &state.saved);
     let listed: HashSet<&str> = chats

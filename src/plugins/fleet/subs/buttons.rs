@@ -26,6 +26,8 @@ const SMALL: f32 = 12.0;
 /// A longer name is cut.
 const MOST: f32 = 220.0;
 const RADIUS: f32 = 5.0;
+/// The frame of one that asks.
+const FRAME: f32 = 1.5;
 
 /// Where a button is, and which of the blocks of buttons it is in: each main
 /// chat has a block of its own.
@@ -117,17 +119,26 @@ fn ground(painter: &Painter, rect: Rect, asks: Option<Color32>, looks: Looks, lo
     } else if looks.hovered {
         painter.rect_filled(rect, RADIUS, tokens.hover_bg);
     }
+    // A full frame says "it needs you" and nothing else.
     let (wide, colour) = match asks {
-        _ if looks.selected => (1.5, tokens.accent),
-        Some(colour) => (1.5, colour),
+        Some(colour) => (FRAME, colour),
         None => (1.0, tokens.border),
     };
     painter.rect_stroke(rect, RADIUS, Stroke::new(wide, colour), StrokeKind::Inside);
-    if looks.quiet {
-        let line = rect.shrink2(vec2(RADIUS, 0.0));
-        let line = line.with_min_y(line.bottom() - 2.0);
-        painter.rect_filled(line, 1.0, tokens.accent);
+    if looks.selected || looks.quiet {
+        // The plain accent is too light on this ground in the light theme.
+        let line = line_of(rect, asks.is_some(), looks);
+        painter.rect_filled(line, 1.0, tokens.accent_hover);
     }
+}
+
+/// The line at the bottom of a picked button, thicker while the keyboard is
+/// on it. It stands inside the frame of one that asks, so both show.
+pub fn line_of(rect: Rect, asks: bool, looks: Looks) -> Rect {
+    let high = if looks.selected { 3.0 } else { 2.0 };
+    let bottom = rect.bottom() - if asks { FRAME } else { 0.0 };
+    let line = rect.shrink2(vec2(RADIUS, 0.0));
+    line.with_max_y(bottom).with_min_y(bottom - high)
 }
 
 /// The mark shows also while marks are off for the rows: a button has no

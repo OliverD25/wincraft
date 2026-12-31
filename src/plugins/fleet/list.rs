@@ -34,6 +34,7 @@ use super::sizes;
 use super::subs;
 use super::subs::view::View;
 use super::window::{DeckUi, Pick, Rename};
+use super::Settings;
 use drag::dragging;
 use pick::{apply, popup, Act};
 use place::places;
@@ -59,6 +60,18 @@ pub(super) fn show(
     state: &mut DeckUi,
     to_host: &HostChannel,
 ) {
+    // A button has no room to show why a search found it.
+    let searched;
+    let settings = if look.find.is_empty() {
+        look.settings
+    } else {
+        searched = Settings {
+            subs_list: View::One,
+            ..look.settings.clone()
+        };
+        &searched
+    };
+    let look = &Look { settings, ..*look };
     // Server chats are not searched.
     let servers = !state.find.active() && state.servers.is_on();
     let under = if servers { 0.0 } else { LIST_BOTTOM_PAD };
@@ -167,7 +180,7 @@ pub(super) fn rows_of(
         if !ui.is_rect_visible(rect) {
             end_hidden_rename(ui, rect, line, state);
             if own_keys {
-                note::end_hidden(line, state);
+                note::end_hidden(ui, rect, line, state);
             }
             continue;
         }
