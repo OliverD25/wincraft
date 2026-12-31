@@ -4,7 +4,7 @@ Project: WinCraft
 Current stage: A2: MCP tools (Agent-first, not planned yet); D11: One chat app (Deck app); D15: Inbox and one list (Deck app)
 Notion card: none
 Board: none
-Updated: 2026-12-30
+Updated: 2026-12-31
 
 Stages are rough drafts: no tasks, no cards. A stage is planned in detail only
 when the user says "plan stage N". See the projects-roadmap skill.
@@ -112,9 +112,9 @@ Scope:
 - Claude Projects in a tab of their own
 Done when:
 - the creator finds all questions and new replies in the Inbox, and opens a sub-session with the keyboard alone (test task)
-- a sub-session shown or hidden by hand stays so after a restart
+- ✅ a sub-session shown or hidden by hand stays so after a restart (met 2026-12-31: tests of the saved choice; public in Fleet 0.27.0)
 - the first start moves no chat out of the creator's own groups or Favorites
-- the limits of tools/fleet-limits.json hold with 200 chats
+- ✅ the limits of tools/fleet-limits.json hold with 200 chats (met 2026-12-31: the full check and the release of Fleet 0.27.0)
 Links: plan [roadmap/stage-D15-inbox-and-one-list.md](roadmap/stage-D15-inbox-and-one-list.md)
 
 ## Stage D7: Your own plugins
