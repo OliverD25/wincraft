@@ -12,6 +12,14 @@ pub fn hidden(chats: usize) -> String {
     format!("{chats} hidden by you")
 }
 
+/// The same on a main chat's hover panel in mini mode, which has no such line.
+pub fn hidden_below(chats: usize) -> String {
+    match chats {
+        1 => "1 sub-session hidden by you".to_string(),
+        chats => format!("{chats} sub-sessions hidden by you"),
+    }
+}
+
 /// What a click on that line does, and the way to only one of them.
 pub fn hidden_tip(chats: usize) -> String {
     let all = match chats {

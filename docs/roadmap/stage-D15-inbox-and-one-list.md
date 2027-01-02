@@ -73,12 +73,14 @@ without user knowing it, I already lost couple of subsessions." Fleet hides no
 sub-session by itself any more. Each one has its line under its chat as long as
 the chat is in the list. Only the creator hides one, and then the last line
 there says "1 hidden by you"; a click brings them back. **Automatic** and
-"{n} more, not in Fleet" are gone.
+"{n} more, not in Fleet" are gone. Mini mode follows the same rule since the
+same day, and the hover panel of the main chat tells about the hidden ones.
 - Keys: `→` on a chat goes to its first sub-session at the right (a hidden right
   part shows first, a folded list unfolds), `↑` `↓` move, `←` or `Esc` goes back
   to the chat. `Enter`, `Ctrl+Enter`, `Ctrl+Shift+Enter`, `N`, `K`, `T`, `F8`,
   `Ctrl+P` and the right-click menu work as on a chat.
-- Mini mode shows the marks of the listed ones only (default).
+- Mini mode shows the marks of the listed ones only (default; changed
+  2027-01-02, see above).
 
 **Changed 2026-12-31 by the creator:** the list at the bottom of the right part
 is gone, with its title that folds. All sub-sessions stand between the title of

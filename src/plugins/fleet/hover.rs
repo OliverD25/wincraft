@@ -112,7 +112,7 @@ pub struct Panel {
 
 impl Panel {
     /// The panel with one more line at its end.
-    fn with_hidden(mut self, painter: &Painter, words: &str, tokens: &Tokens) -> Panel {
+    pub fn with_hidden(mut self, painter: &Painter, words: &str, tokens: &Tokens) -> Panel {
         let width = self.size.x - 2.0 * PAD_X;
         let words = wrapped(painter, words, HEAD_SIZE, tokens.text_primary, width);
         self.size.y += GAP + words.size().y;

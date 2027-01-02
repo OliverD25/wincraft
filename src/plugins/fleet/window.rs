@@ -121,8 +121,7 @@ pub(super) struct Cache {
     pub(super) built: Option<Instant>,
     saved: Saved,
     view: (bool, bool, bool),
-    /// The sub-sessions with a place in mini mode; None in the full window.
-    busy: Option<Arc<std::collections::BTreeSet<String>>>,
+    mini: bool,
     /// The sub-sessions stand in the order they were made in.
     steady: bool,
     /// The group whose name is typed.

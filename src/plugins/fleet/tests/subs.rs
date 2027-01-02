@@ -19,7 +19,7 @@ use crate::plugins::fleet::page::Page;
 use crate::plugins::fleet::subs::view::View;
 use crate::plugins::fleet::subs::{self, cli};
 use crate::plugins::fleet::window::Pick;
-use crate::plugins::fleet::{demo, menu, rows, Settings};
+use crate::plugins::fleet::{demo, hover, menu, mini, rows, Settings};
 
 /// Where the right part starts.
 const RIGHT: f32 = 361.0;
@@ -185,36 +185,68 @@ fn no_text_lies_on_another_at_any_width() {
     }
 }
 
-/// Mini mode is a column of what goes on: it has the same ones as before.
+/// Mini mode follows the rule of the full list, and the hover panel of the
+/// main chat tells about the hidden ones, which have no mark there.
 #[test]
-fn mini_mode_shows_only_those_in_which_something_goes_on() {
-    let mut deck = deck();
-    deck.state.saved.not_needed = ["draft".to_string()].into();
-    deck.settings.mini = true;
-    deck.settle();
-    assert_eq!(thin(&deck), ["feed", "search"]);
-    let has_line = |deck: &Deck| {
+fn mini_mode_has_a_mark_for_each_but_the_hidden_ones() {
+    for only_open in [true, false] {
+        let settings = Settings {
+            only_open,
+            mini: true,
+            ..as_rows()
+        };
+        let mut deck = deck_of([1000.0, 1390.0], settings);
+        let marks = |deck: &Deck| mini::items(&deck.lines()).len();
+        assert_eq!(thin(&deck), ALL, "only open: {only_open}");
+        let all = marks(&deck);
+        assert!(!panel_of(&mut deck, "shop").has("hidden by you"));
+        for id in ["feed", "search"] {
+            mark(&mut deck, id, Mark::Idle(Age::Cold));
+        }
+        deck.now += 60_000;
+        deck.settle();
+        assert_eq!(thin(&deck), ALL, "all are quiet now");
+        assert_eq!(marks(&deck), all);
+        deck.state.saved.not_needed = ["draft".to_string(), "feed".to_string()].into();
+        deck.settle();
+        assert_eq!(marks(&deck), all - 2);
         let lines = deck.lines();
-        lines.iter().any(|line| matches!(line, Line::HiddenSubs(_)))
+        assert!(!lines.iter().any(|line| matches!(line, Line::HiddenSubs(_))));
+        assert!(panel_of(&mut deck, "shop").has("2 sub-sessions hidden by you"));
+        deck.settings.mini = false;
+        deck.settle();
+        let lines = deck.lines();
+        assert!(lines.iter().any(|line| matches!(line, Line::HiddenSubs(_))));
+    }
+}
+
+/// What the hover panel beside mini mode's column says about a chat.
+fn panel_of(deck: &mut Deck, id: &str) -> Painted {
+    let lines = deck.lines();
+    let row = lines.iter().find_map(|line| match line {
+        Line::Chat(row) if row.chat.id == *id => Some(row),
+        _ => None,
+    });
+    let row = row.expect("the chat");
+    let (settings, now) = (deck.settings.clone(), deck.now);
+    let mut screen = Screen::sized(ThemeChoice::Dark, vec2(360.0, 260.0));
+    let tokens = screen.tokens();
+    let mut draw = |ui: &mut egui::Ui| {
+        let look = rows::Look {
+            tokens: &tokens,
+            settings: &settings,
+            now,
+            clock: Some(0.0),
+            shares: &Default::default(),
+            find: "",
+            agents: &Default::default(),
+        };
+        let painter = ui.painter().clone();
+        let laid = mini::laid(&painter, row, &look);
+        let area = Rect::from_min_size(pos2(0.0, 0.0), laid.size);
+        hover::paint(&painter, area, 0, laid, &row.chat, &look);
     };
-    assert!(!has_line(&deck));
-    mark(&mut deck, "feed", Mark::Idle(Age::Fresh));
-    deck.now += 3_000;
-    deck.settle();
-    assert_eq!(thin(&deck), ["feed", "search"], "for a moment");
-    deck.state.selected = Some(Pick::Chat("feed".into()));
-    deck.settle();
-    deck.now += 60_000;
-    deck.settle();
-    assert_eq!(thin(&deck).len(), 2, "it is picked");
-    deck.state.selected = Some(Pick::Chat("desk".into()));
-    deck.now += 6_000;
-    deck.settle();
-    assert_eq!(thin(&deck), ["search"]);
-    deck.settings.mini = false;
-    deck.settle();
-    assert_eq!(thin(&deck).len(), 6, "the full list has them all");
-    assert!(has_line(&deck));
+    screen.settle(&mut draw)
 }
 
 /// What goes on in one changes its words and its mark, never whether it is

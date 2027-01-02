@@ -10,7 +10,6 @@
 //! - `lay`: where each one stands in the block at the right.
 //! - `draw`: that block.
 //! - `hidden`: the line "2 hidden by you" under a chat, and the way back.
-//! - `mini`: which of them have a place in mini mode.
 //! - `eye`: the eye of a row there, and the sign after a main chat's name.
 //! - `keys`: the keyboard while that block has it.
 
@@ -21,11 +20,10 @@ pub(super) mod eye;
 pub(super) mod hidden;
 mod keys;
 mod lay;
-pub(super) mod mini;
 pub(super) mod view;
 pub(super) mod words;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{Rect, Ui};
@@ -79,10 +77,6 @@ pub struct SubsUi {
     /// The key → asked for the list while the right part did not show, and
     /// when: this line gets the keyboard once it is there.
     coming: Option<(f64, Pick)>,
-    /// When each sub-session last had a reason for its place in mini mode.
-    wanted: HashMap<String, u64>,
-    /// Those with a place there now; None in the full window.
-    pub(super) busy: Option<Arc<BTreeSet<String>>>,
     made: Option<Made>,
     /// The row last scrolled into view while the list has no keyboard.
     seen: Option<Pick>,

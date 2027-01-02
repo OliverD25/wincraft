@@ -48,7 +48,6 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
-    super::super::subs::mini::follow(state, settings, now);
     state.subs.steady = settings.subs_right == SubsView::Buttons;
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
@@ -57,7 +56,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let same_order = !cache.late || state.rows_rest;
     let steady = settings.subs_list == SubsView::Buttons;
     let same_own = same_own && cache.steady == steady;
-    let same = same && cache.busy == state.subs.busy && cache.named.as_deref() == state.named();
+    let same = same && cache.mini == settings.mini && cache.named.as_deref() == state.named();
     if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
     }
@@ -85,12 +84,16 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         true => super::super::subs::as_made(lines),
         false => lines,
     };
-    let lines = super::super::subs::mini::lines(state, lines);
+    let mut lines = lines;
+    if settings.mini {
+        // A column of marks: what the user hid is told beside the main chat.
+        lines.retain(|line| !matches!(line, Line::HiddenSubs(_)));
+    }
     state.cache = Cache {
         built: state.built,
         saved: view.saved,
         view: view_now,
-        busy: state.subs.busy.clone(),
+        mini: settings.mini,
         steady,
         named: view.named,
         blocks: built.blocks,

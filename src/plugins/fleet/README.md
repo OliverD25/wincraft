@@ -304,9 +304,10 @@ How WinCraft tells each status:
 ## Mini mode
 
 Click the arrow button in the header (or press `Ctrl+M`) and the window
-becomes a narrow column of status marks: one per chat, in list order, with
-a thin line between groups. A folded group shows one mark, its most urgent.
-Hidden chats are left out.
+becomes a narrow column of status marks: one per chat and sub-session, in list
+order, with a thin line between groups. A folded group shows one mark, its most urgent.
+Hidden chats are left out. So is a sub-session you hid; the hover panel of its
+main chat says "1 sub-session hidden by you".
 
 - Click a mark to bring that chat's window to the front.
 - Rest the mouse on a mark to see the hover panel beside the column.
@@ -528,8 +529,8 @@ do the same.
 
 With **Only open windows** on, a main chat with no window is not in the list, and
 then its sub-sessions are not there either. One that has a window, works, asks
-you or has a new reply brings its main chat in, with all its sub-sessions. Mini
-mode shows only those in which something goes on.
+you or has a new reply brings its main chat in, with all its sub-sessions.
+Mini mode shows a mark for each of them too.
 
 - **2 forgotten sub-sessions**, at the end of the list, has the sub-sessions of
   chats that are not in the list, when they are quiet for 3 days or more. Each

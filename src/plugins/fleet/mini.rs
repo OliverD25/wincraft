@@ -24,7 +24,7 @@ use super::icons::draw as icon_draw;
 use super::icons::Slot;
 use super::inbox;
 use super::marks;
-use super::model::{Chat, Line, Mark};
+use super::model::{ChatLine, Line, Mark};
 use super::news;
 use super::no_windows;
 use super::old_mark;
@@ -33,6 +33,7 @@ use super::parts;
 use super::rows::Look;
 use super::scale::{self, Tips};
 use super::sizes::{self, Part};
+use super::subs;
 use super::window::{DeckUi, Pick};
 use super::MarkStyle;
 
@@ -243,7 +244,7 @@ fn column(
     let wide = wide(lines, &items);
     let column_width = width(wide);
     let column = Rect::from_min_max(pos2(full.left(), badge.bottom()), full.max);
-    let mut resting: Option<(Rect, &Chat, &Slot)> = None;
+    let mut resting: Option<(Rect, &ChatLine)> = None;
     let mut column_ui = ui.new_child(egui::UiBuilder::new().max_rect(column));
     let shown = egui::ScrollArea::vertical()
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -287,7 +288,7 @@ fn column(
                             );
                         }
                         if response.hovered() {
-                            resting = Some((cell, &line.chat, &line.icon));
+                            resting = Some((cell, line));
                         }
                     }
                     Item::Group(at) => {
@@ -311,10 +312,10 @@ fn column(
         });
     sizes::scrolled(&column_ui, shown);
     let resting = resting.filter(|_| ui.ctx().input(|i| i.pointer.has_pointer()));
-    if let Some((cell, chat, icon)) = resting {
+    if let Some((cell, line)) = resting {
         let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
         if still >= hover::DELAY {
-            panel(ui, cell, (chat, icon), look, &mut state.mini_hover);
+            panel(ui, cell, line, look, &mut state.mini_hover);
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -379,21 +380,29 @@ fn paint_full_icon(painter: &Painter, rect: Rect, tokens: &Tokens) {
 
 static HOVER_TITLE: Name = Name::new(|app| app.list_words("Fleet chat"));
 
+/// What the panel holds: the chat, its emoji, and how many of its
+/// sub-sessions the user hid, for they have no mark in the column.
+pub(super) fn laid(painter: &Painter, line: &ChatLine, look: &Look) -> hover::Panel {
+    let panel = hover::layout(painter, &line.chat, look, hover::OWN_WIDTH, None)
+        .with_icon(painter, &line.icon);
+    match line.subs.hidden {
+        0 => panel,
+        hidden => panel.with_hidden(painter, &subs::words::hidden_below(hidden), look.tokens),
+    }
+}
+
 /// The hover panel beside the column, in a small window of its own: the
 /// column is too narrow to hold it. It never takes the mouse or the
 /// keyboard, and it goes when the mouse leaves the mark. It is made hidden
 /// and shown once it has drawn (`reveal`), so it never shows white first.
-fn panel(ui: &Ui, cell: Rect, (chat, icon): (&Chat, &Slot), look: &Look, reveal: &mut Immediate) {
+fn panel(ui: &Ui, cell: Rect, line: &ChatLine, look: &Look, reveal: &mut Immediate) {
     let ctx = ui.ctx();
     let factor = scale::factor(ui);
     let Some(outer) = ctx.input(|i| i.viewport().outer_rect) else {
         return;
     };
     let painter = ctx.layer_painter(egui::LayerId::background());
-    let size = hover::layout(&painter, chat, look, hover::OWN_WIDTH, None)
-        .with_icon(&painter, icon)
-        .size;
-    let size = (size * factor).ceil();
+    let size = (laid(&painter, line, look).size * factor).ceil();
     let monitor = ctx.input(|i| i.viewport().monitor_size);
     let right_room = monitor.is_none_or(|m| outer.right() + GAP + size.x <= m.x);
     let left = if right_room {
@@ -429,9 +438,8 @@ fn panel(ui: &Ui, cell: Rect, (chat, icon): (&Chat, &Slot), look: &Look, reveal:
             };
             scale::window(ui, "fleet-mini-hover", factor, |ui| {
                 let painter = ui.painter().clone();
-                let laid = hover::layout(&painter, chat, &look, hover::OWN_WIDTH, None)
-                    .with_icon(&painter, icon);
-                hover::paint(&painter, ui.max_rect(), 0, laid, chat, &look);
+                let laid = laid(&painter, line, &look);
+                hover::paint(&painter, ui.max_rect(), 0, laid, &line.chat, &look);
             });
         })
     });
