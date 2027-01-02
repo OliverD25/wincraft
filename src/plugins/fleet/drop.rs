@@ -161,8 +161,8 @@ pub fn kinds(lines: &[Line]) -> Vec<Kind> {
             },
             // Like a fork: a part of its group that nothing can grab.
             Line::Space(_) => Kind::Chat { key: None },
-            Line::Outside(_) | Line::Sub(_) if in_group => Kind::Chat { key: None },
-            Line::Outside(_) | Line::Sub(_) => Kind::Other,
+            Line::HiddenSubs(_) | Line::Sub(_) if in_group => Kind::Chat { key: None },
+            Line::HiddenSubs(_) | Line::Sub(_) => Kind::Other,
             Line::Chat(_) => Kind::Other,
             Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => {
                 in_group = false;

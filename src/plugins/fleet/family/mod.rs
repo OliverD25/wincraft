@@ -1,15 +1,14 @@
-//! The sub-sessions that are not in Fleet (design section 32). The engine
-//! says which they are and under which chat they stand
-//! (`deck_engine::list::outside`); here is how they look, what a click and
-//! the keys do, and the page Sessions of the right part.
+//! The sub-sessions whose main chat is not in Fleet (design section 32).
+//! The engine says which they are (`deck_engine::list::outside`); here is
+//! how they look, what a click and the keys do, and the page Sessions of the
+//! right part, which shows the whole family of a chat.
 //!
 //! They are in no count and in no news, and no card shows for them, until
 //! the user adds them. "Add" does what "Always keep" does. "Hide from the
 //! list" is the same choice as everywhere (`subs`): nothing happens to the
 //! chat.
 //!
-//! - `rows`: the line of the forgotten ones with its rows, and the line of
-//!   the others under the title at the right.
+//! - `rows`: the line of the forgotten ones with its rows.
 //! - `page`, `keys`: the page Sessions.
 //! - `words`: what they say.
 
@@ -35,13 +34,13 @@ use super::rows::Look;
 use super::subs;
 use super::window::{DeckUi, Pick};
 
-pub(super) use rows::{forgotten, height, outside, sub};
+pub(super) use rows::{forgotten, height, sub};
 
 /// The menu of a sub-session's row in the list.
 pub(super) const ITEMS: [Item; 4] = [
     Item::Open,
     Item::Keep(true),
-    Item::Sub(subs::Choice::Hide, false),
+    Item::Sub(subs::Choice::Hide),
     Item::Copy,
 ];
 
@@ -97,7 +96,8 @@ impl FamilyUi {
     }
 }
 
-fn view(state: &DeckUi, only_open: bool) -> View {
+/// How the list shows the chats, for what is asked beside it.
+pub(super) fn view(state: &DeckUi, only_open: bool) -> View {
     View {
         only_open,
         saved: state.saved.clone(),
@@ -180,6 +180,7 @@ pub(super) fn rows_shown(state: &DeckUi, mini: bool) -> BTreeSet<String> {
     if !mini {
         rows.extend(state.cache.lines.iter().filter_map(|line| match line {
             Line::Sub(sub) => Some(sub.line.chat.id.to_string()),
+            Line::Chat(row) if row.depth > 0 => Some(row.chat.id.to_string()),
             _ => None,
         }));
         rows.extend(subs::rows_shown(state));
@@ -196,7 +197,6 @@ pub(super) fn page_gone(state: &mut DeckUi) {
 
 pub(super) fn pick_of(line: &Line) -> Option<Pick> {
     match line {
-        Line::Outside(line) => Some(Pick::Outside(line.main.clone())),
         Line::Forgotten(_) => Some(Pick::Forgotten),
         Line::Sub(sub) => Some(Pick::Sub {
             id: sub.line.chat.id.to_string(),
@@ -207,24 +207,11 @@ pub(super) fn pick_of(line: &Line) -> Option<Pick> {
 
 /// Opens or folds the line `pick` is; false for any other pick.
 pub(super) fn fold(state: &mut DeckUi, pick: &Pick, open: bool) -> bool {
-    match pick {
-        Pick::Outside(main) if open => {
-            state.saved.outside_open.insert(main.clone());
-        }
-        Pick::Outside(main) => {
-            state.saved.outside_open.remove(main);
-        }
-        Pick::Forgotten => state.saved.forgotten_open = open,
-        _ => return false,
+    let is_it = *pick == Pick::Forgotten;
+    if is_it {
+        state.saved.forgotten_open = open;
     }
-    true
-}
-
-fn is_open(state: &DeckUi, pick: &Pick) -> bool {
-    match pick {
-        Pick::Outside(main) => state.saved.outside_open.contains(main),
-        _ => state.saved.forgotten_open,
-    }
+    is_it
 }
 
 /// The keys of the list on one of these lines.
@@ -244,10 +231,9 @@ pub(super) fn pressed(
     to_host: &HostChannel,
 ) -> bool {
     match pick {
-        Pick::Outside(_) | Pick::Forgotten => {
+        Pick::Forgotten => {
             if keys.enter || keys.space {
-                let open = !is_open(state, pick);
-                fold(state, pick, open);
+                state.saved.forgotten_open = !state.saved.forgotten_open;
             }
         }
         Pick::Sub { .. } => {
@@ -292,7 +278,7 @@ pub(super) fn chosen(state: &mut DeckUi, sub: &SubLine, choice: &Choice, to_host
 fn mark(state: &mut DeckUi, id: &str) {
     let is_hidden = state.saved.not_needed.contains(id);
     let wanted = if is_hidden {
-        subs::Choice::Auto
+        subs::Choice::Show
     } else {
         subs::Choice::Hide
     };

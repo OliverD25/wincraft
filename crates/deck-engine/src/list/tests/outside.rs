@@ -1,5 +1,5 @@
-//! The sub-sessions that are not in Fleet: the line of the forgotten ones,
-//! the counts, and that nothing gets lost.
+//! The sub-sessions whose main chat is not in the list: the line of the
+//! forgotten ones, the counts, and that nothing gets lost.
 
 use super::*;
 use crate::list::keep;
@@ -28,14 +28,15 @@ fn sub(id: &str, parent: &str, quiet: u64) -> Chat {
     }
 }
 
-/// The shop with three sub-sessions that are not in the list and one that
-/// is, and a chat of another project.
+/// The shop, which has no window, with four quiet sub-sessions, and a chat of
+/// another project that is in the list.
 fn shop() -> Vec<Chat> {
-    let mut design = sub("design", "shop", HOUR);
-    design.window = Some(8.into());
     vec![
-        open("shop"),
-        design,
+        Chat {
+            window: None,
+            ..open("shop")
+        },
+        sub("design", "shop", HOUR),
         sub("search", "shop", 26 * HOUR),
         sub("feed", "shop", 2 * HOUR),
         sub("price", "shop", 6 * DAY_MS),
@@ -48,11 +49,7 @@ fn shop() -> Vec<Chat> {
 }
 
 fn view(saved: Saved) -> View {
-    View {
-        only_open: true,
-        saved,
-        ..View::default()
-    }
+    view_of(true, saved)
 }
 
 fn ids(ids: &[&str]) -> BTreeSet<String> {
@@ -93,7 +90,9 @@ fn loops_and_missing_parents_lose_nothing_and_end() {
     round[0].parent = Some("a".into());
     round[1].parent = Some("shop".into());
     let got = shown(&round, &view(saved));
-    assert!(got.contains(&"C shop 0".to_string()), "{got:?}");
+    for line in ["C shop 0", "C a 1", "C b 1"] {
+        assert!(got.contains(&line.to_string()), "{line}: {got:?}");
+    }
 }
 
 #[test]
@@ -126,7 +125,7 @@ fn the_forgotten_ones_say_whose_they_are() {
 fn the_forgotten_line_stands_above_add_a_chat() {
     let mut chats = shop();
     let got = shown(&chats, &view(Saved::default()));
-    assert_eq!(got[got.len() - 2..], ["? 1", "+ 3"]);
+    assert_eq!(got[got.len() - 2..], ["? 1", "+ 5"]);
     chats.retain(|chat| chat.id != "price");
     let got = shown(&chats, &view(Saved::default()));
     assert!(
@@ -157,15 +156,25 @@ fn only_a_chat_that_rests_is_quiet() {
 }
 
 #[test]
-fn a_quiet_one_is_in_fleet_only_once_it_is_added() {
+fn one_that_is_added_brings_its_main_chat_and_all_its_sisters() {
     let chats = shop();
     let mut saved = Saved::default();
-    assert_eq!(counts(&chats, true, &saved), []);
+    assert_eq!(counts(&chats, &in_list(&chats, &view(saved.clone()))), []);
     assert!(!in_list(&chats, &view(saved.clone())).contains("feed"));
     keep::set(&mut saved, "feed", "Chat feed", true);
-    assert!(in_list(&chats, &view(saved.clone())).contains("feed"));
     let got = shown(&chats, &view(saved));
-    assert_eq!(got[..3], ["G All chats 2", "C shop 0", "C feed 1"]);
+    assert_eq!(
+        got,
+        [
+            "G All chats 2",
+            "C shop 0",
+            "C design 1",
+            "C feed 1",
+            "C search 1",
+            "C price 1",
+            "C law 0"
+        ]
+    );
 }
 
 /// A sub-session with no window comes in by itself with a reply nobody saw
@@ -185,6 +194,7 @@ fn waits_for_you_lists_one_that_asks_or_is_done() {
     };
     chats[5].mark = Mark::DoneNotSeen;
     chats[5].window = None;
+    chats[5].since = Some(NOW - 9 * HOUR);
     assert_eq!(rows(&chats, true), ["C law 0"]);
     chats[3].mark = Mark::DoneNotSeen;
     assert_eq!(rows(&chats, true).len(), 2);
@@ -194,8 +204,9 @@ fn waits_for_you_lists_one_that_asks_or_is_done() {
     }
 }
 
-/// A question or an approval gives it a line, and the answer takes it away.
-/// One the user hid has none, but it is counted.
+/// A question or an approval brings it in with its main chat. One the user hid
+/// gets no line for it, but it is counted, and the line under its chat says it
+/// is there.
 #[test]
 fn one_that_asks_comes_into_the_list_by_itself() {
     for mark in [Mark::AsksYou, Mark::NeedsApproval] {
@@ -206,10 +217,15 @@ fn one_that_asks_comes_into_the_list_by_itself() {
                 not_needed: ids(marked),
                 ..Saved::default()
             };
-            assert_eq!(counts(&chats, true, &saved), [(mark, 1)]);
+            assert_eq!(
+                counts(&chats, &in_list(&chats, &view(saved.clone()))),
+                [(mark, 1)]
+            );
             let got = shown(&chats, &view(saved));
-            let has_line = got.contains(&"C feed 1".to_string());
-            assert_eq!(has_line, marked.is_empty(), "{got:?}");
+            let has = |line: &str| got.contains(&line.to_string());
+            assert!(has("C shop 0") && has("C search 1"), "{got:?}");
+            assert_eq!(has("C feed 1"), marked.is_empty(), "{got:?}");
+            assert_eq!(has("> shop 1"), !marked.is_empty(), "{got:?}");
         }
     }
 }
@@ -222,7 +238,7 @@ fn one_hidden_from_the_list_is_not_forgotten_and_adding_shows_it() {
     };
     let got = shown(&shop(), &view(saved.clone()));
     assert!(!got.iter().any(|line| line.starts_with('?')), "{got:?}");
-    assert!(got.contains(&"+ 3".to_string()), "it can still be added");
+    assert!(got.contains(&"+ 5".to_string()), "it can still be added");
     keep::set(&mut saved, "price", "Chat price", true);
     assert!(saved.not_needed.is_empty());
 }
@@ -242,7 +258,6 @@ fn the_marks_are_dropped_with_a_chat_that_is_gone() {
     let saved = Saved {
         not_needed: ids(&["price", "gone"]),
         shown_subs: ids(&["feed", "gone"]),
-        outside_open: ids(&["shop", "gone"]),
         ..Saved::default()
     };
     let first = arrange(&saved, &shop(), NOW);
@@ -250,18 +265,19 @@ fn the_marks_are_dropped_with_a_chat_that_is_gone() {
     let later = arrange(&first, &shop(), NOW + 31 * DAY_MS);
     assert_eq!(later.not_needed, ids(&["price"]));
     assert_eq!(later.shown_subs, ids(&["feed"]));
-    assert_eq!(later.outside_open, ids(&["shop"]));
 }
 
 #[test]
-fn a_search_finds_every_sub_session_listed_or_not() {
+fn a_search_finds_every_sub_session_of_a_listed_chat_hidden_or_not() {
+    let mut chats = shop();
+    chats[0].window = Some(7.into());
     let search = |needle: &str| {
         let saved = Saved {
             not_needed: ids(&["design"]),
             ..Saved::default()
         };
         let all = lines(
-            &shop(),
+            &chats,
             &Archived::new(),
             &View {
                 subs_open: true,

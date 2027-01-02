@@ -58,7 +58,6 @@ fn no_file_is_the_first_run_and_a_saved_list_reads_back() {
 #[test]
 fn the_marks_of_sub_sessions_read_back_and_their_absence_is_fine() {
     let marked = Saved {
-        outside_open: BTreeSet::from(["a".to_string()]),
         forgotten_open: true,
         not_needed: BTreeSet::from(["b".to_string()]),
         version: VERSION,

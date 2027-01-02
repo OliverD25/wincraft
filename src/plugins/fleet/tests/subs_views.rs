@@ -39,7 +39,7 @@ pub(super) fn with(list: View, right: View) -> Settings {
     }
 }
 
-/// The shop with six sub-sessions, three of them in the list.
+/// The shop with six sub-sessions.
 pub(super) fn deck(list: View, right: View) -> Deck {
     deck_of(SIZE, with(list, right))
 }
@@ -142,7 +142,14 @@ fn the_list_has_two_lines_one_line_or_buttons() {
         let painted = deck.settle();
         healthy(&painted, view.label());
         let main = left(&painted, "Garden shop");
-        let names = ["Fix the feed", "Try a new", "First draft"];
+        let names = [
+            "Fix the feed",
+            "Try a new",
+            "First draft",
+            "The design",
+            "Price check",
+            "Trial page",
+        ];
         let names = names.map(|name| left(&painted, name));
         assert!(names.iter().all(|at| at.top() > main.bottom()), "{view:?}");
         let tops: std::collections::BTreeSet<i32> =
@@ -154,17 +161,17 @@ fn the_list_has_two_lines_one_line_or_buttons() {
         let feed = names[0];
         match view {
             View::Two => {
-                assert_eq!(tops.len(), 3);
+                assert_eq!(tops.len(), 6);
                 let text = text.expect("its text").1;
                 assert!(text.top() >= feed.bottom() - 3.0, "under the name");
             }
             View::One => {
-                assert_eq!(tops.len(), 3);
+                assert_eq!(tops.len(), 6);
                 let text = text.expect("its text").1;
                 assert!((text.center().y - feed.center().y).abs() < 2.0);
             }
             View::Buttons => {
-                assert!(tops.len() < 3, "beside one another: {tops:?}");
+                assert!(tops.len() < 6, "beside one another: {tops:?}");
                 assert_eq!(text, None);
             }
         }
@@ -178,7 +185,7 @@ fn the_list_has_two_lines_one_line_or_buttons() {
         }
     }
     assert!(ends[0] > ends[1] && ends[1] > ends[2], "{ends:?}");
-    assert!((ends[0] - ends[1] - 3.0 * (rows::ROW_TWO - rows::ROW)).abs() < 1.0);
+    assert!((ends[0] - ends[1] - 6.0 * (rows::ROW_TWO - rows::ROW)).abs() < 1.0);
 }
 
 #[test]
@@ -528,34 +535,6 @@ fn a_button_has_the_menu_and_a_tooltip_with_all_of_it() {
         deck.click(shown.at("Hide from the list"));
         assert_eq!(choice(&deck.state.saved, "s01"), Choice::Hide);
     }
-}
-
-#[test]
-fn those_not_in_fleet_are_a_button_that_opens() {
-    let settings = Settings {
-        only_open: true,
-        ..with(View::One, View::Buttons)
-    };
-    let mut deck = deck_of(SIZE, settings);
-    let painted = deck.settle();
-    let more = "2 more, not in WinCraft Chats";
-    let at = row_at(&deck, &painted, more);
-    assert!(in_block(&deck, &painted, "Trial page").is_none());
-    deck.click(at.center());
-    let painted = deck.settle();
-    healthy(&painted, "open");
-    row_at(&deck, &painted, "Trial page");
-    assert_eq!(deck.state.selected, Some(Pick::Outside("shop".into())));
-    deck.key(Key::ArrowRight);
-    assert_eq!(deck.state.page.chat.as_deref(), Some(picked(&deck)));
-    deck.key(Key::ArrowLeft);
-    assert_eq!(deck.state.selected, Some(Pick::Outside("shop".into())));
-    deck.key(Key::Enter);
-    let painted = deck.settle();
-    assert!(in_block(&deck, &painted, "Trial page").is_none());
-    deck.key(Key::ArrowRight);
-    let painted = deck.settle();
-    row_at(&deck, &painted, "Trial page");
 }
 
 #[test]

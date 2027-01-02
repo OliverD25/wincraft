@@ -11,10 +11,9 @@ use super::subs_views::{contrast, healthy, left, many, pages, LARGER, SIZE};
 use super::*;
 use crate::core::config::{ThemeChoice, ThemeName};
 use crate::core::theme::{self, Tokens};
+use crate::plugins::fleet::subs::buttons;
 use crate::plugins::fleet::subs::view::{View, NEEDS_TEXT};
-use crate::plugins::fleet::subs::{self, buttons};
-use crate::plugins::fleet::window::Pick;
-use crate::plugins::fleet::{marks, note, Settings};
+use crate::plugins::fleet::{marks, note};
 
 const KEYS: Modifiers = Modifiers {
     shift: true,
@@ -230,28 +229,4 @@ fn the_line_of_a_picked_button_can_be_seen_in_light_and_dark() {
             assert!(frame >= 3.0, "{mode:?} {mark:?}: {frame}");
         }
     }
-}
-
-#[test]
-fn the_keys_reach_those_not_in_fleet() {
-    let settings = Settings {
-        only_open: true,
-        ..super::subs_views::with(View::One, View::Buttons)
-    };
-    let outside = Some(Pick::Outside("shop".into()));
-    let made = || super::subs::deck_of(SIZE, settings.clone());
-    let mut deck = made();
-    deck.key(Key::ArrowRight);
-    deck.key(Key::End);
-    assert_eq!(deck.state.selected, outside, "End");
-    let mut deck = made();
-    deck.key(Key::ArrowRight);
-    for _ in 0..4 {
-        deck.key(Key::ArrowRight);
-    }
-    assert_eq!(deck.state.selected, outside, "Right on the last one");
-    assert!(subs::has_keys(&deck.state));
-    deck.key(Key::Enter);
-    let painted = deck.settle();
-    row_at(&deck, &painted, "Trial page");
 }

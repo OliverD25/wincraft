@@ -1,10 +1,9 @@
 //! The sub-sessions that are not in the list (design section 32). A
 //! sub-session is a chat that was forked from another one or started by it.
-//! One that is open, but that is not in Fleet, stands behind the line "3
-//! more, not in Fleet" at the end of its main chat's sub-sessions (`subs`).
-//! Those that were quiet for `QUIET_MS` stand behind one line at the end of
-//! the list, also when their main chat is not listed. They are in no count
-//! until the user adds them, which does what "Always keep" does.
+//! While its main chat has a row it stands there (`subs`). Of those whose main
+//! chat has none, the ones that were quiet for `QUIET_MS` stand behind one
+//! line at the end of the list. They are in no count until the user adds
+//! them, which does what "Always keep" does, and brings the main chat in.
 
 use std::collections::{HashMap, HashSet};
 
@@ -23,19 +22,6 @@ pub type Attic = HashMap<String, ChatRecord>;
 
 /// A sub-session is forgotten when nothing happened in it for this long.
 pub const QUIET_MS: u64 = 3 * DAY_MS;
-
-/// "3 more, not in Fleet", at the end of a main chat's sub-sessions.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OutsideLine {
-    /// The id of the main chat.
-    pub main: String,
-    pub chats: usize,
-    /// How many of them are forgotten, and for how many whole days the one
-    /// that was left alone longest is quiet.
-    pub quiet: usize,
-    pub days: u64,
-    pub open: bool,
-}
 
 /// "2 forgotten sub-sessions", at the end of the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,8 +44,8 @@ pub fn is_sub(chat: &Chat) -> bool {
     parent.is_some_and(|parent| !parent.is_empty() && parent != chat.id.key())
 }
 
-/// The sub-sessions that are not in the list. Until the user adds them they
-/// are in no count and give no news.
+/// The sub-sessions that are not in the list: those of a main chat with no
+/// row, and quiet ones the user hid. They are in no count and give no news.
 pub fn left_out(chats: &[Chat], view: &View) -> HashSet<String> {
     if !view.only_open {
         return HashSet::new();
@@ -115,11 +101,8 @@ pub(super) struct Outside<'a> {
 }
 
 impl<'a> Outside<'a> {
-    /// `stand_ins`: the missing chats that a listed fork hangs under, so
-    /// they have a row in the list.
     pub fn new(
         tree: &Tree<'a>,
-        stand_ins: &HashSet<String>,
         (view, saved): (&View, &Saved),
         archived: &Archived,
         now: u64,
@@ -147,19 +130,12 @@ impl<'a> Outside<'a> {
             };
             let (above, _) = climb(sub.id.key(), &parent_of);
             let above = &above[1..];
-            let listed = above.iter().copied().find(|id| {
-                let kept = tree.by_id.get(id).is_some_and(|at| tree.kept[*at]);
-                kept || stand_ins.contains(*id)
-            });
             let name = |id: &str| {
                 let title = chat_at(id).map(|chat| &chat.title);
                 let title = title.or_else(|| attic.get(id).map(|record| &record.title));
                 title.or_else(|| archived.get(id)).cloned()
             };
-            let from = match listed {
-                Some(id) => name(id),
-                None => above.iter().rev().find_map(|id| name(id)),
-            };
+            let from = above.iter().rev().find_map(|id| name(id));
             let from = from.filter(|name| !name.is_empty());
             out.forgotten.push((sub, from));
         }
@@ -196,30 +172,5 @@ fn from_words(from: Option<&str>, text: Option<&str>) -> Option<String> {
     match (from, text) {
         (Some(from), Some(text)) => Some(format!("{from} \u{b7} {text}")),
         (from, text) => from.or_else(|| text.map(str::to_string)),
-    }
-}
-
-impl OutsideLine {
-    pub fn new<'a>(
-        main: &str,
-        chats: impl Iterator<Item = &'a Chat>,
-        open: bool,
-        now: u64,
-    ) -> OutsideLine {
-        let mut line = OutsideLine {
-            main: main.to_string(),
-            chats: 0,
-            quiet: 0,
-            days: 0,
-            open,
-        };
-        for chat in chats {
-            line.chats += 1;
-            if let Some(days) = quiet_days(chat, now) {
-                line.quiet += 1;
-                line.days = line.days.max(days);
-            }
-        }
-        line
     }
 }

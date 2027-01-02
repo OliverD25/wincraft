@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use deck_engine::list::kin::{Kin, Member};
+use deck_engine::list::kin::{Came, Kin, Member};
 use egui::{
     pos2, vec2, Color32, CursorIcon, Margin, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui,
     UiBuilder,
@@ -72,15 +72,18 @@ pub(super) fn acts_of(member: &Member) -> Vec<(&'static str, Act)> {
     match member.chat.away {
         Some(Away::NotFound) => return Vec::new(),
         Some(Away::Archived) => return vec![open],
-        None if member.in_list => return vec![open],
         None => {}
     }
-    let mark = if member.unneeded {
-        subs::words::AUTOMATIC
-    } else {
-        subs::words::HIDE
-    };
-    let mark = (mark, Act::Mark(id.clone()));
+    let mark = Act::Mark(id.clone());
+    if member.unneeded {
+        return vec![(subs::words::SHOW, mark), open];
+    }
+    let mark = (subs::words::HIDE, mark);
+    if member.in_list {
+        // Only a sub-session has a line the user can hide.
+        let is_sub = member.came != Came::Opened;
+        return [open].into_iter().chain(is_sub.then_some(mark)).collect();
+    }
     let add = (words::ADD_TO, Act::Add(id));
     vec![add, open, mark]
 }
@@ -408,7 +411,7 @@ fn row(ui: &mut Ui, member: &Member, rows: &Rows, acts: &mut Vec<Act>) {
         );
         let response = match act {
             Act::Add(_) => response.tip(words::ADD_TIP),
-            Act::Mark(_) if member.unneeded => response.tip(words::AUTOMATIC_TIP),
+            Act::Mark(_) if member.unneeded => response.tip(words::SHOW_TIP),
             Act::Mark(_) => response.tip(words::own(words::HIDE_TIP)),
             _ => response,
         };

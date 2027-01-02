@@ -1,7 +1,6 @@
-//! The sub-sessions: the rule, the user's choice, their thin lines, the
-//! families for the list at the right, and the short names.
+//! The sub-sessions: the user's choice, their thin lines, what brings a main
+//! chat in, the families for the list at the right, and the short names.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use super::*;
@@ -10,7 +9,7 @@ use crate::list::keep;
 use crate::list::order::{times, Times};
 use crate::list::outside::Attic;
 use crate::list::subs::{
-    automatic, block_of, choice, choose, rows, short_name, under, wants_line, Block, Choice, Eye,
+    automatic, block_of, choice, hide, rows, short_name, under, Block, Choice, Eye, Marks,
 };
 
 fn with(mark: Mark, chat: Chat) -> Chat {
@@ -33,6 +32,11 @@ fn shown(chats: &[Chat], view: &View) -> Vec<String> {
     shape(&lines(chats, &Archived::new(), view, NOW))
 }
 
+/// What the user picks for one whose main chat has a row.
+fn choose(saved: &mut Saved, id: &str, wanted: Choice) {
+    Marks::of(saved, id).chosen(wanted, true).save(saved, id);
+}
+
 fn of(saved: Saved) -> View {
     View {
         saved,
@@ -46,7 +50,7 @@ fn block(chats: &[Chat], view: &View, id: &str) -> Block {
 }
 
 #[test]
-fn the_rule_lists_one_that_works_asks_needs_approval_or_has_a_new_reply() {
+fn something_goes_on_in_one_that_works_asks_needs_approval_or_has_a_new_reply() {
     let works = [
         Mark::Working,
         Mark::WaitsOnServer,
@@ -76,8 +80,15 @@ fn the_listed_ones_stand_as_thin_lines_under_their_main_chat() {
     let got = shown(&family(), &View::default());
     assert_eq!(
         got,
-        ["G All chats 1", "C shop 0", "C feed 1", "C icons 1"],
-        "one of a sub-session too, and no message is newer than another"
+        [
+            "G All chats 1",
+            "C shop 0",
+            "C design 1",
+            "C feed 1",
+            "C texts 1",
+            "C icons 1"
+        ],
+        "quiet ones and one of a sub-session too"
     );
     let all = lines(&family(), &Archived::new(), &View::default(), NOW);
     assert_eq!(chat_line(&all, "shop").subs.count, 4);
@@ -99,55 +110,59 @@ fn a_new_message_puts_a_sub_session_on_top_once_the_rows_may_move() {
     };
     let before = Arc::new(times(&family(), &saved));
     let (thin, rows) = order(&saved, &before);
-    assert_eq!(thin, ["C feed 1", "C icons 1"]);
+    assert_eq!(thin, ["C design 1", "C feed 1", "C texts 1", "C icons 1"]);
     assert_eq!(rows, ["design", "feed", "texts", "icons"]);
     saved.messages.insert("icons".into(), NOW);
     assert_eq!(order(&saved, &before), (thin, rows), "they rest");
     let (thin, rows) = order(&saved, &Arc::new(times(&family(), &saved)));
-    assert_eq!(thin, ["C icons 1", "C feed 1"]);
+    assert_eq!(thin, ["C icons 1", "C design 1", "C feed 1", "C texts 1"]);
     assert_eq!(rows, ["icons", "design", "feed", "texts"], "both alike");
 }
 
 #[test]
-fn the_choice_of_the_user_is_stronger_than_the_rule_until_it_is_taken_back() {
+fn only_the_user_hides_one_and_the_line_says_how_many() {
     let mut saved = Saved::default();
-    choose(&mut saved, "texts", Choice::Show);
-    choose(&mut saved, "feed", Choice::Hide);
+    hide(&mut saved, "texts");
+    hide(&mut saved, "feed");
     let listed = |saved: &Saved| shown(&family(), &of(saved.clone()))[2..].to_vec();
-    assert_eq!(listed(&saved), ["C texts 1", "C icons 1"]);
-    for wanted in Choice::ALL {
-        choose(&mut saved, "icons", wanted);
-        assert_eq!(choice(&saved, "icons"), wanted, "each ends the one before");
-        assert_eq!(Choice::of_word(wanted.word()), Some(wanted));
-    }
+    let two = ["C design 1", "C icons 1", "> shop 2"];
+    assert_eq!(listed(&saved), two, "also one that works");
     let text = text(&saved).expect("written");
     let read: Saved = serde_json::from_str(&text).expect("read");
-    assert_eq!(listed(&read), ["C texts 1", "C icons 1"], "after a restart");
-    choose(&mut saved, "texts", Choice::Auto);
-    choose(&mut saved, "feed", Choice::Auto);
-    assert_eq!(listed(&saved), ["C feed 1", "C icons 1"], "the rule again");
+    assert_eq!(listed(&read), two, "after a restart");
+    choose(&mut saved, "texts", Choice::Show);
+    assert_eq!(
+        listed(&saved),
+        ["C design 1", "C texts 1", "C icons 1", "> shop 1"]
+    );
+    choose(&mut saved, "feed", Choice::Show);
+    assert_eq!(saved, Saved::default(), "nothing of it is left");
+    assert_eq!(listed(&saved).len(), 4);
 }
 
 #[test]
-fn always_keep_shows_it_and_only_automatic_ends_the_keeping() {
-    let mut saved = Saved::default();
-    choose(&mut saved, "texts", Choice::Hide);
-    keep::set(&mut saved, "texts", "Chat texts", true);
-    assert_eq!(choice(&saved, "texts"), Choice::Show);
-    choose(&mut saved, "texts", Choice::Auto);
-    assert_eq!(choice(&saved, "texts"), Choice::Auto);
-    assert!(saved.kept.is_empty());
+fn the_words_of_the_command_and_the_old_one() {
+    for wanted in Choice::ALL {
+        assert_eq!(Choice::of_word(wanted.word()), Some(wanted));
+    }
+    assert_eq!(Choice::of_word("auto"), Some(Choice::Show));
+    assert_eq!(Choice::of_word("never"), None);
 }
 
 #[test]
-fn hiding_a_kept_one_wins_and_showing_it_again_has_the_mark() {
+fn the_keep_mark_stays_while_one_is_hidden() {
     let mut saved = Saved::default();
+    hide(&mut saved, "design");
     keep::set(&mut saved, "design", "Shop design", true);
-    choose(&mut saved, "design", Choice::Hide);
-    assert_eq!(choice(&saved, "design"), Choice::Hide);
+    assert_eq!(
+        choice(&saved, "design"),
+        Choice::Show,
+        "Always keep shows it"
+    );
+    hide(&mut saved, "design");
     assert!(!shown(&family(), &of(saved.clone())).contains(&"C design 1".to_string()));
     choose(&mut saved, "design", Choice::Show);
-    assert!(saved.shown_subs.is_empty(), "one mark, so one key ends it");
+    assert!(saved.shown_subs.is_empty());
     assert_eq!(
         saved.kept.get("design").map(String::as_str),
         Some("Shop design")
@@ -172,7 +187,7 @@ fn what_the_user_hid_before_stays_hidden() {
     chats.push(chat("shed", None, 2));
     assert_eq!(
         shown(&chats, &of(saved.clone())),
-        ["G All chats 1", "C shop 0", "H 1"]
+        ["G All chats 1", "C shop 0", "C texts 1", "> shop 3", "H 1"]
     );
     let now = arrange(&saved, &chats, NOW);
     assert_eq!(now.hidden, BTreeSet::from(["shed".to_string()]), "a chat");
@@ -184,18 +199,6 @@ fn what_the_user_hid_before_stays_hidden() {
 }
 
 #[test]
-fn a_line_stays_for_a_moment_but_not_one_the_user_hides() {
-    let held = |saved: Saved| View {
-        held: Arc::new(["design".to_string()].into()),
-        ..of(saved)
-    };
-    let mut saved = Saved::default();
-    assert!(shown(&family(), &held(saved.clone())).contains(&"C design 1".to_string()));
-    choose(&mut saved, "design", Choice::Hide);
-    assert!(!shown(&family(), &held(saved)).contains(&"C design 1".to_string()));
-}
-
-#[test]
 fn a_block_has_every_sub_session_of_its_chat_and_none_of_another() {
     let mut chats = family();
     chats.push(chat("law", None, 5));
@@ -203,35 +206,12 @@ fn a_block_has_every_sub_session_of_its_chat_and_none_of_another() {
     let view = View::default();
     let shop = block(&chats, &view, "shop");
     assert_eq!(shop.rows, ["design", "feed", "texts", "icons"]);
-    assert!(shop.more.is_empty() && shop.name == "Chat shop");
+    assert!(shop.listed && shop.name == "Chat shop");
     for id in ["design", "icons"] {
         assert_eq!(block(&chats, &view, id), shop, "of its main chat");
     }
     assert_eq!(block(&chats, &view, "law").rows, ["codes"]);
     assert_eq!(block(&chats[..1], &view, "shop"), Block::default());
-}
-
-#[test]
-fn those_not_in_fleet_come_last_the_newest_first() {
-    let mut chats = family();
-    chats[3].window = Some(7.into());
-    let texts = Chat {
-        since: Some(NOW - 9 * DAY_MS),
-        ..fork("old", "shop", 60)
-    };
-    chats.push(texts);
-    let mut view = View {
-        only_open: true,
-        ..View::default()
-    };
-    let got = block(&chats, &view, "shop");
-    assert_eq!(got.rows, ["design", "feed", "icons"]);
-    assert_eq!(got.more, ["texts", "old"]);
-    // One the user chose something for stays among the rows.
-    choose(&mut view.saved, "old", Choice::Hide);
-    let got = block(&chats, &view, "shop");
-    assert_eq!(got.rows, ["design", "feed", "icons", "old"]);
-    assert_eq!(got.more, ["texts"]);
 }
 
 #[test]
@@ -250,13 +230,15 @@ fn a_family_whose_main_chat_is_archived_or_gone_stays_together() {
     let got = block(&chats, &view, "one");
     assert_eq!((got.main.as_str(), got.name.as_str()), ("gone", "Old shop"));
     assert_eq!(got.rows, ["one", "two"]);
-    assert_eq!(shown(&chats, &view).len(), 2, "its row, with no thin line");
-    // With all of them hidden the row of the missing chat goes too.
+    let lines = shown(&chats, &view);
+    assert_eq!(lines[2..], ["C one 1", "C two 1"]);
+    // With all of them hidden its row stays, for the way back is under it.
     let mut view = view;
-    choose(&mut view.saved, "one", Choice::Hide);
-    assert_eq!(shown(&chats, &view).len(), 2);
-    choose(&mut view.saved, "two", Choice::Hide);
-    assert!(shown(&chats, &view).is_empty());
+    hide(&mut view.saved, "one");
+    hide(&mut view.saved, "two");
+    let hidden = shown(&chats, &view);
+    assert_eq!(hidden[..2], lines[..2]);
+    assert_eq!(hidden[2..], ["> gone 2"]);
 }
 
 #[test]
@@ -270,26 +252,22 @@ fn a_loop_of_parents_ends_and_shows_each_once() {
 }
 
 #[test]
-fn the_rows_at_the_right_say_who_is_listed_and_whose_choice_it_is() {
+fn the_rows_at_the_right_say_who_is_listed_and_who_is_hidden() {
     let chats = family();
     let mut saved = Saved::default();
-    choose(&mut saved, "design", Choice::Show);
-    let block = block(&chats, &of(saved.clone()), "shop");
-    let listed = HashSet::from(["design", "feed"]);
-    let rows = rows(&block.rows, &block, &chats, &saved, &listed);
-    let eyes: Vec<Eye> = rows.iter().filter_map(|row| row.subs.eye).collect();
-    let eye = |open, own| Eye { open, own };
-    assert_eq!(
-        eyes,
-        [
-            eye(true, true),
-            eye(true, false),
-            eye(false, false),
-            eye(false, false)
-        ]
-    );
-    assert!(rows.iter().all(|row| row.is_sub() && row.depth == 0));
-    assert!(!wants_line(&chats[1], &saved));
+    hide(&mut saved, "design");
+    let eyes = |block: &Block| -> Vec<Eye> {
+        let rows = rows(&block.rows, block, &chats, &saved);
+        assert!(rows.iter().all(|row| row.is_sub() && row.depth == 0));
+        rows.iter().filter_map(|row| row.subs.eye).collect()
+    };
+    let eye = |open, hidden| Eye { open, hidden };
+    let mut block = block(&chats, &of(saved.clone()), "shop");
+    let shown = eye(true, false);
+    assert_eq!(eyes(&block), [eye(false, true), shown, shown, shown]);
+    block.listed = false;
+    let none = eye(false, false);
+    assert_eq!(eyes(&block), [eye(false, true), none, none, none]);
 }
 
 #[test]

@@ -9,7 +9,6 @@ use crate::core::theme;
 use crate::core::ui_bridge::HostChannel;
 use crate::ui::widgets::text;
 
-use super::super::family;
 use super::super::list;
 use super::super::model::Line;
 use super::super::note;
@@ -18,7 +17,7 @@ use super::super::sizes;
 use super::super::window::{DeckUi, Pick};
 use super::lay::{Block, HEAD, PAD, PAD_RIGHT};
 use super::view::{self, View};
-use super::{buttons, has_keys, note_area, words};
+use super::{has_keys, note_area, words};
 
 const SMALL: f32 = 12.0;
 /// The bar at the row of the picked one while the keyboard is elsewhere.
@@ -27,7 +26,7 @@ const BAR: f32 = 3.0;
 fn pick_of(line: &Line) -> Option<Pick> {
     match line {
         Line::Chat(row) => Some(Pick::Chat(row.chat.id.to_string())),
-        line => family::pick_of(line),
+        _ => None,
     }
 }
 
@@ -47,7 +46,7 @@ pub fn show(
     if view != View::Buttons {
         let head = rect.with_max_y(rect.top() + HEAD);
         below.min.y = head.bottom();
-        let count = words::heading(list.count);
+        let count = words::heading(list.rows.len());
         let colour = look.tokens.text_secondary;
         let count = text::job(&count, theme::regular(SMALL), colour, None);
         let painter = ui.painter().with_clip_rect(head);
@@ -116,28 +115,18 @@ fn all(
             }
             continue;
         }
-        match line {
-            Line::Chat(chat) => {
-                if list::single(ui, &painter, (row, note), chat, look, state, to_host) {
-                    resting = Some((row, &chat.chat, chat.note.as_deref()));
-                }
-                let eye = rows::eye_rect(row, look.settings);
-                let on_eye = !as_buttons && ui.rect_contains_pointer(eye);
-                hit |= ui.rect_contains_pointer(row) && !on_eye;
-                if is_picked && !had_keys && !as_buttons {
-                    let bar = row.with_max_x(row.left() + BAR);
-                    painter.rect_filled(bar, 0.0, look.tokens.accent);
-                }
-            }
-            Line::Outside(more) => {
-                if as_buttons {
-                    buttons::outside(ui, row, more, look, state);
-                } else {
-                    family::outside(ui, &painter, row, more, look, state);
-                }
-                hit |= ui.rect_contains_pointer(row);
-            }
-            _ => {}
+        let Line::Chat(chat) = line else {
+            continue;
+        };
+        if list::single(ui, &painter, (row, note), chat, look, state, to_host) {
+            resting = Some((row, &chat.chat, chat.note.as_deref()));
+        }
+        let eye = rows::eye_rect(row, look.settings);
+        let on_eye = !as_buttons && ui.rect_contains_pointer(eye);
+        hit |= ui.rect_contains_pointer(row) && !on_eye;
+        if is_picked && !had_keys && !as_buttons {
+            let bar = row.with_max_x(row.left() + BAR);
+            painter.rect_filled(bar, 0.0, look.tokens.accent);
         }
     }
     state.subs.seen.clone_from(&state.selected);

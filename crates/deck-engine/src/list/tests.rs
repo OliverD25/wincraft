@@ -65,11 +65,20 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Space(s) => format!("P {}", s.name()),
-            Line::Outside(o) => format!("> {} {}", o.main, o.chats),
+            Line::HiddenSubs(h) => format!("> {} {}", h.main, h.chats),
             Line::Forgotten(f) => format!("? {}", f.chats),
             Line::Sub(s) => format!("- {}", s.line.chat.id),
         })
         .collect()
+}
+
+/// The view with "Only open windows" on or off.
+fn view_of(only_open: bool, saved: Saved) -> View {
+    View {
+        only_open,
+        saved,
+        ..View::default()
+    }
 }
 
 fn chat_line<'a>(lines: &'a [Line], id: &str) -> &'a ChatLine {
@@ -122,6 +131,7 @@ mod icons;
 mod kin;
 mod lines;
 mod listed;
+mod never_hidden;
 mod one_list;
 mod order;
 mod outside;

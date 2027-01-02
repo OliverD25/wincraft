@@ -97,19 +97,17 @@ pub struct Saved {
     /// user unfolded it (`view::inbox::Part`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub inbox_turned: BTreeSet<String>,
-    /// The chats whose line of sub-sessions that are not in Fleet is open
-    /// (`outside`). Older versions ignore this and the next four.
-    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
-    pub outside_open: BTreeSet<String>,
-    /// The line of the forgotten sub-sessions is open.
+    /// The line of the forgotten sub-sessions is open. Older versions ignore
+    /// this and the next three.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub forgotten_open: bool,
-    /// Sub-sessions the user hid from the list (`subs::Choice::Hide`). Its
+    /// Sub-sessions the user hid from the list (`subs::hide`). Its
     /// name is that of the mark before, "Not needed", so that what was marked
     /// stays hidden. It is only ours; nothing happens to the chat.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub not_needed: BTreeSet<String>,
-    /// Sub-sessions the user wants in the list always (`subs::Choice::Show`).
+    /// Sub-sessions the user put into the list while their main chat had no
+    /// row: each brings its main chat in, also with "Only open windows".
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub shown_subs: BTreeSet<String>,
     /// Saved chats that are not listed now, with when they were first

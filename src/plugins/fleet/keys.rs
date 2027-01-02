@@ -21,9 +21,10 @@
 //! view of the sub-sessions (`subs::view`). The keys of the tabs are in `tab_keys`.
 //! Esc gives the keyboard back to the window that had it before the hotkey.
 //! The arrow keys also reach the server lines and rows after the PC chats;
-//! Enter on one opens a terminal there, unless the right part has its page. On the line of the sub-sessions that
-//! are not in Fleet, Enter and Space open and fold it, and on one of them
-//! Enter or K adds it (`family`).
+//! Enter on one opens a terminal there, unless the right part has its page.
+//! On the line of the sub-sessions the user hid, Enter and Space bring them
+//! back (`subs::hidden`). On that of the forgotten ones they open and fold it,
+//! and on one of them Enter or K adds it (`family`).
 
 use std::time::{Duration, Instant};
 
@@ -231,7 +232,8 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
             Line::Chat(chat) => Some(Pick::Chat(chat.chat.id.to_string())),
             Line::Add(_) => Some(Pick::Add),
             Line::Space(space) => Some(projects::pick_of(space)),
-            Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::pick_of(line),
+            Line::HiddenSubs(line) => Some(subs::hidden::pick_of(line)),
+            Line::Forgotten(_) | Line::Sub(_) => family::pick_of(line),
             Line::Hidden(_) => None,
         })
         .collect()
@@ -406,7 +408,7 @@ pub fn keys(
     if pressed.left || pressed.right {
         let plain = ui.input(|i| i.modifiers.is_none());
         match &picked {
-            Pick::Chat(id) if plain && !at_right => {
+            Pick::Chat(id) | Pick::HiddenSubs(id) if plain && !at_right => {
                 if let Some(next) = subs::buttons::beside(&state.subs.thin, &picked, pressed.right)
                 {
                     state.selected = Some(next);
@@ -417,7 +419,11 @@ pub fn keys(
                     subs::enter(ui, state, id, mini);
                     return asked;
                 }
-                let main = subs::main_of(state, id).map(|main| Pick::Chat(main.to_string()));
+                let main = match &picked {
+                    Pick::HiddenSubs(main) => Some(main.as_str()),
+                    _ => subs::main_of(state, id),
+                };
+                let main = main.map(|main| Pick::Chat(main.to_string()));
                 if let Some(main) = main.filter(|main| picks.contains(main)) {
                     state.selected = Some(main);
                     state.scroll_to_selected = true;
@@ -427,7 +433,8 @@ pub fn keys(
             _ => fold_picked(lines, state, &picked, pressed.right),
         }
     }
-    if pressed.menu {
+    // The line of the hidden ones has no menu.
+    if pressed.menu && !matches!(picked, Pick::HiddenSubs(_)) {
         state.menu_for = Some(picked.clone());
         state.scroll_to_selected = true;
     }
@@ -468,7 +475,12 @@ pub fn keys(
         return asked;
     }
     match picked {
-        Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => {}
+        Pick::HiddenSubs(main) => {
+            if pressed.enter || pressed.space {
+                subs::hidden::bring_back(state, &main);
+            }
+        }
+        Pick::Forgotten | Pick::Sub { .. } => {}
         Pick::Add => {
             if pressed.enter || pressed.space {
                 state.add_open = !state.add_open;
@@ -610,7 +622,7 @@ fn move_picked(state: &mut DeckUi, up: bool) {
         }
         Some(Pick::Group(id)) => edit::step_group(&mut state.saved, &id, up),
         Some(Pick::Add | Pick::Space(_)) | None => {}
-        Some(Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. }) => {}
+        Some(Pick::HiddenSubs(_) | Pick::Forgotten | Pick::Sub { .. }) => {}
     }
     state.scroll_to_selected = true;
 }

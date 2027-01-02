@@ -61,7 +61,7 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         // The row of a project or a sub-session has a menu of its own
         // (`projects::chosen`, `family::chosen`).
         Pick::Add | Pick::Space(_) => return,
-        Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => return,
+        Pick::HiddenSubs(_) | Pick::Forgotten | Pick::Sub { .. } => return,
     };
     match act.choice {
         Choice::Open => {

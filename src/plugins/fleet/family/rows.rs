@@ -1,11 +1,10 @@
-//! The line "3 more, not in Fleet" at the right, the line of the
-//! forgotten sub-sessions at the end of the list of chats, and under that
-//! one, while it is open, a dashed row with "Add" for each chat.
+//! The line of the forgotten sub-sessions at the end of the list of chats,
+//! and under it, while it is open, a dashed row with "Add" for each chat.
 
 use egui::{pos2, vec2, Color32, Id, Painter, Rect, Response, Sense, Shape, Stroke, Ui};
 use egui::{CursorIcon, StrokeKind};
 
-use deck_engine::list::outside::{ForgottenLine, OutsideLine, SubLine};
+use deck_engine::list::outside::{ForgottenLine, SubLine};
 
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
@@ -22,7 +21,6 @@ use super::super::sizes;
 use super::super::window::{DeckUi, Pick};
 use super::words;
 
-const LINE: f32 = 24.0;
 /// A dashed row with one and with two lines of text, and the space under it.
 const CARD: f32 = 26.0;
 const CARD_TWO: f32 = 38.0;
@@ -49,7 +47,6 @@ const BUTTON_PAD: f32 = 8.0;
 /// The height of one of these lines, its space included.
 pub fn height(line: &Line, first: bool, two: bool) -> f32 {
     match line {
-        Line::Outside(_) => LINE,
         Line::Forgotten(_) if first => sections::END_LINE,
         Line::Forgotten(_) => sections::END_LINE + sections::END_GAP,
         _ if two => CARD_TWO + CARD_GAP,
@@ -87,7 +84,7 @@ fn fold_line(
     }
 }
 
-/// What both lines do with the mouse.
+/// What the line does with the mouse.
 fn foldable(
     ui: &Ui,
     painter: &Painter,
@@ -105,32 +102,6 @@ fn foldable(
         super::fold(state, &pick, !open);
         state.selected = Some(pick);
     }
-}
-
-/// "3 more, not in Fleet", and "1 quiet for 6 days" at the right.
-pub fn outside(
-    ui: &Ui,
-    painter: &Painter,
-    row: Rect,
-    line: &OutsideLine,
-    look: &Look,
-    state: &mut DeckUi,
-) {
-    let tokens = look.tokens;
-    let id = ui.id().with(("cd-outside", &line.main));
-    let pick = Pick::Outside(line.main.clone());
-    foldable(ui, painter, row, id, (pick, line.open), state, tokens);
-    let mark = row.left() + rows::mark_left(0);
-    let left = mark + (marks::SIZE - CHEVRON) / 2.0;
-    let quiet = words::quiet(line);
-    fold_line(
-        painter,
-        row,
-        (left, mark + marks::SIZE + GAP),
-        (&words::more(line.chats), line.open),
-        quiet.as_deref().map(|words| (words, tokens.text_secondary)),
-        tokens,
-    );
 }
 
 /// "2 forgotten sub-sessions", with a line above it.

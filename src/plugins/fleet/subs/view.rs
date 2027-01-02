@@ -172,7 +172,10 @@ fn with_keys(state: &DeckUi) -> Option<Side> {
     if state.page.shown && (state.page.focused || has_keys(state)) {
         return super::drawn(state).map(|_| Side::Right);
     }
-    let is_sub = |line: &Line| matches!(line, Line::Chat(row) if row.depth > 0);
+    let is_sub = |line: &Line| match line {
+        Line::Chat(row) => row.depth > 0,
+        line => matches!(line, Line::HiddenSubs(_)),
+    };
     let shows = state.news.tab == Tab::Chats
         && !state.find.active()
         && state.cache.lines.iter().any(is_sub);

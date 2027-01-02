@@ -665,13 +665,9 @@ fn more_rows_pictures() {
 fn family_pictures() {
     use super::family::drawn;
     let (dark, light) = (ThemeChoice::Dark, ThemeChoice::Light);
-    let opened = ["shop".to_string()];
-    let deck = |mode, size: [f32; 2], right_part: bool, open: bool| {
+    let deck = |mode, size: [f32; 2], right_part: bool| {
         let mut deck = drawn(size, right_part);
         deck.screen = Screen::sized(mode, size.into());
-        if open {
-            deck.state.saved.outside_open = opened.clone().into();
-        }
         if right_part {
             let page = &mut deck.state.page;
             (page.page, page.focused) = (Page::Sessions, true);
@@ -682,38 +678,33 @@ fn family_pictures() {
     };
     let save = |scene, mode, deck| save("family", scene, mode, deck);
     as_app(&crate::FLEET, || {
-        save("page", dark, deck(dark, [1463.0, 1598.0], true, true));
-        let mut folds = deck(light, [1463.0, 1598.0], true, false);
+        save("page", dark, deck(dark, [1463.0, 1598.0], true));
+        let mut folds = deck(light, [1463.0, 1598.0], true);
         folds.state.selected = Some(Pick::Chat("search".into()));
-        folds.state.saved.outside_open = opened.clone().into();
         folds.screen.canvas = Some(Canvas::new(1.0));
         folds.settle();
         folds.key(egui::Key::End);
         folds.key(egui::Key::Enter);
         folds.key(egui::Key::ArrowUp);
         save("page-of-a-sub-session", light, folds);
-        save(
-            "narrow-page",
-            dark,
-            deck(dark, [900.0, 1000.0], true, false),
-        );
-        save("list", dark, deck(dark, [420.0, 560.0], false, false));
-        let mut open = deck(light, [420.0, 760.0], false, true);
+        save("narrow-page", dark, deck(dark, [900.0, 1000.0], true));
+        save("list", dark, deck(dark, [420.0, 560.0], false));
+        let mut open = deck(light, [420.0, 760.0], false);
         open.state.saved.forgotten_open = true;
         save("list-open", light, open);
-        let mut one_line = deck(dark, [456.0, 560.0], false, true);
+        let mut one_line = deck(dark, [456.0, 560.0], false);
         one_line.settings.one_line = true;
         one_line.state.saved.forgotten_open = true;
         one_line.state.selected = Some(Pick::Sub { id: "price".into() });
         save("one-line", dark, one_line);
-        let mut large = deck(dark, [680.0, 1060.0], false, true);
+        let mut large = deck(dark, [680.0, 1060.0], false);
         large.settings.list_text = 150;
         large.state.saved.forgotten_open = true;
         save("text-150", dark, large);
-        let mut large = deck(light, [1463.0, 1598.0], true, true);
+        let mut large = deck(light, [1463.0, 1598.0], true);
         large.settings.page_text = 150;
         save("page-150", light, large);
-        let mut largest = deck(dark, [800.0, 700.0], true, false);
+        let mut largest = deck(dark, [800.0, 700.0], true);
         largest.settings.page_text = 200;
         save("page-200-narrow", dark, largest);
     });

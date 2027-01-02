@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::chats::{Activity, Ask, ChatRecord, Doing, Wait};
-use crate::list::listed::counts;
+use crate::list::listed::{counts, in_list};
 
 #[test]
 fn the_users_groups_come_first_and_all_other_chats_after_them() {
@@ -120,18 +120,21 @@ fn only_open_windows_keeps_the_chats_above_an_open_one() {
     let got = lines(&chats, &Archived::new(), &view, NOW);
     assert_eq!(
         shape(&got),
-        ["G All chats 1", "C rust 0", "+ 2"],
-        "the fork's window keeps it; the quiet fork has no line"
+        ["G All chats 1", "C rust 0", "C design 1", "C deck 1", "+ 1"],
+        "the fork's window keeps it, and with it the quiet fork"
     );
-    assert_eq!(counts(&chats, true, &Saved::default()), vec![]);
+    assert_eq!(
+        counts(&chats, &in_list(&chats, &view_of(true, Saved::default()))),
+        vec![]
+    );
     chats[1].mark = Mark::Working;
     chats[3].mark = Mark::Working;
     assert_eq!(
-        counts(&chats, true, &Saved::default()),
+        counts(&chats, &in_list(&chats, &view_of(true, Saved::default()))),
         vec![(Mark::Working, 1)]
     );
     assert_eq!(
-        counts(&chats, false, &Saved::default()),
+        counts(&chats, &in_list(&chats, &view_of(false, Saved::default()))),
         vec![(Mark::Working, 2)]
     );
 }
@@ -159,7 +162,7 @@ fn the_header_counts_only_the_marks_it_shows_in_its_order() {
     chats[3].mark = Mark::Working;
     chats[4].mark = Mark::Failed;
     assert_eq!(
-        counts(&chats, false, &Saved::default()),
+        counts(&chats, &in_list(&chats, &view_of(false, Saved::default()))),
         vec![
             (Mark::NeedsApproval, 1),
             (Mark::Working, 2),

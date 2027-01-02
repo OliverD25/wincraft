@@ -4,15 +4,15 @@
 //! favorites and the groups keep the user's own order; in a group and in
 //! "All chats" the newest message is on top (`order`).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use super::arrange::{arrange, family_key, hidden_chats, hidden_roots};
 use super::emit::{most_urgent, Emit};
 use super::order::{self, Times, ALL_ID, ALL_NAME};
-use super::outside::{Attic, ForgottenLine, Outside, OutsideLine, SubLine};
+use super::outside::{Attic, ForgottenLine, Outside, SubLine};
 use super::store::{Colour, Saved};
-use super::subs::{self, Blocks, Choice, Looks};
+use super::subs::{self, Blocks, HiddenSubs, Looks};
 use super::tree::{families, Family};
 
 pub use super::chat::{stand_in, stand_in_title, Archived, Away, Chat, Fill};
@@ -42,12 +42,8 @@ pub struct View {
     /// The chats "Only open windows" does not show are listed under the
     /// "Add a chat…" line.
     pub add_open: bool,
-    /// Every sub-session has its line, also one that is not in Fleet, for
-    /// the search.
+    /// A hidden sub-session has its line too, for the search.
     pub subs_open: bool,
-    /// The sub-sessions whose line stays for now, though the rule
-    /// (`subs::automatic`) does not want it any more.
-    pub held: Arc<BTreeSet<String>>,
     /// The archived chats that came from another chat.
     pub attic: Arc<Attic>,
     pub saved: Saved,
@@ -69,9 +65,8 @@ pub enum Line {
     Chat(Box<ChatLine>),
     Hidden(HiddenLine),
     Add(super::listed::AddLine),
-    /// The sub-sessions of a chat that are not in Fleet, in the list at the
-    /// right only (`subs`).
-    Outside(OutsideLine),
+    /// "2 hidden by you", after the sub-sessions of a chat (`subs`).
+    HiddenSubs(HiddenSubs),
     /// The forgotten ones of all chats, and a row for each while the line is
     /// open (`outside`).
     Forgotten(ForgottenLine),
@@ -175,6 +170,8 @@ pub struct HiddenLine {
 pub struct Built {
     pub lines: Vec<Line>,
     pub blocks: Blocks,
+    /// The ids of the chats that are in Fleet (`listed::in_list`).
+    pub listed: HashSet<String>,
 }
 
 /// The lines of the list alone.
@@ -200,18 +197,13 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
     };
     let tree = super::listed::tree(&shown, view, &saved);
     let mut families = families(&tree);
-    // A missing chat with nothing under it but what the user hid is no row.
-    families.retain(|family| {
-        let hidden = |at: &usize| subs::choice(&saved, shown[*at].id.key()) == Choice::Hide;
-        family.top.is_some() || !family.members.iter().all(hidden)
-    });
     let stand_ins: HashSet<String> = families
         .iter()
         .filter(|family| family.top.is_none())
         .map(|family| family.missing.clone())
         .collect();
-    let outside = Outside::new(&tree, &stand_ins, (view, &saved), archived, now);
-    let blocks = subs::blocks(&tree, &stand_ins, (view, &saved), archived, &times);
+    let outside = Outside::new(&tree, (view, &saved), archived, now);
+    let blocks = subs::blocks(&tree, &stand_ins, view, archived, &times);
     order::sort(&mut families, &tree, &times);
     let order: Vec<String> = families.iter().map(|f| family_key(&tree, f)).collect();
     let mut by_key: HashMap<String, Family> = order.iter().cloned().zip(families).collect();
@@ -224,7 +216,6 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
         only_open: view.only_open,
         blocks: &blocks,
         subs_open: view.subs_open,
-        held: &view.held,
         lines: Vec::new(),
     };
     super::favorites::group(&mut emit, &mut by_key, &shown, chats, &saved);
@@ -272,7 +263,11 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
     }
     hidden_lines(&mut lines, chats, archived, &saved, view.hidden_open);
     super::icons::apply(&mut lines, chats, &saved);
-    Built { lines, blocks }
+    Built {
+        lines,
+        blocks,
+        listed: super::listed::ids_of(&tree),
+    }
 }
 
 /// The header with its count and roll-up and, unless it is folded, its

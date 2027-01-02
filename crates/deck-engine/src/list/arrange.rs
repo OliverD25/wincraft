@@ -10,7 +10,7 @@ use super::model::Chat;
 use super::outside::is_sub;
 use super::spaces::GROUP_ID as SPACES;
 use super::store::{Saved, KEEP_GONE_MS, VERSION};
-use super::subs::{self, Choice};
+use super::subs;
 use super::tree::{families, Family, Tree};
 
 /// The key a family is saved under: its top chat, or the missing chat its
@@ -24,7 +24,7 @@ pub(super) fn family_key(tree: &Tree, family: &Family) -> String {
 
 /// The saved arrangement with what is gone from it noted.
 pub fn arrange(saved: &Saved, chats: &[Chat], now: u64) -> Saved {
-    let tree = Tree::new(chats, |_| true);
+    let tree = Tree::whole(chats);
     let keys: Vec<String> = families(&tree)
         .iter()
         .map(|family| family_key(&tree, family))
@@ -52,7 +52,7 @@ fn hidden_subs(saved: &mut Saved, chats: &[Chat]) {
         .map(|chat| chat.id.to_string())
         .collect();
     for at in hidden_chats(chats, &roots) {
-        subs::choose(saved, chats[at].id.key(), Choice::Hide);
+        subs::hide(saved, chats[at].id.key());
     }
     saved.hidden.retain(|id| !roots.contains(id));
 }
@@ -76,7 +76,6 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
         .chain(saved.pinned.iter().cloned())
         .chain(saved.notes.keys().cloned())
         .chain(saved.icons.keys().cloned())
-        .chain(saved.outside_open.iter().cloned())
         .chain(saved.not_needed.iter().cloned())
         .chain(saved.shown_subs.iter().cloned())
         .collect();
@@ -106,7 +105,6 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
     saved.pinned.retain(|id| !expired.contains(id));
     saved.notes.retain(|id, _| !expired.contains(id));
     saved.icons.retain(|id, _| !expired.contains(id));
-    saved.outside_open.retain(|id| !expired.contains(id));
     saved.not_needed.retain(|id| !expired.contains(id));
     saved.shown_subs.retain(|id| !expired.contains(id));
     saved.gone.retain(|id, _| !expired.contains(id));

@@ -73,6 +73,8 @@ const SMALLEST_NAME: f32 = 90.0;
 /// then the time go before the name gets less than this.
 const LEAST_NAME: f32 = 40.0;
 const STAND_IN_OPACITY: f32 = 0.6;
+/// A hidden sub-session at the right: dim, and its name still easy to read.
+pub(super) const HIDDEN_OPACITY: f32 = 0.7;
 const DOT: f32 = 8.0;
 /// The drop line: 2 px, 12 px in from the left and 10 px from the right.
 const DROP_LEFT: f32 = 12.0;
@@ -111,14 +113,15 @@ pub fn height(line: &Line, first: bool, settings: &Settings) -> f32 {
         Line::Group(_) if first => HEADER,
         Line::Group(_) => HEADER + GROUP_GAP,
         Line::Hidden(_) | Line::Add(_) => FOLD_LINE + FOLD_GAP,
-        Line::Outside(_) | Line::Forgotten(_) | Line::Sub(_) => family::height(line, first, two),
+        Line::HiddenSubs(_) => ROW,
+        Line::Forgotten(_) | Line::Sub(_) => family::height(line, first, two),
     }
 }
 
 /// The part of a line's rect that is drawn, without its gap above.
 pub fn body(line: &Line, rect: Rect) -> Rect {
     let high = match line {
-        Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => return rect,
+        Line::Chat(_) | Line::Space(_) | Line::HiddenSubs(_) | Line::Sub(_) => return rect,
         Line::Group(_) => HEADER,
         Line::Forgotten(_) => END_LINE,
         Line::Hidden(_) | Line::Add(_) => FOLD_LINE,
@@ -286,6 +289,8 @@ pub fn chat(
     let mut painter = painter.clone();
     if line.stand_in || line.hidden || line.adding {
         painter.multiply_opacity(STAND_IN_OPACITY);
+    } else if line.subs.eye.is_some_and(|eye| eye.hidden) {
+        painter.multiply_opacity(HIDDEN_OPACITY);
     }
     // A row in Favorites starts with its number badge; the rest moves right.
     let place = favorites::draw::place(line).filter(|_| settings.quick_numbers);

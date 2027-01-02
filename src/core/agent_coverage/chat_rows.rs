@@ -100,8 +100,8 @@ pub(super) const AREAS: [Area; 8] = [
             ),
             row(
                 "chats.sub",
-                "Show a sub-session in the list, hide it, or leave it to the rule",
-                "The eye and the menu of a sub-session; the page Sessions",
+                "Hide a sub-session from the list, or show it again",
+                "The eye and the menu of a sub-session; the line under its chat; the page Sessions",
                 Both,
                 Verb("chats.sub"),
             ),

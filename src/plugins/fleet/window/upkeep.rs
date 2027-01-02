@@ -48,7 +48,8 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let only_open = no_windows::only_open(settings.only_open, all_shown);
     let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
-    super::super::subs::hold(state, settings, now);
+    super::super::subs::mini::follow(state, settings, now);
+    state.subs.steady = settings.subs_right == SubsView::Buttons;
     let cache = &state.cache;
     let same = cache.built.is_some() && cache.built == state.built && cache.view == view_now;
     let same_agent = cache.agent.as_deref() == state.agents.only(settings.mini);
@@ -56,7 +57,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let same_order = !cache.late || state.rows_rest;
     let steady = settings.subs_list == SubsView::Buttons;
     let same_own = same_own && cache.steady == steady;
-    let same = same && cache.held == state.subs.held && cache.named.as_deref() == state.named();
+    let same = same && cache.busy == state.subs.busy && cache.named.as_deref() == state.named();
     if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
     }
@@ -69,29 +70,27 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         saved: state.saved.clone(),
         times: Some(sort_times(state)),
         favorites: state.favorites.list.clone(),
-        held: Arc::clone(&state.subs.held),
         named: state.named().map(str::to_string),
     };
     open_app::show_opening(&mut state.chats);
     state.waits = super::super::waits::build(&state.chats, &state.archived, &view, now);
     let chats = listed(state);
-    let saved = &state.saved;
-    let wanted = |chat: &Chat| listed::is_wanted(saved, chat.id.key());
+    let built = model::build(&state.chats, &state.archived, &view, now);
     let shown = chats
         .iter()
-        .filter(|chat| listed::listed(chat, only_open, wanted(chat)));
+        .filter(|chat| built.listed.contains(chat.id.key()));
     state.agents.look(shown);
-    let built = model::build(&state.chats, &state.archived, &view, now);
     let lines = super::super::find::of_agent(state, settings, now).unwrap_or(built.lines);
     let lines = match steady {
         true => super::super::subs::as_made(lines),
         false => lines,
     };
+    let lines = super::super::subs::mini::lines(state, lines);
     state.cache = Cache {
         built: state.built,
         saved: view.saved,
         view: view_now,
-        held: view.held,
+        busy: state.subs.busy.clone(),
         steady,
         named: view.named,
         blocks: built.blocks,
@@ -102,7 +101,7 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         favorites: view.favorites.clone(),
         projects,
         lines: Arc::new(lines),
-        counts: listed::counts(&chats, only_open, &state.saved),
+        counts: listed::counts(&chats, &built.listed),
         waiting_ids: select::waiting_ids(&chats),
         all_shown,
     };

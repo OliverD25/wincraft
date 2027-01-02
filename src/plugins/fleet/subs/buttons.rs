@@ -2,20 +2,17 @@
 //! the places of the buttons, one after the other in as many lines as they
 //! need, how one looks, and the arrow keys between them.
 
-use egui::{pos2, vec2, Color32, CursorIcon, Painter, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
-
-use deck_engine::list::outside::OutsideLine;
+use egui::{pos2, vec2, Color32, Painter, Rect, Stroke, StrokeKind, Vec2};
 
 use crate::core::theme;
 use crate::ui::widgets::text;
 
-use super::super::family;
 use super::super::marks;
 use super::super::model::{ChatLine, Line};
-use super::super::rows::{chevron, cut, put, Look, CHEVRON, NOTE};
-use super::super::sizes;
-use super::super::window::{DeckUi, Pick};
+use super::super::rows::{cut, put, Look, HIDDEN_OPACITY, NOTE};
+use super::super::window::Pick;
 use super::super::MarkStyle;
+use super::words as says;
 
 pub const HIGH: f32 = 24.0;
 const GAP: f32 = 6.0;
@@ -36,7 +33,7 @@ pub type Spot = (Pick, Rect, usize);
 fn words(line: &Line) -> String {
     match line {
         Line::Chat(row) => name(row).to_string(),
-        Line::Outside(more) => family::words::more(more.chats),
+        Line::HiddenSubs(line) => says::hidden(line.chats),
         _ => String::new(),
     }
 }
@@ -48,13 +45,9 @@ fn name(row: &ChatLine) -> &str {
 /// How wide the button of the line is. The mark is not looked at, so a
 /// question that comes moves nothing.
 pub fn width(painter: &Painter, line: &Line) -> f32 {
-    let before = match line {
-        Line::Outside(_) => CHEVRON,
-        _ => marks::SIZE,
-    };
     let words = text::job(&words(line), theme::regular(SMALL), Color32::WHITE, None);
     let wide = painter.layout_job(words).size().x.ceil();
-    (2.0 * PAD + before + MARK_GAP + wide).min(MOST)
+    (2.0 * PAD + marks::SIZE + MARK_GAP + wide).min(MOST)
 }
 
 /// Buttons one after the other, from their top left corner.
@@ -111,7 +104,13 @@ pub struct Looks {
 }
 
 /// The ground and the frame of a button.
-fn ground(painter: &Painter, rect: Rect, asks: Option<Color32>, looks: Looks, look: &Look) {
+pub(super) fn ground(
+    painter: &Painter,
+    rect: Rect,
+    asks: Option<Color32>,
+    looks: Looks,
+    look: &Look,
+) {
     let tokens = look.tokens;
     painter.rect_filled(rect, RADIUS, tokens.elevated_bg);
     if looks.selected || looks.quiet {
@@ -148,6 +147,11 @@ pub fn chat(painter: &Painter, rect: Rect, row: &ChatLine, look: &Look, looks: L
     let mark = row.chat.mark;
     let asks = mark.asks_user().then(|| marks::colour(mark, tokens));
     ground(painter, rect, asks, looks, look);
+    let mut painter = painter.clone();
+    if row.subs.eye.is_some_and(|eye| eye.hidden) {
+        painter.multiply_opacity(HIDDEN_OPACITY);
+    }
+    let painter = &painter;
     let middle = rect.center().y;
     let at = pos2(rect.left() + PAD, middle - marks::SIZE / 2.0);
     marks::paint(painter, at, mark, MarkStyle::Shapes, tokens, look.clock);
@@ -155,39 +159,6 @@ pub fn chat(painter: &Painter, rect: Rect, row: &ChatLine, look: &Look, looks: L
     let words = text::job(name(row), theme::regular(SMALL), tokens.text_primary, None);
     let words = cut(painter, words, rect.right() - PAD - left + 0.5);
     put(painter, left, middle, words);
-}
-
-/// "3 more, not in Fleet" as a button: a click shows them after it.
-pub fn outside(ui: &Ui, rect: Rect, line: &OutsideLine, look: &Look, state: &mut DeckUi) {
-    let tokens = look.tokens;
-    let pick = Pick::Outside(line.main.clone());
-    let id = ui.id().with(("cd-outside", &line.main));
-    let response = ui
-        .interact(rect, id, Sense::click())
-        .on_hover_cursor(CursorIcon::PointingHand);
-    let picked = state.selected.as_ref() == Some(&pick);
-    let selected = picked && super::has_keys(state);
-    let looks = Looks {
-        hovered: response.hovered(),
-        selected,
-        quiet: picked && !selected,
-    };
-    let painter = ui.painter();
-    ground(painter, rect, None, looks, look);
-    sizes::picked(ui, rect, picked, &mut state.scroll_to_selected);
-    let middle = rect.center().y;
-    let left = rect.left() + PAD;
-    let arrow = pos2(left, middle - CHEVRON / 2.0);
-    chevron(painter, arrow, !line.open, tokens.text_secondary);
-    let left = left + CHEVRON + MARK_GAP;
-    let words = family::words::more(line.chats);
-    let words = text::job(&words, theme::regular(SMALL), tokens.text_secondary, None);
-    let words = cut(painter, words, rect.right() - PAD - left + 0.5);
-    put(painter, left, middle, words);
-    if response.clicked() {
-        family::fold(state, &pick, !line.open);
-        state.selected = Some(pick);
-    }
 }
 
 /// The button beside the picked one in its block, in reading order. None at

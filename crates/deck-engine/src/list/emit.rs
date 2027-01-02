@@ -1,13 +1,11 @@
 //! How one family becomes lines of the list: the chat at the top (or a
-//! grey stand-in for its missing chat), and a thin line for each of its
-//! sub-sessions that is listed now (`subs`).
-
-use std::collections::BTreeSet;
+//! grey stand-in for its missing chat), a thin line for each of its
+//! sub-sessions, and the line of those the user hid (`subs`).
 
 use super::favorites::Badge;
 use super::model::{stand_in, Archived, Chat, ChatLine, Line, Mark};
 use super::store::Saved;
-use super::subs::{self, Blocks, Choice, Looks};
+use super::subs::{self, Blocks, Looks};
 use super::tree::{Family, Tree};
 
 pub fn is_cold(chat: &Chat) -> bool {
@@ -32,9 +30,8 @@ pub(super) struct Emit<'a> {
     /// "no window" sign.
     pub only_open: bool,
     pub blocks: &'a Blocks,
-    /// Every sub-session has its line, and those whose line stays for now.
+    /// Hidden sub-sessions have their line too.
     pub subs_open: bool,
-    pub held: &'a BTreeSet<String>,
     pub lines: Vec<Line>,
 }
 
@@ -57,27 +54,27 @@ impl Emit<'_> {
             }
         };
         let block = self.blocks.get(main);
-        self.lines.push(Line::Chat(Box::new(ChatLine {
+        let subs = block.iter().flat_map(|block| &block.rows);
+        let subs = subs.filter_map(|id| self.tree.by_id.get(id.as_str()));
+        let subs = subs.map(|at| &self.tree.chats[*at]);
+        let (hidden, shown): (Vec<&Chat>, Vec<&Chat>) =
+            subs.partition(|chat| !self.subs_open && subs::is_hidden(self.saved, chat));
+        let row = ChatLine {
             favorite: self.favorites.iter().any(|id| id == main),
             badge: self.badge,
             subs: Looks {
                 count: block.map_or(0, |block| block.rows.len()),
+                hidden: hidden.len(),
                 ..Looks::default()
             },
             ..line
-        })));
+        };
+        let last = subs::hidden_line(&row);
+        self.lines.push(Line::Chat(Box::new(row)));
         let Some(block) = block else {
             return;
         };
-        let more = block.more.iter().filter(|_| self.subs_open);
-        for id in block.rows.iter().chain(more) {
-            let chat = self.tree.by_id.get(id.as_str());
-            let Some(chat) = chat.map(|at| &self.tree.chats[*at]) else {
-                continue;
-            };
-            if !self.has_line(chat) {
-                continue;
-            }
+        for chat in shown {
             let line = ChatLine {
                 depth: 1,
                 badge: self.badge.map(|_| Badge::Empty),
@@ -90,12 +87,7 @@ impl Emit<'_> {
             };
             self.lines.push(Line::Chat(Box::new(line)));
         }
-    }
-
-    fn has_line(&self, sub: &Chat) -> bool {
-        let id = sub.id.key();
-        let held = self.held.contains(id) && subs::choice(self.saved, id) != Choice::Hide;
-        self.subs_open || held || subs::wants_line(sub, self.saved)
+        self.lines.extend(last);
     }
 
     fn chat(&self, chat: &Chat) -> ChatLine {

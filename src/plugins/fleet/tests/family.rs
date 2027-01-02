@@ -133,16 +133,34 @@ pub(in crate::plugins::fleet) fn garden() -> Vec<Chat> {
     ]
 }
 
+/// The same with no window for the shop and its sub-sessions, nor for the law
+/// chat: they are not in the list.
+fn closed() -> Vec<Chat> {
+    let mut chats = garden();
+    for chat in &mut chats {
+        if ["shop", "design", "law"].contains(&chat.id.key()) {
+            chat.window = None;
+            chat.mark = Mark::Idle(Age::Fresh);
+        }
+    }
+    chats
+}
+
 /// The list with the drawing's chats, two of them hidden from the list, and
-/// the page of the main chat beside it.
+/// the page of the main chat beside it. The main chats of its sub-sessions are
+/// not in the list.
 pub(super) fn drawn(size: [f32; 2], right_part: bool) -> Deck {
+    drawn_with(closed(), size, right_part)
+}
+
+fn drawn_with(chats: Vec<Chat>, size: [f32; 2], right_part: bool) -> Deck {
     let settings = Settings {
         only_open: true,
         mark: MarkStyle::ShapesAndWords,
         right_part,
         ..Settings::default()
     };
-    let mut deck = Deck::new(garden(), settings);
+    let mut deck = Deck::new(chats, settings);
     let (_, engine, _) = demo::picture("parts", NOW);
     deck.state.page.engine = Some(engine);
     let archived = (0..11).map(|at| {
@@ -172,7 +190,11 @@ fn list() -> Deck {
 
 /// The two parts with the keyboard on the page Sessions.
 fn page() -> Deck {
-    let mut deck = drawn([1463.0, 1598.0], true);
+    page_with(closed())
+}
+
+fn page_with(chats: Vec<Chat>) -> Deck {
+    let mut deck = drawn_with(chats, [1463.0, 1598.0], true);
     deck.key_with(Key::Num3, Modifiers::COMMAND);
     deck.settle();
     deck
@@ -251,7 +273,8 @@ fn every_style_of_the_rows_draws_the_lines() {
 
 #[test]
 fn a_search_finds_one_that_has_no_line() {
-    let mut deck = list();
+    let mut deck = drawn_with(garden(), [456.0, 900.0], false);
+    deck.state.saved.not_needed.insert("feed".into());
     deck.state.find.open = true;
     deck.state.find.text = "feed import".into();
     let painted = deck.settle();
@@ -266,7 +289,10 @@ fn they_give_no_news_and_their_words_are_read_while_they_show() {
     family::leave_out(&mut deck.state, true);
     let mut out: Vec<_> = deck.state.family.left_out.iter().cloned().collect();
     out.sort();
-    assert_eq!(out, ["codes", "draft", "feed", "price", "search", "trial"]);
+    assert_eq!(
+        out,
+        ["codes", "design", "draft", "feed", "price", "search", "trial"]
+    );
     family::leave_out(&mut deck.state, false);
     assert!(deck.state.family.left_out.is_empty(), "all are in the list");
 
@@ -288,10 +314,9 @@ fn the_page_shows_the_family_part_by_part() {
     for words in [
         "Sessions",
         "Not in WinCraft Chats",
-        "3 that this chat started or that were forked from it",
+        "4 that this chat started or that were forked from it",
         "Started by this chat \u{b7} The feed import works again.",
         "Fork \u{b7} Two ways are compared.",
-        "In WinCraft Chats",
         "Same project folder, no link to this chat",
         "1 \u{b7} it may belong here",
         "Opened by you \u{b7} Twelve texts are ready to read.",
@@ -305,29 +330,47 @@ fn the_page_shows_the_family_part_by_part() {
     assert_eq!(at(&deck), Some("feed"));
 }
 
+/// With the main chat in the list they all are, but for those the user hid.
+#[test]
+fn the_page_of_a_listed_chat_has_nobody_outside() {
+    let mut deck = page_with(garden());
+    let painted = deck.settle();
+    assert!(painted.has("In WinCraft Chats"));
+    assert!(!painted.has("Not in WinCraft Chats"), "{:?}", painted.texts);
+    assert!(painted.has("2 hidden from the list"));
+    deck.state.family.at = Some(Stop::Chat("price".into()));
+    deck.key(Key::H);
+    assert!(deck.state.saved.not_needed.contains("price"));
+    assert!(deck.settle().has("Show in the list"));
+    deck.key(Key::H);
+    assert!(!deck.state.saved.not_needed.contains("price"));
+    assert!(deck.state.saved.shown_subs.is_empty(), "no mark is left");
+}
+
 #[test]
 fn the_pages_keys_pick_add_hide_and_take_back() {
     let mut deck = page();
+    let first = at(&deck).expect("a row").to_string();
     deck.key(Key::H);
-    assert!(deck.state.saved.not_needed.contains("feed"));
+    assert!(deck.state.saved.not_needed.contains(&first));
     let painted = deck.settle();
     assert!(
-        painted.has("Automatic"),
+        painted.has("Show in the list"),
         "the row stays: {:?}",
         painted.texts
     );
-    assert_eq!(at(&deck), Some("feed"));
-    deck.key(Key::N);
-    assert!(!deck.state.saved.not_needed.contains("feed"));
-    deck.key(Key::N);
+    assert_eq!(at(&deck), Some(first.as_str()));
     deck.key(Key::ArrowDown);
-    deck.settle();
-    assert_eq!(at(&deck), Some("search"));
     let painted = deck.settle();
-    assert!(!painted.has("Automatic"), "it went to the folded part");
+    assert!(
+        !painted.has("Show in the list"),
+        "it went to the folded part"
+    );
     assert!(painted.has("3 hidden from the list"));
+    let second = at(&deck).expect("a row").to_string();
+    assert_ne!(first, second);
     deck.key(Key::A);
-    assert!(deck.state.saved.kept.contains_key("search"));
+    assert!(deck.state.saved.kept.contains_key(&second));
     deck.settle();
     deck.key(Key::A);
     assert_eq!(deck.state.saved.kept.len(), 1, "it is in the list already");
@@ -344,7 +387,7 @@ fn the_pages_keys_pick_add_hide_and_take_back() {
 
 #[test]
 fn enter_opens_the_picked_session() {
-    let mut deck = page();
+    let mut deck = page_with(garden());
     deck.requests();
     deck.state.family.at = Some(Stop::Chat("design".into()));
     deck.key(Key::Enter);
@@ -356,12 +399,14 @@ fn enter_opens_the_picked_session() {
     assert!(opened, "its own window comes to the front");
 }
 
+/// "Show in the list" for one whose main chat is not there brings both in,
+/// with its sisters.
 #[test]
 fn the_buttons_do_the_same_as_the_keys() {
     let mut deck = page();
     let painted = deck.settle();
-    let row = painted.at("Price check").y + 9.0;
     let button = |painted: &super::screen::Painted, name: &str| {
+        let row = painted.at("Price check").y + 9.0;
         let mut all = painted.rects.iter().filter(|(text, _)| text == name);
         all.find(|(_, rect)| (rect.center().y - row).abs() < 4.0)
             .map(|(_, rect)| rect.center())
@@ -370,8 +415,12 @@ fn the_buttons_do_the_same_as_the_keys() {
     deck.click(button(&painted, "Hide from the list"));
     assert!(deck.state.saved.not_needed.contains("price"));
     let painted = deck.settle();
-    deck.click(button(&painted, "Automatic"));
+    deck.click(button(&painted, "Show in the list"));
     assert!(!deck.state.saved.not_needed.contains("price"));
+    assert!(deck.state.saved.shown_subs.contains("price"));
+    assert!(deck.settle().has("In WinCraft Chats"));
+
+    let mut deck = page();
     let painted = deck.settle();
     deck.click(button(&painted, "Add to WinCraft Chats"));
     assert!(deck.state.saved.kept.contains_key("price"));
@@ -384,7 +433,7 @@ fn a_picked_sub_session_shows_the_family_of_its_main_chat() {
     let painted = deck.settle();
     for words in [
         "Main chat",
-        "3 that the main chat started or that were forked from it",
+        "4 that the main chat started or that were forked from it",
         "This chat \u{b7} Fork \u{b7} Two ways are compared.",
         "Started by the main chat \u{b7} The feed import works again.",
     ] {

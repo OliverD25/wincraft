@@ -38,7 +38,7 @@ pub struct Block {
 
 /// The block and its places. None for a chat with no sub-sessions.
 pub fn room(ui: &Ui, state: &mut DeckUi, page: Rect, look: &Look) -> Option<Block> {
-    let Some(family) = super::family(state, look.now) else {
+    let Some(family) = super::family(state) else {
         state.subs.focused = false;
         state.subs.spots.clear();
         note_area(ui, state, None);

@@ -61,8 +61,7 @@ pub fn keys(
     keys::keys(ui, &family.rows, state, to_host, menu_was_open, false)
 }
 
-/// Left or Right between the buttons. False where there is none to go to:
-/// Right then opens the line of those not in Fleet, as in the other views.
+/// Left or Right between the buttons. False where there is none to go to.
 fn step_aside(state: &mut DeckUi, right: bool) -> bool {
     let Some(picked) = state.selected.clone() else {
         return false;

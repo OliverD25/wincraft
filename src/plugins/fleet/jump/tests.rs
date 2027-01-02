@@ -259,13 +259,16 @@ fn a_sub_session_with_no_line_shows_and_nothing_else_changes() {
         };
         let mut deck = Deck::new(garden(), settings);
         deck.state.saved.shown_subs.clear();
+        for chat in &mut deck.state.chats {
+            chat.window = chat.window.filter(|_| chat.id != "law");
+        }
         deck.state.saved.not_needed = ["search".to_string()].into();
         deck.state.page.engine = Some(Arc::new(Engine::new(Vec::new())));
         deck.screen = Screen::sized(ThemeChoice::Dark, vec2(1463.0, 900.0));
         deck.settle();
         let saved = deck.state.saved.clone();
-        // One that is not in Fleet, and one the user hid from the list.
-        for id in ["price", "search"] {
+        // One whose chat is not in Fleet, and one the user hid from the list.
+        for id in ["codes", "search"] {
             let own = Pick::Chat(id.to_string());
             let picks = crate::plugins::fleet::keys::picks(&deck.lines());
             assert!(!picks.contains(&own));

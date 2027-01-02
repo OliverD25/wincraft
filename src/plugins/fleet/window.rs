@@ -95,9 +95,8 @@ pub(super) enum Pick {
     Add,
     /// A project of the Claude app or a thread of one (`projects`).
     Space(String),
-    /// The line of a chat's sub-sessions that are not in Fleet, in the list
-    /// at the right (`subs`), by the id of the chat.
-    Outside(String),
+    /// "2 hidden by you" under a chat (`subs::hidden`), by the chat's id.
+    HiddenSubs(String),
     /// The line of the forgotten sub-sessions.
     Forgotten,
     /// A sub-session under that line.
@@ -122,8 +121,8 @@ pub(super) struct Cache {
     pub(super) built: Option<Instant>,
     saved: Saved,
     view: (bool, bool, bool),
-    /// The sub-sessions whose line stays for now.
-    held: Arc<std::collections::BTreeSet<String>>,
+    /// The sub-sessions with a place in mini mode; None in the full window.
+    busy: Option<Arc<std::collections::BTreeSet<String>>>,
     /// The sub-sessions stand in the order they were made in.
     steady: bool,
     /// The group whose name is typed.
@@ -154,6 +153,11 @@ impl DeckUi {
 }
 
 impl Cache {
+    /// The sub-sessions in the list stand in the order they were made in.
+    pub(super) fn steady(&self) -> bool {
+        self.steady
+    }
+
     /// "Only open windows" as the list was built with it.
     pub(super) fn only_open(&self) -> bool {
         self.view.0
@@ -749,6 +753,6 @@ pub(super) fn bring_forward(window: Option<isize>, to_host: &HostChannel) {
 #[cfg(test)]
 crate::core::agent_coverage::enums::covered! {
     covered_pick: Pick {
-        Pick::Chat(_) | Pick::Group(_) | Pick::Add | Pick::Space(_) | Pick::Outside(_) | Pick::Forgotten | Pick::Sub{..} => to::no(to::LOOKS),
+        Pick::Chat(_) | Pick::Group(_) | Pick::Add | Pick::Space(_) | Pick::HiddenSubs(_) | Pick::Forgotten | Pick::Sub{..} => to::no(to::LOOKS),
     }
 }

@@ -82,9 +82,9 @@ pub enum Item {
     RemoveQuickLetter,
     Hide,
     Show,
-    /// "Show in the list", "Hide from the list" or "Automatic" on a
-    /// sub-session, and whether it holds now (`subs`).
-    Sub(subs::Choice, bool),
+    /// "Show in the list" or "Hide from the list" on a
+    /// sub-session: the one that changes something (`subs`).
+    Sub(subs::Choice),
     Copy,
     RenameChat,
     Fork,
@@ -215,17 +215,15 @@ pub fn chat_items(line: &ChatLine, in_group: bool) -> Vec<Item> {
     items
 }
 
-/// For a sub-session: its three choices for the list, at the end, in place
-/// of "Hide this chat". `chosen` is the one that holds now; None for a chat
+/// For a sub-session: "Show in the list" or "Hide from the list" at the end,
+/// whichever changes something, in place of "Hide this chat". None for a chat
 /// that is no sub-session. One under a hidden chat has only "Show this chat".
-pub fn with_choice(mut items: Vec<Item>, chosen: Option<subs::Choice>) -> Vec<Item> {
-    let Some(chosen) = chosen.filter(|_| !items.contains(&Item::Show)) else {
+pub fn with_choice(mut items: Vec<Item>, choice: Option<subs::Choice>) -> Vec<Item> {
+    let Some(choice) = choice.filter(|_| !items.contains(&Item::Show)) else {
         return items;
     };
     items.retain(|item| *item != Item::Hide);
-    items.push(Item::Separator);
-    let choices = subs::Choice::ALL.map(|choice| Item::Sub(choice, choice == chosen));
-    items.extend(choices);
+    items.extend([Item::Separator, Item::Sub(choice)]);
     items
 }
 
@@ -472,15 +470,12 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
             Item::RemoveQuickLetter => Some(plain(ui, REMOVE_LETTER, "", Choice::RemoveQuick)),
             Item::Hide => Some(plain(ui, HIDE, "", Choice::Hide(true))),
             Item::Show => Some(plain(ui, SHOW, "", Choice::Hide(false))),
-            Item::Sub(choice, chosen) => {
-                let (label, key) = match choice {
-                    subs::Choice::Show => (subs::words::SHOW, "H"),
-                    subs::Choice::Hide => (subs::words::HIDE, "H"),
-                    subs::Choice::Auto => (subs::words::AUTOMATIC, ""),
+            Item::Sub(choice) => {
+                let label = match choice {
+                    subs::Choice::Show => subs::words::SHOW,
+                    subs::Choice::Hide => subs::words::HIDE,
                 };
-                let sign = if *chosen { subs::words::CHOSEN } else { "" };
-                let label = format!("{sign}{label}");
-                Some(plain(ui, &label, key, Choice::Sub(*choice)))
+                Some(plain(ui, label, "H", Choice::Sub(*choice)))
             }
             Item::Copy => Some(plain(ui, COPY, "Ctrl+C", Choice::Copy)),
             Item::RenameChat => Some(plain(ui, RENAME_CHAT, "F2", Choice::RenameChat)),

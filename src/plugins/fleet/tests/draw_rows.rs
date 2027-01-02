@@ -329,12 +329,12 @@ fn forks_stand_ins_and_folded_parents_are_drawn_differently() {
     at_right.depth = 0;
     at_right.subs.eye = Some(Eye {
         open: true,
-        own: false,
+        hidden: false,
     });
     let mut closed = at_right.clone();
     closed.subs.eye = Some(Eye {
         open: false,
-        own: true,
+        hidden: true,
     });
     let mut stand = top.clone();
     stand.stand_in = true;

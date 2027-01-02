@@ -23,9 +23,9 @@ const AFTER: f32 = 6.0;
 const SMALL: f32 = 12.0;
 
 /// Open while the sub-session has a line, struck through while it has none,
-/// in the accent colour when the user chose it.
+/// in the accent colour when the user hid it.
 pub fn paint(painter: &Painter, rect: Rect, eye: Eye, hovered: bool, tokens: &Tokens) {
-    let colour = match (eye.own, hovered) {
+    let colour = match (eye.hidden, hovered) {
         (true, _) => tokens.accent,
         (false, true) => tokens.text_primary,
         (false, false) => tokens.text_secondary,

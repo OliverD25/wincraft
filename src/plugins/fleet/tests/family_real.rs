@@ -81,7 +81,7 @@ fn real_sub_sessions_in_numbers() {
     let (mut under, mut mains, mut forgotten) = (0, 0, 0);
     for line in &lines {
         match line {
-            Line::Outside(line) => {
+            Line::HiddenSubs(line) => {
                 under += line.chats;
                 mains += 1;
             }
@@ -89,6 +89,6 @@ fn real_sub_sessions_in_numbers() {
             _ => {}
         }
     }
-    println!("not in the list, under a main chat: {under} in {mains} lines");
+    println!("hidden by the user, under a main chat: {under} in {mains} lines");
     println!("forgotten: {forgotten}");
 }

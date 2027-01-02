@@ -103,12 +103,23 @@ pub struct Panel {
     token: Option<Arc<Galley>>,
     body: Option<Arc<Galley>>,
     no_window: Option<Arc<Galley>>,
+    /// That the user hid it, and how it comes back.
+    hidden: Option<Arc<Galley>>,
     /// The chat's emoji before the name (mini mode).
     icon: Slot,
     pub size: egui::Vec2,
 }
 
 impl Panel {
+    /// The panel with one more line at its end.
+    fn with_hidden(mut self, painter: &Painter, words: &str, tokens: &Tokens) -> Panel {
+        let width = self.size.x - 2.0 * PAD_X;
+        let words = wrapped(painter, words, HEAD_SIZE, tokens.text_primary, width);
+        self.size.y += GAP + words.size().y;
+        self.hidden = Some(words);
+        self
+    }
+
     /// The panel with the chat's emoji before the name, as mini mode's
     /// panel shows it; the first line is laid out again, narrower.
     pub fn with_icon(mut self, painter: &Painter, icon: &Slot) -> Panel {
@@ -191,16 +202,28 @@ pub fn layout(
         token,
         body,
         no_window,
+        hidden: None,
         icon: Slot::Off,
         size: vec2(width, height),
     }
 }
 
-/// Paints the panel for `chat`, hovered in `row`, inside `area` (the list).
-pub fn show(ui: &Ui, row: Rect, area: Rect, chat: &Chat, look: &Look, note: Option<&str>) {
+/// Paints the panel for `chat`, hovered in `row`, inside `area` (the list):
+/// with its note, and with the words on a hidden one.
+pub fn show(
+    ui: &Ui,
+    row: Rect,
+    area: Rect,
+    chat: &Chat,
+    look: &Look,
+    (note, hidden): (Option<&str>, Option<&str>),
+) {
     let painter = super::scale::over(ui, "fleet-hover");
     let width = WIDTH.min(area.width() - 2.0 * MARGIN).max(80.0);
-    let panel = layout(&painter, chat, look, width, note);
+    let mut panel = layout(&painter, chat, look, width, note);
+    if let Some(words) = hidden {
+        panel = panel.with_hidden(&painter, words, look.tokens);
+    }
     let height = panel.size.y;
     let left = (row.left() + IN_FROM_LEFT)
         .min(area.right() - MARGIN - width)
@@ -236,6 +259,7 @@ pub fn paint(painter: &Painter, rect: Rect, radius: u8, panel: Panel, chat: &Cha
         token,
         body,
         no_window,
+        hidden,
         icon,
         ..
     } = panel;
@@ -307,7 +331,7 @@ pub fn paint(painter: &Painter, rect: Rect, radius: u8, panel: Panel, chat: &Cha
         Color32::PLACEHOLDER,
     );
     y += context_height;
-    for part in token.into_iter().chain(body).chain(no_window) {
+    for part in token.into_iter().chain(body).chain(no_window).chain(hidden) {
         y += GAP;
         let part_height = part.size().y;
         painter.galley(pos2(x, y), part, Color32::PLACEHOLDER);

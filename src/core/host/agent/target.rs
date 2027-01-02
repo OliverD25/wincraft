@@ -21,7 +21,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{
-    dispatch, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan, SubChoice, SubPlan,
+    dispatch, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan, SubMarks, SubPlan,
     TabPlan, TabStand, Target,
 };
 use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
@@ -555,11 +555,11 @@ impl Target for Host {
         subs_cli::door_plan(who, wanted)
     }
 
-    fn set_sub(&mut self, id: &str, wanted: SubChoice, kept: Option<&str>) -> bool {
-        subs_cli::door_set(id, wanted, kept)
+    fn set_sub(&mut self, id: &str, marks: SubMarks) -> bool {
+        subs_cli::door_set(id, marks)
     }
 
-    fn sub_choice(&self, id: &str) -> Option<SubChoice> {
+    fn sub_marks(&self, id: &str) -> Option<SubMarks> {
         subs_cli::door_read(id)
     }
 
