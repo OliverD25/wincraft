@@ -231,3 +231,4 @@ When /marketing update handles a line, `open` becomes `done <date>`.
 - 2027-01-02 | claude-deck | Fleet never hides a sub-session by itself: each one stands under its chat as long as the chat is in the list; only you hide one, and then a line says "1 hidden by you" and a click brings it back | 6bbf0cbe | open
 - 2027-01-02 | claude-deck | Mini mode has a mark for every sub-session too, and the hover panel of a chat says how many of them you hid | f491645b | open
 - 2027-01-02 | claude-deck | An arrow folds the sub-sessions of a chat, in the list and at the right, each on its own; Space does it too, and a folded chat still shows by the colour of its number when one inside asks you or has a new reply | 8017adf6 | open
+- 2027-01-02 | claude-deck | In your own groups the chats stay where you put them: drag one to its place, or press Alt+Up or Alt+Down; a new message only changes its mark, and All chats still has the newest on top | 3afaeeba | open
