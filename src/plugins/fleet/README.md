@@ -397,7 +397,9 @@ nothing is read twice. Which replies you read here is kept in
   does not show now (hidden, or closed with **Only open windows** on) keeps
   its place among the others. When one stands between the two rows you drop
   between, it stays above the dropped chat. A chat takes its sub-sessions
-  along. A drag that starts on the line of one moves the whole family. Hidden chats cannot be dragged. With the keyboard, pick a
+  along. A drag that starts on the line of one moves the whole family. A small card
+  with the name follows the mouse and leaves the place where it lands in
+  sight. Hidden chats cannot be dragged. With the keyboard, pick a
   group, a favorite or a chat in a group with the arrow keys and press
   `Alt+Up` or `Alt+Down`. On a chat in **All chats** a notice says that the
   newest message decides its place.

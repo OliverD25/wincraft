@@ -3,6 +3,7 @@
 //! group, a chat's note, and the hover panel. Every change goes to the saved arrangement
 //! of Fleet's own list; no real chat is ever changed.
 
+mod card;
 mod drag;
 pub(super) mod hold;
 mod pick;

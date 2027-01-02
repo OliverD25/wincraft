@@ -208,6 +208,7 @@ mod chats;
 mod clicks;
 mod copy_page;
 pub(in crate::plugins::fleet) mod deck;
+mod drag_card;
 mod draw_keys;
 mod draw_list;
 mod draw_rows;
