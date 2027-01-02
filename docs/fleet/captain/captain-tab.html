@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Fleet: the Captain tab, approved sketch</title><style>:root{--text-primary:#ecebe9;--text-secondary:#b5b3af}body{background:#131211;color:#ecebe9;font-family:"Segoe UI",sans-serif;max-width:680px;margin:20px auto}.sr-only{position:absolute;left:-9999px}</style></head><body>
+<h2 class="sr-only">Design of Fleet's Captain tab: the captain, level and daily goal, today's three tasks, gear, badges, the week and the last points, and three states of the strip.</h2>
+<style>
+.w{background:#1c1b1a;border:1px solid #47617d;border-radius:8px;color:#ecebe9;font-size:13px;overflow:hidden;line-height:1.45}
+.h{display:flex;gap:16px;align-items:center;padding:9px 12px;background:#262523}.h u{text-decoration:none;border-bottom:2px solid #e7b04a;padding-bottom:3px;font-weight:500}
+.s{padding:12px;border-top:1px solid #33312f}.t{font-weight:500;font-size:14px;margin-bottom:7px}.m{color:#b0ada8;font-size:12px}
+.f{display:flex;gap:10px;align-items:center}.sp{margin-left:auto}.x{color:#e7b04a;font-weight:500}
+.bar{height:8px;border-radius:4px;background:#3a3835;overflow:hidden}.bar span{display:block;height:8px;background:#e7b04a}
+.b{background:#262523;border-radius:8px;text-align:center;padding:8px 2px;font-size:12px;color:#b0ada8}.b svg{display:block;margin:0 auto 4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.two>div+div{border-left:1px solid #33312f}
+.st{background:#232220;border:1px solid #47617d;border-radius:8px;padding:8px 10px;color:#ecebe9;font-size:12px}
+.cap{font-size:13px;margin:14px 0 6px;font-weight:500;color:var(--text-primary)}
+</style>
+<div class="w">
+<div class="h"><span>Chats</span><span>Inbox</span><span>Tasks</span><span>Servers</span><span>Stats</span><u>Captain</u></div>
+<div class="s f" style="gap:18px;border:0"><div style="background:#262523;border-radius:8px;padding:14px 18px 8px;text-align:center"><svg class="av" width="120" height="140" viewBox="0 0 108 126" role="img" aria-label="Pixel captain"></svg><div class="m" style="margin-top:6px">Since 2 January</div></div>
+<div style="flex:1"><div class="f"><span style="font-size:22px;font-weight:500">Level 5</span><span class="m sp">124 of 200 XP</span></div><div class="bar" style="margin:6px 0 14px"><span style="width:62%"></span></div>
+<div class="f"><svg width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="45 of 60 XP today"><circle cx="29" cy="29" r="24" fill="none" stroke="#3a3835" stroke-width="6"/><circle cx="29" cy="29" r="24" fill="none" stroke="#4fb3a2" stroke-width="6" stroke-dasharray="113 151" transform="rotate(-90 29 29)"/><text x="29" y="34" text-anchor="middle" fill="#ecebe9" font-size="15">45</text></svg><div><div style="font-weight:500">45 of 60 XP today</div><div class="m">3 good weeks in a row</div><div class="m">A good week has 3 days with the daily goal</div></div></div></div></div>
+<div class="s"><div class="f t"><span>Today's three</span><span class="m sp" style="font-weight:400">All three: +20 XP</span></div>
+<div class="f" style="padding:4px 0"><span style="color:#8fc18a">✓</span><span><s>Answer the price question</s> <span class="m">quick · Garden shop</span></span><span class="sp" style="color:#8fc18a">+15</span></div>
+<div class="f" style="padding:4px 7px;margin:0 -7px;background:#302e2b;border-radius:6px"><span>○</span><span>Check the new photos <span class="m">important · News desk</span></span><span class="sp x">+30</span></div>
+<div class="f" style="padding:4px 0"><span>○</span><span>Test the new list <span class="m">old · Workshop app</span></span><span class="sp x">+25</span></div></div>
+<div class="s"><div class="t">Gear</div><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px" id="gear"></div></div>
+<div class="two" style="border-top:1px solid #33312f"><div class="s" style="border:0"><div class="t">This week</div><svg viewBox="0 0 290 100" width="100%" role="img" aria-label="XP for each day of the week" id="wk"></svg></div>
+<div class="s" style="border-top:0"><div class="t">Last points</div><div class="f"><span>Answer the price question</span><span class="sp">+15</span></div><div class="f"><span>6 answers to agents</span><span class="sp">+6</span></div><div class="f"><span>Inbox empty</span><span class="sp">+5</span></div><div class="f"><span>Goal finished: Photo page</span><span class="sp x">+190</span></div></div></div>
+<div class="s"><div class="t">Badges <span class="m" style="font-weight:400">3 of 12</span></div><div class="f" id="bd" style="gap:14px;flex-wrap:wrap"></div></div>
+</div>
+<p class="cap">The strip under the chat list</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<div><div class="st f"><svg class="av" width="30" height="35" viewBox="0 0 108 126"></svg><div style="flex:1;min-width:0"><div class="f"><b style="font-weight:500">Level 5</b><span class="m sp">45 of 60</span></div><div class="bar" style="margin:4px 0;height:6px"><span style="width:62%"></span></div><div class="m">Next: Check the photos, +30</div></div></div><div class="m" style="color:var(--text-secondary);margin-top:4px">Normal</div></div>
+<div><div class="st f"><svg class="av" width="30" height="35" viewBox="0 0 108 126"></svg><div style="flex:1;min-width:0"><div class="f"><b style="font-weight:500">Level 5</b><span class="sp x">+30 XP</span></div><div class="bar" style="margin:4px 0;height:6px"><span style="width:77%"></span></div><div class="m">Daily goal reached</div></div></div><div class="m" style="color:var(--text-secondary);margin-top:4px">A task is done, for 4 seconds</div></div>
+<div><div class="st f" style="border-color:#e7b04a"><svg class="av" width="30" height="35" viewBox="0 0 108 126"></svg><div style="flex:1;min-width:0"><div class="f"><b class="x">Level 6</b></div><div class="bar" style="margin:4px 0;height:6px"><span style="width:4%"></span></div><div class="m">New gear: see your captain</div></div></div><div class="m" style="color:var(--text-secondary);margin-top:4px">A new level, until you click it</div></div>
+</div>
+<script>
+const P={s:'#e0ac82',e:'#22211f',w:'#e9e6df',b:'#3f74b5',n:'#27466f',k:'#5a5753',g:'#e7b04a',r:'#c25b46',h:'#6b4a33',l:'#aab4bd'};
+const d=(m,c,z=9)=>{let s='';m.forEach((r,y)=>[...r].forEach((q,x)=>{if(P[q])s+=`<rect x="${x*z}" y="${y*z}" width="${z+.3}" height="${z+.3}" fill="${c||P[q]}"/>`}));return s};
+const av=["...nnnnnn...","..nnnggnnn..","..eeeeeeee..","...sesses...","...ssssss...","....srrs....","...bbwwbb...","..bbbwwbbb..","..sbbggbbs..","..s.bbbb.s..","....kkkk....","....k..k....","....k..k....","...hh..hh..."];
+document.querySelectorAll('.av').forEach(e=>e.innerHTML=d(av));
+const G=[['Level 2',["........",".hh..hh.",".hh..hh.",".hh..hh.",".hhh.hhh",".eee.eee"]],['Level 3',["..nnnn..",".nnggnn.","nnnggnnn","eeeeeeee","........","........"]],['Level 4',["........",".rrrrrr.","..rrrr..","...rr...","...r.r..","........"]],['Level 6, in 76 XP',["..llll..","..l..l..",".llllll.",".l.ll.l.",".llllll.","..llll.."],'#57534e'],['Level 7',null]];
+gear.innerHTML=G.map(a=>`<div class="b" ${a[2]?'style="outline:1px dashed #e7b04a"':''}><svg width="48" height="40" viewBox="0 0 64 50">${a[1]?d(a[1],a[2],8):'<text x="32" y="36" text-anchor="middle" font-size="30" fill="#8b8781">?</text>'}</svg>${a[0]}</div>`).join('');
+const v=[70,20,64,0,82,45,0],n=['Mo','Tu','We','Th','Fr','Sa','Su'];
+wk.innerHTML='<path d="M0 32H290" stroke="#8b8781" stroke-dasharray="4 4"/><text x="290" y="27" text-anchor="end" font-size="11" fill="#b0ada8">goal 60</text>'+v.map((a,i)=>`<rect x="${i*41+4}" y="${80-a*.8}" width="26" height="${Math.max(a*.8,2)}" rx="2" fill="${a>=60?'#4fb3a2':'#57534e'}"/><text x="${i*41+17}" y="95" text-anchor="middle" font-size="12" fill="#b0ada8">${n[i]}</text>`).join('');
+bd.innerHTML=[['First goal','#e7b04a'],['10 tasks','#4fb3a2'],['Oldest task done','#c25b46'],['100 tasks','']].map(a=>`<span class="f" style="gap:6px"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1l9 5v10l-9 5-9-5V6z" fill="${a[1]||'none'}" stroke="${a[1]||'#8b8781'}"/></svg>${a[0]}</span>`).join('');
+</script>
+</body></html>
