@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 19 min |
+| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 21 min |
 
 ## Waiting
 
@@ -72,9 +72,9 @@ wrong.
 </details>
 
 <a id="t137"></a>
-### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 19 minutes)
+### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 21 minutes)
 
-- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.32.0, the same file as the public one, and the update reported healthy.
+- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.33.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -175,9 +175,23 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - [ ] 5. Click the button under the icon at the top of the column.
    You see: the full list is back, and the chat is still folded.
 
+**Part H. Your own order in a group** (Ready to test)
+
+- [ ] 1. In Fleet, drag a chat to another place in the same group of yours.
+   Keep the mouse button down.
+   You see: a small card at the mouse, and a line between the two chats where
+   it will land.
+- [ ] 2. Let go.
+   You see: the chat stands where the line was.
+- [ ] 3. With that chat picked, press `Alt+↑`, then `Alt+↓`.
+   You see: it moves one place up, then back.
+- [ ] 4. Send a message in a chat that is not the first in its group. Look at
+   Fleet again.
+   You see: the chat did not move to the top of its group.
+
 **Report:** tell this chat "137 done", or which part and step looked wrong.
 
-**Done when:** Parts A to G work.
+**Done when:** Parts A to H work.
 
 <details><summary>Why and history</summary>
 
@@ -192,13 +206,15 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - **Parts B and F:** on 2026-12-31 you moved the sub-sessions under the title
   and chose the number on both icons. The agent turned on **Show in the taskbar
   and Alt+Tab** for you.
-- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0 to 0.32.0. Task
+- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0 to 0.33.0. Task
   138 was about the tabs of 0.29.0.
 - **Part B, steps 5 and 6:** on 2027-01-02 you lost sub-sessions that Fleet
   hid by itself. Since 0.31.0 only you can hide one.
 - **Part G:** the arrow was lost in 0.31.0 by the agent's mistake. On
   2027-01-02 you asked for it back, on both sides, and for every sub-session
   in mini mode.
+- **Part H:** the same day you asked that a chat stays where you put it in its
+  group. **All chats** still has the newest message on top, as you chose.
 
 </details>
 
