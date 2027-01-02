@@ -12,6 +12,8 @@ use std::time::Duration;
 
 use egui::{vec2, Key, Painter, Rect, Sense, Ui};
 
+use deck_engine::list::subs::is_hidden;
+
 use crate::core::theme;
 use crate::core::ui_bridge::HostChannel;
 
@@ -158,13 +160,14 @@ pub(super) fn rows_of(
                 family = None;
             }
             Line::Chat(c) if c.depth == 0 => family = Some(&c.chat.id),
-            Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
+            Line::Chat(_) | Line::Space(_) | Line::HiddenSubs(_) | Line::Sub(_) => {}
         }
         let pick = match line {
             Line::Group(g) => Some(Pick::Group(g.key.clone())),
             Line::Chat(c) => Some(Pick::Chat(c.chat.id.to_string())),
             Line::Space(space) => Some(projects::pick_of(space)),
             Line::Sub(_) => family::pick_of(line),
+            Line::HiddenSubs(line) => Some(subs::hidden::pick_of(line)),
             _ => None,
         };
         menu_found |= own_keys && pick.is_some() && pick == state.menu_for;
@@ -210,8 +213,10 @@ pub(super) fn rows_of(
                 }
             }
             Line::Add(add) => sections::add_line(ui, &painter, rect, add, look, state),
-            // Only the block at the right has it (`subs`).
-            Line::Outside(_) => {}
+            Line::HiddenSubs(line) => {
+                let line = (line, place.block.is_some());
+                subs::hidden::show(ui, &painter, rect, line, look, state);
+            }
             Line::Forgotten(line) => family::forgotten(ui, &painter, rect, line, look, state),
             Line::Sub(sub) => {
                 let (response, rests) = family::sub(ui, &painter, rect, sub, look, state);
@@ -305,7 +310,8 @@ pub(super) fn hover_panel(
     if let Some((row, chat, words)) = resting.filter(|_| quiet) {
         let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
         if still >= hover::DELAY {
-            hover::show(ui, row, area, chat, look, words);
+            let hidden = is_hidden(&state.saved, chat).then_some(subs::words::HIDDEN);
+            hover::show(ui, row, area, chat, look, (words, hidden));
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -624,7 +630,7 @@ fn chat_line(
             subs::flip(state, line.chat.id.key());
         }
         eye.on_hover_cursor(egui::CursorIcon::PointingHand)
-            .tip(subs::words::eye_tip(looks.open, looks.own));
+            .tip(subs::words::eye_tip(looks));
     }
     if let Some(choice) = choice {
         acts.push(Act {

@@ -372,8 +372,8 @@ pub const VERBS: [Verb; 58] = [
     },
     Verb {
         name: "chats.sub",
-        usage: "wincraft chats sub <chat> <show|hide|auto> [--dry-run]",
-        summary: "Say whether a sub-session (a fork, or a chat another chat started) has a line in Fleet's list: always, never, or auto (while it works, asks or has a new reply). Only Fleet's list changes; its notice has Undo",
+        usage: "wincraft chats sub <chat> <show|hide> [--dry-run]",
+        summary: "Say whether a sub-session (a fork, or a chat another chat started) has a line in Fleet's list. Each has one under its chat until it is hidden; show also brings an unlisted chat in. Only Fleet's list changes; its notice has Undo",
         risk: Risk::Medium,
         changes: true,
     },

@@ -102,6 +102,7 @@ fn known(chat: &super::super::model::Chat) -> Known {
         id: chat.id.to_string(),
         title: chat.title.clone(),
         is_sub: chat.parent.is_some(),
+        under_a_row: false,
     }
 }
 

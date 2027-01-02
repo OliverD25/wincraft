@@ -43,8 +43,8 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   the new one as `fleet.list.before-one-list.json`. If that copy cannot be
   made, the file of the old list is not changed.
 - A sub-session (a forked chat, or a chat started by another chat) has a thin
-  line under its main chat while it works, asks you or has a reply you did not
-  see. All of them are at the right, under the page. See "Sub-sessions". When
+  line under its main chat as long as that chat is in the list. Only you hide
+  one. All of them are at the right, under the title. See "Sub-sessions". When
   the chat a fork came from was archived, a grey stand-in holds its line.
   A chat that you moved to the top level in the Claude app stands on its own
   here too.
@@ -454,7 +454,7 @@ no window.
 - Its note, group, pin, Quick access number and hidden state are never
   dropped, also after 30 days out of the Claude app's list.
 - A kept sub-session that you hide from the list keeps its mark, and has it
-  again when you show it. **Automatic** ends the keeping.
+  again when you show it. **Stop keeping** ends the keeping.
 - When the Claude app archives a kept chat, it stays in its group with a
   small grey **archived** tag. A click opens it with the app's link.
 - When the app no longer has a kept chat at all, its row stays with its
@@ -479,14 +479,13 @@ its short name, its text and the time. The one with the newest message is on
 top, here and at the right. The short name leaves out the words of the main
 chat's name and "(fork)".
 
-- **Automatic**, at first for all: the line is there while the sub-session
-  works, asks you, needs approval or has a reply you did not see, and a few
-  seconds more. It never goes while it is picked, while you press the mouse, a
-  menu is open or you type.
-- **Show in the list** and **Hide from the list** are your own choice. It is
-  stronger than the rule and holds after a restart, until you pick
-  **Automatic**. All three are in the right-click menu; `H` and the eye at the
-  right turn between show and hide.
+- Every sub-session has its line as long as its main chat is in the list, a
+  quiet one too, with **Only open windows** on or off. No line goes by itself.
+- Only you hide one: with `H`, with the eye at the right, or with **Hide from
+  the list** in the right-click menu. It stays hidden after a restart.
+- While you hide some, the last line under the chat says **2 hidden by you**. A
+  click on it, or `Enter` or `Space`, shows all of them again. For only one of
+  them, pick it at the right and press `H`, or click its eye.
 - One that you hid and that asks you is still in the **Inbox**, on the card and
   in the counts.
 - Sessions you marked **Not needed** in an older version are hidden from the
@@ -494,7 +493,8 @@ chat's name and "(fork)".
 
 **At the right** all of them stand between the title of the chat and the names
 of the pages, on every page. They take at most a third of the height, then they
-scroll. A chat with none takes no room there. `Right` on a chat goes there, the
+scroll. A hidden one is dim there, with a stroke through its eye, and its hover
+panel says so. A chat with none takes no room there. `Right` on a chat goes there, the
 arrow keys move, `Esc` goes back. The keys of the list of chats work there too.
 
 **Three looks.** The list and the right part each keep their own, also after a
@@ -526,24 +526,24 @@ chat. Buttons keep the order the sub-sessions were made in, so
 a new message moves none of them. They have no eye: `H` and the right-click menu
 do the same.
 
-With **Only open windows** on, a sub-session that is quiet and has no window is
-not in WinCraft Chats. So that you do not lose it, the last line (or button) at the right
-says **3 more, not in WinCraft Chats**, and "1 quiet for 6 days" when one is
-quiet for 3 days or more. A click opens the line: each session has a dashed row
-with the button **Add**, which does what **Always keep** does (so does `K`).
+With **Only open windows** on, a main chat with no window is not in the list, and
+then its sub-sessions are not there either. One that has a window, works, asks
+you or has a new reply brings its main chat in, with all its sub-sessions. Mini
+mode shows only those in which something goes on.
 
-- They are in no count, not in the Inbox and on no card until you add them. One that
-  works, asks you or has a new reply comes in by itself.
-- **2 forgotten sub-sessions**, at the end of the list, has all that are quiet
-  for 3 days or more, also those whose main chat is not in the list. Each says
-  "From" and its main chat.
+- **2 forgotten sub-sessions**, at the end of the list, has the sub-sessions of
+  chats that are not in the list, when they are quiet for 3 days or more. Each
+  says "From" and its main chat. A click opens the line: each session has a
+  dashed row with the button **Add**, which does what **Always keep** does (so
+  does `K`), and brings its main chat in too. Until then they are in no count,
+  not in the Inbox and on no card.
 - The page **Sessions** at the right shows the whole family of the picked
   chat: those not in the app, those in it, the chats of the same project
   folder with no link to it (the last 30 days, at most 20), the archived ones
   and those hidden from the list. `↑` `↓` pick one, `A` adds it, `Enter` opens it
   and `H` hides it from the list or takes that back.
 
-`wincraft chats sub <chat> show|hide|auto` does the same from a terminal.
+`wincraft chats sub <chat> show|hide` does the same from a terminal.
 
 ## Search
 

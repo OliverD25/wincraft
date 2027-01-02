@@ -21,8 +21,8 @@ settings.*
 
 - **Chats**: every chat with a mark that says working, done and not seen yet,
   waiting for a background job, idle, stopped or failed. The newest message is
-  on top. You can put chats into groups of your own, and a sub-session shows
-  while it works, asks or has a new reply.
+  on top. You can put chats into groups of your own, and every
+  sub-session stands under its chat until you hide it.
 - **Who needs you**: after **Connect to Claude Code**, a chat that asks you
   something or needs your approval says so, and a card above the taskbar shows
   the question. You can answer it there.

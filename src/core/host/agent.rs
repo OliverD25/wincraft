@@ -17,7 +17,7 @@ pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as Ico
 pub(super) use crate::plugins::fleet::reads::Read as FleetRead;
 pub(super) use crate::plugins::fleet::subs_cli::Plan as SubPlan;
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
-pub(super) use deck_engine::list::subs::Choice as SubChoice;
+pub(super) use deck_engine::list::subs::{Choice as SubChoice, Marks as SubMarks};
 
 mod bookmarks;
 mod find;
@@ -231,12 +231,12 @@ pub(super) trait Target {
     fn sub_plan(&self, _who: &str, _wanted: &str) -> Result<SubPlan, (String, String)> {
         Err(no_list())
     }
-    /// Saves whether a sub-session has a line, and for Undo the "Always keep"
-    /// mark it had; false when the list could not be written.
-    fn set_sub(&mut self, _id: &str, _wanted: SubChoice, _kept: Option<&str>) -> bool {
+    /// Saves the marks that say whether a sub-session has a line; false when
+    /// the list could not be written.
+    fn set_sub(&mut self, _id: &str, _marks: SubMarks) -> bool {
         false
     }
-    fn sub_choice(&self, _id: &str) -> Option<SubChoice> {
+    fn sub_marks(&self, _id: &str) -> Option<SubMarks> {
         None
     }
 }
@@ -276,11 +276,10 @@ pub(super) enum Undo {
         id: String,
         from: Option<String>,
     },
-    /// The choice for a sub-session's line.
+    /// The marks a sub-session had.
     Sub {
         id: String,
-        from: SubChoice,
-        kept: Option<String>,
+        from: SubMarks,
     },
     Tab {
         id: String,
@@ -681,8 +680,8 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
                 log::warn!("agent undo of the icon of {id}: the list could not be written");
             }
         }
-        Undo::Sub { id, from, kept } => {
-            if !target.set_sub(id, *from, kept.as_deref()) {
+        Undo::Sub { id, from } => {
+            if !target.set_sub(id, *from) {
                 log::warn!("agent undo of the line of {id}: the list could not be written");
             }
         }

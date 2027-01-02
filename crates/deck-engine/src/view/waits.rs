@@ -1,6 +1,6 @@
 //! The chats that wait for the user: those that need approval, ask, or have
 //! a reply the user has not opened, in one flat list. They come from every
-//! part of the list (folded groups, sub-sessions with no line), but not
+//! part of the list (folded groups, hidden sub-sessions), but not
 //! from the hidden ones. Needs approval first, then Asks you, then Done; in
 //! each, the chat that waits longest first.
 
@@ -83,7 +83,7 @@ pub fn of_lines(all: &[Line]) -> Waits {
                     lines.push(flat(c));
                 }
             }
-            Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
+            Line::Chat(_) | Line::Space(_) | Line::HiddenSubs(_) | Line::Sub(_) => {}
         }
     }
     lines.sort_by_key(|line| order(&line.chat));

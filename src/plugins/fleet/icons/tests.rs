@@ -159,16 +159,19 @@ fn the_cli_finds_a_chat_or_group_by_id_or_name() {
             id: "local_a".into(),
             title: "Svitlo design".into(),
             is_sub: false,
+            under_a_row: false,
         },
         Known {
             id: "local_b".into(),
             title: "Twin".into(),
             is_sub: false,
+            under_a_row: false,
         },
         Known {
             id: "local_c".into(),
             title: "Twin".into(),
             is_sub: false,
+            under_a_row: false,
         },
     ];
     let plan = cli::plan(Kind::Chat, &saved, &known, "svitlo design", CODER).unwrap();

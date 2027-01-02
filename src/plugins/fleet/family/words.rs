@@ -2,7 +2,6 @@
 //! for the list's name; WinCraft has another one.
 
 use deck_engine::list::kin::{Came, Member};
-use deck_engine::list::outside::OutsideLine;
 use deck_engine::list::status::LAST;
 
 use crate::core::app::app;
@@ -23,27 +22,12 @@ pub const ARCHIVED: &str = "Archived";
 pub const HIDDEN: &str = "Hidden from the list";
 pub const KEYS: &str = "Keys: \u{2191} \u{2193} pick a session \u{b7} A adds it to Fleet \u{b7} Enter opens it \u{b7} H hides it from the list";
 pub const HIDE_TIP: &str =
-    "It gets no line in the list. Your choice stays until you pick Automatic. Only Fleet remembers it: nothing is closed, archived or deleted.";
-pub const AUTOMATIC_TIP: &str =
-    "It is in the list while it works, asks you or has a reply you did not see.";
-pub const ADD_TIP: &str = "Puts it into the list, as Always keep does.";
+    "It gets no line in the list until you show it again. Only Fleet remembers it: nothing is closed, archived or deleted.";
+pub const SHOW_TIP: &str = "Puts it into the list, with its chat when that is not there.";
+pub const ADD_TIP: &str = "Puts it into the list, with its chat, as Always keep does.";
 
 pub fn own(words: &str) -> String {
     app().list_words(words)
-}
-
-/// "3 more, not in Fleet".
-pub fn more(chats: usize) -> String {
-    own(&format!("{chats} more, not in Fleet"))
-}
-
-/// "1 quiet for 6 days", when one of them is forgotten.
-pub fn quiet(line: &OutsideLine) -> Option<String> {
-    match line.quiet {
-        0 => None,
-        1 => Some(format!("1 quiet for {} days", line.days)),
-        chats => Some(format!("{chats} quiet for up to {} days", line.days)),
-    }
 }
 
 pub fn forgotten(chats: usize) -> String {

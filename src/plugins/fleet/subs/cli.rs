@@ -1,9 +1,9 @@
-//! `wincraft chats sub <chat> show|hide|auto`: an agent's way to the eye and
+//! `wincraft chats sub <chat> show|hide`: an agent's way to the eye and
 //! the menu of a sub-session. It goes through the agent door like
 //! `chats icon` (`icons::cli`): the running app changes the list its window
 //! shows, writes the audit line and shows a notice with Undo.
 
-use deck_engine::list::subs::{choice, choose, Choice};
+use deck_engine::list::subs::{Choice, Marks};
 
 use crate::core::app::app;
 
@@ -18,18 +18,28 @@ const EXAMPLE: &str = "for example: wincraft chats sub local_abc hide";
 pub struct Plan {
     pub id: String,
     pub name: String,
-    pub from: Choice,
-    pub to: Choice,
-    /// The name it is marked "Always keep" with, for Undo: Automatic takes
-    /// the mark away.
-    pub kept: Option<String>,
+    /// What is saved about it, before and after.
+    pub from: Marks,
+    pub to: Marks,
+    /// Its main chat has a row, so it had a line unless it was hidden.
+    pub under_a_row: bool,
+}
+
+impl Plan {
+    /// How it stood in the list, in a word.
+    pub fn was(&self) -> &'static str {
+        match self.from.choice() {
+            Choice::Show if !self.under_a_row => "not listed",
+            choice => choice.word(),
+        }
+    }
 }
 
 /// The words after `wincraft chats sub`: the chat (a name may have spaces),
 /// then what is wanted.
 pub fn words(rest: &[String]) -> Result<(String, String), Usage> {
     let Some((wanted, who)) = rest.split_last().filter(|(_, who)| !who.is_empty()) else {
-        let what = "the chat, or show, hide or auto, is missing";
+        let what = "the chat, or show or hide, is missing";
         return Err((what.to_string(), EXAMPLE.to_string()));
     };
     Ok((who.join(" "), wanted_of(wanted)?.word().to_string()))
@@ -39,7 +49,7 @@ fn wanted_of(word: &str) -> Result<Choice, Usage> {
     let wanted = Choice::of_word(&word.trim().to_lowercase());
     wanted.ok_or_else(|| {
         (
-            format!("\"{word}\" is not show, hide or auto"),
+            format!("\"{word}\" is not show or hide"),
             EXAMPLE.to_string(),
         )
     })
@@ -55,12 +65,13 @@ pub fn plan(saved: &Saved, known: &[Known], who: &str, wanted: &str) -> Result<P
             "only a chat that another chat started, or a fork, has a line of this kind".to_string(),
         ));
     }
+    let from = Marks::of(saved, &chat.id);
     Ok(Plan {
-        from: choice(saved, &chat.id),
-        kept: saved.kept.get(&chat.id).cloned(),
+        to: from.chosen(to, chat.under_a_row),
+        from,
+        under_a_row: chat.under_a_row,
         id: chat.id,
         name: chat.title,
-        to,
     })
 }
 
@@ -75,19 +86,12 @@ pub fn door_plan(who: &str, wanted: &str) -> Result<Plan, Usage> {
 }
 
 /// The door's change; false when the list could not be written. Undo gives
-/// `kept`, the mark that was there.
-pub fn door_set(id: &str, wanted: Choice, kept: Option<&str>) -> bool {
-    with_saved(true, |saved, _| put(saved, id, wanted, kept)).is_some()
-}
-
-pub fn put(saved: &mut Saved, id: &str, wanted: Choice, kept: Option<&str>) {
-    if let Some(name) = kept {
-        saved.kept.insert(id.to_string(), name.to_string());
-    }
-    choose(saved, id, wanted);
+/// the marks that were there.
+pub fn door_set(id: &str, marks: Marks) -> bool {
+    with_saved(true, |saved, _| marks.save(saved, id)).is_some()
 }
 
 /// The door's read-back, to verify a change.
-pub fn door_read(id: &str) -> Option<Choice> {
-    with_saved(false, |saved, _| choice(saved, id))
+pub fn door_read(id: &str) -> Option<Marks> {
+    with_saved(false, |saved, _| Marks::of(saved, id))
 }

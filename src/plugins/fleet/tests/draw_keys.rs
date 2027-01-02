@@ -26,7 +26,7 @@ fn selected(deck: &Deck) -> String {
         Some(Pick::Group(id)) => format!("group {id}"),
         Some(Pick::Add) => "add".into(),
         Some(Pick::Space(id)) => format!("space {id}"),
-        Some(Pick::Outside(id)) => format!("outside {id}"),
+        Some(Pick::HiddenSubs(id)) => format!("hidden of {id}"),
         Some(Pick::Forgotten) => "forgotten".into(),
         Some(Pick::Sub { id, .. }) => format!("sub {id}"),
         None => "none".into(),

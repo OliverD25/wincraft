@@ -138,6 +138,7 @@ pub const TABLE: &[Entry] = table! {
         ["\u{2192}"] "On a chat: to its sub-sessions at the right";
         ["\u{2190}"] "On a sub-session: to its chat, or the button before it";
         ["H"] "Hide the sub-session from the list, or show it again";
+        ["Enter", "Space"] "On \"hidden by you\": show them all again";
         ["Space"] "Fold or unfold the group";
         ["T"] "Open the chat in a tab that stays";
         ["N"] "Write a note on the chat";

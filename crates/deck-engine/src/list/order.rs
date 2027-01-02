@@ -90,7 +90,7 @@ fn message_at(chat: &Chat, saved: &Saved) -> u64 {
 /// those the user hid, whole or from the list.
 pub fn times(chats: &[Chat], saved: &Saved) -> Times {
     let hidden = hidden_chats(chats, &saved.hidden);
-    let tree = Tree::new(chats, |_| true);
+    let tree = Tree::whole(chats);
     let mut times = Times::new();
     for family in families(&tree) {
         for at in family.members.iter().filter(|at| Some(**at) != family.top) {

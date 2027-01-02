@@ -4,7 +4,7 @@
 
 use egui::{pos2, vec2, Painter, Rect, Vec2};
 
-use super::super::favorites::draw::shifted;
+use super::super::favorites::draw::{room, shifted};
 use super::super::model::Line;
 use super::super::note;
 use super::super::rows::{self, Look};
@@ -67,7 +67,12 @@ pub(super) fn places(
 }
 
 fn is_button(line: &Line, look: &Look) -> bool {
-    matches!(line, Line::Chat(row) if view::of(row, look.settings) == Some(view::View::Buttons))
+    let view = match line {
+        Line::Chat(row) => view::of(row, look.settings),
+        Line::HiddenSubs(_) => Some(look.settings.subs_list),
+        _ => None,
+    };
+    view == Some(view::View::Buttons)
 }
 
 /// Places one block of buttons; returns where it ends.
@@ -82,17 +87,18 @@ fn block(
     let row = Rect::from_min_size(pos2(0.0, top), vec2(width, buttons::HIGH));
     let left = match &lines[0] {
         Line::Chat(first) => shifted(row, first).left(),
+        Line::HiddenSubs(line) => row.left() + room(line.badge.is_some()),
         _ => row.left(),
     };
     // The marks stand where those of the thin lines do.
     let left = left + rows::mark_left(1) - buttons::PAD;
-    let room = (width - rows::PAD_RIGHT - left).max(buttons::HIGH);
+    let wide = (width - rows::PAD_RIGHT - left).max(buttons::HIGH);
     let widths = lines.iter().map(|line| buttons::width(painter, line));
     let widths: Vec<f32> = widths.collect();
     let noted = lines
         .iter()
         .position(|line| matches!(line, Line::Chat(row) if noting == Some(row.chat.id.key())));
-    let flow = buttons::flow(&widths, (room, room), noted);
+    let flow = buttons::flow(&widths, (wide, wide), noted);
     let end = top + OVER + flow.high + UNDER;
     let flow = flow.moved(Vec2::new(left, top + OVER));
     let count = flow.places.len();

@@ -2,7 +2,7 @@
 //! "Add a chat…" line.
 
 use super::*;
-use crate::list::listed::{counts, listed};
+use crate::list::listed::{counts, in_list, listed};
 
 fn quiet(id: &str, minutes_ago: u64) -> Chat {
     Chat {
@@ -56,7 +56,7 @@ fn words(lines: &[Line]) -> Vec<String> {
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
             Line::Space(s) => format!("P {}", s.name()),
-            Line::Outside(o) => format!("> {}", o.chats),
+            Line::HiddenSubs(h) => format!("> {}", h.chats),
             Line::Forgotten(f) => format!("? {}", f.chats),
             Line::Sub(s) => format!("- {}", s.line.chat.id),
         })
@@ -89,7 +89,7 @@ fn the_counts_follow_the_same_rule() {
     chats[4].mark = Mark::Working;
     let none = Saved::default();
     assert_eq!(
-        counts(&chats, true, &keeps(&["kept"])),
+        counts(&chats, &in_list(&chats, &view_of(true, keeps(&["kept"])))),
         vec![
             (Mark::NeedsApproval, 1),
             (Mark::AsksYou, 1),
@@ -97,11 +97,11 @@ fn the_counts_follow_the_same_rule() {
         ]
     );
     assert_eq!(
-        counts(&chats, true, &none),
+        counts(&chats, &in_list(&chats, &view_of(true, none.clone()))),
         vec![(Mark::NeedsApproval, 1), (Mark::AsksYou, 1)]
     );
     assert_eq!(
-        counts(&chats, false, &none),
+        counts(&chats, &in_list(&chats, &view_of(false, none))),
         vec![
             (Mark::NeedsApproval, 1),
             (Mark::AsksYou, 1),

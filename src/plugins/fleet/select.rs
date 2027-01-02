@@ -61,7 +61,8 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
             (Line::Chat(c), Pick::Chat(id)) => &c.chat.id == id,
             (Line::Group(g), Pick::Group(id)) => &g.key == id,
             (Line::Space(space), Pick::Space(_)) => pick_of(space) == *pick,
-            (line, Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. }) => {
+            (Line::HiddenSubs(line), Pick::HiddenSubs(main)) => line.main == *main,
+            (line, Pick::Forgotten | Pick::Sub { .. }) => {
                 super::family::pick_of(line).as_ref() == Some(pick)
             }
             _ => false,

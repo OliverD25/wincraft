@@ -10,6 +10,7 @@ use super::chat::{stand_in, Archived, Away, Chat};
 use super::listed::{in_list, not_hidden};
 use super::model::{View, DAY_MS};
 use super::outside::{climb, is_sub, newest, Attic};
+use super::subs::is_hidden;
 use crate::chats::{Activity, ChatRecord, Doing};
 
 /// Of the same project folder: chats of the last 30 days, and no more than
@@ -138,7 +139,7 @@ pub fn kin(id: &str, given: &Given) -> Kin {
     let listed = in_list(chats, view);
     let marked: &BTreeSet<String> = &view.saved.not_needed;
     let member = |chat: Chat| {
-        let in_list = listed.contains(chat.id.key());
+        let in_list = listed.contains(chat.id.key()) && !is_hidden(&view.saved, &chat);
         Member {
             came: match is_sub(&chat) {
                 false => Came::Opened,

@@ -15,6 +15,8 @@ use crate::core::agents::engine;
 use crate::core::app::app;
 use crate::core::claude_sessions::now_ms;
 
+use super::super::family;
+use super::super::listed::under_a_row;
 use super::super::projects;
 use super::super::store::{self, Group, Saved};
 use super::super::window::{commit, DeckUi};
@@ -87,6 +89,9 @@ pub struct Known {
     pub title: String,
     /// Another chat started it, or it is a fork.
     pub is_sub: bool,
+    /// A sub-session whose main chat has a row in the list. While Fleet has
+    /// not read the chats nobody can tell, and then it is taken as one.
+    pub under_a_row: bool,
 }
 
 /// What a change does.
@@ -136,6 +141,7 @@ pub fn plan(
                     id: who.to_string(),
                     title: who.to_string(),
                     is_sub: false,
+                    under_a_row: false,
                 },
                 None => one(
                     known
@@ -229,6 +235,7 @@ pub(in crate::plugins::fleet) fn known_from_sessions() -> Vec<Known> {
         .map(|known| Known {
             id: known.record.id.to_string(),
             is_sub: known.record.parent.is_some(),
+            under_a_row: known.record.parent.is_some(),
             title: known.record.title,
         })
         .collect()
@@ -243,6 +250,7 @@ pub(in crate::plugins::fleet) fn with_saved<R>(
     if let Some(state) = live() {
         let mut state = state.lock().ok()?;
         if state.written.is_some() {
+            let under = under_a_row(&state.chats, &family::view(&state, state.cache.only_open()));
             let known: Vec<Known> = state
                 .chats
                 .iter()
@@ -250,6 +258,7 @@ pub(in crate::plugins::fleet) fn with_saved<R>(
                     id: chat.id.to_string(),
                     title: chat.title.clone(),
                     is_sub: chat.parent.is_some(),
+                    under_a_row: under.contains(chat.id.key()),
                 })
                 .collect();
             let done = work(&mut state.saved, &known);

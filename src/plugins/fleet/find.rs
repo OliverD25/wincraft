@@ -115,7 +115,6 @@ pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<
     state.agents.only(settings.mini)?;
     let view = View {
         subs_open: false,
-        held: Arc::clone(&state.subs.held),
         ..view(state, settings)
     };
     let all = model::lines(&state.chats, &state.archived, &view, now);
@@ -134,7 +133,6 @@ fn view(state: &DeckUi, settings: &Settings) -> View {
         saved: unfolded(&state.saved),
         times: (state.cache.sorted > 0).then(|| Arc::clone(&state.cache.times)),
         favorites: state.favorites.list.clone(),
-        held: Default::default(),
         named: state.named().map(str::to_string),
     }
 }

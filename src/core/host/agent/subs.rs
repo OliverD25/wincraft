@@ -1,4 +1,4 @@
-//! The door's `wincraft chats sub <chat> show|hide|auto`: whether a
+//! The door's `wincraft chats sub <chat> show|hide`: whether a
 //! sub-session has a line in Fleet's list. Fleet works out and makes the
 //! change (`fleet::subs::cli`); here are the reply, the audit record, the
 //! check that it reads back, and the notice's Undo.
@@ -22,22 +22,20 @@ pub(super) fn sub(target: &mut dyn Target, request: &Request) -> Outcome {
     if plan.from == plan.to {
         return Outcome::reply(agent_door::changed(action, request.dry_run, &[], None));
     }
-    let (from, to) = (json!(plan.from.word()), json!(plan.to.word()));
+    let (from, to) = (json!(plan.was()), json!(plan.to.choice().word()));
     let changes = vec![Change::new("chat", &plan.id, "in_the_list", from, to)];
     if request.dry_run {
         return Outcome::reply(agent_door::changed(action, true, &changes, None));
     }
-    let written = target.set_sub(&plan.id, plan.to, None);
-    let passed = written && target.sub_choice(&plan.id) == Some(plan.to);
-    let what = match plan.to {
+    let written = target.set_sub(&plan.id, plan.to);
+    let passed = written && target.sub_marks(&plan.id) == Some(plan.to);
+    let what = match plan.to.choice() {
         SubChoice::Show => format!("put {} into the list", plan.name),
         SubChoice::Hide => format!("hid {} from the list", plan.name),
-        SubChoice::Auto => format!("set {} to Automatic in the list", plan.name),
     };
     let undo = Undo::Sub {
         id: plan.id,
         from: plan.from,
-        kept: plan.kept,
     };
     let verify = Verify { passed, checks: 1 };
     finish(action, changes, verify, what, Some(undo)).of(format!("Line of {}", plan.name))

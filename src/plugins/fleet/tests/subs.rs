@@ -6,7 +6,7 @@
 
 use egui::{pos2, vec2, Event, Key, Modifiers, Rect};
 
-use deck_engine::list::subs::{choice, Choice};
+use deck_engine::list::subs::{choice, Choice, Marks};
 
 use super::deck::Deck;
 use super::family::garden;
@@ -87,6 +87,11 @@ fn thin(deck: &Deck) -> Vec<String> {
     subs
 }
 
+/// All of the shop's and the one of the law chat, as `thin` gives them.
+const ALL: [&str; 7] = [
+    "codes", "design", "draft", "feed", "price", "search", "trial",
+];
+
 pub(super) fn picked(deck: &Deck) -> &str {
     match &deck.state.selected {
         Some(Pick::Chat(id)) => id,
@@ -133,9 +138,9 @@ pub(super) fn mark(deck: &mut Deck, id: &str, mark: Mark) {
 }
 
 #[test]
-fn the_ones_that_work_ask_or_have_a_reply_have_a_thin_line() {
+fn every_one_has_a_thin_line() {
     let mut deck = deck();
-    assert_eq!(thin(&deck), ["draft", "feed", "search"]);
+    assert_eq!(thin(&deck), ALL);
     let lines = deck.lines();
     let feed = lines
         .iter()
@@ -180,34 +185,55 @@ fn no_text_lies_on_another_at_any_width() {
     }
 }
 
+/// Mini mode is a column of what goes on: it has the same ones as before.
 #[test]
-fn a_line_stays_a_moment_and_while_it_is_picked_or_rows_rest() {
+fn mini_mode_shows_only_those_in_which_something_goes_on() {
     let mut deck = deck();
+    deck.state.saved.not_needed = ["draft".to_string()].into();
+    deck.settings.mini = true;
+    deck.settle();
+    assert_eq!(thin(&deck), ["feed", "search"]);
+    let has_line = |deck: &Deck| {
+        let lines = deck.lines();
+        lines.iter().any(|line| matches!(line, Line::HiddenSubs(_)))
+    };
+    assert!(!has_line(&deck));
     mark(&mut deck, "feed", Mark::Idle(Age::Fresh));
     deck.now += 3_000;
     deck.settle();
-    assert_eq!(thin(&deck), ["draft", "feed", "search"], "for a moment");
+    assert_eq!(thin(&deck), ["feed", "search"], "for a moment");
     deck.state.selected = Some(Pick::Chat("feed".into()));
     deck.settle();
     deck.now += 60_000;
     deck.settle();
-    assert_eq!(thin(&deck).len(), 3, "it is picked");
-    // A menu is open when the pick goes on.
-    let at = deck.settle().at("News desk");
-    deck.right_click(at);
-    deck.now += 60_000;
-    deck.settle();
-    assert_eq!(picked(&deck), "desk");
-    assert_eq!(thin(&deck).len(), 3, "a menu is open");
-    deck.key(Key::Escape);
-    deck.now += 6_000;
-    deck.settle();
-    assert_eq!(thin(&deck), ["draft", "search"]);
-    // A reply that was seen: the same.
-    mark(&mut deck, "draft", Mark::Idle(Age::Fresh));
+    assert_eq!(thin(&deck).len(), 2, "it is picked");
+    deck.state.selected = Some(Pick::Chat("desk".into()));
     deck.now += 6_000;
     deck.settle();
     assert_eq!(thin(&deck), ["search"]);
+    deck.settings.mini = false;
+    deck.settle();
+    assert_eq!(thin(&deck).len(), 6, "the full list has them all");
+    assert!(has_line(&deck));
+}
+
+/// What goes on in one changes its words and its mark, never whether it is
+/// there.
+#[test]
+fn no_line_goes_when_the_work_ends_or_the_reply_is_seen() {
+    for only_open in [true, false] {
+        let settings = Settings {
+            only_open,
+            ..as_rows()
+        };
+        let mut deck = deck_of([1000.0, 1390.0], settings);
+        for id in ["feed", "draft", "search"] {
+            mark(&mut deck, id, Mark::Idle(Age::Cold));
+            deck.now += 60_000;
+            deck.settle();
+            assert_eq!(thin(&deck), ALL, "{id}, only open: {only_open}");
+        }
+    }
 }
 
 #[test]
@@ -284,16 +310,19 @@ fn it_stands_over_every_page_and_takes_a_third_at_most() {
 }
 
 #[test]
-fn the_eye_shows_and_hides_and_the_menu_gives_the_choice_back() {
+fn the_eye_hides_and_shows_and_the_menu_has_what_changes_something() {
     let mut deck = deck();
     let painted = deck.settle();
     let of = |deck: &Deck, id: &str| choice(&deck.state.saved, id);
     deck.click(eye_of(&deck, &painted, "Price check"));
-    assert_eq!(of(&deck, "price"), Choice::Show);
+    assert_eq!(of(&deck, "price"), Choice::Hide);
     assert_eq!(picked(&deck), "shop", "the eye picks nothing");
-    assert!(thin(&deck).contains(&"price".to_string()));
+    deck.settle();
+    assert!(!thin(&deck).contains(&"price".to_string()));
+    deck.click(eye_of(&deck, &painted, "Price check"));
+    assert_eq!(of(&deck, "price"), Choice::Show);
+    assert!(deck.state.saved.shown_subs.is_empty(), "no mark is left");
     deck.click(eye_of(&deck, &painted, "Fix the feed"));
-    assert_eq!(of(&deck, "feed"), Choice::Hide);
     deck.settle();
     assert!(
         !thin(&deck).contains(&"feed".to_string()),
@@ -302,22 +331,18 @@ fn the_eye_shows_and_hides_and_the_menu_gives_the_choice_back() {
 
     let row = row_at(&deck, &painted, "Fix the feed").center();
     let shown = deck.right_click(row);
-    for words in [
-        "Show in the list",
-        "\u{2713} Hide from the list",
-        "Automatic",
-    ] {
-        assert!(shown.has(words), "{words}: {:?}", shown.texts);
+    assert!(shown.has("Show in the list"), "{:?}", shown.texts);
+    for words in ["Hide from the list", "Automatic", "\u{2713}", menu::HIDE] {
+        assert!(!shown.has(words), "{words}: {:?}", shown.texts);
     }
-    assert!(!shown.has(menu::HIDE), "{:?}", shown.texts);
-    deck.click(shown.at("Automatic"));
-    assert_eq!(of(&deck, "feed"), Choice::Auto);
+    deck.click(shown.at("Show in the list"));
+    assert_eq!(of(&deck, "feed"), Choice::Show);
     deck.settle();
-    assert!(thin(&deck).contains(&"feed".to_string()), "the rule again");
+    assert_eq!(thin(&deck), ALL);
     // The same menu on its thin line.
     let at = on(&deck.settle(), "Fix the feed", false).expect("a line");
     let shown = deck.right_click(at.center());
-    assert!(shown.has("\u{2713} Automatic"), "{:?}", shown.texts);
+    assert!(!shown.has("Show in the list"), "{:?}", shown.texts);
     deck.click(shown.at("Hide from the list"));
     assert_eq!(of(&deck, "feed"), Choice::Hide);
 }
@@ -384,38 +409,67 @@ fn right_brings_a_hidden_right_part() {
 }
 
 #[test]
-fn h_hides_a_line_and_shows_it_again_from_the_same_place() {
+fn h_hides_the_picked_line_and_the_pick_goes_to_the_one_beside_it() {
     let mut deck = deck();
+    let order: Vec<String> = deck
+        .lines()
+        .iter()
+        .filter_map(|line| match line {
+            Line::Chat(row) if row.depth > 0 => Some(row.chat.id.to_string()),
+            _ => None,
+        })
+        .filter(|id| id != "codes")
+        .collect();
+    deck.state.selected = Some(Pick::Chat(order[0].clone()));
+    deck.settle();
+    // From the top down, then the one before, then the main chat.
+    for next in &order[1..] {
+        deck.key(Key::H);
+        assert!(!deck.state.find.open, "h opens no search on a sub-session");
+        assert_eq!(picked(&deck), next);
+        deck.settle();
+        assert!(thin(&deck).contains(next), "its line is there");
+    }
+    deck.key(Key::H);
+    assert_eq!(picked(&deck), "shop");
+    deck.settle();
+    assert_eq!(thin(&deck), ["codes"]);
+    deck.state.saved.not_needed.clear();
+    deck.state.selected = Some(Pick::Chat(order[5].clone()));
+    deck.settle();
+    deck.key(Key::H);
+    assert_eq!(picked(&deck), order[4], "the last one: the one before it");
+}
+
+#[test]
+fn h_at_the_right_hides_and_shows_the_same_one() {
+    let mut deck = deck();
+    deck.key(Key::ArrowRight);
+    let id = picked(&deck).to_string();
+    for wanted in [Choice::Hide, Choice::Show] {
+        deck.key(Key::H);
+        assert_eq!(choice(&deck.state.saved, &id), wanted);
+        assert!(subs::has_keys(&deck.state), "the keyboard stays there");
+        assert_eq!(picked(&deck), id);
+    }
+    assert!(deck.state.saved.shown_subs.is_empty());
+}
+
+/// Its chat is marked for a picked one with no line, and the arrows go on
+/// from there.
+#[test]
+fn a_picked_one_with_no_line_has_its_chat_marked() {
+    let mut deck = deck();
+    deck.state.saved.not_needed = ["search".to_string()].into();
     deck.state.selected = Some(Pick::Chat("search".into()));
     deck.settle();
-    deck.key(Key::H);
-    assert_eq!(choice(&deck.state.saved, "search"), Choice::Hide);
-    let painted = deck.settle();
-    assert!(!deck.state.find.open, "h opens no search on a sub-session");
-    assert!(on(&painted, "Try a new", false).is_none());
-    assert_eq!(picked(&deck), "search", "its page still shows");
-    deck.key(Key::H);
-    assert_eq!(choice(&deck.state.saved, "search"), Choice::Show);
-    deck.key(Key::H);
-    deck.settle();
-    // Its chat is marked for it, and the arrows go on from there.
     deck.key(Key::ArrowUp);
     let lines = deck.lines();
     let picks = crate::plugins::fleet::keys::picks(&lines);
-    let main = picks
-        .iter()
-        .position(|pick| *pick == Pick::Chat("shop".into()));
+    let shop = Pick::Chat("shop".into());
+    let main = picks.iter().position(|pick| *pick == shop);
     let above = &picks[main.expect("the main chat") - 1];
     assert_eq!(deck.state.selected.as_ref(), Some(above));
-    // And at the right.
-    deck.state.selected = Some(Pick::Chat("shop".into()));
-    deck.settle();
-    deck.key(Key::ArrowRight);
-    let id = picked(&deck).to_string();
-    let before = choice(&deck.state.saved, &id);
-    deck.key(Key::H);
-    assert_ne!(choice(&deck.state.saved, &id), before);
-    assert!(subs::has_keys(&deck.state), "the keyboard stays there");
 }
 
 #[test]
@@ -501,31 +555,6 @@ fn one_that_asks_is_counted_and_reached_though_it_is_hidden() {
     assert!(on(&painted, "\u{203a} Try a new search", true).is_some());
 }
 
-#[test]
-fn those_not_in_fleet_come_last_under_a_line_that_opens() {
-    let settings = Settings {
-        only_open: true,
-        ..as_rows()
-    };
-    let mut deck = deck_of([1000.0, 1390.0], settings);
-    let painted = deck.settle();
-    let more = "2 more, not in WinCraft Chats";
-    let line = row_at(&deck, &painted, more);
-    let hidden = |painted: &Painted| !painted.has("Trial page");
-    assert!(hidden(&painted));
-    deck.click(line.center());
-    let painted = deck.settle();
-    assert!(row_at(&deck, &painted, "Trial page").top() > row_at(&deck, &painted, more).top());
-    deck.key(Key::ArrowLeft);
-    assert_eq!(picked(&deck), "shop", "from that line too");
-    deck.key(Key::ArrowRight);
-    deck.key(Key::End);
-    deck.key(Key::H);
-    let painted = deck.settle();
-    row_at(&deck, &painted, "1 more, not in WinCraft Chats");
-    assert_eq!(thin(&deck).len(), 4);
-}
-
 /// With 200 chats a frame asks for the family only again when the list was
 /// built again, and Fleet reads no file for it.
 #[test]
@@ -541,7 +570,7 @@ fn the_family_is_made_once_for_the_list_it_was_made_from() {
     deck.state.selected = Some(Pick::Chat("m0".into()));
     deck.settle();
     let first = subs::drawn(&deck.state).expect("a family");
-    assert_eq!(first.count, 40);
+    assert_eq!(first.rows.len(), 40);
     deck.state.built = Some(std::time::Instant::now());
     deck.settle();
     let first = subs::drawn(&deck.state).expect("a family");
@@ -556,6 +585,7 @@ fn the_command_names_a_sub_session_and_what_is_wanted() {
         id: id.into(),
         title: title.into(),
         is_sub,
+        under_a_row: is_sub,
     };
     // A chat of another agent is named the same way.
     let all = [
@@ -570,11 +600,20 @@ fn the_command_names_a_sub_session_and_what_is_wanted() {
     assert!(words("Shop lab").is_err() && words("hide").is_err());
     let mut saved = Saved::default();
     let plan = cli::plan(&saved, &all, "shop LAB", "hide").expect("a plan");
-    assert_eq!((plan.id.as_str(), plan.from), ("codex/b", Choice::Auto));
-    assert_eq!(plan.to, Choice::Hide);
+    assert_eq!((plan.id.as_str(), plan.was()), ("codex/b", "show"));
+    assert_eq!(plan.to.choice(), Choice::Hide);
     saved.not_needed.insert("codex/b".into());
-    let plan = cli::plan(&saved, &all, "codex/b", "auto").expect("a plan");
-    assert_eq!((plan.from, plan.to), (Choice::Hide, Choice::Auto));
+    // "auto" is the word of old scripts.
+    for word in ["show", "auto"] {
+        let plan = cli::plan(&saved, &all, "codex/b", word).expect("a plan");
+        assert_eq!((plan.was(), plan.to), ("hide", Marks::default()));
+    }
+    // With its chat not in the list, "show" puts both there.
+    let mut apart = all.clone();
+    apart[1].under_a_row = false;
+    let plan = cli::plan(&Saved::default(), &apart, "codex/b", "show").expect("a plan");
+    assert_eq!(plan.was(), "not listed");
+    assert!(plan.to.shown && plan.from != plan.to);
     let wrong = cli::plan(&saved, &all, "Shop", "hide").expect_err("a main chat");
     assert!(wrong.0.contains("not a sub-session"), "{wrong:?}");
 }
@@ -590,6 +629,8 @@ fn a_kept_one_has_its_mark_after_h_twice_and_after_undo() {
     deck.key(Key::H);
     assert_eq!(choice(&deck.state.saved, "price"), Choice::Hide);
     made_again(&mut deck);
+    deck.state.selected = Some(Pick::Chat("price".into()));
+    deck.settle();
     deck.key(Key::H);
     assert_eq!(choice(&deck.state.saved, "price"), Choice::Show);
     assert_eq!(deck.state.saved.kept.get("price"), Some(&name));
@@ -598,15 +639,15 @@ fn a_kept_one_has_its_mark_after_h_twice_and_after_undo() {
         id: "price".into(),
         title: name.clone(),
         is_sub: true,
+        under_a_row: true,
     }];
     let saved = &mut deck.state.saved;
+    let before = saved.clone();
     for wanted in ["hide", "auto"] {
         let plan = cli::plan(saved, &known, "price", wanted).expect("a plan");
-        cli::put(saved, &plan.id, plan.to, None);
-        cli::put(saved, &plan.id, plan.from, plan.kept.as_deref());
-        assert_eq!(choice(saved, "price"), Choice::Show, "{wanted}");
-        assert_eq!(saved.kept.get("price"), Some(&name), "{wanted}");
-        assert!(!saved.shown_subs.contains("price"), "{wanted}");
+        plan.to.save(saved, &plan.id);
+        plan.from.save(saved, &plan.id);
+        assert_eq!(*saved, before, "{wanted}");
     }
 }
 
@@ -650,7 +691,6 @@ fn a_question_and_a_step_show_at_all_three_places_and_a_thin_line_never_says_las
         assert_eq!((there(false), there(true)), (1, 2), "{id}: {texts:?}");
     }
     for kind in [Mark::Idle(Age::Fresh), Mark::Background] {
-        deck_engine::list::subs::choose(&mut deck.state.saved, "price", Choice::Show);
         mark(&mut deck, "price", kind);
         let painted = deck.settle();
         assert!(on(&painted, "It asked which shop", false).is_some());

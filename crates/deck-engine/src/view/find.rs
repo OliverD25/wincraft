@@ -10,7 +10,7 @@ use crate::list::icons;
 use crate::list::model::{self, ChatLine, GroupLine, Line, View};
 use crate::list::order::ALL_ID;
 use crate::list::store::Saved;
-use crate::list::subs::Looks;
+use crate::list::subs::{hidden_line, Looks};
 
 /// The text as it is matched: trimmed and in lower case.
 pub fn needle(text: &str) -> String {
@@ -94,7 +94,7 @@ pub fn parts(lines: &[Line]) -> Vec<(Head<'_>, Vec<&ChatLine>)> {
                 parts.push((Head::Group(group), Vec::new()));
             }
             Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => hidden = true,
-            Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
+            Line::Space(_) | Line::HiddenSubs(_) | Line::Sub(_) => {}
             Line::Chat(_) if hidden => {}
             Line::Chat(chat) if chat.hidden => {}
             Line::Chat(chat) => {
@@ -183,7 +183,15 @@ pub fn filter_where(
             Head::Loose => true,
         };
         if open {
-            lines.extend(found.into_iter().map(|row| Line::Chat(Box::new(row))));
+            let mut last = None;
+            for row in found {
+                if row.depth == 0 {
+                    lines.extend(last.take());
+                    last = hidden_line(&row);
+                }
+                lines.push(Line::Chat(Box::new(row)));
+            }
+            lines.extend(last);
         }
     }
     Filtered {

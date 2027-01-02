@@ -40,11 +40,9 @@ fn gone(id: &str, parent: &str, started: bool) -> (String, ChatRecord) {
 
 /// The shop, its sub-sessions, and two chats of the folder with no link.
 fn shop() -> Vec<Chat> {
-    let mut design = sub("design", "shop", 1);
-    design.window = Some(8.into());
     vec![
         open("shop"),
-        design,
+        sub("design", "shop", 1),
         sub("feed", "shop", 0),
         sub("price", "feed", 6),
         Chat {
@@ -92,22 +90,54 @@ fn names(part: &[Member]) -> Vec<&str> {
     part.iter().map(|one| one.chat.id.key()).collect()
 }
 
+/// The same with no window for the shop: it is not in the list.
+fn closed() -> Vec<Chat> {
+    let mut chats = shop();
+    chats[0].window = None;
+    chats
+}
+
+#[test]
+fn every_one_of_a_listed_chat_is_in_the_list() {
+    let kin = of("shop", &shop(), &view(Saved::default()), None);
+    assert!(kin.outside.is_empty() && kin.missing() == 0);
+    assert_eq!(names(&kin.inside), ["feed", "design", "price"]);
+}
+
+/// Also one with a window, which is in the list for its own reason.
+#[test]
+fn a_hidden_one_is_among_the_hidden_ones_only() {
+    let mut chats = shop();
+    chats[1].window = Some(8.into());
+    let saved = Saved {
+        not_needed: BTreeSet::from(["design".to_string()]),
+        ..Saved::default()
+    };
+    let kin = of("shop", &chats, &view(saved), None);
+    assert_eq!(names(&kin.inside), ["feed", "price"]);
+    assert_eq!(names(&kin.unneeded), ["design"]);
+}
+
 #[test]
 fn the_parts_of_a_family() {
-    let kin = of("shop", &shop(), &view(Saved::default()), None);
+    let kin = of("shop", &closed(), &view(Saved::default()), None);
     assert_eq!(kin.main, None);
-    assert_eq!(names(&kin.outside), ["feed", "price"]);
-    assert_eq!(names(&kin.inside), ["design"]);
+    assert_eq!(names(&kin.outside), ["feed", "design", "price"]);
+    assert!(kin.inside.is_empty());
     assert_eq!(names(&kin.folder), ["texts"]);
     assert_eq!(kin.older, 1, "quiet for more than 30 days");
     assert_eq!(names(&kin.archived), ["old1", "old2"]);
-    assert_eq!(kin.missing(), 2);
+    assert_eq!(kin.missing(), 3);
     let came = |part: &[Member]| -> Vec<(Came, bool)> {
         part.iter().map(|one| (one.came, one.direct)).collect()
     };
     assert_eq!(
         came(&kin.outside),
-        [(Came::Started, true), (Came::Forked, false)]
+        [
+            (Came::Started, true),
+            (Came::Forked, true),
+            (Came::Forked, false)
+        ]
     );
     assert_eq!(
         came(&kin.archived),
@@ -134,14 +164,14 @@ fn a_mark_moves_it_away_unless_it_was_made_now() {
         not_needed: BTreeSet::from(["feed".to_string(), "texts".to_string()]),
         ..Saved::default()
     };
-    let kin = of("shop", &shop(), &view(saved.clone()), None);
-    assert_eq!(names(&kin.outside), ["price"]);
+    let kin = of("shop", &closed(), &view(saved.clone()), None);
+    assert_eq!(names(&kin.outside), ["design", "price"]);
     assert_eq!(names(&kin.folder), [] as [&str; 0]);
     assert_eq!(names(&kin.unneeded), ["feed", "texts"]);
-    let kin = of("shop", &shop(), &view(saved), Some("feed"));
-    assert_eq!(names(&kin.outside), ["feed", "price"]);
+    let kin = of("shop", &closed(), &view(saved), Some("feed"));
+    assert_eq!(names(&kin.outside), ["feed", "design", "price"]);
     assert!(kin.outside[0].unneeded);
-    assert_eq!(kin.missing(), 1);
+    assert_eq!(kin.missing(), 2);
     assert_eq!(names(&kin.unneeded), ["texts"]);
 }
 

@@ -82,7 +82,7 @@ pub fn items(lines: &[Line]) -> Vec<Item> {
                 }
             }
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => items.push(Item::Chat(at)),
-            Line::Chat(_) | Line::Space(_) | Line::Outside(_) | Line::Sub(_) => {}
+            Line::Chat(_) | Line::Space(_) | Line::HiddenSubs(_) | Line::Sub(_) => {}
             Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => break,
         }
     }

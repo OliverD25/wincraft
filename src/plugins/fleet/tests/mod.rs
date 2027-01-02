@@ -110,7 +110,7 @@ fn shape(lines: &[Line]) -> Vec<String> {
             Line::Chat(c) => format!("C {} {}", c.chat.id, c.depth),
             Line::Hidden(h) => format!("H {}", h.chats),
             Line::Add(a) => format!("+ {}", a.chats),
-            Line::Outside(o) => format!("> {} {}", o.main, o.chats),
+            Line::HiddenSubs(h) => format!("> {} {}", h.main, h.chats),
             Line::Forgotten(f) => format!("? {}", f.chats),
             Line::Sub(s) => format!("- {}", s.line.chat.id),
             Line::Space(s) => match s {
@@ -255,6 +255,7 @@ mod servers_tab;
 mod stats_tab;
 mod store;
 mod subs;
+mod subs_hidden;
 mod subs_looks;
 mod subs_views;
 mod tab_keys;

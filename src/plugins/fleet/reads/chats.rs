@@ -12,9 +12,10 @@ use deck_engine::view::stats::bars::group_of;
 use deck_engine::view::waits::waits;
 use serde_json::{json, Value};
 
+use super::super::family;
 use super::super::icons::cli::{Known, Usage};
 use super::super::labels;
-use super::super::model::{Chat, Line, View};
+use super::super::model::{Chat, Line};
 use super::super::subs;
 use super::super::tabs_door::called;
 use super::super::window::DeckUi;
@@ -63,15 +64,7 @@ fn tokens(state: &DeckUi, chat: &Chat) -> (Option<u64>, Option<u64>) {
 
 pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
     let only_open = state.cache.only_open();
-    let shown = in_list(
-        &state.chats,
-        &View {
-            only_open,
-            saved: state.saved.clone(),
-            favorites: state.favorites.list.clone(),
-            ..View::default()
-        },
-    );
+    let shown = in_list(&state.chats, &family::view(state, only_open));
     let one = |chat: &Chat, hidden: bool| {
         let (id, key) = (chat.id.to_string(), chat.id.key());
         let mut row = row(state, chat, None, now);
@@ -79,7 +72,7 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
         row["kept"] = json!(state.saved.kept.contains_key(key));
         row["hidden"] = json!(hidden);
         let main = subs::main_of(state, &id);
-        let line = main.is_none() || subs::has_line(state, chat);
+        let line = main.is_none() || subs::has_line(state, chat.id.key());
         row["in_list"] = json!(!hidden && line && shown.contains(&id));
         row["sub_of"] = json!(main);
         row["sub_choice"] = json!(main.map(|_| choice(&state.saved, key).word()));
@@ -131,6 +124,7 @@ pub(super) fn show(state: &DeckUi, who: &str, now: u64) -> Result<Value, Usage> 
         .iter()
         .map(|(_, chat)| Known {
             is_sub: chat.parent.is_some(),
+            under_a_row: false,
             id: chat.id.to_string(),
             title: chat.title.clone(),
         })

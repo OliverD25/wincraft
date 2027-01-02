@@ -76,7 +76,7 @@ pub(super) fn dragging(
             drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), Lands::At(y)))
         }
         Pick::Add | Pick::Space(_) => None,
-        Pick::Outside(_) | Pick::Forgotten | Pick::Sub { .. } => None,
+        Pick::HiddenSubs(_) | Pick::Forgotten | Pick::Sub { .. } => None,
     };
     if !down {
         state.drag = None;

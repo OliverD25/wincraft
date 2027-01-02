@@ -273,7 +273,7 @@ Hide this chat
 Show this chat
 
 [chats.sub]
-Automatic
+{n} hidden by you
 Hide from the list
 Show in the list
 
@@ -493,7 +493,6 @@ Cold
 {n} hidden from the list
 {n} forgotten sub-sessions
 1 forgotten sub-session
-{n} more, not in WinCraft Chats
 {number}. {title}
 What is a chord?
 {n} earlier replies
@@ -794,8 +793,6 @@ Context size not known yet
 No open window
 {title} · archived
 Chat not found
-{n} quiet for {n} days
-{n} quiet for up to {n} days
 quiet for 3 days or more
 home2
 jobs

@@ -36,9 +36,10 @@ pub(super) struct Fake {
     pub(super) list_off: Option<&'static App>,
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
-    pub(super) subs: BTreeMap<String, SubChoice>,
+    pub(super) subs: BTreeMap<String, SubMarks>,
+    /// The main chats of the sub-sessions have no row in the list.
+    pub(super) unlisted: bool,
     /// The "Always keep" mark of the sub-session.
-    pub(super) kept: Option<String>,
     pub(super) tabs: Vec<String>,
     pub(super) pinned_tabs: Vec<String>,
     bookmarks: crate::search::bookmarks::Shared,
@@ -179,7 +180,7 @@ pub(super) fn fake() -> Fake {
         list_off: None,
         icons: BTreeMap::new(),
         subs: BTreeMap::new(),
-        kept: None,
+        unlisted: false,
         tabs: Vec::new(),
         pinned_tabs: Vec::new(),
         bookmarks: Default::default(),
@@ -447,22 +448,23 @@ impl Target for Fake {
         if who == "nobody" {
             return Err(("no chat".into(), "use the id".into()));
         }
+        let from = self.sub_marks(who).unwrap_or_default();
+        let wanted = SubChoice::of_word(wanted).unwrap_or_default();
         Ok(SubPlan {
             id: who.to_string(),
             name: format!("Chat {who}"),
-            from: self.sub_choice(who).unwrap_or_default(),
-            to: SubChoice::of_word(wanted).unwrap_or_default(),
-            kept: self.kept.clone(),
+            from,
+            to: from.chosen(wanted, !self.unlisted),
+            under_a_row: !self.unlisted,
         })
     }
-    fn set_sub(&mut self, id: &str, wanted: SubChoice, kept: Option<&str>) -> bool {
+    fn set_sub(&mut self, id: &str, marks: SubMarks) -> bool {
         if !self.deaf {
-            self.kept = kept.map(str::to_string);
-            self.subs.insert(id.to_string(), wanted);
+            self.subs.insert(id.to_string(), marks);
         }
         true
     }
-    fn sub_choice(&self, id: &str) -> Option<SubChoice> {
+    fn sub_marks(&self, id: &str) -> Option<SubMarks> {
         Some(self.subs.get(id).copied().unwrap_or_default())
     }
     fn chat_tab(&self, id: &str) -> Option<TabStand> {
