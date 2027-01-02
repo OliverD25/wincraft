@@ -19,6 +19,7 @@ use super::demo;
 use super::family;
 use super::keep;
 use super::news;
+use super::no_windows;
 use super::store;
 use super::window::DeckUi;
 
@@ -63,7 +64,9 @@ fn build(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
     state.animate = animations::on();
     begin(state);
     let now = now_ms();
-    let windows = claude_windows::latest();
+    let windows = claude_windows::latest_read();
+    let read = windows.is_some();
+    let windows = windows.unwrap_or_default();
     let shown = claude_windows::shown(&windows, &claude_windows::waits());
     look(state, &shown, now);
     let snapshot = engine().snapshot(
@@ -75,7 +78,7 @@ fn build(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
         },
         &mut Own::new(&mut state.servers, (now, cold_ms)),
     );
-    take(state, snapshot, engine(), (now, only_open));
+    take(state, snapshot, engine(), (now, only_open, read));
 }
 
 /// Notes the read, and loads the user's arrangement on the first one.
@@ -92,7 +95,12 @@ pub(super) fn begin(state: &mut DeckUi) {
     }
 }
 
-fn take(state: &mut DeckUi, snapshot: Snapshot, engine: &Engine, (now, only_open): (u64, bool)) {
+fn take(
+    state: &mut DeckUi,
+    snapshot: Snapshot,
+    engine: &Engine,
+    (now, only_open, read): (u64, bool, bool),
+) {
     state.chats = snapshot.chats;
     state.archived = snapshot.archived;
     state.saved = snapshot.saved;
@@ -103,6 +111,7 @@ fn take(state: &mut DeckUi, snapshot: Snapshot, engine: &Engine, (now, only_open
         .collect();
     state.family.attic = Arc::new(snapshot.attic);
     super::own_order::step(state, &snapshot.known, now);
+    no_windows::follow(state, only_open, read, now);
     family::leave_out(state, only_open);
     news::refresh(state, &snapshot.known, engine, now);
     keep::share(&state.saved.kept);

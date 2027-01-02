@@ -127,7 +127,8 @@ pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<
 /// The view the search builds its lines from: the user's, unfolded.
 fn view(state: &DeckUi, settings: &Settings) -> View {
     View {
-        only_open: super::no_windows::only_open(settings.only_open, state.cache.all_shown),
+        only_open: super::no_windows::only_open(state, settings.only_open),
+        stays: state.last_list.stays(),
         hidden_open: false,
         add_open: false,
         subs_open: true,

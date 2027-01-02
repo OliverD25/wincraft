@@ -154,6 +154,7 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     state.saved = snapshot.saved;
     chats::own_look(&mut state.saved, &state.chats);
     state.favorites.set(chats::favorites());
+    super::no_windows::follow(state, true, true, clock::now_ms());
     fill(state, clock::now_ms());
     state.tasks.set_homes(projects::homes());
     start_once(state);

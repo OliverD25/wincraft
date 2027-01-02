@@ -14,7 +14,9 @@ use crate::plugins::fleet::again::Stands;
 use crate::plugins::fleet::header::{self, Click};
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{self, DeckUi};
-use crate::plugins::fleet::{keys, mini, on_top, overlay, parts, subs, title_bar, Settings};
+use crate::plugins::fleet::{
+    keys, mini, no_windows, on_top, overlay, parts, subs, title_bar, Settings,
+};
 
 pub struct Deck {
     pub screen: Screen,
@@ -77,6 +79,14 @@ impl Deck {
 
     pub fn build(&mut self) {
         window::build(&mut self.state, &self.settings, NOW);
+    }
+
+    /// As if the chats and their windows were read at `now`.
+    pub fn read_at(&mut self, now: u64) {
+        let only_open = self.settings.only_open;
+        no_windows::follow(&mut self.state, only_open, true, now);
+        self.state.built = None;
+        self.build();
     }
 
     pub fn lines(&self) -> Arc<Vec<Line>> {

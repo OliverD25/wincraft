@@ -44,8 +44,9 @@ pub(in crate::plugins::fleet) fn build(
 }
 
 fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) {
-    let all_shown = no_windows::all_shown(state, settings.only_open);
-    let only_open = no_windows::only_open(settings.only_open, all_shown);
+    let says = no_windows::says(state, settings.only_open);
+    let only_open = no_windows::only_open(state, settings.only_open);
+    let stays = state.last_list.stays();
     let view_now = (only_open, state.hidden_open, state.add_open);
     let projects = projects::shown(state, settings);
     state.subs.steady = settings.subs_right == SubsView::Buttons;
@@ -56,12 +57,14 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
     let same_order = !cache.late || state.rows_rest;
     let steady = settings.subs_list == SubsView::Buttons;
     let same_own = same_own && cache.steady == steady;
+    let same_own = same_own && cache.says == says && cache.stays == stays;
     let same = same && cache.mini == settings.mini && cache.named.as_deref() == state.named();
     if same && same_agent && same_own && same_order && cache.saved == state.saved {
         return;
     }
     let view = View {
         only_open,
+        stays: Arc::clone(&stays),
         hidden_open: state.hidden_open,
         add_open: state.add_open,
         subs_open: false,
@@ -106,7 +109,8 @@ fn build_lines(state: &mut DeckUi, settings: &super::super::Settings, now: u64) 
         lines: Arc::new(lines),
         counts: listed::counts(&chats, &built.listed),
         waiting_ids: select::waiting_ids(&chats),
-        all_shown,
+        says,
+        stays,
     };
 }
 
@@ -145,10 +149,11 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
     }
     claude_windows::set_wanted(false);
     engine().watch(&[]);
-    claude_windows::publish(Vec::new());
+    claude_windows::clear();
     claude_windows::set_rows(Default::default());
     commit(state);
     super::super::chat_tabs::save_now(state);
+    no_windows::let_go(state);
     *state = DeckUi {
         kept: state.kept,
         saved: std::mem::take(&mut state.saved),
@@ -158,6 +163,7 @@ pub(in crate::plugins::fleet) fn forget(state: &mut DeckUi) {
         selected: state.selected.take(),
         news: state.news.carry(),
         handled: std::mem::take(&mut state.handled),
+        last_list: std::mem::take(&mut state.last_list),
         inbox: state.inbox.carry(),
         parts: std::mem::take(&mut state.parts),
         page: state.page.carry(),

@@ -227,12 +227,12 @@ fn column(
     );
     let old_clicked = old_mark::mini(ui, old);
     below = old.bottom();
-    if state.cache.all_shown {
+    if let Some(says) = state.cache.says {
         let info = Rect::from_min_size(
             pos2(full.left(), below),
             vec2(full.width(), no_windows::MINI),
         );
-        no_windows::mini_icon(ui, info, tokens);
+        no_windows::mini_icon(ui, info, says, tokens);
         below = info.bottom();
     }
     let count = inbox::count(state);

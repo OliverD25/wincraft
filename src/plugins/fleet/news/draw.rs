@@ -81,8 +81,8 @@ pub(in crate::plugins::fleet) fn body(
         find::field(ui, room, lines, state, to_host);
         below.min.y = room.bottom();
     }
-    if state.news.tab == Tab::Chats && state.cache.all_shown {
-        below = super::super::no_windows::line(ui, below, look.tokens);
+    if let Some(says) = state.cache.says.filter(|_| state.news.tab == Tab::Chats) {
+        below = super::super::no_windows::line(ui, below, says, look.tokens);
     }
     if state.news.tab == Tab::Chats {
         below = super::super::by_agent::line(ui, below, &mut state.agents, look.tokens);
@@ -111,6 +111,10 @@ pub(in crate::plugins::fleet) fn body(
             find::no_match(&mut list_ui, &state.find.text, look.tokens);
         }
         Tab::Chats if !servers::draw::has_lines(lines, state) => {
+            // No words that may be wrong a moment later.
+            if state.cache.only_open() && state.last_list.too_early() && !state.chats.is_empty() {
+                return;
+            }
             empty(&mut list_ui, look.tokens, !state.chats.is_empty());
         }
         Tab::Chats => list::show(&mut list_ui, lines, look, state, to_host),

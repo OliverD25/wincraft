@@ -37,6 +37,9 @@ pub const NO_PROJECT: &str = "No project";
 #[derive(Clone, Debug, Default)]
 pub struct View {
     pub only_open: bool,
+    /// The chats that count as ones with a window though theirs is gone now
+    /// (Fleet's last list).
+    pub stays: Arc<HashSet<String>>,
     /// The hidden chats are listed under their line.
     pub hidden_open: bool,
     /// The chats "Only open windows" does not show are listed under the
@@ -214,6 +217,7 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
         saved: &saved,
         archived,
         only_open: view.only_open,
+        stays: &view.stays,
         blocks: &blocks,
         subs_open: view.subs_open,
         lines: Vec::new(),

@@ -2,6 +2,8 @@
 //! grey stand-in for its missing chat), a thin line for each of its
 //! sub-sessions, and the line of those the user hid (`subs`).
 
+use std::collections::HashSet;
+
 use super::favorites::Badge;
 use super::folded::Inside;
 use super::model::{stand_in, Archived, Chat, ChatLine, Line, Mark};
@@ -30,6 +32,7 @@ pub(super) struct Emit<'a> {
     /// "Only open windows" is on: a chat without a window shows the
     /// "no window" sign.
     pub only_open: bool,
+    pub stays: &'a HashSet<String>,
     pub blocks: &'a Blocks,
     /// Hidden sub-sessions have their line too.
     pub subs_open: bool,
@@ -97,6 +100,7 @@ impl Emit<'_> {
         ChatLine {
             kept: chat.terminal.is_none() && self.saved.kept.contains_key(id),
             no_window: self.only_open
+                && !self.stays.contains(id)
                 && chat.window.is_none()
                 && chat.terminal.is_none()
                 && chat.away.is_none(),

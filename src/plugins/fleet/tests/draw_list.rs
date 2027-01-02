@@ -469,6 +469,8 @@ fn the_empty_states_say_why_nothing_is_listed() {
             ..Settings::default()
         },
     );
+    filtered.read_at(NOW);
+    filtered.read_at(NOW + 2_000);
     let words = filtered.settle();
     assert!(
         words.has("No chat windows are open. Showing all chats."),

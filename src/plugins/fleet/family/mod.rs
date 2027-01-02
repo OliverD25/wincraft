@@ -100,6 +100,7 @@ impl FamilyUi {
 pub(super) fn view(state: &DeckUi, only_open: bool) -> View {
     View {
         only_open,
+        stays: state.last_list.stays(),
         saved: state.saved.clone(),
         favorites: state.favorites.list.clone(),
         attic: Arc::clone(&state.family.attic),
@@ -110,8 +111,7 @@ pub(super) fn view(state: &DeckUi, only_open: bool) -> View {
 /// Works out which sub-sessions give no news, right after a read. `only_open`
 /// is the setting.
 pub(super) fn leave_out(state: &mut DeckUi, only_open: bool) {
-    let all_shown = super::no_windows::all_shown(state, only_open);
-    let only_open = super::no_windows::only_open(only_open, all_shown);
+    let only_open = super::no_windows::only_open(state, only_open);
     state.family.left_out = left_out(&state.chats, &view(state, only_open));
 }
 
