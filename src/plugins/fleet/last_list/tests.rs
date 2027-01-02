@@ -16,14 +16,46 @@ fn found(app: &[&str], terminals: &[&str]) -> Found {
         app: ids(app),
         terminals: ids(terminals),
         other: false,
+        main: None,
         visible: visible.collect(),
     }
 }
 
-/// The list after windows `app` were seen at `at` seconds.
-fn see(list: &mut LastList, app: &[&str], at: u64) {
-    list.follow(Some(&found(app, &[])), START + at * SECOND);
+/// Fleet reads until `at` seconds and finds `seen` each time.
+fn see_found(list: &mut LastList, seen: &Found, at: u64) {
+    let at = START + at * SECOND;
+    while let Some(last) = list.read_at.filter(|last| at - last > 30 * SECOND) {
+        list.follow(Some(seen), last + 30 * SECOND);
+    }
+    list.follow(Some(seen), at);
 }
+
+/// The windows `app` change at `at` seconds; until then all is as before.
+fn see(list: &mut LastList, app: &[&str], at: u64) {
+    see_with(list, None, (app, &[]), at);
+}
+
+fn see_with(list: &mut LastList, main: Option<isize>, (app, terminals): Seen, at: u64) {
+    if let Some(last) = list.read_at {
+        let as_before = Found {
+            app: list.app.open.clone(),
+            terminals: list.terminals.open.clone(),
+            main: list.main.filter(|_| main.is_some()),
+            ..found(&[], &[])
+        };
+        let before = (at * SECOND + START).saturating_sub(30 * SECOND);
+        if list.read && before > last {
+            see_found(list, &as_before, (before - START) / SECOND);
+        }
+    }
+    let seen = Found {
+        main,
+        ..found(app, terminals)
+    };
+    see_found(list, &seen, at);
+}
+
+type Seen<'a> = (&'a [&'a str], &'a [&'a str]);
 
 fn stays(list: &LastList) -> Vec<String> {
     let mut ids: Vec<String> = list.stays().iter().cloned().collect();
@@ -79,11 +111,11 @@ fn a_kept_chat_goes_when_its_window_is_back_or_after_a_minute() {
     // "b" is closed during that minute: it was back, so it goes at once.
     see(&mut list, &["a"], 220);
     assert_eq!(stays(&list), TEN[2..]);
-    assert!(!list.due(START + 259 * SECOND));
-    assert!(list.due(START + 260 * SECOND), "a hidden Fleet looks again");
-    see(&mut list, &["a"], 259);
-    assert_eq!(stays(&list), TEN[2..]);
-    see(&mut list, &["a"], 260);
+    see(&mut list, &["a"], 269);
+    assert_eq!(stays(&list), TEN[2..], "a minute after the last one");
+    assert!(!list.due(START + 269 * SECOND));
+    assert!(list.due(START + 270 * SECOND), "a hidden Fleet looks again");
+    see(&mut list, &["a"], 270);
     assert!(stays(&list).is_empty());
     assert!(!list.due(u64::MAX));
 }
@@ -118,17 +150,16 @@ fn the_last_list_stays_for_hours_and_the_line_says_so() {
 #[test]
 fn open_terminals_do_not_hold_the_last_list_back_and_no_line_is_wrong() {
     let mut list = LastList::default();
-    let at = |at: u64| START + at * SECOND;
-    list.follow(Some(&found(&["a", "b"], &["t", "old"])), at(0));
-    list.follow(Some(&found(&["a", "b"], &["t"])), at(5));
+    see_with(&mut list, None, (&["a", "b"], &["t", "old"]), 0);
+    see_with(&mut list, None, (&["a", "b"], &["t"]), 5);
     assert!(stays(&list).is_empty(), "a closed terminal leaves at once");
-    list.follow(Some(&found(&[], &["t"])), at(10));
-    list.follow(Some(&found(&[], &["t"])), at(20));
+    see_with(&mut list, None, (&[], &["t"]), 10);
+    see_with(&mut list, None, (&[], &["t"]), 20);
     assert_eq!(stays(&list), ["a", "b"]);
     assert_eq!(list.says(), None, "a chat window is open");
     // Hours later the last terminal is closed too.
-    list.follow(Some(&found(&[], &[])), at(9_000));
-    list.follow(Some(&found(&[], &[])), at(9_010));
+    see(&mut list, &[], 9_000);
+    see(&mut list, &[], 9_010);
     assert_eq!(stays(&list), ["a", "b", "t"]);
     assert_eq!(list.says(), Some(Says::Last));
 }
@@ -165,21 +196,128 @@ fn with_nothing_remembered_all_chats_show_once_it_is_sure() {
     assert_eq!(list.says(), Some(Says::All));
 }
 
+/// The main window `9` stands, and the windows are these.
+fn by_hand(list: &mut LastList, seen: Seen, at: u64) {
+    see_with(list, Some(9), seen, at);
+}
+
+#[test]
+fn chats_closed_by_hand_leave_while_another_window_is_open() {
+    let mut list = LastList::default();
+    by_hand(&mut list, (&["a", "b"], &["t"]), 0);
+    by_hand(&mut list, (&["a"], &["t"]), 10);
+    by_hand(&mut list, (&[], &["t"]), 20);
+    assert!(stays(&list).is_empty(), "Claude stays open, and so does t");
+    // Claude closes its main window last: it was a restart after all.
+    see_with(&mut list, None, (&[], &["t"]), 24);
+    assert_eq!(stays(&list), ["a", "b"]);
+}
+
+#[test]
+fn chats_closed_by_hand_stay_while_the_list_would_be_empty() {
+    let mut list = LastList::default();
+    by_hand(&mut list, (&["a", "b"], &[]), 0);
+    by_hand(&mut list, (&[], &[]), 10);
+    by_hand(&mut list, (&[], &[]), 20);
+    assert_eq!(stays(&list), ["a", "b"]);
+    assert_eq!(list.says(), Some(Says::Last));
+    by_hand(&mut list, (&["c"], &[]), 30);
+    assert!(stays(&list).is_empty(), "another window is open");
+    by_hand(&mut list, (&[], &[]), 200);
+    assert_eq!(stays(&list), ["c"]);
+    by_hand(&mut list, (&[], &["t"]), 210);
+    assert!(stays(&list).is_empty(), "a terminal is open");
+}
+
+#[test]
+fn another_main_window_is_a_restart() {
+    let mut list = LastList::default();
+    by_hand(&mut list, (&["a", "b", "c"], &["t"]), 0);
+    // Claude was quick: the first chat is back at the very next read.
+    see_with(&mut list, Some(10), (&["a"], &["t"]), 5);
+    assert_eq!(stays(&list), ["b", "c"]);
+    see_with(&mut list, Some(10), (&["a", "b"], &["t"]), 10);
+    assert_eq!(stays(&list), ["c"]);
+    see_with(&mut list, Some(10), (&["a", "b"], &["t"]), 70);
+    assert!(stays(&list).is_empty());
+    // From now on this one is the window that stands.
+    see_with(&mut list, Some(10), (&[], &["t"]), 80);
+    assert!(stays(&list).is_empty());
+}
+
+#[test]
+fn a_slow_return_keeps_the_rest_and_the_good_file() {
+    let mut list = on_disk(kept(&TEN));
+    see(&mut list, &TEN, 0);
+    see(&mut list, &[], 10);
+    for back in 1..=5 {
+        see(&mut list, &TEN[..back], 50 * back as u64);
+        assert_eq!(stays(&list), TEN[back..]);
+        assert_eq!(list.take_write(true), None, "a half list");
+    }
+    see(&mut list, &TEN[..5], 309);
+    assert_eq!(stays(&list), TEN[5..]);
+    see(&mut list, &TEN[..5], 310);
+    assert!(stays(&list).is_empty(), "a minute after the last one");
+    assert_eq!(written(&mut list, 311), Some(kept(&TEN[..5])));
+}
+
+#[test]
+fn a_return_ends_after_five_minutes() {
+    let mut list = LastList::default();
+    see(&mut list, &TEN, 0);
+    see(&mut list, &[], 10);
+    for back in 1..=7 {
+        see(&mut list, &TEN[..back], 50 * back as u64);
+    }
+    assert_eq!(BACK_WITHIN_MS, 300 * SECOND);
+    assert!(stays(&list).is_empty(), "350 s, and the first came at 50 s");
+}
+
+#[test]
+fn no_limit_runs_while_the_pc_sleeps() {
+    let (hour, mut list) = (3600 * SECOND, all_gone());
+    see(&mut list, &["a"], 110);
+    let asleep = START + 110 * SECOND + hour;
+    let a = found(&["a"], &[]);
+    list.follow(Some(&a), asleep);
+    list.follow(Some(&a), asleep + 59 * SECOND);
+    assert_eq!(stays(&list), TEN[1..]);
+    list.follow(Some(&a), asleep + 60 * SECOND);
+    assert!(stays(&list).is_empty());
+    // It sleeps while Claude closes its windows.
+    let mut list = LastList::default();
+    see(&mut list, &["a", "b"], 0);
+    see(&mut list, &["a"], 20);
+    list.follow(Some(&found(&[], &[])), START + hour);
+    assert_eq!(stays(&list), ["a", "b"]);
+    // A clock that goes back ends nothing and stops nothing.
+    list.follow(Some(&found(&["a"], &[])), START);
+    assert_eq!(stays(&list), ["b"]);
+}
+
 #[test]
 fn a_look_after_a_pause_drops_what_was_closed_meanwhile() {
     let mut list = LastList::default();
-    see(&mut list, &["a", "b"], 0);
+    by_hand(&mut list, (&["a", "b"], &[]), 0);
     list.pause();
     list.pause();
     assert_eq!(stays(&list), ["a", "b"], "until the windows are read");
     assert_eq!(list.says(), None);
-    see(&mut list, &["a"], 500);
+    by_hand(&mut list, (&["a"], &[]), 500);
     assert!(stays(&list).is_empty());
-    // Claude was closed before the pause and comes back after it.
-    see(&mut list, &[], 510);
-    list.pause();
-    see(&mut list, &["b"], 900);
-    assert_eq!(stays(&list), ["a"]);
+}
+
+#[test]
+fn a_look_in_the_middle_of_a_restart_keeps_the_chats_and_the_file() {
+    for main in [Some(10), None] {
+        let mut list = on_disk(kept(&TEN));
+        by_hand(&mut list, (&TEN, &[]), 0);
+        list.pause();
+        see_with(&mut list, main, (&["a", "b"], &[]), 30);
+        assert_eq!(stays(&list), TEN[2..], "{main:?}");
+        assert_eq!(list.take_write(true), None);
+    }
 }
 
 fn kept(app: &[&str]) -> Kept {
@@ -189,9 +327,14 @@ fn kept(app: &[&str]) -> Kept {
     }
 }
 
-/// What is written at `at` seconds.
+/// What is written when nothing changes until `at` seconds.
 fn written(list: &mut LastList, at: u64) -> Option<Kept> {
-    list.take_write(START + at * SECOND, false)
+    let seen = Found {
+        app: list.app.open.clone(),
+        ..found(&[], &[])
+    };
+    see_found(list, &seen, at);
+    list.take_write(false)
 }
 
 fn on_disk(kept: Kept) -> LastList {
@@ -230,12 +373,12 @@ fn the_file_is_written_when_it_changed_and_not_too_often() {
 #[test]
 fn the_file_never_gets_an_empty_or_a_half_list() {
     let mut list = on_disk(kept(&TEN));
-    assert_eq!(list.take_write(START, true), None, "nothing was read");
+    assert_eq!(list.take_write(true), None, "nothing was read");
     see(&mut list, &[], 0);
     assert_eq!(written(&mut list, 40), None);
     see(&mut list, &["a", "b"], 50);
     assert_eq!(written(&mut list, 100), None, "they come back");
-    assert_eq!(list.take_write(START + 100 * SECOND, true), None);
+    assert_eq!(list.take_write(true), None);
     see(&mut list, &TEN, 101);
     assert_eq!(written(&mut list, 101), None, "the same ten");
     // Claude closes its windows slowly.
@@ -246,7 +389,7 @@ fn the_file_never_gets_an_empty_or_a_half_list() {
 
     let mut none = on_disk(Kept::default());
     see(&mut none, &[], 0);
-    assert_eq!(none.take_write(START + 100 * SECOND, true), None);
+    assert_eq!(none.take_write(true), None);
 }
 
 #[test]
@@ -255,7 +398,7 @@ fn with_the_setting_off_nothing_is_written() {
     list.keep_on_disk(false);
     see(&mut list, &["a"], 0);
     assert_eq!(written(&mut list, 100), None);
-    assert_eq!(list.take_write(START, true), None);
+    assert_eq!(list.take_write(true), None);
 }
 
 #[test]
@@ -266,9 +409,9 @@ fn the_file_survives_a_restart_and_a_broken_one_is_none() {
     list.keep_on_disk(true);
     assert!(stays(&list).is_empty(), "no file yet");
     list.follow(Some(&found(&["a", "b"], &["t"])), START);
-    list.save(START, false);
+    list.save(false);
     assert!(!path.exists());
-    list.save_at_end(START + SECOND);
+    list.save_at_end();
     let text = std::fs::read_to_string(&path).expect("written");
     assert_eq!(text, r#"{"app":["a","b"],"terminals":["t"]}"#);
     assert_eq!(stays(&LastList::from_file(path.clone())), ["a", "b", "t"]);

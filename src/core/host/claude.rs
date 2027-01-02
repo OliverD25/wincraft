@@ -19,7 +19,7 @@ use crate::core::claude_sessions::{self, Popout, Session, ShownWindow};
 use crate::core::claude_waits::Ask;
 use crate::core::claude_windows::{self, session_for, shown_window, ChatWindow};
 use crate::core::ui_bridge::ArrangeWindow;
-use crate::core::{claude_waits, server_jobs, terminal_window, windows_list};
+use crate::core::{claude_app, claude_waits, server_jobs, terminal_window, windows_list};
 
 /// Fleet reads the background jobs only of chats active this recently,
 /// so a long list of old chats never has its transcripts read.
@@ -136,7 +136,11 @@ pub(super) fn publish_chat_windows() {
         claude_sessions::now_ms(),
         JOBS_WITHIN_MS,
     );
-    claude_windows::publish(windows, read);
+    let main = shown
+        .iter()
+        .find(|seen| claude_app::is_main_title(&seen.title))
+        .map(|seen| seen.hwnd);
+    claude_windows::publish(claude_windows::Open { windows, main }, read);
     claude_windows::publish_waits(waits);
     // The window may have closed while this ran: its close cleared the
     // lists first, so clear what was just written.

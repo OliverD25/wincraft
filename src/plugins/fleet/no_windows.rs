@@ -7,7 +7,7 @@
 
 use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Stroke, Ui};
 
-use crate::core::claude_sessions::now_ms;
+use crate::core::claude_windows::Open;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
@@ -37,21 +37,25 @@ impl Says {
     }
 }
 
-/// Tells the last list which chats have a window now; `read`: the windows
-/// were read at least once. With the setting off it only looks, so the list
+/// Tells the last list which chats have a window now; `open`: the windows as
+/// read, None before the first read; `now` is a steady time. With the setting off it only looks, so the list
 /// is right when the user turns it on.
-pub(super) fn follow(state: &mut DeckUi, only_open: bool, read: bool, now: u64) {
+pub(super) fn follow(state: &mut DeckUi, only_open: bool, open: Option<&Open>, now: u64) {
     // With no chats read yet, a window cannot be matched either.
-    let found = (read && !state.chats.is_empty()).then(|| found(state));
+    let open = open.filter(|_| !state.chats.is_empty());
+    let found = open.map(|open| found(state, open.main));
     state.last_list.follow(found.as_ref(), now);
     state.last_list.keep_on_disk(only_open);
-    state.last_list.save(now, false);
+    state.last_list.save(false);
 }
 
 /// A hidden chat's window is open too, so its app runs.
-fn found(state: &DeckUi) -> Found {
+fn found(state: &DeckUi, main: Option<isize>) -> Found {
     let hidden = hidden_chats(&state.chats, &state.saved.hidden);
-    let mut found = Found::default();
+    let mut found = Found {
+        main,
+        ..Found::default()
+    };
     for (at, chat) in state.chats.iter().enumerate() {
         let id = chat.id.key();
         if !hidden.contains(&at) {
@@ -71,7 +75,7 @@ fn found(state: &DeckUi) -> Found {
 /// Nobody looks at the chats from now on: the last list is kept as it is.
 pub(super) fn let_go(state: &mut DeckUi) {
     state.last_list.pause();
-    state.last_list.save(now_ms(), true);
+    state.last_list.save(true);
 }
 
 /// What the line says now; `only_open` is the setting.

@@ -112,7 +112,7 @@ impl Fleet {
     /// The app or Windows ends: a restart finds the list as it is now.
     pub(super) fn save_last_list(&self) {
         if let Ok(mut state) = self.home.state.lock() {
-            state.last_list.save_at_end(claude_sessions::now_ms());
+            state.last_list.save_at_end();
         }
     }
 

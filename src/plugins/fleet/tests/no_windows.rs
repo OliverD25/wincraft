@@ -182,7 +182,8 @@ fn the_line_over_the_last_list_is_true_and_goes_with_the_first_window() {
     assert!(deck.lines().iter().any(|line| matches!(line, Line::Add(_))));
     see(&mut deck, &["b1"], 200);
     assert!(no_line(&deck.settle()));
-    see(&mut deck, &["b1"], 261);
+    see(&mut deck, &["b1"], 230);
+    see(&mut deck, &["b1"], 260);
     assert!(
         !chat_ids(&deck).contains(&"n".to_string()),
         "a minute is over"
@@ -194,6 +195,19 @@ fn a_chat_closed_while_others_are_open_leaves_at_once() {
     let mut deck = open(only_open());
     see(&mut deck, &["n", "b1"], 1);
     assert!(!chat_ids(&deck).contains(&"h".to_string()));
+}
+
+#[test]
+fn chats_closed_by_hand_stay_only_while_nothing_else_is_open() {
+    let mut deck = Deck::new(sample(), only_open());
+    deck.main = Some(9);
+    see(&mut deck, &["n", "h"], 0);
+    close_all(&mut deck);
+    assert_eq!(deck.state.cache.says, Some(Says::Last));
+    assert!(chat_ids(&deck).contains(&"n".to_string()));
+    see(&mut deck, &["b1"], 110);
+    assert!(!chat_ids(&deck).contains(&"n".to_string()));
+    assert!(no_line(&deck.settle()));
 }
 
 #[test]

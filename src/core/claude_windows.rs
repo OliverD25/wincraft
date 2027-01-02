@@ -75,15 +75,26 @@ pub fn is_row(id: &str) -> bool {
     ROWS.lock().is_ok_and(|rows| rows.contains(id))
 }
 
-/// The open windows as read last.
+/// What one read of the open windows found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Open {
+    pub windows: Vec<ChatWindow>,
+    /// The main window of the Claude app, which is no chat's own. Another
+    /// one than before means that the app restarted.
+    pub main: Option<isize>,
+}
+
 struct Latest {
-    windows: Vec<ChatWindow>,
+    open: Open,
     /// False before the first read: then no window in the list says nothing.
     read: bool,
 }
 
 static LATEST: Mutex<Latest> = Mutex::new(Latest {
-    windows: Vec::new(),
+    open: Open {
+        windows: Vec::new(),
+        main: None,
+    },
     read: false,
 });
 /// Chats that wait by WinCraft's own hook and have no window of their own;
@@ -103,15 +114,15 @@ pub fn wanted() -> bool {
 }
 
 /// `read`: the chats were known, so a window missing here is not open.
-pub fn publish(windows: Vec<ChatWindow>, read: bool) {
+pub fn publish(open: Open, read: bool) {
     if let Ok(mut latest) = LATEST.lock() {
-        *latest = Latest { windows, read };
+        *latest = Latest { open, read };
     }
 }
 
 /// Nobody reads the windows from now on.
 pub fn clear() {
-    publish(Vec::new(), false);
+    publish(Open::default(), false);
 }
 
 pub fn publish_waits(waits: Vec<ChatWindow>) {
@@ -129,14 +140,14 @@ pub fn waits() -> Vec<ChatWindow> {
 pub fn latest() -> Vec<ChatWindow> {
     LATEST
         .lock()
-        .map(|latest| latest.windows.clone())
+        .map(|latest| latest.open.windows.clone())
         .unwrap_or_default()
 }
 
-/// The same list; None before the windows were read.
-pub fn latest_read() -> Option<Vec<ChatWindow>> {
+/// The same with the main window; None before the windows were read.
+pub fn latest_read() -> Option<Open> {
     let latest = LATEST.lock().ok()?;
-    latest.read.then(|| latest.windows.clone())
+    latest.read.then(|| latest.open.clone())
 }
 
 /// The window in front now, to tell whether the user looked at a chat.
@@ -247,7 +258,13 @@ mod tests {
             waiting_since: Some(5),
             approval: false,
         };
-        publish(vec![window.clone()], true);
+        publish(
+            Open {
+                windows: vec![window.clone()],
+                main: None,
+            },
+            true,
+        );
         let latest = latest();
         assert_eq!(of(&latest, "local_a"), Some(&window));
         assert_eq!(of(&latest, "local_b"), None);

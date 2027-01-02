@@ -31,15 +31,24 @@ fn anything_new_is_built_at_the_next_look() {
         approval: false,
     };
     type Change = fn(&mut Made, ChatWindow);
-    let changes: [(&str, Change); 9] = [
+    let changes: [(&str, Change); 10] = [
+        ("Claude has another main window", |made, _| {
+            made.open = Some(Open {
+                windows: Vec::new(),
+                main: Some(9),
+            })
+        }),
         ("the windows were read and none is open", |made, _| {
-            made.windows = Some(Vec::new())
+            made.open = Some(Open::default())
         }),
         ("a chat was read", |made, _| {
             made.changes = Some(vec![4, 10])
         }),
         ("a window opened", |made, chat| {
-            made.windows = Some(vec![chat])
+            made.open = Some(Open {
+                windows: vec![chat],
+                main: None,
+            })
         }),
         ("a chat with no window waits", |made, chat| {
             made.waits.push(chat);
@@ -64,7 +73,10 @@ fn anything_new_is_built_at_the_next_look() {
     // The window was there; now its chat asks.
     let mut state = DeckUi::default();
     let asks = |since| Made {
-        windows: Some(vec![window(7, since)]),
+        open: Some(Open {
+            windows: vec![window(7, since)],
+            main: None,
+        }),
         ..made()
     };
     assert!(builds(&mut state, asks(None), true));

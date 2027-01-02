@@ -34,7 +34,7 @@ pub struct File {
     /// "Only open windows" is on.
     on: bool,
     pub(super) written: Kept,
-    /// When it was written last; at first, when the windows were read.
+    /// When it was written last, by the list's clock; at first, when the windows were read.
     at: Option<u64>,
     writing: Option<JoinHandle<()>>,
 }
@@ -87,10 +87,11 @@ impl LastList {
     }
 
     /// What to write now, if anything; `end`: this run stops looking.
-    pub(super) fn take_write(&mut self, now: u64, end: bool) -> Option<Kept> {
+    pub(super) fn take_write(&mut self, end: bool) -> Option<Kept> {
         if !self.file.on || !self.read && !end {
             return None;
         }
+        let now = self.clock;
         let since = *self.file.at.get_or_insert(now);
         if !end && now.saturating_sub(since) < WRITE_EVERY_MS {
             return None;
@@ -102,11 +103,11 @@ impl LastList {
     }
 
     /// Writes the file on a thread of its own when it is time.
-    pub fn save(&mut self, now: u64, end: bool) {
+    pub fn save(&mut self, end: bool) {
         let Some(path) = self.file.path.clone() else {
             return;
         };
-        let Some(kept) = self.take_write(now, end) else {
+        let Some(kept) = self.take_write(end) else {
             return;
         };
         let before = self.file.writing.take();
@@ -128,8 +129,8 @@ impl LastList {
 
     /// The app ends: writes the file and waits for it. Never on the window's
     /// thread.
-    pub fn save_at_end(&mut self, now: u64) {
-        self.save(now, true);
+    pub fn save_at_end(&mut self) {
+        self.save(true);
         if let Some(writing) = self.file.writing.take() {
             let _ = writing.join();
         }

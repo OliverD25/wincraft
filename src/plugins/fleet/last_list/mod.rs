@@ -3,7 +3,11 @@
 //! the Claude app restarts, or the PC does, all its windows go together, and
 //! the list must not change for that. So Fleet keeps the chats whose window
 //! was there shortly before the last one went, until their own windows are
-//! back or the first one has been back for a minute.
+//! back or no more of them come.
+//!
+//! Claude's main window tells a restart from windows the user closed: while
+//! the same one stands, there was none. Then the closed chats stay only if
+//! the list would be empty without them.
 //!
 //! The rules are here, with the time given in; `no_windows` tells what the
 //! chats are and draws the line, `file` keeps the list over a restart.
@@ -18,9 +22,15 @@ use std::sync::Arc;
 use file::{File, Kept};
 
 /// How long before the last window went a chat may have been closed to be
-/// kept, and how long a kept chat waits for its window after the first one
-/// came back. An app closes and opens its windows one after another.
+/// kept, and how long a kept chat waits after the last window that came back.
+/// An app closes and opens its windows one after another.
 pub const SOON_MS: u64 = 60_000;
+/// How long a kept chat waits at most after the first window came back.
+pub const BACK_WITHIN_MS: u64 = 5 * 60_000;
+/// Two reads further apart than this had a break between them, such as the
+/// sleep of the PC: a hidden Fleet reads every 30 seconds at least, and this
+/// is 30 more. No time limit runs in a break.
+const BREAK_MS: u64 = 60_000;
 /// How long no window must be open before the line says so.
 pub const SAY_AFTER_MS: u64 = 2_000;
 
@@ -42,8 +52,21 @@ pub struct Found {
     pub terminals: BTreeSet<String>,
     /// A terminal window is open that is no chat.
     pub other: bool,
+    /// The main window of the Claude app.
+    pub main: Option<isize>,
     /// The chats the user did not hide.
     pub visible: HashSet<String>,
+}
+
+/// What holds for a group at one read.
+struct Now {
+    /// The chats whose window is gone are kept.
+    hold: bool,
+    /// The windows went in a restart, so they may come back.
+    restart: bool,
+    /// The app restarted since the last read.
+    swapped: bool,
+    at: u64,
 }
 
 /// The windows that come and go together.
@@ -53,13 +76,10 @@ struct Group {
     /// The chats whose window went lately, and when that was seen.
     gone: HashMap<String, u64>,
     kept: BTreeSet<String>,
-    /// All windows are gone.
-    out: bool,
-    /// When the first window came back, while kept chats wait for theirs.
-    back: Option<u64>,
-    /// Nobody looked for a while, and windows were open before that: if some
-    /// are open at the next look too, the kept ones were closed one by one.
-    unsure: bool,
+    hold: bool,
+    /// When the first and the last window came back, while kept chats wait
+    /// for theirs.
+    back: Option<(u64, u64)>,
 }
 
 impl Group {
@@ -68,61 +88,66 @@ impl Group {
             open: BTreeSet::new(),
             gone: HashMap::new(),
             kept,
-            out: true,
+            hold: true,
             back: None,
-            unsure: false,
         }
     }
 
-    fn follow(&mut self, open: &BTreeSet<String>, out: bool, now: u64) {
+    fn follow(&mut self, open: &BTreeSet<String>, now: &Now) {
         for id in self.open.difference(open) {
-            self.gone.insert(id.clone(), now);
+            self.gone.insert(id.clone(), now.at);
         }
         self.gone
-            .retain(|id, at| !open.contains(id) && now.saturating_sub(*at) <= SOON_MS);
+            .retain(|id, at| !open.contains(id) && now.at - *at <= SOON_MS);
         self.open.clone_from(open);
-        let unsure = std::mem::take(&mut self.unsure);
-        if out {
-            if !self.out {
-                self.kept.extend(self.gone.drain().map(|(id, _)| id));
-                self.back = None;
-            }
-        } else {
-            if self.out {
-                self.back = Some(now);
-            }
-            self.kept.retain(|id| !open.contains(id));
-            if unsure || self.ends_at().is_some_and(|end| end <= now) {
-                self.kept.clear();
-            }
-            if self.kept.is_empty() {
-                self.back = None;
-            }
+        self.hold = now.hold;
+        if now.hold || now.swapped {
+            self.kept.extend(self.gone.keys().cloned());
         }
-        self.out = out;
+        if now.hold {
+            self.back = None;
+            return;
+        }
+        let waiting = self.kept.len();
+        self.kept.retain(|id| !open.contains(id));
+        let (first, last) = self.back.unwrap_or((now.at, now.at));
+        let last = match self.kept.len() < waiting {
+            true => now.at,
+            false => last,
+        };
+        self.back = Some((first, last));
+        if !now.restart || self.ends_at().is_some_and(|end| end <= now.at) {
+            self.kept.clear();
+        }
+        if self.kept.is_empty() {
+            self.back = None;
+        }
     }
 
     /// When the kept chats stop waiting for their windows.
     fn ends_at(&self) -> Option<u64> {
-        self.back.map(|back| back + SOON_MS)
+        let (first, last) = self.back?;
+        Some((first + BACK_WITHIN_MS).min(last + SOON_MS))
+    }
+
+    /// Whether nothing waits any more, so the next windows that go do it for
+    /// a reason of their own.
+    fn settled(&self) -> bool {
+        !self.hold && self.kept.is_empty()
     }
 
     fn pause(&mut self) {
-        let unsure = !self.out && self.back.is_none();
         let mut kept = std::mem::take(&mut self.kept);
-        if !self.out {
+        if !self.hold {
             kept.append(&mut self.open);
             kept.extend(self.gone.drain().map(|(id, _)| id));
         }
-        *self = Group {
-            unsure,
-            ..Group::new(kept)
-        };
+        *self = Group::new(kept);
     }
 
     /// What a restart should find.
     fn worth(&self) -> BTreeSet<String> {
-        if self.out {
+        if self.hold {
             return self.kept.clone();
         }
         self.open.iter().chain(self.gone.keys()).cloned().collect()
@@ -132,6 +157,17 @@ impl Group {
 pub struct LastList {
     app: Group,
     terminals: Group,
+    /// Claude's main window as seen last; it stays here while it is gone.
+    main: Option<isize>,
+    /// The main window is another one, or this run began, and the windows
+    /// may still come back.
+    restarted: bool,
+    /// The same for the terminals, which go together only with the PC.
+    began: bool,
+    /// The time the limits go by, which stands still in a break, and the time
+    /// of the last read that it was made from.
+    clock: u64,
+    read_at: Option<u64>,
     /// The windows were read since the start, or since nobody looked.
     read: bool,
     none_since: Option<u64>,
@@ -152,6 +188,11 @@ impl LastList {
         let mut made = LastList {
             app: Group::new(kept.app),
             terminals: Group::new(kept.terminals),
+            main: None,
+            restarted: true,
+            began: true,
+            clock: 0,
+            read_at: None,
             read: false,
             none_since: None,
             says: None,
@@ -177,35 +218,70 @@ impl LastList {
         !self.read || (self.none_since.is_some() && self.says.is_none())
     }
 
-    /// Whether the time alone changes something by `now`.
+    /// Whether the time alone changes something by `now`, a steady time.
     pub fn due(&self, now: u64) -> bool {
-        self.next.is_some_and(|next| next <= now)
+        let since = now.saturating_sub(self.read_at.unwrap_or(now));
+        self.next.is_some_and(|next| next <= self.clock + since)
+    }
+
+    fn tick(&mut self, now: u64) {
+        let since = now.saturating_sub(self.read_at.unwrap_or(now));
+        if since <= BREAK_MS {
+            self.clock += since;
+        }
+        self.read_at = Some(now);
     }
 
     /// Takes in what a read of the chats found; None while the windows were
-    /// not read yet.
+    /// not read yet. `now` is a steady time: a clock the user sets would end
+    /// the limits too early or too late.
     pub fn follow(&mut self, found: Option<&Found>, now: u64) {
+        self.tick(now);
         let Some(found) = found else {
             self.pause();
             return;
         };
         self.read = true;
+        let at = self.clock;
+        let swapped = self.see_main(found.main);
         let terminal = found.other || !found.terminals.is_empty();
         let none = !terminal && found.app.is_empty();
-        self.app.follow(&found.app, found.app.is_empty(), now);
-        // Each terminal is closed by the user, so the others do not wait for
-        // it. They go together only when the PC restarts.
-        self.terminals.follow(&found.terminals, none, now);
+        let restart = self.restarted || found.main.is_none();
+        let app = Now {
+            hold: found.app.is_empty() && (restart || none),
+            restart,
+            swapped,
+            at,
+        };
+        self.app.follow(&found.app, &app);
+        let terminals = Now {
+            hold: none,
+            restart: self.began,
+            swapped: false,
+            at,
+        };
+        self.terminals.follow(&found.terminals, &terminals);
+        self.restarted &= !self.app.settled();
+        self.began &= !self.terminals.settled();
         self.set_stays();
-        self.none_since = none.then(|| self.none_since.unwrap_or(now));
+        self.none_since = none.then(|| self.none_since.unwrap_or(at));
         let say_at = self.none_since.map(|since| since + SAY_AFTER_MS);
         self.says = match say_at {
-            Some(at) if at <= now => self.words(&found.visible),
+            Some(say) if say <= at => self.words(&found.visible),
             _ => None,
         };
-        let waits = say_at.filter(|at| *at > now);
+        let waits = say_at.filter(|say| *say > at);
         let ends = [self.app.ends_at(), self.terminals.ends_at(), waits];
         self.next = ends.into_iter().flatten().min();
+    }
+
+    /// Notes the main window. Whether it took the place of another one.
+    fn see_main(&mut self, main: Option<isize>) -> bool {
+        if main.is_none() || main == self.main {
+            return false;
+        }
+        self.restarted = true;
+        std::mem::replace(&mut self.main, main).is_some()
     }
 
     fn words(&self, visible: &HashSet<String>) -> Option<Says> {

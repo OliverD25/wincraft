@@ -12,6 +12,7 @@ use deck_engine::snapshot::{Given, Shown, Snapshot};
 use deck_engine::time::now_ms;
 
 use crate::core::agents::engine;
+use crate::core::clock::tick_ms;
 use crate::core::{animations, claude_windows};
 
 use super::data::Own;
@@ -64,10 +65,9 @@ fn build(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
     state.animate = animations::on();
     begin(state);
     let now = now_ms();
-    let windows = claude_windows::latest_read();
-    let read = windows.is_some();
-    let windows = windows.unwrap_or_default();
-    let shown = claude_windows::shown(&windows, &claude_windows::waits());
+    let open = claude_windows::latest_read();
+    let windows = open.as_ref().map_or(&[][..], |open| &open.windows);
+    let shown = claude_windows::shown(windows, &claude_windows::waits());
     look(state, &shown, now);
     let snapshot = engine().snapshot(
         Given {
@@ -78,7 +78,7 @@ fn build(state: &mut DeckUi, cold_ms: u64, only_open: bool) {
         },
         &mut Own::new(&mut state.servers, (now, cold_ms)),
     );
-    take(state, snapshot, engine(), (now, only_open, read));
+    take(state, snapshot, engine(), (now, only_open), open.as_ref());
 }
 
 /// Notes the read, and loads the user's arrangement on the first one.
@@ -99,7 +99,8 @@ fn take(
     state: &mut DeckUi,
     snapshot: Snapshot,
     engine: &Engine,
-    (now, only_open, read): (u64, bool, bool),
+    (now, only_open): (u64, bool),
+    open: Option<&claude_windows::Open>,
 ) {
     state.chats = snapshot.chats;
     state.archived = snapshot.archived;
@@ -111,7 +112,7 @@ fn take(
         .collect();
     state.family.attic = Arc::new(snapshot.attic);
     super::own_order::step(state, &snapshot.known, now);
-    no_windows::follow(state, only_open, read, now);
+    no_windows::follow(state, only_open, open, tick_ms());
     family::leave_out(state, only_open);
     news::refresh(state, &snapshot.known, engine, now);
     keep::share(&state.saved.kept);
