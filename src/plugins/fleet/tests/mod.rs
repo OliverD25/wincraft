@@ -259,6 +259,7 @@ mod stats_tab;
 mod store;
 mod subs;
 mod subs_fold;
+mod subs_fold_keys;
 mod subs_fold_tells;
 mod subs_hidden;
 mod subs_looks;

@@ -311,10 +311,12 @@ pub(super) enum Undo {
         id: String,
         from: SubMarks,
     },
-    /// Where the sub-sessions of a chat were folded.
+    /// Where the sub-sessions of a chat were folded, and where the command
+    /// folded them.
     Folds {
         id: String,
         from: Folds,
+        to: Folds,
     },
     /// The group a chat was in, and its place there.
     ChatHome {
@@ -730,11 +732,7 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
                 log::warn!("agent undo of the line of {id}: the list could not be written");
             }
         }
-        Undo::Folds { id, from } => {
-            if !target.set_folds(id, *from) {
-                log::warn!("agent undo of the fold of {id}: the list could not be written");
-            }
-        }
+        Undo::Folds { id, from, to } => folds::put_back(target, id, *from, *to),
         Undo::ChatHome { id, from } => {
             if !target.set_chat_home(id, from) {
                 log::warn!("agent undo of the place of {id}: the group is gone, or the list could not be written");

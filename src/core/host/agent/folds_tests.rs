@@ -53,6 +53,19 @@ fn a_fold_is_set_read_back_and_undone_on_one_side_or_both() {
 }
 
 #[test]
+fn undo_leaves_a_fold_the_user_made_since_on_the_other_side() {
+    let mut target = fake();
+    let outcome = ask(&mut target, "chats.fold", "a", Some(json!("list")), false);
+    target.set_folds("a", BOTH);
+    undo(&mut target, outcome.done.unwrap().undo.as_ref().unwrap());
+    let right = Folds {
+        list: false,
+        right: true,
+    };
+    assert_eq!(target.folds("a"), Some(right));
+}
+
+#[test]
 fn what_is_so_already_changes_nothing_and_one_that_does_not_stick_fails() {
     let mut target = fake();
     let same = ask(&mut target, "chats.unfold", "a", Some(json!("both")), false);

@@ -34,7 +34,10 @@ use egui::{Rect, Ui};
 use deck_engine::list::icons;
 use deck_engine::list::subs::{block_of, choice, rows, short_name, Block, Marks};
 
+use crate::core::quick_pins::Held;
+
 use super::enter;
+use super::keys::{quick_chat, quick_session};
 use super::model::{Chat, ChatLine, Line};
 use super::news::Tab;
 use super::page::{self, walk};
@@ -460,11 +463,30 @@ fn leave(ui: &Ui, state: &mut DeckUi) {
 }
 
 /// The window came to the front with a sub-session that has no line: the
-/// right part shows it all the same.
-pub(super) fn in_front(state: &DeckUi, front: isize) -> Option<Pick> {
-    let mut subs = state.chats.iter().filter(|chat| chat.parent.is_some());
-    let chat = subs.find(|chat| chat.window == Some(front.into()))?;
+/// right part shows it all the same. `home` is the Claude app's main window
+/// and the chat it shows (`select::front_pick`).
+pub(super) fn in_front(state: &DeckUi, front: isize, home: Option<(isize, &str)>) -> Option<Pick> {
+    let home = home.filter(|(window, _)| *window != 0 && *window == front);
+    let subs = || state.chats.iter().filter(|chat| chat.parent.is_some());
+    let shown = home.and_then(|(_, id)| subs().find(|chat| chat.id == *id));
+    let chat = shown.or_else(|| subs().find(|chat| chat.window == Some(front.into())))?;
     Some(Pick::Chat(chat.id.to_string()))
+}
+
+/// The chat a digit picks. A sub-session with no line, in a folded chat or
+/// hidden by the user, is picked too while its main chat is among the
+/// `picks`: that one is marked for it.
+pub(super) fn quick_pick(
+    state: &DeckUi,
+    digit: usize,
+    held: &[Held],
+    picks: &[Pick],
+) -> Option<Pick> {
+    quick_chat(digit, held, picks).or_else(|| {
+        let id = quick_session(digit, held)?;
+        let main = Pick::Chat(main_of(state, id)?.to_string());
+        picks.contains(&main).then(|| Pick::Chat(id.to_string()))
+    })
 }
 
 /// The list's place, so a click on it is not one on the page.

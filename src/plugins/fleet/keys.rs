@@ -247,12 +247,17 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
 /// its chat is not among the `picks` (a hidden chat, or one inside a
 /// folded group): nothing unfolds by itself.
 pub fn quick_chat(digit: usize, held: &[quick_pins::Held], picks: &[Pick]) -> Option<Pick> {
-    let slot = quick_pins::slot_of_key(&digit.to_string())?;
-    let session = held.iter().find(|h| h.slot == slot)?.session.as_deref()?;
+    let session = quick_session(digit, held)?;
     picks
         .iter()
         .find(|pick| matches!(pick, Pick::Chat(id) if id == session))
         .cloned()
+}
+
+/// The chat that holds this Quick access number.
+pub fn quick_session(digit: usize, held: &[quick_pins::Held]) -> Option<&str> {
+    let slot = quick_pins::slot_of_key(&digit.to_string())?;
+    held.iter().find(|h| h.slot == slot)?.session.as_deref()
 }
 
 /// The pick after (or before, `up`) the current one; the first or the last
@@ -298,11 +303,13 @@ pub fn menu_pressed(ui: &Ui, state: &mut DeckUi) -> bool {
 fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
     let menu = menu_pressed(ui, state);
     let entered = enter::pressed(ui);
+    // A button that Tab went to has the Space.
+    let on_a_button = ui.memory(|memory| memory.focused().is_some());
     ui.ctx().input(|i| Pressed {
         down: i.key_pressed(Key::ArrowDown),
         up: i.key_pressed(Key::ArrowUp),
         enter: entered == Some(Enter::Part),
-        space: i.key_pressed(Key::Space) && !i.modifiers.any(),
+        space: i.key_pressed(Key::Space) && !i.modifiers.any() && !on_a_button,
         open: entered == Some(Enter::Open),
         show_in_app: entered == Some(Enter::InApp),
         alt: i.modifiers.alt,
@@ -362,7 +369,7 @@ pub fn keys(
     }
     let by_digit = pressed
         .digit
-        .and_then(|n| quick_chat(n, &quick_pins::held()?, &picks));
+        .and_then(|n| subs::quick_pick(state, n, &quick_pins::held()?, &picks));
     if pressed.picks(by_digit.is_some()) {
         state.keyboard = true;
     }
@@ -401,7 +408,7 @@ pub fn keys(
     if pressed.show_hide {
         subs::flip_picked(state);
     }
-    if !at_right && subs::fold::by_key(ui, state, lines) {
+    if !at_right && subs::fold::by_key(ui, state, lines, mini) {
         return asked;
     }
     let Some(picked) = state.selected.clone().filter(|pick| picks.contains(pick)) else {

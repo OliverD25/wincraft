@@ -623,9 +623,13 @@ fn chat_line(
     let items = menu::with_choice(items, subs::choice_of(state, line));
     let items = menu::with_fold(items, subs::fold::for_menu(line, look));
     let for_other = state.menu_for.take_if(|_| !has_keys);
-    let choice = popup(&response, state, &pick, &items, draw.menu);
+    let arrow = subs::fold::in_row(ui, &row_painter, row.rect, line, look, state);
+    let opens = match arrow.filter(|arrow| arrow.secondary_clicked()) {
+        Some(arrow) => response.union(arrow),
+        None => response,
+    };
+    let choice = popup(&opens, state, &pick, &items, draw.menu);
     state.menu_for = for_other.or(state.menu_for.take());
-    subs::fold::in_row(ui, &row_painter, row.rect, line, look, state);
     if let Some(looks) = line.subs.eye.filter(|_| !is_button) {
         let rect = rows::eye_rect(row.rect, look.settings);
         let eye = ui.interact(rect, id.with("eye"), Sense::click());
