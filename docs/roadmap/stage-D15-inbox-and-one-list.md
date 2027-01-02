@@ -67,6 +67,13 @@ Lines marked "(default)" were chosen while planning, not by the creator.
   nothing is left, the whole name shows. The tooltip has the whole name.
 - **{n} more, not in Fleet** moves from under the chat to the end of this list.
   The page **Sessions** stays as it is (default).
+
+**Changed 2027-01-02 by the creator:** "I don't like subsessions being hidden
+without user knowing it, I already lost couple of subsessions." Fleet hides no
+sub-session by itself any more. Each one has its line under its chat as long as
+the chat is in the list. Only the creator hides one, and then the last line
+there says "1 hidden by you"; a click brings them back. **Automatic** and
+"{n} more, not in Fleet" are gone.
 - Keys: `→` on a chat goes to its first sub-session at the right (a hidden right
   part shows first, a folded list unfolds), `↑` `↓` move, `←` or `Esc` goes back
   to the chat. `Enter`, `Ctrl+Enter`, `Ctrl+Shift+Enter`, `N`, `K`, `T`, `F8`,
