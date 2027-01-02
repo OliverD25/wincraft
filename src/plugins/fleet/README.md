@@ -39,9 +39,11 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   either. A new chat starts in **All chats**.
 - Before, the newest message was on top in your groups too. The first start
   with your own order keeps the order you saw, in every group. The old list
-  stays beside the new one as `fleet.list.before-own-order.json`. Leave that
-  file there: it says that the order was written, also after an older version
-  ran in between.
+  stays beside the new one as `fleet.list.before-own-order.json`. The small
+  file `fleet.list.own-order-done.json` says that the order was written; leave
+  it there, so that your order also stays after an older version ran in
+  between. If the order cannot be saved, a notice says so, nothing changes,
+  and Fleet tries again.
 - The first start with this order keeps your own groups (renamed, with a
   colour or an icon, or made by you) and your favorites. The groups made for
   project folders, **New** and **Cold chats** are gone, and their chats

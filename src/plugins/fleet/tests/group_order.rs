@@ -1,8 +1,5 @@
 //! The user's own order in a group, in a whole window: the mouse, Alt+Up
-//! and Alt+Down, chats that do not show, and the one-time move with its
-//! file.
-
-use std::path::{Path, PathBuf};
+//! and Alt+Down, and chats that do not show.
 
 use egui::{pos2, vec2, Event, Key, Modifiers, PointerButton, Pos2};
 
@@ -14,8 +11,7 @@ use crate::plugins::fleet::edit::{fold_group, move_to, new_group};
 use crate::plugins::fleet::group_order::{place, Home, Spot};
 use crate::plugins::fleet::menu;
 use crate::plugins::fleet::order::ALL_ID;
-use crate::plugins::fleet::own_order::{copy_of, step_at};
-use crate::plugins::fleet::window::{DeckUi, Pick};
+use crate::plugins::fleet::window::Pick;
 use crate::plugins::fleet::Settings;
 
 /// Group One with a (and its sub-session s), b, c and d, group Two with e,
@@ -317,128 +313,72 @@ fn a_place_is_taken_and_given_back_exactly() {
     assert!(!b.restore(&mut saved, "b"), "the group is gone");
 }
 
-/// A folder of its own for one test, removed at the end.
-struct Folder(PathBuf);
-
-impl Folder {
-    fn new(name: &str) -> Self {
-        let name = format!("wincraft-own-order-{name}-{}", std::process::id());
-        let path = std::env::temp_dir().join(name);
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).expect("a folder");
-        Self(path)
-    }
-
-    fn list(&self) -> PathBuf {
-        self.0.join("fleet.list.json")
-    }
-}
-
-impl Drop for Folder {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-const OLD: &str = r#"{
-  "version": 1,
-  "favorites_ready": true,
-  "one_list": true,
-  "groups": [{ "id": "g1", "name": "Mine", "keep": true, "chats": ["a", "b", "away"] }],
-  "messages": { "a": 1, "b": 3, "away": 2 }
-}"#;
-
-/// The state after a start with this file, and after `step_at`.
-fn started(path: &Path) -> DeckUi {
-    let (saved, writable) = load(path).start();
-    let mut state = DeckUi::default();
-    state.chats = vec![chat("a", None, 1), chat("b", None, 2)];
-    (state.saved, state.writable) = (saved, writable);
-    assert_eq!(step_at(&mut state, path), None);
-    state
-}
-
 #[test]
-fn the_order_is_written_once_also_when_an_older_version_runs_in_between() {
-    let folder = Folder::new("once");
-    let list = folder.list();
-    std::fs::write(&list, OLD).expect("write");
-    let state = started(&list);
-    assert_eq!(state.saved.groups[0].chats, ["b", "away", "a"]);
-    assert!(state.saved.own_order && state.writable);
-    let read = |path: &Path| std::fs::read_to_string(path).expect("read");
-    assert_eq!(read(&copy_of(&list)), OLD, "byte for byte");
-    // What the user does then is there after a restart.
-    let mut saved = state.saved.clone();
-    place(&mut saved, "a", "g1", &Spot::First);
-    crate::plugins::fleet::store::save(&list, &saved);
-    assert_eq!(load(&list).start().0.groups[0].chats, ["a", "b", "away"]);
-    // An older version wrote it, and knows no such mark.
-    let text = read(&list).replace("  \"own_order\": true,\n", "");
-    std::fs::write(&list, text).expect("write");
-    let state = started(&list);
-    assert_eq!(state.saved.groups[0].chats, ["a", "b", "away"], "as it is");
-    assert!(state.saved.own_order);
-}
-
-#[test]
-fn a_new_list_is_only_marked_also_for_an_older_version() {
-    let folder = Folder::new("new");
-    let list = folder.list();
-    let state = started(&list);
-    assert!(state.saved.own_order && state.writable);
-    assert!(copy_of(&list).exists() && !list.exists());
-    std::fs::write(&list, OLD).expect("write");
-    assert_eq!(started(&list).saved.groups[0].chats, ["a", "b", "away"]);
-}
-
-#[test]
-fn a_list_that_cannot_be_copied_stays_as_it_is() {
-    let folder = Folder::new("refused");
-    std::fs::create_dir_all(folder.list()).expect("a folder");
-    let mut state = DeckUi::default();
-    state.saved = serde_json::from_str(OLD).expect("read");
-    state.writable = true;
-    let told = step_at(&mut state, &folder.list()).expect("a notice");
-    assert!(told.contains("not saved"), "{told}");
-    assert!(!state.writable && state.saved.own_order);
-}
-
-/// For a person to look at (`.screenshots/q49`).
-#[test]
-#[ignore]
-fn own_order_pictures() {
-    use super::canvas::Canvas;
-    use super::more_rows::{drawn, THREE};
-    use super::pictures::paint;
-    let save = |name: &str, mode, folded: bool| {
-        let mut deck = drawn(&THREE, false, 810.0);
-        deck.screen = Screen::sized(mode, vec2(810.0, 1390.0));
-        deck.screen.canvas = Some(Canvas::new(1.0));
-        deck.settings.right_part = false;
-        deck.settle();
-        let groups = &mut deck.state.saved.groups;
-        groups[0].name = "House".into();
-        groups[1].folded = folded;
-        let group = groups[1].name.clone();
-        let chats = groups[0].chats.clone();
-        let painted = deck.settle();
-        let lines = deck.lines();
-        let name_of = |id: &str| chat_line(&lines, id).chat.title.clone();
-        let from = name_of(chats.last().expect("a chat"));
-        let to = match folded {
-            true => painted.at(&group).y + 11.0,
-            false => painted.at(&name_of(&chats[1])).y - 4.0,
-        };
-        hold(&mut deck, &from, to);
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        paint(
-            &root.join(format!(".screenshots/q49/{name}.png")),
-            1.0,
-            deck,
-        );
+fn undo_finds_the_old_place_among_the_others_when_some_of_them_moved() {
+    let start = deck().state.saved;
+    let order = |saved: &Saved| saved.groups[0].chats.join(" ");
+    let moved = |id: &str, spot: Spot| {
+        let mut saved = start.clone();
+        let home = Home::of(&saved, "b");
+        move_to(&mut saved, "b", ALL_ID);
+        place(&mut saved, id, "g1", &spot);
+        assert!(home.restore(&mut saved, "b"));
+        order(&saved)
     };
-    save("drag-in-group-dark", ThemeChoice::Dark, false);
-    save("drag-in-group-light", ThemeChoice::Light, false);
-    save("drag-over-folded-dark", ThemeChoice::Dark, true);
+    // The chat after it went to the end, to the top and away.
+    assert_eq!(moved("c", Spot::End), "a b d c");
+    assert_eq!(moved("c", Spot::First), "c a b d");
+    assert_eq!(moved("d", Spot::First), "d a b c");
+    // The one before it, and a new one at the top.
+    assert_eq!(moved("a", Spot::End), "b c d a");
+    assert_eq!(moved("x", Spot::First), "x a b c d");
+    // None of the others is there now: the old number.
+    let mut saved = start.clone();
+    let home = Home::of(&saved, "b");
+    saved.groups[0].chats = ["n1", "n2", "n3"].map(String::from).into();
+    assert!(home.restore(&mut saved, "b"));
+    assert_eq!(order(&saved), "n1 b n2 n3");
+}
+
+#[test]
+fn in_the_search_alt_moves_only_a_picked_result_in_its_own_group() {
+    let mut deck = deck();
+    for chat in &mut deck.state.chats {
+        if ["a", "d", "x"].contains(&chat.id.key()) {
+            chat.title = format!("Photo {}", chat.id);
+        }
+    }
+    deck.state.cache = Default::default();
+    let groups = |deck: &Deck| -> Vec<String> {
+        let groups = deck.state.saved.groups.iter();
+        groups.map(|group| group.id.clone()).collect()
+    };
+    let start = (order(&deck), groups(&deck));
+    let press = |deck: &mut Deck, pick: Pick| {
+        deck.state.selected = None;
+        deck.state.find.start("photo", false);
+        deck.settle();
+        // Picked before the search, as far as the box knows.
+        deck.state.selected = Some(pick);
+        for key in [Key::ArrowUp, Key::ArrowDown, Key::ArrowDown] {
+            deck.key_with(key, Modifiers::ALT);
+        }
+        deck.settle();
+    };
+    for pick in [
+        Pick::Group("g1".into()),
+        Pick::Chat("b".into()),
+        Pick::Chat("e".into()),
+        Pick::Chat("x".into()),
+    ] {
+        press(&mut deck, pick.clone());
+        assert_eq!((order(&deck), groups(&deck)), start, "{pick:?}");
+    }
+    deck.settings.favorites = vec!["d".into(), "x".into()];
+    press(&mut deck, Pick::Chat("d".into()));
+    assert_eq!(deck.state.favorites.list, ["d", "x"]);
+    assert_eq!((order(&deck), groups(&deck)), start, "a favorite");
+    deck.settings.favorites.clear();
+    press(&mut deck, Pick::Chat("a".into()));
+    assert_eq!(order(&deck)[0], "b c d a");
 }

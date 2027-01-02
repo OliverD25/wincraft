@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use deck_engine::files::strip_bom;
-use deck_engine::list::{one_list, own_order};
+use deck_engine::list::one_list;
 use serde_json::{json, Map, Value};
 
 use crate::core::app::{app, App};
@@ -389,13 +389,9 @@ impl Fleet {
         }
         let (taken, words) = copy(own, source)?;
         state.saved = taken.list.clone();
-        if !state.saved.own_order {
-            // The other app showed the newest message on top.
-            let state = &mut *state;
-            own_order::apply(&mut state.saved, &state.chats);
-        }
         state.written = Some(taken.list);
         state.writable = true;
+        super::own_order::copied(&mut state, &place(own, LIST), &place(source, LIST));
         state.favorites.changed = false;
         let settings = Value::Object(taken.settings);
         state.favorites.quick.copied(favorites::read(&settings));

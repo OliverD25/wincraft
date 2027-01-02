@@ -88,6 +88,7 @@ pub(super) fn begin(state: &mut DeckUi) {
         state.saved = saved;
         state.writable = writable;
         super::one_list::step(state);
+        super::own_order::begin(state, &store::path());
     }
 }
 

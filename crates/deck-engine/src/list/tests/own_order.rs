@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::agent::{AgentChat, Last, Told};
-use crate::chats::ChatRecord;
+use crate::chats::{ChatId, ChatRecord};
 use crate::list::one_list;
 use crate::list::own_order::{apply, has_chats, is_read, wanted};
 
@@ -206,6 +206,20 @@ fn the_times_are_read_when_no_chat_of_today_waits_for_its_last_turn() {
         is_read(&[known(MIN, None)], &told, NOW),
         "its time is known"
     );
+    // The chat of another agent can tell only its last change until its file was read.
+    let mut other = known(MIN, None);
+    other.record.id = ChatId::new("other", "c");
+    other.record.last_activity = other.told.turned_at.take();
+    let first = known(MIN, Some(Last::default()));
+    let both = |other: &AgentChat| [first.clone(), other.clone()];
+    assert!(!is_read(&both(&other), &none, NOW));
+    let grouped = saved(vec![group("g1", &["a", other.record.id.key()])], &[]);
+    assert!(
+        !is_read(std::slice::from_ref(&first), &grouped, NOW),
+        "no chat of that agent is listed yet"
+    );
+    other.told.last = Some(Last::default());
+    assert!(is_read(&both(&other), &grouped, NOW));
 }
 
 #[test]
@@ -223,7 +237,7 @@ fn a_missing_main_chat_that_comes_back_has_the_place_of_its_stand_in() {
 }
 
 #[test]
-fn a_chat_that_gets_a_main_chat_gives_it_its_place() {
+fn a_stand_in_takes_the_place_of_the_chat_it_stands_for() {
     let list = saved(
         vec![group("g1", &["a", "s", "b"]), group("g2", &["h"])],
         &[],
@@ -236,9 +250,28 @@ fn a_chat_that_gets_a_main_chat_gives_it_its_place() {
     assert_eq!(shown(&chats, &stand_in, false), "a main s b h");
     chats.push(chat("main", None, 1));
     assert_eq!(shown(&chats, &stand_in, false), "a main s b h");
-    // A main chat in a group of its own stays there.
-    chats[3].parent = Some("h".into());
-    assert_eq!(order(&arrange(&list, &chats, NOW)), ["a b", "h"]);
+}
+
+#[test]
+fn a_main_chat_that_was_in_the_list_before_is_not_pulled_into_a_group() {
+    let list = saved(
+        vec![group("g1", &["a", "s", "b"]), group("g2", &["h"])],
+        &[("main", 9)],
+    );
+    let mut chats = plain(&["a", "b", "h", "main"]);
+    assert_eq!(shown(&chats, &list, false), "a b h main");
+    // The sub-session is listed only now.
+    chats.push(fork("s", "main", 9));
+    for parent in ["main", "h"] {
+        chats[4].parent = Some(parent.into());
+        assert_eq!(order(&arrange(&list, &chats, NOW)), order(&list));
+    }
+    chats[4].parent = Some("main".into());
+    assert_eq!(shown(&chats, &list, false), "a b h main s");
+    // Gone for a while: its stand-in does not move either.
+    chats.remove(3);
+    assert_eq!(order(&arrange(&list, &chats, NOW)), order(&list));
+    assert_eq!(shown(&chats, &list, false), "a b h main s");
 }
 
 #[test]

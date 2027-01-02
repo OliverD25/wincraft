@@ -95,7 +95,7 @@ pub struct Saved {
     pub one_list: bool,
     /// The chats of each group stand in the user's order (`own_order`). An
     /// older version drops the mark when it writes the file; the app knows
-    /// then from another file that the order was written once.
+    /// then from a small file beside it that the order was written once.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub own_order: bool,
     /// The parts of the Inbox the user folded, and the last one when the

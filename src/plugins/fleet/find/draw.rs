@@ -145,7 +145,7 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
         [Key::ArrowUp, Key::ArrowDown].map(held)
     });
     if moves.contains(&true) {
-        super::super::keys::move_picked(state, lines, moves[0]);
+        super::super::group_order::step_found(state, lines, moves[0]);
     }
     let (up, down, entered, esc) = ui.ctx().input_mut(|i| {
         let ctrl_shift = Modifiers::COMMAND.plus(Modifiers::SHIFT);

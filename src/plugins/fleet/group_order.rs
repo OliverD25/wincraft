@@ -14,7 +14,7 @@ use super::order::ALL_ID;
 use super::own_order;
 use super::store::Saved;
 use super::subs;
-use super::window::DeckUi;
+use super::window::{DeckUi, Pick};
 
 /// Where a chat lands among the others of a group.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,8 +57,8 @@ pub struct Home {
     pub group: String,
     /// Its place in the group, from 0; chats that do not show count too.
     pub at: usize,
-    /// The chat after it.
-    pub next: Option<String>,
+    /// The group's other chats as they stood, top to bottom.
+    pub others: Vec<String>,
 }
 
 impl Home {
@@ -67,15 +67,16 @@ impl Home {
         let own = saved.groups.iter().find(|own| own.id == group);
         let chats = own.map_or(&[][..], |own| &own.chats);
         let at = chats.iter().position(|chat| chat == key).unwrap_or(0);
+        let others = chats.iter().filter(|chat| *chat != key);
         Home {
-            next: chats.get(at + 1).cloned(),
+            others: others.cloned().collect(),
             group,
             at,
         }
     }
 
-    /// Puts the chat back: before the chat that followed it, else at its
-    /// old number. False when the group is gone.
+    /// Puts the chat back between the others that still stand as before, and
+    /// there as near its old number as it can. False when the group is gone.
     pub fn restore(&self, saved: &mut Saved, key: &str) -> bool {
         edit::move_to(saved, key, ALL_ID);
         if self.group == ALL_ID {
@@ -84,12 +85,39 @@ impl Home {
         let Some(own) = saved.groups.iter_mut().find(|own| own.id == self.group) else {
             return false;
         };
-        let next = self.next.as_ref();
-        let next = next.and_then(|next| own.chats.iter().position(|chat| chat == next));
-        let at = next.unwrap_or(self.at.min(own.chats.len()));
-        own.chats.insert(at, key.to_string());
+        let was = |chat: &String| self.others.iter().position(|other| other == chat);
+        let was: Vec<Option<usize>> = own.chats.iter().map(was).collect();
+        let stays = in_old_order(&was);
+        let above = stays.iter().rev().find(|(_, was)| *was < self.at);
+        let below = stays.iter().find(|(_, was)| *was >= self.at);
+        let first = above.map_or(0, |(now, _)| now + 1);
+        let last = below.map_or(was.len(), |(now, _)| *now);
+        own.chats
+            .insert(self.at.clamp(first, last), key.to_string());
         true
     }
+}
+
+/// The most chats that still stand in their old order, each with its place
+/// now and its old one. Given is the old place of each chat there is now; the
+/// chats left out are the ones that moved, or are new.
+fn in_old_order(was: &[Option<usize>]) -> Vec<(usize, usize)> {
+    let mut longest: Vec<Vec<(usize, usize)>> = Vec::with_capacity(was.len());
+    for (now, was) in was.iter().enumerate() {
+        let Some(was) = *was else {
+            continue;
+        };
+        let before = longest
+            .iter()
+            .filter(|run| run.last().is_some_and(|(_, last)| *last < was));
+        let mut run = before
+            .max_by_key(|run| run.len())
+            .cloned()
+            .unwrap_or_default();
+        run.push((now, was));
+        longest.push(run);
+    }
+    longest.into_iter().max_by_key(Vec::len).unwrap_or_default()
 }
 
 /// What `Alt+Up` and `Alt+Down` did with a chat.
@@ -127,6 +155,28 @@ pub(super) fn step(state: &mut DeckUi, lines: &[Line], id: &str, up: bool) -> St
         place(&mut state.saved, &key, &group, &spot);
     }
     Stepped::Done
+}
+
+/// The same from the box of the search: only for a chat that is picked and is
+/// one of the results in its own group. What was picked before the search
+/// stays where it is.
+pub(super) fn step_found(state: &mut DeckUi, lines: &[Line], up: bool) {
+    let Some(pick) = state.selected.clone() else {
+        return;
+    };
+    let Pick::Chat(id) = &pick else {
+        return;
+    };
+    let found = |line: &Line| matches!(line, Line::Chat(row) if row.chat.id == *id && !row.hidden);
+    if state.servers.target(&pick).is_some() || !lines.iter().any(found) {
+        return;
+    }
+    let key = subs::main_of(state, id).unwrap_or(id).to_string();
+    if state.favorites.contains(&key) || group_of(&state.saved, &key) == ALL_ID {
+        return;
+    }
+    step(state, lines, id, up);
+    state.scroll_to_selected = true;
 }
 
 /// The chats of a group that have a row now, top to bottom, without their

@@ -5,7 +5,7 @@
 //! once (`apply`).
 
 use std::cmp::Reverse;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::arrange::family_key;
 use super::chat::Chat;
@@ -14,6 +14,7 @@ use super::order;
 use super::store::Saved;
 use super::tree::{families, Tree};
 use crate::agent::AgentChat;
+use crate::chats::ChatId;
 
 /// Whether the order still has to be written. The groups must be the user's
 /// own first (`one_list`).
@@ -27,16 +28,22 @@ pub fn has_chats(saved: &Saved) -> bool {
 }
 
 /// Whether the time of each chat's newest message is known. An agent reads
-/// the last turn of a chat only a while after the chat itself.
+/// the last turn of a chat only a while after the chat itself, and some tell
+/// nothing but the chat's last change until then. An agent with chats in the
+/// groups and none listed was not read at all yet.
 pub fn is_read(known: &[AgentChat], saved: &Saved, now: u64) -> bool {
     let waits = |chat: &AgentChat| {
         let noted = saved.messages.get(chat.record.id.key());
+        let changed = chat.told.turned_at.or(chat.record.last_activity);
         chat.told.last.is_none()
-            && chat.told.turned_at.is_some_and(|at| {
+            && changed.is_some_and(|at| {
                 noted.is_none_or(|noted| at > *noted) && now.saturating_sub(at) < DAY_MS
             })
     };
-    !known.is_empty() && !known.iter().any(waits)
+    let agents: HashSet<&str> = known.iter().map(|chat| chat.record.id.agent()).collect();
+    let mut keys = saved.groups.iter().flat_map(|group| &group.chats);
+    let all_listed = keys.all(|key| agents.contains(ChatId::from(key.as_str()).agent()));
+    !known.is_empty() && all_listed && !known.iter().any(waits)
 }
 
 /// Writes the order the user sees into every group: the newest message
@@ -56,7 +63,7 @@ pub fn apply(saved: &mut Saved, chats: &[Chat]) {
     let messages = &saved.messages;
     for group in &mut saved.groups {
         // A sub-session stands under its main chat, wherever that is. An old
-        // entry of its own must not pull the main chat into this group later
+        // entry of its own must not pull a stand-in into this group later
         // (`follow`).
         group
             .chats
@@ -73,36 +80,28 @@ pub fn apply(saved: &mut Saved, chats: &[Chat]) {
     saved.own_order = true;
 }
 
-/// A chat in a group can get a main chat it did not have before: one that
-/// was missing, or a stand-in for it. The family has another key then, and
-/// it takes the place the chat had, unless it stands in a group already.
+/// A chat in a group can turn out to be a sub-session of a chat that is
+/// missing. A stand-in is the top of its family then. It takes the place the
+/// chat had, and so the main chat has it when it comes back. A main chat that
+/// was in the list on its own before stays where the user knows it.
 pub(super) fn follow(saved: &mut Saved, chats: &[Chat], tree: &Tree) {
     if !saved.own_order {
         return;
     }
-    let mut key_of: HashMap<&str, String> = HashMap::new();
     for family in families(tree) {
         let key = family_key(tree, &family);
-        for at in &family.members {
-            let id = chats[*at].id.key();
-            if id != key {
-                key_of.insert(id, key.clone());
-            }
+        let placed = |saved: &Saved| saved.groups.iter().any(|own| own.chats.contains(&key));
+        if family.top.is_some() || saved.messages.contains_key(&key) || placed(saved) {
+            continue;
         }
-    }
-    for at in 0..saved.groups.len() {
-        let mut slot = 0;
-        while let Some(key) = saved.groups[at].chats.get(slot) {
-            let Some(now) = key_of.get(key.as_str()) else {
-                slot += 1;
-                continue;
-            };
-            if saved.groups.iter().any(|group| group.chats.contains(now)) {
-                saved.groups[at].chats.remove(slot);
-            } else {
-                saved.groups[at].chats[slot] = now.clone();
-                slot += 1;
-            }
+        let members: HashSet<&str> = family
+            .members
+            .iter()
+            .map(|at| chats[*at].id.key())
+            .collect();
+        let mut entries = saved.groups.iter_mut().flat_map(|own| &mut own.chats);
+        if let Some(entry) = entries.find(|entry| members.contains(entry.as_str())) {
+            *entry = key;
         }
     }
 }

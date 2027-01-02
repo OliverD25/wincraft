@@ -620,7 +620,7 @@ const STAYS_EVERY: Duration = Duration::from_secs(10);
 /// Alt+Up or Alt+Down: a picked favorite moves one place inside Favorites,
 /// and the numbers follow; a chat moves one place in its group, and a picked
 /// group among the groups. In "All chats" the newest message decides.
-pub(super) fn move_picked(state: &mut DeckUi, lines: &[Line], up: bool) {
+fn move_picked(state: &mut DeckUi, lines: &[Line], up: bool) {
     match state.selected.clone() {
         Some(Pick::Chat(key)) => {
             if group_order::step(state, lines, &key, up) == group_order::Stepped::Sorted {
