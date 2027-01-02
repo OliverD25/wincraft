@@ -95,7 +95,10 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
             .fork
             .iter()
             .for_each(|fork| super::super::fork::open(fork, &id, &act.title)),
-        Choice::MoveTo(group) => edit::move_to(saved, &id, &group),
+        Choice::MoveTo(group) => {
+            super::super::own_order::settle(state);
+            edit::move_to(&mut state.saved, &id, &group);
+        }
         Choice::NewWith => {
             // The new group's name field is on the Chats tab.
             let new = edit::new_group(saved, act.group.as_deref(), Some(&id));

@@ -263,7 +263,11 @@ fn a_running_deck_goes_on_with_the_copied_list() {
         deck.shared.lock().unwrap().copy_asks = true;
         deck.copy_between(&pc.own(), &pc.wincraft()).unwrap();
         let state = deck.home.state.lock().unwrap();
-        assert_eq!(state.saved, list());
+        let ordered = Saved {
+            own_order: true,
+            ..list()
+        };
+        assert_eq!(state.saved, ordered, "the order the other app showed");
         assert_eq!(state.written.as_ref(), Some(&list()));
         assert!(state.writable);
         drop(state);

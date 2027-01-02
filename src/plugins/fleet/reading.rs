@@ -101,6 +101,7 @@ fn take(state: &mut DeckUi, snapshot: Snapshot, engine: &Engine, (now, only_open
         .map(|record| record.id.to_string())
         .collect();
     state.family.attic = Arc::new(snapshot.attic);
+    super::own_order::step(state, &snapshot.known, now);
     family::leave_out(state, only_open);
     news::refresh(state, &snapshot.known, engine, now);
     keep::share(&state.saved.kept);

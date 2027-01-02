@@ -18,6 +18,7 @@ use crate::core::other_app;
 use crate::core::path_command::{self, PathAction};
 use crate::core::quick_pins::link;
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
+use crate::plugins::fleet::group_order::cli as move_cli;
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::roadmap::cli as project_roadmap;
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
@@ -461,6 +462,10 @@ fn door_or_describe(
         ("chats", "fold" | "unfold") => {
             let (who, side) = fold_cli::words(&words[2..])?;
             request(&format!("chats.{verb}"), Some(who), Some(json!(side)))
+        }
+        ("chats", "move") => {
+            let (who, ask) = move_cli::words(&words[2..])?;
+            request("chats.move", Some(who), Some(json!(ask)))
         }
         ("chats" | "inbox" | "news" | "servers" | "waits", "list") | ("usage", "show") => {
             let limit = reads::limit(&words[2..])?;

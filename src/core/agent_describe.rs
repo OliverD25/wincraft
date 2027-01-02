@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 60] = [
+pub const VERBS: [Verb; 61] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -388,6 +388,13 @@ pub const VERBS: [Verb; 60] = [
         name: "chats.unfold",
         usage: "wincraft chats unfold <chat> <list|right|both> [--dry-run]",
         summary: "Show the folded sub-sessions of a chat in Fleet again. Its notice has Undo",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "chats.move",
+        usage: "wincraft chats move <chat> <group> [<place>] [--dry-run]",
+        summary: "Put a chat into one of the user's groups in Fleet, at a place in it: first, last, before <chat> or after <chat>; with none, at the end. The group all takes it out. Names with spaces go in quotes. Only the user's order changes; its notice has Undo",
         risk: Risk::Low,
         changes: true,
     },

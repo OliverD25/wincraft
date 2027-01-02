@@ -29,11 +29,12 @@ fn group_at(saved: &Saved, id: &str) -> Option<usize> {
 }
 
 /// Moves a chat (and the forks under it) into a group, or with `ALL_ID` out
-/// of the one it is in. A favorite moves too: that is where it goes back
-/// when it is removed.
+/// of the one it is in. It lands at the end; one that is in the group
+/// already stays where it is. A favorite moves too: that is where it goes
+/// back when it is removed.
 pub fn move_to(saved: &mut Saved, key: &str, group: &str) {
     let to = group_at(saved, group);
-    if to.is_none() && group != ALL_ID {
+    if to.is_none() && group != ALL_ID || group_of(saved, key) == group {
         return;
     }
     for group in &mut saved.groups {

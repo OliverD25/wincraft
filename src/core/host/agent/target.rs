@@ -21,8 +21,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{
-    dispatch, FoldPlan, Folds, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan,
-    SubMarks, SubPlan, TabPlan, TabStand, Target,
+    dispatch, ChatHome, FoldPlan, Folds, HotkeyRow, IconKind, IconPlan, MoveAsk, MovePlan,
+    PageParts, PluginRow, ResetPlan, SubMarks, SubPlan, TabPlan, TabStand, Target,
 };
 use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
@@ -39,6 +39,7 @@ use crate::core::tips::{TipState, TipsConfig};
 use crate::core::ui_bridge::{
     ActionKind, CommandId, HostCommand, HostRequest, HostSetting, LayoutSnapshot, ShortcutChange,
 };
+use crate::plugins::fleet::group_order::cli as move_cli;
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::reads;
 use crate::plugins::fleet::tabs_door;
@@ -573,6 +574,18 @@ impl Target for Host {
 
     fn folds(&self, id: &str) -> Option<Folds> {
         fold_cli::door_read(id)
+    }
+
+    fn move_plan(&self, who: &str, ask: &MoveAsk) -> Result<MovePlan, (String, String)> {
+        move_cli::door_plan(who, ask)
+    }
+
+    fn set_chat_home(&mut self, id: &str, home: &ChatHome) -> bool {
+        move_cli::door_set(id, home)
+    }
+
+    fn chat_home(&self, id: &str) -> Option<ChatHome> {
+        move_cli::door_read(id)
     }
 
     fn fleet_read(&self, read: &reads::Read) -> Result<Value, (String, String)> {

@@ -79,7 +79,7 @@ pub fn grouped(chats: &[Chat]) -> Saved {
         }
     }
     let groups = by_name.into_iter().enumerate();
-    Saved {
+    let mut saved = Saved {
         one_list: true,
         groups: groups
             .map(|(at, (name, chats))| Group {
@@ -96,7 +96,9 @@ pub fn grouped(chats: &[Chat]) -> Saved {
             .map(|chat| chat.id.to_string())
             .collect(),
         ..Saved::default()
-    }
+    };
+    deck_engine::list::own_order::apply(&mut saved, chats);
+    saved
 }
 
 /// The lines as short words: "G name count", "C id depth", "S title",
@@ -218,6 +220,7 @@ mod favorites;
 mod find;
 mod frame_cost;
 mod golden;
+mod group_order;
 mod handled;
 mod held_rows;
 mod icons;

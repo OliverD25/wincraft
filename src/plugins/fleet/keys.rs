@@ -9,7 +9,8 @@
 //! the "Add a chat…" line (Space does that too, and on a chat or a
 //! sub-session it folds the chat's sub-sessions, `subs::fold`); on a chat under
 //! that line Enter keeps it instead. Alt+Up and
-//! Alt+Down move the picked group, or the picked favorite inside Favorites,
+//! Alt+Down move the picked group, the picked favorite inside Favorites, or the
+//! picked chat inside its group (`group_order`),
 //! F2 renames the picked group, N opens the picked chat's note box, K
 //! keeps the picked chat always listed (or stops keeping it), T opens it in
 //! a tab of the right part that stays (`chat_tabs`), H shows a sub-session
@@ -40,6 +41,7 @@ use super::chat_tabs;
 use super::edit;
 use super::enter::{self, Enter};
 use super::family;
+use super::group_order;
 use super::inbox;
 use super::keep;
 use super::list::start_rename;
@@ -373,7 +375,7 @@ pub fn keys(
         // The Inbox keeps its own order.
         let inbox = state.news.tab == super::news::Tab::Inbox;
         if !on_server && !inbox {
-            move_picked(state, pressed.up);
+            move_picked(state, lines, pressed.up);
         }
         return asked;
     }
@@ -603,19 +605,18 @@ fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
     }
 }
 
-/// The answer to `Alt+Up` and `Alt+Down` on a chat that is no favorite.
-pub const STAYS: &str =
-    "Only groups and favorites can be moved. The chat with the newest message is on top.";
+/// The answer to `Alt+Up` and `Alt+Down` on a chat in "All chats".
+pub const STAYS: &str = "In All chats the chat with the newest message stands on top. Move the chat into a group of your own to choose its place.";
 /// The same answer does not come again sooner, while the key is held.
 const STAYS_EVERY: Duration = Duration::from_secs(10);
 
 /// Alt+Up or Alt+Down: a picked favorite moves one place inside Favorites,
-/// and the numbers follow; a picked group moves one place. The newest
-/// message decides where every other chat is.
-fn move_picked(state: &mut DeckUi, up: bool) {
+/// and the numbers follow; a chat moves one place in its group, and a picked
+/// group among the groups. In "All chats" the newest message decides.
+pub(super) fn move_picked(state: &mut DeckUi, lines: &[Line], up: bool) {
     match state.selected.clone() {
         Some(Pick::Chat(key)) => {
-            if !super::favorites::step_picked(state, &key, up) {
+            if group_order::step(state, lines, &key, up) == group_order::Stepped::Sorted {
                 let told = state.stays_told;
                 if told.is_none_or(|at| at.elapsed() >= STAYS_EVERY) {
                     state.stays_told = Some(Instant::now());

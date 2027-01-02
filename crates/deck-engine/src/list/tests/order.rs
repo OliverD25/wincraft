@@ -120,14 +120,14 @@ fn said(list: &[(&str, u64)]) -> Saved {
 }
 
 #[test]
-fn the_newest_message_is_on_top_in_a_group_and_in_all_chats() {
+fn the_newest_message_is_on_top_in_all_chats_and_in_a_group_until_its_order_is_written() {
     let folder = Some(r"E:\code\WinCraft");
     let chats: Vec<Chat> = ["g1", "g2", "a1", "a2", "a3"]
         .iter()
         .map(|id| chat(id, folder, 1))
         .collect();
     let messages = said(&[("g1", 9), ("g2", 8), ("a1", 3), ("a2", 1), ("a3", 2)]);
-    let view = View {
+    let mut view = View {
         saved: Saved {
             groups: grouped(&chats[..2]).groups,
             ..messages
@@ -147,6 +147,9 @@ fn the_newest_message_is_on_top_in_a_group_and_in_all_chats() {
             "C a1 0"
         ]
     );
+    view.saved.own_order = true;
+    let got = lines(&chats, &Archived::new(), &view, NOW);
+    assert_eq!(shape(&got)[1..3], ["C g1 0", "C g2 0"]);
 }
 
 #[test]

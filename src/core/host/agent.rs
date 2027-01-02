@@ -14,6 +14,8 @@ use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand, LayoutSnapshot, ShortcutChange};
 pub(super) use crate::plugins::fleet::fold_cli::Plan as FoldPlan;
+pub(super) use crate::plugins::fleet::group_order::cli::{Ask as MoveAsk, Plan as MovePlan};
+pub(super) use crate::plugins::fleet::group_order::Home as ChatHome;
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 pub(super) use crate::plugins::fleet::reads::Read as FleetRead;
 pub(super) use crate::plugins::fleet::subs_cli::Plan as SubPlan;
@@ -28,6 +30,7 @@ mod hotkey;
 mod hotkey_reset;
 mod icons;
 mod layout;
+mod moves;
 pub(crate) mod notice;
 mod page_reset;
 #[cfg(test)]
@@ -254,6 +257,18 @@ pub(super) trait Target {
     fn folds(&self, _id: &str) -> Option<Folds> {
         None
     }
+    /// What `wincraft chats move` would change in Fleet.
+    fn move_plan(&self, _who: &str, _ask: &MoveAsk) -> Result<MovePlan, (String, String)> {
+        Err(no_list())
+    }
+    /// Puts a chat at this place; false when the list could not be written
+    /// or the group is gone.
+    fn set_chat_home(&mut self, _id: &str, _home: &ChatHome) -> bool {
+        false
+    }
+    fn chat_home(&self, _id: &str) -> Option<ChatHome> {
+        None
+    }
 }
 
 fn no_list() -> (String, String) {
@@ -300,6 +315,11 @@ pub(super) enum Undo {
     Folds {
         id: String,
         from: Folds,
+    },
+    /// The group a chat was in, and its place there.
+    ChatHome {
+        id: String,
+        from: ChatHome,
     },
     Tab {
         id: String,
@@ -353,7 +373,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 43] = [
+pub(super) const ACTIONS: [&str; 44] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -391,6 +411,7 @@ pub(super) const ACTIONS: [&str; 43] = [
     "chats.sub",
     "chats.fold",
     "chats.unfold",
+    "chats.move",
     "groups.icon",
     "tabs.list",
     "tabs.open",
@@ -451,6 +472,7 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "chats.sub" => subs::sub(target, request),
         "chats.fold" | "chats.unfold" => folds::fold(target, request),
+        "chats.move" => moves::chat_move(target, request),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),
         "tabs.open" | "tabs.close" | "tabs.pin" | "tabs.unpin" => tabs::tabs_set(target, request),
@@ -711,6 +733,11 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
         Undo::Folds { id, from } => {
             if !target.set_folds(id, *from) {
                 log::warn!("agent undo of the fold of {id}: the list could not be written");
+            }
+        }
+        Undo::ChatHome { id, from } => {
+            if !target.set_chat_home(id, from) {
+                log::warn!("agent undo of the place of {id}: the group is gone, or the list could not be written");
             }
         }
         Undo::Bookmark { now, was } => bookmarks::put_back(target, now.as_deref(), was.as_ref()),

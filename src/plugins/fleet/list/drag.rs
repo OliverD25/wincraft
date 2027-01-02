@@ -5,11 +5,14 @@
 use egui::epaint::Shadow;
 use egui::{pos2, vec2, Key, Painter, Pos2, Rect, Ui};
 
-use super::super::drop::{self, Placed};
+use super::super::drop::{self, Placed, Shows};
 use super::super::edit;
 use super::super::favorites;
+use super::super::group_order;
 use super::super::has_quick_numbers;
 use super::super::model::{ChatLine, Line};
+use super::super::order::ALL_ID;
+use super::super::own_order;
 use super::super::rows::{self, GroupState, Look};
 use super::super::scale;
 use super::super::window::{DeckUi, Pick};
@@ -20,13 +23,19 @@ const LIFT: f32 = 10.0;
 const EDGE: f32 = 24.0;
 const EDGE_STEP: f32 = 8.0;
 
-/// What shows where a held line would land.
+/// Where a held line would land.
 enum Lands {
-    /// Between two lines, at this height.
-    At(f32),
-    /// Somewhere in this group, from its header to its end: the newest
-    /// message decides the place, so no line promises one.
-    In(f32, f32),
+    Chat(drop::ChatSpot),
+    Group(edit::GroupSpot, f32),
+}
+
+impl Lands {
+    fn shows(&self) -> Shows {
+        match self {
+            Lands::Chat(spot) => spot.shows,
+            Lands::Group(_, y) => Shows::Line(*y),
+        }
+    }
 }
 
 /// While a chat or group is dragged: the group or the place where it would land,
@@ -68,23 +77,16 @@ pub(super) fn dragging(
         return;
     }
     let spot = match &pick {
-        Pick::Chat(key) => {
-            let spot = drop::chat_spot(placed, key, at.y);
-            spot.map(|(group, (top, bottom))| (Some(group), None, Lands::In(top, bottom)))
-        }
-        Pick::Group(_) => {
-            drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), Lands::At(y)))
-        }
+        Pick::Chat(key) => drop::chat_spot(placed, key, at.y).map(Lands::Chat),
+        Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| Lands::Group(spot, y)),
         Pick::Add | Pick::Space(_) => None,
         Pick::HiddenSubs(_) | Pick::Forgotten | Pick::Sub { .. } => None,
     };
     if !down {
         state.drag = None;
         match (&pick, spot) {
-            (Pick::Chat(key), Some((Some(group), _, _))) => {
-                edit::move_to(&mut state.saved, key, &group)
-            }
-            (Pick::Group(id), Some((_, Some(spot), _))) => {
+            (Pick::Chat(key), Some(Lands::Chat(to))) => dropped(state, key, to),
+            (Pick::Group(id), Some(Lands::Group(spot, _))) => {
                 edit::place_group(&mut state.saved, id, &spot)
             }
             _ => {}
@@ -92,7 +94,8 @@ pub(super) fn dragging(
         return;
     }
     let painter = scale::over(ui, "cd-drag").with_clip_rect(ui.clip_rect());
-    if let Some((_, _, Lands::In(top, bottom))) = spot {
+    let shows = spot.as_ref().map(Lands::shows);
+    if let Some(Shows::Group(top, bottom)) = shows {
         rows::drop_group(
             &painter,
             area.with_min_y(top).with_max_y(bottom),
@@ -100,7 +103,7 @@ pub(super) fn dragging(
         );
     }
     lifted(&painter, area, at, lines, &pick, look, None);
-    if let Some((_, _, Lands::At(y))) = spot {
+    if let Some(Shows::Line(y)) = shows {
         rows::drop_line(&painter, area, y, look.tokens);
     }
     let clip = ui.clip_rect();
@@ -110,6 +113,17 @@ pub(super) fn dragging(
         ui.scroll_with_delta(vec2(0.0, -EDGE_STEP));
     }
     ui.ctx().request_repaint();
+}
+
+fn dropped(state: &mut DeckUi, key: &str, to: drop::ChatSpot) {
+    let Some(spot) = to.spot else {
+        return;
+    };
+    if to.group == ALL_ID {
+        edit::move_to(&mut state.saved, key, ALL_ID);
+    } else if own_order::settle(state) {
+        group_order::place(&mut state.saved, key, &to.group, &spot);
+    }
 }
 
 /// A favorite held by the mouse: the drop line among the favorites, the

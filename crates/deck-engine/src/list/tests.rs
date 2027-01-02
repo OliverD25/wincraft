@@ -103,6 +103,7 @@ fn grouped(chats: &[Chat]) -> Saved {
     let groups = by_name.into_iter().enumerate();
     Saved {
         one_list: true,
+        own_order: true,
         groups: groups
             .map(|(at, (name, chats))| Group {
                 id: format!("g{}", at + 1),
@@ -136,6 +137,7 @@ mod never_hidden;
 mod one_list;
 mod order;
 mod outside;
+mod own_order;
 mod spaces;
 mod store;
 mod subs;

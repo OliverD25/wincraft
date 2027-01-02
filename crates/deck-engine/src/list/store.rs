@@ -63,8 +63,8 @@ pub struct Group {
     /// The group's emoji (`icons`): its chats show it until they get
     /// their own. Older versions ignore the field.
     pub icon: Option<String>,
-    /// The chats at the top of their family; the list sorts them by their
-    /// newest message. A fork is not here: it hangs under its chat.
+    /// The chats at the top of their family, in the user's order
+    /// (`own_order`). A fork is not here: it hangs under its chat.
     pub chats: Vec<String>,
 }
 
@@ -93,6 +93,11 @@ pub struct Saved {
     /// again.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub one_list: bool,
+    /// The chats of each group stand in the user's order (`own_order`). An
+    /// older version drops the mark when it writes the file; the app knows
+    /// then from another file that the order was written once.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub own_order: bool,
     /// The parts of the Inbox the user folded, and the last one when the
     /// user unfolded it (`view::inbox::Part`).
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]

@@ -110,7 +110,8 @@ MCP: no MCP server yet (stage A2).
 | Chats | Show the folded sub-sessions of a chat again | `chats.unfold` | The arrow before the chat or above its sub-sessions, its menu, or Space | both | `chats unfold` |
 | Chats | Rename a chat, also in its app | `chats.rename` | The menu of a chat, Rename the chat | both | **missing** |
 | Chats | Start a fork of a chat | `chats.fork` | The menu of a chat, Fork in a terminal | both | **missing** |
-| Chats | Put a chat into a group, or into a new one | `chats.move-to-group` | The menu of a chat, Move to group | both | **missing** |
+| Chats | Put a chat into a group, or at another place in it | `chats.move` | Drag the chat; its menu, Move to group; Alt+Up and Alt+Down | both | `chats move` |
+| Chats | Make a new group, empty or with a chat | `chats.move-to-group` | The menu of a chat, Move to group, New group with this chat; the menu of a group | both | **missing** |
 | Chats | Give a group an icon, or remove it | `groups.icon` | The menu of a group, Set a group icon | both | `groups icon` |
 | Chats | Rename a group | `groups.rename` | The menu of a group | both | **missing** |
 | Chats | Give a group a colour | `groups.colour` | The menu of a group, Colour | both | **missing** |

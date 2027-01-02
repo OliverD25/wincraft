@@ -140,6 +140,13 @@ fn box_keys(ui: &Ui, lines: &[Line], state: &mut DeckUi, to_host: &HostChannel) 
         return;
     }
     let repeat = enter::repeats(ui);
+    let moves = ui.ctx().input_mut(|i| {
+        let held = |key| i.consume_key(Modifiers::ALT, key);
+        [Key::ArrowUp, Key::ArrowDown].map(held)
+    });
+    if moves.contains(&true) {
+        super::super::keys::move_picked(state, lines, moves[0]);
+    }
     let (up, down, entered, esc) = ui.ctx().input_mut(|i| {
         let ctrl_shift = Modifiers::COMMAND.plus(Modifiers::SHIFT);
         // Most keys held first: a pattern also matches with keys it lacks.

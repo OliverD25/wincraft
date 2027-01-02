@@ -30,12 +30,18 @@ button, is the three rows on WinCraft's dark tile with the gold line.
   Press the hotkey again while it is in front to hide it to the tray (or to
   close it, with **Live in the tray (no taskbar button)** off).
 - The list has three parts, from top to bottom: **Favorites**, the groups you
-  made, and **All chats** with every other chat. In your groups and in **All
-  chats** the chat with the newest message is on top. A message is one you
-  sent, a finished reply, a question or an approval request, also in a
-  sub-session of the chat. A step of work does not move a chat, and opening a
-  chat does not either. Favorites and groups keep the order you give them. A
-  new chat starts in **All chats**.
+  made, and **All chats** with every other chat. Favorites, your groups and
+  the chats in them keep the order you give them: no chat moves there by
+  itself, and a new message only changes its mark. In **All chats** the chat
+  with the newest message is on top. A message is one you sent, a finished
+  reply, a question or an approval request, also in a sub-session of the
+  chat. A step of work does not move a chat, and opening a chat does not
+  either. A new chat starts in **All chats**.
+- Before, the newest message was on top in your groups too. The first start
+  with your own order keeps the order you saw, in every group. The old list
+  stays beside the new one as `fleet.list.before-own-order.json`. Leave that
+  file there: it says that the order was written, also after an older version
+  ran in between.
 - The first start with this order keeps your own groups (renamed, with a
   colour or an icon, or made by you) and your favorites. The groups made for
   project folders, **New** and **Cold chats** are gone, and their chats
@@ -298,7 +304,7 @@ How WinCraft tells each status:
 - The palette command **WinCraft Chats: Open a terminal on a server** lists
   your servers ("WinCraft Chats: Open a terminal on home2"); `Enter` opens a
   terminal there, in the home folder.
-- `Alt+Up` and `Alt+Down` move the picked group or favorite, `F2` renames the
+- `Alt+Up` and `Alt+Down` move the picked group, the picked favorite, or the picked chat in its group, `F2` renames the
   picked group, `Ctrl+C` copies the picked chat's name, `F2` on a picked chat opens the rename box for its window (WindowNamer keeps the name, and WinCraft Chats shows it), and the Menu key or
   `Shift+F10` opens its menu.
 
@@ -382,19 +388,26 @@ nothing is read twice. Which replies you read here is kept in
 
 ## Your own order
 
-- Drag a group's header to move the group. Drag a chat onto another group to
-  put it there, or onto **All chats** to take it out of its group; that
-  group gets a frame, its header and all its rows. Its place in the group
-  follows from its newest message. A chat takes its sub-sessions
+- Drag a group's header to move the group. Drag a chat to a place in its own
+  group or in another one: a blue line shows where it lands. Over a group's
+  header, or a folded or empty group, it lands at the end, and over **All
+  chats** it leaves its group; then that whole part gets a frame. A chat that
+  does not show now (hidden, or closed with **Only open windows** on) keeps
+  its place among the others. When one stands between the two rows you drop
+  between, it stays above the dropped chat. A chat takes its sub-sessions
   along. A drag that starts on the line of one moves the whole family. Hidden chats cannot be dragged. With the keyboard, pick a
-  group or a favorite with the arrow keys and press `Alt+Up` or `Alt+Down`.
-  On any other chat a notice says that the newest message decides its place.
+  group, a favorite or a chat in a group with the arrow keys and press
+  `Alt+Up` or `Alt+Down`. On a chat in **All chats** a notice says that the
+  newest message decides its place.
+- In a terminal: `wincraft chats move <chat> <group> first` (or `last`,
+  `before <chat>`, `after <chat>`), and `wincraft chats move <chat> all` to
+  take it out of its group.
 - Double-click a group's header, or pick it and press `F2`, to rename it:
   `Enter` saves, `Esc` puts the old name back. Scrolling the group out of
   sight saves the new name too.
 - Right-click a chat (or press the Menu key or `Shift+F10`) to open it,
   add it to favorites, hide it, copy its name, move it to
-  another group (or to **All chats**), or start a new group with it.
+  the end of another group (or to **All chats**), or start a new group with it.
 - Right-click a group to rename it, fold it (or all groups), give it a
   colour, make a new group, move it up or down, or ungroup it.
   **Ungroup (chats go to All chats)** removes the group and keeps its
