@@ -230,6 +230,7 @@ mod inbox_moves;
 mod inbox_pictures;
 mod inbox_subs;
 mod keyboard;
+mod last_list_pictures;
 mod listed;
 mod mark_text;
 mod measure;

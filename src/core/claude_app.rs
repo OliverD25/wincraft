@@ -268,7 +268,12 @@ fn is_app_window(hwnd: HWND) -> bool {
 /// Whether this is the app's main window, which shows one chat after another.
 pub fn is_main_window(hwnd: isize) -> bool {
     let hwnd = hwnd as HWND;
-    windows_list::window_text(hwnd) == HOME_TITLE && is_app_window(hwnd)
+    is_main_title(&windows_list::window_text(hwnd)) && is_app_window(hwnd)
+}
+
+/// The same for a window known to be the app's, by its title.
+pub fn is_main_title(title: &str) -> bool {
+    title == HOME_TITLE
 }
 
 /// The visible top-level windows of the app (`claude.exe`), those with the

@@ -213,3 +213,29 @@ fn the_no_window_sign_marks_only_listed_pc_chats_without_a_window() {
         .iter()
         .all(|line| !matches!(line, Line::Chat(c) if c.no_window)));
 }
+
+#[test]
+fn a_chat_that_stays_counts_as_one_with_a_window() {
+    let chats = five();
+    let view = View {
+        stays: std::sync::Arc::new(["other".to_string()].into()),
+        ..only_open(Saved::default(), false)
+    };
+    let shown = lines(&chats, &Archived::new(), &view, NOW);
+    let words = words(&shown);
+    assert!(words.contains(&"C other".to_string()), "{words:?}");
+    assert!(words.contains(&"+ 1".to_string()), "{words:?}");
+    let sign = |id: &str| {
+        shown.iter().any(|line| match line {
+            Line::Chat(line) => line.chat.id == *id && line.no_window,
+            _ => false,
+        })
+    };
+    assert!(!sign("other"), "its row looks as before");
+    assert!(sign("asks"));
+    let all = View {
+        only_open: false,
+        ..view
+    };
+    assert_eq!(lines(&chats, &Archived::new(), &all, NOW).len(), 6);
+}

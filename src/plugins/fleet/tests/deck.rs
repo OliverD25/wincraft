@@ -8,13 +8,16 @@ use egui::{Event, Key, Modifiers, Pos2, Ui};
 
 use super::screen::{Painted, Screen};
 use super::*;
+use crate::core::claude_windows::Open;
 use crate::core::config::ThemeChoice;
 use crate::core::ui_bridge::{self, Bridge, HostRequest};
 use crate::plugins::fleet::again::Stands;
 use crate::plugins::fleet::header::{self, Click};
 use crate::plugins::fleet::rows::Look;
 use crate::plugins::fleet::window::{self, DeckUi};
-use crate::plugins::fleet::{keys, mini, on_top, overlay, parts, subs, title_bar, Settings};
+use crate::plugins::fleet::{
+    keys, mini, no_windows, on_top, overlay, parts, subs, title_bar, Settings,
+};
 
 pub struct Deck {
     pub screen: Screen,
@@ -25,6 +28,8 @@ pub struct Deck {
     pub asked: Vec<keys::Asked>,
     /// The time the frames are drawn at.
     pub now: u64,
+    /// Claude's main window; None is as in a restart.
+    pub main: Option<isize>,
 }
 
 /// A chat of no project, a project with a fork and a chat idle for days, and
@@ -70,6 +75,7 @@ impl Deck {
             clicked: Vec::new(),
             asked: Vec::new(),
             now: NOW,
+            main: None,
         };
         deck.build();
         deck
@@ -77,6 +83,18 @@ impl Deck {
 
     pub fn build(&mut self) {
         window::build(&mut self.state, &self.settings, NOW);
+    }
+
+    /// As if the chats and their windows were read at `now`.
+    pub fn read_at(&mut self, now: u64) {
+        let only_open = self.settings.only_open;
+        let open = Open {
+            windows: Vec::new(),
+            main: self.main,
+        };
+        no_windows::follow(&mut self.state, only_open, Some(&open), now);
+        self.state.built = None;
+        self.build();
     }
 
     pub fn lines(&self) -> Arc<Vec<Line>> {
@@ -100,6 +118,7 @@ impl Deck {
             clicked,
             asked,
             now,
+            main: _,
         } = self;
         let mut draw =
             |ui: &mut Ui| window_frame(ui, state, bridge, (settings, *now), clicked, asked);

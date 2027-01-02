@@ -43,6 +43,7 @@ mod keep;
 mod key_list;
 mod keys;
 mod labels;
+mod last_list;
 mod link_notice;
 mod list;
 mod looked;
@@ -113,7 +114,7 @@ use deck_engine::list::{arrange, cold, emit, listed, order};
 use serde_json::Value;
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN};
-use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, WM_ENDSESSION};
 
 use crate::core::app::app;
 use crate::core::other_install::OPEN_FLAG;
@@ -739,6 +740,7 @@ impl WinCraftPlugin for Fleet {
     fn init(&mut self, ctx: &HostContext) -> Result<(), String> {
         self.share_answers();
         self.apply(ctx.settings);
+        last_list::file::load(&self.home.state);
         if let Some(view) = demo::view() {
             self.demo_start(view);
             self.start_tray(ctx.hwnd);
@@ -867,6 +869,9 @@ impl WinCraftPlugin for Fleet {
     }
 
     fn on_windows_message(&mut self, msg: u32, wparam: usize, _lparam: isize) {
+        if msg == WM_ENDSESSION && wparam != 0 {
+            self.save_last_list();
+        }
         if msg == host::PLUGIN_POST && wparam == TRAY_POST_ID {
             self.publish_tray();
         }

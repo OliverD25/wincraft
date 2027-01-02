@@ -56,7 +56,7 @@ fn not_read() -> Usage {
     )
 }
 
-fn answer(state: &DeckUi, read: &Read, now: u64) -> Result<Value, Usage> {
+pub(super) fn answer(state: &DeckUi, read: &Read, now: u64) -> Result<Value, Usage> {
     let built = state.built.ok_or_else(not_read)?;
     let mut data = match read {
         Read::Chats(limit) => chats::list(state, *limit, now),

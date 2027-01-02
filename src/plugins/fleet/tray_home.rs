@@ -101,11 +101,19 @@ impl Fleet {
         if let Ok(mut state) = self.home.state.lock() {
             state.projects = super::projects::Projects::default();
         }
+        self.save_last_list();
         self.set_timer(false);
         if let Ok(mut shared) = self.shared.lock() {
             shared.home.count = None;
         }
         self.publish_tray();
+    }
+
+    /// The app or Windows ends: a restart finds the list as it is now.
+    pub(super) fn save_last_list(&self) {
+        if let Ok(mut state) = self.home.state.lock() {
+            state.last_list.save_at_end();
+        }
     }
 
     /// The settings changed: start or stop the timer, and close a hidden
@@ -156,11 +164,12 @@ impl Fleet {
         if let Ok(mut state) = self.home.state.lock() {
             state.servers = Deck::default();
             state.projects = super::projects::Projects::default();
+            super::no_windows::let_go(&mut state);
         }
         claude_windows::set_wanted(false);
         engine().unwatched(false);
         engine().watch(&[]);
-        claude_windows::publish(Vec::new());
+        claude_windows::clear();
     }
 
     pub(super) fn on_tray_timer(&mut self, msg: u32, wparam: usize) {

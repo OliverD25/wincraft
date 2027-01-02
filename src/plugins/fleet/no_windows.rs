@@ -1,19 +1,23 @@
 //! When no chat window is open (design section 23). With "Only open
 //! windows" on, the list would be empty when every Claude chat window
-//! closed at once, for example when the Claude app restarted. Fleet
-//! then shows all chats under a slim blue line, and goes back to only open
-//! windows by itself as soon as one opens. The setting never changes.
+//! closed at once, for example when the Claude app restarted. Fleet then
+//! keeps the last list (`last_list`) under a slim blue line. Only when it
+//! remembers none, at its first start, it shows all chats. The setting
+//! never changes.
 
 use egui::{pos2, vec2, Color32, Painter, Rect, Sense, Stroke, Ui};
 
+use crate::core::claude_windows::Open;
 use crate::core::theme::{self, Tokens};
 use crate::ui::widgets::text;
 
 use super::arrange::hidden_chats;
+use super::last_list::{Found, Says};
 use super::scale::Tips;
 use super::window::DeckUi;
 
-pub const LINE: &str = "No chat windows are open. Showing all chats.";
+pub const ALL: &str = "No chat windows are open. Showing all chats.";
+pub const LAST: &str = "No chat windows are open. This is your last list.";
 /// The line's height in the Chats tab.
 pub const HEIGHT: f32 = 28.0;
 /// The info icon's place in mini mode, under the arrow to the full list.
@@ -24,38 +28,73 @@ const GAP: f32 = 7.0;
 const TEXT_SIZE: f32 = 12.0;
 const TINT: f32 = 0.13;
 
-/// True when "Only open windows" is on, the list has chats, and none of
-/// them has a window open. The chats the user hid do not count.
-pub fn all_shown(state: &DeckUi, only_open: bool) -> bool {
-    if !only_open {
-        return false;
+impl Says {
+    pub fn words(self) -> &'static str {
+        match self {
+            Says::All => ALL,
+            Says::Last => LAST,
+        }
     }
+}
+
+/// Tells the last list which chats have a window now; `open`: the windows as
+/// read, None before the first read; `now` is a steady time. With the setting off it only looks, so the list
+/// is right when the user turns it on.
+pub(super) fn follow(state: &mut DeckUi, only_open: bool, open: Option<&Open>, now: u64) {
+    // With no chats read yet, a window cannot be matched either.
+    let open = open.filter(|_| !state.chats.is_empty());
+    let found = open.map(|open| found(state, open.main));
+    state.last_list.follow(found.as_ref(), now);
+    state.last_list.keep_on_disk(only_open);
+    state.last_list.save(false);
+}
+
+/// A hidden chat's window is open too, so its app runs.
+fn found(state: &DeckUi, main: Option<isize>) -> Found {
     let hidden = hidden_chats(&state.chats, &state.saved.hidden);
-    let mut listed = state
-        .chats
-        .iter()
-        .enumerate()
-        .filter(|(at, _)| !hidden.contains(at))
-        .peekable();
-    listed.peek().is_some() && listed.all(|(_, chat)| chat.window.is_none())
+    let mut found = Found {
+        main,
+        ..Found::default()
+    };
+    for (at, chat) in state.chats.iter().enumerate() {
+        let id = chat.id.key();
+        if !hidden.contains(&at) {
+            found.visible.insert(id.to_string());
+        }
+        if chat.only_a_window() {
+            found.other = true;
+        } else if chat.terminal.is_some() {
+            found.terminals.insert(id.to_string());
+        } else if chat.window.is_some() {
+            found.app.insert(id.to_string());
+        }
+    }
+    found
+}
+
+/// Nobody looks at the chats from now on: the last list is kept as it is.
+pub(super) fn let_go(state: &mut DeckUi) {
+    state.last_list.pause();
+    state.last_list.save(true);
+}
+
+/// What the line says now; `only_open` is the setting.
+pub(super) fn says(state: &DeckUi, only_open: bool) -> Option<Says> {
+    state.last_list.says().filter(|_| only_open)
 }
 
 /// "Only open windows" as the list uses it: off while all chats show.
-pub fn only_open(only_open: bool, all_shown: bool) -> bool {
-    only_open && !all_shown
+pub(super) fn only_open(state: &DeckUi, only_open: bool) -> bool {
+    only_open && says(state, only_open) != Some(Says::All)
 }
 
 /// The room mini mode adds at the top for the info icon.
-pub fn mini_room(all_shown: bool) -> f32 {
-    if all_shown {
-        MINI
-    } else {
-        0.0
-    }
+pub fn mini_room(says: Option<Says>) -> f32 {
+    says.map_or(0.0, |_| MINI)
 }
 
 /// Draws the line at the top of `rect` and gives back the room under it.
-pub fn line(ui: &Ui, rect: Rect, tokens: &Tokens) -> Rect {
+pub fn line(ui: &Ui, rect: Rect, says: Says, tokens: &Tokens) -> Rect {
     let strip = Rect::from_min_size(rect.min, vec2(rect.width(), HEIGHT));
     let painter = ui.painter_at(strip);
     painter.rect_filled(strip, 0.0, tint(tokens));
@@ -70,7 +109,12 @@ pub fn line(ui: &Ui, rect: Rect, tokens: &Tokens) -> Rect {
     );
     paint_icon(&painter, icon, tokens);
     let left = icon.right() + GAP;
-    let mut job = text::job(LINE, theme::regular(TEXT_SIZE), tokens.text_primary, None);
+    let mut job = text::job(
+        says.words(),
+        theme::regular(TEXT_SIZE),
+        tokens.text_primary,
+        None,
+    );
     job.wrap.max_width = (strip.right() - PAD - left).max(0.0);
     job.wrap.max_rows = 1;
     let galley = painter.layout_job(job);
@@ -80,9 +124,9 @@ pub fn line(ui: &Ui, rect: Rect, tokens: &Tokens) -> Rect {
 }
 
 /// Draws the info icon in mini mode, with the line as its tooltip.
-pub fn mini_icon(ui: &mut Ui, rect: Rect, tokens: &Tokens) {
+pub fn mini_icon(ui: &mut Ui, rect: Rect, says: Says, tokens: &Tokens) {
     ui.interact(rect, ui.id().with("cd-mini-no-windows"), Sense::hover())
-        .tip(LINE);
+        .tip(says.words());
     let icon = Rect::from_center_size(rect.center(), vec2(ICON, ICON));
     paint_icon(&ui.painter_at(rect), icon, tokens);
 }

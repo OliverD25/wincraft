@@ -44,7 +44,8 @@ pub fn is_wanted(saved: &Saved, id: &str) -> bool {
 }
 
 /// Whether the chat has a reason of its own to be in Fleet; `kept` says the
-/// user wants it there always.
+/// user wants it there always, or its window is gone for a moment only
+/// (`View::stays`).
 pub fn listed(chat: &Chat, only_open: bool, kept: bool) -> bool {
     !only_open
         || chat.window.is_some()
@@ -75,8 +76,9 @@ pub fn counts(chats: &[Chat], listed: &HashSet<String>) -> Vec<(Mark, usize)> {
 pub(super) fn tree<'a>(shown: &'a [Chat], view: &View, saved: &Saved) -> Tree<'a> {
     let listed = |chat: &Chat| {
         let favorite = view.favorites.iter().any(|id| chat.id == *id);
-        let kept = favorite || is_wanted(saved, chat.id.key());
-        listed(chat, view.only_open, kept)
+        let stays =
+            favorite || is_wanted(saved, chat.id.key()) || view.stays.contains(chat.id.key());
+        listed(chat, view.only_open, stays)
     };
     let hidden = |chat: &Chat| subs::is_hidden(saved, chat);
     Tree::new(shown, &view.attic, listed, hidden)

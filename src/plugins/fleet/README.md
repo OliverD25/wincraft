@@ -785,9 +785,21 @@ a job's command line as the server reports it.
   on one keeps it, so it moves up into its group (it does not open it). The
   line folds again when the window closes. When no
   chat window is open at all (for example after the Claude app restarted),
-  WinCraft Chats shows all chats under the blue line "No chat windows are open.
-  Showing all chats." (in mini mode, a blue info icon with that tooltip). It
-  goes back to only open windows as soon as one opens; the setting stays on.
+  the list stays as it was, under the blue line "No chat windows are open.
+  This is your last list." (in mini mode, a blue info icon with that
+  tooltip). It holds the chats whose window was open in the minute before the
+  last one closed. When the windows come back after a restart of Claude, each
+  of these chats stays until its own window is there, or until no other one
+  came back for a minute, 5 minutes at most. The time the PC sleeps does not
+  count. WinCraft Chats knows a restart by Claude's main window: while the same
+  one stands, you closed the chats yourself. Then they leave at once when
+  another chat window or a chat in a terminal is open; only when nothing is
+  open, the last ones stay under the line until you open one. In a restart
+  they stay also while a chat in a terminal is open, and then there is no blue
+  line. The ids of these chats are kept in `fleet.last-list.json`
+  beside the list, so the list is the same after a restart of the app or the
+  PC. With nothing remembered, all chats show under "No chat windows are open.
+  Showing all chats." The setting stays on.
   A click opens a chat in the main Claude window, as with the setting off.
 - **Switch between sessions on the main monitor** (off by default): the
   list of **Switch between sessions** opens in the middle of the main

@@ -26,7 +26,7 @@ use std::sync::{Arc, OnceLock};
 use deck_engine::engine::Engine;
 
 use crate::core::agents::{self, engine};
-use crate::core::{claude_hold, clock, instance, quick_pins};
+use crate::core::{claude_hold, claude_windows, clock, instance, quick_pins};
 
 use super::answer::held::held;
 use super::news::Tab;
@@ -154,6 +154,8 @@ pub(super) fn read(state: &mut DeckUi, cold_ms: u64) {
     state.saved = snapshot.saved;
     chats::own_look(&mut state.saved, &state.chats);
     state.favorites.set(chats::favorites());
+    let open = claude_windows::Open::default();
+    super::no_windows::follow(state, true, Some(&open), clock::tick_ms());
     fill(state, clock::now_ms());
     state.tasks.set_homes(projects::homes());
     start_once(state);

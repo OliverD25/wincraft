@@ -837,6 +837,7 @@ Two chats work on this repo at the same time. Their changes can conflict.
 No Claude chats yet.
 Chats show here when Claude Code runs.
 No chat windows are open. Showing all chats.
+No chat windows are open. This is your last list.
 No chat has a window open.
 beta
 Needs your answer

@@ -44,7 +44,7 @@ pub(super) fn switch_mode(ctx: &egui::Context, state: &mut DeckUi, mini: bool, l
     }
     let factor = state.sizes.factor(Part::List);
     let top = mini::counted(super::inbox::count(state))
-        + no_windows::mini_room(state.cache.all_shown)
+        + no_windows::mini_room(state.cache.says)
         + old_mark::mini_room();
     let items = mini::items(lines);
     let wide = mini::wide(lines, &items);

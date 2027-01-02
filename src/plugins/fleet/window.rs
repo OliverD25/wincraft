@@ -140,8 +140,11 @@ pub(super) struct Cache {
     pub(super) lines: Arc<Vec<Line>>,
     pub(super) counts: Vec<(Mark, usize)>,
     pub(super) waiting_ids: Vec<String>,
-    /// No chat window is open, so all chats show (design section 23).
-    pub(super) all_shown: bool,
+    /// What the line over the list says while no chat window is open
+    /// (design section 23).
+    pub(super) says: Option<super::last_list::Says>,
+    /// The chats that stayed though their window is gone.
+    stays: Arc<std::collections::HashSet<String>>,
 }
 
 impl DeckUi {
@@ -273,6 +276,8 @@ pub(super) struct DeckUi {
     pub(super) waits: super::waits::Waits,
     /// The Inbox made of them and of the replies.
     pub(super) inbox: super::inbox::InboxUi,
+    /// The chats that stay while their windows are gone.
+    pub(super) last_list: super::last_list::LastList,
     /// The chats handled lately; kept while WinCraft runs.
     pub(super) handled: super::handled::Handled,
     /// The two parts of the window, and the page in the right one.

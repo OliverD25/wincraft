@@ -145,3 +145,7 @@ keep the order they were made in (both default).
 | Q42 | Part 4, the tab Projects; then texts, limits and the release | S |
 
 All four go out together as Fleet 0.27.0, after 0.26.0.
+
+2027-01-02, Q50: while no chat window is open, for example while Claude
+restarts, the list keeps the chats that were in it last instead of showing
+all chats (the user chose "Keep my last list").
