@@ -64,12 +64,16 @@ mod tests {
     use super::*;
     use std::collections::BTreeSet;
     use std::sync::Mutex;
+    use std::time::Instant;
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 
     static SEEN: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
     pub(super) fn note() {
-        SEEN.lock().unwrap().push(unsafe { GetCurrentThreadId() });
+        // A panic here, on a thread of Windows, would end the whole test run.
+        if let Ok(mut seen) = SEEN.lock() {
+            seen.push(unsafe { GetCurrentThreadId() });
+        }
     }
 
     #[test]
@@ -79,8 +83,14 @@ mod tests {
             unsafe { on_timer(0, std::ptr::null_mut(), 0) };
             std::thread::sleep(TOGETHER * 2);
         }
-        let seen = SEEN.lock().unwrap();
-        assert_eq!(seen.len(), TIMES * (KEPT - 1));
+        // On a busy PC the last ones come late.
+        let all = TIMES * (KEPT - 1);
+        let until = Instant::now() + Duration::from_secs(10);
+        while SEEN.lock().unwrap().len() < all && Instant::now() < until {
+            std::thread::sleep(TOGETHER);
+        }
+        let seen = SEEN.lock().unwrap().clone();
+        assert_eq!(seen.len(), all);
         let threads: BTreeSet<u32> = seen.iter().copied().collect();
         // Other tests use the pool too, so it may have a few more.
         assert!(threads.len() < TIMES, "{} threads", threads.len());
