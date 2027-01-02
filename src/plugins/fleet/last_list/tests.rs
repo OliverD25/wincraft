@@ -185,15 +185,14 @@ fn with_nothing_remembered_all_chats_show_once_it_is_sure() {
     assert_eq!((list.says(), list.too_early()), (None, true));
     see(&mut list, &[], 2);
     assert_eq!((list.says(), list.too_early()), (Some(Says::All), false));
-    // A remembered chat that is gone or hidden is nothing to show.
-    let gone = Kept {
-        app: ids(&["deleted"]),
-        ..Kept::default()
-    };
-    let mut list = LastList::new(gone);
+}
+
+#[test]
+fn a_remembered_list_with_no_chat_left_does_not_show_all_chats() {
+    let mut list = LastList::new(kept(&["deleted"]));
     see(&mut list, &[], 0);
     see(&mut list, &[], 2);
-    assert_eq!(list.says(), Some(Says::All));
+    assert_eq!((list.says(), list.too_early()), (None, false));
 }
 
 /// The main window `9` stands, and the windows are these.
@@ -418,5 +417,100 @@ fn the_file_survives_a_restart_and_a_broken_one_is_none() {
     for broken in ["", "{\"app\":[", "[1]", "{\"app\":7}"] {
         std::fs::write(&path, broken).expect("written");
         assert!(stays(&LastList::from_file(path.clone())).is_empty());
+    }
+}
+
+/// `found` with a plain terminal open, and only the ten chats and the open
+/// terminals known: the row of a terminal goes when it ends.
+fn seen(main: Option<isize>, (app, terminals): Seen, other: bool) -> Found {
+    let visible = TEN.iter().chain(terminals).map(|id| id.to_string());
+    Found {
+        main,
+        other,
+        visible: visible.collect(),
+        ..found(app, terminals)
+    }
+}
+
+#[test]
+fn the_list_is_back_when_the_last_terminal_closes_long_after_the_chats() {
+    for (terminals, other) in [(&[][..], true), (&["t"][..], false)] {
+        let mut list = on_disk(Kept::default());
+        let main = Some(9);
+        see_found(&mut list, &seen(main, (&["a", "b"], terminals), other), 0);
+        see_found(&mut list, &seen(main, (&[], terminals), other), 10);
+        see_found(&mut list, &seen(main, (&[], terminals), other), 300);
+        assert!(stays(&list).is_empty(), "they left at once");
+        let file = list.take_write(true).expect("changed");
+        assert_eq!((file.app.len(), file.last), (0, ids(&["a", "b"])));
+        let none = seen(main, (&[], &[]), false);
+        see_found(&mut list, &none, 310);
+        assert!(stays(&list).starts_with(&["a".into(), "b".into()]));
+        see_found(&mut list, &none, 312);
+        assert_eq!(list.says(), Some(Says::Last));
+        see_found(&mut list, &seen(main, (&["c"], &[]), false), 320);
+        assert!(stays(&list).is_empty(), "only while nothing is open");
+    }
+}
+
+/// Numbers that look random and are the same in every run.
+struct Dice(u64);
+
+impl Dice {
+    fn below(&mut self, most: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % most
+    }
+}
+
+#[test]
+fn whatever_opens_and_closes_all_chats_never_show_after_the_first_list() {
+    for seed in 1..=300u64 {
+        let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut list = on_disk(Kept::default());
+        let (mut main, mut mains) = (Some(1), 1);
+        let (mut app, mut terminals) = (vec!["a"], Vec::new());
+        let (mut other, mut at) = (false, START);
+        list.follow(Some(&seen(main, (&app, &terminals), other)), at);
+        list.take_write(true);
+        for step in 0..200 {
+            match dice.below(12) {
+                0 => main = None,
+                1 => {
+                    mains += 1;
+                    main = Some(mains);
+                }
+                2 => app.clear(),
+                3 => (main, app) = (None, Vec::new()),
+                4 | 5 => app.push(TEN[dice.below(10) as usize]),
+                6 | 7 => drop(app.pop()),
+                8 => terminals = vec!["t"],
+                9 => terminals.clear(),
+                10 => other = !other,
+                _ => match dice.below(3) {
+                    0 => list.follow(None, at),
+                    // A crash writes nothing, an end does.
+                    end => {
+                        if end == 1 {
+                            list.take_write(true);
+                        }
+                        let text = serde_json::to_string(&list.file.written).expect("text");
+                        list = on_disk(serde_json::from_str(&text).expect("a list"));
+                        assert!(!stays(&list).is_empty(), "before the first read");
+                    }
+                },
+            }
+            let gap = [0, 2, 5, 30, 59, 61, 7200][dice.below(7) as usize];
+            at += gap * SECOND;
+            let now = seen(main, (&app, &terminals), other);
+            list.follow(Some(&now), at);
+            list.take_write(false);
+            assert_ne!(list.says(), Some(Says::All), "seed {seed}, step {step}");
+            let shown = list.stays.iter().chain(&now.app).chain(&now.terminals);
+            let rows = shown.filter(|id| now.visible.contains(*id)).count();
+            assert!(rows > 0 || other, "seed {seed}, step {step}: empty");
+        }
     }
 }
