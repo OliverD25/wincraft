@@ -1,6 +1,6 @@
 # Tasks on you: WinCraft
 
-Updated: 2026-12-31. Kept by the my-tasks skill. `/my-tasks` checks and shows
+Updated: 2027-01-02. Kept by the my-tasks skill. `/my-tasks` checks and shows
 this list; say "done 2" to close task 2. Secret values never go here, only names.
 
 Next number: 139
@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 16 min |
+| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 19 min |
 
 ## Waiting
 
@@ -72,9 +72,9 @@ wrong.
 </details>
 
 <a id="t137"></a>
-### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 16 minutes)
+### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 19 minutes)
 
-- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.31.0, the same file as the public one, and the update reported healthy.
+- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.32.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -158,9 +158,26 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
    click it once more.
    You see: the window is back, and its taskbar button still has the number.
 
+**Part G. The arrows that fold sub-sessions** (Ready to test)
+
+- [ ] 1. In Fleet's list, click the small arrow before a chat that has
+   sub-sessions.
+   You see: its sub-sessions fold away at the left. At the right they stay.
+- [ ] 2. With that chat picked, press `Space` two times.
+   You see: the sub-sessions come back, then fold away again.
+- [ ] 3. At the right, click the arrow before the sub-sessions.
+   You see: the line **Sub-sessions** with their number stays, the rest is
+   folded. The list at the left does not change.
+- [ ] 4. Press `Ctrl+M`.
+   You see: a narrow column with one mark for each chat and each sub-session.
+   The chat you folded has one mark; rest the mouse on it and the panel says
+   how many sub-sessions are folded.
+- [ ] 5. Click the button under the icon at the top of the column.
+   You see: the full list is back, and the chat is still folded.
+
 **Report:** tell this chat "137 done", or which part and step looked wrong.
 
-**Done when:** Parts A to F work.
+**Done when:** Parts A to G work.
 
 <details><summary>Why and history</summary>
 
@@ -175,10 +192,13 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - **Parts B and F:** on 2026-12-31 you moved the sub-sessions under the title
   and chose the number on both icons. The agent turned on **Show in the taskbar
   and Alt+Tab** for you.
-- **History:** one task for Fleet 0.26.0 to 0.28.0, 0.30.0 and 0.31.0. Task
+- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0 to 0.32.0. Task
   138 was about the tabs of 0.29.0.
 - **Part B, steps 5 and 6:** on 2027-01-02 you lost sub-sessions that Fleet
   hid by itself. Since 0.31.0 only you can hide one.
+- **Part G:** the arrow was lost in 0.31.0 by the agent's mistake. On
+  2027-01-02 you asked for it back, on both sides, and for every sub-session
+  in mini mode.
 
 </details>
 
