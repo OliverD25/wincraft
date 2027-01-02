@@ -19,7 +19,7 @@ pub struct Verb {
     pub changes: bool,
 }
 
-pub const VERBS: [Verb; 58] = [
+pub const VERBS: [Verb; 60] = [
     Verb {
         name: "describe",
         usage: "wincraft describe [<name>] [--goal \"<text>\"]",
@@ -310,7 +310,7 @@ pub const VERBS: [Verb; 58] = [
     Verb {
         name: "chats.list",
         usage: "wincraft chats list",
-        summary: "Every chat in Fleet, in the order of its list, then the hidden ones: id, name, project, group, agent, status and since when, waits, tokens, favorite, kept, hidden, in_list, open_window. --limit <n> gives the first n; more says how many are left out; read_seconds_ago says how old it is",
+        summary: "Every chat in Fleet, in the order of its list, then the hidden ones: id, name, project, group, agent, status and since when, waits, tokens, favorite, kept, hidden, in_list, subs_folded, open_window. --limit <n> gives the first n; more says how many are left out; read_seconds_ago says how old it is",
         risk: Risk::Low,
         changes: false,
     },
@@ -375,6 +375,20 @@ pub const VERBS: [Verb; 58] = [
         usage: "wincraft chats sub <chat> <show|hide> [--dry-run]",
         summary: "Say whether a sub-session (a fork, or a chat another chat started) has a line in Fleet's list. Each has one under its chat until it is hidden; show also brings an unlisted chat in. Only Fleet's list changes; its notice has Undo",
         risk: Risk::Medium,
+        changes: true,
+    },
+    Verb {
+        name: "chats.fold",
+        usage: "wincraft chats fold <chat> <list|right|both> [--dry-run]",
+        summary: "Fold the sub-sessions of a chat in Fleet: in the list, at the right, or both. The chat still shows their number. Nothing is hidden or closed; its notice has Undo",
+        risk: Risk::Low,
+        changes: true,
+    },
+    Verb {
+        name: "chats.unfold",
+        usage: "wincraft chats unfold <chat> <list|right|both> [--dry-run]",
+        summary: "Show the folded sub-sessions of a chat in Fleet again. Its notice has Undo",
+        risk: Risk::Low,
         changes: true,
     },
     Verb {

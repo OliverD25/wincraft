@@ -13,14 +13,17 @@ use crate::core::registry::{CommandEntry, SettingEntry, CHAT_LIST_KEY};
 use crate::core::saved_layout::{LayoutEdit, LayoutKept};
 use crate::core::traits::{FieldKind, Risk};
 use crate::core::ui_bridge::{CommandId, HostCommand, LayoutSnapshot, ShortcutChange};
+pub(super) use crate::plugins::fleet::fold_cli::Plan as FoldPlan;
 pub(super) use crate::plugins::fleet::icons::cli::{Kind as IconKind, Plan as IconPlan};
 pub(super) use crate::plugins::fleet::reads::Read as FleetRead;
 pub(super) use crate::plugins::fleet::subs_cli::Plan as SubPlan;
 pub(super) use crate::plugins::fleet::tabs_door::{Plan as TabPlan, Stand as TabStand};
+pub(super) use deck_engine::list::folded::Folds;
 pub(super) use deck_engine::list::subs::{Choice as SubChoice, Marks as SubMarks};
 
 mod bookmarks;
 mod find;
+mod folds;
 mod hotkey;
 mod hotkey_reset;
 mod icons;
@@ -239,6 +242,18 @@ pub(super) trait Target {
     fn sub_marks(&self, _id: &str) -> Option<SubMarks> {
         None
     }
+    /// What `wincraft chats fold` (true) or `unfold` would change in Fleet.
+    fn fold_plan(&self, _who: &str, _side: &str, _on: bool) -> Result<FoldPlan, (String, String)> {
+        Err(no_list())
+    }
+    /// Saves where the sub-sessions of a chat are folded; false when the list
+    /// could not be written.
+    fn set_folds(&mut self, _id: &str, _folds: Folds) -> bool {
+        false
+    }
+    fn folds(&self, _id: &str) -> Option<Folds> {
+        None
+    }
 }
 
 fn no_list() -> (String, String) {
@@ -280,6 +295,11 @@ pub(super) enum Undo {
     Sub {
         id: String,
         from: SubMarks,
+    },
+    /// Where the sub-sessions of a chat were folded.
+    Folds {
+        id: String,
+        from: Folds,
     },
     Tab {
         id: String,
@@ -333,7 +353,7 @@ impl Outcome {
 /// parity test checks this list against `agent_describe::VERBS` and the CLI,
 /// so add a new action here, there and in `dispatch`.
 #[cfg(test)]
-pub(super) const ACTIONS: [&str; 41] = [
+pub(super) const ACTIONS: [&str; 43] = [
     "cmd.list",
     "cmd.run",
     "setting.list",
@@ -369,6 +389,8 @@ pub(super) const ACTIONS: [&str; 41] = [
     "news.list",
     "chats.icon",
     "chats.sub",
+    "chats.fold",
+    "chats.unfold",
     "groups.icon",
     "tabs.list",
     "tabs.open",
@@ -428,6 +450,7 @@ pub(super) fn dispatch(target: &mut dyn Target, request: &Request) -> Outcome {
         | "servers.list" | "news.list" => reads::read(target, request),
         "chats.icon" => icons::icon(target, request, IconKind::Chat),
         "chats.sub" => subs::sub(target, request),
+        "chats.fold" | "chats.unfold" => folds::fold(target, request),
         "groups.icon" => icons::icon(target, request, IconKind::Group),
         "tabs.list" => tabs::tabs_list(target),
         "tabs.open" | "tabs.close" | "tabs.pin" | "tabs.unpin" => tabs::tabs_set(target, request),
@@ -683,6 +706,11 @@ pub(super) fn undo(target: &mut dyn Target, undo: &Undo) {
         Undo::Sub { id, from } => {
             if !target.set_sub(id, *from) {
                 log::warn!("agent undo of the line of {id}: the list could not be written");
+            }
+        }
+        Undo::Folds { id, from } => {
+            if !target.set_folds(id, *from) {
+                log::warn!("agent undo of the fold of {id}: the list could not be written");
             }
         }
         Undo::Bookmark { now, was } => bookmarks::put_back(target, now.as_deref(), was.as_ref()),

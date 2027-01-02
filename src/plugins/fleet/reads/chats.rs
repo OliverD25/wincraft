@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use deck_engine::agent::session::{SessionStats, StepState};
 use deck_engine::list::arrange::hidden_chats;
+use deck_engine::list::folded::Folds;
 use deck_engine::list::listed::in_list;
 use deck_engine::list::subs::choice;
 use deck_engine::view::news::collect::project_of;
@@ -76,6 +77,10 @@ pub(super) fn list(state: &DeckUi, limit: Option<usize>, now: u64) -> Value {
         row["in_list"] = json!(!hidden && line && shown.contains(&id));
         row["sub_of"] = json!(main);
         row["sub_choice"] = json!(main.map(|_| choice(&state.saved, key).word()));
+        let folds = state.cache.blocks.contains_key(&id);
+        let folds = folds.then(|| Folds::of(&state.saved, key));
+        row["subs_folded"] =
+            json!(folds.map(|folds| { json!({"in_list": folds.list, "at_right": folds.right}) }));
         row["open_window"] = json!(chat.window.is_some());
         row["new_reply"] = json!(chat.news);
         row["forked_from"] = json!(chat.parent.as_ref().map(|id| id.to_string()));

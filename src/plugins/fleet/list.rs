@@ -310,8 +310,9 @@ pub(super) fn hover_panel(
     if let Some((row, chat, words)) = resting.filter(|_| quiet) {
         let still = ui.ctx().input(|i| i.pointer.time_since_last_movement());
         if still >= hover::DELAY {
-            let hidden = is_hidden(&state.saved, chat).then_some(subs::words::HIDDEN);
-            hover::show(ui, row, area, chat, look, (words, hidden));
+            let hidden = is_hidden(&state.saved, chat).then(|| subs::words::HIDDEN.to_string());
+            let more = hidden.or_else(|| subs::fold::on_panel(state, chat.id.key()));
+            hover::show(ui, row, area, chat, look, (words, more.as_deref()));
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(hover::DELAY - still));
@@ -620,9 +621,11 @@ fn chat_line(
     let items = menu::chat_items(line, row.group.is_some());
     let items = menu::with_quick(items, line, quick_number::state(&line.chat.id));
     let items = menu::with_choice(items, subs::choice_of(state, line));
+    let items = menu::with_fold(items, subs::fold::for_menu(line, look));
     let for_other = state.menu_for.take_if(|_| !has_keys);
     let choice = popup(&response, state, &pick, &items, draw.menu);
     state.menu_for = for_other.or(state.menu_for.take());
+    subs::fold::in_row(ui, &row_painter, row.rect, line, look, state);
     if let Some(looks) = line.subs.eye.filter(|_| !is_button) {
         let rect = rows::eye_rect(row.rect, look.settings);
         let eye = ui.interact(rect, id.with("eye"), Sense::click());

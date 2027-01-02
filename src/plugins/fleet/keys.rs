@@ -6,7 +6,8 @@
 //! to its chat (`subs`). Enter goes to the chat in the
 //! right part, Ctrl+Enter opens the chat and Ctrl+Shift+Enter shows it in
 //! the Claude app's main window (`enter`). Enter folds a group or
-//! the "Add a chat…" line (Space does that too); on a chat under
+//! the "Add a chat…" line (Space does that too, and on a chat or a
+//! sub-session it folds the chat's sub-sessions, `subs::fold`); on a chat under
 //! that line Enter keeps it instead. Alt+Up and
 //! Alt+Down move the picked group, or the picked favorite inside Favorites,
 //! F2 renames the picked group, N opens the picked chat's note box, K
@@ -397,6 +398,9 @@ pub fn keys(
     }
     if pressed.show_hide {
         subs::flip_picked(state);
+    }
+    if !at_right && subs::fold::by_key(ui, state, lines) {
+        return asked;
     }
     let Some(picked) = state.selected.clone().filter(|pick| picks.contains(pick)) else {
         if (pressed.left || pressed.right) && !at_right && ui.input(|i| i.modifiers.is_none()) {

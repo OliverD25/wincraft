@@ -102,15 +102,15 @@ fn a_click_on_a_group_folds_it_and_on_a_chat_with_a_window_brings_it_forward() {
 }
 
 #[test]
-fn a_click_picks_a_stand_in_and_a_chat_with_forks_has_nothing_to_fold() {
+fn a_click_picks_a_stand_in_and_the_arrow_of_a_chat_folds_its_forks() {
     let mut deck = deck();
     let painted = deck.settle();
     let mut row = painted.at("Chat a1");
     row.x = 12.0 + 5.0;
     deck.click(row);
-    assert_eq!(deck.state.selected, Some(Pick::Chat("a1".into())));
+    assert_eq!(deck.state.selected, None, "the arrow picks nothing");
     let painted = deck.settle();
-    assert!(painted.has("Side work"), "its line stays");
+    assert!(!painted.has("Side work"), "its line is folded");
     deck.click(painted.at("Chat not found"));
     assert_eq!(deck.state.selected, Some(Pick::Chat("gone".into())));
 }

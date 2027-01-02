@@ -104,6 +104,7 @@ use std::sync::{Arc, Mutex};
 
 pub use chat_tabs::door as tabs_door;
 pub use subs::cli as subs_cli;
+pub use subs::fold_cli;
 
 use deck_engine::list::{arrange, cold, emit, listed, order};
 

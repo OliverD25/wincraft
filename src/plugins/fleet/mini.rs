@@ -82,7 +82,11 @@ pub fn items(lines: &[Line]) -> Vec<Item> {
                     items.push(Item::Group(at));
                 }
             }
-            Line::Chat(chat) if !chat.stand_in && !chat.hidden => items.push(Item::Chat(at)),
+            // A stand-in has a mark only while it holds folded sub-sessions:
+            // nothing else would stand for them.
+            Line::Chat(chat) if !chat.hidden && (!chat.stand_in || chat.subs.folded.is_some()) => {
+                items.push(Item::Chat(at));
+            }
             Line::Chat(_) | Line::Space(_) | Line::HiddenSubs(_) | Line::Sub(_) => {}
             Line::Hidden(_) | Line::Add(_) | Line::Forgotten(_) => break,
         }
@@ -271,7 +275,13 @@ fn column(
                         let response = ui.interact(cell, id, Sense::click());
                         let selected = state.selected.as_ref() == Some(&pick);
                         paint_cell(&painter, cell, selected, response.hovered(), tokens);
-                        mark(&painter, mark_at(cell, wide), line.chat.mark, look);
+                        let place = mark_at(cell, wide);
+                        if line.stand_in {
+                            let size = vec2(marks::SIZE, marks::SIZE);
+                            marks::stand_in(&painter, Rect::from_min_size(place, size), tokens);
+                        } else {
+                            mark(&painter, place, line.chat.mark, look);
+                        }
                         if wide {
                             icon_draw::at(&painter, icon_at(cell), &line.icon, tokens);
                         }
@@ -279,7 +289,7 @@ fn column(
                         if response.clicked() {
                             state.selected = Some(pick);
                         }
-                        if parts::click_opens(ui, &response, look.settings) {
+                        if parts::click_opens(ui, &response, look.settings) && !line.stand_in {
                             open_chat(
                                 line.chat.window.map(isize::from),
                                 &line.chat.id,
@@ -380,14 +390,16 @@ fn paint_full_icon(painter: &Painter, rect: Rect, tokens: &Tokens) {
 
 static HOVER_TITLE: Name = Name::new(|app| app.list_words("Fleet chat"));
 
-/// What the panel holds: the chat, its emoji, and how many of its
-/// sub-sessions the user hid, for they have no mark in the column.
+/// What the panel holds: the chat, its emoji, and which of its sub-sessions
+/// have no mark in the column: those the user folded, and those the user hid.
 pub(super) fn laid(painter: &Painter, line: &ChatLine, look: &Look) -> hover::Panel {
     let panel = hover::layout(painter, &line.chat, look, hover::OWN_WIDTH, None)
         .with_icon(painter, &line.icon);
-    match line.subs.hidden {
-        0 => panel,
-        hidden => panel.with_hidden(painter, &subs::words::hidden_below(hidden), look.tokens),
+    let hidden = Some(line.subs.hidden).filter(|hidden| *hidden > 0);
+    let hidden = hidden.map(subs::words::hidden_below);
+    match subs::words::below(line).or(hidden) {
+        None => panel,
+        Some(words) => panel.with_hidden(painter, &words, look.tokens),
     }
 }
 

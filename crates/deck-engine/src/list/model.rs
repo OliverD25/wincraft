@@ -257,7 +257,7 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
         part(&mut emit, head, &rest, &shown);
     }
     outside.forgotten_lines(&mut emit.lines, &saved);
-    let mut lines = emit.lines;
+    let mut lines = super::folded::fold(emit.lines, &saved);
     if view.only_open {
         super::listed::add_lines(&mut lines, &tree, view.add_open);
     }

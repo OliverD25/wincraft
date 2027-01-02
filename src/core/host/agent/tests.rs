@@ -37,6 +37,7 @@ pub(super) struct Fake {
     /// Fleet's emoji, by "chat:<id>" and "group:<id>".
     pub(super) icons: BTreeMap<String, String>,
     pub(super) subs: BTreeMap<String, SubMarks>,
+    folds: BTreeMap<String, Folds>,
     /// The main chats of the sub-sessions have no row in the list.
     pub(super) unlisted: bool,
     /// The "Always keep" mark of the sub-session.
@@ -180,6 +181,7 @@ pub(super) fn fake() -> Fake {
         list_off: None,
         icons: BTreeMap::new(),
         subs: BTreeMap::new(),
+        folds: BTreeMap::new(),
         unlisted: false,
         tabs: Vec::new(),
         pinned_tabs: Vec::new(),
@@ -466,6 +468,30 @@ impl Target for Fake {
     }
     fn sub_marks(&self, id: &str) -> Option<SubMarks> {
         Some(self.subs.get(id).copied().unwrap_or_default())
+    }
+    fn fold_plan(&self, who: &str, side: &str, on: bool) -> Result<FoldPlan, (String, String)> {
+        if who == "nobody" {
+            return Err(("no chat".into(), "use the id".into()));
+        }
+        let from = self.folds(who).unwrap_or_default();
+        Ok(FoldPlan {
+            id: who.to_string(),
+            name: format!("Chat {who}"),
+            from,
+            to: Folds {
+                list: if side != "right" { on } else { from.list },
+                right: if side != "list" { on } else { from.right },
+            },
+        })
+    }
+    fn set_folds(&mut self, id: &str, folds: Folds) -> bool {
+        if !self.deaf {
+            self.folds.insert(id.to_string(), folds);
+        }
+        true
+    }
+    fn folds(&self, id: &str) -> Option<Folds> {
+        Some(self.folds.get(id).copied().unwrap_or_default())
     }
     fn chat_tab(&self, id: &str) -> Option<TabStand> {
         let open = self.tabs.iter().any(|tab| tab == id);

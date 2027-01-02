@@ -7,6 +7,7 @@ pub mod chat;
 pub mod cold;
 pub mod emit;
 pub mod favorites;
+pub mod folded;
 pub mod icons;
 pub mod keep;
 pub mod kin;

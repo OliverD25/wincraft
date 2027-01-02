@@ -106,6 +106,20 @@ pub(super) const AREAS: [Area; 8] = [
                 Verb("chats.sub"),
             ),
             row(
+                "chats.fold",
+                "Fold the sub-sessions of a chat, in the list or at the right",
+                "The arrow before the chat or above its sub-sessions, its menu, or Space",
+                Both,
+                Verb("chats.fold"),
+            ),
+            row(
+                "chats.unfold",
+                "Show the folded sub-sessions of a chat again",
+                "The arrow before the chat or above its sub-sessions, its menu, or Space",
+                Both,
+                Verb("chats.unfold"),
+            ),
+            row(
                 "chats.rename",
                 "Rename a chat, also in its app",
                 "The menu of a chat, Rename the chat",

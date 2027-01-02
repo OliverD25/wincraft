@@ -139,7 +139,7 @@ pub const TABLE: &[Entry] = table! {
         ["\u{2190}"] "On a sub-session: to its chat, or the button before it";
         ["H"] "Hide the sub-session from the list, or show it again";
         ["Enter", "Space"] "On \"hidden by you\": show them all again";
-        ["Space"] "Fold or unfold the group";
+        ["Space"] "Fold or unfold the group, or the chat\u{2019}s sub-sessions";
         ["T"] "Open the chat in a tab that stays";
         ["N"] "Write a note on the chat";
         ["K"] "Keep the chat always listed, or stop it";
@@ -152,6 +152,7 @@ pub const TABLE: &[Entry] = table! {
         ["\u{2191}", "\u{2193}"] "The sub-session above or below";
         ["Home", "End"] "The first or the last one";
         ["H"] "Show it in the list, or hide it from there";
+        ["Space"] "Fold them here, and back to the chat in the list";
         ["Enter"] "Go to its page";
         ["Ctrl+Enter", "Ctrl+Shift+Enter"] "Open it, or in the main app";
         ["T", "N", "K"] "A tab that stays, a note, Always keep: as in the list";

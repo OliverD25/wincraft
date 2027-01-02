@@ -221,7 +221,7 @@ fn mini_mode_has_a_mark_for_each_but_the_hidden_ones() {
 }
 
 /// What the hover panel beside mini mode's column says about a chat.
-fn panel_of(deck: &mut Deck, id: &str) -> Painted {
+pub(super) fn panel_of(deck: &mut Deck, id: &str) -> Painted {
     let lines = deck.lines();
     let row = lines.iter().find_map(|line| match line {
         Line::Chat(row) if row.chat.id == *id => Some(row),

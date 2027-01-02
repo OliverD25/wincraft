@@ -277,6 +277,14 @@ Show this chat
 Hide from the list
 Show in the list
 
+[chats.fold]
+Fold its sub-sessions
+Fold its sub-sessions (Space)
+
+[chats.unfold]
+Show its sub-sessions (Space)
+Unfold its sub-sessions
+
 [chats.rename]
 Rename the chat…
 
@@ -589,6 +597,7 @@ Copy the PID
 Settings of this page
 
 [text]
+{n} sub-sessions, folded
 Old
 bold
 WinCraft Chats

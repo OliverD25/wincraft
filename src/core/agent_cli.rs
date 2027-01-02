@@ -20,13 +20,13 @@ use crate::core::quick_pins::link;
 use crate::plugins::fleet::favorites::cli::{self as favorites, Verb as FavoritesVerb};
 use crate::plugins::fleet::icons::cli::{self as deck_icons, Kind as IconKind};
 use crate::plugins::fleet::roadmap::cli as project_roadmap;
-use crate::plugins::fleet::subs_cli;
 use crate::plugins::fleet::tasks::cli::Verb as TasksVerb;
 use crate::plugins::fleet::tasks::cli_files as task_files;
 use crate::plugins::fleet::tasks::cli_steps as task_steps;
 use crate::plugins::fleet::tasks::order::Order;
 use crate::plugins::fleet::tasks::sort::Sort;
 use crate::plugins::fleet::tasks::walks::Say;
+use crate::plugins::fleet::{fold_cli, subs_cli};
 
 /// The first words that make the arguments an agent command.
 const NOUNS: [&str; 24] = [
@@ -457,6 +457,10 @@ fn door_or_describe(
         ("chats", "sub") => {
             let (who, wanted) = subs_cli::words(&words[2..])?;
             request("chats.sub", Some(who), Some(json!(wanted)))
+        }
+        ("chats", "fold" | "unfold") => {
+            let (who, side) = fold_cli::words(&words[2..])?;
+            request(&format!("chats.{verb}"), Some(who), Some(json!(side)))
         }
         ("chats" | "inbox" | "news" | "servers" | "waits", "list") | ("usage", "show") => {
             let limit = reads::limit(&words[2..])?;
