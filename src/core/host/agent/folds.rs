@@ -35,10 +35,25 @@ pub(super) fn fold(target: &mut dyn Target, request: &Request) -> Outcome {
     let undo = Undo::Folds {
         id: plan.id,
         from: plan.from,
+        to: plan.to,
     };
     let verify = Verify { passed, checks: 1 };
     let thing = format!("Sub-sessions of {}", plan.name);
     finish(action, changes, verify, what, Some(undo)).of(thing)
+}
+
+/// Undo of a fold: only the sides the command changed go back, so a fold the
+/// user made since on the other side stays.
+pub(super) fn put_back(target: &mut dyn Target, id: &str, from: Folds, to: Folds) {
+    let now = target.folds(id).unwrap_or(from);
+    let side = |from: bool, to: bool, now: bool| if from == to { now } else { from };
+    let folds = Folds {
+        list: side(from.list, to.list, now.list),
+        right: side(from.right, to.right, now.right),
+    };
+    if !target.set_folds(id, folds) {
+        log::warn!("agent undo of the fold of {id}: the list could not be written");
+    }
 }
 
 #[cfg(test)]

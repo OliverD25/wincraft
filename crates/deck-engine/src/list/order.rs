@@ -1,4 +1,6 @@
-//! The order of the chats: the newest message on top. A message is what the
+//! The order of "All chats": the newest message on top. The sub-sessions of
+//! each chat have it too; the chats in a group of the user's keep the user's
+//! order (`own_order`). A message is what the
 //! user sent, a finished reply, a question or a request for approval, in
 //! the chat itself or in one of its sub-sessions. A step of its work,
 //! opening it and a new title are none. The times are kept with the

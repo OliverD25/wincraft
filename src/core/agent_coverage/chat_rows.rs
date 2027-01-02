@@ -134,9 +134,16 @@ pub(super) const AREAS: [Area; 8] = [
                 Gap,
             ),
             row(
+                "chats.move",
+                "Put a chat into a group, or at another place in it",
+                "Drag the chat; its menu, Move to group; Alt+Up and Alt+Down",
+                Both,
+                Verb("chats.move"),
+            ),
+            row(
                 "chats.move-to-group",
-                "Put a chat into a group, or into a new one",
-                "The menu of a chat, Move to group",
+                "Make a new group, empty or with a chat",
+                "The menu of a chat, Move to group, New group with this chat; the menu of a group",
                 Both,
                 Gap,
             ),

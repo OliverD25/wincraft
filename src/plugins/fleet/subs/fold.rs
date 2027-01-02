@@ -64,24 +64,42 @@ pub(super) fn pressed(ui: &Ui) -> bool {
 }
 
 /// Space in the list, on a chat with sub-sessions or on one of them. False
-/// where there is nothing to fold.
-pub(in crate::plugins::fleet) fn by_key(ui: &Ui, state: &mut DeckUi, lines: &[Line]) -> bool {
-    // An option of an answer card is ticked with Space.
-    if state.answer_focus.is_some() || !pressed(ui) {
+/// where there is nothing to fold. `mini`: the list is the column of marks.
+pub(in crate::plugins::fleet) fn by_key(
+    ui: &Ui,
+    state: &mut DeckUi,
+    lines: &[Line],
+    mini: bool,
+) -> bool {
+    // A button that Tab went to has the Space, and an option of an answer
+    // card is ticked with it.
+    let taken = state.answer_focus.is_some() || ui.memory(|memory| memory.focused().is_some());
+    if taken || !pressed(ui) {
         return false;
     }
     let Some(id) = picked_id(state) else {
         return false;
     };
     let main = main_of(state, id).unwrap_or(id).to_string();
-    let has_arrow = |line: &Line| matches!(line, Line::Chat(row) if row.depth == 0 && row.subs.count > 0 && row.chat.id == *main);
-    if !lines.iter().any(has_arrow) {
+    let row = lines.iter().find_map(|line| match line {
+        Line::Chat(row) if row.depth == 0 && row.subs.count > 0 && row.chat.id == *main => {
+            Some(row)
+        }
+        _ => None,
+    });
+    let Some(row) = row else {
         return false;
-    }
+    };
+    // Unfolded, a stand-in has no mark in the column.
+    let inside = row.subs.folded.as_ref().and_then(|subs| subs.first());
+    let first = inside.filter(|_| mini && row.stand_in && id == main);
+    let first = first.map(|sub| Pick::Chat(sub.id.clone()));
     let folded = !is_folded(state, Side::List, &main);
     set(state, Side::List, &main, folded);
     if folded {
         state.selected = Some(Pick::Chat(main));
+    } else if first.is_some() {
+        state.selected = first;
     }
     state.scroll_to_selected = true;
     true
@@ -94,7 +112,8 @@ pub(in crate::plugins::fleet) fn for_menu(line: &ChatLine, look: &Look) -> Optio
 }
 
 /// The arrow of a chat's row, which `rows::chat` painted: what a click does.
-/// It takes a drag too, so none of the row begins on it.
+/// It takes a drag too, so none of the row begins on it. The arrow, so that a
+/// right-click on it opens the menu of the row.
 pub(in crate::plugins::fleet) fn in_row(
     ui: &Ui,
     painter: &Painter,
@@ -102,10 +121,8 @@ pub(in crate::plugins::fleet) fn in_row(
     line: &ChatLine,
     look: &Look,
     state: &mut DeckUi,
-) {
-    let Some(folded) = for_menu(line, look) else {
-        return;
-    };
+) -> Option<Response> {
+    let folded = for_menu(line, look)?;
     let main = line.chat.id.key();
     let id = ui.id().with(("fleet-fold-subs", main));
     let arrow = ui
@@ -118,7 +135,8 @@ pub(in crate::plugins::fleet) fn in_row(
     if arrow.clicked() {
         set(state, Side::List, main, !folded);
     }
-    tip(arrow, line.subs.count, line.subs.inside, folded);
+    tip(arrow.clone(), line.subs.count, line.subs.inside, folded);
+    Some(arrow)
 }
 
 fn tip(response: Response, count: usize, inside: Inside, folded: bool) {

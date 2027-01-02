@@ -1,36 +1,44 @@
-//! Dragging a chat or group in the list: what shows where it lands, the row lifted under the mouse, scrolling at the edges and the drop.
+//! Dragging a chat or group in the list: what shows where it lands, the card at
+//! the mouse (`card`), scrolling at the edges and the drop.
 //! A favorite moves only inside the Favorites group, and while it is held
 //! the rows already show the numbers they would get.
 
-use egui::epaint::Shadow;
-use egui::{pos2, vec2, Key, Painter, Pos2, Rect, Ui};
+use egui::{vec2, Key, Painter, Pos2, Rect, Ui};
 
-use super::super::drop::{self, Placed};
+use super::super::drop::{self, Placed, Shows};
 use super::super::edit;
 use super::super::favorites;
+use super::super::group_order;
 use super::super::has_quick_numbers;
-use super::super::model::{ChatLine, Line};
-use super::super::rows::{self, GroupState, Look};
+use super::super::model::Line;
+use super::super::order::ALL_ID;
+use super::super::own_order;
+use super::super::rows::{self, Look};
 use super::super::scale;
 use super::super::window::{DeckUi, Pick};
+use super::card;
 
-/// A dragged row sits this far right of its place, as on the design page.
-const LIFT: f32 = 10.0;
 /// Near the top or bottom edge, a drag scrolls the list.
 const EDGE: f32 = 24.0;
 const EDGE_STEP: f32 = 8.0;
 
-/// What shows where a held line would land.
+/// Where a held line would land.
 enum Lands {
-    /// Between two lines, at this height.
-    At(f32),
-    /// Somewhere in this group, from its header to its end: the newest
-    /// message decides the place, so no line promises one.
-    In(f32, f32),
+    Chat(drop::ChatSpot),
+    Group(edit::GroupSpot, f32),
+}
+
+impl Lands {
+    fn shows(&self) -> Shows {
+        match self {
+            Lands::Chat(spot) => spot.shows,
+            Lands::Group(_, y) => Shows::Line(*y),
+        }
+    }
 }
 
 /// While a chat or group is dragged: the group or the place where it would land,
-/// the row lifted under the mouse, scrolling at the edges, and the drop
+/// the card at the mouse, scrolling at the edges, and the drop
 /// when the button is let go. Esc stops the drag.
 pub(super) fn dragging(
     ui: &Ui,
@@ -68,23 +76,16 @@ pub(super) fn dragging(
         return;
     }
     let spot = match &pick {
-        Pick::Chat(key) => {
-            let spot = drop::chat_spot(placed, key, at.y);
-            spot.map(|(group, (top, bottom))| (Some(group), None, Lands::In(top, bottom)))
-        }
-        Pick::Group(_) => {
-            drop::group_spot(placed, at.y).map(|(spot, y)| (None, Some(spot), Lands::At(y)))
-        }
+        Pick::Chat(key) => drop::chat_spot(placed, key, at.y).map(Lands::Chat),
+        Pick::Group(_) => drop::group_spot(placed, at.y).map(|(spot, y)| Lands::Group(spot, y)),
         Pick::Add | Pick::Space(_) => None,
         Pick::HiddenSubs(_) | Pick::Forgotten | Pick::Sub { .. } => None,
     };
     if !down {
         state.drag = None;
         match (&pick, spot) {
-            (Pick::Chat(key), Some((Some(group), _, _))) => {
-                edit::move_to(&mut state.saved, key, &group)
-            }
-            (Pick::Group(id), Some((_, Some(spot), _))) => {
+            (Pick::Chat(key), Some(Lands::Chat(to))) => dropped(state, key, to),
+            (Pick::Group(id), Some(Lands::Group(spot, _))) => {
                 edit::place_group(&mut state.saved, id, &spot)
             }
             _ => {}
@@ -92,16 +93,20 @@ pub(super) fn dragging(
         return;
     }
     let painter = scale::over(ui, "cd-drag").with_clip_rect(ui.clip_rect());
-    if let Some((_, _, Lands::In(top, bottom))) = spot {
+    let shows = spot.as_ref().map(Lands::shows);
+    if let Some(Shows::Group(top, bottom)) = shows {
         rows::drop_group(
             &painter,
             area.with_min_y(top).with_max_y(bottom),
             look.tokens,
         );
     }
-    lifted(&painter, area, at, lines, &pick, look, None);
-    if let Some((_, _, Lands::At(y))) = spot {
+    if let Some(Shows::Line(y)) = shows {
         rows::drop_line(&painter, area, y, look.tokens);
+    }
+    if let Some(line) = held(lines, &pick) {
+        let free = card::kept_free(placed, shows);
+        card::draw(&painter, area, (at, free), line, None, look);
     }
     let clip = ui.clip_rect();
     if at.y < clip.top() + EDGE {
@@ -112,8 +117,19 @@ pub(super) fn dragging(
     ui.ctx().request_repaint();
 }
 
+fn dropped(state: &mut DeckUi, key: &str, to: drop::ChatSpot) {
+    let Some(spot) = to.spot else {
+        return;
+    };
+    if to.group == ALL_ID {
+        edit::move_to(&mut state.saved, key, ALL_ID);
+    } else if own_order::settle(state) {
+        group_order::place(&mut state.saved, key, &to.group, &spot);
+    }
+}
+
 /// A favorite held by the mouse: the drop line among the favorites, the
-/// numbers the rows would get, the lifted row, and the move on release.
+/// numbers the rows would get, the card, and the move on release.
 fn favorite_drag(
     ui: &Ui,
     area: Rect,
@@ -149,19 +165,12 @@ fn favorite_drag(
         }
     }
     renumber(&painter, area, lines, placed, (&order, key), look);
-    let own = order
-        .iter()
-        .position(|id| id == key)
-        .map(|at| number_at(at, look));
-    lifted(
-        &painter,
-        area,
-        at,
-        lines,
-        &Pick::Chat(key.to_string()),
-        look,
-        own,
-    );
+    let own = order.iter().position(|id| id == key);
+    let number = own.and_then(|at| number_at(at, look));
+    if let Some(line) = held(lines, &Pick::Chat(key.to_string())) {
+        let free = card::kept_free(placed, spot.map(|(_, y)| Shows::Line(y)));
+        card::draw(&painter, area, (at, free), line, number, look);
+    }
     ui.ctx().request_repaint();
 }
 
@@ -191,67 +200,18 @@ fn renumber(
             continue;
         };
         let row = Rect::from_x_y_ranges(area.x_range(), place.top..=place.bottom);
+        // The box has a clear colour, and the old number is under it.
+        let old = favorites::draw::badge_rect(row);
+        painter.rect_filled(old, 4.0, look.tokens.window_bg);
         favorites::draw::badge(painter, row, number_at(index, look), look.tokens);
     }
 }
 
-/// The dragged line, drawn raised under the mouse; a favorite with the
-/// number of the place it would land at (`lands`).
-fn lifted(
-    painter: &Painter,
-    area: Rect,
-    at: Pos2,
-    lines: &[Line],
-    pick: &Pick,
-    look: &Look,
-    lands: Option<Option<usize>>,
-) {
-    let found = lines
-        .iter()
-        .enumerate()
-        .find(|(_, line)| match (line, pick) {
-            (Line::Chat(c), Pick::Chat(key)) => c.depth == 0 && !c.hidden && c.chat.id == *key,
-            (Line::Group(g), Pick::Group(id)) => g.key == *id,
-            _ => false,
-        });
-    let Some((index, line)) = found else {
-        return;
-    };
-    let height = rows::body(
-        line,
-        Rect::from_min_size(
-            Pos2::ZERO,
-            vec2(1.0, rows::height(line, index == 0, look.settings)),
-        ),
-    )
-    .height();
-    let rect = Rect::from_min_size(
-        pos2(area.left() + LIFT, at.y - height / 2.0),
-        vec2(area.width() - LIFT, height),
-    );
-    let tokens = look.tokens;
-    if tokens.shadows {
-        let shadow = Shadow {
-            offset: [0, 6],
-            blur: 18,
-            spread: 0,
-            color: tokens.palette_shadow,
-        };
-        painter.add(shadow.as_shape(rect, 4));
-    }
-    painter.rect_filled(rect, 4.0, tokens.elevated_bg);
-    match line {
-        Line::Chat(c) => {
-            let line = ChatLine {
-                badge: lands.map(|_| favorites::Badge::Empty).or(c.badge),
-                ..(**c).clone()
-            };
-            rows::chat(painter, rect, &line, look, false, false);
-            favorites::draw::badge(painter, rect, lands.flatten(), tokens);
-        }
-        Line::Group(g) => {
-            rows::group(painter, rect, g, look, GroupState::default());
-        }
-        _ => {}
-    }
+/// The dragged line.
+fn held<'a>(lines: &'a [Line], pick: &Pick) -> Option<&'a Line> {
+    lines.iter().find(|line| match (line, pick) {
+        (Line::Chat(c), Pick::Chat(key)) => c.depth == 0 && !c.hidden && c.chat.id == *key,
+        (Line::Group(g), Pick::Group(id)) => g.key == *id,
+        _ => false,
+    })
 }

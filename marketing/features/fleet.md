@@ -21,8 +21,9 @@ glance which chat needs you, and you get there with one key.
 - Read every reply of the last 7 days on the tab Inbox, so no answer gets
   lost.
 - See how full each chat's context is before it compacts.
-- Keep your chats in your own groups, the newest message on top; rows never
-  move while you are at them.
+- Keep your chats in your own groups, in the order you give them: only you
+  move a chat there. All other chats are in All chats, with the newest
+  message on top.
 - Watch Claude chats on your own servers too, over ssh.
 - Answer a chat's question or approval from a card above the taskbar,
   without opening the chat.

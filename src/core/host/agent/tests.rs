@@ -7,6 +7,9 @@ use crate::core::agent_door::{exit_of, Exit};
 use crate::core::config::PluginConfig;
 use crate::core::registry::Kind;
 use crate::core::ui_bridge::{ActionKind, LayoutEntry};
+use crate::plugins::fleet::group_order::cli as move_cli;
+use crate::plugins::fleet::icons::cli::Known;
+use deck_engine::list::store::{Group, Saved};
 
 pub(super) struct Fake {
     door: bool,
@@ -38,6 +41,8 @@ pub(super) struct Fake {
     pub(super) icons: BTreeMap<String, String>,
     pub(super) subs: BTreeMap<String, SubMarks>,
     folds: BTreeMap<String, Folds>,
+    /// Fleet's list: the chats a, b and c in Work, none in Home.
+    pub(super) list: Saved,
     /// The main chats of the sub-sessions have no row in the list.
     pub(super) unlisted: bool,
     /// The "Always keep" mark of the sub-session.
@@ -182,11 +187,29 @@ pub(super) fn fake() -> Fake {
         icons: BTreeMap::new(),
         subs: BTreeMap::new(),
         folds: BTreeMap::new(),
+        list: list(),
         unlisted: false,
         tabs: Vec::new(),
         pinned_tabs: Vec::new(),
         bookmarks: Default::default(),
         told: 0,
+    }
+}
+
+fn list() -> Saved {
+    let group = |id: &str, name: &str, chats: &[&str]| Group {
+        id: id.to_string(),
+        name: name.to_string(),
+        chats: chats.iter().map(|id| id.to_string()).collect(),
+        ..Group::default()
+    };
+    Saved {
+        own_order: true,
+        groups: vec![
+            group("g1", "Work", &["a", "b", "c"]),
+            group("g2", "Home", &[]),
+        ],
+        ..Saved::default()
     }
 }
 
@@ -492,6 +515,21 @@ impl Target for Fake {
     }
     fn folds(&self, id: &str) -> Option<Folds> {
         Some(self.folds.get(id).copied().unwrap_or_default())
+    }
+    fn move_plan(&self, who: &str, ask: &MoveAsk) -> Result<MovePlan, (String, String)> {
+        let known = ["a", "b", "c", "d", "sub"].map(|id| Known {
+            id: id.to_string(),
+            title: format!("Chat {id}"),
+            is_sub: id == "sub",
+            under_a_row: false,
+        });
+        move_cli::plan(&self.list, &known, who, ask)
+    }
+    fn set_chat_home(&mut self, id: &str, home: &ChatHome) -> bool {
+        self.deaf || home.restore(&mut self.list, id)
+    }
+    fn chat_home(&self, id: &str) -> Option<ChatHome> {
+        Some(ChatHome::of(&self.list, id))
     }
     fn chat_tab(&self, id: &str) -> Option<TabStand> {
         let open = self.tabs.iter().any(|tab| tab == id);

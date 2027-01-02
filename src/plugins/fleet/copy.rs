@@ -391,6 +391,7 @@ impl Fleet {
         state.saved = taken.list.clone();
         state.written = Some(taken.list);
         state.writable = true;
+        super::own_order::copied(&mut state, &place(own, LIST), &place(source, LIST));
         state.favorites.changed = false;
         let settings = Value::Object(taken.settings);
         state.favorites.quick.copied(favorites::read(&settings));

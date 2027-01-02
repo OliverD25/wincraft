@@ -10,7 +10,7 @@ use egui::{Key, Ui};
 use crate::core::quick_pins;
 use crate::core::ui_bridge::HostChannel;
 
-use super::super::keys::{self, hide_pressed, picks, quick_chat, Asked};
+use super::super::keys::{self, hide_pressed, picks, Asked};
 use super::super::model::Line;
 use super::super::page;
 use super::super::select::NUMBER_KEYS;
@@ -50,7 +50,7 @@ pub fn keys(
         let digit = NUMBER_KEYS.iter().position(|key| plain(*key));
         if let Some(digit) = digit {
             let held = quick_pins::held().unwrap_or_default();
-            if let Some(pick) = quick_chat(digit, &held, &picks(lines)) {
+            if let Some(pick) = super::quick_pick(state, digit, &held, &picks(lines)) {
                 state.selected = Some(pick);
                 state.scroll_to_selected = true;
                 page::keys::go(ui, state, false);

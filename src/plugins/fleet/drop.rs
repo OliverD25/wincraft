@@ -1,13 +1,14 @@
 //! Where a dragged chat or group lands, worked out from the lines as they
-//! are on screen. No drawing here, so every rule is tested. A chat lands in
-//! a group, not at a place in it: the newest message decides that. The
-//! Favorites group is apart: a favorite lands only among the favorites
+//! are on screen. No drawing here, so every rule is tested. A chat lands at
+//! a place in a group of the user's own; in "All chats" the newest message
+//! decides the place, so there it only lands in the whole. The Favorites group is apart: a favorite lands only among the favorites
 //! (`favorite_spot`), and nothing else lands in it or above it. Nothing
 //! lands among the projects a search found either. "All chats" stays at the
 //! end.
 
 use super::edit::GroupSpot;
 use super::favorites::GROUP_ID as FAVORITES;
+use super::group_order::Spot;
 use super::model::Line;
 use super::order::ALL_ID;
 use super::projects::GROUP_ID as PROJECTS;
@@ -109,15 +110,62 @@ pub fn favorite_spot(lines: &[Placed], y: f32) -> Option<(Option<String>, f32)> 
     Some((None, last.bottom))
 }
 
-/// The group a chat dropped at height `y` goes to ("All chats" takes it out
-/// of its group), and where that whole group is, its header included. None
-/// over the group the chat is in, and where no chat can go.
-pub fn chat_spot(lines: &[Placed], key: &str, y: f32) -> Option<(String, (f32, f32))> {
+/// What shows where a held line would land.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Shows {
+    /// A line between two rows, at this height.
+    Line(f32),
+    /// The whole group, from its header to its end.
+    Group(f32, f32),
+}
+
+/// Where a held chat would land.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ChatSpot {
+    /// The group's id, or that of "All chats", which takes the chat out of
+    /// its group.
+    pub group: String,
+    /// None: the chat is there already, and a drop changes nothing.
+    pub spot: Option<Spot>,
+    pub shows: Shows,
+}
+
+/// Where a chat dropped at height `y` goes. Over the rows of a group it
+/// lands between two chats, never between a chat and its sub-sessions; over
+/// the group's header, and a folded or empty group, at the end. A chat that
+/// does not show now and stands between the same two stays above the dropped
+/// one, and below it when that is dropped after the last row. None where no
+/// chat can go, and where nothing would change in the whole group.
+pub fn chat_spot(lines: &[Placed], key: &str, y: f32) -> Option<ChatSpot> {
     let mut groups = spans(lines).into_iter();
     let over = groups.find(|group| y >= group.header.0 && y < group.bottom)?;
-    let takes = over.id != FAVORITES && over.id != PROJECTS;
-    let there = over.families.iter().any(|family| family.key == key);
-    (takes && !there).then_some((over.id, (over.header.0, over.bottom)))
+    if [FAVORITES, PROJECTS].contains(&over.id.as_str()) {
+        return None;
+    }
+    let rows = &over.families;
+    let own = rows.iter().position(|family| family.key == key);
+    let sorted = over.id == ALL_ID;
+    let Some(last) = rows.last().filter(|_| !sorted && y >= over.header.1) else {
+        let there = own.is_some_and(|own| sorted || own + 1 == rows.len());
+        return (!there).then_some(ChatSpot {
+            spot: Some(Spot::End),
+            shows: Shows::Group(over.header.0, over.bottom),
+            group: over.id,
+        });
+    };
+    let middle = |family: &Span| (family.top + family.bottom) / 2.0;
+    let next = rows.iter().position(|family| y < middle(family));
+    let (line, spot) = match next {
+        Some(at) => (rows[at].top, Spot::Before(rows[at].key.clone())),
+        None => (last.bottom, Spot::After(last.key.clone())),
+    };
+    let at = next.unwrap_or(rows.len());
+    let there = own.is_some_and(|own| own == at || own + 1 == at);
+    Some(ChatSpot {
+        spot: (!there).then_some(spot),
+        shows: Shows::Line(line),
+        group: over.id,
+    })
 }
 
 /// Where a group dropped at height `y` lands, and the height of the line

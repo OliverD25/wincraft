@@ -170,7 +170,7 @@ fn the_menu_of_a_chat_with_sub_sessions_folds_them() {
 
 /// A chat that is not there any more stands in the list for its two
 /// sub-sessions.
-fn with_a_stand_in(settings: Settings) -> Deck {
+pub(super) fn with_a_stand_in(settings: Settings) -> Deck {
     let mut deck = deck_of(SIZE, settings);
     for (id, mark) in [("one", Mark::AsksYou), ("two", Mark::Working)] {
         deck.state.chats.push(Chat {

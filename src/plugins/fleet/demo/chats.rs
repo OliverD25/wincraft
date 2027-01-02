@@ -2,11 +2,13 @@
 //! favorites with Quick access numbers 1 to 3 and one chat with a letter.
 //! Every name here is made up.
 
+use deck_engine::list::own_order;
 use serde_json::json;
 
 use crate::core::claude_hold::Request;
 use crate::core::quick_pins::{self, Held};
 
+use super::super::model::Chat;
 use super::super::stats::view::Share;
 use super::super::store::{Group, Saved};
 
@@ -210,7 +212,7 @@ const GROUPS: [(&str, &str); 2] = [("invoice-bot", "\u{1f916}"), ("photo-tagger"
 /// The user's groups, and the emoji of them and of a few chats (`icons`),
 /// set once while the list has none: own ones, a fork that shows its chat's, chats that
 /// show their group's faded, and chats with none.
-pub fn own_look(saved: &mut Saved) {
+pub fn own_look(saved: &mut Saved, chats: &[Chat]) {
     if !saved.icons.is_empty() {
         return;
     }
@@ -234,6 +236,7 @@ pub fn own_look(saved: &mut Saved) {
             ..Group::default()
         });
     }
+    own_order::apply(saved, chats);
 }
 
 /// The favorites, in order: favorite N holds Quick access number N.

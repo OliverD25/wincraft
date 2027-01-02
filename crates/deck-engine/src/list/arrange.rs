@@ -8,6 +8,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::model::Chat;
 use super::outside::is_sub;
+use super::own_order;
 use super::spaces::GROUP_ID as SPACES;
 use super::store::{Saved, KEEP_GONE_MS, VERSION};
 use super::subs;
@@ -38,6 +39,7 @@ pub fn arrange(saved: &Saved, chats: &[Chat], now: u64) -> Saved {
         .chain(keys.iter().map(String::as_str))
         .collect();
     hidden_subs(&mut out, chats);
+    own_order::follow(&mut out, chats, &tree);
     forget_gone(&mut out, &live, now);
     out
 }

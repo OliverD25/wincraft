@@ -41,6 +41,13 @@ Lines marked "(default)" were chosen while planning, not by the creator.
 - The first start keeps a copy of the old list file, and says once in a notice
   what changed (default; constitution, principle 1, Never surprise the user).
 
+**Changed 2027-01-02 by the creator:** in the creator's own groups the chats
+keep the creator's order, as in Favorites. No chat moves there by itself; a new
+message only changes its mark. The order seen at the update is the start. A drag
+chooses the place in a group, and `Alt+↑` and `Alt+↓` move a chat in it. **All
+chats** still has the newest message on top. This replaces the two lines above
+about the order inside a group and about a drag.
+
 ## Part 2: sub-sessions
 
 - In the list, a thin line (22 px: mark, short name, text, time) under the main

@@ -1,8 +1,8 @@
 //! What the deck lists, worked out without any drawing: each chat's
 //! status mark, the user's groups, the fork tree inside a group,
 //! the roll-up of a folded chat or group and the line of hidden chats. The
-//! favorites and the groups keep the user's own order; in a group and in
-//! "All chats" the newest message is on top (`order`).
+//! favorites, the groups and the chats in them keep the user's own order;
+//! in "All chats" the newest message is on top (`order`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -220,9 +220,13 @@ pub fn build(chats: &[Chat], archived: &Archived, view: &View, now: u64) -> Buil
     };
     super::favorites::group(&mut emit, &mut by_key, &shown, chats, &saved);
     for group in &saved.groups {
-        let mine: HashSet<&String> = group.chats.iter().collect();
-        let mine = order.iter().filter(|key| mine.contains(key));
-        let families: Vec<Family> = mine.filter_map(|key| by_key.remove(key)).collect();
+        let mut mine: Vec<&String> = group.chats.iter().collect();
+        if !saved.own_order {
+            // The order of before, until it is written into the groups.
+            mine = order.iter().filter(|key| mine.contains(key)).collect();
+        }
+        let families = mine.into_iter().filter_map(|key| by_key.remove(key));
+        let families: Vec<Family> = families.collect();
         let named = view.named.as_ref() == Some(&group.id);
         // With "Only open windows" a group whose chats do not show is left
         // out, but one with none stays: the user drops chats into it.

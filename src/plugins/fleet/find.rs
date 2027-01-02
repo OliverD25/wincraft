@@ -8,7 +8,7 @@
 //!
 //! The keys: Ctrl+F, or a letter that is not N, opens the box (N and the
 //! digits keep their jobs in the list, and H while a sub-session is picked). In the box every key types; Up and
-//! Down move over the matches, Enter opens the picked chat, Esc clears and
+//! Down move over the matches, with Alt they move the picked chat in its group, Enter opens the picked chat, Esc clears and
 //! closes the box. The palette's rows for the chats are in `palette`.
 
 mod draw;

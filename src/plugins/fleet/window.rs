@@ -216,6 +216,8 @@ pub(super) struct DeckUi {
     /// No row may move now: the mouse is pressed, a menu is open or the
     /// user types in the list (`list::hold::rests`).
     pub(super) rows_rest: bool,
+    /// The one-time move of the groups' order.
+    pub(super) own_order: super::own_order::Once,
     /// When Alt+Up or Alt+Down last said why a chat stays.
     pub(super) stays_told: Option<Instant>,
     /// The keyboard asked for this line's menu.

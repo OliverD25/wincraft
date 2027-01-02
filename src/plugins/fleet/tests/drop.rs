@@ -4,6 +4,7 @@
 use super::*;
 use crate::plugins::fleet::drop::*;
 use crate::plugins::fleet::edit::GroupSpot;
+use crate::plugins::fleet::group_order::Spot;
 use crate::plugins::fleet::menu::{
     chat_items, group_items, has_letter, has_number, with_quick, Item,
 };
@@ -50,31 +51,59 @@ fn screen() -> Vec<Placed> {
     ]
 }
 
+/// The group, the place, and where the line (one height) or the mark of the
+/// whole group shows.
+fn lands(key: &str, y: f32) -> Option<(String, Option<Spot>, Shows)> {
+    chat_spot(&screen(), key, y).map(|at| (at.group, at.spot, at.shows))
+}
+
 #[test]
-fn a_chat_lands_in_the_group_under_the_mouse_and_at_no_place_in_it() {
-    let lines = screen();
-    let spot = |key: &str, y: f32| chat_spot(&lines, key, y);
-    let at = |id: &str, top: f32, bottom: f32| Some((id.to_string(), (top, bottom)));
-    for y in [95.0, 115.0, 135.0] {
-        assert_eq!(spot("a", y), at("B", 90.0, 136.0), "{y}: the whole group");
+fn a_chat_lands_between_two_others_where_the_line_shows() {
+    let line = |id: &str, spot: Option<Spot>, y: f32| Some((id.to_string(), spot, Shows::Line(y)));
+    let before = |id: &str| Some(Spot::Before(id.into()));
+    let after = |id: &str| Some(Spot::After(id.into()));
+    // In another group, and from All chats.
+    assert_eq!(lands("a", 115.0), line("B", before("c"), 114.0));
+    assert_eq!(lands("a", 130.0), line("B", after("c"), 136.0));
+    assert_eq!(lands("d", 30.0), line("A", before("a"), 24.0));
+    // Over the fork of a, the line is above a or below the fork.
+    assert_eq!(lands("d", 50.0), line("A", before("b"), 68.0));
+    assert_eq!(lands("d", 44.0), line("A", before("a"), 24.0));
+    assert_eq!(lands("d", 85.0), line("A", after("b"), 90.0));
+    // In its own group: another place, and the one it has.
+    assert_eq!(lands("b", 30.0), line("A", before("a"), 24.0));
+    assert_eq!(lands("a", 85.0), line("A", after("b"), 90.0));
+    for (key, y, at) in [
+        ("a", 30.0, 24.0),
+        ("a", 50.0, 68.0),
+        ("b", 60.0, 68.0),
+        ("b", 85.0, 90.0),
+    ] {
+        assert_eq!(lands(key, y), line("A", None, at), "{key} {y}");
     }
-    assert_eq!(spot("a", 150.0), at("C", 136.0, 160.0), "a folded group");
-    assert_eq!(
-        spot("a", 200.0),
-        at(ALL_ID, 160.0, 206.0),
-        "out of its group"
-    );
-    assert_eq!(
-        spot("d", 50.0),
-        at("A", 0.0, 90.0),
-        "from All chats into one"
-    );
-    // Over its own group, the lines at the end and below them: nowhere.
-    for (key, y) in [("a", 10.0), ("a", 80.0), ("d", 170.0), ("a", 215.0)] {
-        assert_eq!(spot(key, y), None, "{key} {y}");
+}
+
+#[test]
+fn a_header_a_folded_group_and_all_chats_take_a_chat_as_a_whole() {
+    let whole = |id: &str, top: f32, bottom: f32| {
+        Some((id.to_string(), Some(Spot::End), Shows::Group(top, bottom)))
+    };
+    assert_eq!(lands("a", 95.0), whole("B", 90.0, 136.0), "the header");
+    assert_eq!(lands("a", 150.0), whole("C", 136.0, 160.0), "folded");
+    assert_eq!(lands("a", 200.0), whole(ALL_ID, 160.0, 206.0));
+    assert_eq!(lands("a", 10.0), whole("A", 0.0, 90.0), "its own header");
+    // The last one is at the end already; the lines at the end and below
+    // them take nothing.
+    for (key, y) in [
+        ("b", 10.0),
+        ("d", 170.0),
+        ("d", 200.0),
+        ("a", 215.0),
+        ("a", 240.0),
+        ("a", 500.0),
+    ] {
+        assert_eq!(lands(key, y), None, "{key} {y}");
     }
-    assert_eq!(spot("a", 240.0), None);
-    assert_eq!(spot("a", 500.0), None);
 }
 
 #[test]

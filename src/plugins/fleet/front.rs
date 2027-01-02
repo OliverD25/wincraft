@@ -12,7 +12,7 @@ use crate::core::{claude_app, claude_windows, front_watch};
 use super::model::Line;
 use super::select;
 use super::subs;
-use super::window::{viewport_id, DeckUi};
+use super::window::{viewport_id, DeckUi, Pick};
 use super::ID;
 
 /// Asks for a frame of Fleet's window each time the window in front
@@ -28,6 +28,17 @@ pub(super) fn listen(ctx: &egui::Context) {
 /// Stops the frames on a change of the window in front.
 pub(super) fn stop() {
     front_watch::stop(ID);
+}
+
+/// The chat of the window in front, also a sub-session with no line.
+pub(super) fn pick_of(
+    state: &DeckUi,
+    lines: &[Line],
+    front: isize,
+    home: Option<(isize, &str)>,
+) -> Option<Pick> {
+    let pick = select::front_pick(lines, front, home);
+    pick.or_else(|| subs::in_front(state, front, home))
 }
 
 /// Marks the row of the chat in front. Only reads which window is in
@@ -48,8 +59,7 @@ pub(super) fn follow(state: &mut DeckUi, lines: &[Line]) {
     }
     let home = claude_app::home_chat();
     let home = home.as_ref().map(|(hwnd, id)| (*hwnd, id.as_str()));
-    let pick = select::front_pick(lines, front, home);
-    let pick = pick.or_else(|| subs::in_front(state, front));
+    let pick = pick_of(state, lines, front, home);
     // The same window can show another chat (the main window after a
     // link), and the data can name a window's chat a moment later: a new
     // answer counts like a new window in front.

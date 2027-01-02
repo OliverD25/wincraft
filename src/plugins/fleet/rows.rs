@@ -60,7 +60,7 @@ const LINE_TWO_MIDDLE: f32 = 25.5;
 /// end of the time, so the eyes are one column, and the size of a click.
 const EYE_FROM: f32 = 57.0;
 const EYE: Vec2 = vec2(22.0, 20.0);
-const NAME_SIZE: f32 = 13.0;
+pub const CHAT_NAME: f32 = 13.0;
 /// The room to click for the replies of a row of the Inbox.
 const MORE: f32 = 36.0;
 const SMALL: f32 = 12.0;
@@ -532,7 +532,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         } else {
             tokens.text_primary
         };
-        let font = theme::regular(NAME_SIZE);
+        let font = theme::regular(CHAT_NAME);
         let under = main.map(|main| subs::under(main, &chat.title));
         // A search marks the letters it found, so the name is whole then.
         let short = line.subs.short.as_ref().filter(|_| look.find.is_empty());
@@ -546,7 +546,7 @@ fn parts(painter: &Painter, row: Rect, left: f32, line: &ChatLine, look: &Look) 
         job
     };
     let main = main.map(|main| {
-        let font = theme::regular(NAME_SIZE);
+        let font = theme::regular(CHAT_NAME);
         text::job(main, font, tokens.text_primary, None)
     });
     let wide = |job: &LayoutJob| painter.layout_job(job.clone()).size().x;

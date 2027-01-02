@@ -263,7 +263,7 @@ fn a_running_deck_goes_on_with_the_copied_list() {
         deck.shared.lock().unwrap().copy_asks = true;
         deck.copy_between(&pc.own(), &pc.wincraft()).unwrap();
         let state = deck.home.state.lock().unwrap();
-        assert_eq!(state.saved, list());
+        assert_eq!(state.saved, list(), "its order waits for the chats");
         assert_eq!(state.written.as_ref(), Some(&list()));
         assert!(state.writable);
         drop(state);

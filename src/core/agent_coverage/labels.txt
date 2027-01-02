@@ -292,8 +292,10 @@ Rename the chat…
 Fork in a terminal
 Fork in the Claude app
 
-[chats.move-to-group]
+[chats.move]
 Move to group
+
+[chats.move-to-group]
 New group with this chat
 New group
 

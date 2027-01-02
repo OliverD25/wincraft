@@ -33,8 +33,9 @@ pub(super) fn step_at(state: &mut DeckUi, path: &Path) -> Option<String> {
     if !state.writable {
         return None;
     }
-    match keep_copy(path) {
-        Ok(Some(copy)) if had_groups => Some(done(&copy)),
+    let copy = copy_of(path);
+    match keep_copy(path, &copy) {
+        Ok(true) if had_groups => Some(done(&copy)),
         Ok(_) => None,
         Err(err) => {
             state.writable = false;
@@ -49,21 +50,20 @@ fn copy_of(path: &Path) -> PathBuf {
     path.with_extension("before-one-list.json")
 }
 
-/// Copies the file, unless there is no file or a copy from before. The copy
-/// made now; None when there was nothing to do.
-fn keep_copy(path: &Path) -> Result<Option<PathBuf>, String> {
-    let copy = copy_of(path);
+/// Copies the file, unless there is no file or a copy from before. Whether the copy was
+/// made now; false when there was nothing to do.
+pub(super) fn keep_copy(path: &Path, copy: &Path) -> Result<bool, String> {
     if copy.exists() || !path.exists() {
-        return Ok(None);
+        return Ok(false);
     }
     let read = |path: &Path| std::fs::read_to_string(path).map_err(|err| err.to_string());
     let old = read(path)?;
-    config::write_atomic(&copy, &old)?;
-    if read(&copy)? != old {
+    config::write_atomic(copy, &old)?;
+    if read(copy)? != old {
         return Err("the copy is not the same as the list".to_string());
     }
     log::info!("Fleet: kept the old list as {}", copy.display());
-    Ok(Some(copy))
+    Ok(true)
 }
 
 fn done(copy: &Path) -> String {

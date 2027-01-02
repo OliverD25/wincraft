@@ -79,7 +79,7 @@ pub fn grouped(chats: &[Chat]) -> Saved {
         }
     }
     let groups = by_name.into_iter().enumerate();
-    Saved {
+    let mut saved = Saved {
         one_list: true,
         groups: groups
             .map(|(at, (name, chats))| Group {
@@ -96,7 +96,9 @@ pub fn grouped(chats: &[Chat]) -> Saved {
             .map(|chat| chat.id.to_string())
             .collect(),
         ..Saved::default()
-    }
+    };
+    deck_engine::list::own_order::apply(&mut saved, chats);
+    saved
 }
 
 /// The lines as short words: "G name count", "C id depth", "S title",
@@ -206,6 +208,7 @@ mod chats;
 mod clicks;
 mod copy_page;
 pub(in crate::plugins::fleet) mod deck;
+mod drag_card;
 mod draw_keys;
 mod draw_list;
 mod draw_rows;
@@ -218,6 +221,7 @@ mod favorites;
 mod find;
 mod frame_cost;
 mod golden;
+mod group_order;
 mod handled;
 mod held_rows;
 mod icons;
@@ -240,6 +244,7 @@ mod old_strip;
 mod one_line;
 mod one_line_key;
 mod one_list;
+mod own_order;
 mod page_numbers;
 mod part_keys;
 pub(in crate::plugins::fleet) mod pictures;
@@ -256,6 +261,7 @@ mod stats_tab;
 mod store;
 mod subs;
 mod subs_fold;
+mod subs_fold_keys;
 mod subs_fold_tells;
 mod subs_hidden;
 mod subs_looks;

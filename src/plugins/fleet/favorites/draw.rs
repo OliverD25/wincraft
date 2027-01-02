@@ -52,6 +52,11 @@ pub fn badge_rect(row: Rect) -> Rect {
     )
 }
 
+/// The row that has its badge at `corner`.
+pub fn row_of_badge(corner: Pos2) -> Rect {
+    Rect::from_min_size(corner - vec2(PAD_LEFT, TOP), vec2(PAD_LEFT + BADGE, BADGE))
+}
+
 /// The Quick access place a favorite's badge names: the one it holds in
 /// QuickJump, which can be another one than its place in the list. While
 /// QuickJump is off, WinCraft shows the place it will have, and Fleet none.

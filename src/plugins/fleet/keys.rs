@@ -9,7 +9,8 @@
 //! the "Add a chat…" line (Space does that too, and on a chat or a
 //! sub-session it folds the chat's sub-sessions, `subs::fold`); on a chat under
 //! that line Enter keeps it instead. Alt+Up and
-//! Alt+Down move the picked group, or the picked favorite inside Favorites,
+//! Alt+Down move the picked group, the picked favorite inside Favorites, or the
+//! picked chat inside its group (`group_order`),
 //! F2 renames the picked group, N opens the picked chat's note box, K
 //! keeps the picked chat always listed (or stops keeping it), T opens it in
 //! a tab of the right part that stays (`chat_tabs`), H shows a sub-session
@@ -40,6 +41,7 @@ use super::chat_tabs;
 use super::edit;
 use super::enter::{self, Enter};
 use super::family;
+use super::group_order;
 use super::inbox;
 use super::keep;
 use super::list::start_rename;
@@ -245,12 +247,17 @@ pub fn picks(lines: &[Line]) -> Vec<Pick> {
 /// its chat is not among the `picks` (a hidden chat, or one inside a
 /// folded group): nothing unfolds by itself.
 pub fn quick_chat(digit: usize, held: &[quick_pins::Held], picks: &[Pick]) -> Option<Pick> {
-    let slot = quick_pins::slot_of_key(&digit.to_string())?;
-    let session = held.iter().find(|h| h.slot == slot)?.session.as_deref()?;
+    let session = quick_session(digit, held)?;
     picks
         .iter()
         .find(|pick| matches!(pick, Pick::Chat(id) if id == session))
         .cloned()
+}
+
+/// The chat that holds this Quick access number.
+pub fn quick_session(digit: usize, held: &[quick_pins::Held]) -> Option<&str> {
+    let slot = quick_pins::slot_of_key(&digit.to_string())?;
+    held.iter().find(|h| h.slot == slot)?.session.as_deref()
 }
 
 /// The pick after (or before, `up`) the current one; the first or the last
@@ -296,11 +303,13 @@ pub fn menu_pressed(ui: &Ui, state: &mut DeckUi) -> bool {
 fn read(ui: &Ui, state: &mut DeckUi) -> Pressed {
     let menu = menu_pressed(ui, state);
     let entered = enter::pressed(ui);
+    // A button that Tab went to has the Space.
+    let on_a_button = ui.memory(|memory| memory.focused().is_some());
     ui.ctx().input(|i| Pressed {
         down: i.key_pressed(Key::ArrowDown),
         up: i.key_pressed(Key::ArrowUp),
         enter: entered == Some(Enter::Part),
-        space: i.key_pressed(Key::Space) && !i.modifiers.any(),
+        space: i.key_pressed(Key::Space) && !i.modifiers.any() && !on_a_button,
         open: entered == Some(Enter::Open),
         show_in_app: entered == Some(Enter::InApp),
         alt: i.modifiers.alt,
@@ -360,7 +369,7 @@ pub fn keys(
     }
     let by_digit = pressed
         .digit
-        .and_then(|n| quick_chat(n, &quick_pins::held()?, &picks));
+        .and_then(|n| subs::quick_pick(state, n, &quick_pins::held()?, &picks));
     if pressed.picks(by_digit.is_some()) {
         state.keyboard = true;
     }
@@ -373,7 +382,7 @@ pub fn keys(
         // The Inbox keeps its own order.
         let inbox = state.news.tab == super::news::Tab::Inbox;
         if !on_server && !inbox {
-            move_picked(state, pressed.up);
+            move_picked(state, lines, pressed.up);
         }
         return asked;
     }
@@ -399,7 +408,7 @@ pub fn keys(
     if pressed.show_hide {
         subs::flip_picked(state);
     }
-    if !at_right && subs::fold::by_key(ui, state, lines) {
+    if !at_right && subs::fold::by_key(ui, state, lines, mini) {
         return asked;
     }
     let Some(picked) = state.selected.clone().filter(|pick| picks.contains(pick)) else {
@@ -603,19 +612,18 @@ fn fold_picked(lines: &[Line], state: &mut DeckUi, picked: &Pick, open: bool) {
     }
 }
 
-/// The answer to `Alt+Up` and `Alt+Down` on a chat that is no favorite.
-pub const STAYS: &str =
-    "Only groups and favorites can be moved. The chat with the newest message is on top.";
+/// The answer to `Alt+Up` and `Alt+Down` on a chat in "All chats".
+pub const STAYS: &str = "In All chats the chat with the newest message stands on top. Move the chat into a group of your own to choose its place.";
 /// The same answer does not come again sooner, while the key is held.
 const STAYS_EVERY: Duration = Duration::from_secs(10);
 
 /// Alt+Up or Alt+Down: a picked favorite moves one place inside Favorites,
-/// and the numbers follow; a picked group moves one place. The newest
-/// message decides where every other chat is.
-fn move_picked(state: &mut DeckUi, up: bool) {
+/// and the numbers follow; a chat moves one place in its group, and a picked
+/// group among the groups. In "All chats" the newest message decides.
+fn move_picked(state: &mut DeckUi, lines: &[Line], up: bool) {
     match state.selected.clone() {
         Some(Pick::Chat(key)) => {
-            if !super::favorites::step_picked(state, &key, up) {
+            if group_order::step(state, lines, &key, up) == group_order::Stepped::Sorted {
                 let told = state.stays_told;
                 if told.is_none_or(|at| at.elapsed() >= STAYS_EVERY) {
                     state.stays_told = Some(Instant::now());
