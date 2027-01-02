@@ -74,7 +74,7 @@ wrong.
 <a id="t137"></a>
 ### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 21 minutes)
 
-- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.33.0, the same file as the public one, and the update reported healthy.
+- **State:** Partly ready: Parts A to H. Part I waits for Fleet 0.33.1. Checked 2027-01-02: your Fleet is 0.33.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -189,9 +189,16 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
    Fleet again.
    You see: the chat did not move to the top of its group.
 
+**Part I. The list while Claude restarts** (Wait: deploy Fleet 0.33.1)
+
+- [ ] 1. The next time the Claude app restarts, look at Fleet's list.
+   You see: the same chats in the same order until their windows are back. The
+   many old daily runs do not show. After about 2 seconds a blue line may stand
+   on top: **No chat windows are open. This is your last list.**
+
 **Report:** tell this chat "137 done", or which part and step looked wrong.
 
-**Done when:** Parts A to H work.
+**Done when:** Parts A to I work.
 
 <details><summary>Why and history</summary>
 
@@ -206,7 +213,7 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - **Parts B and F:** on 2026-12-31 you moved the sub-sessions under the title
   and chose the number on both icons. The agent turned on **Show in the taskbar
   and Alt+Tab** for you.
-- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0 to 0.33.0. Task
+- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0 to 0.33.1. Task
   138 was about the tabs of 0.29.0.
 - **Part B, steps 5 and 6:** on 2027-01-02 you lost sub-sessions that Fleet
   hid by itself. Since 0.31.0 only you can hide one.
@@ -215,6 +222,8 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
   in mini mode.
 - **Part H:** the same day you asked that a chat stays where you put it in its
   group. **All chats** still has the newest message on top, as you chose.
+- **Part I:** the same day you saw all old chats for some seconds when Claude or
+  Fleet started. You chose "Keep my last list".
 
 </details>
 
