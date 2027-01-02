@@ -110,6 +110,13 @@ pub struct Saved {
     /// row: each brings its main chat in, also with "Only open windows".
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub shown_subs: BTreeSet<String>,
+    /// Main chats whose sub-sessions the user folded in the list, and at the
+    /// right (`folded`). `subs_folded` and `folded_chats` were fields of
+    /// another kind once, so a file can still hold those names.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub folded_subs_list: BTreeSet<String>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub folded_subs_right: BTreeSet<String>,
     /// Saved chats that are not listed now, with when they were first
     /// missed (Unix ms). Dropped after `KEEP_GONE_MS`.
     pub gone: BTreeMap<String, u64>,

@@ -78,6 +78,8 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
         .chain(saved.icons.keys().cloned())
         .chain(saved.not_needed.iter().cloned())
         .chain(saved.shown_subs.iter().cloned())
+        .chain(saved.folded_subs_list.iter().cloned())
+        .chain(saved.folded_subs_right.iter().cloned())
         .collect();
     saved.gone.retain(|id, _| tracked.contains(id));
     for id in &tracked {
@@ -107,6 +109,8 @@ fn forget_gone(saved: &mut Saved, live: &HashSet<&str>, now: u64) {
     saved.icons.retain(|id, _| !expired.contains(id));
     saved.not_needed.retain(|id| !expired.contains(id));
     saved.shown_subs.retain(|id| !expired.contains(id));
+    saved.folded_subs_list.retain(|id| !expired.contains(id));
+    saved.folded_subs_right.retain(|id| !expired.contains(id));
     saved.gone.retain(|id, _| !expired.contains(id));
 }
 

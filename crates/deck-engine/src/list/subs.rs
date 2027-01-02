@@ -10,6 +10,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use super::chat::{Archived, Chat};
 use super::favorites::Badge;
+use super::folded::{FoldedSub, Inside};
 use super::mark::Mark;
 use super::model::{ChatLine, Line, View};
 use super::order::{sort_subs, Times};
@@ -156,6 +157,10 @@ pub struct Looks {
     pub count: usize,
     /// How many of them have no line because the user hid them.
     pub hidden: usize,
+    /// What goes on in all of them.
+    pub inside: Inside,
+    /// The user folded them: those that would have a line now.
+    pub folded: Option<Vec<FoldedSub>>,
     /// In the block at the right only.
     pub eye: Option<Eye>,
 }

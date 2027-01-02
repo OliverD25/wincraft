@@ -3,6 +3,7 @@
 //! sub-sessions, and the line of those the user hid (`subs`).
 
 use super::favorites::Badge;
+use super::folded::Inside;
 use super::model::{stand_in, Archived, Chat, ChatLine, Line, Mark};
 use super::store::Saved;
 use super::subs::{self, Blocks, Looks};
@@ -65,6 +66,7 @@ impl Emit<'_> {
             subs: Looks {
                 count: block.map_or(0, |block| block.rows.len()),
                 hidden: hidden.len(),
+                inside: Inside::of(hidden.iter().chain(&shown).copied()),
                 ..Looks::default()
             },
             ..line

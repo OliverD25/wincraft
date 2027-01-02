@@ -118,6 +118,7 @@ pub fn unfolded(saved: &Saved) -> Saved {
         group.folded = false;
     }
     saved.all_folded = false;
+    saved.folded_subs_list.clear();
     saved
 }
 

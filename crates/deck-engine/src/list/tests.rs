@@ -127,6 +127,7 @@ fn all_subs(chats: &[Chat], saved: Saved) -> Saved {
 
 mod arrange;
 mod favorites;
+mod folded;
 mod icons;
 mod kin;
 mod lines;
