@@ -992,3 +992,4 @@ Closes in {n} seconds
 Undone
 Layout saved: {n} windows in {m} apps.
 WinCraft · Putting your windows back — please wait
+{n} sub-sessions hidden by you
