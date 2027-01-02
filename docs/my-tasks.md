@@ -74,7 +74,7 @@ wrong.
 <a id="t137"></a>
 ### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 21 minutes)
 
-- **State:** Partly ready: Parts A to H. Part I waits for Fleet 0.33.1. Checked 2027-01-02: your Fleet is 0.33.0, the same file as the public one, and the update reported healthy.
+- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.33.1, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -189,7 +189,7 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
    Fleet again.
    You see: the chat did not move to the top of its group.
 
-**Part I. The list while Claude restarts** (Wait: deploy Fleet 0.33.1)
+**Part I. The list while Claude restarts** (Ready to test)
 
 - [ ] 1. The next time the Claude app restarts, look at Fleet's list.
    You see: the same chats in the same order until their windows are back. The
