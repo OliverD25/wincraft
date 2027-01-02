@@ -209,6 +209,29 @@ fn beside_name(line: &ChatLine, settings: &Settings, tokens: &Tokens) -> Option<
     line_two(line, words, settings, tokens)
 }
 
+/// The row has the arrow that folds its sub-sessions (`subs::fold`). A
+/// search lists what it found, so it folds nothing.
+pub(super) fn has_arrow(line: &ChatLine, look: &Look) -> bool {
+    line.depth == 0 && line.subs.count > 0 && look.find.is_empty()
+}
+
+/// The top left corner of that arrow, in the free space before the mark.
+pub(super) fn arrow_at(row: Rect, line: &ChatLine) -> Pos2 {
+    let row = favorites::draw::shifted(row, line);
+    let middle = row.top() + MARK_TOP + marks::SIZE / 2.0;
+    pos2(row.left() + PAD_LEFT, middle - CHEVRON / 2.0)
+}
+
+/// Where a click folds: from the row's end or a favorite's badge to the mark.
+pub(super) fn arrow_hit(row: Rect, line: &ChatLine) -> Rect {
+    let mark = favorites::draw::shifted(row, line).left() + mark_left(0);
+    let left = match line.badge {
+        Some(_) => favorites::draw::badge_rect(row).right(),
+        None => row.left(),
+    };
+    Rect::from_min_max(pos2(left, row.top()), pos2(mark, row.top() + ROW))
+}
+
 /// How far from a row's left end the mark of a chat at this depth stands.
 pub(super) fn mark_left(depth: usize) -> f32 {
     PAD_LEFT + indent(depth) + CHEVRON + GAP
@@ -286,6 +309,12 @@ pub fn chat(
     }
     let token = token_mark::share_of(look, line);
     bar::under(painter, row, settings.token_mark, token, tokens);
+    if has_arrow(line, look) {
+        // Not dimmed on a stand-in: it can be clicked.
+        let folded = line.subs.folded.is_some();
+        let at = arrow_at(row, line);
+        chevron(painter, at, folded, tokens.text_secondary);
+    }
     let mut painter = painter.clone();
     if line.stand_in || line.hidden || line.adding {
         painter.multiply_opacity(STAND_IN_OPACITY);

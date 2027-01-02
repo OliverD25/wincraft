@@ -49,6 +49,7 @@ const PLACES: &[(&str, &[Place])] = &[
         &[Place::Everywhere, Place::ServersTab],
     ),
     ("sizes/mod.rs", &[Place::Everywhere]),
+    ("subs/fold.rs", &[Place::List, Place::Subs]),
     ("subs/keys.rs", &[Place::Subs]),
     ("subs/mod.rs", &[Place::List]),
     ("subs/view.rs", &[Place::Everywhere]),

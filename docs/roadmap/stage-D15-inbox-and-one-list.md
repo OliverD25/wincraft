@@ -75,6 +75,8 @@ the chat is in the list. Only the creator hides one, and then the last line
 there says "1 hidden by you"; a click brings them back. **Automatic** and
 "{n} more, not in Fleet" are gone. Mini mode follows the same rule since the
 same day, and the hover panel of the main chat tells about the hidden ones.
+2027-01-02: the arrow that folds a chat's sub-sessions is back, in the list and
+at the right, each side on its own, because the creator uses it often.
 - Keys: `→` on a chat goes to its first sub-session at the right (a hidden right
   part shows first, a folded list unfolds), `↑` `↓` move, `←` or `Esc` goes back
   to the chat. `Enter`, `Ctrl+Enter`, `Ctrl+Shift+Enter`, `N`, `K`, `T`, `F8`,

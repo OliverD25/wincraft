@@ -1,6 +1,6 @@
 //! The keyboard while the sub-sessions at the right have it. Left or Esc goes
 //! back to the chat in the list; with small buttons Left and Right go to the
-//! button beside first. A digit goes to the chat with that Quick
+//! button beside first. Space folds them and goes back too. A digit goes to the chat with that Quick
 //! access number there. Everything else is what the list of chats does with
 //! a key (`keys`): Up, Down, Home and End, the Enter keys, N, K, T, H, F2,
 //! Ctrl+C and the menu key.
@@ -15,7 +15,7 @@ use super::super::model::Line;
 use super::super::page;
 use super::super::select::NUMBER_KEYS;
 use super::super::window::DeckUi;
-use super::buttons;
+use super::{buttons, fold};
 
 /// The keys of one frame; `lines` are those of the list of chats.
 pub fn keys(
@@ -55,6 +55,10 @@ pub fn keys(
                 state.scroll_to_selected = true;
                 page::keys::go(ui, state, false);
             }
+            return Asked::default();
+        }
+        if fold::pressed(ui) {
+            fold::by_key_at_right(ui, state, &family.main);
             return Asked::default();
         }
     }

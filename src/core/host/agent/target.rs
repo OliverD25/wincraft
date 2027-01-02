@@ -21,8 +21,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::{
-    dispatch, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan, SubMarks, SubPlan,
-    TabPlan, TabStand, Target,
+    dispatch, FoldPlan, Folds, HotkeyRow, IconKind, IconPlan, PageParts, PluginRow, ResetPlan,
+    SubMarks, SubPlan, TabPlan, TabStand, Target,
 };
 use crate::core::agent_door::{self, Change, MAX_BYTES, REPLY_CODE, TAKEN};
 use crate::core::agents::engine;
@@ -41,8 +41,8 @@ use crate::core::ui_bridge::{
 };
 use crate::plugins::fleet::icons::cli as deck_icons;
 use crate::plugins::fleet::reads;
-use crate::plugins::fleet::subs_cli;
 use crate::plugins::fleet::tabs_door;
+use crate::plugins::fleet::{fold_cli, subs_cli};
 use crate::search::bookmarks;
 use crate::search::providers::shell;
 
@@ -561,6 +561,18 @@ impl Target for Host {
 
     fn sub_marks(&self, id: &str) -> Option<SubMarks> {
         subs_cli::door_read(id)
+    }
+
+    fn fold_plan(&self, who: &str, side: &str, on: bool) -> Result<FoldPlan, (String, String)> {
+        fold_cli::door_plan(who, side, on)
+    }
+
+    fn set_folds(&mut self, id: &str, folds: Folds) -> bool {
+        fold_cli::door_set(id, folds)
+    }
+
+    fn folds(&self, id: &str) -> Option<Folds> {
+        fold_cli::door_read(id)
     }
 
     fn fleet_read(&self, read: &reads::Read) -> Result<Value, (String, String)> {

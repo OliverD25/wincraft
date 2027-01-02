@@ -6,9 +6,10 @@
 //!
 //! - `view`: the three views, one for each side, and what switches them.
 //! - `buttons`: the view of small buttons, on both sides.
-//! - `cli`: the agent's command.
+//! - `cli`, `fold_cli`: the agent's commands.
 //! - `lay`: where each one stands in the block at the right.
 //! - `draw`: that block.
+//! - `fold`: the arrow that folds them, on both sides, and the key Space.
 //! - `hidden`: the line "2 hidden by you" under a chat, and the way back.
 //! - `eye`: the eye of a row there, and the sign after a main chat's name.
 //! - `keys`: the keyboard while that block has it.
@@ -17,6 +18,8 @@ pub(super) mod buttons;
 pub mod cli;
 mod draw;
 pub(super) mod eye;
+pub(super) mod fold;
+pub mod fold_cli;
 pub(super) mod hidden;
 mod keys;
 mod lay;
@@ -44,7 +47,7 @@ pub use deck_engine::list::subs::Choice;
 pub(super) use draw::{place, show};
 pub(super) use keys::keys;
 pub(super) use lay::room;
-use view::View;
+use view::{Side, View};
 
 /// The window is made wider for the right part within this, in seconds.
 const COMES_S: f64 = 2.0;
@@ -327,7 +330,8 @@ pub(super) fn drawn(state: &DeckUi) -> Option<Arc<Family>> {
 
 /// The sub-sessions whose rows show at the right now, for their last words.
 pub(super) fn rows_shown(state: &DeckUi) -> Vec<String> {
-    let family = drawn(state).filter(|_| state.page.shown);
+    let folded = |family: &Arc<Family>| fold::is_folded(state, Side::Right, &family.main);
+    let family = drawn(state).filter(|family| state.page.shown && !folded(family));
     let rows = family.iter().flat_map(|family| &family.rows);
     let ids = rows.filter_map(|line| match line {
         Line::Chat(row) => Some(row.chat.id.to_string()),
@@ -398,8 +402,16 @@ fn held_down(ui: &Ui) -> bool {
     })
 }
 
-/// Gives the list at the right the keyboard, on this line.
+/// Gives the list at the right the keyboard, on this line. Folded, it opens
+/// for it: the user's key asked to go in.
 fn take(ui: &Ui, state: &mut DeckUi, pick: Pick) {
+    let main = match &pick {
+        Pick::Chat(id) => main_of(state, id).map(str::to_string),
+        _ => None,
+    };
+    if let Some(main) = main.filter(|main| fold::is_folded(state, Side::Right, main)) {
+        fold::set(state, Side::Right, &main, false);
+    }
     page::keys::go(ui, state, true);
     state.page.focused = false;
     state.subs.focused = true;

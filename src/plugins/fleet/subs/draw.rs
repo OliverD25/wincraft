@@ -1,25 +1,23 @@
 //! The sub-sessions of the picked chat under its title, on every page: a
 //! line with their number and the icons of the three views, and a row for
 //! each; or only small buttons, with the icons at the end of their first
-//! line.
+//! line. An arrow at the start folds them to the line with their number
+//! (`fold`).
 
 use egui::{pos2, Rect, ScrollArea, Sense, Ui, UiBuilder};
 
-use crate::core::theme;
 use crate::core::ui_bridge::HostChannel;
-use crate::ui::widgets::text;
 
 use super::super::list;
 use super::super::model::Line;
 use super::super::note;
-use super::super::rows::{self, put, Look};
+use super::super::rows::{self, Look};
 use super::super::sizes;
 use super::super::window::{DeckUi, Pick};
-use super::lay::{Block, HEAD, PAD, PAD_RIGHT};
-use super::view::{self, View};
-use super::{has_keys, note_area, words};
+use super::lay::{head_high, Block, PAD_RIGHT};
+use super::view::{self, Side, View};
+use super::{fold, has_keys, note_area};
 
-const SMALL: f32 = 12.0;
 /// The bar at the row of the picked one while the keyboard is elsewhere.
 const BAR: f32 = 3.0;
 
@@ -42,16 +40,11 @@ pub fn show(
     note_area(ui, state, Some(rect));
     let list = &block.family;
     let view = look.settings.subs_right;
+    let as_line = block.folded || view != View::Buttons;
+    let head = rect.with_max_y(rect.top() + head_high(look));
     let mut below = rect;
-    if view != View::Buttons {
-        let head = rect.with_max_y(rect.top() + HEAD);
+    if as_line {
         below.min.y = head.bottom();
-        let count = words::heading(list.rows.len());
-        let colour = look.tokens.text_secondary;
-        let count = text::job(&count, theme::regular(SMALL), colour, None);
-        let painter = ui.painter().with_clip_rect(head);
-        let count = painter.layout_job(count);
-        put(&painter, rect.left() + PAD, head.center().y, count);
     }
     // The picked line went, or another chat is shown now.
     let picks = |pick: &Pick| {
@@ -59,8 +52,17 @@ pub fn show(
             .iter()
             .any(|line| pick_of(line).as_ref() == Some(pick))
     };
-    if !state.selected.as_ref().is_some_and(picks) {
+    // The key → unfolds them for the next frame, and then they have it.
+    let folded = fold::is_folded(state, Side::Right, &list.main);
+    if folded || !state.selected.as_ref().is_some_and(picks) {
         state.subs.focused = false;
+    }
+    let right = rect.right() - PAD_RIGHT;
+    let about = (list.main.as_str(), list.rows.len(), block.inside);
+    if block.folded {
+        fold::at_right(ui, head, about, as_line, look, state);
+        view::icons(ui, (right, rect.top()), look, state);
+        return;
     }
     let whole = ui.max_rect();
     let mut part = ui.new_child(UiBuilder::new().id_salt("fleet-subs").max_rect(below));
@@ -70,7 +72,7 @@ pub fn show(
         .auto_shrink(false)
         .show(&mut part, |ui| all(ui, block, whole, look, state, to_host));
     sizes::scrolled(&part, shown);
-    let right = rect.right() - PAD_RIGHT;
+    fold::at_right(ui, head, about, as_line, look, state);
     view::icons(ui, (right, rect.top()), look, state);
 }
 

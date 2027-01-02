@@ -7,12 +7,8 @@ use super::*;
 
 pub(super) fn sub(target: &mut dyn Target, request: &Request) -> Outcome {
     let action = "chats.sub";
-    // The change would go into the list that nobody sees here.
-    let mut plugins = target.plugins().into_iter();
-    if let Some(plugin) = plugins.find(|plugin| plugin.on && plugin.list_off.is_some()) {
-        if let Some((message, hint)) = plugin.stopped("run it again") {
-            return Outcome::reply(agent_door::failed(action, &message, &hint));
-        }
+    if let Some(refused) = list_is_off(target, action) {
+        return refused;
     }
     let wanted = request.value.as_ref().and_then(Value::as_str);
     let plan = match target.sub_plan(&request.target, wanted.unwrap_or("")) {
@@ -39,6 +35,15 @@ pub(super) fn sub(target: &mut dyn Target, request: &Request) -> Outcome {
     };
     let verify = Verify { passed, checks: 1 };
     finish(action, changes, verify, what, Some(undo)).of(format!("Line of {}", plan.name))
+}
+
+/// The refusal while the list is off in this app: the change would go into
+/// the list that nobody sees here.
+pub(super) fn list_is_off(target: &dyn Target, action: &str) -> Option<Outcome> {
+    let mut plugins = target.plugins().into_iter();
+    let plugin = plugins.find(|plugin| plugin.on && plugin.list_off.is_some())?;
+    let (message, hint) = plugin.stopped("run it again")?;
+    Some(Outcome::reply(agent_door::failed(action, &message, &hint)))
 }
 
 #[cfg(test)]

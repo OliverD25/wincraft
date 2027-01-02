@@ -14,6 +14,7 @@ use super::super::news;
 use super::super::note;
 use super::super::open_app;
 use super::super::quick_number;
+use super::super::subs::view::Side;
 use super::super::window::{DeckUi, Pick};
 use super::start_rename;
 
@@ -81,6 +82,9 @@ pub(super) fn apply(act: Act, state: &mut DeckUi, to_host: &HostChannel) {
         Choice::RemoveQuick => quick_number::remove(&id),
         Choice::Hide(on) => edit::hide(saved, &id, on),
         Choice::Sub(wanted) => super::super::subs::set(state, &id, wanted),
+        Choice::FoldSubs(folded) => {
+            super::super::subs::fold::set(state, Side::List, &id, folded);
+        }
         Choice::Copy => {
             if !clipboard::put_text(state.window as HWND, &act.title) {
                 log::warn!("Fleet: could not open the clipboard");

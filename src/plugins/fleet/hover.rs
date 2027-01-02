@@ -103,7 +103,8 @@ pub struct Panel {
     token: Option<Arc<Galley>>,
     body: Option<Arc<Galley>>,
     no_window: Option<Arc<Galley>>,
-    /// That the user hid it, and how it comes back.
+    /// That the user hid it, and how it comes back; on a folded chat what
+    /// goes on in its sub-sessions.
     hidden: Option<Arc<Galley>>,
     /// The chat's emoji before the name (mini mode).
     icon: Slot,

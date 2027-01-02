@@ -3,14 +3,15 @@
 
 use std::sync::Arc;
 
+use deck_engine::list::folded::Inside;
 use egui::{pos2, vec2, Painter, Rect, Ui};
 
 use super::super::model::Line;
 use super::super::note;
 use super::super::rows::{self, Look};
 use super::super::window::DeckUi;
-use super::view::{View, ICONS};
-use super::{buttons, has_keys, note_area, Family};
+use super::view::{Side, View, ICONS};
+use super::{buttons, fold, has_keys, note_area, Family};
 
 /// The line "Sub-sessions 3" with the icons.
 pub const HEAD: f32 = 26.0;
@@ -26,6 +27,10 @@ const PART: f32 = 3.0;
 /// The block for what the right part shows.
 pub struct Block {
     pub family: Arc<Family>,
+    /// What goes on in them.
+    pub inside: Inside,
+    /// Only the line with their number shows.
+    pub folded: bool,
     /// The place of each line, from the top left corner of what scrolls.
     pub places: Vec<Rect>,
     /// The box of the note that is written on a button.
@@ -45,6 +50,23 @@ pub fn room(ui: &Ui, state: &mut DeckUi, page: Rect, look: &Look) -> Option<Bloc
         return None;
     };
     let most = (page.height() / PART).floor();
+    let chats = family.rows.iter().filter_map(|line| match line {
+        Line::Chat(row) => Some(&row.chat),
+        _ => None,
+    });
+    let inside = Inside::of(chats);
+    if fold::is_folded(state, Side::Right, &family.main) {
+        state.subs.spots.clear();
+        return Some(Block {
+            family,
+            inside,
+            folded: true,
+            places: Vec::new(),
+            note: None,
+            inner: 0.0,
+            high: head_high(look) + UNDER,
+        });
+    }
     let noting = state.noting.as_ref().filter(|_| has_keys(state));
     let noting = noting.map(|noting| noting.id.as_str());
     let laid = match look.settings.subs_right {
@@ -59,11 +81,22 @@ pub fn room(ui: &Ui, state: &mut DeckUi, page: Rect, look: &Look) -> Option<Bloc
     let high = (head + inner + UNDER).min(most.max(head + rows::ROW_TWO));
     Some(Block {
         family,
+        inside,
+        folded: false,
         places,
         note,
         inner,
         high: high.ceil(),
     })
+}
+
+/// The line with the arrow is as high as the first line of buttons where that
+/// one has the arrow, so a fold moves neither the arrow nor what is below.
+pub fn head_high(look: &Look) -> f32 {
+    match look.settings.subs_right {
+        View::Buttons => buttons::HIGH,
+        _ => HEAD,
+    }
 }
 
 type Laid = (Vec<Rect>, Option<Rect>, f32);

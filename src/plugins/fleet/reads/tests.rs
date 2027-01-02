@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use deck_engine::agent::tokens::{ChatUse, Progress, Snapshot, Span, Tokens};
 use deck_engine::chats::ChatId;
+use deck_engine::list::folded::Folds;
 use deck_engine::view::news::collect::{Item, News};
 use serde_json::{json, Value};
 
@@ -58,6 +59,11 @@ fn the_chats_come_in_the_order_of_the_list_with_the_hidden_ones_last() {
     deck.state.saved.hidden.insert("h".into());
     deck.state.saved.kept.insert("b1".into(), String::new());
     deck.state.favorites.list = vec!["a2".into()];
+    let folds = Folds {
+        list: true,
+        right: false,
+    };
+    folds.save(&mut deck.state.saved, "a1");
     deck.build();
     let data = read(&deck, Read::Chats(None));
     let listed = ids(&data["chats"]);
@@ -83,6 +89,9 @@ fn the_chats_come_in_the_order_of_the_list_with_the_hidden_ones_last() {
         (&json!(true), &json!(true))
     );
     assert_eq!(row("f")["forked_from"], "a1");
+    let folded = json!({"in_list": true, "at_right": false});
+    assert_eq!(row("a1")["subs_folded"], folded);
+    assert!(works["subs_folded"].is_null(), "it has no sub-sessions");
     assert!(row("old").get("cold").is_none(), "there are no cold chats");
     assert!(row("n")["group"].is_null(), "in All chats, so in no group");
     assert_eq!(

@@ -85,6 +85,9 @@ pub enum Item {
     /// "Show in the list" or "Hide from the list" on a
     /// sub-session: the one that changes something (`subs`).
     Sub(subs::Choice),
+    /// On a chat with sub-sessions: "Unfold its sub-sessions" (true, they are
+    /// folded now) or "Fold its sub-sessions".
+    FoldSubs(bool),
     Copy,
     RenameChat,
     Fork,
@@ -131,6 +134,8 @@ pub enum Choice {
     RemoveQuick,
     Hide(bool),
     Sub(subs::Choice),
+    /// Fold the sub-sessions of the chat in the list (true), or unfold them.
+    FoldSubs(bool),
     Copy,
     /// The chat's name, changed in the Claude app too.
     RenameChat,
@@ -224,6 +229,13 @@ pub fn with_choice(mut items: Vec<Item>, choice: Option<subs::Choice>) -> Vec<It
     };
     items.retain(|item| *item != Item::Hide);
     items.extend([Item::Separator, Item::Sub(choice)]);
+    items
+}
+
+/// For a chat with sub-sessions: fold or unfold them, at the end.
+pub fn with_fold(mut items: Vec<Item>, folded: Option<bool>) -> Vec<Item> {
+    let fold = folded.map(|folded| [Item::Separator, Item::FoldSubs(folded)]);
+    items.extend(fold.into_iter().flatten());
     items
 }
 
@@ -477,6 +489,13 @@ pub fn show(ui: &mut Ui, items: &[Item], context: &Context) -> Option<Choice> {
                 };
                 Some(plain(ui, label, "H", Choice::Sub(*choice)))
             }
+            Item::FoldSubs(folded) => {
+                let label = match folded {
+                    true => subs::words::UNFOLD,
+                    false => subs::words::FOLD,
+                };
+                Some(plain(ui, label, "Space", Choice::FoldSubs(!folded)))
+            }
             Item::Copy => Some(plain(ui, COPY, "Ctrl+C", Choice::Copy)),
             Item::RenameChat => Some(plain(ui, RENAME_CHAT, "F2", Choice::RenameChat)),
             Item::Fork => Some(plain(ui, FORK, "", Choice::Fork)),
@@ -574,6 +593,8 @@ crate::core::agent_coverage::enums::covered! {
         Choice::RemoveQuick => to::row("pins.remove"),
         Choice::Hide(_) => to::row("chats.hide"),
         Choice::Sub(_) => to::row("chats.sub"),
+        Choice::FoldSubs(true) => to::row("chats.fold"),
+        Choice::FoldSubs(false) => to::row("chats.unfold"),
         Choice::Copy => to::no(to::COPIES),
         Choice::RenameChat => to::row("chats.rename"),
         Choice::Fork => to::row("chats.fork"),

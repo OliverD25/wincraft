@@ -255,6 +255,8 @@ mod servers_tab;
 mod stats_tab;
 mod store;
 mod subs;
+mod subs_fold;
+mod subs_fold_tells;
 mod subs_hidden;
 mod subs_looks;
 mod subs_views;

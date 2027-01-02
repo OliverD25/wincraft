@@ -31,13 +31,21 @@ pub fn waits(mark: Mark) -> bool {
 /// (approval first when two began at the same time), else the row used
 /// last if it is still shown, else the first chat. A waiting chat inside a
 /// folded group is picked by the line that holds it, which shows its mark;
-/// nothing unfolds by itself.
+/// one under a folded chat is picked itself, and its chat is marked for it.
+/// Nothing unfolds by itself.
 pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
     let chats = || {
         lines.iter().filter_map(|line| match line {
             Line::Chat(chat) if !chat.stand_in && !chat.hidden => Some(&chat.chat),
             _ => None,
         })
+    };
+    let folded = || {
+        let rows = lines.iter().filter_map(|line| match line {
+            Line::Chat(chat) => chat.subs.folded.as_ref(),
+            _ => None,
+        });
+        rows.flatten()
     };
     let longest = lines
         .iter()
@@ -52,21 +60,27 @@ pub fn open_pick(lines: &[Line], last: Option<&Pick>) -> Option<Pick> {
             )),
             _ => None,
         })
+        .chain(folded().filter(|sub| waits(sub.mark)).map(|sub| {
+            let order = (sub.since.unwrap_or(u64::MAX), sub.mark.rank());
+            (order, Pick::Chat(sub.id.clone()))
+        }))
         .min_by_key(|(order, _)| *order);
     if let Some((_, pick)) = longest {
         return Some(pick);
     }
     let shown = |pick: &Pick| {
-        lines.iter().any(|line| match (line, pick) {
-            (Line::Chat(c), Pick::Chat(id)) => &c.chat.id == id,
-            (Line::Group(g), Pick::Group(id)) => &g.key == id,
-            (Line::Space(space), Pick::Space(_)) => pick_of(space) == *pick,
-            (Line::HiddenSubs(line), Pick::HiddenSubs(main)) => line.main == *main,
-            (line, Pick::Forgotten | Pick::Sub { .. }) => {
-                super::family::pick_of(line).as_ref() == Some(pick)
-            }
-            _ => false,
-        })
+        let inside = |id: &String| folded().any(|sub| sub.id == *id);
+        matches!(pick, Pick::Chat(id) if inside(id))
+            || lines.iter().any(|line| match (line, pick) {
+                (Line::Chat(c), Pick::Chat(id)) => &c.chat.id == id,
+                (Line::Group(g), Pick::Group(id)) => &g.key == id,
+                (Line::Space(space), Pick::Space(_)) => pick_of(space) == *pick,
+                (Line::HiddenSubs(line), Pick::HiddenSubs(main)) => line.main == *main,
+                (line, Pick::Forgotten | Pick::Sub { .. }) => {
+                    super::family::pick_of(line).as_ref() == Some(pick)
+                }
+                _ => false,
+            })
     };
     if let Some(last) = last.filter(|pick| shown(pick)) {
         return Some(last.clone());

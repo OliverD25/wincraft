@@ -241,7 +241,8 @@ How WinCraft tells each status:
 - `F1` lists all these keys in the window. See "All keys".
 - `Left` folds the picked group, `Right` unfolds it. On a chat `Right` goes to
   its sub-sessions at the right, and `Left` or `Esc` comes back. `H` hides the
-  picked sub-session from the list or shows it again. While they are small
+  picked sub-session from the list or shows it again, and `Space` folds the
+  sub-sessions of the picked chat. While they are small
   buttons, all four arrow keys go between them.
 - On a picked chat `Enter` moves the keyboard to the right part, which shows
   the chat (a hidden right part shows first), and `Ctrl+Enter` opens the chat.
@@ -307,7 +308,9 @@ Click the arrow button in the header (or press `Ctrl+M`) and the window
 becomes a narrow column of status marks: one per chat and sub-session, in list
 order, with a thin line between groups. A folded group shows one mark, its most urgent.
 Hidden chats are left out. So is a sub-session you hid; the hover panel of its
-main chat says "1 sub-session hidden by you".
+main chat says "1 sub-session hidden by you". A chat whose sub-sessions you
+folded has one mark, and its panel says "3 sub-sessions, folded" and what they
+ask.
 
 - Click a mark to bring that chat's window to the front.
 - Rest the mouse on a mark to see the hover panel beside the column.
@@ -484,6 +487,8 @@ chat's name and "(fork)".
   quiet one too, with **Only open windows** on or off. No line goes by itself.
 - Only you hide one: with `H`, with the eye at the right, or with **Hide from
   the list** in the right-click menu. It stays hidden after a restart.
+- An arrow before the chat's mark folds its sub-sessions, and the same arrow
+  before **Sub-sessions 3** at the right folds them there. See "Folding them".
 - While you hide some, the last line under the chat says **2 hidden by you**. A
   click on it, or `Enter` or `Space`, shows all of them again. For only one of
   them, pick it at the right and press `H`, or click its eye.
@@ -497,6 +502,30 @@ of the pages, on every page. They take at most a third of the height, then they
 scroll. A hidden one is dim there, with a stroke through its eye, and its hover
 panel says so. A chat with none takes no room there. `Right` on a chat goes there, the
 arrow keys move, `Esc` goes back. The keys of the list of chats work there too.
+
+**Folding them.** Each chat with sub-sessions has a small arrow before its mark
+in the list. The same arrow stands at the right, before the line
+**Sub-sessions 3** (a click on those words does the same) or before the first
+line of buttons. A click folds the sub-sessions of that chat there, and another
+click shows them. It picks and opens nothing. `Space` does it for the side that
+has the keyboard: on a chat, or on one of its sub-sessions (then the chat is
+picked), and at the right, where the keyboard then goes back to the list. The
+right-click menu of the chat has **Fold its sub-sessions** and **Unfold its
+sub-sessions** for the list.
+
+- The list and the right part fold on their own, each chat by itself, and stay
+  as you left them, also after a restart. Everything is open at first. Only you
+  fold and unfold.
+- A folded chat still shows the number of its sub-sessions: in orange when one
+  asks you or needs approval, else in blue when one has a new reply, also when
+  you hid that one. Rest the mouse on the chat or on the arrow for the words:
+  "6 sub-sessions, folded: 1 asks you, 2 with new replies".
+- Nothing gets lost. `F8`, `Ctrl+P`, the **Inbox** and a card still go to a
+  sub-session of a folded chat: its page shows at the right, its chat is marked
+  in the list, and nothing unfolds. The search finds it too. `Right` on a chat
+  opens the right side again and goes in.
+- In a terminal: `wincraft chats fold <chat> list` (or `right`, or `both`), and
+  `wincraft chats unfold <chat> both`.
 
 **Three looks.** The list and the right part each keep their own, also after a
 restart:
@@ -530,7 +559,7 @@ do the same.
 With **Only open windows** on, a main chat with no window is not in the list, and
 then its sub-sessions are not there either. One that has a window, works, asks
 you or has a new reply brings its main chat in, with all its sub-sessions.
-Mini mode shows a mark for each of them too.
+Mini mode shows a mark for each of them too, but not for those of a folded chat.
 
 - **2 forgotten sub-sessions**, at the end of the list, has the sub-sessions of
   chats that are not in the list, when they are quiet for 3 days or more. Each

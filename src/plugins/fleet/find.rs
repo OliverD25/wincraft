@@ -18,6 +18,7 @@ mod tests;
 
 use std::sync::Arc;
 
+use deck_engine::list::folded::fold;
 use deck_engine::spaces::Spaces;
 use egui::{Key, Ui};
 
@@ -119,7 +120,8 @@ pub(super) fn of_agent(state: &DeckUi, settings: &Settings, now: u64) -> Option<
     };
     let all = model::lines(&state.chats, &state.archived, &view, now);
     let wanted = |_: &Head, chat: &model::ChatLine| state.agents.shows(&chat.chat);
-    Some(filter_where(&all, &wanted, &state.saved, state.named()).lines)
+    let filtered = filter_where(&all, &wanted, &state.saved, state.named());
+    Some(fold(filtered.lines, &state.saved))
 }
 
 /// The view the search builds its lines from: the user's, unfolded.
