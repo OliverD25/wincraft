@@ -10,7 +10,7 @@ Done tasks: [my-tasks-done.md](my-tasks-done.md)
 
 | # | Task | Kind | Time |
 |---|---|---|---|
-| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 15 min |
+| [137](#t137) | Fleet: the new list, the Inbox, the Projects tab and the Enter keys | test | 16 min |
 
 ## Waiting
 
@@ -72,9 +72,9 @@ wrong.
 </details>
 
 <a id="t137"></a>
-### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 15 minutes)
+### 137. Fleet: the new list, the Inbox, the Projects tab and the Enter keys (about 16 minutes)
 
-- **State:** Ready to test. Checked 2026-12-31: your Fleet is 0.30.0, the same file as the public one, and the update reported healthy.
+- **State:** Ready to test. Checked 2027-01-02: your Fleet is 0.31.0, the same file as the public one, and the update reported healthy.
 - **You do:** look at the new list and try its keys in your own Fleet.
 - **Next:** Part A, step 1
 - **Kind:** test · **Added:** 2026-12-31 (PC)
@@ -111,8 +111,11 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
    has a line at its bottom. `Esc` goes back to the list.
 - [ ] 4. In the list, press `Ctrl+Shift+L` three times.
    You see: only the sub-sessions at the left change their view, and after the
-   third time they look as before. Nothing changes if no chat has a
-   sub-session line in the list now.
+   third time they look as before.
+- [ ] 5. In the list, click a sub-session under its chat and press `H`.
+   You see: its line is gone, and **1 hidden by you** stands under the chat.
+- [ ] 6. Click **1 hidden by you**.
+   You see: the sub-session has its line again.
 
 **Part C. Inbox and Projects** (Ready to test)
 
@@ -172,8 +175,10 @@ Your Fleet has everything this test needs. WinCraft needs nothing.
 - **Parts B and F:** on 2026-12-31 you moved the sub-sessions under the title
   and chose the number on both icons. The agent turned on **Show in the taskbar
   and Alt+Tab** for you.
-- **History:** one task for Fleet 0.26.0 to 0.28.0 and 0.30.0. Task 138 is
-  about the tabs of 0.29.0.
+- **History:** one task for Fleet 0.26.0 to 0.28.0, 0.30.0 and 0.31.0. Task
+  138 was about the tabs of 0.29.0.
+- **Part B, steps 5 and 6:** on 2027-01-02 you lost sub-sessions that Fleet
+  hid by itself. Since 0.31.0 only you can hide one.
 
 </details>
 
