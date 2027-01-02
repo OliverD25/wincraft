@@ -798,7 +798,9 @@ a job's command line as the server reports it.
   they stay also while a chat in a terminal is open, and then there is no blue
   line. The ids of these chats are kept in `fleet.last-list.json`
   beside the list, so the list is the same after a restart of the app or the
-  PC. With nothing remembered, all chats show under "No chat windows are open.
+  PC. The last list is never
+  forgotten: it is back whenever no window is open at all. Only when there
+  never was one, all chats show under "No chat windows are open.
   Showing all chats." The setting stays on.
   A click opens a chat in the main Claude window, as with the setting off.
 - **Switch between sessions on the main monitor** (off by default): the

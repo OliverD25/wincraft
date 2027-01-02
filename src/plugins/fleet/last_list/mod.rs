@@ -7,7 +7,9 @@
 //!
 //! Claude's main window tells a restart from windows the user closed: while
 //! the same one stands, there was none. Then the closed chats stay only if
-//! the list would be empty without them.
+//! the list would be empty without them. The last list that was not empty is
+//! held apart all the time and shows when no window of any kind is left, so
+//! all chats show only when there never was one.
 //!
 //! The rules are here, with the time given in; `no_windows` tells what the
 //! chats are and draws the line, `file` keeps the list over a restart.
@@ -37,7 +39,7 @@ pub const SAY_AFTER_MS: u64 = 2_000;
 /// What the line over the list says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Says {
-    /// Nothing is remembered: all chats show.
+    /// No list was ever remembered: all chats show.
     All,
     /// The list shows the last one.
     Last,
@@ -157,6 +159,11 @@ impl Group {
 pub struct LastList {
     app: Group,
     terminals: Group,
+    /// The last list that was not empty. The ended terminals may be gone from
+    /// the chats, so its app part stays while only terminals are open.
+    last: Kept,
+    /// The chats the user did not hide, as read last.
+    visible: HashSet<String>,
     /// Claude's main window as seen last; it stays here while it is gone.
     main: Option<isize>,
     /// The main window is another one, or this run began, and the windows
@@ -185,9 +192,19 @@ impl Default for LastList {
 
 impl LastList {
     fn new(kept: Kept) -> LastList {
+        let last = Kept {
+            app: match kept.last.is_empty() {
+                true => kept.app.clone(),
+                false => kept.last,
+            },
+            terminals: kept.terminals.clone(),
+            last: BTreeSet::new(),
+        };
         let mut made = LastList {
             app: Group::new(kept.app),
             terminals: Group::new(kept.terminals),
+            last,
+            visible: HashSet::new(),
             main: None,
             restarted: true,
             began: true,
@@ -215,7 +232,8 @@ impl LastList {
 
     /// Whether it is too early to say that no window is open.
     pub fn too_early(&self) -> bool {
-        !self.read || (self.none_since.is_some() && self.says.is_none())
+        let say_at = self.none_since.map(|since| since + SAY_AFTER_MS);
+        !self.read || say_at.is_some_and(|at| self.clock < at)
     }
 
     /// Whether the time alone changes something by `now`, a steady time.
@@ -263,11 +281,13 @@ impl LastList {
         self.terminals.follow(&found.terminals, &terminals);
         self.restarted &= !self.app.settled();
         self.began &= !self.terminals.settled();
-        self.set_stays();
+        self.visible.clone_from(&found.visible);
         self.none_since = none.then(|| self.none_since.unwrap_or(at));
+        self.note_last();
+        self.set_stays();
         let say_at = self.none_since.map(|since| since + SAY_AFTER_MS);
         self.says = match say_at {
-            Some(say) if say <= at => self.words(&found.visible),
+            Some(say) if say <= at => self.words(),
             _ => None,
         };
         let waits = say_at.filter(|say| *say > at);
@@ -284,17 +304,43 @@ impl LastList {
         std::mem::replace(&mut self.main, main).is_some()
     }
 
-    fn words(&self, visible: &HashSet<String>) -> Option<Says> {
-        if self.stays.iter().any(|id| visible.contains(id)) {
+    /// None also when every chat of the last list is hidden or deleted: then
+    /// only "Add a chat…" shows.
+    fn words(&self) -> Option<Says> {
+        if self.any_visible(self.stays.iter()) {
             Some(Says::Last)
         } else {
-            (!visible.is_empty()).then_some(Says::All)
+            let never = self.stays.is_empty() && !self.visible.is_empty();
+            never.then_some(Says::All)
+        }
+    }
+
+    fn any_visible<'a>(&self, mut ids: impl Iterator<Item = &'a String>) -> bool {
+        ids.any(|id| self.visible.contains(id))
+    }
+
+    /// Holds the list as it is now apart, unless it is empty or windows are
+    /// still coming back.
+    fn note_last(&mut self) {
+        let Some((app, terminals)) = self.worth() else {
+            return;
+        };
+        if self.any_visible(app.iter()) {
+            self.last.app = app;
+            self.last.terminals = terminals;
+        } else if !terminals.is_empty() {
+            self.last.terminals = terminals;
         }
     }
 
     fn set_stays(&mut self) {
         let kept = self.app.kept.iter().chain(&self.terminals.kept);
-        let stays: HashSet<String> = kept.cloned().collect();
+        let mut stays: HashSet<String> = kept.cloned().collect();
+        let nothing_open = !self.read || self.none_since.is_some();
+        if nothing_open && !self.any_visible(stays.iter()) {
+            let last = self.last.app.iter().chain(&self.last.terminals);
+            stays.extend(last.cloned());
+        }
         if stays != *self.stays {
             self.stays = Arc::new(stays);
         }
@@ -314,15 +360,27 @@ impl LastList {
         self.set_stays();
     }
 
-    /// The list a restart should find. None while windows come back: what was
-    /// kept before is better than a half of it.
-    fn worth(&self) -> Option<Kept> {
+    /// The chats of the app and of the terminals that a restart should find.
+    /// None while windows come back: what was kept before is better than a
+    /// half of it.
+    fn worth(&self) -> Option<(BTreeSet<String>, BTreeSet<String>)> {
         if self.app.back.is_some() || self.terminals.back.is_some() {
             return None;
         }
+        Some((self.app.worth(), self.terminals.worth()))
+    }
+
+    /// What the file should hold, if anything.
+    fn to_keep(&self) -> Option<Kept> {
+        let (app, terminals) = self.worth()?;
+        let last = match app == self.last.app {
+            true => BTreeSet::new(),
+            false => self.last.app.clone(),
+        };
         let kept = Kept {
-            app: self.app.worth(),
-            terminals: self.terminals.worth(),
+            app,
+            terminals,
+            last,
         };
         (kept != Kept::default()).then_some(kept)
     }

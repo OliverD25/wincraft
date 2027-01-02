@@ -25,6 +25,10 @@ pub const WRITE_EVERY_MS: u64 = 30_000;
 pub struct Kept {
     pub app: BTreeSet<String>,
     pub terminals: BTreeSet<String>,
+    /// The app's chats of the last list, when they left it already. They show
+    /// only while no window of any kind is open.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub last: BTreeSet<String>,
 }
 
 /// The file as this run knows it.
@@ -96,7 +100,7 @@ impl LastList {
         if !end && now.saturating_sub(since) < WRITE_EVERY_MS {
             return None;
         }
-        let kept = self.worth().filter(|kept| *kept != self.file.written)?;
+        let kept = self.to_keep().filter(|kept| *kept != self.file.written)?;
         self.file.written = kept.clone();
         self.file.at = Some(now);
         Some(kept)
